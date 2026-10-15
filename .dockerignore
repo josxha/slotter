@@ -22,4 +22,7 @@
 **/secrets.dev.yaml
 **/values.dev.yaml
 LICENSE
-README.md
+README.md**/appsettings.Development.json
+**/*.db
+**/*.db-shm
+**/*.db-wal
