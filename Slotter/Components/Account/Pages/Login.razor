@@ -1,4 +1,4 @@
-﻿@page "/Account/Login"
+﻿@page "/account/login"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
@@ -11,65 +11,49 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Log in</PageTitle>
+<PageTitle>@L["Login_Title"]</PageTitle>
 
-<h1>Log in</h1>
-<div class="row">
-    <div class="col-lg-6">
-        <section>
+<MudText Typo="Typo.h4" GutterBottom="true">@L["Login_Title"]</MudText>
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="1" Class="pa-6">
             <StatusMessage Message="@errorMessage"/>
             <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator/>
-                <h2>Use a local account to log in.</h2>
-                <hr/>
-                <ValidationSummary class="text-danger" role="alert"/>
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="name@example.com"/>
-                    <label for="Input.Email" class="form-label">Email</label>
-                    <ValidationMessage For="() => Input.Email" class="text-danger"/>
-                </div>
-                <div class="form-floating mb-3">
-                    <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password"/>
-                    <label for="Input.Password" class="form-label">Password</label>
-                    <ValidationMessage For="() => Input.Password" class="text-danger"/>
-                </div>
-                <div class="checkbox mb-3">
-                    <label class="form-label">
-                        <InputCheckbox @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input"/>
-                        Remember me
-                    </label>
-                </div>
-                <div>
-                    <button type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
-                </div>
-                <hr/>
-                <div class="d-flex flex-column">
-                    <span class="text-secondary mx-auto mt-2">OR</span>
-                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email" class="btn btn-link mx-auto">Log in with a passkey</PasskeySubmit>
-                </div>
-                <hr/>
-                <div>
-                    <p>
-                        <a href="Account/ForgotPassword">Forgot your password?</a>
-                    </p>
-                    <p>
-                        <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Register as a new user</a>
-                    </p>
-                    <p>
-                        <a href="Account/ResendEmailConfirmation">Resend email confirmation</a>
-                    </p>
-                </div>
+                <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_LocalAccount"]</MudText>
+                <MudStaticTextField @bind-Value="Input.Email" For="() => Input.Email" Label="@L["Field_Email"]"
+                                    Placeholder="name@example.com" Variant="Variant.Outlined" Class="mb-3"
+                                    autocomplete="username webauthn" aria-required="true"/>
+                <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
+                                    InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
+                                    autocomplete="current-password" aria-required="true"/>
+                <MudStaticCheckBox @bind-Value="Input.RememberMe" Color="Color.Primary">@L["Login_RememberMe"]</MudStaticCheckBox>
+                <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-3">
+                    @L["Login_Submit"]
+                </MudStaticButton>
+                <MudDivider Class="my-4"/>
+                <MudStack AlignItems="AlignItems.Center">
+                    <MudText Typo="Typo.caption">@L["Common_Or"]</MudText>
+                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email" Variant="Variant.Text">
+                        @L["Login_WithPasskey"]
+                    </PasskeySubmit>
+                </MudStack>
+                <MudDivider Class="my-4"/>
+                <MudStack Spacing="1">
+                    <MudLink Href="account/forgot-password">@L["Login_ForgotPassword"]</MudLink>
+                    <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
+                    <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
+                </MudStack>
             </EditForm>
-        </section>
-    </div>
-    <div class="col-lg-4 col-lg-offset-2">
-        <section>
-            <h3>Use another service to log in.</h3>
-            <hr/>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="1" Class="pa-6">
+            <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_ExternalService"]</MudText>
             <ExternalLoginPicker/>
-        </section>
-    </div>
-</div>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
 
 @code {
     private string? errorMessage;
@@ -98,7 +82,7 @@
     {
         if (!string.IsNullOrEmpty(Input.Passkey?.Error))
         {
-            errorMessage = $"Error: {Input.Passkey.Error}";
+            errorMessage = L["Error_WithDetails", Input.Passkey.Error];
             return;
         }
 
@@ -129,29 +113,31 @@
         else if (result.RequiresTwoFactor)
         {
             RedirectManager.RedirectTo(
-                "Account/LoginWith2fa",
+                "account/login-with-2fa",
                 new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = Input.RememberMe });
         }
         else if (result.IsLockedOut)
         {
             Logger.LogWarning("User account locked out.");
-            RedirectManager.RedirectTo("Account/Lockout");
+            RedirectManager.RedirectTo("account/lockout");
         }
         else
         {
-            errorMessage = "Error: Invalid login attempt.";
+            errorMessage = L["Login_Invalid"];
         }
     }
 
     private sealed class InputModel
     {
-        [Required] [EmailAddress] public string Email { get; set; } = "";
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Required))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EmailAddress))]
+        public string Email { get; set; } = "";
 
-        [Required]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Required))]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
 
-        [Display(Name = "Remember me?")] public bool RememberMe { get; set; }
+        public bool RememberMe { get; set; }
 
         public PasskeyInputModel? Passkey { get; set; }
     }

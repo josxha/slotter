@@ -3,32 +3,18 @@
 
 @inject SignInManager<ApplicationUser> SignInManager
 
-<ul class="nav nav-pills flex-column">
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage" Match="NavLinkMatch.All">Profile</NavLink>
-    </li>
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage/Email">Email</NavLink>
-    </li>
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage/ChangePassword">Password</NavLink>
-    </li>
+<MudNavMenu>
+    <MudNavLink Href="account/manage" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Person">@L["ManageNav_Profile"]</MudNavLink>
+    <MudNavLink Href="account/manage/email" Icon="@Icons.Material.Filled.Email">@L["ManageNav_Email"]</MudNavLink>
+    <MudNavLink Href="account/manage/change-password" Icon="@Icons.Material.Filled.Password">@L["ManageNav_Password"]</MudNavLink>
     @if (hasExternalLogins)
     {
-        <li class="nav-item">
-            <NavLink class="nav-link" href="Account/Manage/ExternalLogins">External logins</NavLink>
-        </li>
+        <MudNavLink Href="account/manage/external-logins" Icon="@Icons.Material.Filled.Link">@L["ManageNav_ExternalLogins"]</MudNavLink>
     }
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage/TwoFactorAuthentication">Two-factor authentication</NavLink>
-    </li>
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage/Passkeys">Passkeys</NavLink>
-    </li>
-    <li class="nav-item">
-        <NavLink class="nav-link" href="Account/Manage/PersonalData">Personal data</NavLink>
-    </li>
-</ul>
+    <MudNavLink Href="account/manage/two-factor-authentication" Icon="@Icons.Material.Filled.Security">@L["ManageNav_TwoFactor"]</MudNavLink>
+    <MudNavLink Href="account/manage/passkeys" Icon="@Icons.Material.Filled.Key">@L["ManageNav_Passkeys"]</MudNavLink>
+    <MudNavLink Href="account/manage/personal-data" Icon="@Icons.Material.Filled.Shield">@L["ManageNav_PersonalData"]</MudNavLink>
+</MudNavMenu>
 
 @code {
     private bool hasExternalLogins;

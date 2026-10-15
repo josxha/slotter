@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage/DeletePersonalData"
+﻿@page "/account/manage/delete-personal-data"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
@@ -9,33 +9,28 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<DeletePersonalData> Logger
 
-<PageTitle>Delete Personal Data</PageTitle>
+<PageTitle>@L["DeletePersonalData_Title"]</PageTitle>
 
 <StatusMessage Message="@message"/>
 
-<h3>Delete Personal Data</h3>
+<MudText Typo="Typo.h5" GutterBottom="true">@L["DeletePersonalData_Title"]</MudText>
 
-<div class="alert alert-warning" role="alert">
-    <p>
-        <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-    </p>
-</div>
+<MudAlert Severity="Severity.Warning" Class="mb-4">
+    <strong>@L["PersonalData_DeleteWarning"]</strong>
+</MudAlert>
 
-<div>
-    <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
-        <DataAnnotationsValidator/>
-        <ValidationSummary class="text-danger" role="alert"/>
-        @if (requirePassword)
-        {
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Please enter your password."/>
-                <label for="Input.Password" class="form-label">Password</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger"/>
-            </div>
-        }
-        <button class="w-100 btn btn-lg btn-danger" type="submit">Delete data and close my account</button>
-    </EditForm>
-</div>
+<EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
+    <DataAnnotationsValidator/>
+    @if (requirePassword)
+    {
+        <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
+                            InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
+                            autocomplete="current-password" aria-required="true"/>
+    }
+    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Error">
+        @L["DeletePersonalData_Submit"]
+    </MudStaticButton>
+</EditForm>
 
 @code {
     private string? message;
@@ -70,7 +65,7 @@
 
         if (requirePassword && !await UserManager.CheckPasswordAsync(user, Input.Password))
         {
-            message = "Error: Incorrect password.";
+            message = L["DeletePersonalData_IncorrectPassword"];
             return;
         }
 

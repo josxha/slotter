@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage"
+﻿@page "/account/manage"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
@@ -8,29 +8,18 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Profile</PageTitle>
+<PageTitle>@L["Profile_Title"]</PageTitle>
 
-<h3>Profile</h3>
+<MudText Typo="Typo.h5" GutterBottom="true">@L["Profile_Title"]</MudText>
 <StatusMessage/>
 
-<div class="row">
-    <div class="col-xl-6">
-        <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator/>
-            <ValidationSummary class="text-danger" role="alert"/>
-            <div class="form-floating mb-3">
-                <input type="text" value="@username" id="username" class="form-control" placeholder="Choose your username." disabled/>
-                <label for="username" class="form-label">Username</label>
-            </div>
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" placeholder="Enter your phone number"/>
-                <label for="Input.PhoneNumber" class="form-label">Phone number</label>
-                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger"/>
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Save</button>
-        </EditForm>
-    </div>
-</div>
+<EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
+    <DataAnnotationsValidator/>
+    <MudTextField T="string" Value="@username" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+    <MudStaticTextField @bind-Value="Input.PhoneNumber" For="() => Input.PhoneNumber" Label="@L["Field_PhoneNumber"]"
+                        Variant="Variant.Outlined" Class="mb-3" autocomplete="tel"/>
+    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["Common_Save"]</MudStaticButton>
+</EditForm>
 
 @code {
     private ApplicationUser? user;
@@ -71,19 +60,18 @@
             var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
             if (!setPhoneResult.Succeeded)
             {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
+                RedirectManager.RedirectToCurrentPageWithStatus(L["Profile_PhoneError"], HttpContext);
                 return;
             }
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
+        RedirectManager.RedirectToCurrentPageWithStatus(L["Profile_Updated"], HttpContext);
     }
 
     private sealed class InputModel
     {
-        [Phone]
-        [Display(Name = "Phone number")]
+        [Phone(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Phone))]
         public string? PhoneNumber { get; set; }
     }
 

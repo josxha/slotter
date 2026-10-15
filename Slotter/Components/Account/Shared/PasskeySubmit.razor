@@ -1,7 +1,10 @@
 ﻿@using Microsoft.AspNetCore.Antiforgery
 @inject IServiceProvider Services
 
-<button type="submit" name="__passkeySubmit" @attributes="AdditionalAttributes">@ChildContent</button>
+<MudButton ButtonType="ButtonType.Submit" Variant="Variant" Color="Color" FullWidth="FullWidth"
+           StartIcon="@Icons.Material.Filled.Key" name="__passkeySubmit">
+    @ChildContent
+</MudButton>
 <passkey-submit
     operation="@Operation"
     name="@Name"
@@ -23,8 +26,11 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    [Parameter(CaptureUnmatchedValues = true)]
-    public IDictionary<string, object>? AdditionalAttributes { get; set; }
+    [Parameter] public Variant Variant { get; set; } = Variant.Outlined;
+
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+
+    [Parameter] public bool FullWidth { get; set; }
 
     protected override void OnInitialized()
     {

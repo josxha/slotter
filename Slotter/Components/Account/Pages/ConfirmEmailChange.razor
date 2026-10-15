@@ -1,4 +1,4 @@
-﻿@page "/Account/ConfirmEmailChange"
+﻿@page "/account/confirm-email-change"
 
 @using System.Text
 @using Microsoft.AspNetCore.Identity
@@ -9,10 +9,9 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirm email change</PageTitle>
+<PageTitle>@L["ConfirmEmailChange_Title"]</PageTitle>
 
-<h1>Confirm email change</h1>
-
+<MudText Typo="Typo.h4" GutterBottom="true">@L["ConfirmEmailChange_Title"]</MudText>
 <StatusMessage Message="@message"/>
 
 @code {
@@ -31,14 +30,14 @@
         if (UserId is null || Email is null || Code is null)
         {
             RedirectManager.RedirectToWithStatus(
-                "Account/Login", "Error: Invalid email change confirmation link.", HttpContext);
+                "account/login", L["ConfirmEmailChange_InvalidLink"], HttpContext);
             return;
         }
 
         var user = await UserManager.FindByIdAsync(UserId);
         if (user is null)
         {
-            message = "Unable to find user with Id '{userId}'";
+            message = L["Error_LoadingUser", UserId];
             return;
         }
 
@@ -46,7 +45,7 @@
         var result = await UserManager.ChangeEmailAsync(user, Email, code);
         if (!result.Succeeded)
         {
-            message = "Error changing email.";
+            message = L["ConfirmEmailChange_Error"];
             return;
         }
 
@@ -55,12 +54,12 @@
         var setUserNameResult = await UserManager.SetUserNameAsync(user, Email);
         if (!setUserNameResult.Succeeded)
         {
-            message = "Error changing user name.";
+            message = L["ConfirmEmailChange_UserNameError"];
             return;
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        message = "Thank you for confirming your email change.";
+        message = L["ConfirmEmailChange_Success"];
     }
 
 }

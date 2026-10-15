@@ -1,9 +1,7 @@
 ﻿@if (!string.IsNullOrEmpty(DisplayMessage))
 {
-    var statusMessageClass = DisplayMessage.StartsWith("Error") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass" role="alert">
-        @DisplayMessage
-    </div>
+    var severity = DisplayMessage.StartsWith(L["Status_ErrorPrefix"]) ? Severity.Error : Severity.Success;
+    <MudAlert Severity="severity" Class="mb-4" role="alert">@DisplayMessage</MudAlert>
 }
 
 @code {

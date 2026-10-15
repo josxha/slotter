@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage/Disable2fa"
+﻿@page "/account/manage/disable-2fa"
 
 @using Microsoft.AspNetCore.Identity
 @using Slotter.Data
@@ -7,27 +7,23 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<Disable2fa> Logger
 
-<PageTitle>Disable two-factor authentication (2FA)</PageTitle>
+<PageTitle>@L["Disable2fa_Title"]</PageTitle>
 
 <StatusMessage/>
-<h3>Disable two-factor authentication (2FA)</h3>
+<MudText Typo="Typo.h5" GutterBottom="true">@L["Disable2fa_Title"]</MudText>
 
-<div class="alert alert-warning" role="alert">
-    <p>
-        <strong>This action only disables 2FA.</strong>
-    </p>
-    <p>
-        Disabling 2FA does not change the keys used in authenticator apps. If you wish to change the key
-        used in an authenticator app you should <a href="Account/Manage/ResetAuthenticator">reset your authenticator keys.</a>
-    </p>
-</div>
+<MudAlert Severity="Severity.Warning" Class="mb-4">
+    <MudText><strong>@L["Disable2fa_OnlyDisables"]</strong></MudText>
+    <MudText>
+        @L["Disable2fa_KeysUnchanged"]
+        <MudLink Href="account/manage/reset-authenticator">@L["Common_ResetAuthenticatorKeysLink"]</MudLink>
+    </MudText>
+</MudAlert>
 
-<div>
-    <form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post">
-        <AntiforgeryToken/>
-        <button class="btn btn-danger" type="submit">Disable 2FA</button>
-    </form>
-</div>
+<form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post">
+    <AntiforgeryToken/>
+    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Error">@L["Disable2fa_Submit"]</MudStaticButton>
+</form>
 
 @code {
     private ApplicationUser? user;
@@ -66,8 +62,8 @@
         var userId = await UserManager.GetUserIdAsync(user);
         Logger.LogInformation("User with ID '{UserId}' has disabled 2fa.", userId);
         RedirectManager.RedirectToWithStatus(
-            "Account/Manage/TwoFactorAuthentication",
-            "2fa has been disabled. You can reenable 2fa when you setup an authenticator app",
+            "account/manage/two-factor-authentication",
+            L["Disable2fa_Success"],
             HttpContext);
     }
 

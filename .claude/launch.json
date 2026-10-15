@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "slotter",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "Slotter", "--launch-profile", "http"],
+      "port": 5147
+    }
+  ]
+}

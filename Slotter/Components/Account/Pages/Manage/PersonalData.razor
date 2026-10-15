@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage/PersonalData"
+﻿@page "/account/manage/personal-data"
 
 @using Microsoft.AspNetCore.Identity
 @using Slotter.Data
@@ -6,26 +6,22 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Personal Data</PageTitle>
+<PageTitle>@L["PersonalData_Title"]</PageTitle>
 
 <StatusMessage/>
-<h3>Personal Data</h3>
+<MudText Typo="Typo.h5" GutterBottom="true">@L["PersonalData_Title"]</MudText>
 
-<div class="row">
-    <div class="col-md-6">
-        <p>Your account contains personal data that you have given us. This page allows you to download or delete that data.</p>
-        <p>
-            <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-        </p>
-        <form action="Account/Manage/DownloadPersonalData" method="post">
-            <AntiforgeryToken/>
-            <button class="btn btn-primary" type="submit">Download</button>
-        </form>
-        <p>
-            <a href="Account/Manage/DeletePersonalData" class="btn btn-danger">Delete</a>
-        </p>
-    </div>
-</div>
+<MudText Class="mb-2">@L["PersonalData_Intro"]</MudText>
+<MudAlert Severity="Severity.Warning" Class="mb-4"><strong>@L["PersonalData_DeleteWarning"]</strong></MudAlert>
+<MudStack Row="true">
+    <form action="account/manage/download-personal-data" method="post">
+        <AntiforgeryToken/>
+        <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                         StartIcon="@Icons.Material.Filled.Download">@L["PersonalData_Download"]</MudStaticButton>
+    </form>
+    <MudButton Href="account/manage/delete-personal-data" Variant="Variant.Filled" Color="Color.Error"
+               StartIcon="@Icons.Material.Filled.Delete">@L["Common_Delete"]</MudButton>
+</MudStack>
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;

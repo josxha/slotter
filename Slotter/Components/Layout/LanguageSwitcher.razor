@@ -1,0 +1,54 @@
+@using System.Globalization
+@using Slotter.Localization
+
+@implements IDisposable
+
+@inject NavigationManager NavigationManager
+
+@* Switching culture needs a full page load so the circuit restarts with the new culture.
+   Interactive: navigate with forceLoad. Static SSR: plain link with enhanced navigation disabled. *@
+<MudButtonGroup Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" aria-label="@L["Language_Switch"]">
+    @foreach (var culture in LocalizationExtensions.SupportedCultures)
+    {
+        var isCurrent = culture == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        var label = culture.ToUpperInvariant();
+        var title = L[$"Language_{culture}"];
+        if (RendererInfo.IsInteractive)
+        {
+            <MudButton Disabled="isCurrent" title="@title" OnClick="() => SwitchTo(culture)">@label</MudButton>
+        }
+        else
+        {
+            <MudButton Disabled="isCurrent" title="@title" Href="@SwitchUrl(culture)" data-enhance-nav="false">@label</MudButton>
+        }
+    }
+</MudButtonGroup>
+
+@code {
+    private string currentPath = "/";
+
+    protected override void OnInitialized()
+    {
+        UpdateCurrentPath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private string SwitchUrl(string culture) =>
+        $"culture/set?culture={culture}&redirectUri={Uri.EscapeDataString(currentPath)}";
+
+    private void SwitchTo(string culture) => NavigationManager.NavigateTo(SwitchUrl(culture), forceLoad: true);
+
+    private void UpdateCurrentPath(string uri) => currentPath = "/" + NavigationManager.ToBaseRelativePath(uri);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdateCurrentPath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+}

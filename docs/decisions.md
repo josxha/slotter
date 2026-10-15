@@ -35,3 +35,31 @@ Format:
 - Context: Need persistence with zero infrastructure for development.
 - Decision: EF Core with SQLite (`Data/app.db`), schema managed by migrations.
 - Consequences: Single-file database; revisit before multi-instance deployment.
+
+## 004 – MudBlazor as UI library
+- Date: 2026-10-15
+- Status: Accepted
+- Context: The template's Bootstrap styling gives no component library; we want consistent Material components. (Spec 001)
+- Decision: MudBlazor 9.11.0 replaces Bootstrap entirely. MudBlazor components are used first; custom components only when nothing fits. `Extensions.MudBlazor.StaticInput` provides form inputs for static SSR pages, `MudBlazor.Translations` the German texts of MudBlazor's built-in components. No Google Fonts link (privacy); MudBlazor's font stack falls back to system fonts.
+- Consequences: Bootstrap files and classes removed; Identity pages rewritten with MudBlazor markup.
+
+## 005 – Global Interactive Server rendering, Identity pages static SSR
+- Date: 2026-10-15
+- Status: Accepted
+- Context: MudBlazor's layout (drawer, popovers) needs an interactive layout, but Identity pages need `HttpContext` to sign in.
+- Decision: `Routes`/`HeadOutlet` render with `InteractiveServer` unless the page has `[ExcludeFromInteractiveRouting]` (all `/account` pages and `/error`). Layout parts that also render statically (drawer toggle, language switcher, logout) work without interactivity.
+- Consequences: Account pages use `MudStatic*` components and plain form posts.
+
+## 006 – Lowercase kebab-case URL paths
+- Date: 2026-10-15
+- Status: Accepted
+- Context: Consistent, shareable URLs.
+- Decision: All route templates, links, redirects and endpoints use lowercase kebab-case (`/account/forgot-password`). Identity cookie paths are set explicitly; `RouteOptions.LowercaseUrls = true`. Query parameter names are unchanged.
+- Consequences: Routing stays case-insensitive, so old mixed-case links still resolve.
+
+## 007 – Localization with shared resx, cookie + Accept-Language
+- Date: 2026-10-15
+- Status: Accepted
+- Context: The UI must be English (default) and German, defaulting to the browser language.
+- Decision: ASP.NET Core request localization with cultures `en` (default) and `de`; providers: culture cookie, then `Accept-Language` (regional variants fall back to the parent culture). One shared resource `Resources/AppStrings(.de).resx` used via `IStringLocalizer<AppStrings>` (injected as `L` in `_Imports.razor`). Data annotations use `ValidationMessages`; Identity errors use `LocalizedIdentityErrorDescriber`. Switching happens via `GET /culture/set` (sets the cookie, local redirect only) with a full page reload.
+- Consequences: Every new string needs entries in both resx files. Passkey errors raised by the browser script stay English.

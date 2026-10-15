@@ -1,4 +1,4 @@
-﻿@page "/Account/ConfirmEmail"
+﻿@page "/account/confirm-email"
 
 @using System.Text
 @using Microsoft.AspNetCore.Identity
@@ -8,9 +8,9 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirm email</PageTitle>
+<PageTitle>@L["ConfirmEmail_Title"]</PageTitle>
 
-<h1>Confirm email</h1>
+<MudText Typo="Typo.h4" GutterBottom="true">@L["ConfirmEmail_Title"]</MudText>
 <StatusMessage Message="@statusMessage"/>
 
 @code {
@@ -34,13 +34,13 @@
         if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = $"Error loading user with ID {UserId}";
+            statusMessage = L["Error_LoadingUser", UserId];
         }
         else
         {
             var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
             var result = await UserManager.ConfirmEmailAsync(user, code);
-            statusMessage = result.Succeeded ? "Thank you for confirming your email." : "Error confirming your email.";
+            statusMessage = result.Succeeded ? L["ConfirmEmail_Success"] : L["ConfirmEmail_Error"];
         }
     }
 

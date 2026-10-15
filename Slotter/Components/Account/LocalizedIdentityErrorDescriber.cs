@@ -1,0 +1,37 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
+using Slotter.Resources;
+
+namespace Slotter.Components.Account;
+
+/// <summary>
+/// Returns Identity error messages (password rules, duplicate user, ...) in the current UI culture.
+/// </summary>
+internal sealed class LocalizedIdentityErrorDescriber(IStringLocalizer<AppStrings> localizer) : IdentityErrorDescriber
+{
+    private IdentityError Error(string code, params object[] args) =>
+        new() { Code = code, Description = localizer[$"IdentityError_{code}", args] };
+
+    public override IdentityError DefaultError() => Error(nameof(DefaultError));
+    public override IdentityError ConcurrencyFailure() => Error(nameof(ConcurrencyFailure));
+    public override IdentityError PasswordMismatch() => Error(nameof(PasswordMismatch));
+    public override IdentityError InvalidToken() => Error(nameof(InvalidToken));
+    public override IdentityError RecoveryCodeRedemptionFailed() => Error(nameof(RecoveryCodeRedemptionFailed));
+    public override IdentityError LoginAlreadyAssociated() => Error(nameof(LoginAlreadyAssociated));
+    public override IdentityError InvalidUserName(string? userName) => Error(nameof(InvalidUserName), userName ?? "");
+    public override IdentityError InvalidEmail(string? email) => Error(nameof(InvalidEmail), email ?? "");
+    public override IdentityError DuplicateUserName(string userName) => Error(nameof(DuplicateUserName), userName);
+    public override IdentityError DuplicateEmail(string email) => Error(nameof(DuplicateEmail), email);
+    public override IdentityError InvalidRoleName(string? role) => Error(nameof(InvalidRoleName), role ?? "");
+    public override IdentityError DuplicateRoleName(string role) => Error(nameof(DuplicateRoleName), role);
+    public override IdentityError UserAlreadyHasPassword() => Error(nameof(UserAlreadyHasPassword));
+    public override IdentityError UserLockoutNotEnabled() => Error(nameof(UserLockoutNotEnabled));
+    public override IdentityError UserAlreadyInRole(string role) => Error(nameof(UserAlreadyInRole), role);
+    public override IdentityError UserNotInRole(string role) => Error(nameof(UserNotInRole), role);
+    public override IdentityError PasswordTooShort(int length) => Error(nameof(PasswordTooShort), length);
+    public override IdentityError PasswordRequiresUniqueChars(int uniqueChars) => Error(nameof(PasswordRequiresUniqueChars), uniqueChars);
+    public override IdentityError PasswordRequiresNonAlphanumeric() => Error(nameof(PasswordRequiresNonAlphanumeric));
+    public override IdentityError PasswordRequiresDigit() => Error(nameof(PasswordRequiresDigit));
+    public override IdentityError PasswordRequiresLower() => Error(nameof(PasswordRequiresLower));
+    public override IdentityError PasswordRequiresUpper() => Error(nameof(PasswordRequiresUpper));
+}
