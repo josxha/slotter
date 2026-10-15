@@ -8,3 +8,4 @@ riderModule.iml
 *.db
 *.db-wal
 *.db-shm
+Slotter/appsettings.Development.json
