@@ -1,0 +1,20 @@
+using Slotter.Authentication;
+
+namespace Slotter.Configuration;
+
+/// <summary>
+/// Strongly typed view of appsettings.json. Each property maps to a top-level section.
+/// Inject <c>IOptions&lt;AppSettings&gt;</c> or the section's own options type (e.g. <c>IOptions&lt;LdapOptions&gt;</c>).
+/// </summary>
+public sealed class AppSettings
+{
+    public ConnectionStringsSettings ConnectionStrings { get; set; } = new();
+
+    /// <summary>The "Ldap" section.</summary>
+    public LdapOptions Ldap { get; set; } = new();
+}
+
+public sealed class ConnectionStringsSettings
+{
+    public string DefaultConnection { get; set; } = "";
+}

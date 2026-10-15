@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using MudBlazor.Translations;
+using Slotter.Authentication;
 using Slotter.Components;
+using Slotter.Configuration;
 using Slotter.Components.Account;
 using Slotter.Data;
 using Slotter.Localization;
@@ -11,6 +13,8 @@ using Slotter.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddAppSettings(builder.Configuration);
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -53,6 +57,9 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddSignInManager()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
+
+builder.Services.AddSingleton<LdapAuthenticator>();
+builder.Services.AddScoped<LdapUserSync>();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
