@@ -1,0 +1,7 @@
+﻿services:
+  slotter:
+    image: slotter
+    build:
+      context: .
+      dockerfile: Slotter/Dockerfile
+
