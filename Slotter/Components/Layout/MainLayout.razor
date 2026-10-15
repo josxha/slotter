@@ -1,6 +1,6 @@
 ﻿@inherits LayoutComponentBase
 
-<MudThemeProvider/>
+<MudThemeProvider Theme="SlotterTheme.Theme"/>
 <MudPopoverProvider/>
 <MudDialogProvider/>
 <MudSnackbarProvider/>
@@ -9,7 +9,10 @@
     <MudAppBar Elevation="1">
         <MudStaticNavDrawerToggle DrawerId="nav-drawer" @bind-Open="drawerOpen" Icon="@Icons.Material.Filled.Menu"
                                   Color="Color.Inherit" Edge="Edge.Start" aria-label="@L["Nav_ToggleMenu"]"/>
-        <MudText Typo="Typo.h6" Class="ml-2">Slotter</MudText>
+        <MudLink Href="" Color="Color.Inherit" Underline="Underline.None" Class="d-flex align-center ml-2">
+            <MudImage Src="images/logo.png" Alt="@L["Layout_LogoAlt"]" Height="40" Class="mr-2"/>
+            <MudText Typo="Typo.h6">Slotter</MudText>
+        </MudLink>
         <MudSpacer/>
         <LanguageSwitcher/>
     </MudAppBar>

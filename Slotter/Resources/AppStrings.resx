@@ -27,17 +27,11 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Change password</value>
   </data>
-  <data name="Common_Continue" xml:space="preserve">
-    <value>Continue</value>
-  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
   <data name="Common_EnterEmail" xml:space="preserve">
     <value>Enter your email.</value>
-  </data>
-  <data name="Common_Or" xml:space="preserve">
-    <value>OR</value>
   </data>
   <data name="Common_Remove" xml:space="preserve">
     <value>Remove</value>
@@ -228,9 +222,6 @@
   <data name="Field_NewPassword" xml:space="preserve">
     <value>New password</value>
   </data>
-  <data name="Field_PasskeyName" xml:space="preserve">
-    <value>Passkey name</value>
-  </data>
   <data name="Field_Password" xml:space="preserve">
     <value>Password</value>
   </data>
@@ -363,6 +354,9 @@
   <data name="Language_en" xml:space="preserve">
     <value>English</value>
   </data>
+  <data name="Layout_LogoAlt" xml:space="preserve">
+    <value>Slotter otter mascot</value>
+  </data>
   <data name="Layout_Reload" xml:space="preserve">
     <value>Reload</value>
   </data>
@@ -429,17 +423,11 @@
   <data name="Login_Title" xml:space="preserve">
     <value>Log in</value>
   </data>
-  <data name="Login_WithPasskey" xml:space="preserve">
-    <value>Log in with a passkey</value>
-  </data>
   <data name="ManageNav_Email" xml:space="preserve">
     <value>Email</value>
   </data>
   <data name="ManageNav_ExternalLogins" xml:space="preserve">
     <value>External logins</value>
-  </data>
-  <data name="ManageNav_Passkeys" xml:space="preserve">
-    <value>Passkeys</value>
   </data>
   <data name="ManageNav_Password" xml:space="preserve">
     <value>Password</value>
@@ -479,54 +467,6 @@
   </data>
   <data name="NotFound_Title" xml:space="preserve">
     <value>Not found</value>
-  </data>
-  <data name="Passkeys_Add" xml:space="preserve">
-    <value>Add a new passkey</value>
-  </data>
-  <data name="Passkeys_AddFailed" xml:space="preserve">
-    <value>Error: Could not add the passkey: {0}</value>
-  </data>
-  <data name="Passkeys_AddToAccountFailed" xml:space="preserve">
-    <value>Error: The passkey could not be added to your account.</value>
-  </data>
-  <data name="Passkeys_DeleteFailed" xml:space="preserve">
-    <value>Error: The passkey could not be deleted.</value>
-  </data>
-  <data name="Passkeys_DeleteTitle" xml:space="preserve">
-    <value>Remove this passkey from your account</value>
-  </data>
-  <data name="Passkeys_Deleted" xml:space="preserve">
-    <value>Passkey deleted successfully.</value>
-  </data>
-  <data name="Passkeys_InvalidId" xml:space="preserve">
-    <value>Error: The specified passkey ID had an invalid format.</value>
-  </data>
-  <data name="Passkeys_MaxReached" xml:space="preserve">
-    <value>You have reached the maximum number of allowed passkeys. Please delete one before adding a new one.</value>
-  </data>
-  <data name="Passkeys_MaxReachedError" xml:space="preserve">
-    <value>Error: You have reached the maximum number of allowed passkeys.</value>
-  </data>
-  <data name="Passkeys_NoPasskeyProvided" xml:space="preserve">
-    <value>Error: The browser did not provide a passkey.</value>
-  </data>
-  <data name="Passkeys_None" xml:space="preserve">
-    <value>No passkeys are registered.</value>
-  </data>
-  <data name="Passkeys_Rename" xml:space="preserve">
-    <value>Rename</value>
-  </data>
-  <data name="Passkeys_RenameTitle" xml:space="preserve">
-    <value>Rename this passkey</value>
-  </data>
-  <data name="Passkeys_Title" xml:space="preserve">
-    <value>Manage your passkeys</value>
-  </data>
-  <data name="Passkeys_UnknownAction" xml:space="preserve">
-    <value>Error: Unknown action '{0}'.</value>
-  </data>
-  <data name="Passkeys_Unnamed" xml:space="preserve">
-    <value>Unnamed passkey</value>
   </data>
   <data name="PersonalData_DeleteWarning" xml:space="preserve">
     <value>Deleting this data will permanently remove your account, and this cannot be recovered.</value>
@@ -614,27 +554,6 @@
   </data>
   <data name="Register_Title" xml:space="preserve">
     <value>Register</value>
-  </data>
-  <data name="RenamePasskey_EnterName" xml:space="preserve">
-    <value>Enter a name for your passkey</value>
-  </data>
-  <data name="RenamePasskey_NewName" xml:space="preserve">
-    <value>Enter a new name for your "{0}" passkey</value>
-  </data>
-  <data name="RenamePasskey_NotFound" xml:space="preserve">
-    <value>Error: The specified passkey could not be found.</value>
-  </data>
-  <data name="RenamePasskey_Placeholder" xml:space="preserve">
-    <value>My passkey</value>
-  </data>
-  <data name="RenamePasskey_Title" xml:space="preserve">
-    <value>Rename passkey</value>
-  </data>
-  <data name="RenamePasskey_UpdateFailed" xml:space="preserve">
-    <value>Error: The passkey could not be updated.</value>
-  </data>
-  <data name="RenamePasskey_Updated" xml:space="preserve">
-    <value>Passkey updated successfully.</value>
   </data>
   <data name="ResendEmailConfirmation_Submit" xml:space="preserve">
     <value>Resend</value>

@@ -27,17 +27,11 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Passwort ändern</value>
   </data>
-  <data name="Common_Continue" xml:space="preserve">
-    <value>Weiter</value>
-  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Löschen</value>
   </data>
   <data name="Common_EnterEmail" xml:space="preserve">
     <value>Geben Sie Ihre E-Mail-Adresse ein.</value>
-  </data>
-  <data name="Common_Or" xml:space="preserve">
-    <value>ODER</value>
   </data>
   <data name="Common_Remove" xml:space="preserve">
     <value>Entfernen</value>
@@ -228,9 +222,6 @@
   <data name="Field_NewPassword" xml:space="preserve">
     <value>Neues Passwort</value>
   </data>
-  <data name="Field_PasskeyName" xml:space="preserve">
-    <value>Name des Passkeys</value>
-  </data>
   <data name="Field_Password" xml:space="preserve">
     <value>Passwort</value>
   </data>
@@ -363,6 +354,9 @@
   <data name="Language_en" xml:space="preserve">
     <value>Englisch</value>
   </data>
+  <data name="Layout_LogoAlt" xml:space="preserve">
+    <value>Slotter-Otter-Maskottchen</value>
+  </data>
   <data name="Layout_Reload" xml:space="preserve">
     <value>Neu laden</value>
   </data>
@@ -429,17 +423,11 @@
   <data name="Login_Title" xml:space="preserve">
     <value>Anmelden</value>
   </data>
-  <data name="Login_WithPasskey" xml:space="preserve">
-    <value>Mit Passkey anmelden</value>
-  </data>
   <data name="ManageNav_Email" xml:space="preserve">
     <value>E-Mail</value>
   </data>
   <data name="ManageNav_ExternalLogins" xml:space="preserve">
     <value>Externe Anmeldungen</value>
-  </data>
-  <data name="ManageNav_Passkeys" xml:space="preserve">
-    <value>Passkeys</value>
   </data>
   <data name="ManageNav_Password" xml:space="preserve">
     <value>Passwort</value>
@@ -479,54 +467,6 @@
   </data>
   <data name="NotFound_Title" xml:space="preserve">
     <value>Nicht gefunden</value>
-  </data>
-  <data name="Passkeys_Add" xml:space="preserve">
-    <value>Neuen Passkey hinzufügen</value>
-  </data>
-  <data name="Passkeys_AddFailed" xml:space="preserve">
-    <value>Fehler: Der Passkey konnte nicht hinzugefügt werden: {0}</value>
-  </data>
-  <data name="Passkeys_AddToAccountFailed" xml:space="preserve">
-    <value>Fehler: Der Passkey konnte Ihrem Konto nicht hinzugefügt werden.</value>
-  </data>
-  <data name="Passkeys_DeleteFailed" xml:space="preserve">
-    <value>Fehler: Der Passkey konnte nicht gelöscht werden.</value>
-  </data>
-  <data name="Passkeys_DeleteTitle" xml:space="preserve">
-    <value>Diesen Passkey aus Ihrem Konto entfernen</value>
-  </data>
-  <data name="Passkeys_Deleted" xml:space="preserve">
-    <value>Passkey erfolgreich gelöscht.</value>
-  </data>
-  <data name="Passkeys_InvalidId" xml:space="preserve">
-    <value>Fehler: Die angegebene Passkey-ID hat ein ungültiges Format.</value>
-  </data>
-  <data name="Passkeys_MaxReached" xml:space="preserve">
-    <value>Sie haben die maximale Anzahl an Passkeys erreicht. Bitte löschen Sie einen, bevor Sie einen neuen hinzufügen.</value>
-  </data>
-  <data name="Passkeys_MaxReachedError" xml:space="preserve">
-    <value>Fehler: Sie haben die maximale Anzahl an Passkeys erreicht.</value>
-  </data>
-  <data name="Passkeys_NoPasskeyProvided" xml:space="preserve">
-    <value>Fehler: Der Browser hat keinen Passkey bereitgestellt.</value>
-  </data>
-  <data name="Passkeys_None" xml:space="preserve">
-    <value>Es sind keine Passkeys registriert.</value>
-  </data>
-  <data name="Passkeys_Rename" xml:space="preserve">
-    <value>Umbenennen</value>
-  </data>
-  <data name="Passkeys_RenameTitle" xml:space="preserve">
-    <value>Diesen Passkey umbenennen</value>
-  </data>
-  <data name="Passkeys_Title" xml:space="preserve">
-    <value>Passkeys verwalten</value>
-  </data>
-  <data name="Passkeys_UnknownAction" xml:space="preserve">
-    <value>Fehler: Unbekannte Aktion '{0}'.</value>
-  </data>
-  <data name="Passkeys_Unnamed" xml:space="preserve">
-    <value>Unbenannter Passkey</value>
   </data>
   <data name="PersonalData_DeleteWarning" xml:space="preserve">
     <value>Das Löschen dieser Daten entfernt Ihr Konto dauerhaft und kann nicht rückgängig gemacht werden.</value>
@@ -614,27 +554,6 @@
   </data>
   <data name="Register_Title" xml:space="preserve">
     <value>Registrieren</value>
-  </data>
-  <data name="RenamePasskey_EnterName" xml:space="preserve">
-    <value>Namen für Ihren Passkey eingeben</value>
-  </data>
-  <data name="RenamePasskey_NewName" xml:space="preserve">
-    <value>Neuen Namen für Ihren Passkey "{0}" eingeben</value>
-  </data>
-  <data name="RenamePasskey_NotFound" xml:space="preserve">
-    <value>Fehler: Der angegebene Passkey wurde nicht gefunden.</value>
-  </data>
-  <data name="RenamePasskey_Placeholder" xml:space="preserve">
-    <value>Mein Passkey</value>
-  </data>
-  <data name="RenamePasskey_Title" xml:space="preserve">
-    <value>Passkey umbenennen</value>
-  </data>
-  <data name="RenamePasskey_UpdateFailed" xml:space="preserve">
-    <value>Fehler: Der Passkey konnte nicht aktualisiert werden.</value>
-  </data>
-  <data name="RenamePasskey_Updated" xml:space="preserve">
-    <value>Passkey erfolgreich aktualisiert.</value>
   </data>
   <data name="ResendEmailConfirmation_Submit" xml:space="preserve">
     <value>Erneut senden</value>

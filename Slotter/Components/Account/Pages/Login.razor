@@ -18,12 +18,12 @@
     <MudItem xs="12" md="6">
         <MudPaper Elevation="1" Class="pa-6">
             <StatusMessage Message="@errorMessage"/>
-            <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
+            <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator/>
                 <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_LocalAccount"]</MudText>
                 <MudStaticTextField @bind-Value="Input.Email" For="() => Input.Email" Label="@L["Field_Email"]"
                                     Placeholder="name@example.com" Variant="Variant.Outlined" Class="mb-3"
-                                    autocomplete="username webauthn" aria-required="true"/>
+                                    autocomplete="username" aria-required="true"/>
                 <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
                                     InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
                                     autocomplete="current-password" aria-required="true"/>
@@ -31,15 +31,7 @@
                 <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-3">
                     @L["Login_Submit"]
                 </MudStaticButton>
-                <MudDivider Class="my-4"/>
-                <MudStack AlignItems="AlignItems.Center">
-                    <MudText Typo="Typo.caption">@L["Common_Or"]</MudText>
-                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email" Variant="Variant.Text">
-                        @L["Login_WithPasskey"]
-                    </PasskeySubmit>
-                </MudStack>
-                <MudDivider Class="my-4"/>
-                <MudStack Spacing="1">
+                <MudStack Spacing="1" Class="mt-6">
                     <MudLink Href="account/forgot-password">@L["Login_ForgotPassword"]</MudLink>
                     <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
                     <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
@@ -57,7 +49,6 @@
 
 @code {
     private string? errorMessage;
-    private EditContext editContext = default!;
 
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
@@ -69,8 +60,6 @@
     {
         Input ??= new();
 
-        editContext = new EditContext(Input);
-
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {
             // Clear the existing external cookie to ensure a clean login process
@@ -80,30 +69,9 @@
 
     public async Task LoginUser()
     {
-        if (!string.IsNullOrEmpty(Input.Passkey?.Error))
-        {
-            errorMessage = L["Error_WithDetails", Input.Passkey.Error];
-            return;
-        }
-
-        SignInResult result;
-        if (!string.IsNullOrEmpty(Input.Passkey?.CredentialJson))
-        {
-            // When performing passkey sign-in, don't perform form validation.
-            result = await SignInManager.PasskeySignInAsync(Input.Passkey.CredentialJson);
-        }
-        else
-        {
-            // If doing a password sign-in, validate the form.
-            if (!editContext.Validate())
-            {
-                return;
-            }
-
-            // This doesn't count login failures towards account lockout
-            // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-            result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
-        }
+        // This doesn't count login failures towards account lockout
+        // To enable password failures to trigger account lockout, set lockoutOnFailure: true
+        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
 
         if (result.Succeeded)
         {
@@ -138,8 +106,6 @@
         public string Password { get; set; } = "";
 
         public bool RememberMe { get; set; }
-
-        public PasskeyInputModel? Passkey { get; set; }
     }
 
 }
