@@ -3,6 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using Slotter.Authentication
 @using Slotter.Data
 
 @inject UserManager<ApplicationUser> UserManager
@@ -10,6 +11,8 @@
 @inject ILogger<Login> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject LdapAuthenticator LdapAuthenticator
+@inject LdapUserSync LdapUserSync
 
 <PageTitle>@L["Login_Title"]</PageTitle>
 
@@ -21,8 +24,8 @@
             <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator/>
                 <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_LocalAccount"]</MudText>
-                <MudStaticTextField @bind-Value="Input.Email" For="() => Input.Email" Label="@L["Field_Email"]"
-                                    Placeholder="name@example.com" Variant="Variant.Outlined" Class="mb-3"
+                <MudStaticTextField @bind-Value="Input.UserName" For="() => Input.UserName"
+                                    Label="@L["Field_UserNameOrEmail"]" Variant="Variant.Outlined" Class="mb-3"
                                     autocomplete="username" aria-required="true"/>
                 <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
                                     InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
@@ -69,9 +72,32 @@
 
     public async Task LoginUser()
     {
+        if (LdapAuthenticator.IsEnabled)
+        {
+            var ldap = await LdapAuthenticator.AuthenticateAsync(Input.UserName, Input.Password);
+            switch (ldap.Status)
+            {
+                case LdapAuthStatus.Succeeded:
+                    await SignInLdapUser(ldap.User!);
+                    return;
+                case LdapAuthStatus.InvalidCredentials or LdapAuthStatus.NotInRequiredGroup:
+                case LdapAuthStatus.UserNotFound when !LdapAuthenticator.FallbackToLocalWhenUserNotFound:
+                    errorMessage = L["Login_Invalid"];
+                    return;
+            }
+            // User not in the directory or directory unreachable: try the local account.
+        }
+
         // This doesn't count login failures towards account lockout
         // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+        var user = await UserManager.FindByNameAsync(Input.UserName) ?? await FindLocalUserByEmail(Input.UserName);
+        if (user is null)
+        {
+            errorMessage = L["Login_Invalid"];
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: false);
 
         if (result.Succeeded)
         {
@@ -95,11 +121,44 @@
         }
     }
 
+    private async Task<ApplicationUser?> FindLocalUserByEmail(string email)
+    {
+        try
+        {
+            return await UserManager.FindByEmailAsync(email);
+        }
+        catch (InvalidOperationException)
+        {
+            // Several accounts share this email (e.g. a local and an LDAP account); require the username instead.
+            return null;
+        }
+    }
+
+    private async Task SignInLdapUser(LdapUserInfo info)
+    {
+        var user = await LdapUserSync.CreateOrUpdateAsync(info);
+        if (user is null)
+        {
+            errorMessage = L["Login_Invalid"];
+            return;
+        }
+
+        if (await UserManager.IsLockedOutAsync(user))
+        {
+            Logger.LogWarning("User account locked out.");
+            RedirectManager.RedirectTo("account/lockout");
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, Input.RememberMe, "ldap");
+        Logger.LogInformation("User {UserName} logged in via LDAP.", user.UserName);
+        RedirectManager.RedirectTo(ReturnUrl);
+    }
+
     private sealed class InputModel
     {
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Required))]
-        [EmailAddress(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EmailAddress))]
-        public string Email { get; set; } = "";
+        public string UserName { get; set; } = "";
 
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Required))]
         [DataType(DataType.Password)]

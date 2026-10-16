@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -212,6 +212,9 @@
   </data>
   <data name="Field_CurrentPassword" xml:space="preserve">
     <value>Current password</value>
+  </data>
+  <data name="Field_UserNameOrEmail" xml:space="preserve">
+    <value>Username or Email</value>
   </data>
   <data name="Field_Email" xml:space="preserve">
     <value>Email</value>
