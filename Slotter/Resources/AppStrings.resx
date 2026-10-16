@@ -214,7 +214,7 @@
     <value>Current password</value>
   </data>
   <data name="Field_UserNameOrEmail" xml:space="preserve">
-    <value>Username or email</value>
+    <value>Username or Email</value>
   </data>
   <data name="Field_Email" xml:space="preserve">
     <value>Email</value>
