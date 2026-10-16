@@ -27,6 +27,9 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Passwort ändern</value>
   </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Löschen</value>
   </data>
@@ -462,6 +465,9 @@
   <data name="Nav_Register" xml:space="preserve">
     <value>Registrieren</value>
   </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
   <data name="Nav_ToggleMenu" xml:space="preserve">
     <value>Navigationsmenü umschalten</value>
   </data>
@@ -470,6 +476,30 @@
   </data>
   <data name="NotFound_Title" xml:space="preserve">
     <value>Nicht gefunden</value>
+  </data>
+  <data name="Permission_EmailTemplates_Edit" xml:space="preserve">
+    <value>E-Mail-Vorlagen bearbeiten</value>
+  </data>
+  <data name="Permission_EmailTemplates_Edit_Description" xml:space="preserve">
+    <value>Die Texte der E-Mails ändern, die Slotter versendet.</value>
+  </data>
+  <data name="Permission_Resources_Manage" xml:space="preserve">
+    <value>Ressourcen verwalten</value>
+  </data>
+  <data name="Permission_Resources_Manage_Description" xml:space="preserve">
+    <value>Buchbare Ressourcen anlegen und bearbeiten.</value>
+  </data>
+  <data name="Permission_Roles_Manage" xml:space="preserve">
+    <value>Rollen verwalten</value>
+  </data>
+  <data name="Permission_Roles_Manage_Description" xml:space="preserve">
+    <value>Rollen anlegen, umbenennen und löschen und ihre Berechtigungen festlegen.</value>
+  </data>
+  <data name="Permission_Users_Manage" xml:space="preserve">
+    <value>Nutzer verwalten</value>
+  </data>
+  <data name="Permission_Users_Manage_Description" xml:space="preserve">
+    <value>Nutzerkonten und ihre Rollen bearbeiten.</value>
   </data>
   <data name="PersonalData_DeleteWarning" xml:space="preserve">
     <value>Das Löschen dieser Daten entfernt Ihr Konto dauerhaft und kann nicht rückgängig gemacht werden.</value>
@@ -593,6 +623,78 @@
   </data>
   <data name="ResetPassword_Title" xml:space="preserve">
     <value>Passwort zurücksetzen</value>
+  </data>
+  <data name="Roles_Create" xml:space="preserve">
+    <value>Anlegen</value>
+  </data>
+  <data name="Roles_Created" xml:space="preserve">
+    <value>Rolle angelegt.</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Möchten Sie die Rolle „{0}“ löschen? Ihre {1} Mitglieder verlieren deren Berechtigungen.</value>
+  </data>
+  <data name="Roles_DeleteTitle" xml:space="preserve">
+    <value>Rolle löschen</value>
+  </data>
+  <data name="Roles_Deleted" xml:space="preserve">
+    <value>Rolle gelöscht.</value>
+  </data>
+  <data name="Roles_Error_Forbidden" xml:space="preserve">
+    <value>Fehler: Sie dürfen keine Rollen verwalten.</value>
+  </data>
+  <data name="Roles_Error_NameRequired" xml:space="preserve">
+    <value>Fehler: Bitte geben Sie einen Rollennamen ein.</value>
+  </data>
+  <data name="Roles_Error_NameTaken" xml:space="preserve">
+    <value>Fehler: Eine Rolle mit diesem Namen existiert bereits.</value>
+  </data>
+  <data name="Roles_Error_NameTooLong" xml:space="preserve">
+    <value>Fehler: Der Rollenname darf höchstens 256 Zeichen lang sein.</value>
+  </data>
+  <data name="Roles_Error_NotFound" xml:space="preserve">
+    <value>Fehler: Die Rolle existiert nicht mehr.</value>
+  </data>
+  <data name="Roles_Error_PermissionNotGrantable" xml:space="preserve">
+    <value>Fehler: Sie können nur Berechtigungen vergeben oder entziehen, die Sie selbst haben.</value>
+  </data>
+  <data name="Roles_Error_ProtectedRole" xml:space="preserve">
+    <value>Fehler: Die Rolle Admin kann nicht geändert werden.</value>
+  </data>
+  <data name="Roles_Intro" xml:space="preserve">
+    <value>Rollen bündeln Berechtigungen. Nutzer erhalten die Berechtigungen all ihrer Rollen.</value>
+  </data>
+  <data name="Roles_MemberCount" xml:space="preserve">
+    <value>Mitglieder: {0}</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Roles_NewRole" xml:space="preserve">
+    <value>Neue Rolle</value>
+  </data>
+  <data name="Roles_NotGrantableHint" xml:space="preserve">
+    <value>Sie können nur Berechtigungen ändern, die Sie selbst haben.</value>
+  </data>
+  <data name="Roles_Permissions" xml:space="preserve">
+    <value>Berechtigungen</value>
+  </data>
+  <data name="Roles_ProtectedInfo" xml:space="preserve">
+    <value>Die Rolle Admin hat immer alle Berechtigungen und kann nicht geändert werden.</value>
+  </data>
+  <data name="Roles_Rename" xml:space="preserve">
+    <value>Umbenennen</value>
+  </data>
+  <data name="Roles_Renamed" xml:space="preserve">
+    <value>Rolle umbenannt.</value>
+  </data>
+  <data name="Roles_Saved" xml:space="preserve">
+    <value>Berechtigungen gespeichert.</value>
+  </data>
+  <data name="Roles_SelectRole" xml:space="preserve">
+    <value>Wählen Sie eine Rolle aus, um sie zu bearbeiten.</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>Rollen</value>
   </data>
   <data name="SetPassword_Heading" xml:space="preserve">
     <value>Legen Sie Ihr Passwort fest</value>

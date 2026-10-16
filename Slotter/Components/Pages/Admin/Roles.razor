@@ -1,0 +1,202 @@
+@page "/admin/roles"
+@attribute [RequirePermission(Permissions.RolesManage)]
+
+@using Slotter.Authorization
+
+@inject RoleManagementService RoleService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>@L["Roles_Title"]</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@L["Roles_Title"]</MudText>
+<MudText Class="mb-4">@L["Roles_Intro"]</MudText>
+
+@if (roles is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary"/>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudList T="string" SelectedValue="selectedRoleId" SelectedValueChanged="SelectRole" Color="Color.Primary">
+                    @foreach (var role in roles)
+                    {
+                        <MudListItem T="string" Value="role.Id"
+                                     Icon="@(role.IsProtected ? Icons.Material.Filled.Shield : Icons.Material.Filled.Group)">
+                            <MudText>@role.Name</MudText>
+                            <MudText Typo="Typo.caption">@L["Roles_MemberCount", role.UserCount]</MudText>
+                        </MudListItem>
+                    }
+                </MudList>
+                <MudDivider Class="my-3"/>
+                <MudTextField @bind-Value="newRoleName" Label="@L["Roles_NewRole"]" Variant="Variant.Outlined"
+                              MaxLength="RoleManagementService.MaxNameLength" Class="mb-3"/>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                           Disabled="@string.IsNullOrWhiteSpace(newRoleName)" OnClick="CreateRoleAsync">
+                    @L["Roles_Create"]
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="8">
+            <MudPaper Outlined="true" Class="pa-4">
+                @if (selected is null)
+                {
+                    <MudText>@L["Roles_SelectRole"]</MudText>
+                }
+                else
+                {
+                    @if (selected.IsProtected)
+                    {
+                        <MudAlert Severity="Severity.Info" Class="mb-4">@L["Roles_ProtectedInfo"]</MudAlert>
+                    }
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+                        <MudTextField @bind-Value="editName" Label="@L["Roles_Name"]" Variant="Variant.Outlined"
+                                      MaxLength="RoleManagementService.MaxNameLength" Disabled="selected.IsProtected"/>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RenameRoleAsync"
+                                   Disabled="@(selected.IsProtected || editName.Trim() == selected.Name)">
+                            @L["Roles_Rename"]
+                        </MudButton>
+                    </MudStack>
+
+                    <MudText Typo="Typo.h6">@L["Roles_Permissions"]</MudText>
+                    @if (!selected.IsProtected && Permissions.All.Any(p => !grantable.Contains(p)))
+                    {
+                        <MudText Typo="Typo.body2" Class="mb-2">@L["Roles_NotGrantableHint"]</MudText>
+                    }
+                    @foreach (var permission in Permissions.All)
+                    {
+                        <MudCheckBox T="bool" Value="@editPermissions.Contains(permission)"
+                                     ValueChanged="@(value => TogglePermission(permission, value))"
+                                     Disabled="@(selected.IsProtected || !grantable.Contains(permission))" Color="Color.Primary">
+                            <MudText>@L[Permissions.ResourceKey(permission)]</MudText>
+                            <MudText Typo="Typo.caption">@L[Permissions.ResourceKey(permission) + "_Description"]</MudText>
+                        </MudCheckBox>
+                    }
+
+                    <MudStack Row="true" Class="mt-4">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SavePermissionsAsync"
+                                   Disabled="@(selected.IsProtected || editPermissions.SetEquals(selected.Permissions))">
+                            @L["Common_Save"]
+                        </MudButton>
+                        <MudSpacer/>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="DeleteRoleAsync" Disabled="selected.IsProtected">
+                            @L["Common_Delete"]
+                        </MudButton>
+                    </MudStack>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private IReadOnlyList<RoleSummary>? roles;
+    private IReadOnlySet<string> grantable = new HashSet<string>();
+    private string? selectedRoleId;
+    private string editName = "";
+    private HashSet<string> editPermissions = [];
+    private string newRoleName = "";
+
+    private RoleSummary? selected => roles?.FirstOrDefault(r => r.Id == selectedRoleId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync(selectedRoleId);
+    }
+
+    private async Task LoadAsync(string? selectRoleId)
+    {
+        grantable = await RoleService.GetGrantablePermissionsAsync();
+        roles = await RoleService.GetRolesAsync();
+        SelectRole(selectRoleId);
+    }
+
+    private void SelectRole(string? roleId)
+    {
+        selectedRoleId = roles?.Any(r => r.Id == roleId) == true ? roleId : null;
+        editName = selected?.Name ?? "";
+        editPermissions = selected?.Permissions.ToHashSet(StringComparer.Ordinal) ?? [];
+    }
+
+    private void TogglePermission(string permission, bool granted)
+    {
+        if (granted)
+        {
+            editPermissions.Add(permission);
+        }
+        else
+        {
+            editPermissions.Remove(permission);
+        }
+    }
+
+    private async Task CreateRoleAsync()
+    {
+        var name = newRoleName.Trim();
+        if (Report(await RoleService.CreateRoleAsync(name), "Roles_Created"))
+        {
+            newRoleName = "";
+            await LoadAsync(null);
+            SelectRole(roles?.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))?.Id);
+        }
+    }
+
+    private async Task RenameRoleAsync()
+    {
+        if (selected is null)
+        {
+            return;
+        }
+
+        Report(await RoleService.RenameRoleAsync(selected.Id, editName), "Roles_Renamed");
+        await LoadAsync(selectedRoleId);
+    }
+
+    private async Task SavePermissionsAsync()
+    {
+        if (selected is null)
+        {
+            return;
+        }
+
+        Report(await RoleService.SetPermissionsAsync(selected.Id, editPermissions), "Roles_Saved");
+        await LoadAsync(selectedRoleId);
+    }
+
+    private async Task DeleteRoleAsync()
+    {
+        if (selected is null)
+        {
+            return;
+        }
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Roles_DeleteTitle"],
+            L["Roles_DeleteConfirm", selected.Name, selected.UserCount],
+            yesText: L["Common_Delete"],
+            cancelText: L["Common_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        Report(await RoleService.DeleteRoleAsync(selected.Id), "Roles_Deleted");
+        await LoadAsync(null);
+    }
+
+    private bool Report(RoleOperationResult result, string successKey)
+    {
+        if (result == RoleOperationResult.Success)
+        {
+            Snackbar.Add(L[successKey], Severity.Success);
+            return true;
+        }
+
+        Snackbar.Add(L[$"Roles_Error_{result}"], Severity.Error);
+        return false;
+    }
+}

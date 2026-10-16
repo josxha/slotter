@@ -84,3 +84,24 @@ Format:
 - Context: University users should sign in with their directory account (e.g. HTWG) while local accounts keep working.
 - Decision: `System.DirectoryServices.Protocols` with a search-then-bind flow (`LdapAuthenticator`). All server settings live in the `Ldap` configuration section; LDAP is off unless `Ldap:Enabled` is true and `Ldap:Host` is set. On success the local account is created or its profile (name, email, phone, office, title) refreshed from the directory and its `LoginMethod` set to `Ldap` (local accounts are `Password`). If the user is not in the directory (or it is unreachable), local sign-in is tried when `FallbackToLocalWhenUserNotFound` is true. An LDAP user never takes over an existing local account of the same name.
 - Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.htwg-konstanz.de`, `Ldap__BaseDn=ou=users,dc=fh-konstanz,dc=de`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
+
+## 011 – Permission-based authorization on Identity roles
+- Date: 2026-10-16
+- Status: Accepted
+- Context: Groups need assignable permissions (RBAC) without hard-coding role names. (Spec 003)
+- Decision: Identity roles (`AddRoles<IdentityRole>`) group permissions from a code-defined catalog (`Authorization/Permissions.cs`) stored in `Permissions` and `RolePermissions` (composite key `RoleId, PermissionId`). Pages and operations require policies named `Permission:<name>`, built on demand by `PermissionPolicyProvider` and checked by `PermissionAuthorizationHandler`; `IPermissionService` reads the user's roles and permissions from the database on every check, with a short-lived context from `IDbContextFactory` (registered via `AddDbContextFactory`, which also keeps the scoped context for Identity). No caching yet; if added, it must be invalidated when assignments change.
+- Consequences: Permission changes apply on the next check without signing in again. New permissions need a catalog entry and two resource keys (`Permission_<Name>`, `Permission_<Name>_Description`), but no migration. Database stays SQLite; PostgreSQL would be a separate decision.
+
+## 012 – Admin role and RBAC seeding at startup
+- Date: 2026-10-16
+- Status: Accepted
+- Context: On first start the database needs default roles (owner: currently only `Admin` with all permissions), and someone must hold `Admin`.
+- Decision: `RbacSeeder` runs on every start: it adds new catalog permissions and removes ones no longer in code (with their assignments), ensures the `Admin` role holds every permission, and adds users listed in `Rbac:AdminUsers` (user name or email) to `Admin`. It never removes users from roles and is skipped with a warning while migrations are pending. `Admin` cannot be renamed, changed or deleted.
+- Consequences: A configured admin who registers after startup gets the role on the next restart. Renaming a permission in code drops its assignments.
+
+## 013 – Role administration rules and audit log
+- Date: 2026-10-16
+- Status: Accepted
+- Context: Managing roles must not let anyone grant themselves more rights, and access-control changes must be auditable.
+- Decision: `/admin/roles` requires `Roles.Manage`; `RoleManagementService` re-checks it on every operation and lets a caller add or remove only permissions they hold. Every change is logged as a structured `Audit:` entry (actor, action, role, details).
+- Consequences: A persistent audit table and user-role assignment UI are follow-up milestones.

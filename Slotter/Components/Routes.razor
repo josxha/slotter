@@ -3,7 +3,16 @@
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
             <NotAuthorized>
-                <RedirectToLogin/>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <PageTitle>@L["AccessDenied_Title"]</PageTitle>
+                    <MudText Typo="Typo.h4" Color="Color.Error" GutterBottom="true">@L["AccessDenied_Title"]</MudText>
+                    <MudAlert Severity="Severity.Error">@L["AccessDenied_Description"]</MudAlert>
+                }
+                else
+                {
+                    <RedirectToLogin/>
+                }
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1"/>

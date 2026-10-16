@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using MudBlazor.Translations;
 using Slotter.Authentication;
+using Slotter.Authorization;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
@@ -44,7 +45,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+// The factory gives short-lived contexts (permission checks, role administration); it also registers
+// ApplicationDbContext as scoped for Identity.
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -53,10 +56,13 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = true;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
+
+builder.Services.AddPermissionAuthorization(builder.Configuration);
 
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
@@ -64,6 +70,8 @@ builder.Services.AddScoped<LdapUserSync>();
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();
+
+await app.Services.SeedRbacAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -93,4 +101,4 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
 
-app.Run();
+await app.RunAsync();
