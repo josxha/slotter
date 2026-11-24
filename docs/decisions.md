@@ -39,7 +39,7 @@ Format:
 ## 004 – MudBlazor as UI library
 - Date: 2026-10-15
 - Status: Accepted
-- Context: The template's Bootstrap styling gives no component library; we want consistent Material components. (Spec 001)
+- Context: The template's Bootstrap styling gives no component library; we want consistent Material components.
 - Decision: MudBlazor 9.11.0 replaces Bootstrap entirely. MudBlazor components are used first; custom components only when nothing fits. `Extensions.MudBlazor.StaticInput` provides form inputs for static SSR pages, `MudBlazor.Translations` the German texts of MudBlazor's built-in components. No Google Fonts link (privacy); MudBlazor's font stack falls back to system fonts.
 - Consequences: Bootstrap files and classes removed; Identity pages rewritten with MudBlazor markup.
 
@@ -67,14 +67,14 @@ Format:
 ## 008 – Slotter color template as MudBlazor theme
 - Date: 2026-10-15
 - Status: Accepted
-- Context: The app needs the Slotter brand colors and logo. (Spec 002)
+- Context: The app needs the Slotter brand colors and logo.
 - Decision: `SlotterTheme` (`Components/Layout/SlotterTheme.cs`) defines `PaletteLight`: primary #5365D9, text #343044, background/app bar/drawer #FAF8F5, surface/dividers/muted #E9E5DF, secondary/tertiary #A96F4D, success #3D8065; error/warning/info stay MudBlazor defaults. Light theme only. The app bar shows `wwwroot/images/logo.png`, the otter cropped from `docs/images/logo_with_name.png` without lettering and with a transparent background.
 - Consequences: Colors are changed in one place; regenerate the logo if the source image changes.
 
 ## 009 – Passkeys removed
 - Date: 2026-10-15
 - Status: Accepted (supersedes the passkey part of 002)
-- Context: Passkeys are not part of the product. (Spec 002)
+- Context: Passkeys are not part of the product.
 - Decision: Remove passkey UI, browser script and endpoints; Identity schema version 2; migration `RemovePasskeys` drops `AspNetUserPasskeys`.
 - Consequences: Sign-in is email/password, optional 2FA and external logins.
 
