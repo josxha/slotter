@@ -14,6 +14,7 @@ public enum BookingViolation
     OutsideOpeningHours,
     MaterialRequired,
     MaterialUnknown,
+    UserNotFound,
 }
 
 /// <summary>A user taking part in a booking request.</summary>
@@ -123,7 +124,7 @@ public static class BookingRules
     };
 
     private static bool IsOnSlotBoundary(DateTime time, int slotMinutes) =>
-        time.Second == 0 && time.Millisecond == 0 && time.Ticks % TimeSpan.TicksPerMinute == 0
+        time.Ticks % TimeSpan.TicksPerMinute == 0
         && (int)time.TimeOfDay.TotalMinutes % slotMinutes == 0;
 
     private static bool StartsInOpenWindow(OpeningHoursSchedule schedule, DateTime start)

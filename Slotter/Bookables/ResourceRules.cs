@@ -59,8 +59,11 @@ public static class ResourceRules
     public static bool IsValidSlotLength(int minutes) =>
         minutes is >= Resource.MinSlotMinutes and <= Resource.MaxSlotMinutes && 1440 % minutes == 0;
 
-    /// <summary>Validates and normalizes names (trim, normalized name). Uniqueness of the name is checked by the service.</summary>
-    public static List<ResourceIssue> Validate(Resource r)
+    /// <summary>
+    /// Normalizes <paramref name="r"/> in place (trims names, sets normalized names, removes duplicate roles and roles
+    /// hidden by "bookable by all" or "self-booking everyone"), then validates it. Name uniqueness is checked by the service.
+    /// </summary>
+    public static List<ResourceIssue> NormalizeAndValidate(Resource r)
     {
         var issues = new List<ResourceIssue>();
         r.Name = r.Name.Trim();
@@ -172,6 +175,12 @@ public static class ResourceRules
 
         return issues;
     }
+
+    /// <summary>Self-booking roles without booking access: their holders cannot book (self-booking requires access).</summary>
+    public static List<string> SelfBookingRolesWithoutAccess(Resource r) =>
+        r.BookableByAll || r.SelfBookingEveryone
+            ? []
+            : r.RoleIds(ResourceRoleKind.SelfBooking).Except(r.RoleIds(ResourceRoleKind.Access)).ToList();
 }
 
 public static class PriceCalculator

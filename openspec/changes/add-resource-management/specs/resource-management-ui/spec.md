@@ -35,7 +35,7 @@ The resource page SHALL list all resources sorted by name with name, price per h
 - **THEN** "3D printer" is listed before "Laser cutter" with these values
 
 ### Requirement: Create and edit a resource
-An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), self-booking (everyone or selected roles), default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), self-booking (everyone or selected roles), default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. The form SHALL warn about self-booking roles without booking access.
 
 #### Scenario: Edit a resource
 - **WHEN** the user changes the price of "Laser cutter" to 6.00 and saves
@@ -44,6 +44,11 @@ An authorized user SHALL create and edit a resource in one form with all resourc
 #### Scenario: Validation error
 - **WHEN** the user saves a resource with slot length 25
 - **THEN** an error is shown at the slot length and the entered values remain
+
+#### Scenario: Self-booking role without booking access
+- **GIVEN** booking access restricted to role "Laser"
+- **WHEN** the user selects self-booking role "OIL team"
+- **THEN** a warning states that "OIL team" has no booking access and cannot book
 
 ### Requirement: Delete a resource from the UI
 Deleting a resource SHALL require confirming a dialog that names the resource.

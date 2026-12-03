@@ -96,7 +96,7 @@ public sealed class ResourceService(
     /// <summary>Creates (<see cref="Resource.Id"/> = 0) or updates a resource; child collections are replaced.</summary>
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
-        var issues = ResourceRules.Validate(input);
+        var issues = ResourceRules.NormalizeAndValidate(input);
         if (issues.Count > 0)
         {
             return new ResourceResult(issues);
@@ -108,16 +108,9 @@ public sealed class ResourceService(
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
         }
 
-        var roleIds = input.Roles.Select(r => r.RoleId).Concat(input.RoleSchedules.Select(r => r.RoleId)).Distinct().ToList();
-        if (await db.Roles.CountAsync(r => roleIds.Contains(r.Id), ct) != roleIds.Count)
+        if (await MissingReferenceAsync(db, input, ct) is { } missing)
         {
-            return ResourceResult.Fail(ResourceIssueCodes.UnknownRole);
-        }
-
-        var scheduleIds = input.RoleSchedules.Select(r => r.ScheduleId).Append(input.DefaultScheduleId).Distinct().ToList();
-        if (await db.OpeningHoursSchedules.CountAsync(s => scheduleIds.Contains(s.Id), ct) != scheduleIds.Count)
-        {
-            return ResourceResult.Fail(ResourceIssueCodes.UnknownSchedule, ResourceFields.Schedule);
+            return missing;
         }
 
         Resource entity;
@@ -149,13 +142,19 @@ public sealed class ResourceService(
         }
         catch (DbUpdateException)
         {
-            if (!await NameTakenAsync(input, ct))
+            // A concurrent insert of the same name or a concurrent delete of a role or schedule hit a constraint.
+            await using var check = await dbFactory.CreateDbContextAsync(ct);
+            if (await check.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
             {
-                throw;
+                return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
             }
 
-            // Concurrent insert of the same name hit the unique index.
-            return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+            if (await MissingReferenceAsync(check, input, ct) is { } missingNow)
+            {
+                return missingNow;
+            }
+
+            throw;
         }
 
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.Created : EventTypes.Resources.Changed, entity);
@@ -181,7 +180,7 @@ public sealed class ResourceService(
     /// <summary>
     /// Booking rule check for <paramref name="bookingUserId"/> booking for <paramref name="targetUserId"/>.
     /// Roles and permissions are read from the database on every call, so changes apply immediately.
-    /// Null if the resource does not exist.
+    /// Null if the resource does not exist; only <see cref="BookingViolation.UserNotFound"/> if a user does not exist.
     /// </summary>
     public async Task<List<BookingViolation>?> CheckBookingAsync(
         string bookingUserId, string targetUserId, int resourceId, DateTime start, DateTime end, int? materialId, CancellationToken ct = default)
@@ -193,8 +192,14 @@ public sealed class ResourceService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var booker = await PartyAsync(db, bookingUserId, ct);
-        var target = bookingUserId == targetUserId ? booker : await PartyAsync(db, targetUserId, ct);
+        var userIds = new[] { bookingUserId, targetUserId };
+        if (await db.Users.CountAsync(u => userIds.Contains(u.Id), ct) != userIds.Distinct().Count())
+        {
+            return [BookingViolation.UserNotFound];
+        }
+
+        var booker = await PartyAsync(db, bookingUserId, includeBookForOthers: true, ct);
+        var target = bookingUserId == targetUserId ? booker : await PartyAsync(db, targetUserId, includeBookForOthers: false, ct);
 
         var ids = BookingRules.ApplicableScheduleIds(resource, target);
         var schedules = new Dictionary<int, OpeningHoursSchedule>();
@@ -209,18 +214,32 @@ public sealed class ResourceService(
         return BookingRules.Check(resource, booker, target, start, end, materialId, schedules);
     }
 
-    private async Task<BookingParty> PartyAsync(ApplicationDbContext db, string userId, CancellationToken ct)
+    /// <summary>Roles and flags of a user. "Book for others" is only queried for the booking user.</summary>
+    private async Task<BookingParty> PartyAsync(ApplicationDbContext db, string userId, bool includeBookForOthers, CancellationToken ct)
     {
         var roleIds = await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId).ToListAsync(ct);
         var isAdministrator = await permissionStore.IsAdministratorAsync(userId, ct);
-        var mayBookForOthers = isAdministrator || await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct);
+        var mayBookForOthers = isAdministrator
+            || (includeBookForOthers && await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct));
         return new BookingParty(userId, roleIds.ToHashSet(), isAdministrator, mayBookForOthers);
     }
 
-    private async Task<bool> NameTakenAsync(Resource input, CancellationToken ct)
+    /// <summary>Error if a referenced role or schedule does not exist, otherwise null.</summary>
+    private static async Task<ResourceResult?> MissingReferenceAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
     {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct);
+        var roleIds = input.Roles.Select(r => r.RoleId).Concat(input.RoleSchedules.Select(r => r.RoleId)).Distinct().ToList();
+        if (await db.Roles.CountAsync(r => roleIds.Contains(r.Id), ct) != roleIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownRole);
+        }
+
+        var scheduleIds = input.RoleSchedules.Select(r => r.ScheduleId).Append(input.DefaultScheduleId).Distinct().ToList();
+        if (await db.OpeningHoursSchedules.CountAsync(s => scheduleIds.Contains(s.Id), ct) != scheduleIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownSchedule, ResourceFields.Schedule);
+        }
+
+        return null;
     }
 
     private static void Copy(Resource from, Resource to)

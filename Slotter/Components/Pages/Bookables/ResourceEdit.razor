@@ -145,6 +145,10 @@ else if (resource is not null)
                         <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
                     }
                 </MudSelect>
+                @if (SelfBookingWithoutAccess() is { Length: > 0 } names)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@L["Res_Form_SelfBookingWithoutAccess", names]</MudAlert>
+                }
             }
         </MudPaper>
 
@@ -290,6 +294,19 @@ else if (resource is not null)
     private string ScheduleName(int id) => schedules.FirstOrDefault(s => s.Id == id)?.Name ?? "";
 
     private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+
+    /// <summary>Names of selected self-booking roles that lack booking access, or empty.</summary>
+    private string SelfBookingWithoutAccess() =>
+        RoleNames(ResourceRules.SelfBookingRolesWithoutAccess(new Resource
+        {
+            BookableByAll = resource!.BookableByAll,
+            SelfBookingEveryone = resource.SelfBookingEveryone,
+            Roles =
+            [
+                .. accessRoles.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }),
+                .. selfBookingRoles.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.SelfBooking }),
+            ],
+        }));
 
     private string RoleNames(IEnumerable<string> ids) =>
         string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));

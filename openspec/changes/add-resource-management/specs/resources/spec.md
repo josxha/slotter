@@ -180,7 +180,7 @@ For a resource and an optional material, the system SHALL return the price per h
 - **THEN** it is 3.00
 
 ### Requirement: Booking rule check
-For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, self-booking not allowed, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
+For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, self-booking not allowed, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. If the booking user or the target user does not exist, the check SHALL report only "user not found". An empty result SHALL mean the request satisfies the resource rules.
 
 #### Scenario: All rules satisfied
 - **GIVEN** "Laser cutter" bookable by all with self-booking "everyone", slot length 30, minimum 60, "Lab" open Monday 12:00–20:00

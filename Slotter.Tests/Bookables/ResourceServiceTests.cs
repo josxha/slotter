@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Bookables;
@@ -243,5 +244,21 @@ public sealed class ResourceServiceTests : IDisposable
         }
 
         Assert.True((await _roles.DeleteAsync(Admin, unused)).Succeeded);
+
+        // The race fallback in RoleService relies on the restricting foreign key raising a DbException.
+        var db = _scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Roles.Where(x => x.Id == laser).ExecuteDeleteAsync());
+    }
+
+    [Fact]
+    public async Task Check_booking_with_unknown_user()
+    {
+        await InitAsync();
+        var r = New("Printer");
+        r.SelfBookingEveryone = true;
+        var id = await SaveAsync(r);
+        var start = Monday.AddHours(13);
+        Assert.Equal([BookingViolation.UserNotFound], await _service.CheckBookingAsync("missing", "missing", id, start, start.AddHours(1), null));
+        Assert.Equal([BookingViolation.UserNotFound], await _service.CheckBookingAsync(_admin.Id, "missing", id, start, start.AddHours(1), null));
     }
 }

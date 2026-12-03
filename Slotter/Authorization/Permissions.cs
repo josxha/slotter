@@ -11,11 +11,11 @@ public static class Permissions
 {
     public const string ManageOpeningHours = "ManageOpeningHours";
     public const string ManageRoles = "ManageRoles";
+    public const string ViewEventLog = "ViewEventLog";
     public const string ManageResources = "ManageResources";
 
     /// <summary>Book resources for another user. Guards no page; used by the booking rule check.</summary>
     public const string BookForOthers = "BookForOthers";
-    public const string ViewEventLog = "ViewEventLog";
 
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";

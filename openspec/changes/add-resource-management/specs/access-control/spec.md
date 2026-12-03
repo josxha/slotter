@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Delete a role
-Deleting a role SHALL remove it from all its members. Members SHALL keep the permissions of their other roles. Deleting SHALL be rejected while a resource uses the role for booking access or a role schedule; the rejection SHALL name the resources.
+Deleting a role SHALL remove it from all its members. Members SHALL keep the permissions of their other roles. Deleting SHALL be rejected while a resource uses the role for booking access, self-booking or a role schedule; the rejection SHALL name the resources.
 
 #### Scenario: Delete role with members
 - **GIVEN** role "Student assistant" with two members

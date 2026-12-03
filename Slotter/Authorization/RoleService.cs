@@ -213,26 +213,47 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.BuiltInRole);
         }
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var resources = await db.Resources
-            .Where(r => r.Roles.Any(x => x.RoleId == id) || r.RoleSchedules.Any(x => x.RoleId == id))
-            .OrderBy(r => r.Name)
-            .Select(r => r.Name)
-            .ToListAsync(ct);
-        if (resources.Count > 0)
+        int members;
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
-            return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", resources));
-        }
+            if (await ResourcesUsingAsync(db, id, ct) is { Count: > 0 } resources)
+            {
+                return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", resources));
+            }
 
-        var members = await db.UserRoles.Where(ur => ur.RoleId == id).ExecuteDeleteAsync(ct);
-        await db.RoleClaims.Where(c => c.RoleId == id).ExecuteDeleteAsync(ct);
-        await db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync(ct);
-        await tx.CommitAsync(ct);
+            try
+            {
+                members = await db.UserRoles.Where(ur => ur.RoleId == id).ExecuteDeleteAsync(ct);
+                await db.RoleClaims.Where(c => c.RoleId == id).ExecuteDeleteAsync(ct);
+                await db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            catch (System.Data.Common.DbException)
+            {
+                // ExecuteDelete reports constraint errors as DbException, not DbUpdateException.
+                // A resource started using the role between the check and the delete; the restricting foreign key fired.
+                await tx.RollbackAsync(ct);
+                if (await ResourcesUsingAsync(db, id, ct) is not { Count: > 0 } used)
+                {
+                    throw;
+                }
+
+                return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", used));
+            }
+        }
 
         await RecordAsync(actor, EventTypes.Roles.Deleted, RoleSubject(role.Id, role.Name),
             new() { [EventDetailKeys.Members] = members.ToString(System.Globalization.CultureInfo.InvariantCulture) });
         return RoleResult.Ok();
     }
+
+    /// <summary>Names of resources that use the role for booking access, self-booking or a role schedule.</summary>
+    private static Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct) =>
+        db.Resources
+            .Where(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId))
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name)
+            .ToListAsync(ct);
 
     /// <summary>
     /// Users matching <paramref name="term"/> (see <see cref="UserSearch"/>), excluding members of the role.

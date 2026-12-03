@@ -1590,4 +1590,10 @@
   <data name="Booking_Violation_MaterialUnknown" xml:space="preserve">
     <value>The material does not belong to this resource.</value>
   </data>
+  <data name="Booking_Violation_UserNotFound" xml:space="preserve">
+    <value>The user does not exist.</value>
+  </data>
+  <data name="Res_Form_SelfBookingWithoutAccess" xml:space="preserve">
+    <value>No booking access, so these roles cannot book: {0}. Add them to booking access.</value>
+  </data>
 </root>

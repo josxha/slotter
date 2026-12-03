@@ -15,7 +15,7 @@ public class ResourceRulesTests
         SelfBookingEveryone = true,
     };
 
-    private static List<string> Codes(Resource r) => ResourceRules.Validate(r).Select(i => i.Code).ToList();
+    private static List<string> Codes(Resource r) => ResourceRules.NormalizeAndValidate(r).Select(i => i.Code).ToList();
 
     [Fact]
     public void Valid_resource_has_no_issues_and_is_normalized()
@@ -79,7 +79,7 @@ public class ResourceRulesTests
     {
         var r = Valid();
         r.SlotMinutes = minutes;
-        var issues = ResourceRules.Validate(r);
+        var issues = ResourceRules.NormalizeAndValidate(r);
         Assert.Equal(valid, issues.All(i => i.Code != ResourceIssueCodes.SlotLengthInvalid));
         if (!valid)
         {
@@ -137,6 +137,20 @@ public class ResourceRulesTests
     }
 
     [Fact]
+    public void Self_booking_roles_without_access_are_reported()
+    {
+        var r = Valid();
+        r.BookableByAll = false;
+        r.SelfBookingEveryone = false;
+        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.SelfBooking });
+        r.Roles.Add(new ResourceRole { RoleId = "team", Kind = ResourceRoleKind.SelfBooking });
+        Assert.Equal(["team"], ResourceRules.SelfBookingRolesWithoutAccess(r));
+        r.BookableByAll = true;
+        Assert.Empty(ResourceRules.SelfBookingRolesWithoutAccess(r));
+    }
+
+    [Fact]
     public void Self_booking_without_roles_is_valid()
     {
         var r = Valid();
@@ -151,7 +165,7 @@ public class ResourceRulesTests
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 2 });
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 3 });
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "", ScheduleId = 3 });
-        var issues = ResourceRules.Validate(r);
+        var issues = ResourceRules.NormalizeAndValidate(r);
         Assert.Equal(
             [(ResourceIssueCodes.RoleScheduleDuplicate, ResourceFields.RoleSchedule(1)), (ResourceIssueCodes.RoleScheduleIncomplete, ResourceFields.RoleSchedule(2))],
             issues.Select(i => (i.Code, i.Field)));
@@ -164,7 +178,7 @@ public class ResourceRulesTests
         r.Materials.Add(new ResourceMaterial { Name = "Acrylic", PricePerHour = 2m });
         r.Materials.Add(new ResourceMaterial { Name = " acrylic ", PricePerHour = 2m });
         r.Materials.Add(new ResourceMaterial { Name = "", PricePerHour = -1m });
-        var issues = ResourceRules.Validate(r);
+        var issues = ResourceRules.NormalizeAndValidate(r);
         Assert.Equal(
             [
                 (ResourceIssueCodes.MaterialNameDuplicate, ResourceFields.Material(1)),
