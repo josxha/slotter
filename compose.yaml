@@ -4,4 +4,8 @@
     build:
       context: .
       dockerfile: Slotter/Dockerfile
+    volumes:
+      - slotter-data:/app/Data
 
+volumes:
+  slotter-data:

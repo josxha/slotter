@@ -82,6 +82,9 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 
 var app = builder.Build();
 
+// Apply pending migrations before serving requests, so a deployment needs no manual `dotnet ef database update`.
+await app.Services.MigrateDatabaseAsync(DatabaseMigrationExtensions.DefaultTimeout);
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
