@@ -22,8 +22,9 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null)
 }
 
 /// <summary>
-/// Manages roles, their permissions and members. Every change requires <see cref="Permissions.ManageRoles"/>
-/// for the acting user and is logged.
+/// Manages roles, their permissions and members. Every method requires <see cref="Permissions.ManageRoles"/>
+/// for the acting user; changes are logged. Membership of <see cref="Roles.Administrator"/> can only be changed
+/// by administrators.
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -35,8 +36,13 @@ public sealed class RoleService(
     public const int SearchMaxResults = 20;
 
     /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
-    public async Task<List<RoleSummary>> GetAllAsync(CancellationToken ct = default)
+    public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
+        if (!await IsPermittedAsync(actor, ct))
+        {
+            return [];
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = await db.Roles.AsNoTracking()
             .Select(r => new
@@ -58,8 +64,13 @@ public sealed class RoleService(
     }
 
     /// <summary>One role with permissions and members (sorted by user name), or null.</summary>
-    public async Task<RoleDetails?> GetAsync(string id, CancellationToken ct = default)
+    public async Task<RoleDetails?> GetAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {
+        if (!await IsPermittedAsync(actor, ct))
+        {
+            return null;
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
         if (role is null)
@@ -206,11 +217,12 @@ public sealed class RoleService(
     /// <summary>
     /// Users matching <paramref name="term"/> in user name, first name, last name, email or "first last",
     /// excluding members of the role. Empty for terms shorter than <see cref="SearchMinLength"/>.
+    /// Case-insensitive for all letters: <see cref="SqliteFunctions"/> makes <c>lower()</c> Unicode-aware.
     /// </summary>
-    public async Task<List<RoleMember>> SearchUsersAsync(string roleId, string? term, CancellationToken ct = default)
+    public async Task<List<RoleMember>> SearchUsersAsync(ClaimsPrincipal actor, string roleId, string? term, CancellationToken ct = default)
     {
         term = (term ?? "").Trim().ToLowerInvariant();
-        if (term.Length < SearchMinLength)
+        if (term.Length < SearchMinLength || !await IsPermittedAsync(actor, ct))
         {
             return [];
         }
@@ -240,6 +252,11 @@ public sealed class RoleService(
         if (role is null)
         {
             return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
+        }
+
+        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await IsAdministratorAsync(actor, ct))
+        {
+            return RoleResult.Fail(RoleIssueCodes.AdministratorsOnly);
         }
 
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -275,9 +292,14 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
         }
 
+        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await IsAdministratorAsync(actor, ct))
+        {
+            return RoleResult.Fail(RoleIssueCodes.AdministratorsOnly);
+        }
+
         var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync(ct);
 
-        // Delete first, then count: the write lock taken by the delete serializes concurrent removals (SQLite).
+        // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default) takes the write lock, so concurrent removals are serialized.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var removed = await db.UserRoles.Where(ur => ur.RoleId == roleId && ur.UserId == userId).ExecuteDeleteAsync(ct);
         if (removed == 0)
@@ -299,6 +321,10 @@ public sealed class RoleService(
     private async Task<bool> IsPermittedAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && await permissionStore.HasPermissionAsync(userId, Permissions.ManageRoles, ct);
+
+    /// <summary>True if the acting user is a member of <see cref="Roles.Administrator"/>.</summary>
+    public async Task<bool> IsAdministratorAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
+        actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId && await permissionStore.IsAdministratorAsync(userId, ct);
 
     private static string Actor(ClaimsPrincipal actor) => actor.Identity?.Name ?? actor.FindFirstValue(ClaimTypes.NameIdentifier) ?? "?";
 

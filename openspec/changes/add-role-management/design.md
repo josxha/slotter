@@ -51,6 +51,17 @@ Removing a member of `Administrator` runs count-and-remove in one database trans
 - Alternative: keep the configuration list as fallback. Rejected by review: one mechanism only.
 - Alternative: assign in each creation path. Rejected: three places to keep in sync.
 
+### D9 Administrator membership guarded separately
+`AddMemberAsync`/`RemoveMemberAsync` on `Administrator` additionally require the actor to be an administrator. Without this, "manage roles" equals `Administrator` (join it, remove others). "manage roles" still allows granting any catalog permission to oneself through another role; its description says so.
+- Alternative: document "manage roles" as super-user permission. Rejected: future permissions would reach every role manager.
+
+### D10 Serialized first-account and last-administrator checks
+`SlotterUserManager.CreateAsync` and `DeleteAsync` run create/delete and the check in one transaction. Microsoft.Data.Sqlite opens transactions with `BEGIN IMMEDIATE`, so the write lock is taken first and concurrent calls are serialized.
+
+### D11 Unicode-aware `lower()` in SQLite
+SQLite's built-in `lower()` folds ASCII only. `SqliteFunctions` registers .NET `ToLowerInvariant`/`ToUpperInvariant` as `lower`/`upper` on every opened connection (EF Core interceptor). User search uses `ToLower()` in LINQ.
+- Alternative: filter users in memory. Rejected: loads all users per keystroke.
+
 ### D8 UI structure
 - `/roles`: list (`MudTable`), "New role" button, delete action with `MudMessageBox` confirmation stating member count.
 - `/roles/new`, `/roles/{id}`: form with name, permission checkboxes (name + description from resx keys `Permission_<Name>` and `Permission_<Name>_Description`), members table with remove action and confirmation, `MudAutocomplete` user search (min. 2 characters, max. 20 results). Members section is shown after the role is first saved.
@@ -63,7 +74,7 @@ Removing a member of `Administrator` runs count-and-remove in one database trans
 - [An admin removes their own `ManageRoles` access via another role] → `Administrator` always keeps it; at least one administrator exists.
 - [Interactive circuit shows a menu entry until next render after a permission is removed] → Page access is checked again on navigation; actions in services re-check the permission.
 - [First account on a public instance is created by an unintended person] → Operators create their account before opening the instance; documented in the decision.
-- [Two accounts created at the same moment as first accounts both become administrator] → Accepted; both are legitimate first users and one can be removed.
+- [A mistyped email on the first local account binds `Administrator` to an account that cannot sign in] → Operator creates the first account via LDAP or checks the address; recovery needs a database edit. Documented in decision 014.
 - [Concurrent edits of the same role are last write wins] → Same as decision 013; acceptable for few administrators.
 
 ## Migration Plan

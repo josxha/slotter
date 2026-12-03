@@ -30,7 +30,7 @@ An authorized user SHALL create and edit a role in one form: name and one checkb
 - **THEN** the name field and permission checkboxes are disabled and all permissions are checked
 
 ### Requirement: Manage members of a role
-The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together. Removing a member SHALL require confirming a dialog that names the user and the role.
+The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role.
 
 #### Scenario: Add a member by full name
 - **GIVEN** user "jdoe" with name "Jane Doe"
@@ -48,6 +48,11 @@ The role form SHALL list the role's members (user name, full name, email) and al
 #### Scenario: Cancel member removal
 - **WHEN** the user removes "jdoe" and cancels the dialog
 - **THEN** "jdoe" still holds the role
+
+#### Scenario: Non-administrator opens Administrator
+- **GIVEN** a user who holds "manage roles" but not `Administrator`
+- **WHEN** the user opens `Administrator`
+- **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
 
 #### Scenario: Last administrator
 - **GIVEN** `Administrator` has one member

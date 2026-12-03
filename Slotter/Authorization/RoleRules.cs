@@ -11,6 +11,7 @@ public static class RoleIssueCodes
     public const string UserNotFound = "UserNotFound";
     public const string AlreadyMember = "AlreadyMember";
     public const string NotPermitted = "NotPermitted";
+    public const string AdministratorsOnly = "AdministratorsOnly";
 }
 
 /// <summary>Role rules without database access.</summary>

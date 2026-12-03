@@ -943,7 +943,7 @@
     <value>Manage roles</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Create, edit and delete roles, assign permissions and members.</value>
+    <value>Create, edit and delete roles, assign permissions and members. Holders can grant themselves any permission except membership of Administrator.</value>
   </data>
   <data name="Role_List_Title" xml:space="preserve">
     <value>Roles</value>
@@ -1082,5 +1082,11 @@
   </data>
   <data name="Role_Err_NotPermitted" xml:space="preserve">
     <value>You are not permitted to manage roles.</value>
+  </data>
+  <data name="Role_Err_AdministratorsOnly" xml:space="preserve">
+    <value>Only administrators can change the members of Administrator.</value>
+  </data>
+  <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
+    <value>Only administrators can change the members of this role.</value>
   </data>
 </root>

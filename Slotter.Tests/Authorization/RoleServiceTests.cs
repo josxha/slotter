@@ -39,7 +39,7 @@ public sealed class RoleServiceTests : IDisposable
     {
         await InitAsync();
         var id = await CreateAsync("  Student assistant ", Permissions.ManageOpeningHours);
-        var role = await _roles.GetAsync(id);
+        var role = await _roles.GetAsync(Admin, id);
         Assert.Equal("Student assistant", role!.Name);
         Assert.Equal([Permissions.ManageOpeningHours], role.Permissions);
         Assert.False(role.IsBuiltIn);
@@ -71,7 +71,7 @@ public sealed class RoleServiceTests : IDisposable
         await InitAsync();
         var id = await CreateAsync("staff");
         Assert.True((await _roles.SaveAsync(Admin, id, "Staff", [])).Succeeded);
-        Assert.Equal("Staff", (await _roles.GetAsync(id))!.Name);
+        Assert.Equal("Staff", (await _roles.GetAsync(Admin, id))!.Name);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class RoleServiceTests : IDisposable
         await InitAsync();
         var id = await CreateAsync("Staff", Permissions.ManageOpeningHours);
         Assert.True((await _roles.SaveAsync(Admin, id, "Staff", [Permissions.ManageRoles, "Unknown"])).Succeeded);
-        Assert.Equal([Permissions.ManageRoles], (await _roles.GetAsync(id))!.Permissions);
+        Assert.Equal([Permissions.ManageRoles], (await _roles.GetAsync(Admin, id))!.Permissions);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class RoleServiceTests : IDisposable
         var adminRole = await _f.AdministratorRoleIdAsync();
         Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.SaveAsync(Admin, adminRole, "Admins", [])).Errors);
         Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.DeleteAsync(Admin, adminRole)).Errors);
-        var role = await _roles.GetAsync(adminRole);
+        var role = await _roles.GetAsync(Admin, adminRole);
         Assert.Equal("Administrator", role!.Name);
         Assert.True(role.IsBuiltIn);
         Assert.Equal(Permissions.All, role.Permissions);
@@ -109,7 +109,7 @@ public sealed class RoleServiceTests : IDisposable
         await InitAsync();
         await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
         await CreateAsync("Lab staff");
-        var list = await _roles.GetAllAsync();
+        var list = await _roles.GetAllAsync(Admin);
         Assert.Equal(["Administrator", "Lab staff", "Student assistant"], list.Select(r => r.Name));
         Assert.Equal(1, list[0].MemberCount);
         Assert.Equal(Permissions.All, list[0].Permissions);
@@ -130,7 +130,7 @@ public sealed class RoleServiceTests : IDisposable
 
         Assert.True((await _roles.DeleteAsync(Admin, assistant)).Succeeded);
 
-        Assert.Null(await _roles.GetAsync(assistant));
+        Assert.Null(await _roles.GetAsync(Admin, assistant));
         Assert.False(await _f.IsInRoleAsync(jdoe, "Student assistant"));
         Assert.False(await _f.IsInRoleAsync(anna, "Student assistant"));
         Assert.True(await _f.IsInRoleAsync(jdoe, "Staff"));
@@ -144,11 +144,11 @@ public sealed class RoleServiceTests : IDisposable
         var id = await CreateAsync("Staff");
         Assert.True((await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Succeeded);
         Assert.Equal([RoleIssueCodes.AlreadyMember], (await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Errors);
-        var member = Assert.Single((await _roles.GetAsync(id))!.Members);
+        var member = Assert.Single((await _roles.GetAsync(Admin, id))!.Members);
         Assert.Equal(("jdoe", "Jane Doe"), (member.UserName, member.FullName));
 
         Assert.True((await _roles.RemoveMemberAsync(Admin, id, jdoe.Id)).Succeeded);
-        Assert.Empty((await _roles.GetAsync(id))!.Members);
+        Assert.Empty((await _roles.GetAsync(Admin, id))!.Members);
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class RoleServiceTests : IDisposable
         await _f.CreateUserAsync("jdoe", "Jane", "Doe", "jane@example.org");
         await _f.CreateUserAsync("anna", "Anna", "Berg", "anna@example.org");
         var id = await CreateAsync("Staff");
-        var result = Assert.Single(await _roles.SearchUsersAsync(id, term));
+        var result = Assert.Single(await _roles.SearchUsersAsync(Admin, id, term));
         Assert.Equal("jdoe", result.UserName);
     }
 
@@ -220,8 +220,8 @@ public sealed class RoleServiceTests : IDisposable
         var jdoe = await _f.CreateUserAsync("jdoe", "Jane", "Doe");
         var id = await CreateAsync("Staff");
         await _roles.AddMemberAsync(Admin, id, jdoe.Id);
-        Assert.Empty(await _roles.SearchUsersAsync(id, "jane"));
-        Assert.Empty(await _roles.SearchUsersAsync(id, "a"));
+        Assert.Empty(await _roles.SearchUsersAsync(Admin, id, "jane"));
+        Assert.Empty(await _roles.SearchUsersAsync(Admin, id, "a"));
     }
 
     [Fact]
@@ -245,5 +245,60 @@ public sealed class RoleServiceTests : IDisposable
             "admin deleted role Student assistant with 0 members.",
         ];
         Assert.All(expected, line => Assert.Contains(line, _f.Logs));
+    }
+
+    [Fact]
+    public async Task Reads_require_manage_roles()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe", "Jane", "Doe");
+        var actor = AccessControlFixture.Principal(jdoe);
+        var id = await CreateAsync("Staff");
+        Assert.Empty(await _roles.GetAllAsync(actor));
+        Assert.Null(await _roles.GetAsync(actor, id));
+        Assert.Empty(await _roles.SearchUsersAsync(actor, id, "admin"));
+    }
+
+    [Theory]
+    [InlineData("özd")]
+    [InlineData("ÖZD")]
+    [InlineData("ülker")]
+    [InlineData("özdemir@")]
+    public async Task Search_folds_umlauts(string term)
+    {
+        await InitAsync();
+        await _f.CreateUserAsync("oezdemir", "Ülker", "Özdemir", "özdemir@example.org");
+        var id = await CreateAsync("Staff");
+        Assert.Equal("oezdemir", Assert.Single(await _roles.SearchUsersAsync(Admin, id, term)).UserName);
+    }
+
+    [Fact]
+    public async Task Manage_roles_holder_cannot_change_administrator_members()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var managers = await CreateAsync("Role managers", Permissions.ManageRoles);
+        await _roles.AddMemberAsync(Admin, managers, jdoe.Id);
+        var actor = AccessControlFixture.Principal(jdoe);
+        var adminRole = await _f.AdministratorRoleIdAsync();
+
+        Assert.Equal([RoleIssueCodes.AdministratorsOnly], (await _roles.AddMemberAsync(actor, adminRole, jdoe.Id)).Errors);
+        Assert.Equal([RoleIssueCodes.AdministratorsOnly], (await _roles.RemoveMemberAsync(actor, adminRole, _admin.Id)).Errors);
+        Assert.False(await _f.IsInRoleAsync(jdoe, Roles.Administrator));
+        Assert.True(await _f.IsInRoleAsync(_admin, Roles.Administrator));
+        Assert.False(await _roles.IsAdministratorAsync(actor));
+
+        // Other roles stay manageable.
+        Assert.True((await _roles.AddMemberAsync(actor, managers, _admin.Id)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Administrator_can_change_administrator_members()
+    {
+        await InitAsync();
+        var anna = await _f.CreateUserAsync("anna");
+        var adminRole = await _f.AdministratorRoleIdAsync();
+        Assert.True((await _roles.AddMemberAsync(Admin, adminRole, anna.Id)).Succeeded);
+        Assert.True(await _roles.IsAdministratorAsync(Admin));
     }
 }

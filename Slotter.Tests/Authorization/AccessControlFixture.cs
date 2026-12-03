@@ -13,20 +13,40 @@ namespace Slotter.Tests.Authorization;
 /// <summary>Identity, permission policies and <see cref="RoleService"/> on a migrated SQLite in-memory database.</summary>
 public sealed class AccessControlFixture : IDisposable
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection;
+    private readonly string? _file;
 
     public ServiceProvider Services { get; }
     public ManualTimeProvider Time { get; } = new();
     public List<string> Logs { get; } = [];
 
-    public AccessControlFixture()
+    /// <param name="useFile">
+    /// True: temporary database file, each context opens its own connection (for concurrency tests).
+    /// False: one shared in-memory connection.
+    /// </param>
+    public AccessControlFixture(bool useFile = false)
     {
+        _file = useFile ? Path.Combine(Path.GetTempPath(), $"slotter-test-{Guid.NewGuid():N}.db") : null;
+        _connection = new SqliteConnection(_file is null ? "DataSource=:memory:" : $"DataSource={_file};Pooling=false");
         _connection.Open();
+        SqliteFunctions.Register(_connection);
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
         services.AddLocalization();
-        services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(_connection));
-        services.AddDbContextFactory<ApplicationDbContext>(o => o.UseSqlite(_connection), ServiceLifetime.Scoped);
+        void Configure(DbContextOptionsBuilder o)
+        {
+            if (_file is null)
+            {
+                o.UseSqlite(_connection);
+            }
+            else
+            {
+                o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
+            }
+        }
+
+        services.AddDbContext<ApplicationDbContext>(Configure);
+        services.AddDbContextFactory<ApplicationDbContext>(Configure, ServiceLifetime.Scoped);
         services.AddIdentityCore<ApplicationUser>()
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
@@ -47,6 +67,10 @@ public sealed class AccessControlFixture : IDisposable
     {
         Services.Dispose();
         _connection.Dispose();
+        if (_file is not null)
+        {
+            File.Delete(_file);
+        }
     }
 
     public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();

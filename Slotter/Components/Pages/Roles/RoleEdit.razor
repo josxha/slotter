@@ -58,6 +58,12 @@ else if (loaded)
             }
             else
             {
+                @if (!canEditMembers)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Role_Members_AdministratorsOnly"]</MudAlert>
+                }
+                else
+                {
                 <MudAutocomplete T="RoleMember" @ref="search" Label="@L["Role_Members_Add"]" HelperText="@L["Role_Members_AddHelp"]"
                                  SearchFunc="SearchAsync" ToStringFunc="Describe" ValueChanged="AddAsync" Clearable="true"
                                  MinCharacters="RoleService.SearchMinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
@@ -66,6 +72,7 @@ else if (loaded)
                         <MudText Class="px-4 py-2">@L["Role_Members_NoResults"]</MudText>
                     </NoItemsTemplate>
                 </MudAutocomplete>
+                }
                 @if (members.Count == 0)
                 {
                     <MudText Class="mt-2">@L["Role_Members_Empty"]</MudText>
@@ -84,8 +91,11 @@ else if (loaded)
                             <MudTd DataLabel="@L["Role_Col_FullName"]">@context.FullName</MudTd>
                             <MudTd DataLabel="@L["Role_Col_Email"]">@context.Email</MudTd>
                             <MudTd Style="text-align: right">
+                                @if (canEditMembers)
+                                {
                                 <MudIconButton OnClick="() => RemoveAsync(context)" Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error"
                                                aria-label="@L["Role_Members_Remove"]" Size="Size.Small" Disabled="busy"/>
+                                }
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
@@ -104,6 +114,7 @@ else if (loaded)
     private bool notFound;
     private bool builtIn;
     private bool busy;
+    private bool canEditMembers = true;
     private string name = "";
     private string savedName = "";
     private string? nameError;
@@ -136,7 +147,8 @@ else if (loaded)
 
     private async Task LoadAsync()
     {
-        var role = await Service.GetAsync(Id!);
+        var user = (await AuthState).User;
+        var role = await Service.GetAsync(user, Id!);
         if (role is null)
         {
             notFound = true;
@@ -147,6 +159,7 @@ else if (loaded)
         builtIn = role.IsBuiltIn;
         selected = role.Permissions.ToHashSet();
         members = role.Members.ToList();
+        canEditMembers = !builtIn || await Service.IsAdministratorAsync(user);
     }
 
     private void Toggle(string permission, bool on)
@@ -199,8 +212,8 @@ else if (loaded)
         }
     }
 
-    private Task<IEnumerable<RoleMember>> SearchAsync(string term, CancellationToken ct) =>
-        Service.SearchUsersAsync(Id!, term, ct).ContinueWith(t => (IEnumerable<RoleMember>)t.Result, ct);
+    private async Task<IEnumerable<RoleMember>> SearchAsync(string term, CancellationToken ct) =>
+        await Service.SearchUsersAsync((await AuthState).User, Id!, term, ct);
 
     private static string Describe(RoleMember? user) =>
         user is null ? "" : string.Join(" – ", new[] { user.UserName, user.FullName, user.Email }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());

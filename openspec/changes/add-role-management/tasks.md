@@ -33,6 +33,13 @@
 - [x] 5.3 Run `dotnet build` and `dotnet test`; verify no new warnings and all tests pass
 - [x] 5.4 End-to-end check with Playwright: grant role, user sees page without sign-in; remove permission, user gets access denied
 
+## 6. Review fixes (PR #5)
+
+- [x] 6.1 Serialize first-account and last-administrator checks in transactions; verify by concurrency tests on a file database
+- [x] 6.2 Restrict `Administrator` membership changes to administrators; verify by tests for role manager and administrator
+- [x] 6.3 Require `ManageRoles` for read methods; verify by test
+- [x] 6.4 Unicode-aware `lower()` for SQLite; verify by search tests with umlauts
+
 ## Workflow follow-up
 
 - Archive `add-opening-hours-management` before archiving this change (the MODIFIED delta needs its main spec).

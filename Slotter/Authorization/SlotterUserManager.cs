@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
@@ -10,6 +11,10 @@ namespace Slotter.Authorization;
 /// User manager that makes the first account an administrator and keeps at least one administrator.
 /// All account creation paths (registration, external login, LDAP) go through <see cref="CreateAsync(ApplicationUser)"/>.
 /// </summary>
+/// <remarks>
+/// Both checks run in one transaction. Microsoft.Data.Sqlite starts transactions with BEGIN IMMEDIATE, which takes
+/// the write lock, so concurrent creations or deletions are serialized and see each other's result.
+/// </remarks>
 public sealed class SlotterUserManager(
     IUserStore<ApplicationUser> store,
     IOptions<IdentityOptions> optionsAccessor,
@@ -20,13 +25,31 @@ public sealed class SlotterUserManager(
     IdentityErrorDescriber errors,
     IServiceProvider services,
     ILogger<UserManager<ApplicationUser>> logger,
+    ApplicationDbContext db,
     IStringLocalizer<AppStrings> localizer)
     : UserManager<ApplicationUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators, keyNormalizer, errors, services, logger)
 {
     public override async Task<IdentityResult> CreateAsync(ApplicationUser user)
     {
+        if (db.Database.CurrentTransaction is not null)
+        {
+            return await CreateAndPromoteAsync(user);
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(CancellationToken);
+        var result = await CreateAndPromoteAsync(user);
+        if (result.Succeeded)
+        {
+            await tx.CommitAsync(CancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task<IdentityResult> CreateAndPromoteAsync(ApplicationUser user)
+    {
         var result = await base.CreateAsync(user);
-        if (!result.Succeeded || Users.Count() != 1)
+        if (!result.Succeeded || await db.Users.CountAsync(CancellationToken) != 1)
         {
             return result;
         }
@@ -48,8 +71,25 @@ public sealed class SlotterUserManager(
     /// <summary>Rejects deleting the last member of <see cref="Roles.Administrator"/>.</summary>
     public override async Task<IdentityResult> DeleteAsync(ApplicationUser user)
     {
-        if (await IsInRoleAsync(user, Roles.Administrator) && (await GetUsersInRoleAsync(Roles.Administrator)).Count <= 1)
+        if (!await IsInRoleAsync(user, Roles.Administrator))
         {
+            return await base.DeleteAsync(user);
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(CancellationToken);
+        var result = await base.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        var administratorsLeft = await db.UserRoles
+            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
+            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator, CancellationToken);
+        if (!administratorsLeft)
+        {
+            await tx.RollbackAsync(CancellationToken);
+            db.ChangeTracker.Clear();
             return IdentityResult.Failed(new IdentityError
             {
                 Code = RoleIssueCodes.LastAdministrator,
@@ -57,6 +97,7 @@ public sealed class SlotterUserManager(
             });
         }
 
-        return await base.DeleteAsync(user);
+        await tx.CommitAsync(CancellationToken);
+        return result;
     }
 }

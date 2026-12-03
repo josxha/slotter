@@ -67,4 +67,43 @@ public sealed class FirstAccountTests : IDisposable
         Assert.Equal(RoleIssueCodes.LastAdministrator, Assert.Single(result.Errors).Code);
         Assert.True((await users.DeleteAsync((await users.FindByIdAsync(other.Id))!)).Succeeded);
     }
+
+    [Fact]
+    public async Task Concurrent_first_accounts_yield_exactly_one_administrator()
+    {
+        using var f = new AccessControlFixture(useFile: true);
+        var users = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => f.CreateUserAsync($"user{i}"))));
+
+        var admins = 0;
+        foreach (var user in users)
+        {
+            admins += await f.IsInRoleAsync(user, Roles.Administrator) ? 1 : 0;
+        }
+
+        Assert.Equal(1, admins);
+    }
+
+    [Fact]
+    public async Task Concurrent_deletion_of_two_administrators_keeps_one()
+    {
+        using var f = new AccessControlFixture(useFile: true);
+        var first = await f.CreateUserAsync("jdoe");
+        var second = await f.CreateUserAsync("anna");
+        using (var scope = f.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(second.Id))!, Roles.Administrator)).Succeeded);
+        }
+
+        async Task<IdentityResult> Delete(ApplicationUser user)
+        {
+            using var scope = f.Services.CreateScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            return await users.DeleteAsync((await users.FindByIdAsync(user.Id))!);
+        }
+
+        var results = await Task.WhenAll(Task.Run(() => Delete(first)), Task.Run(() => Delete(second)));
+        Assert.Single(results, r => r.Succeeded);
+        Assert.Single(results, r => !r.Succeeded && r.Errors.Single().Code == RoleIssueCodes.LastAdministrator);
+    }
 }

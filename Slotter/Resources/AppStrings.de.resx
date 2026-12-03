@@ -943,7 +943,7 @@
     <value>Rollen verwalten</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Rollen anlegen, bearbeiten und löschen, Berechtigungen und Mitglieder zuweisen.</value>
+    <value>Rollen anlegen, bearbeiten und löschen, Berechtigungen und Mitglieder zuweisen. Inhaber können sich jede Berechtigung außer der Mitgliedschaft in Administrator geben.</value>
   </data>
   <data name="Role_List_Title" xml:space="preserve">
     <value>Rollen</value>
@@ -1082,5 +1082,11 @@
   </data>
   <data name="Role_Err_NotPermitted" xml:space="preserve">
     <value>Sie dürfen keine Rollen verwalten.</value>
+  </data>
+  <data name="Role_Err_AdministratorsOnly" xml:space="preserve">
+    <value>Nur Administratoren können die Mitglieder von Administrator ändern.</value>
+  </data>
+  <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
+    <value>Nur Administratoren können die Mitglieder dieser Rolle ändern.</value>
   </data>
 </root>

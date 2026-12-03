@@ -52,7 +52,7 @@ else
 
     private List<RoleSummary>? roles;
 
-    protected override async Task OnInitializedAsync() => roles = await Service.GetAllAsync();
+    protected override async Task OnInitializedAsync() => roles = await Service.GetAllAsync((await AuthState).User);
 
     private async Task DeleteAsync(RoleSummary role)
     {
@@ -73,6 +73,6 @@ else
             result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L), Severity.Error));
         }
 
-        roles = await Service.GetAllAsync();
+        roles = await Service.GetAllAsync((await AuthState).User);
     }
 }

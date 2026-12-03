@@ -81,10 +81,27 @@ The system SHALL reject removing the last member of `Administrator`, so that rol
 - **WHEN** that member is removed from the role
 - **THEN** the change is rejected with a message that at least one administrator is required
 
+#### Scenario: Delete the last administrator's account
+- **GIVEN** `Administrator` has exactly one member
+- **WHEN** that member deletes their own account
+- **THEN** the deletion is rejected with a message that at least one administrator is required
+
 #### Scenario: Remove one of two administrators
 - **GIVEN** `Administrator` has two members
 - **WHEN** one of them removes themselves from the role
 - **THEN** the change is saved and the user loses all permissions not granted by other roles
+
+### Requirement: Administrator membership changed by administrators only
+Only members of `Administrator` SHALL add or remove members of `Administrator`. Users who hold "manage roles" through another role SHALL manage all other roles and MAY grant themselves any catalog permission, but SHALL NOT gain membership of `Administrator`.
+
+#### Scenario: Role manager adds themselves to Administrator
+- **GIVEN** "jdoe" holds "manage roles" through role "Role managers" and is not an administrator
+- **WHEN** "jdoe" adds themselves to `Administrator` or removes an administrator
+- **THEN** the change is rejected with a message that only administrators can change the members of `Administrator`
+
+#### Scenario: Administrator adds an administrator
+- **WHEN** a member of `Administrator` adds "anna" to `Administrator`
+- **THEN** "anna" holds `Administrator`
 
 ### Requirement: First account becomes administrator
 When a user account is created (local registration or first sign-in through LDAP) and no other user account exists, the system SHALL assign `Administrator` to it. Later accounts SHALL get no role.
@@ -93,6 +110,11 @@ When a user account is created (local registration or first sign-in through LDAP
 - **GIVEN** no user account exists
 - **WHEN** "jdoe" signs in through LDAP for the first time
 - **THEN** the account "jdoe" is created and holds `Administrator`
+
+#### Scenario: Concurrent first accounts
+- **GIVEN** no user account exists
+- **WHEN** several accounts are created at the same time
+- **THEN** exactly one of them holds `Administrator`
 
 #### Scenario: Second account
 - **GIVEN** one user account exists

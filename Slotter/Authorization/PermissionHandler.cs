@@ -19,6 +19,15 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
             .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator
                            || db.RoleClaims.Any(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType && c.ClaimValue == permission), ct);
     }
+
+    public async Task<bool> IsAdministratorAsync(string userId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.UserRoles
+            .Where(ur => ur.UserId == userId)
+            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
+            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator, ct);
+    }
 }
 
 /// <summary>
