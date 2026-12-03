@@ -231,6 +231,118 @@ namespace Slotter.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EndMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExceptionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StartMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExceptionId");
+
+                    b.ToTable("OpeningHoursExceptionWindows", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.ToTable("OpeningHoursExceptions", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursSchedule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.HasIndex("ParentScheduleId");
+
+                    b.ToTable("OpeningHoursSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.WeeklyTimeWindow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EndMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StartMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.ToTable("OpeningHoursWeeklyWindows", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -280,6 +392,55 @@ namespace Slotter.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursException", null)
+                        .WithMany("Windows")
+                        .HasForeignKey("ExceptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
+                        .WithMany("Exceptions")
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursSchedule", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "ParentSchedule")
+                        .WithMany()
+                        .HasForeignKey("ParentScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentSchedule");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.WeeklyTimeWindow", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
+                        .WithMany("WeeklyWindows")
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>
+                {
+                    b.Navigation("Windows");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursSchedule", b =>
+                {
+                    b.Navigation("Exceptions");
+
+                    b.Navigation("WeeklyWindows");
                 });
 #pragma warning restore 612, 618
         }

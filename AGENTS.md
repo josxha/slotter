@@ -17,5 +17,10 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Architecture documentation goes to `docs/architecture.md` (arc42).
 - Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
 - URL paths are lowercase kebab-case.
+- Access control: pages use `[Authorize(Policy = Permissions.X)]` with constants from `Slotter/Authorization/Permissions.cs`; never check role names in pages.
+- Domain rules (e.g. `Slotter/OpeningHours`) stay free of EF Core and UI code so they can be unit-tested.
+- Interactive components use `IDbContextFactory<ApplicationDbContext>` (one context per operation), not a long-lived context.
+- Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.
+- Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
 - Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/`.
 - Keep this file up to date when rules or conventions change.

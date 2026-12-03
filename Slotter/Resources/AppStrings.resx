@@ -681,4 +681,253 @@
   <data name="Validation_StringLengthRange" xml:space="preserve">
     <value>Must be at least {2} and at most {1} characters long.</value>
   </data>
+  <data name="Nav_OpeningHours" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="OH_List_Title" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="OH_List_New" xml:space="preserve">
+    <value>New schedule</value>
+  </data>
+  <data name="OH_List_Empty" xml:space="preserve">
+    <value>No schedules yet.</value>
+  </data>
+  <data name="OH_Col_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="OH_Col_Parent" xml:space="preserve">
+    <value>Limited by</value>
+  </data>
+  <data name="OH_Col_Validity" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="OH_Col_Hours" xml:space="preserve">
+    <value>Weekly hours</value>
+  </data>
+  <data name="OH_Validity_Always" xml:space="preserve">
+    <value>Always</value>
+  </data>
+  <data name="OH_Validity_From" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
+  <data name="OH_Validity_Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="OH_Validity_Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="OH_Closed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="OH_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="OH_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="OH_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="OH_Delete_Title" xml:space="preserve">
+    <value>Delete schedule</value>
+  </data>
+  <data name="OH_Delete_Confirm" xml:space="preserve">
+    <value>Delete "{0}" with all its hours and exceptions?</value>
+  </data>
+  <data name="OH_Deleted" xml:space="preserve">
+    <value>"{0}" deleted.</value>
+  </data>
+  <data name="OH_Form_TitleNew" xml:space="preserve">
+    <value>New schedule</value>
+  </data>
+  <data name="OH_Form_TitleEdit" xml:space="preserve">
+    <value>Edit schedule</value>
+  </data>
+  <data name="OH_Form_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="OH_Form_Parent" xml:space="preserve">
+    <value>Limited by (parent schedule)</value>
+  </data>
+  <data name="OH_Form_ParentHelp" xml:space="preserve">
+    <value>Effective hours never exceed the parent's effective hours.</value>
+  </data>
+  <data name="OH_Form_ParentNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="OH_Form_ValidFrom" xml:space="preserve">
+    <value>Valid from</value>
+  </data>
+  <data name="OH_Form_ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="OH_Form_Weekly" xml:space="preserve">
+    <value>Weekly hours</value>
+  </data>
+  <data name="OH_Form_MidnightHelp" xml:space="preserve">
+    <value>End 00:00 means end of day (24:00).</value>
+  </data>
+  <data name="OH_Form_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="OH_Form_AddWindow" xml:space="preserve">
+    <value>Add time window</value>
+  </data>
+  <data name="OH_Form_RemoveWindow" xml:space="preserve">
+    <value>Remove time window</value>
+  </data>
+  <data name="OH_Form_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="OH_Form_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="OH_Form_CopyTo" xml:space="preserve">
+    <value>Copy to</value>
+  </data>
+  <data name="OH_Form_CopyToWeekdays" xml:space="preserve">
+    <value>Monday–Friday</value>
+  </data>
+  <data name="OH_Form_CopyToAll" xml:space="preserve">
+    <value>All days</value>
+  </data>
+  <data name="OH_Form_Exceptions" xml:space="preserve">
+    <value>Exceptions</value>
+  </data>
+  <data name="OH_Form_AddException" xml:space="preserve">
+    <value>Add exception</value>
+  </data>
+  <data name="OH_Form_NoExceptions" xml:space="preserve">
+    <value>No exceptions.</value>
+  </data>
+  <data name="OH_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="OH_Form_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="OH_Form_Saved" xml:space="preserve">
+    <value>Schedule saved.</value>
+  </data>
+  <data name="OH_Form_HasErrors" xml:space="preserve">
+    <value>Not saved. Correct the marked errors.</value>
+  </data>
+  <data name="OH_Form_HintsTitle" xml:space="preserve">
+    <value>Saved with hints:</value>
+  </data>
+  <data name="OH_Form_NotFound" xml:space="preserve">
+    <value>Schedule not found.</value>
+  </data>
+  <data name="OH_Form_TimeMissing" xml:space="preserve">
+    <value>{0}: enter start and end of every time window.</value>
+  </data>
+  <data name="OH_Ex_Title" xml:space="preserve">
+    <value>Exception</value>
+  </data>
+  <data name="OH_Ex_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="OH_Ex_StartDate" xml:space="preserve">
+    <value>From date</value>
+  </data>
+  <data name="OH_Ex_EndDate" xml:space="preserve">
+    <value>To date (optional)</value>
+  </data>
+  <data name="OH_Ex_ClosedLabel" xml:space="preserve">
+    <value>Closed all day</value>
+  </data>
+  <data name="OH_Ex_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="OH_Ex_Dates" xml:space="preserve">
+    <value>Dates</value>
+  </data>
+  <data name="OH_Ex_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="OH_Ex_DateRequired" xml:space="preserve">
+    <value>Enter a start date.</value>
+  </data>
+  <data name="OH_Preview" xml:space="preserve">
+    <value>Preview of effective opening hours</value>
+  </data>
+  <data name="OH_Preview_SaveFirst" xml:space="preserve">
+    <value>Save the schedule to see the preview. The preview shows the saved state.</value>
+  </data>
+  <data name="OH_Preview_Prev" xml:space="preserve">
+    <value>Previous week</value>
+  </data>
+  <data name="OH_Preview_Next" xml:space="preserve">
+    <value>Next week</value>
+  </data>
+  <data name="OH_Preview_Today" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="OH_Preview_Week" xml:space="preserve">
+    <value>Week from {0}</value>
+  </data>
+  <data name="OH_Preview_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="OH_Preview_Hours" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="OH_Preview_Note" xml:space="preserve">
+    <value>Exception</value>
+  </data>
+  <data name="OH_Err_NameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="OH_Err_NameTooLong" xml:space="preserve">
+    <value>Name must be at most {0} characters.</value>
+  </data>
+  <data name="OH_Err_NameDuplicate" xml:space="preserve">
+    <value>The name "{0}" is already in use.</value>
+  </data>
+  <data name="OH_Err_ValidityInverted" xml:space="preserve">
+    <value>The start date must not be after the end date.</value>
+  </data>
+  <data name="OH_Err_WindowStartNotBeforeEnd" xml:space="preserve">
+    <value>{0}: the start must be before the end ({1}).</value>
+  </data>
+  <data name="OH_Err_WindowOutOfDay" xml:space="preserve">
+    <value>{0}: the time window must lie between 00:00 and 24:00 ({1}).</value>
+  </data>
+  <data name="OH_Err_WindowsOverlap" xml:space="preserve">
+    <value>{0}: time windows {1} and {2} overlap.</value>
+  </data>
+  <data name="OH_Err_ParentSelf" xml:space="preserve">
+    <value>A schedule cannot be limited by itself.</value>
+  </data>
+  <data name="OH_Err_ParentCycle" xml:space="preserve">
+    <value>The parent "{0}" would create a cycle.</value>
+  </data>
+  <data name="OH_Err_ParentNotFound" xml:space="preserve">
+    <value>The parent schedule does not exist.</value>
+  </data>
+  <data name="OH_Err_ExceptionReasonRequired" xml:space="preserve">
+    <value>Reason is required.</value>
+  </data>
+  <data name="OH_Err_ExceptionReasonTooLong" xml:space="preserve">
+    <value>Reason must be at most {0} characters.</value>
+  </data>
+  <data name="OH_Err_ExceptionStartAfterEnd" xml:space="preserve">
+    <value>"{0}": the start date must not be after the end date.</value>
+  </data>
+  <data name="OH_Err_ExceptionWindowsRequired" xml:space="preserve">
+    <value>"{0}": add a time window or mark it as closed all day.</value>
+  </data>
+  <data name="OH_Err_ExceptionsOverlap" xml:space="preserve">
+    <value>"{0}" overlaps with the exception "{1}".</value>
+  </data>
+  <data name="OH_Err_WindowOutsideParent" xml:space="preserve">
+    <value>{0} {1} lies outside the weekly hours of "{2}".</value>
+  </data>
+  <data name="OH_Err_ScheduleInUse" xml:space="preserve">
+    <value>"{0}" cannot be deleted because it limits: {1}.</value>
+  </data>
+  <data name="OH_Err_ScheduleNotFound" xml:space="preserve">
+    <value>Schedule not found.</value>
+  </data>
 </root>

@@ -1,0 +1,190 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Slotter.Data;
+
+namespace Slotter.OpeningHours;
+
+/// <summary>Outcome of a save or delete. <see cref="Errors"/> empty = success.</summary>
+public sealed record OpeningHoursResult(IReadOnlyList<ScheduleIssue> Errors, IReadOnlyList<ScheduleIssue> Hints, int? Id = null)
+{
+    public bool Succeeded => Errors.Count == 0;
+}
+
+public static class DeleteIssueCodes
+{
+    public const string ScheduleInUse = "ScheduleInUse";
+    public const string ScheduleNotFound = "ScheduleNotFound";
+}
+
+/// <summary>Loads, validates, saves and deletes opening hours schedules.</summary>
+public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> dbFactory, IOptions<OpeningHoursOptions> options)
+{
+    /// <summary>All schedules with windows, exceptions and parent navigations, sorted by name.</summary>
+    public async Task<List<OpeningHoursSchedule>> GetAllAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await LoadAllAsync(db, ct);
+    }
+
+    /// <summary>One schedule with its full parent chain loaded, or null.</summary>
+    public async Task<OpeningHoursSchedule?> GetAsync(int id, CancellationToken ct = default)
+    {
+        var all = await GetAllAsync(ct);
+        return all.FirstOrDefault(s => s.Id == id);
+    }
+
+    /// <summary>Today's date in the installation time zone.</summary>
+    public DateOnly Today()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone));
+    }
+
+    /// <summary>Effective opening hours of the 7 days starting at <paramref name="weekStart"/>.</summary>
+    public async Task<List<DayOpeningHours>> GetWeekAsync(int id, DateOnly weekStart, CancellationToken ct = default)
+    {
+        var schedule = await GetAsync(id, ct) ?? throw new KeyNotFoundException($"Schedule {id} not found.");
+        return Enumerable.Range(0, 7).Select(i => OpeningHoursCalculator.GetDay(schedule, weekStart.AddDays(i))).ToList();
+    }
+
+    /// <summary>
+    /// Creates (<c>Id == 0</c>) or updates a schedule. Windows and exceptions of the input replace the stored ones.
+    /// The input is not tracked; navigation <see cref="OpeningHoursSchedule.ParentSchedule"/> is ignored.
+    /// </summary>
+    public async Task<OpeningHoursResult> SaveAsync(OpeningHoursSchedule input, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var others = await db.OpeningHoursSchedules.AsNoTracking()
+            .Include(s => s.WeeklyWindows)
+            .Where(s => s.Id != input.Id)
+            .ToListAsync(ct);
+
+        var validation = ScheduleValidator.Validate(input, others);
+        if (!validation.IsValid)
+        {
+            return new OpeningHoursResult(validation.Errors, validation.Hints);
+        }
+
+        OpeningHoursSchedule entity;
+        if (input.Id == 0)
+        {
+            entity = new OpeningHoursSchedule();
+            db.OpeningHoursSchedules.Add(entity);
+        }
+        else
+        {
+            var existing = await db.OpeningHoursSchedules
+                .Include(s => s.WeeklyWindows)
+                .Include(s => s.Exceptions).ThenInclude(x => x.Windows)
+                .FirstOrDefaultAsync(s => s.Id == input.Id, ct);
+            if (existing is null)
+            {
+                return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleNotFound, "")], []);
+            }
+
+            entity = existing;
+            db.RemoveRange(entity.Exceptions.SelectMany(x => x.Windows));
+            db.RemoveRange(entity.Exceptions);
+            db.RemoveRange(entity.WeeklyWindows);
+            entity.Exceptions.Clear();
+            entity.WeeklyWindows.Clear();
+        }
+
+        entity.Name = input.Name.Trim();
+        entity.NormalizedName = OpeningHoursSchedule.Normalize(input.Name);
+        entity.ValidFrom = input.ValidFrom;
+        entity.ValidUntil = input.ValidUntil;
+        entity.ParentScheduleId = input.ParentScheduleId;
+        entity.WeeklyWindows.AddRange(input.WeeklyWindows
+            .OrderBy(w => w.DayOfWeek).ThenBy(w => w.StartMinute)
+            .Select(w => new WeeklyTimeWindow { DayOfWeek = w.DayOfWeek, StartMinute = w.StartMinute, EndMinute = w.EndMinute }));
+        entity.Exceptions.AddRange(input.Exceptions
+            .OrderBy(x => x.StartDate)
+            .Select(x => new OpeningHoursException
+            {
+                StartDate = x.StartDate,
+                EndDate = x.EndDate,
+                Reason = x.Reason.Trim(),
+                IsClosed = x.IsClosed,
+                Windows = x.IsClosed
+                    ? []
+                    : x.Windows.OrderBy(w => w.StartMinute)
+                        .Select(w => new ExceptionTimeWindow { StartMinute = w.StartMinute, EndMinute = w.EndMinute })
+                        .ToList(),
+            }));
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            if (!await NameTakenAsync(db, entity, ct))
+            {
+                throw;
+            }
+
+            // Concurrent insert of the same name hit the unique index.
+            return new OpeningHoursResult([new ScheduleIssue(ScheduleIssueCodes.NameDuplicate, ScheduleFields.Name, entity.Name)], []);
+        }
+
+        return new OpeningHoursResult([], validation.Hints, entity.Id);
+    }
+
+    /// <summary>Deletes a schedule with windows and exceptions unless another schedule uses it as parent.</summary>
+    public async Task<OpeningHoursResult> DeleteAsync(int id, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var schedule = await db.OpeningHoursSchedules.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (schedule is null)
+        {
+            return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleNotFound, "")], []);
+        }
+
+        var dependents = await db.OpeningHoursSchedules
+            .Where(s => s.ParentScheduleId == id)
+            .OrderBy(s => s.Name)
+            .Select(s => s.Name)
+            .ToListAsync(ct);
+        if (dependents.Count > 0)
+        {
+            return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", dependents))], []);
+        }
+
+        db.OpeningHoursSchedules.Remove(schedule);
+        await db.SaveChangesAsync(ct);
+        return new OpeningHoursResult([], []);
+    }
+
+    private static async Task<List<OpeningHoursSchedule>> LoadAllAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        // Loading all schedules in one context fixes up every ParentSchedule navigation.
+        var all = await db.OpeningHoursSchedules.AsNoTrackingWithIdentityResolution()
+            .Include(s => s.WeeklyWindows)
+            .Include(s => s.Exceptions).ThenInclude(x => x.Windows)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        var byId = all.ToDictionary(s => s.Id);
+        foreach (var s in all)
+        {
+            s.ParentSchedule = s.ParentScheduleId is { } pid && byId.TryGetValue(pid, out var p) ? p : null;
+            s.WeeklyWindows = s.WeeklyWindows.OrderBy(w => w.DayOfWeek).ThenBy(w => w.StartMinute).ToList();
+            s.Exceptions = s.Exceptions.OrderBy(x => x.StartDate).ToList();
+            foreach (var x in s.Exceptions)
+            {
+                x.Windows = x.Windows.OrderBy(w => w.StartMinute).ToList();
+            }
+        }
+
+        return all.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    private static async Task<bool> NameTakenAsync(ApplicationDbContext db, OpeningHoursSchedule entity, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
+        return await db.OpeningHoursSchedules.AnyAsync(s => s.NormalizedName == entity.NormalizedName && s.Id != entity.Id, ct);
+    }
+}

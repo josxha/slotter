@@ -1,0 +1,43 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudTextField @bind-Value="Model.Reason" Label="@L["OH_Ex_Reason"]" Required="true"
+                          MaxLength="OpeningHoursException.ReasonMaxLength" Counter="OpeningHoursException.ReasonMaxLength"/>
+            <MudStack Row="true" Spacing="2">
+                <MudDatePicker @bind-Date="Model.StartDate" Label="@L["OH_Ex_StartDate"]" Editable="true"
+                               Error="@(dateError is not null)" ErrorText="@dateError"/>
+                <MudDatePicker @bind-Date="Model.EndDate" Label="@L["OH_Ex_EndDate"]" Editable="true" Clearable="true"/>
+            </MudStack>
+            <MudSwitch @bind-Value="Model.IsClosed" Label="@L["OH_Ex_ClosedLabel"]" Color="Color.Primary"/>
+            @if (!Model.IsClosed)
+            {
+                <TimeWindowsEditor Windows="Model.Windows"/>
+                <MudText Typo="Typo.caption">@L["OH_Form_MidnightHelp"]</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["OH_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Apply">@L["OH_Ex_Apply"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>Copy of the exception being edited; returned on apply.</summary>
+    [Parameter] public ExceptionForm Model { get; set; } = new();
+
+    private string? dateError;
+
+    private void Apply()
+    {
+        if (Model.StartDate is null)
+        {
+            dateError = L["OH_Ex_DateRequired"];
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(Model));
+    }
+}

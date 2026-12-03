@@ -1,0 +1,68 @@
+@* Effective opening hours of one week (saved state), with week navigation. *@
+@inject OpeningHoursService Service
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["OH_Preview_Prev"]" OnClick="() => MoveAsync(-7)"/>
+    <MudText>@L["OH_Preview_Week", OpeningHoursText.Date(weekStart)]</MudText>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["OH_Preview_Next"]" OnClick="() => MoveAsync(7)"/>
+    <MudButton Size="Size.Small" OnClick="TodayAsync">@L["OH_Preview_Today"]</MudButton>
+</MudStack>
+
+@if (days is not null)
+{
+    <MudSimpleTable Dense="true" Bordered="true">
+        <thead>
+        <tr>
+            <th>@L["OH_Preview_Day"]</th>
+            <th>@L["OH_Preview_Hours"]</th>
+            <th>@L["OH_Preview_Note"]</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var day in days)
+        {
+            <tr>
+                <td>@OpeningHoursText.DayName(day.Date.DayOfWeek), @OpeningHoursText.Date(day.Date)</td>
+                <td>@OpeningHoursText.Windows(day.Windows, L)</td>
+                <td>@day.ExceptionReason</td>
+            </tr>
+        }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter, EditorRequired] public int ScheduleId { get; set; }
+
+    /// <summary>Changes when the schedule was saved, to reload the preview.</summary>
+    [Parameter] public int Version { get; set; }
+
+    private DateOnly weekStart;
+    private List<DayOpeningHours>? days;
+    private int loadedVersion = -1;
+
+    protected override void OnInitialized() => weekStart = OpeningHoursText.StartOfWeek(Service.Today());
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedVersion != Version)
+        {
+            loadedVersion = Version;
+            await LoadAsync();
+        }
+    }
+
+    private async Task MoveAsync(int offset)
+    {
+        weekStart = weekStart.AddDays(offset);
+        await LoadAsync();
+    }
+
+    private async Task TodayAsync()
+    {
+        weekStart = OpeningHoursText.StartOfWeek(Service.Today());
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => days = await Service.GetWeekAsync(ScheduleId, weekStart);
+}
