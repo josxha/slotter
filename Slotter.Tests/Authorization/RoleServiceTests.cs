@@ -1,0 +1,249 @@
+using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
+using Slotter.Data;
+
+namespace Slotter.Tests.Authorization;
+
+public sealed class RoleServiceTests : IDisposable
+{
+    private readonly AccessControlFixture _f = new();
+    private readonly IServiceScope _scope;
+    private readonly RoleService _roles;
+    private ApplicationUser _admin = null!;
+
+    public RoleServiceTests()
+    {
+        _scope = _f.Services.CreateScope();
+        _roles = _f.Roles(_scope);
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _f.Dispose();
+    }
+
+    private System.Security.Claims.ClaimsPrincipal Admin => AccessControlFixture.Principal(_admin);
+
+    private async Task InitAsync() => _admin = await _f.CreateUserAsync("admin", "Ada", "Admin", "admin@example.org");
+
+    private async Task<string> CreateAsync(string name, params string[] permissions)
+    {
+        var result = await _roles.SaveAsync(Admin, null, name, permissions);
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors));
+        return result.Id!;
+    }
+
+    [Fact]
+    public async Task Create_role_with_permission()
+    {
+        await InitAsync();
+        var id = await CreateAsync("  Student assistant ", Permissions.ManageOpeningHours);
+        var role = await _roles.GetAsync(id);
+        Assert.Equal("Student assistant", role!.Name);
+        Assert.Equal([Permissions.ManageOpeningHours], role.Permissions);
+        Assert.False(role.IsBuiltIn);
+    }
+
+    [Theory]
+    [InlineData("student assistant")]
+    [InlineData("STUDENT ASSISTANT ")]
+    public async Task Duplicate_name_rejected_on_create(string name)
+    {
+        await InitAsync();
+        await CreateAsync("Student assistant");
+        Assert.Equal([RoleIssueCodes.NameInUse], (await _roles.SaveAsync(Admin, null, name, [])).Errors);
+    }
+
+    [Fact]
+    public async Task Duplicate_name_rejected_on_rename()
+    {
+        await InitAsync();
+        await CreateAsync("Student assistant");
+        var other = await CreateAsync("Staff");
+        Assert.Equal([RoleIssueCodes.NameInUse], (await _roles.SaveAsync(Admin, other, "student assistant", [])).Errors);
+        Assert.Equal([RoleIssueCodes.NameInUse], (await _roles.SaveAsync(Admin, other, "administrator", [])).Errors);
+    }
+
+    [Fact]
+    public async Task Rename_keeps_own_name_case_change()
+    {
+        await InitAsync();
+        var id = await CreateAsync("staff");
+        Assert.True((await _roles.SaveAsync(Admin, id, "Staff", [])).Succeeded);
+        Assert.Equal("Staff", (await _roles.GetAsync(id))!.Name);
+    }
+
+    [Fact]
+    public async Task Empty_name_rejected()
+    {
+        await InitAsync();
+        Assert.Equal([RoleIssueCodes.NameRequired], (await _roles.SaveAsync(Admin, null, "  ", [])).Errors);
+    }
+
+    [Fact]
+    public async Task Update_replaces_permissions_and_ignores_unknown()
+    {
+        await InitAsync();
+        var id = await CreateAsync("Staff", Permissions.ManageOpeningHours);
+        Assert.True((await _roles.SaveAsync(Admin, id, "Staff", [Permissions.ManageRoles, "Unknown"])).Succeeded);
+        Assert.Equal([Permissions.ManageRoles], (await _roles.GetAsync(id))!.Permissions);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_be_changed_or_deleted()
+    {
+        await InitAsync();
+        var adminRole = await _f.AdministratorRoleIdAsync();
+        Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.SaveAsync(Admin, adminRole, "Admins", [])).Errors);
+        Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.DeleteAsync(Admin, adminRole)).Errors);
+        var role = await _roles.GetAsync(adminRole);
+        Assert.Equal("Administrator", role!.Name);
+        Assert.True(role.IsBuiltIn);
+        Assert.Equal(Permissions.All, role.Permissions);
+    }
+
+    [Fact]
+    public async Task List_puts_administrator_first_then_by_name()
+    {
+        await InitAsync();
+        await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
+        await CreateAsync("Lab staff");
+        var list = await _roles.GetAllAsync();
+        Assert.Equal(["Administrator", "Lab staff", "Student assistant"], list.Select(r => r.Name));
+        Assert.Equal(1, list[0].MemberCount);
+        Assert.Equal(Permissions.All, list[0].Permissions);
+        Assert.Equal([Permissions.ManageOpeningHours], list[2].Permissions);
+    }
+
+    [Fact]
+    public async Task Delete_role_removes_assignments_and_keeps_other_roles()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var anna = await _f.CreateUserAsync("anna");
+        var assistant = await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
+        var staff = await CreateAsync("Staff");
+        await _roles.AddMemberAsync(Admin, assistant, jdoe.Id);
+        await _roles.AddMemberAsync(Admin, assistant, anna.Id);
+        await _roles.AddMemberAsync(Admin, staff, jdoe.Id);
+
+        Assert.True((await _roles.DeleteAsync(Admin, assistant)).Succeeded);
+
+        Assert.Null(await _roles.GetAsync(assistant));
+        Assert.False(await _f.IsInRoleAsync(jdoe, "Student assistant"));
+        Assert.False(await _f.IsInRoleAsync(anna, "Student assistant"));
+        Assert.True(await _f.IsInRoleAsync(jdoe, "Staff"));
+    }
+
+    [Fact]
+    public async Task Add_and_remove_member()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe", "Jane", "Doe");
+        var id = await CreateAsync("Staff");
+        Assert.True((await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Succeeded);
+        Assert.Equal([RoleIssueCodes.AlreadyMember], (await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Errors);
+        var member = Assert.Single((await _roles.GetAsync(id))!.Members);
+        Assert.Equal(("jdoe", "Jane Doe"), (member.UserName, member.FullName));
+
+        Assert.True((await _roles.RemoveMemberAsync(Admin, id, jdoe.Id)).Succeeded);
+        Assert.Empty((await _roles.GetAsync(id))!.Members);
+    }
+
+    [Fact]
+    public async Task Unknown_user_or_role_rejected()
+    {
+        await InitAsync();
+        var id = await CreateAsync("Staff");
+        Assert.Equal([RoleIssueCodes.UserNotFound], (await _roles.AddMemberAsync(Admin, id, "missing")).Errors);
+        Assert.Equal([RoleIssueCodes.RoleNotFound], (await _roles.AddMemberAsync(Admin, "missing", _admin.Id)).Errors);
+        Assert.Equal([RoleIssueCodes.RoleNotFound], (await _roles.SaveAsync(Admin, "missing", "X", [])).Errors);
+        Assert.Equal([RoleIssueCodes.RoleNotFound], (await _roles.DeleteAsync(Admin, "missing")).Errors);
+    }
+
+    [Fact]
+    public async Task Last_administrator_cannot_be_removed()
+    {
+        await InitAsync();
+        var adminRole = await _f.AdministratorRoleIdAsync();
+        Assert.Equal([RoleIssueCodes.LastAdministrator], (await _roles.RemoveMemberAsync(Admin, adminRole, _admin.Id)).Errors);
+        Assert.True(await _f.IsInRoleAsync(_admin, Roles.Administrator));
+    }
+
+    [Fact]
+    public async Task One_of_two_administrators_can_remove_themselves()
+    {
+        await InitAsync();
+        var anna = await _f.CreateUserAsync("anna");
+        var adminRole = await _f.AdministratorRoleIdAsync();
+        await _roles.AddMemberAsync(Admin, adminRole, anna.Id);
+
+        Assert.True((await _roles.RemoveMemberAsync(Admin, adminRole, _admin.Id)).Succeeded);
+        Assert.False(await _f.IsInRoleAsync(_admin, Roles.Administrator));
+        Assert.True(await _f.IsInRoleAsync(anna, Roles.Administrator));
+    }
+
+    [Fact]
+    public async Task Changes_require_manage_roles()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var actor = AccessControlFixture.Principal(jdoe);
+        var id = await CreateAsync("Staff");
+        Assert.Equal([RoleIssueCodes.NotPermitted], (await _roles.SaveAsync(actor, null, "X", [])).Errors);
+        Assert.Equal([RoleIssueCodes.NotPermitted], (await _roles.SaveAsync(actor, id, "X", [])).Errors);
+        Assert.Equal([RoleIssueCodes.NotPermitted], (await _roles.DeleteAsync(actor, id)).Errors);
+        Assert.Equal([RoleIssueCodes.NotPermitted], (await _roles.AddMemberAsync(actor, id, jdoe.Id)).Errors);
+        Assert.Equal([RoleIssueCodes.NotPermitted], (await _roles.RemoveMemberAsync(actor, id, jdoe.Id)).Errors);
+    }
+
+    [Theory]
+    [InlineData("jane doe")]
+    [InlineData("DOE")]
+    [InlineData("jdo")]
+    [InlineData("jane@exa")]
+    public async Task Search_matches_user_name_names_and_email(string term)
+    {
+        await InitAsync();
+        await _f.CreateUserAsync("jdoe", "Jane", "Doe", "jane@example.org");
+        await _f.CreateUserAsync("anna", "Anna", "Berg", "anna@example.org");
+        var id = await CreateAsync("Staff");
+        var result = Assert.Single(await _roles.SearchUsersAsync(id, term));
+        Assert.Equal("jdoe", result.UserName);
+    }
+
+    [Fact]
+    public async Task Search_excludes_members_and_short_terms()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe", "Jane", "Doe");
+        var id = await CreateAsync("Staff");
+        await _roles.AddMemberAsync(Admin, id, jdoe.Id);
+        Assert.Empty(await _roles.SearchUsersAsync(id, "jane"));
+        Assert.Empty(await _roles.SearchUsersAsync(id, "a"));
+    }
+
+    [Fact]
+    public async Task Changes_are_logged_with_actor_role_and_target()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var id = await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
+        await _roles.SaveAsync(Admin, id, "Student assistant", [Permissions.ManageRoles]);
+        await _roles.AddMemberAsync(Admin, id, jdoe.Id);
+        await _roles.RemoveMemberAsync(Admin, id, jdoe.Id);
+        await _roles.DeleteAsync(Admin, id);
+
+        string[] expected =
+        [
+            "admin created role Student assistant with permissions ManageOpeningHours.",
+            "admin added permission ManageRoles to role Student assistant.",
+            "admin removed permission ManageOpeningHours from role Student assistant.",
+            "admin added jdoe to role Student assistant.",
+            "admin removed jdoe from role Student assistant.",
+            "admin deleted role Student assistant with 0 members.",
+        ];
+        Assert.All(expected, line => Assert.Contains(line, _f.Logs));
+    }
+}

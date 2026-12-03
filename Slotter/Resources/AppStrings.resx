@@ -930,4 +930,157 @@
   <data name="OH_Err_ScheduleNotFound" xml:space="preserve">
     <value>Schedule not found.</value>
   </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Permission_ManageOpeningHours" xml:space="preserve">
+    <value>Manage opening hours</value>
+  </data>
+  <data name="Permission_ManageOpeningHours_Description" xml:space="preserve">
+    <value>Create, edit and delete opening hours schedules and their exceptions.</value>
+  </data>
+  <data name="Permission_ManageRoles" xml:space="preserve">
+    <value>Manage roles</value>
+  </data>
+  <data name="Permission_ManageRoles_Description" xml:space="preserve">
+    <value>Create, edit and delete roles, assign permissions and members.</value>
+  </data>
+  <data name="Role_List_Title" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Role_List_New" xml:space="preserve">
+    <value>New role</value>
+  </data>
+  <data name="Role_Col_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Col_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Role_Col_Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="Role_AllPermissions" xml:space="preserve">
+    <value>All permissions</value>
+  </data>
+  <data name="Role_NoPermissions" xml:space="preserve">
+    <value>No permissions</value>
+  </data>
+  <data name="Role_BuiltIn" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
+  <data name="Role_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Role_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Role_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Role_Delete_Title" xml:space="preserve">
+    <value>Delete role</value>
+  </data>
+  <data name="Role_Delete_Confirm" xml:space="preserve">
+    <value>Delete the role "{0}"? {1} members lose this role.</value>
+  </data>
+  <data name="Role_Deleted" xml:space="preserve">
+    <value>Role "{0}" deleted.</value>
+  </data>
+  <data name="Role_Form_TitleNew" xml:space="preserve">
+    <value>New role</value>
+  </data>
+  <data name="Role_Form_TitleEdit" xml:space="preserve">
+    <value>Role "{0}"</value>
+  </data>
+  <data name="Role_Form_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Role_Form_NotFound" xml:space="preserve">
+    <value>Role not found.</value>
+  </data>
+  <data name="Role_Form_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Form_Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="Role_Form_BuiltInHint" xml:space="preserve">
+    <value>The role Administrator holds all permissions. Name and permissions cannot be changed.</value>
+  </data>
+  <data name="Role_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Role_Form_Saved" xml:space="preserve">
+    <value>Role "{0}" saved.</value>
+  </data>
+  <data name="Role_Members_Title" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Role_Members_SaveFirst" xml:space="preserve">
+    <value>Save the role to add members.</value>
+  </data>
+  <data name="Role_Members_Empty" xml:space="preserve">
+    <value>No members.</value>
+  </data>
+  <data name="Role_Members_Add" xml:space="preserve">
+    <value>Add user</value>
+  </data>
+  <data name="Role_Members_AddHelp" xml:space="preserve">
+    <value>Search by user name, name or email (at least 2 characters).</value>
+  </data>
+  <data name="Role_Members_NoResults" xml:space="preserve">
+    <value>No matching users.</value>
+  </data>
+  <data name="Role_Members_Added" xml:space="preserve">
+    <value>"{0}" added to "{1}".</value>
+  </data>
+  <data name="Role_Members_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Role_Members_RemoveTitle" xml:space="preserve">
+    <value>Remove member</value>
+  </data>
+  <data name="Role_Members_RemoveConfirm" xml:space="preserve">
+    <value>Remove "{0}" from the role "{1}"?</value>
+  </data>
+  <data name="Role_Members_Removed" xml:space="preserve">
+    <value>"{0}" removed from "{1}".</value>
+  </data>
+  <data name="Role_Col_UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Role_Col_FullName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Col_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Role_Err_NameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="Role_Err_NameTooLong" xml:space="preserve">
+    <value>Name must be at most 64 characters.</value>
+  </data>
+  <data name="Role_Err_NameInUse" xml:space="preserve">
+    <value>Name is already in use.</value>
+  </data>
+  <data name="Role_Err_RoleNotFound" xml:space="preserve">
+    <value>Role not found.</value>
+  </data>
+  <data name="Role_Err_BuiltInRole" xml:space="preserve">
+    <value>The role Administrator cannot be changed or deleted.</value>
+  </data>
+  <data name="Role_Err_LastAdministrator" xml:space="preserve">
+    <value>At least one administrator is required.</value>
+  </data>
+  <data name="Role_Err_UserNotFound" xml:space="preserve">
+    <value>User not found.</value>
+  </data>
+  <data name="Role_Err_AlreadyMember" xml:space="preserve">
+    <value>The user already holds this role.</value>
+  </data>
+  <data name="Role_Err_NotPermitted" xml:space="preserve">
+    <value>You are not permitted to manage roles.</value>
+  </data>
 </root>

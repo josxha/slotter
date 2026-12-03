@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Xml.Linq;
+using Slotter.Authorization;
 using Slotter.OpeningHours;
 
 namespace Slotter.Tests;
@@ -37,5 +38,24 @@ public class ResourceTests
             .Concat(typeof(DeleteIssueCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
             .Select(f => (string)f.GetValue(null)!);
         Assert.All(codes, code => Assert.Contains($"OH_Err_{code}", keys));
+    }
+
+    [Fact]
+    public void Every_role_issue_code_has_a_message()
+    {
+        var keys = Keys("AppStrings.resx");
+        var codes = typeof(RoleIssueCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!);
+        Assert.All(codes, code => Assert.Contains($"Role_Err_{code}", keys));
+    }
+
+    [Fact]
+    public void Every_permission_has_name_and_description()
+    {
+        var keys = Keys("AppStrings.resx");
+        Assert.All(Permissions.All, p =>
+        {
+            Assert.Contains($"Permission_{p}", keys);
+            Assert.Contains($"Permission_{p}_Description", keys);
+        });
     }
 }

@@ -47,7 +47,7 @@ Assignment uses `AspNetUserRoles` via `UserManager.AddToRoleAsync`/`RemoveFromRo
 Removing a member of `Administrator` runs count-and-remove in one database transaction. SQLite serializes writers, so two concurrent removals cannot both pass the count.
 
 ### D7 First account becomes administrator
-`SlotterUserManager : UserManager<ApplicationUser>` overrides `CreateAsync`: after a successful create it adds `Administrator` if the user count is 1. All creation paths use `UserManager`, so no page changes. The `Administrator` role row is created by a migration (`SeedAdministratorRole`, fixed id) instead of at startup. `AdministratorSeeder`, `AuthorizationSettings` and the `Authorization` section in `appsettings.json` are removed. Decision 012 is superseded by a new entry.
+`SlotterUserManager : UserManager<ApplicationUser>` overrides `CreateAsync`: after a successful create it adds `Administrator` if the user count is 1. All creation paths use `UserManager`, so no page changes. `DeleteAsync` rejects deleting the last administrator's account (self-service account deletion), keeping requirement "At least one administrator". The `Administrator` role row is created by a migration (`SeedAdministratorRole`, fixed id) instead of at startup. `AdministratorSeeder`, `AuthorizationSettings` and the `Authorization` section in `appsettings.json` are removed. Decision 012 is superseded by a new entry.
 - Alternative: keep the configuration list as fallback. Rejected by review: one mechanism only.
 - Alternative: assign in each creation path. Rejected: three places to keep in sync.
 

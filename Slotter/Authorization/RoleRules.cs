@@ -1,0 +1,39 @@
+namespace Slotter.Authorization;
+
+public static class RoleIssueCodes
+{
+    public const string NameRequired = "NameRequired";
+    public const string NameTooLong = "NameTooLong";
+    public const string NameInUse = "NameInUse";
+    public const string RoleNotFound = "RoleNotFound";
+    public const string BuiltInRole = "BuiltInRole";
+    public const string LastAdministrator = "LastAdministrator";
+    public const string UserNotFound = "UserNotFound";
+    public const string AlreadyMember = "AlreadyMember";
+    public const string NotPermitted = "NotPermitted";
+}
+
+/// <summary>Role rules without database access.</summary>
+public static class RoleRules
+{
+    public const int NameMaxLength = 64;
+
+    public static string NormalizeName(string? name) => (name ?? "").Trim();
+
+    /// <summary>Issue code for an invalid name, or null. Expects a trimmed name.</summary>
+    public static string? ValidateName(string name) => name.Length switch
+    {
+        0 => RoleIssueCodes.NameRequired,
+        > NameMaxLength => RoleIssueCodes.NameTooLong,
+        _ => null,
+    };
+
+    public static bool IsBuiltIn(string? normalizedName) => normalizedName == Roles.NormalizedAdministrator;
+
+    /// <summary>Known permissions from <paramref name="permissions"/>, distinct, in catalog order.</summary>
+    public static IReadOnlyList<string> FilterPermissions(IEnumerable<string?> permissions)
+    {
+        var set = permissions.Where(p => p is not null).ToHashSet();
+        return Permissions.All.Where(set.Contains).ToList();
+    }
+}

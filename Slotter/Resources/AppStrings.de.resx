@@ -930,4 +930,157 @@
   <data name="OH_Err_ScheduleNotFound" xml:space="preserve">
     <value>Zeitplan nicht gefunden.</value>
   </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Permission_ManageOpeningHours" xml:space="preserve">
+    <value>Öffnungszeiten verwalten</value>
+  </data>
+  <data name="Permission_ManageOpeningHours_Description" xml:space="preserve">
+    <value>Öffnungszeiten und deren Ausnahmen anlegen, bearbeiten und löschen.</value>
+  </data>
+  <data name="Permission_ManageRoles" xml:space="preserve">
+    <value>Rollen verwalten</value>
+  </data>
+  <data name="Permission_ManageRoles_Description" xml:space="preserve">
+    <value>Rollen anlegen, bearbeiten und löschen, Berechtigungen und Mitglieder zuweisen.</value>
+  </data>
+  <data name="Role_List_Title" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Role_List_New" xml:space="preserve">
+    <value>Neue Rolle</value>
+  </data>
+  <data name="Role_Col_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Col_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Role_Col_Permissions" xml:space="preserve">
+    <value>Berechtigungen</value>
+  </data>
+  <data name="Role_AllPermissions" xml:space="preserve">
+    <value>Alle Berechtigungen</value>
+  </data>
+  <data name="Role_NoPermissions" xml:space="preserve">
+    <value>Keine Berechtigungen</value>
+  </data>
+  <data name="Role_BuiltIn" xml:space="preserve">
+    <value>Vordefiniert</value>
+  </data>
+  <data name="Role_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Role_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Role_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Role_Delete_Title" xml:space="preserve">
+    <value>Rolle löschen</value>
+  </data>
+  <data name="Role_Delete_Confirm" xml:space="preserve">
+    <value>Rolle „{0}“ löschen? {1} Mitglieder verlieren diese Rolle.</value>
+  </data>
+  <data name="Role_Deleted" xml:space="preserve">
+    <value>Rolle „{0}“ gelöscht.</value>
+  </data>
+  <data name="Role_Form_TitleNew" xml:space="preserve">
+    <value>Neue Rolle</value>
+  </data>
+  <data name="Role_Form_TitleEdit" xml:space="preserve">
+    <value>Rolle „{0}“</value>
+  </data>
+  <data name="Role_Form_Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Role_Form_NotFound" xml:space="preserve">
+    <value>Rolle nicht gefunden.</value>
+  </data>
+  <data name="Role_Form_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Form_Permissions" xml:space="preserve">
+    <value>Berechtigungen</value>
+  </data>
+  <data name="Role_Form_BuiltInHint" xml:space="preserve">
+    <value>Die Rolle Administrator hat alle Berechtigungen. Name und Berechtigungen sind nicht änderbar.</value>
+  </data>
+  <data name="Role_Form_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Role_Form_Saved" xml:space="preserve">
+    <value>Rolle „{0}“ gespeichert.</value>
+  </data>
+  <data name="Role_Members_Title" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Role_Members_SaveFirst" xml:space="preserve">
+    <value>Rolle speichern, um Mitglieder hinzuzufügen.</value>
+  </data>
+  <data name="Role_Members_Empty" xml:space="preserve">
+    <value>Keine Mitglieder.</value>
+  </data>
+  <data name="Role_Members_Add" xml:space="preserve">
+    <value>Benutzer hinzufügen</value>
+  </data>
+  <data name="Role_Members_AddHelp" xml:space="preserve">
+    <value>Suche nach Benutzername, Name oder E-Mail (mindestens 2 Zeichen).</value>
+  </data>
+  <data name="Role_Members_NoResults" xml:space="preserve">
+    <value>Keine passenden Benutzer.</value>
+  </data>
+  <data name="Role_Members_Added" xml:space="preserve">
+    <value>„{0}“ zu „{1}“ hinzugefügt.</value>
+  </data>
+  <data name="Role_Members_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Role_Members_RemoveTitle" xml:space="preserve">
+    <value>Mitglied entfernen</value>
+  </data>
+  <data name="Role_Members_RemoveConfirm" xml:space="preserve">
+    <value>„{0}“ aus der Rolle „{1}“ entfernen?</value>
+  </data>
+  <data name="Role_Members_Removed" xml:space="preserve">
+    <value>„{0}“ aus „{1}“ entfernt.</value>
+  </data>
+  <data name="Role_Col_UserName" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+  <data name="Role_Col_FullName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Role_Col_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="Role_Err_NameRequired" xml:space="preserve">
+    <value>Name ist erforderlich.</value>
+  </data>
+  <data name="Role_Err_NameTooLong" xml:space="preserve">
+    <value>Name darf höchstens 64 Zeichen lang sein.</value>
+  </data>
+  <data name="Role_Err_NameInUse" xml:space="preserve">
+    <value>Name ist bereits vergeben.</value>
+  </data>
+  <data name="Role_Err_RoleNotFound" xml:space="preserve">
+    <value>Rolle nicht gefunden.</value>
+  </data>
+  <data name="Role_Err_BuiltInRole" xml:space="preserve">
+    <value>Die Rolle Administrator kann nicht geändert oder gelöscht werden.</value>
+  </data>
+  <data name="Role_Err_LastAdministrator" xml:space="preserve">
+    <value>Mindestens ein Administrator ist erforderlich.</value>
+  </data>
+  <data name="Role_Err_UserNotFound" xml:space="preserve">
+    <value>Benutzer nicht gefunden.</value>
+  </data>
+  <data name="Role_Err_AlreadyMember" xml:space="preserve">
+    <value>Der Benutzer hat diese Rolle bereits.</value>
+  </data>
+  <data name="Role_Err_NotPermitted" xml:space="preserve">
+    <value>Sie dürfen keine Rollen verwalten.</value>
+  </data>
 </root>
