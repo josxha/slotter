@@ -35,7 +35,7 @@ The resource page SHALL list all resources sorted by name with name, price per h
 - **THEN** "3D printer" is listed before "Laser cutter" with these values
 
 ### Requirement: Create and edit a resource
-An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), self-booking (nobody, everyone with access, selected roles), default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Edit a resource
 - **WHEN** the user changes the price of "Laser cutter" to 6.00 and saves

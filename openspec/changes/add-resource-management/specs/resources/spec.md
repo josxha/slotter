@@ -79,6 +79,28 @@ A resource SHALL be either bookable by all signed-in users or only by holders of
 - **WHEN** a resource restricted to roles is saved without a role
 - **THEN** the save is rejected with a message at the access setting
 
+### Requirement: Self-booking
+Booking access SHALL mean that a booking may be made for the user. Whether the user may also book the resource themselves SHALL be set per resource: nobody (only booked for by others), everyone with booking access, or only holders of selected roles that have booking access. Default SHALL be "nobody". Holders of `Administrator` SHALL always be allowed to book themselves.
+
+#### Scenario: Prepayment phase
+- **GIVEN** "Laser cutter" restricted to "Laser" with self-booking "nobody"; "jdoe" holds "Laser"
+- **WHEN** "jdoe" checks a booking for themselves
+- **THEN** "self-booking not allowed" is reported
+
+#### Scenario: Booked for by a student assistant
+- **GIVEN** the same resource; "hiwi" holds a role with "book for others"
+- **WHEN** "hiwi" checks a booking for "jdoe"
+- **THEN** no access violation is reported
+
+#### Scenario: Self-booking for a role
+- **GIVEN** "Laser cutter" restricted to "Laser" and "OIL team" with self-booking only for "OIL team"; "anna" holds "OIL team"
+- **WHEN** "anna" checks a booking for herself
+- **THEN** no access violation is reported
+
+#### Scenario: Self-booking role without access
+- **WHEN** a resource is saved with self-booking role "OIL team" that is not among its booking access roles
+- **THEN** the save is rejected with a message at the self-booking setting
+
 ### Requirement: Booking for others
 The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource; the booking user SHALL NOT.
 
@@ -157,10 +179,10 @@ For a resource and an optional material, the system SHALL return the price per h
 - **THEN** it is 3.00
 
 ### Requirement: Booking rule check
-For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
+For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, self-booking not allowed, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
 
 #### Scenario: All rules satisfied
-- **GIVEN** "Laser cutter" bookable by all, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00
+- **GIVEN** "Laser cutter" bookable by all with self-booking for everyone, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00
 - **WHEN** Monday 13:00–14:00 is checked
 - **THEN** no violation is reported
 

@@ -3,8 +3,8 @@
 ## 1. Domain and data model
 
 - [ ] 1.1 Add entities `Resource`, `ResourceMaterial`, `ResourceRole`, `ResourceRoleSchedule` and their EF configuration (D2); add migration `AddResources`; verify a migration test applies it on SQLite in-memory
-- [ ] 1.2 Implement `ResourceRules` validation (name, description, price, instances, slot length, minimum duration, default schedule, access roles, role schedules, materials, material required); verify unit tests for each scenario of "Resource data", "Slot length and minimum duration", "Default schedule", "Booking access" (validation), "Role schedules" (duplicate), "Materials"
-- [ ] 1.3 Implement access, booking for others, applicable schedules, end rules and `BookingRules.Check` (D3); verify unit tests for "Booking access", "Booking for others", "Role schedules", "Booking end relative to opening hours", "Any applicable schedule suffices", "Booking rule check"
+- [ ] 1.2 Implement `ResourceRules` validation (name, description, price, instances, slot length, minimum duration, default schedule, access roles, self-booking roles, role schedules, materials, material required); verify unit tests for each scenario of "Resource data", "Slot length and minimum duration", "Default schedule", "Booking access" (validation), "Role schedules" (duplicate), "Materials"
+- [ ] 1.3 Implement access, booking for others, applicable schedules, end rules and `BookingRules.Check` (D3); verify unit tests for "Booking access", "Self-booking", "Booking for others", "Role schedules", "Booking end relative to opening hours", "Any applicable schedule suffices", "Booking rule check"
 - [ ] 1.4 Implement `PriceCalculator.PerHour`; verify unit tests for "Price per hour of a booking"
 
 ## 2. Services
