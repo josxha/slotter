@@ -15,6 +15,17 @@ A schedule can only be deleted when it is not in use. The legacy system modelled
 schedules made of gap-free slot layouts, did not enforce the lab's own opening hours, and had no
 date overrides or dependencies between schedules."
 
+## Clarifications
+
+### Session 2026-12-03
+
+- Q: When a window of a schedule lies outside its parent's hours, is saving rejected or allowed?
+  → A: Allowed with a warning; effective hours are the intersection with the parent.
+- Q: How are different weekly hours over the year (lecture / lecture-free period) modelled?
+  → A: Seasonal periods with their own weekly hours inside one schedule; resources are not
+  reassigned.
+- Q: Who sees opening hours? → A: All signed-in users, read-only.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Define weekly opening hours (Priority: P1)
@@ -56,17 +67,20 @@ windows appear and Saturday/Sunday are closed.
 
 ---
 
-### User Story 2 - Limit validity to a date range (Priority: P2)
+### User Story 2 - Validity and seasonal periods (Priority: P2)
 
-A staff member sets a start date and/or end date for a schedule, e.g. lecture-period hours.
-Outside its validity period the schedule is closed on every day.
+A staff member sets a start date and/or end date for a schedule; outside its validity period the
+schedule is closed on every day. Within one schedule they add seasonal periods (e.g.
+"Lecture-free period" 2027-08-01 to 2027-09-30) with their own weekly hours, so resources keep
+the same schedule all year.
 
 **Why this priority**: Opening hours change with lecture and lecture-free periods; validity
-prevents outdated hours from staying active. It is a small addition to Story 1.
+prevents outdated hours from staying active, seasonal periods avoid reassigning resources. Builds
+on Story 1.
 
-**Independent Test**: Give "Lab" the validity 2027-03-15 to 2027-07-31 and check that the
-effective opening hours are closed on 2027-03-14 and 2027-08-01 and open as defined on
-2027-03-15 and 2027-07-30.
+**Independent Test**: Give "Lab" the validity 2027-03-15 to 2027-12-31 and a seasonal period
+2027-08-01 to 2027-09-30 with Mon–Fri 10:00–14:00; check the effective hours on 2027-03-14
+(closed), 2027-07-30 (base hours), 2027-08-02 (10:00–14:00) and 2027-10-01 (base hours).
 
 **Acceptance Scenarios**:
 
@@ -78,6 +92,14 @@ effective opening hours are closed on 2027-03-14 and 2027-08-01 and open as defi
    weekly hours apply (unlimited validity).
 4. **Given** a schedule being edited, **When** the end date is before the start date, **Then**
    saving is rejected with a message.
+5. **Given** "Lab" with base hours Mon–Thu 12:30–18:30 and a seasonal period 2027-08-01 to
+   2027-09-30 with Mon–Fri 10:00–14:00, **When** the effective hours of Monday 2027-08-02 and
+   Monday 2027-10-04 are displayed, **Then** they are 10:00–14:00 and 12:30–18:30.
+6. **Given** a seasonal period 2027-08-01 to 2027-09-30, **When** another seasonal period of the
+   same schedule from 2027-09-15 to 2027-10-15 is saved, **Then** saving is rejected with a
+   message naming the existing period.
+7. **Given** a seasonal period and an override on a date inside it, **When** that date is
+   displayed, **Then** the override applies.
 
 ---
 
@@ -134,13 +156,16 @@ without an own override.
    closed and the parent's closure is named as the reason.
 2. **Given** "Lab" limited by "University building" (Mon–Fri 07:00–20:00), **When** a staff member
    saves a "Lab" window that lies partly outside the parent's hours (e.g. Monday 18:00–21:00),
-   **Then** [NEEDS CLARIFICATION: Is saving rejected, or saved and the effective hours cut to the
-   parent's hours (Monday 18:00–20:00) with a warning?]
+   **Then** the window is saved, a warning names the part outside the parent's hours, and in the
+   effective hours of "Lab" this window becomes 18:00–20:00 on Mondays.
 3. **Given** schedule A is limited by B, **When** a staff member tries to limit B by A (directly
    or through further schedules), **Then** saving is rejected with a message that the limitation
    would form a cycle.
 4. **Given** "Lab" limited by "University building", **When** the effective hours of "Lab" are
    displayed for a week, **Then** every shown window lies within the parent's effective hours.
+5. **Given** "Lab" limited by "University building" with "Lab" open Monday 12:30–18:30, **When**
+   the parent's Monday hours are later changed to 07:00–17:00, **Then** "Lab" stays unchanged and
+   valid, and its effective Monday hours become 12:30–17:00.
 
 ---
 
@@ -168,6 +193,28 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
 
 ---
 
+### User Story 6 - View opening hours (Priority: P3)
+
+A signed-in user (e.g. a student or student assistant) looks up when a schedule is open in a
+given week, including closed days and their reasons, without access to management functions.
+
+**Why this priority**: Users currently learn about changed hours only through announcements; a
+read-only view is useful but not needed to manage hours.
+
+**Independent Test**: Sign in as a user without the management permission, open the opening
+hours of "Lab" for a week with an override, and check that hours and reason are shown and no
+edit action is available.
+
+**Acceptance Scenarios**:
+
+1. **Given** a signed-in user without the management permission, **When** they open the opening
+   hours of "Lab" for a week, **Then** the effective hours of each day are shown, closed days with
+   their reason, and no create, edit or delete action is offered or accepted by the server.
+2. **Given** a visitor who is not signed in, **When** they open the opening hours, **Then** they
+   are asked to sign in.
+
+---
+
 ### Edge Cases
 
 - A window ends exactly when the next one starts (12:30–13:15, 13:15–14:00): allowed, the times
@@ -178,7 +225,7 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
   list marks it as "closed on all days".
 - Daylight saving time change: windows are wall-clock times in the system time zone and keep
   their clock times on the changeover days.
-- An override lies outside the schedule's validity period: the schedule stays closed on those
+- An override or seasonal period lies (partly) outside the schedule's validity period: the schedule stays closed on those
   days (validity takes precedence); the staff member is warned on save.
 - Two staff members edit the same schedule at the same time: the second save is rejected with a
   message that the schedule was changed in the meantime, so no change is lost silently.
@@ -205,15 +252,17 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
 - **FR-006**: Staff MUST be able to set an optional start date and an optional end date (both
   inclusive); the end date MUST NOT be before the start date.
 - **FR-007**: Outside its validity period a schedule MUST be closed on every day.
-- **FR-007a**: Different weekly hours over the year (e.g. lecture period and lecture-free period)
-  MUST be supported by [NEEDS CLARIFICATION: several weekly-hour periods with their own date
-  ranges inside one schedule, or separate schedules with their own validity?]
+- **FR-007a**: Staff MUST be able to add seasonal periods to a schedule (e.g. "Lecture-free
+  period"), each with a name, a date range (inclusive) and its own weekly hours (same rules as
+  FR-003 to FR-005). On dates covered by a seasonal period its weekly hours replace the base weekly
+  hours. Seasonal periods of the same schedule MUST NOT overlap in dates. Resources keep
+  referencing the same schedule throughout the year.
 
 **Date overrides**
 
 - **FR-008**: Staff MUST be able to add, edit and remove date overrides for a single date or a
   date range, each either "closed" or with one or more replacement windows (same rules as
-  FR-004/FR-005), and with an optional reason shown to staff.
+  FR-004/FR-005), and with an optional reason shown with the effective hours.
 - **FR-009**: An override MUST replace the weekly hours completely on its dates; overrides of the
   same schedule MUST NOT overlap in dates.
 
@@ -223,26 +272,30 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
 - **FR-011**: The effective opening hours of a schedule with a parent MUST be the intersection of
   its own hours and the parent's effective hours (recursively), so closures of the parent apply
   to the child.
-- **FR-012**: Saving a window or override that lies outside the parent's hours MUST
-  [NEEDS CLARIFICATION: be rejected, or be allowed with a warning and cut by FR-011?]
+- **FR-012**: Saving a window, seasonal period or override that lies partly or fully outside the
+  parent's hours MUST be allowed; the system MUST show a warning naming the affected times, and
+  FR-011 cuts the effective hours. Later changes of the parent MUST NOT invalidate the child.
 - **FR-013**: The system MUST reject a parent selection that would create a cycle.
 
 **Effective opening hours**
 
 - **FR-014**: The system MUST determine the effective opening hours of a schedule for any date and
-  date range, applying in this order: validity (FR-007), override or weekly hours (FR-009),
-  limitation by parent (FR-011). Other features (resources, bookings) MUST use this result as the
+  date range, applying in this order: validity (FR-007); override (FR-009), else weekly hours of
+  the seasonal period covering the date (FR-007a), else base weekly hours; then limitation by
+  parent (FR-011). Other features (resources, bookings) MUST use this result as the
   single source of truth for whether a time is open.
 - **FR-015**: Staff MUST be able to display the effective opening hours of a schedule for a chosen
   week, including the reason for closed days caused by an override or by the parent.
-- **FR-016**: [NEEDS CLARIFICATION: Who besides staff sees opening hours? Only staff in the
-  management area, all signed-in users, or also visitors without an account?]
+- **FR-016**: All signed-in users MUST be able to view the effective opening hours of every
+  schedule for a chosen week (read-only, including override reasons).
+  Visitors without an account do not see opening hours.
 
 **Deletion**
 
 - **FR-017**: The system MUST reject deleting a schedule that is the parent of another schedule or
   is assigned to a resource, and MUST list the schedules and resources that use it.
-- **FR-018**: Deleting a schedule and removing an override MUST require explicit confirmation.
+- **FR-018**: Deleting a schedule and removing a seasonal period or an override MUST require
+  explicit confirmation.
 
 **Access and consistency**
 
@@ -259,12 +312,15 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
 - **Schedule**: Named set of opening hours. Attributes: name (unique), description, optional
   validity start/end, optional parent schedule. Referenced by resources
   (future feature) and by child schedules.
-- **Weekly Window**: Time window on one weekday of a schedule (weekday, start time, end time).
-  A weekday without windows is closed.
+- **Weekly Window**: Time window on one weekday (weekday, start time, end time), belonging to the
+  base weekly hours of a schedule or to a seasonal period. A weekday without windows is closed.
+- **Seasonal Period**: Named date range of a schedule with its own weekly windows, replacing the
+  base weekly hours on its dates.
 - **Date Override**: Replacement of the weekly hours of one schedule for a date or date range
   (start date, end date, closed or list of windows, optional reason).
 - **Effective Opening Hours** (derived, not stored): open time windows of a schedule on a given
-  date, with the reason if closed.
+  date, with the reason if closed and the rule that produced them (base hours, seasonal period,
+  override, parent).
 
 ## Success Criteria *(mandatory)*
 
@@ -295,14 +351,18 @@ legacy system deleting a schedule moved or cascaded resources and their reservat
   hours are handled is defined with the booking feature.
 - There is no "default schedule": every resource will reference its schedule explicitly.
 - Time windows within one day; overnight opening is out of scope.
+- Scale: a few dozen schedules with a few seasonal periods and overrides each per year.
 - Communicating changed opening hours to users (announcements, emails) is out of scope.
+- Who changed a schedule and when is recorded through the planned event log feature; this
+  feature only needs to report its changes to it once it exists.
 
 ## Differences from the Legacy System
 
 - Opening hours are defined as open windows per weekday instead of a gap-free 00:00–24:00 slot
   layout with bookable and blocked slots.
 - The lab's own opening hours become an enforceable schedule instead of a visual highlight.
-- New: date overrides over a weekly schedule, limitation by a parent schedule.
+- New: date overrides and seasonal periods over a weekly schedule, limitation by a parent
+  schedule.
 - Deleting a schedule in use is rejected instead of moving or cascading resources and their
   reservations.
 - Week start, visible days, peak times, calendar subscription and the default schedule are not

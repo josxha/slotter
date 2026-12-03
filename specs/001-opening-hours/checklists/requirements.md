@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,6 @@
 
 ## Notes
 
-- Open: 3 clarification questions (FR-007a periods, FR-012/Story 4 scenario 2 parent violation,
-  FR-016 visibility). Awaiting answers from the product owner before `/speckit-clarify`.
+- All 3 clarification questions answered on 2026-12-03 and integrated (see spec, Clarifications).
+- `/speckit-clarify` coverage scan on 2026-12-03: no further critical ambiguities; remaining
+  low-impact points recorded as assumptions.
