@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using Slotter.Authentication;
-using Slotter.Authorization;
 using Slotter.OpeningHours;
 
 namespace Slotter.Configuration;
@@ -26,9 +25,6 @@ public static class ConfigurationExtensions
             .Bind(configuration.GetSection(OpeningHoursOptions.SectionName))
             .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "OpeningHours:TimeZone must be a known time zone id.")
             .ValidateOnStart();
-
-        services.AddOptions<AuthorizationSettings>()
-            .Bind(configuration.GetSection(AuthorizationSettings.SectionName));
 
         return services;
     }

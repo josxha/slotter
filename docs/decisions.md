@@ -94,7 +94,7 @@ Format:
 
 ## 012 – Interim administrator role
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Superseded by 014
 - Context: Opening hours management needs access control before role management exists.
 - Decision: Identity roles are enabled. Permissions are constants in `Slotter/Authorization/Permissions.cs`, each with an authorization policy of the same name. For now every permission requires role `Administrator`. At startup the role is created and added to the accounts listed in `Authorization:Administrators` (only added, never removed). An entry matches by user name and login method (`Ldap` by default); local password accounts also need a confirmed email. Email is not used for matching: it is not unique and a local account can claim any address.
 - Consequences: Role management will map permissions to roles without changing pages. Removing an administrator requires a database change until then. The role is assigned only at startup: an account created after startup gets it after the next restart, and a signed-in user needs to sign in again to receive the role claim.
@@ -105,3 +105,10 @@ Format:
 - Context: Saving a schedule replaces its windows and exceptions. There is no concurrency token.
 - Decision: Concurrent edits of the same schedule are last write wins. Deleting checks dependents and deletes in one transaction; a parent assignment that slips in between is reported as "in use".
 - Consequences: Two administrators editing the same schedule overwrite each other without warning. Add a concurrency token if this occurs in practice.
+
+## 014 – Role-based access control
+- Date: 2026-12-03
+- Status: Accepted (supersedes 012)
+- Context: Operators need to grant single management functions to staff and change administrators without configuration changes.
+- Decision: Permissions are a fixed catalog in `Permissions.cs`. Roles are Identity roles assigned directly to users; a role's permissions are role claims of type `slotter:permission`. `PermissionHandler` reads permissions from the database on each check, cached per scope for 5 seconds. Built-in role `Administrator` (created by migration `SeedAdministratorRole`) holds every permission implicitly, cannot be renamed or deleted, and keeps at least one member (also on account deletion). Only administrators change its members; `ManageRoles` alone does not grant it. The first account created becomes administrator (`SlotterUserManager`); creation and deletion checks run in one transaction. SQLite `lower()`/`upper()` are replaced by Unicode-aware functions (`SqliteFunctions`) so search folds umlauts. The `Authorization:Administrators` configuration is removed. Roles on groups are deferred to the resources use case.
+- Consequences: Permission changes apply without signing in again. One extra query per check and scope. On a new installation the operator must create the first account before others can register or sign in through LDAP. A first local account with a mistyped email cannot sign in and needs a database edit to recover. `ManageRoles` holders can grant themselves every catalog permission through another role. Concurrent edits of the same role are last write wins.

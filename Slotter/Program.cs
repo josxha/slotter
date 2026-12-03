@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -47,10 +48,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor));
 // Short-lived contexts for interactive components and services (one context per operation).
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString), ServiceLifetime.Scoped);
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -59,6 +60,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
     .AddRoles<IdentityRole>()
+    .AddUserManager<SlotterUserManager>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders()
@@ -68,15 +70,17 @@ builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
 
 builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
-builder.Services.AddScoped<AdministratorSeeder>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PermissionStore>();
+builder.Services.AddScoped<PermissionCache>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddScoped<RoleService>();
 
 builder.Services.AddScoped<OpeningHoursService>();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();
-
-await AdministratorSeeder.RunAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

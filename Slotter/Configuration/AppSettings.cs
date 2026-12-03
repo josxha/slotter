@@ -1,5 +1,4 @@
 using Slotter.Authentication;
-using Slotter.Authorization;
 using Slotter.OpeningHours;
 
 namespace Slotter.Configuration;
@@ -17,9 +16,6 @@ public sealed class AppSettings
 
     /// <summary>The "OpeningHours" section.</summary>
     public OpeningHoursOptions OpeningHours { get; set; } = new();
-
-    /// <summary>The "Authorization" section.</summary>
-    public AuthorizationSettings Authorization { get; set; } = new();
 }
 
 public sealed class ConnectionStringsSettings

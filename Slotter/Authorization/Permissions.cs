@@ -3,18 +3,26 @@ using Microsoft.AspNetCore.Authorization;
 namespace Slotter.Authorization;
 
 /// <summary>Permission names. Each permission is an authorization policy of the same name.</summary>
+/// <remarks>
+/// UI name and description come from resx keys <c>Permission_{Name}</c> and <c>Permission_{Name}_Description</c>.
+/// Members of <see cref="Roles.Administrator"/> hold every permission.
+/// </remarks>
 public static class Permissions
 {
     public const string ManageOpeningHours = "ManageOpeningHours";
+    public const string ManageRoles = "ManageRoles";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours];
+    /// <summary>Claim type of a permission stored as role claim.</summary>
+    public const string ClaimType = "slotter:permission";
 
-    /// <summary>Registers one policy per permission. Interim: every permission requires <see cref="Roles.Administrator"/>.</summary>
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles];
+
+    /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
     public static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)
     {
         foreach (var permission in All)
         {
-            builder.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Administrator));
+            builder.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
         }
 
         return builder;

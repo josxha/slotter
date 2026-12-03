@@ -1,0 +1,39 @@
+using Slotter.Authorization;
+
+namespace Slotter.Tests.Authorization;
+
+public class RoleRulesTests
+{
+    [Theory]
+    [InlineData("", RoleIssueCodes.NameRequired)]
+    [InlineData("   ", RoleIssueCodes.NameRequired)]
+    [InlineData(null, RoleIssueCodes.NameRequired)]
+    [InlineData("Student assistant", null)]
+    public void Validates_trimmed_name(string? name, string? expected) =>
+        Assert.Equal(expected, RoleRules.ValidateName(RoleRules.NormalizeName(name)));
+
+    [Fact]
+    public void Name_length_limit()
+    {
+        Assert.Null(RoleRules.ValidateName(new string('a', RoleRules.NameMaxLength)));
+        Assert.Equal(RoleIssueCodes.NameTooLong, RoleRules.ValidateName(new string('a', RoleRules.NameMaxLength + 1)));
+    }
+
+    [Fact]
+    public void Administrator_is_built_in()
+    {
+        Assert.True(RoleRules.IsBuiltIn("ADMINISTRATOR"));
+        Assert.False(RoleRules.IsBuiltIn("STUDENT ASSISTANT"));
+    }
+
+    [Fact]
+    public void Filter_drops_unknown_and_duplicates_and_keeps_catalog_order()
+    {
+        var result = RoleRules.FilterPermissions(["Unknown", Permissions.ManageRoles, null, Permissions.ManageOpeningHours, Permissions.ManageRoles]);
+        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles], result);
+    }
+
+    [Fact]
+    public void Catalog_contains_initial_permissions() =>
+        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles], Permissions.All);
+}

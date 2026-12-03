@@ -1,0 +1,138 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Slotter.Authorization;
+using Slotter.Data;
+
+namespace Slotter.Tests.Authorization;
+
+/// <summary>Identity, permission policies and <see cref="RoleService"/> on a migrated SQLite in-memory database.</summary>
+public sealed class AccessControlFixture : IDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly string? _file;
+
+    public ServiceProvider Services { get; }
+    public ManualTimeProvider Time { get; } = new();
+    public List<string> Logs { get; } = [];
+
+    /// <param name="useFile">
+    /// True: temporary database file, each context opens its own connection (for concurrency tests).
+    /// False: one shared in-memory connection.
+    /// </param>
+    public AccessControlFixture(bool useFile = false)
+    {
+        _file = useFile ? Path.Combine(Path.GetTempPath(), $"slotter-test-{Guid.NewGuid():N}.db") : null;
+        _connection = new SqliteConnection(_file is null ? "DataSource=:memory:" : $"DataSource={_file};Pooling=false");
+        _connection.Open();
+        SqliteFunctions.Register(_connection);
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
+        services.AddLocalization();
+        void Configure(DbContextOptionsBuilder o)
+        {
+            if (_file is null)
+            {
+                o.UseSqlite(_connection);
+            }
+            else
+            {
+                o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
+            }
+        }
+
+        services.AddDbContext<ApplicationDbContext>(Configure);
+        services.AddDbContextFactory<ApplicationDbContext>(Configure, ServiceLifetime.Scoped);
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddUserManager<SlotterUserManager>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddAuthorizationBuilder().AddPermissionPolicies();
+        services.AddSingleton<TimeProvider>(Time);
+        services.AddScoped<PermissionStore>();
+        services.AddScoped<PermissionCache>();
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<RoleService>();
+        Services = services.BuildServiceProvider();
+
+        using var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+    }
+
+    public void Dispose()
+    {
+        Services.Dispose();
+        _connection.Dispose();
+        if (_file is not null)
+        {
+            File.Delete(_file);
+        }
+    }
+
+    public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();
+
+    /// <summary>Creates a user through <see cref="SlotterUserManager"/>.</summary>
+    public async Task<ApplicationUser> CreateUserAsync(string userName, string? firstName = null, string? lastName = null, string? email = null)
+    {
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser { UserName = userName, FirstName = firstName, LastName = lastName, Email = email };
+        var result = await users.CreateAsync(user);
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return user;
+    }
+
+    public async Task<string> AdministratorRoleIdAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.Roles.Where(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator).Select(r => r.Id).SingleAsync();
+    }
+
+    public async Task<bool> IsInRoleAsync(ApplicationUser user, string role)
+    {
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        return await users.IsInRoleAsync((await users.FindByIdAsync(user.Id))!, role);
+    }
+
+    public static ClaimsPrincipal Principal(ApplicationUser user) =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!)], "Test"));
+
+    public sealed class ManualTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _now = new(2027, 1, 4, 8, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
+    private sealed class ListLoggerProvider(List<string> logs) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new ListLogger(logs);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class ListLogger(List<string> logs) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                lock (logs)
+                {
+                    logs.Add(formatter(state, exception));
+                }
+            }
+        }
+    }
+}

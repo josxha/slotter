@@ -1,0 +1,78 @@
+@page "/roles"
+@inject RoleService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Role_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Role_List_Title"]</MudText>
+    <MudButton Href="roles/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Role_List_New"]
+    </MudButton>
+</MudStack>
+
+@if (roles is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudTable Items="roles" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Role_Col_Name"]</MudTh>
+            <MudTh>@L["Role_Col_Members"]</MudTh>
+            <MudTh>@L["Role_Col_Permissions"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Role_Col_Name"]">
+                <MudLink Href="@($"roles/{context.Id}")">@context.Name</MudLink>
+                @if (context.IsBuiltIn)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="ml-2">@L["Role_BuiltIn"]</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Role_Col_Members"]">@context.MemberCount</MudTd>
+            <MudTd DataLabel="@L["Role_Col_Permissions"]">@RoleText.PermissionSummary(context, L)</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"roles/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Role_Edit"]" Size="Size.Small"/>
+                @if (!context.IsBuiltIn)
+                {
+                    <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   aria-label="@L["Role_Delete"]" Size="Size.Small"/>
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<RoleSummary>? roles;
+
+    protected override async Task OnInitializedAsync() => roles = await Service.GetAllAsync((await AuthState).User);
+
+    private async Task DeleteAsync(RoleSummary role)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Role_Delete_Title"], L["Role_Delete_Confirm", role.Name, role.MemberCount], yesText: L["Role_Delete"], cancelText: L["Role_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, role.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Role_Deleted", role.Name], Severity.Success);
+        }
+        else
+        {
+            result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L), Severity.Error));
+        }
+
+        roles = await Service.GetAllAsync((await AuthState).User);
+    }
+}
