@@ -1,0 +1,137 @@
+@page "/roles"
+@attribute [Authorize(Policy = Policies.ManageRoles)]
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.Roles
+@inject RoleService Service
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Roles_Title"]</PageTitle>
+
+<div class="d-flex align-center mb-4 flex-wrap gap-2">
+    <MudText Typo="Typo.h4">@L["Roles_Title"]</MudText>
+    <MudSpacer/>
+    <MudButton Href="roles/users" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.People">@L["Roles_AssignUsers"]</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">@L["Roles_New"]</MudButton>
+</div>
+
+@if (roles is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudTable Items="roles" Hover="true" Dense="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>@L["Roles_Name"]</MudTh>
+            <MudTh>@L["Roles_Permissions"]</MudTh>
+            <MudTh>@L["Roles_Users"]</MudTh>
+            <MudTh/>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Roles_Name"]">
+                @context.Name
+                @if (context.IsSystem)
+                {
+                    <MudChip T="string" Size="Size.Small">@L["Roles_System"]</MudChip>
+                }
+                @if (!string.IsNullOrEmpty(context.Description))
+                {
+                    <MudText Typo="Typo.caption" Class="d-block">@context.Description</MudText>
+                }
+                else if (context.IsSystem)
+                {
+                    <MudText Typo="Typo.caption" Class="d-block">@L["Roles_AdministratorDescription"]</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Roles_Permissions"]">
+                @if (context.Permissions.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">@L["Roles_NoPermissions"]</MudText>
+                }
+                @foreach (var permission in context.Permissions)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[$"Permission_{permission}"]</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Roles_Users"]">@context.UserCount</MudTd>
+            <MudTd Style="text-align: right">
+                @if (!context.IsSystem)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" aria-label="@L["Roles_Edit"]" OnClick="() => EditAsync(context)"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" aria-label="@L["Roles_Delete"]" OnClick="() => DeleteAsync(context)"/>
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private const int ShownMembers = 10;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private List<RoleSummary>? roles;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => roles = await Service.ListAsync((await AuthenticationState).User);
+
+    private async Task EditAsync(RoleSummary? role)
+    {
+        var input = role is null
+            ? new RoleInput()
+            : new RoleInput
+            {
+                Id = role.Id,
+                Name = role.Name,
+                Description = role.Description,
+                Permissions = [.. role.Permissions],
+                ConcurrencyStamp = role.ConcurrencyStamp
+            };
+        var parameters = new DialogParameters<RoleDialog> { { d => d.Input, input } };
+        var dialog = await Dialogs.ShowAsync<RoleDialog>(role is null ? L["Roles_New"] : L["Roles_Edit"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            Snackbar.Add(L["Roles_Saved", input.Name.Trim()], Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(RoleSummary role)
+    {
+        var user = (await AuthenticationState).User;
+        var members = await Service.GetMembersAsync(user, role.Id);
+        var text = members.Count == 0
+            ? L["Roles_DeleteConfirm", role.Name].Value
+            : L["Roles_DeleteConfirmUsers", role.Name, members.Count, MemberList(members)].Value;
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Roles_DeleteTitle"], text,
+            yesText: L["Roles_Delete"], cancelText: L["Roles_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync(user, role.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Roles_Deleted", role.Name], Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(L[result.Errors[0].Key, result.Errors[0].Args], Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>Up to 10 names, then "and N more" (FR-013).</summary>
+    private string MemberList(List<string> members) =>
+        members.Count <= ShownMembers
+            ? string.Join(", ", members)
+            : L["Roles_MembersMore", string.Join(", ", members.Take(ShownMembers)), members.Count - ShownMembers].Value;
+}

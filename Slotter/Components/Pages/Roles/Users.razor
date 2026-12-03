@@ -1,0 +1,127 @@
+@page "/roles/users"
+@attribute [Authorize(Policy = Policies.ManageRoles)]
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.Roles
+@inject RoleService Service
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Roles_UsersTitle"]</PageTitle>
+
+<div class="d-flex align-center mb-4 flex-wrap gap-2">
+    <MudText Typo="Typo.h4">@L["Roles_UsersTitle"]</MudText>
+    <MudSpacer/>
+    <MudButton Href="roles" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.AdminPanelSettings">@L["Roles_Title"]</MudButton>
+</div>
+
+<MudTextField T="string" Value="search" ValueChanged="SearchAsync" Label="@L["Roles_Search"]" Placeholder="@L["Roles_SearchHint"]"
+              Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+              Immediate="true" DebounceInterval="300" Clearable="true" Class="mb-4"/>
+
+@if (result is null || roles is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (result.Users.Count == 0)
+{
+    <MudText>@L["Roles_NoUsers"]</MudText>
+}
+else
+{
+    @if (result.Total > result.Users.Count)
+    {
+        <MudText Typo="Typo.caption" Class="mb-2 d-block">@L["Roles_SearchTruncated", result.Users.Count, result.Total]</MudText>
+    }
+    <MudTable Items="result.Users" Hover="true" Dense="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>@L["Roles_User"]</MudTh>
+            <MudTh>@L["Roles_Email"]</MudTh>
+            <MudTh>@L["Roles_Title"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Roles_User"]">@context.DisplayName</MudTd>
+            <MudTd DataLabel="@L["Roles_Email"]">@context.Email</MudTd>
+            <MudTd DataLabel="@L["Roles_Title"]">
+                <div class="d-flex align-center flex-wrap gap-1">
+                    @foreach (var roleId in context.RoleIds)
+                    {
+                        var role = roles.FirstOrDefault(r => r.Id == roleId);
+                        if (role is not null)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"
+                                     OnClose="() => RemoveAsync(context, role)">@role.Name</MudChip>
+                        }
+                    }
+                    @{ var available = roles.Where(r => !context.RoleIds.Contains(r.Id)).ToList(); }
+                    @if (available.Count > 0)
+                    {
+                        <MudMenu Icon="@Icons.Material.Filled.Add" Size="Size.Small" Dense="true" aria-label="@L["Roles_AddRole"]">
+                            @foreach (var role in available)
+                            {
+                                <MudMenuItem OnClick="() => AddAsync(context, role)">@role.Name</MudMenuItem>
+                            }
+                        </MudMenu>
+                    }
+                </div>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private string? search;
+    private UserSearchResult? result;
+    private List<RoleSummary>? roles;
+
+    protected override async Task OnInitializedAsync()
+    {
+        roles = await Service.ListAsync((await AuthenticationState).User);
+        await LoadAsync();
+    }
+
+    private async Task SearchAsync(string? text)
+    {
+        search = text;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => result = await Service.SearchUsersAsync((await AuthenticationState).User, search);
+
+    private async Task AddAsync(UserSummary user, RoleSummary role)
+    {
+        var outcome = await Service.AddToRoleAsync((await AuthenticationState).User, user.Id, role.Id);
+        Report(outcome, L["Roles_Assigned", role.Name, user.DisplayName]);
+        await LoadAsync();
+    }
+
+    private async Task RemoveAsync(UserSummary user, RoleSummary role)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Roles_RemoveTitle"],
+            L["Roles_RemoveConfirm", role.Name, user.DisplayName].Value,
+            yesText: L["Roles_Remove"], cancelText: L["Roles_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var outcome = await Service.RemoveFromRoleAsync((await AuthenticationState).User, user.Id, role.Id);
+        Report(outcome, L["Roles_Removed", role.Name, user.DisplayName]);
+        await LoadAsync();
+    }
+
+    private void Report(RoleResult outcome, string success)
+    {
+        if (outcome.Succeeded)
+        {
+            Snackbar.Add(success, Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(L[outcome.Errors[0].Key, outcome.Errors[0].Args], Severity.Error);
+        }
+    }
+}

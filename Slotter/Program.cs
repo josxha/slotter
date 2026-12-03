@@ -11,6 +11,7 @@ using Slotter.Components.Account;
 using Slotter.Data;
 using Slotter.Localization;
 using Slotter.OpeningHours;
+using Slotter.Roles;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,12 +60,14 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddSignInManager()
+    .AddSignInManager<AppSignInManager>()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 
-builder.Services.AddAppAuthorization(builder.Configuration);
+builder.Services.AddAppAuthorization();
 builder.Services.AddScoped<OpeningHoursService>();
+builder.Services.AddScoped<RoleService>();
+builder.Services.AddScoped<AdministratorBootstrap>();
 builder.Services.AddScoped<OpeningHoursQueries>();
 builder.Services.AddSingleton(TimeProvider.System);
 

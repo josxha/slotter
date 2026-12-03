@@ -2,9 +2,12 @@
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using Slotter.Data
+@using Slotter.Roles
 
 @inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<DeletePersonalData> Logger
@@ -67,6 +70,16 @@
         {
             message = L["DeletePersonalData_IncorrectPassword"];
             return;
+        }
+
+        await using (var db = await DbFactory.CreateDbContextAsync())
+        {
+            // The system keeps at least one administrator (FR-014).
+            if (await RoleService.IsLastAdministratorAsync(db, user.Id))
+            {
+                message = L["Roles_Error_LastAdministrator_Delete"];
+                return;
+            }
         }
 
         var result = await UserManager.DeleteAsync(user);

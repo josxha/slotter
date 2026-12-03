@@ -1,0 +1,75 @@
+@using Slotter.Authorization
+@using Slotter.Roles
+@inject RoleService Service
+
+<MudDialog>
+    <DialogContent>
+        @foreach (var error in errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
+        }
+        <MudTextField @bind-Value="Input.Name" Label="@L["Roles_Name"]" Required="true" MaxLength="RoleInput.NameMaxLength"
+                      Variant="Variant.Outlined" Class="mb-3" AutoFocus="true"/>
+        <MudTextField @bind-Value="Input.Description" Label="@L["Roles_Description"]" MaxLength="RoleInput.DescriptionMaxLength"
+                      Lines="2" Variant="Variant.Outlined" Class="mb-3"/>
+        <MudText Typo="Typo.subtitle2">@L["Roles_Permissions"]</MudText>
+        @foreach (var permission in Permissions.All)
+        {
+            <div class="mb-1">
+                <MudCheckBox T="bool" Value="Input.Permissions.Contains(permission)" ValueChanged="v => Toggle(permission, v)"
+                             Label="@L[$"Permission_{permission}"]" Dense="true"/>
+                <MudText Typo="Typo.caption" Class="d-block ml-10">@L[$"Permission_{permission}_Description"]</MudText>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Roles_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="saving" OnClick="SaveAsync">@L["Roles_Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [Parameter]
+    public RoleInput Input { get; set; } = new();
+
+    private List<string> errors = [];
+    private bool saving;
+
+    private void Toggle(string permission, bool on)
+    {
+        if (on)
+        {
+            Input.Permissions.Add(permission);
+        }
+        else
+        {
+            Input.Permissions.Remove(permission);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthenticationState).User, Input);
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(result.Id));
+                return;
+            }
+
+            errors = result.Errors.Select(e => L[e.Key, e.Args].Value).ToList();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}
