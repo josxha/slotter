@@ -47,6 +47,8 @@ else
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
     private List<OpeningHoursSchedule>? schedules;
 
     protected override async Task OnInitializedAsync() => schedules = await Service.GetAllAsync();
@@ -60,7 +62,7 @@ else
             return;
         }
 
-        var result = await Service.DeleteAsync(schedule.Id);
+        var result = await Service.DeleteAsync((await AuthState).User, schedule.Id);
         if (result.Succeeded)
         {
             Snackbar.Add(L["OH_Deleted", schedule.Name], Severity.Success);

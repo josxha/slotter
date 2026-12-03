@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
+using Slotter.EventLog;
 using Slotter.OpeningHours;
 using static Slotter.Tests.OpeningHours.ScheduleBuilder;
 
@@ -11,6 +14,10 @@ public sealed class OpeningHoursServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly OpeningHoursService _service;
+    private readonly Factory _factory;
+
+    private static readonly ClaimsPrincipal Actor =
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(ClaimTypes.Name, "anna")], "Test"));
 
     public OpeningHoursServiceTests()
     {
@@ -21,7 +28,9 @@ public sealed class OpeningHoursServiceTests : IDisposable
             db.Database.Migrate();
         }
 
-        _service = new OpeningHoursService(new Factory(options), Options.Create(new OpeningHoursOptions()));
+        _factory = new Factory(options);
+        _service = new OpeningHoursService(_factory, Options.Create(new OpeningHoursOptions()),
+            new EventRecorder(_factory, TimeProvider.System, NullLogger<EventRecorder>.Instance));
     }
 
     public void Dispose() => _connection.Dispose();
@@ -35,7 +44,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
 
     private async Task<int> CreateAsync(OpeningHoursSchedule s)
     {
-        var result = await _service.SaveAsync(s);
+        var result = await _service.SaveAsync(Actor, s);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return result.Id!.Value;
     }
@@ -70,7 +79,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
     public async Task Duplicate_name_rejected()
     {
         await CreateAsync(New("Lab"));
-        var result = await _service.SaveAsync(New(" lab "));
+        var result = await _service.SaveAsync(Actor, New(" lab "));
         Assert.Contains(result.Errors, e => e.Code == ScheduleIssueCodes.NameDuplicate);
     }
 
@@ -84,7 +93,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         edit.Exceptions.Clear();
         edit.Name = "Lab 2";
 
-        Assert.True((await _service.SaveAsync(edit)).Succeeded);
+        Assert.True((await _service.SaveAsync(Actor, edit)).Succeeded);
 
         var loaded = (await _service.GetAsync(id))!;
         Assert.Equal("Lab 2", loaded.Name);
@@ -95,7 +104,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
     [Fact]
     public async Task Invalid_input_is_not_saved()
     {
-        var result = await _service.SaveAsync(New("Lab").Open(DayOfWeek.Tuesday, "09:00", "12:00").Open(DayOfWeek.Tuesday, "11:30", "14:00"));
+        var result = await _service.SaveAsync(Actor, New("Lab").Open(DayOfWeek.Tuesday, "09:00", "12:00").Open(DayOfWeek.Tuesday, "11:30", "14:00"));
         Assert.False(result.Succeeded);
         Assert.Empty(await _service.GetAllAsync());
     }
@@ -106,7 +115,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         var id = await CreateAsync(New("Lab"));
         var edit = (await _service.GetAsync(id))!;
         edit.ParentScheduleId = id;
-        Assert.Contains((await _service.SaveAsync(edit)).Errors, e => e.Code == ScheduleIssueCodes.ParentSelf);
+        Assert.Contains((await _service.SaveAsync(Actor, edit)).Errors, e => e.Code == ScheduleIssueCodes.ParentSelf);
     }
 
     [Fact]
@@ -119,7 +128,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
 
         var building = (await _service.GetAsync(buildingId))!;
         building.ParentScheduleId = labId;
-        Assert.Contains((await _service.SaveAsync(building)).Errors, e => e.Code == ScheduleIssueCodes.ParentCycle);
+        Assert.Contains((await _service.SaveAsync(Actor, building)).Errors, e => e.Code == ScheduleIssueCodes.ParentCycle);
     }
 
     [Fact]
@@ -129,7 +138,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         var lab = New("Lab").Open(DayOfWeek.Monday, "12:30", "18:30");
         lab.ParentScheduleId = buildingId;
 
-        var result = await _service.SaveAsync(lab);
+        var result = await _service.SaveAsync(Actor, lab);
 
         Assert.True(result.Succeeded);
         Assert.Contains(result.Hints, h => h.Code == ScheduleIssueCodes.WindowOutsideParent);
@@ -143,7 +152,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         lab.ParentScheduleId = buildingId;
         await CreateAsync(lab);
 
-        var result = await _service.DeleteAsync(buildingId);
+        var result = await _service.DeleteAsync(Actor, buildingId);
 
         var error = Assert.Single(result.Errors);
         Assert.Equal(DeleteIssueCodes.ScheduleInUse, error.Code);
@@ -156,7 +165,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
     {
         var id = await CreateAsync(New("Lab").Open(DayOfWeek.Monday, "09:00", "12:00").Special("Open day", D("2027-05-07"), D("2027-05-07"), ("10:00", "18:00")));
 
-        Assert.True((await _service.DeleteAsync(id)).Succeeded);
+        Assert.True((await _service.DeleteAsync(Actor, id)).Succeeded);
 
         Assert.Null(await _service.GetAsync(id));
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options;
@@ -201,5 +210,23 @@ public sealed class OpeningHoursServiceTests : IDisposable
         Assert.Equal(7, week.Count);
         Assert.Equal("Easter Monday", week[0].ExceptionReason);
         Assert.True(week[0].IsClosed);
+    }
+
+    [Fact]
+    public async Task Changes_are_recorded_with_actor_and_schedule()
+    {
+        var id = (await _service.SaveAsync(Actor, New("Lab"))).Id!.Value;
+        var edit = (await _service.GetAsync(id))!;
+        Assert.True((await _service.SaveAsync(Actor, edit)).Succeeded);
+        Assert.True((await _service.DeleteAsync(Actor, id)).Succeeded);
+        Assert.False((await _service.DeleteAsync(Actor, id)).Succeeded);
+
+        await using var db = _factory.CreateDbContext();
+        var events = await db.EventLogEntries.OrderBy(e => e.Id).ToListAsync();
+        Assert.Equal(
+            [EventTypes.OpeningHours.ScheduleCreated, EventTypes.OpeningHours.ScheduleChanged, EventTypes.OpeningHours.ScheduleDeleted],
+            events.Select(e => e.Type));
+        Assert.All(events, e => Assert.Equal(("anna", "u1", SubjectTypes.OpeningHoursSchedule, id.ToString(), "Lab"),
+            (e.ActorName, e.ActorUserId, e.SubjectType, e.SubjectId, e.SubjectName)));
     }
 }

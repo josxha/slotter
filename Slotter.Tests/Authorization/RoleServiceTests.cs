@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Data;
+using Slotter.EventLog;
 
 namespace Slotter.Tests.Authorization;
 
@@ -225,26 +226,38 @@ public sealed class RoleServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Changes_are_logged_with_actor_role_and_target()
+    public async Task Changes_are_recorded_as_events()
     {
         await InitAsync();
         var jdoe = await _f.CreateUserAsync("jdoe");
         var id = await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
-        await _roles.SaveAsync(Admin, id, "Student assistant", [Permissions.ManageRoles]);
+        await _roles.SaveAsync(Admin, id, "Assistants", [Permissions.ManageRoles]);
         await _roles.AddMemberAsync(Admin, id, jdoe.Id);
         await _roles.RemoveMemberAsync(Admin, id, jdoe.Id);
         await _roles.DeleteAsync(Admin, id);
 
-        string[] expected =
-        [
-            "admin created role Student assistant with permissions ManageOpeningHours.",
-            "admin added permission ManageRoles to role Student assistant.",
-            "admin removed permission ManageOpeningHours from role Student assistant.",
-            "admin added jdoe to role Student assistant.",
-            "admin removed jdoe from role Student assistant.",
-            "admin deleted role Student assistant with 0 members.",
-        ];
-        Assert.All(expected, line => Assert.Contains(line, _f.Logs));
+        var events = (await _f.EventsAsync()).Where(e => e.Category == EventCategory.Roles).ToList();
+        Assert.Equal(
+            [EventTypes.Roles.Created, EventTypes.Roles.Renamed, EventTypes.Roles.PermissionsChanged,
+                EventTypes.Roles.MemberAdded, EventTypes.Roles.MemberRemoved, EventTypes.Roles.Deleted],
+            events.Select(e => e.Type));
+        Assert.All(events, e => Assert.Equal(("admin", _admin.Id), (e.ActorName, e.ActorUserId)));
+        Assert.Equal(Permissions.ManageOpeningHours, events[0].Details[EventDetailKeys.Permissions]);
+        Assert.Equal("Student assistant", events[1].Details[EventDetailKeys.OldName]);
+        Assert.Equal(("Assistants", Permissions.ManageRoles, Permissions.ManageOpeningHours),
+            (events[2].SubjectName, events[2].Details[EventDetailKeys.AddedPermissions], events[2].Details[EventDetailKeys.RemovedPermissions]));
+        Assert.Equal((SubjectTypes.User, jdoe.Id, "jdoe", "Assistants"),
+            (events[3].SubjectType, events[3].SubjectId, events[3].SubjectName, events[3].Details[EventDetailKeys.Role]));
+        Assert.Equal(("jdoe", "Assistants"), (events[4].SubjectName, events[4].Details[EventDetailKeys.Role]));
+        Assert.Equal((SubjectTypes.Role, id, "0"), (events[5].SubjectType, events[5].SubjectId, events[5].Details[EventDetailKeys.Members]));
+    }
+
+    [Fact]
+    public async Task Rejected_change_is_not_recorded()
+    {
+        await InitAsync();
+        Assert.False((await _roles.SaveAsync(Admin, null, "", [])).Succeeded);
+        Assert.DoesNotContain(await _f.EventsAsync(), e => e.Category == EventCategory.Roles);
     }
 
     [Fact]

@@ -1092,4 +1092,193 @@
   <data name="Nav_Administration" xml:space="preserve">
     <value>Administration</value>
   </data>
+  <data name="Nav_EventLog" xml:space="preserve">
+    <value>Event log</value>
+  </data>
+  <data name="Permission_ViewEventLog" xml:space="preserve">
+    <value>View event log</value>
+  </data>
+  <data name="Permission_ViewEventLog_Description" xml:space="preserve">
+    <value>View and filter recorded events: sign-ins, account, role and opening hours changes, server errors. Shows user names.</value>
+  </data>
+  <data name="EventLog_Title" xml:space="preserve">
+    <value>Event log</value>
+  </data>
+  <data name="EventLog_Filter_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="EventLog_Filter_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="EventLog_Filter_NoUsers" xml:space="preserve">
+    <value>No users found.</value>
+  </data>
+  <data name="EventLog_Filter_Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="EventLog_Filter_MinLevel" xml:space="preserve">
+    <value>Minimum level</value>
+  </data>
+  <data name="EventLog_Filter_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="EventLog_Col_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="EventLog_Col_Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="EventLog_Col_Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="EventLog_Col_Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="EventLog_Col_Actor" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="EventLog_Col_Subject" xml:space="preserve">
+    <value>Affected</value>
+  </data>
+  <data name="EventLog_Empty" xml:space="preserve">
+    <value>No events.</value>
+  </data>
+  <data name="EventLog_RequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="EventCategory_Authentication" xml:space="preserve">
+    <value>Sign-in and accounts</value>
+  </data>
+  <data name="EventCategory_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="EventCategory_OpeningHours" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="EventCategory_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="EventCategory_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="EventLevel_Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="EventLevel_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="EventLevel_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Event_Authentication_SignInSucceeded" xml:space="preserve">
+    <value>{UserName} signed in ({Method}).</value>
+  </data>
+  <data name="Event_Authentication_SignInFailed" xml:space="preserve">
+    <value>Sign-in failed for {UserName} ({Method}): {Reason}.</value>
+  </data>
+  <data name="Event_Authentication_LockedOut" xml:space="preserve">
+    <value>Account {UserName} is locked out ({Method}).</value>
+  </data>
+  <data name="Event_Authentication_AccountCreated" xml:space="preserve">
+    <value>Account {Subject} created ({Method}).</value>
+  </data>
+  <data name="Event_Authentication_AccountDeleted" xml:space="preserve">
+    <value>Account {Subject} deleted.</value>
+  </data>
+  <data name="Event_Roles_Created" xml:space="preserve">
+    <value>{Actor} created role {Subject}.</value>
+  </data>
+  <data name="Event_Roles_Renamed" xml:space="preserve">
+    <value>{Actor} renamed role {OldName} to {Subject}.</value>
+  </data>
+  <data name="Event_Roles_PermissionsChanged" xml:space="preserve">
+    <value>{Actor} changed the permissions of role {Subject}.</value>
+  </data>
+  <data name="Event_Roles_Deleted" xml:space="preserve">
+    <value>{Actor} deleted role {Subject}.</value>
+  </data>
+  <data name="Event_Roles_MemberAdded" xml:space="preserve">
+    <value>{Actor} added {Subject} to role {Role}.</value>
+  </data>
+  <data name="Event_Roles_MemberRemoved" xml:space="preserve">
+    <value>{Actor} removed {Subject} from role {Role}.</value>
+  </data>
+  <data name="Event_OpeningHours_ScheduleCreated" xml:space="preserve">
+    <value>{Actor} created opening hours {Subject}.</value>
+  </data>
+  <data name="Event_OpeningHours_ScheduleChanged" xml:space="preserve">
+    <value>{Actor} changed opening hours {Subject}.</value>
+  </data>
+  <data name="Event_OpeningHours_ScheduleDeleted" xml:space="preserve">
+    <value>{Actor} deleted opening hours {Subject}.</value>
+  </data>
+  <data name="Event_System_UnhandledException" xml:space="preserve">
+    <value>Unhandled error on {Path}.</value>
+  </data>
+  <data name="Event_Email_DeliveryFailed" xml:space="preserve">
+    <value>Email to {Subject} could not be sent.</value>
+  </data>
+  <data name="EventDetail_Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="EventDetail_UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="EventDetail_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="EventDetail_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="EventDetail_OldName" xml:space="preserve">
+    <value>Previous name</value>
+  </data>
+  <data name="EventDetail_Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="EventDetail_AddedPermissions" xml:space="preserve">
+    <value>Added permissions</value>
+  </data>
+  <data name="EventDetail_RemovedPermissions" xml:space="preserve">
+    <value>Removed permissions</value>
+  </data>
+  <data name="EventDetail_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="EventDetail_Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="EventDetail_ExceptionType" xml:space="preserve">
+    <value>Exception type</value>
+  </data>
+  <data name="EventValue_Local" xml:space="preserve">
+    <value>local</value>
+  </data>
+  <data name="EventValue_Ldap" xml:space="preserve">
+    <value>LDAP</value>
+  </data>
+  <data name="EventValue_Password" xml:space="preserve">
+    <value>local</value>
+  </data>
+  <data name="EventValue_UnknownUser" xml:space="preserve">
+    <value>unknown user</value>
+  </data>
+  <data name="EventValue_WrongPassword" xml:space="preserve">
+    <value>wrong password</value>
+  </data>
+  <data name="EventValue_LdapRejected" xml:space="preserve">
+    <value>rejected by LDAP</value>
+  </data>
+  <data name="EventValue_WrongCode" xml:space="preserve">
+    <value>wrong code</value>
+  </data>
+  <data name="EventValue_NotAllowed" xml:space="preserve">
+    <value>sign-in not allowed</value>
+  </data>
+  <data name="EventLog_ShowDetails" xml:space="preserve">
+    <value>Show details</value>
+  </data>
+  <data name="EventLog_HideDetails" xml:space="preserve">
+    <value>Hide details</value>
+  </data>
 </root>

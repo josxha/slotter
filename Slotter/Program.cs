@@ -4,16 +4,24 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using MudBlazor.Translations;
+using Serilog;
 using Slotter.Authentication;
 using Slotter.Authorization;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
 using Slotter.Data;
+using Slotter.EventLog;
 using Slotter.Localization;
 using Slotter.OpeningHours;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Technical log: compact JSON to console and a daily rolling file (section "Serilog").
+builder.Services.AddSerilog((services, configuration) => configuration
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 // Add services to the container.
 builder.Services.AddAppSettings(builder.Configuration);
@@ -62,7 +70,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddUserManager<SlotterUserManager>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddSignInManager()
+    .AddSignInManager<SlotterSignInManager>()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 
@@ -77,6 +85,10 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<RoleService>();
 
 builder.Services.AddScoped<OpeningHoursService>();
+
+builder.Services.AddScoped<IEventRecorder, EventRecorder>();
+builder.Services.AddScoped<EventLogQueryService>();
+builder.Services.AddHostedService<EventLogRetentionService>();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
@@ -96,6 +108,9 @@ else
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+// Inside the exception handler (or developer exception page): records the exception as event and rethrows.
+app.UseMiddleware<UnhandledExceptionRecorder>();
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();

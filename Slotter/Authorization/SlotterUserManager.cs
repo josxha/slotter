@@ -3,12 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
+using Slotter.EventLog;
 using Slotter.Resources;
 
 namespace Slotter.Authorization;
 
 /// <summary>
-/// User manager that makes the first account an administrator and keeps at least one administrator.
+/// User manager that makes the first account an administrator, keeps at least one administrator,
+/// and records account creation and deletion in the event log.
 /// All account creation paths (registration, external login, LDAP) go through <see cref="CreateAsync(ApplicationUser)"/>.
 /// </summary>
 /// <remarks>
@@ -26,23 +28,39 @@ public sealed class SlotterUserManager(
     IServiceProvider services,
     ILogger<UserManager<ApplicationUser>> logger,
     ApplicationDbContext db,
-    IStringLocalizer<AppStrings> localizer)
+    IStringLocalizer<AppStrings> localizer,
+    IEventRecorder events)
     : UserManager<ApplicationUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators, keyNormalizer, errors, services, logger)
 {
     public override async Task<IdentityResult> CreateAsync(ApplicationUser user)
     {
         if (db.Database.CurrentTransaction is not null)
         {
-            return await CreateAndPromoteAsync(user);
+            // The caller owns the transaction. Not recorded: the recorder's own connection would wait on its write lock.
+            // Such a caller must record AccountCreated after its commit; the warning makes a missing event visible.
+            var created = await CreateAndPromoteAsync(user);
+            if (created.Succeeded)
+            {
+                Logger.LogWarning("Account {UserName} was created inside a caller transaction; event {Type} is not recorded here.",
+                    user.UserName, EventTypes.Authentication.AccountCreated);
+            }
+
+            return created;
         }
 
-        await using var tx = await db.Database.BeginTransactionAsync(CancellationToken);
-        var result = await CreateAndPromoteAsync(user);
-        if (result.Succeeded)
+        IdentityResult result;
+        await using (var tx = await db.Database.BeginTransactionAsync(CancellationToken))
         {
+            result = await CreateAndPromoteAsync(user);
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+
             await tx.CommitAsync(CancellationToken);
         }
 
+        await RecordAsync(EventTypes.Authentication.AccountCreated, user);
         return result;
     }
 
@@ -73,7 +91,13 @@ public sealed class SlotterUserManager(
     {
         if (!await IsInRoleAsync(user, Roles.Administrator))
         {
-            return await base.DeleteAsync(user);
+            var deleted = await base.DeleteAsync(user);
+            if (deleted.Succeeded)
+            {
+                await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
+            }
+
+            return deleted;
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(CancellationToken);
@@ -98,6 +122,11 @@ public sealed class SlotterUserManager(
         }
 
         await tx.CommitAsync(CancellationToken);
+        await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
         return result;
     }
+
+    private Task RecordAsync(string type, ApplicationUser user) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Authentication, type, Subject: EventSubject.User(user),
+            Details: new Dictionary<string, string> { [EventDetailKeys.Method] = user.LoginMethod.ToString() }));
 }

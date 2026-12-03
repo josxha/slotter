@@ -1,0 +1,77 @@
+namespace Slotter.EventLog;
+
+/// <summary>
+/// Event types per category. Display text comes from resx key <c>Event_{Category}_{Type}</c>.
+/// </summary>
+public static class EventTypes
+{
+    public static class Authentication
+    {
+        public const string SignInSucceeded = "SignInSucceeded";
+        public const string SignInFailed = "SignInFailed";
+        public const string LockedOut = "LockedOut";
+        public const string AccountCreated = "AccountCreated";
+        public const string AccountDeleted = "AccountDeleted";
+    }
+
+    public static class Roles
+    {
+        public const string Created = "Created";
+        public const string Renamed = "Renamed";
+        public const string PermissionsChanged = "PermissionsChanged";
+        public const string Deleted = "Deleted";
+        public const string MemberAdded = "MemberAdded";
+        public const string MemberRemoved = "MemberRemoved";
+    }
+
+    public static class OpeningHours
+    {
+        public const string ScheduleCreated = "ScheduleCreated";
+        public const string ScheduleChanged = "ScheduleChanged";
+        public const string ScheduleDeleted = "ScheduleDeleted";
+    }
+
+    public static class System
+    {
+        public const string UnhandledException = "UnhandledException";
+    }
+
+    public static class Email
+    {
+        /// <summary>Reserved; emitted once email sending exists.</summary>
+        public const string DeliveryFailed = "DeliveryFailed";
+    }
+}
+
+/// <summary>Keys in <see cref="EventLogEntry.Details"/>. Labels come from resx key <c>EventDetail_{Key}</c>.</summary>
+public static class EventDetailKeys
+{
+    public const string Method = "Method";
+    public const string UserName = "UserName";
+    public const string Reason = "Reason";
+    public const string Role = "Role";
+    public const string OldName = "OldName";
+    public const string Permissions = "Permissions";
+    public const string AddedPermissions = "AddedPermissions";
+    public const string RemovedPermissions = "RemovedPermissions";
+    public const string Members = "Members";
+    public const string Path = "Path";
+    public const string ExceptionType = "ExceptionType";
+}
+
+/// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>
+public static class SignInMethods
+{
+    public const string Local = "Local";
+    public const string Ldap = "Ldap";
+}
+
+/// <summary>Values of <see cref="EventDetailKeys.Reason"/> for failed sign-ins.</summary>
+public static class SignInFailureReasons
+{
+    public const string UnknownUser = "UnknownUser";
+    public const string WrongPassword = "WrongPassword";
+    public const string LdapRejected = "LdapRejected";
+    public const string WrongCode = "WrongCode";
+    public const string NotAllowed = "NotAllowed";
+}
