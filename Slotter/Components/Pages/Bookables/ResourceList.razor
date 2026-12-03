@@ -1,0 +1,79 @@
+@page "/resources"
+@inject ResourceService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Res_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Res_List_Title"]</MudText>
+    <MudButton Href="resources/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Res_List_New"]
+    </MudButton>
+</MudStack>
+
+@if (resources is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (resources.Count == 0)
+{
+    <MudText>@L["Res_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="resources" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Res_Col_Name"]</MudTh>
+            <MudTh>@L["Res_Col_Price"]</MudTh>
+            <MudTh>@L["Res_Col_Instances"]</MudTh>
+            <MudTh>@L["Res_Col_Schedule"]</MudTh>
+            <MudTh>@L["Res_Col_Access"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Res_Col_Name"]">
+                <MudLink Href="@($"resources/{context.Id}")">@context.Name</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Res_Col_Price"]">@ResourceText.Price(context.PricePerHour)</MudTd>
+            <MudTd DataLabel="@L["Res_Col_Instances"]">@context.Instances</MudTd>
+            <MudTd DataLabel="@L["Res_Col_Schedule"]">@context.DefaultSchedule</MudTd>
+            <MudTd DataLabel="@L["Res_Col_Access"]">@ResourceText.Access(context, L)</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"resources/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceSummary>? resources;
+
+    protected override async Task OnInitializedAsync() => resources = await Service.GetAllAsync();
+
+    private async Task DeleteAsync(ResourceSummary resource)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Res_Delete_Title"], L["Res_Delete_Confirm", resource.Name], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, resource.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Res_Deleted", resource.Name], Severity.Success);
+        }
+        else
+        {
+            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+        }
+
+        resources = await Service.GetAllAsync();
+    }
+}

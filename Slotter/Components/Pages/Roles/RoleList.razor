@@ -70,7 +70,7 @@ else
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L), Severity.Error));
+            result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L, result.Detail), Severity.Error));
         }
 
         roles = await Service.GetAllAsync((await AuthState).User);

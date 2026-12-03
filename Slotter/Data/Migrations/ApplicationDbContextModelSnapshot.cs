@@ -149,6 +149,141 @@ namespace Slotter.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Slotter.Bookables.Resource", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("BookableByAll")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DefaultScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EndRule")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Instances")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("MaterialRequired")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MinDurationMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PricePerHour")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("SelfBookingEveryone")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SlotMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultScheduleId");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Resources", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceMaterial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PriceMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PricePerHour")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResourceId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("ResourceMaterials", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceRole", b =>
+                {
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ResourceId", "RoleId", "Kind");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("ResourceRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceRoleSchedule", b =>
+                {
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ResourceId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.ToTable("ResourceRoleSchedules", (string)null);
+                });
+
             modelBuilder.Entity("Slotter.Data.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -459,6 +594,62 @@ namespace Slotter.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Slotter.Bookables.Resource", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
+                        .WithMany()
+                        .HasForeignKey("DefaultScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DefaultSchedule");
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceMaterial", b =>
+                {
+                    b.HasOne("Slotter.Bookables.Resource", null)
+                        .WithMany("Materials")
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceRole", b =>
+                {
+                    b.HasOne("Slotter.Bookables.Resource", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceRoleSchedule", b =>
+                {
+                    b.HasOne("Slotter.Bookables.Resource", null)
+                        .WithMany("RoleSchedules")
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
                 {
                     b.HasOne("Slotter.OpeningHours.OpeningHoursException", null)
@@ -494,6 +685,15 @@ namespace Slotter.Migrations
                         .HasForeignKey("ScheduleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.Resource", b =>
+                {
+                    b.Navigation("Materials");
+
+                    b.Navigation("RoleSchedules");
+
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>

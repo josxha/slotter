@@ -33,10 +33,10 @@ Resources reference Identity roles (`AspNetRoles.Id`). A role can hold managemen
 - Restrict on role and schedule FKs backs the "in use" rules in the database as well as in the services.
 
 ### D3 Rules as pure functions
-`Slotter/Resources/ResourceRules` (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, whether the booking user holds "book for others", the role ids of the user the booking is for and whether that user is `Administrator`, the applicable schedules, interval and material.
+`Slotter/Bookables/ResourceRules` (folder `Bookables`, because `Slotter/Resources` holds the resx files) (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, whether the booking user holds "book for others", the role ids of the user the booking is for and whether that user is `Administrator`, the applicable schedules, interval and material.
 - Access (may be booked for): `BookableByAll` or `Administrator` or an `Access` role of the resource among the target user's roles.
 - Self-booking (booking user = target user): access and (`Administrator` or `SelfBookingEveryone` or a `SelfBooking` role among the user's roles). Default: nobody (Joscha review 03.12. 18:18: two options, everyone or selected roles) (Joscha review 03.12. 18:10: prepayment, no payment system at start).
-- Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, evaluated through `IAuthorizationService` like every permission (Joscha review 03.12. 18:02: assigned once per role, not per resource). Booking access is checked for the target user only.
+- Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, read through `PermissionStore` on each check (no 5 s cache, so changes apply immediately) (Joscha review 03.12. 18:02: assigned once per role, not per resource). Booking access is checked for the target user only.
 - Applicable schedules: default + role schedules of the target user's roles.
 - End rules per schedule, using `OpeningHoursCalculator.GetDay`:
   - `WithinOpeningHours`: existing `IsWithinOpeningHours`.

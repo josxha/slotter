@@ -12,14 +12,17 @@ public sealed record RoleMember(string UserId, string UserName, string? FullName
 
 public sealed record RoleDetails(string Id, string Name, bool IsBuiltIn, IReadOnlyList<string> Permissions, IReadOnlyList<RoleMember> Members);
 
-/// <summary>Outcome of a change. <see cref="Errors"/> holds <see cref="RoleIssueCodes"/>; empty = success.</summary>
-public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null)
+/// <summary>
+/// Outcome of a change. <see cref="Errors"/> holds <see cref="RoleIssueCodes"/>; empty = success.
+/// <see cref="Detail"/> holds names for the message, e.g. the resources for <see cref="RoleIssueCodes.RoleUsedByResource"/>.
+/// </summary>
+public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null, string? Detail = null)
 {
     public bool Succeeded => Errors.Count == 0;
 
     public static RoleResult Ok(string? id = null) => new([], id);
 
-    public static RoleResult Fail(string code) => new([code]);
+    public static RoleResult Fail(string code, string? detail = null) => new([code], Detail: detail);
 }
 
 /// <summary>
@@ -187,7 +190,10 @@ public sealed class RoleService(
         return RoleResult.Ok(role.Id);
     }
 
-    /// <summary>Deletes a role and its assignments. <see cref="Roles.Administrator"/> cannot be deleted.</summary>
+    /// <summary>
+    /// Deletes a role and its assignments. <see cref="Roles.Administrator"/> cannot be deleted,
+    /// nor a role a resource uses for booking access, self-booking or a role schedule.
+    /// </summary>
     public async Task<RoleResult> DeleteAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {
         if (!await IsPermittedAsync(actor, ct))
@@ -208,6 +214,16 @@ public sealed class RoleService(
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var resources = await db.Resources
+            .Where(r => r.Roles.Any(x => x.RoleId == id) || r.RoleSchedules.Any(x => x.RoleId == id))
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name)
+            .ToListAsync(ct);
+        if (resources.Count > 0)
+        {
+            return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", resources));
+        }
+
         var members = await db.UserRoles.Where(ur => ur.RoleId == id).ExecuteDeleteAsync(ct);
         await db.RoleClaims.Where(c => c.RoleId == id).ExecuteDeleteAsync(ct);
         await db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync(ct);

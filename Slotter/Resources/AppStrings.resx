@@ -1281,4 +1281,313 @@
   <data name="EventLog_HideDetails" xml:space="preserve">
     <value>Hide details</value>
   </data>
+  <data name="Nav_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Permission_ManageResources" xml:space="preserve">
+    <value>Manage resources</value>
+  </data>
+  <data name="Permission_ManageResources_Description" xml:space="preserve">
+    <value>Create, edit and delete resources: prices, slots, opening hours, booking access and materials.</value>
+  </data>
+  <data name="Permission_BookForOthers" xml:space="preserve">
+    <value>Book for others</value>
+  </data>
+  <data name="Permission_BookForOthers_Description" xml:space="preserve">
+    <value>Make bookings for other users. The other user needs booking access to the resource.</value>
+  </data>
+  <data name="EventCategory_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Event_Resources_Created" xml:space="preserve">
+    <value>{Actor} created resource {Subject}.</value>
+  </data>
+  <data name="Event_Resources_Changed" xml:space="preserve">
+    <value>{Actor} changed resource {Subject}.</value>
+  </data>
+  <data name="Event_Resources_Deleted" xml:space="preserve">
+    <value>{Actor} deleted resource {Subject}.</value>
+  </data>
+  <data name="OH_Err_ScheduleUsedByResource" xml:space="preserve">
+    <value>"{0}" cannot be deleted because these resources use it: {1}.</value>
+  </data>
+  <data name="Role_Err_RoleUsedByResource" xml:space="preserve">
+    <value>The role cannot be deleted because these resources use it: {0}.</value>
+  </data>
+  <data name="Res_List_Title" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Res_List_New" xml:space="preserve">
+    <value>New resource</value>
+  </data>
+  <data name="Res_List_Empty" xml:space="preserve">
+    <value>No resources yet.</value>
+  </data>
+  <data name="Res_Col_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Res_Col_Price" xml:space="preserve">
+    <value>Price per hour</value>
+  </data>
+  <data name="Res_Col_Instances" xml:space="preserve">
+    <value>Instances</value>
+  </data>
+  <data name="Res_Col_Schedule" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="Res_Col_Access" xml:space="preserve">
+    <value>Booking access</value>
+  </data>
+  <data name="Res_Access_All" xml:space="preserve">
+    <value>All users</value>
+  </data>
+  <data name="Res_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Res_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Res_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Res_Delete_Title" xml:space="preserve">
+    <value>Delete resource</value>
+  </data>
+  <data name="Res_Delete_Confirm" xml:space="preserve">
+    <value>Delete "{0}" with its materials and role settings?</value>
+  </data>
+  <data name="Res_Deleted" xml:space="preserve">
+    <value>"{0}" deleted.</value>
+  </data>
+  <data name="Res_Form_TitleNew" xml:space="preserve">
+    <value>New resource</value>
+  </data>
+  <data name="Res_Form_TitleEdit" xml:space="preserve">
+    <value>Edit resource</value>
+  </data>
+  <data name="Res_Form_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Res_Form_NotFound" xml:space="preserve">
+    <value>Resource not found.</value>
+  </data>
+  <data name="Res_Form_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Res_Form_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Res_Form_Price" xml:space="preserve">
+    <value>Price per hour</value>
+  </data>
+  <data name="Res_Form_Instances" xml:space="preserve">
+    <value>Instances</value>
+  </data>
+  <data name="Res_Form_InstancesHelp" xml:space="preserve">
+    <value>Number of parallel bookings</value>
+  </data>
+  <data name="Res_Form_SlotMinutes" xml:space="preserve">
+    <value>Slot length (minutes)</value>
+  </data>
+  <data name="Res_Form_SlotMinutesHelp" xml:space="preserve">
+    <value>Bookings start and end on this grid</value>
+  </data>
+  <data name="Res_Form_MinDuration" xml:space="preserve">
+    <value>Minimum duration (minutes)</value>
+  </data>
+  <data name="Res_Form_MinDurationHelp" xml:space="preserve">
+    <value>Empty = one slot</value>
+  </data>
+  <data name="Res_Form_OpeningHours" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="Res_Form_NoSchedules" xml:space="preserve">
+    <value>No opening hours exist. Create opening hours first.</value>
+  </data>
+  <data name="Res_Form_DefaultSchedule" xml:space="preserve">
+    <value>Default opening hours</value>
+  </data>
+  <data name="Res_Form_EndRule" xml:space="preserve">
+    <value>Booking end</value>
+  </data>
+  <data name="Res_EndRule_WithinOpeningHours" xml:space="preserve">
+    <value>Within opening hours</value>
+  </data>
+  <data name="Res_EndRule_WithinOpeningHours_Help" xml:space="preserve">
+    <value>The whole booking lies within the opening hours.</value>
+  </data>
+  <data name="Res_EndRule_EndMayExceed" xml:space="preserve">
+    <value>End may exceed opening hours</value>
+  </data>
+  <data name="Res_EndRule_EndMayExceed_Help" xml:space="preserve">
+    <value>Only the start lies within the opening hours, e.g. a print job running past closing.</value>
+  </data>
+  <data name="Res_EndRule_EndInLaterOpening" xml:space="preserve">
+    <value>End in a later opening</value>
+  </data>
+  <data name="Res_EndRule_EndInLaterOpening_Help" xml:space="preserve">
+    <value>Start and end lie within opening hours; closed time in between is allowed, e.g. loans.</value>
+  </data>
+  <data name="Res_Form_RoleSchedules" xml:space="preserve">
+    <value>Opening hours per role</value>
+  </data>
+  <data name="Res_Form_RoleSchedulesHelp" xml:space="preserve">
+    <value>Holders of the role may also book within these opening hours.</value>
+  </data>
+  <data name="Res_Form_AddRoleSchedule" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Res_Form_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Res_Form_Schedule" xml:space="preserve">
+    <value>Opening hours</value>
+  </data>
+  <data name="Res_Form_Access" xml:space="preserve">
+    <value>Booking access</value>
+  </data>
+  <data name="Res_Form_AccessAll" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="Res_Form_AccessRoles" xml:space="preserve">
+    <value>Holders of selected roles</value>
+  </data>
+  <data name="Res_Form_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Res_Form_SelfBooking" xml:space="preserve">
+    <value>Self-booking</value>
+  </data>
+  <data name="Res_Form_SelfBookingHelp" xml:space="preserve">
+    <value>Who may book the resource themselves. Users without self-booking can only be booked for by others.</value>
+  </data>
+  <data name="Res_Form_SelfBookingEveryone" xml:space="preserve">
+    <value>Everyone with booking access</value>
+  </data>
+  <data name="Res_Form_SelfBookingRoles" xml:space="preserve">
+    <value>Holders of selected roles</value>
+  </data>
+  <data name="Res_Form_SelfBookingNone" xml:space="preserve">
+    <value>No role selected: nobody may book themselves.</value>
+  </data>
+  <data name="Res_Form_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Res_Form_AddMaterial" xml:space="preserve">
+    <value>Add material</value>
+  </data>
+  <data name="Res_Form_NoMaterials" xml:space="preserve">
+    <value>No materials.</value>
+  </data>
+  <data name="Res_Form_MaterialName" xml:space="preserve">
+    <value>Material</value>
+  </data>
+  <data name="Res_Form_PriceMode" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Res_PriceMode_Adds" xml:space="preserve">
+    <value>Added to resource price</value>
+  </data>
+  <data name="Res_PriceMode_Replaces" xml:space="preserve">
+    <value>Replaces resource price</value>
+  </data>
+  <data name="Res_Form_MaterialRequired" xml:space="preserve">
+    <value>Material required for booking</value>
+  </data>
+  <data name="Res_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Res_Form_Saved" xml:space="preserve">
+    <value>Resource saved.</value>
+  </data>
+  <data name="Res_Form_HasErrors" xml:space="preserve">
+    <value>Not saved. Correct the marked errors.</value>
+  </data>
+  <data name="Res_Err_NameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="Res_Err_NameTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_NameDuplicate" xml:space="preserve">
+    <value>A resource named "{0}" already exists.</value>
+  </data>
+  <data name="Res_Err_DescriptionTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_PriceInvalid" xml:space="preserve">
+    <value>Enter a price of 0 or more with at most 2 decimal places.</value>
+  </data>
+  <data name="Res_Err_InstancesOutOfRange" xml:space="preserve">
+    <value>Enter a number from {0} to {1}.</value>
+  </data>
+  <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
+    <value>Enter {0} to {1} minutes that divide a day evenly (e.g. 15, 30, 60).</value>
+  </data>
+  <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
+    <value>Enter a multiple of the slot length ({0} minutes).</value>
+  </data>
+  <data name="Res_Err_ScheduleRequired" xml:space="preserve">
+    <value>Select opening hours.</value>
+  </data>
+  <data name="Res_Err_AccessRoleRequired" xml:space="preserve">
+    <value>Select at least one role.</value>
+  </data>
+  <data name="Res_Err_RoleScheduleIncomplete" xml:space="preserve">
+    <value>Select a role and opening hours.</value>
+  </data>
+  <data name="Res_Err_RoleScheduleDuplicate" xml:space="preserve">
+    <value>This role already has opening hours.</value>
+  </data>
+  <data name="Res_Err_MaterialNameRequired" xml:space="preserve">
+    <value>Material name is required.</value>
+  </data>
+  <data name="Res_Err_MaterialNameTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_MaterialNameDuplicate" xml:space="preserve">
+    <value>Material "{0}" exists more than once.</value>
+  </data>
+  <data name="Res_Err_MaterialPriceInvalid" xml:space="preserve">
+    <value>Enter a price of 0 or more with at most 2 decimal places.</value>
+  </data>
+  <data name="Res_Err_MaterialMissing" xml:space="preserve">
+    <value>Add a material or turn off "material required".</value>
+  </data>
+  <data name="Res_Err_UnknownRole" xml:space="preserve">
+    <value>A selected role no longer exists. Reload the page.</value>
+  </data>
+  <data name="Res_Err_UnknownSchedule" xml:space="preserve">
+    <value>Selected opening hours no longer exist. Reload the page.</value>
+  </data>
+  <data name="Res_Err_ResourceNotFound" xml:space="preserve">
+    <value>Resource not found.</value>
+  </data>
+  <data name="Booking_Violation_InvalidInterval" xml:space="preserve">
+    <value>The end must be after the start.</value>
+  </data>
+  <data name="Booking_Violation_NotAllowedForOthers" xml:space="preserve">
+    <value>You may not book for other users.</value>
+  </data>
+  <data name="Booking_Violation_NoAccess" xml:space="preserve">
+    <value>The user has no booking access to this resource.</value>
+  </data>
+  <data name="Booking_Violation_SelfBookingNotAllowed" xml:space="preserve">
+    <value>You may not book this resource yourself.</value>
+  </data>
+  <data name="Booking_Violation_NotOnSlotBoundary" xml:space="preserve">
+    <value>Start and end must lie on the slot grid.</value>
+  </data>
+  <data name="Booking_Violation_ShorterThanMinimum" xml:space="preserve">
+    <value>The booking is shorter than the minimum duration.</value>
+  </data>
+  <data name="Booking_Violation_OutsideOpeningHours" xml:space="preserve">
+    <value>The booking lies outside the opening hours.</value>
+  </data>
+  <data name="Booking_Violation_MaterialRequired" xml:space="preserve">
+    <value>Select a material.</value>
+  </data>
+  <data name="Booking_Violation_MaterialUnknown" xml:space="preserve">
+    <value>The material does not belong to this resource.</value>
+  </data>
 </root>

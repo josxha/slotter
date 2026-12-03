@@ -31,6 +31,13 @@ public static class EventTypes
         public const string ScheduleDeleted = "ScheduleDeleted";
     }
 
+    public static class Resources
+    {
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Deleted = "Deleted";
+    }
+
     public static class System
     {
         public const string UnhandledException = "UnhandledException";

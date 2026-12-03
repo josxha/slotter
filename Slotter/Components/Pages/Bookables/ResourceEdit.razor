@@ -1,0 +1,323 @@
+@page "/resources/new"
+@page "/resources/{Id:int}"
+@inject ResourceService Service
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="resources" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Res_Form_NotFound"]</MudAlert>
+}
+else if (resource is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="resource.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="Resource.NameMaxLength"
+                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
+                <MudTextField @bind-Value="resource.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                              MaxLength="Resource.DescriptionMaxLength"
+                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudNumericField T="decimal" @bind-Value="resource.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
+                                         Adornment="Adornment.End" AdornmentText="€" HideSpinButtons="true"
+                                         Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudNumericField T="int" @bind-Value="resource.Instances" Label="@L["Res_Form_Instances"]" HelperText="@L["Res_Form_InstancesHelp"]"
+                                         Min="1" Max="Resource.MaxInstances"
+                                         Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudNumericField T="int" @bind-Value="resource.SlotMinutes" Label="@L["Res_Form_SlotMinutes"]" HelperText="@L["Res_Form_SlotMinutesHelp"]"
+                                         Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudNumericField T="int?" @bind-Value="resource.MinDurationMinutes" Label="@L["Res_Form_MinDuration"]"
+                                         HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
+                                         Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
+                    </MudItem>
+                </MudGrid>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_OpeningHours"]</MudText>
+            @if (schedules.Count == 0)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mb-2">@L["Res_Form_NoSchedules"]</MudAlert>
+            }
+            <MudSelect T="int" @bind-Value="resource.DefaultScheduleId" Label="@L["Res_Form_DefaultSchedule"]" Required="true" ToStringFunc="ScheduleName"
+                       Error="@HasError(ResourceFields.Schedule)" ErrorText="@ErrorText(ResourceFields.Schedule)">
+                @foreach (var schedule in schedules)
+                {
+                    <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudText Typo="Typo.subtitle1" Class="mt-4">@L["Res_Form_EndRule"]</MudText>
+            <MudRadioGroup T="EndRule" @bind-Value="resource.EndRule">
+                @foreach (var rule in Enum.GetValues<EndRule>())
+                {
+                    <div>
+                        <MudRadio T="EndRule" Value="rule" Color="Color.Primary">@ResourceText.EndRule(rule, L)</MudRadio>
+                        <MudText Typo="Typo.caption" Class="d-block ml-10">@ResourceText.EndRuleHelp(rule, L)</MudText>
+                    </div>
+                }
+            </MudRadioGroup>
+
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-4">
+                <MudText Typo="Typo.subtitle1" Class="flex-grow-1">@L["Res_Form_RoleSchedules"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddRoleSchedule">@L["Res_Form_AddRoleSchedule"]</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Res_Form_RoleSchedulesHelp"]</MudText>
+            @for (var i = 0; i < resource.RoleSchedules.Count; i++)
+            {
+                var index = i;
+                var row = resource.RoleSchedules[i];
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="5">
+                        <MudSelect T="string" @bind-Value="row.RoleId" Label="@L["Res_Form_Role"]" ToStringFunc="RoleName">
+                            @foreach (var role in roles)
+                            {
+                                <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="10" sm="6">
+                        <MudSelect T="int" @bind-Value="row.ScheduleId" Label="@L["Res_Form_Schedule"]" ToStringFunc="ScheduleName">
+                            @foreach (var schedule in schedules)
+                            {
+                                <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="2" sm="1" Class="d-flex align-center">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                       OnClick="() => RemoveRoleSchedule(index)"/>
+                    </MudItem>
+                </MudGrid>
+                @foreach (var message in Messages(ResourceFields.RoleSchedule(index)))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                }
+            }
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_Access"]</MudText>
+            <MudRadioGroup T="bool" @bind-Value="resource.BookableByAll">
+                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["Res_Form_AccessAll"]</MudRadio>
+                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_AccessRoles"]</MudRadio>
+            </MudRadioGroup>
+            @if (!resource.BookableByAll)
+            {
+                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="accessRoles"
+                           MultiSelectionTextFunc="@(_ => RoleNames(accessRoles))"
+                           Error="@HasError(ResourceFields.Access)" ErrorText="@ErrorText(ResourceFields.Access)">
+                    @foreach (var role in roles)
+                    {
+                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
+            <MudText Typo="Typo.subtitle1" Class="mt-4">@L["Res_Form_SelfBooking"]</MudText>
+            <MudText Typo="Typo.caption" Class="d-block">@L["Res_Form_SelfBookingHelp"]</MudText>
+            <MudRadioGroup T="bool" @bind-Value="resource.SelfBookingEveryone">
+                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["Res_Form_SelfBookingEveryone"]</MudRadio>
+                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_SelfBookingRoles"]</MudRadio>
+            </MudRadioGroup>
+            @if (!resource.SelfBookingEveryone)
+            {
+                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="selfBookingRoles"
+                           MultiSelectionTextFunc="@(_ => RoleNames(selfBookingRoles))" HelperText="@L["Res_Form_SelfBookingNone"]">
+                    @foreach (var role in roles)
+                    {
+                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Materials"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddMaterial">@L["Res_Form_AddMaterial"]</MudButton>
+            </MudStack>
+            @if (resource.Materials.Count == 0)
+            {
+                <MudText>@L["Res_Form_NoMaterials"]</MudText>
+            }
+            @for (var i = 0; i < resource.Materials.Count; i++)
+            {
+                var index = i;
+                var material = resource.Materials[i];
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="5">
+                        <MudTextField @bind-Value="material.Name" Label="@L["Res_Form_MaterialName"]" MaxLength="ResourceMaterial.NameMaxLength"/>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <MudNumericField T="decimal" @bind-Value="material.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
+                                         Adornment="Adornment.End" AdornmentText="€" HideSpinButtons="true"/>
+                    </MudItem>
+                    <MudItem xs="4" sm="3">
+                        <MudSelect T="MaterialPriceMode" @bind-Value="material.PriceMode" Label="@L["Res_Form_PriceMode"]">
+                            @foreach (var mode in Enum.GetValues<MaterialPriceMode>())
+                            {
+                                <MudSelectItem T="MaterialPriceMode" Value="mode">@ResourceText.PriceMode(mode, L)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="2" sm="1" Class="d-flex align-center">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                       OnClick="() => RemoveMaterial(index)"/>
+                    </MudItem>
+                </MudGrid>
+                @foreach (var message in Messages(ResourceFields.Material(index)))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                }
+            }
+            <MudSwitch T="bool" @bind-Value="resource.MaterialRequired" Color="Color.Primary" Label="@L["Res_Form_MaterialRequired"]" Class="mt-2"/>
+            @foreach (var message in Messages(ResourceFields.Materials))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+            }
+        </MudPaper>
+
+        @foreach (var message in Messages(ResourceFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="resources">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private Resource? resource;
+    private IReadOnlyCollection<string> accessRoles = [];
+    private IReadOnlyCollection<string> selfBookingRoles = [];
+    private List<NamedItem<string>> roles = [];
+    private List<NamedItem<int>> schedules = [];
+    private List<ResourceIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Res_Form_TitleNew"] : L["Res_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (resource is not null && Id is { } current && resource.Id == current)
+        {
+            // Route changed from /new to the saved resource; keep the form.
+            return;
+        }
+
+        roles = await Service.GetRolesAsync();
+        schedules = await Service.GetSchedulesAsync();
+        if (Id is { } id)
+        {
+            resource = await Service.GetAsync(id);
+            notFound = resource is null;
+        }
+        else
+        {
+            resource = new Resource { DefaultScheduleId = schedules.Count == 1 ? schedules[0].Id : 0 };
+        }
+
+        accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
+        selfBookingRoles = resource?.RoleIds(ResourceRoleKind.SelfBooking).ToList() ?? [];
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            resource!.Roles =
+            [
+                .. (resource.BookableByAll ? [] : accessRoles).Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }),
+                .. (resource.SelfBookingEveryone ? [] : selfBookingRoles).Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.SelfBooking }),
+            ];
+
+            var result = await Service.SaveAsync((await AuthState).User, resource);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
+
+            // Reload to pick up material ids, so later saves keep them.
+            var saved = await Service.GetAsync(result.Id!.Value);
+            if (saved is not null)
+            {
+                resource = saved;
+            }
+
+            if (Id is null)
+            {
+                Navigation.NavigateTo($"resources/{result.Id}", replace: true);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    /// <summary>Empty for 0 (nothing selected yet).</summary>
+    private string ScheduleName(int id) => schedules.FirstOrDefault(s => s.Id == id)?.Name ?? "";
+
+    private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+
+    private string RoleNames(IEnumerable<string> ids) =>
+        string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
+
+    /// <summary>Row errors are keyed by list index; drop them when a list changes.</summary>
+    private void ClearRowErrors(string prefix) =>
+        errors = errors.Where(e => !e.Field.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+
+    private void AddRoleSchedule() => resource!.RoleSchedules.Add(new ResourceRoleSchedule());
+
+    private void RemoveRoleSchedule(int index)
+    {
+        resource!.RoleSchedules.RemoveAt(index);
+        ClearRowErrors(ResourceFields.RoleSchedulePrefix);
+    }
+
+    private void AddMaterial() => resource!.Materials.Add(new ResourceMaterial());
+
+    private void RemoveMaterial(int index)
+    {
+        resource!.Materials.RemoveAt(index);
+        ClearRowErrors(ResourceFields.MaterialPrefix);
+    }
+}
