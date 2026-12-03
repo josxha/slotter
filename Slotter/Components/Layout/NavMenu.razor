@@ -7,6 +7,7 @@
 
     <AuthorizeView>
         <Authorized>
+            <MudNavLink Href="opening-hours" Icon="@Icons.Material.Filled.Schedule">@L["Nav_OpeningHours"]</MudNavLink>
             <MudNavLink Href="account/manage" Icon="@Icons.Material.Filled.Person">@context.User.Identity?.Name</MudNavLink>
             <form action="account/logout" method="post">
                 <AntiforgeryToken/>

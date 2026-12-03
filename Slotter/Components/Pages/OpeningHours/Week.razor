@@ -1,0 +1,108 @@
+@page "/opening-hours/{Id:int}"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Options
+@using Slotter.OpeningHours
+@inject OpeningHoursService Service
+@inject IOptions<OpeningHoursOptions> Options
+@inject TimeProvider Clock
+@inject NavigationManager Navigation
+
+<PageTitle>@(schedule?.Name ?? L["OpeningHours_Title"])</PageTitle>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Warning">@L["OpeningHours_NotFound"]</MudAlert>
+}
+else if (schedule is not null && days is not null)
+{
+    <div class="d-flex align-center mb-2">
+        <MudText Typo="Typo.h4">@schedule.Name</MudText>
+        <MudSpacer/>
+        @if (canManage)
+        {
+            <MudButton Href="@($"opening-hours/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["OpeningHours_Edit"]</MudButton>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(schedule.Description))
+    {
+        <MudText Class="mb-2">@schedule.Description</MudText>
+    }
+
+    <div class="d-flex align-center gap-2 mb-2">
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["OpeningHours_PreviousWeek"]" OnClick="() => GoTo(monday.AddDays(-7))"/>
+        <MudText>@ScheduleValidator.DateRange(monday, monday.AddDays(6))</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["OpeningHours_NextWeek"]" OnClick="() => GoTo(monday.AddDays(7))"/>
+        <MudButton Size="Size.Small" OnClick="() => GoTo(Options.Value.Today(Clock))">@L["OpeningHours_ThisWeek"]</MudButton>
+    </div>
+
+    <MudSimpleTable Dense="true" Elevation="1">
+        <thead>
+        <tr>
+            <th>@L["OpeningHours_Day"]</th>
+            <th>@L["OpeningHours_Hours"]</th>
+            <th>@L["OpeningHours_Note"]</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var day in days)
+        {
+            <tr>
+                <td>@ScheduleValidator.DayName(day.Date.DayOfWeek), @day.Date.ToString("d")</td>
+                <td>@(day.IsClosed ? L["OpeningHours_Closed"] : string.Join(", ", day.Windows))</td>
+                <td>@Note(day)</td>
+            </tr>
+        }
+        </tbody>
+    </MudSimpleTable>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    /// <summary>Any date of the week to show (yyyy-MM-dd); default today.</summary>
+    [SupplyParameterFromQuery(Name = "week")]
+    public string? WeekParameter { get; set; }
+
+    private Schedule? schedule;
+    private IReadOnlyList<DayHours>? days;
+    private DateOnly monday;
+    private bool canManage;
+    private bool notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var date = DateOnly.TryParseExact(WeekParameter, "yyyy-MM-dd", out var parsed) ? parsed : Options.Value.Today(Clock);
+        monday = date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+        canManage = await Service.CanManageAsync();
+        schedule = await Service.GetAsync(Id);
+        notFound = schedule is null;
+        days = schedule is null ? null : await Service.GetWeekAsync(Id, monday);
+    }
+
+    private void GoTo(DateOnly date) =>
+        Navigation.NavigateTo($"opening-hours/{Id}?week={date:yyyy-MM-dd}");
+
+    private string Note(DayHours day)
+    {
+        var reason = day.Reason;
+        return day.Source switch
+        {
+            HoursSource.OutsideValidity => L["OpeningHours_Note_OutsideValidity"],
+            HoursSource.Parent => reason is null
+                ? L["OpeningHours_Note_ClosedByParent", day.LimitedBy!]
+                : L["OpeningHours_Note_ClosedByParentReason", day.LimitedBy!, reason],
+            _ => string.Join(" · ", new[]
+            {
+                day.Source == HoursSource.SeasonalPeriod ? reason : null,
+                day.Source == HoursSource.Override ? reason ?? L["OpeningHours_Note_Override"] : null,
+                day.LimitedBy is null ? null : L["OpeningHours_Note_LimitedBy", day.LimitedBy].Value
+            }.Where(t => !string.IsNullOrEmpty(t)))
+        };
+    }
+}

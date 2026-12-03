@@ -1,0 +1,109 @@
+@page "/opening-hours"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.OpeningHours
+@inject OpeningHoursService Service
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["OpeningHours_Title"]</PageTitle>
+
+<div class="d-flex align-center mb-4">
+    <MudText Typo="Typo.h4">@L["OpeningHours_Title"]</MudText>
+    <MudSpacer/>
+    @if (canManage)
+    {
+        <MudButton Href="opening-hours/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["OpeningHours_New"]</MudButton>
+    }
+</div>
+
+@if (schedules is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (schedules.Count == 0)
+{
+    <MudText>@L["OpeningHours_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="schedules" Hover="true" Dense="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>@L["OpeningHours_Name"]</MudTh>
+            <MudTh>@L["OpeningHours_Validity"]</MudTh>
+            <MudTh>@L["OpeningHours_Parent"]</MudTh>
+            @if (canManage)
+            {
+                <MudTh/>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["OpeningHours_Name"]">
+                <MudLink Href="@($"opening-hours/{context.Id}")">@context.Name</MudLink>
+                @if (context.WeeklyWindows.Count == 0 && context.SeasonalPeriods.Count == 0 && context.Overrides.Count == 0)
+                {
+                    <MudChip T="string" Size="Size.Small">@L["OpeningHours_ClosedAllDays"]</MudChip>
+                }
+                @if (!string.IsNullOrEmpty(context.Description))
+                {
+                    <MudText Typo="Typo.caption" Class="d-block">@context.Description</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["OpeningHours_Validity"]">@Validity(context)</MudTd>
+            <MudTd DataLabel="@L["OpeningHours_Parent"]">@ParentName(context)</MudTd>
+            @if (canManage)
+            {
+                <MudTd Style="text-align: right">
+                    <MudIconButton Href="@($"opening-hours/{context.Id}/edit")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["OpeningHours_Edit"]"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" aria-label="@L["OpeningHours_Delete"]" OnClick="() => DeleteAsync(context)"/>
+                </MudTd>
+            }
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private List<Schedule>? schedules;
+    private bool canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        canManage = await Service.CanManageAsync();
+        schedules = await Service.ListAsync();
+    }
+
+    private string ParentName(Schedule s) =>
+        schedules?.FirstOrDefault(p => p.Id == s.ParentId)?.Name ?? "–";
+
+    private string Validity(Schedule s) => (s.ValidFrom, s.ValidTo) switch
+    {
+        (null, null) => L["OpeningHours_Unlimited"],
+        ({ } from, null) => L["OpeningHours_ValidFromOnly", from.ToString("d")],
+        (null, { } to) => L["OpeningHours_ValidToOnly", to.ToString("d")],
+        ({ } from, { } to) => ScheduleValidator.DateRange(from, to)
+    };
+
+    private async Task DeleteAsync(Schedule schedule)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            L["OpeningHours_DeleteTitle"],
+            L["OpeningHours_DeleteConfirm", schedule.Name].Value,
+            yesText: L["OpeningHours_Delete"], cancelText: L["OpeningHours_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync(schedule.Id);
+        if (result.Deleted)
+        {
+            Snackbar.Add(L["OpeningHours_Deleted", schedule.Name], Severity.Success);
+        }
+        else if (result.UsedBySchedules.Count > 0)
+        {
+            Snackbar.Add(L["OpeningHours_Error_InUse", schedule.Name, string.Join(", ", result.UsedBySchedules)], Severity.Error);
+        }
+
+        schedules = await Service.ListAsync();
+    }
+}
