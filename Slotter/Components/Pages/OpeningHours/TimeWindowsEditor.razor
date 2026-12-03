@@ -1,0 +1,29 @@
+@* Rows of start/end time pickers with add/remove buttons. *@
+
+@foreach (var window in Windows)
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-1">
+        <div style="width: 140px">
+            <MudTimePicker @bind-Time="window.Start" Label="@L["OH_Form_From"]" AmPm="false" TimeEditMode="TimeEditMode.Normal"
+                           Editable="true" Variant="Variant.Outlined" Margin="Margin.Dense"/>
+        </div>
+        <div style="width: 140px">
+            <MudTimePicker @bind-Time="window.End" Label="@L["OH_Form_To"]" AmPm="false" TimeEditMode="TimeEditMode.Normal"
+                           Editable="true" Variant="Variant.Outlined" Margin="Margin.Dense"/>
+        </div>
+        <MudIconButton Icon="@Icons.Material.Filled.RemoveCircleOutline" aria-label="@L["OH_Form_RemoveWindow"]"
+                       Size="Size.Small" OnClick="() => Windows.Remove(window)"/>
+    </MudStack>
+}
+<MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="Add">@L["OH_Form_AddWindow"]</MudButton>
+
+@code {
+    [Parameter, EditorRequired] public List<WindowForm> Windows { get; set; } = [];
+
+    private void Add()
+    {
+        // Continue after the last window by default.
+        var start = Windows.LastOrDefault()?.End;
+        Windows.Add(new WindowForm { Start = start });
+    }
+}

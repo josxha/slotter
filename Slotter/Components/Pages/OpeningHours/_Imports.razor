@@ -1,0 +1,4 @@
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.OpeningHours
+@attribute [Authorize(Policy = Permissions.ManageOpeningHours)]

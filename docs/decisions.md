@@ -84,3 +84,24 @@ Format:
 - Context: University users should sign in with their directory account (e.g. HTWG) while local accounts keep working.
 - Decision: `System.DirectoryServices.Protocols` with a search-then-bind flow (`LdapAuthenticator`). All server settings live in the `Ldap` configuration section; LDAP is off unless `Ldap:Enabled` is true and `Ldap:Host` is set. On success the local account is created or its profile (name, email, phone, office, title) refreshed from the directory and its `LoginMethod` set to `Ldap` (local accounts are `Password`). If the user is not in the directory (or it is unreachable), local sign-in is tried when `FallbackToLocalWhenUserNotFound` is true. An LDAP user never takes over an existing local account of the same name.
 - Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.htwg-konstanz.de`, `Ldap__BaseDn=ou=users,dc=fh-konstanz,dc=de`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
+
+## 011 – Opening hours model
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Resources and bookings need opening hours. The legacy system modelled them as a gap-free 24-hour slot grid without day overrides or dependencies between schedules.
+- Decision: Named schedules with open time windows per weekday (minutes 0–1440), optional validity period, date-range exceptions that replace the weekly windows (closed or own windows, no overlap), and an optional parent schedule. Effective hours = own hours ∩ parent's effective hours, computed on read. All values are wall-clock times of one installation time zone (`OpeningHours:TimeZone`, default `Europe/Berlin`). Rules live in `Slotter/OpeningHours` without EF or UI dependencies.
+- Consequences: Slot length stays with resources. Changes to a parent apply to its children immediately. Child windows outside the parent's weekly windows are saved with a hint, not rejected. A schedule that is a parent cannot be deleted.
+
+## 012 – Interim administrator role
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Opening hours management needs access control before role management exists.
+- Decision: Identity roles are enabled. Permissions are constants in `Slotter/Authorization/Permissions.cs`, each with an authorization policy of the same name. For now every permission requires role `Administrator`. At startup the role is created and added to the accounts listed in `Authorization:Administrators` (only added, never removed). An entry matches by user name and login method (`Ldap` by default); local password accounts also need a confirmed email. Email is not used for matching: it is not unique and a local account can claim any address.
+- Consequences: Role management will map permissions to roles without changing pages. Removing an administrator requires a database change until then. The role is assigned only at startup: an account created after startup gets it after the next restart, and a signed-in user needs to sign in again to receive the role claim.
+
+## 013 – Last write wins for opening hours edits
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Saving a schedule replaces its windows and exceptions. There is no concurrency token.
+- Decision: Concurrent edits of the same schedule are last write wins. Deleting checks dependents and deletes in one transaction; a parent assignment that slips in between is reported as "in use".
+- Consequences: Two administrators editing the same schedule overwrite each other without warning. Add a concurrency token if this occurs in practice.

@@ -1,0 +1,282 @@
+@page "/opening-hours/new"
+@page "/opening-hours/{Id:int}"
+@inject OpeningHoursService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="opening-hours" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["OH_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["OH_Form_NotFound"]</MudAlert>
+}
+else if (form is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="form.Name" Label="@L["OH_Form_Name"]" Required="true"
+                              MaxLength="OpeningHoursSchedule.NameMaxLength"
+                              Error="@HasError(ScheduleFields.Name)" ErrorText="@ErrorText(ScheduleFields.Name)"/>
+                <MudSelect T="int?" @bind-Value="form.ParentId" Label="@L["OH_Form_Parent"]" HelperText="@L["OH_Form_ParentHelp"]"
+                           Clearable="true" Error="@HasError(ScheduleFields.Parent)" ErrorText="@ErrorText(ScheduleFields.Parent)">
+                    <MudSelectItem T="int?" Value="null">@L["OH_Form_ParentNone"]</MudSelectItem>
+                    @foreach (var candidate in parentCandidates)
+                    {
+                        <MudSelectItem T="int?" Value="candidate.Id">@candidate.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudStack Row="true" Spacing="2">
+                    <MudDatePicker @bind-Date="form.ValidFrom" Label="@L["OH_Form_ValidFrom"]" Editable="true" Clearable="true"
+                                   Error="@HasError(ScheduleFields.Validity)" ErrorText="@ErrorText(ScheduleFields.Validity)"/>
+                    <MudDatePicker @bind-Date="form.ValidUntil" Label="@L["OH_Form_ValidUntil"]" Editable="true" Clearable="true"/>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6">@L["OH_Form_Weekly"]</MudText>
+            <MudText Typo="Typo.caption" Class="mb-2 d-block">@L["OH_Form_MidnightHelp"]</MudText>
+            @foreach (var day in OpeningHoursText.Week)
+            {
+                var dayForm = form.Days[day];
+                var field = ScheduleFields.Weekday(day);
+                <MudDivider Class="my-2"/>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="3">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <MudSwitch Value="dayForm.Open" ValueChanged="(bool open) => form.SetOpen(day, open)" Color="Color.Primary"
+                                       Label="@OpeningHoursText.DayName(day)"/>
+                            <MudMenu Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" AriaLabel="@L["OH_Form_CopyTo"]"
+                                     Disabled="!dayForm.Open">
+                                <MudMenuItem OnClick="() => form.CopyTo(day, Weekdays)">@L["OH_Form_CopyToWeekdays"]</MudMenuItem>
+                                <MudMenuItem OnClick="() => form.CopyTo(day, OpeningHoursText.Week)">@L["OH_Form_CopyToAll"]</MudMenuItem>
+                                @foreach (var target in OpeningHoursText.Week.Where(d => d != day))
+                                {
+                                    <MudMenuItem OnClick="() => form.CopyTo(day, [target])">@OpeningHoursText.DayName(target)</MudMenuItem>
+                                }
+                            </MudMenu>
+                        </MudStack>
+                    </MudItem>
+                    <MudItem xs="12" sm="9">
+                        @if (dayForm.Open)
+                        {
+                            <TimeWindowsEditor Windows="dayForm.Windows"/>
+                        }
+                        else
+                        {
+                            <MudText Class="mt-2" Color="Color.Secondary">@L["OH_Closed"]</MudText>
+                        }
+                        @foreach (var message in Messages(errors, field))
+                        {
+                            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                        }
+                        @foreach (var message in Messages(hints, field))
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">@message</MudAlert>
+                        }
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["OH_Form_Exceptions"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditExceptionAsync(null)">@L["OH_Form_AddException"]</MudButton>
+            </MudStack>
+            @if (form.Exceptions.Count == 0)
+            {
+                <MudText>@L["OH_Form_NoExceptions"]</MudText>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true">
+                    <thead>
+                    <tr>
+                        <th>@L["OH_Ex_Dates"]</th>
+                        <th>@L["OH_Ex_Reason"]</th>
+                        <th>@L["OH_Ex_Hours"]</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @for (var i = 0; i < form.Exceptions.Count; i++)
+                    {
+                        var index = i;
+                        var ex = form.Exceptions[i];
+                        <tr>
+                            <td>@ex.Dates</td>
+                            <td>@ex.Reason</td>
+                            <td>@(ex.IsClosed ? L["OH_Closed"] : OpeningHoursText.Windows(ex.Windows.Where(w => w.IsComplete).Select(w => new TimeWindow(w.StartMinute, w.EndMinute)), L))</td>
+                            <td style="text-align: right; white-space: nowrap">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@L["OH_Edit"]"
+                                               OnClick="() => EditExceptionAsync(index)"/>
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["OH_Delete"]"
+                                               OnClick="() => RemoveException(index)"/>
+                            </td>
+                        </tr>
+                        @foreach (var message in Messages(errors, ScheduleFields.Exception(index)))
+                        {
+                            <tr>
+                                <td colspan="4"><MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert></td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+
+        @foreach (var message in Messages(errors, ""))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["OH_Form_Save"]</MudButton>
+            <MudButton Href="opening-hours">@L["OH_Form_Back"]</MudButton>
+        </MudStack>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["OH_Preview"]</MudText>
+            @if (form.Id == 0)
+            {
+                <MudText>@L["OH_Preview_SaveFirst"]</MudText>
+            }
+            else
+            {
+                <WeekPreview ScheduleId="form.Id" Version="savedVersion"/>
+            }
+        </MudPaper>
+    </MudStack>
+}
+
+@code {
+    private static readonly DayOfWeek[] Weekdays = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+
+    [Parameter] public int? Id { get; set; }
+
+    private ScheduleForm? form;
+    private List<OpeningHoursSchedule> parentCandidates = [];
+    private List<ScheduleIssue> errors = [];
+    private List<ScheduleIssue> hints = [];
+    private bool notFound;
+    private bool saving;
+    private int savedVersion;
+
+    private string Title => Id is null ? L["OH_Form_TitleNew"] : L["OH_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (form is not null && Id is { } current && form.Id == current)
+        {
+            // Route changed from /new to the saved schedule; keep the form and the save hints.
+            return;
+        }
+
+        var all = await Service.GetAllAsync();
+        if (Id is { } id)
+        {
+            var schedule = all.FirstOrDefault(s => s.Id == id);
+            notFound = schedule is null;
+            form = schedule is null ? null : ScheduleForm.From(schedule);
+        }
+        else
+        {
+            form = new ScheduleForm();
+        }
+
+        parentCandidates = ScheduleGraph.ParentCandidates(all, form?.Id ?? 0);
+        errors = [];
+        hints = [];
+    }
+
+    private async Task EditExceptionAsync(int? index)
+    {
+        var model = index is { } i ? form!.Exceptions[i].Copy() : new ExceptionForm();
+        var parameters = new DialogParameters<ExceptionDialog> { { d => d.Model, model } };
+        var dialog = await DialogService.ShowAsync<ExceptionDialog>(L["OH_Ex_Title"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ExceptionForm edited })
+        {
+            if (index is { } j)
+            {
+                form!.Exceptions[j] = edited;
+            }
+            else
+            {
+                form!.Exceptions.Add(edited);
+            }
+
+            var sorted = form.Exceptions.OrderBy(x => x.StartDate).ToList();
+            form.Exceptions.Clear();
+            form.Exceptions.AddRange(sorted);
+            ClearExceptionErrors();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            hints = [];
+            errors = form!.IncompleteWindows();
+            if (errors.Count > 0)
+            {
+                Snackbar.Add(L["OH_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            var schedule = form.ToSchedule();
+
+            var result = await Service.SaveAsync(schedule);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["OH_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            hints = result.Hints.ToList();
+            Snackbar.Add(L["OH_Form_Saved"], Severity.Success);
+            if (form.Id == 0)
+            {
+                form.Id = result.Id!.Value;
+                Navigation.NavigateTo($"opening-hours/{form.Id}", replace: true);
+            }
+
+            parentCandidates = ScheduleGraph.ParentCandidates(await Service.GetAllAsync(), form.Id);
+            savedVersion++;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(errors, field));
+
+    private IEnumerable<string> Messages(List<ScheduleIssue> issues, string field) =>
+        issues.Where(i => i.Field == field).Select(i => OpeningHoursText.Issue(i, L));
+
+    /// <summary>Exception errors are keyed by list index; drop them when the list changes.</summary>
+    private void ClearExceptionErrors() =>
+        errors = errors.Where(e => !e.Field.StartsWith(ScheduleFields.ExceptionPrefix, StringComparison.Ordinal)).ToList();
+
+    private void RemoveException(int index)
+    {
+        form!.Exceptions.RemoveAt(index);
+        ClearExceptionErrors();
+    }
+}

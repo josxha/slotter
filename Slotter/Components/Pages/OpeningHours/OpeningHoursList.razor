@@ -1,0 +1,77 @@
+@page "/opening-hours"
+@inject OpeningHoursService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["OH_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["OH_List_Title"]</MudText>
+    <MudButton Href="opening-hours/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["OH_List_New"]
+    </MudButton>
+</MudStack>
+
+@if (schedules is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (schedules.Count == 0)
+{
+    <MudText>@L["OH_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="schedules" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["OH_Col_Name"]</MudTh>
+            <MudTh>@L["OH_Col_Parent"]</MudTh>
+            <MudTh>@L["OH_Col_Validity"]</MudTh>
+            <MudTh>@L["OH_Col_Hours"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["OH_Col_Name"]">
+                <MudLink Href="@($"opening-hours/{context.Id}")">@context.Name</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["OH_Col_Parent"]">@context.ParentSchedule?.Name</MudTd>
+            <MudTd DataLabel="@L["OH_Col_Validity"]">@OpeningHoursText.Validity(context, L)</MudTd>
+            <MudTd DataLabel="@L["OH_Col_Hours"]">@OpeningHoursText.WeeklySummary(context, L)</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"opening-hours/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["OH_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["OH_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private List<OpeningHoursSchedule>? schedules;
+
+    protected override async Task OnInitializedAsync() => schedules = await Service.GetAllAsync();
+
+    private async Task DeleteAsync(OpeningHoursSchedule schedule)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["OH_Delete_Title"], L["OH_Delete_Confirm", schedule.Name], yesText: L["OH_Delete"], cancelText: L["OH_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync(schedule.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["OH_Deleted", schedule.Name], Severity.Success);
+            schedules = await Service.GetAllAsync();
+        }
+        else
+        {
+            foreach (var error in result.Errors)
+            {
+                Snackbar.Add(OpeningHoursText.Issue(error, L), Severity.Error);
+            }
+        }
+    }
+}

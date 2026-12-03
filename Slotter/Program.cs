@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using MudBlazor.Translations;
 using Slotter.Authentication;
+using Slotter.Authorization;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
 using Slotter.Data;
 using Slotter.Localization;
+using Slotter.OpeningHours;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +48,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
+// Short-lived contexts for interactive components and services (one context per operation).
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
+    options.UseSqlite(connectionString), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -53,6 +58,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = true;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders()
@@ -61,9 +67,16 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
 
+builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
+builder.Services.AddScoped<AdministratorSeeder>();
+
+builder.Services.AddScoped<OpeningHoursService>();
+
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();
+
+await AdministratorSeeder.RunAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -93,4 +106,4 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
 
-app.Run();
+await app.RunAsync();
