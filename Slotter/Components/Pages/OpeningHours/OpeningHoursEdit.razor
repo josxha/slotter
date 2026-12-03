@@ -51,15 +51,15 @@ else if (form is not null)
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="3">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-                            <MudSwitch Value="dayForm.Open" ValueChanged="(bool open) => SetOpen(day, open)" Color="Color.Primary"
+                            <MudSwitch Value="dayForm.Open" ValueChanged="(bool open) => form.SetOpen(day, open)" Color="Color.Primary"
                                        Label="@OpeningHoursText.DayName(day)"/>
                             <MudMenu Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" AriaLabel="@L["OH_Form_CopyTo"]"
                                      Disabled="!dayForm.Open">
-                                <MudMenuItem OnClick="() => CopyTo(day, Weekdays)">@L["OH_Form_CopyToWeekdays"]</MudMenuItem>
-                                <MudMenuItem OnClick="() => CopyTo(day, OpeningHoursText.Week)">@L["OH_Form_CopyToAll"]</MudMenuItem>
+                                <MudMenuItem OnClick="() => form.CopyTo(day, Weekdays)">@L["OH_Form_CopyToWeekdays"]</MudMenuItem>
+                                <MudMenuItem OnClick="() => form.CopyTo(day, OpeningHoursText.Week)">@L["OH_Form_CopyToAll"]</MudMenuItem>
                                 @foreach (var target in OpeningHoursText.Week.Where(d => d != day))
                                 {
-                                    <MudMenuItem OnClick="() => CopyTo(day, [target])">@OpeningHoursText.DayName(target)</MudMenuItem>
+                                    <MudMenuItem OnClick="() => form.CopyTo(day, [target])">@OpeningHoursText.DayName(target)</MudMenuItem>
                                 }
                             </MudMenu>
                         </MudStack>
@@ -119,7 +119,7 @@ else if (form is not null)
                                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@L["OH_Edit"]"
                                                OnClick="() => EditExceptionAsync(index)"/>
                                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["OH_Delete"]"
-                                               OnClick="() => form.Exceptions.RemoveAt(index)"/>
+                                               OnClick="() => RemoveException(index)"/>
                             </td>
                         </tr>
                         @foreach (var message in Messages(errors, ScheduleFields.Exception(index)))
@@ -193,58 +193,9 @@ else if (form is not null)
             form = new ScheduleForm();
         }
 
-        parentCandidates = ParentCandidates(all, form?.Id ?? 0);
+        parentCandidates = ScheduleGraph.ParentCandidates(all, form?.Id ?? 0);
         errors = [];
         hints = [];
-    }
-
-    /// <summary>All schedules except the edited one and its descendants (they would create a cycle).</summary>
-    private static List<OpeningHoursSchedule> ParentCandidates(List<OpeningHoursSchedule> all, int id)
-    {
-        if (id == 0)
-        {
-            return all;
-        }
-
-        var excluded = new HashSet<int> { id };
-        bool added;
-        do
-        {
-            added = false;
-            foreach (var s in all.Where(s => s.ParentScheduleId is { } p && excluded.Contains(p) && !excluded.Contains(s.Id)))
-            {
-                excluded.Add(s.Id);
-                added = true;
-            }
-        } while (added);
-
-        return all.Where(s => !excluded.Contains(s.Id)).ToList();
-    }
-
-    private void SetOpen(DayOfWeek day, bool open)
-    {
-        var dayForm = form!.Days[day];
-        dayForm.Open = open;
-        if (!open)
-        {
-            dayForm.Windows.Clear();
-        }
-        else if (dayForm.Windows.Count == 0)
-        {
-            dayForm.Windows.Add(new WindowForm());
-        }
-    }
-
-    private void CopyTo(DayOfWeek source, IEnumerable<DayOfWeek> targets)
-    {
-        var from = form!.Days[source];
-        foreach (var target in targets.Where(t => t != source))
-        {
-            var to = form.Days[target];
-            to.Open = from.Open;
-            to.Windows.Clear();
-            to.Windows.AddRange(from.Windows.Select(w => w.Copy()));
-        }
     }
 
     private async Task EditExceptionAsync(int? index)
@@ -268,6 +219,7 @@ else if (form is not null)
             var sorted = form.Exceptions.OrderBy(x => x.StartDate).ToList();
             form.Exceptions.Clear();
             form.Exceptions.AddRange(sorted);
+            ClearExceptionErrors();
         }
     }
 
@@ -276,14 +228,15 @@ else if (form is not null)
         saving = true;
         try
         {
-            var schedule = form!.ToSchedule(out var incompleteDays);
             hints = [];
-            if (incompleteDays.Count > 0)
+            errors = form!.IncompleteWindows();
+            if (errors.Count > 0)
             {
-                errors = incompleteDays.Select(d => new ScheduleIssue("TimeMissing", ScheduleFields.Weekday(d), d)).ToList();
                 Snackbar.Add(L["OH_Form_HasErrors"], Severity.Error);
                 return;
             }
+
+            var schedule = form.ToSchedule();
 
             var result = await Service.SaveAsync(schedule);
             errors = result.Errors.ToList();
@@ -301,7 +254,7 @@ else if (form is not null)
                 Navigation.NavigateTo($"opening-hours/{form.Id}", replace: true);
             }
 
-            parentCandidates = ParentCandidates(await Service.GetAllAsync(), form.Id);
+            parentCandidates = ScheduleGraph.ParentCandidates(await Service.GetAllAsync(), form.Id);
             savedVersion++;
         }
         finally
@@ -315,7 +268,15 @@ else if (form is not null)
     private string? ErrorText(string field) => string.Join(" ", Messages(errors, field));
 
     private IEnumerable<string> Messages(List<ScheduleIssue> issues, string field) =>
-        issues.Where(i => i.Field == field).Select(i => i.Code == "TimeMissing"
-            ? L["OH_Form_TimeMissing", OpeningHoursText.DayName((DayOfWeek)i.Args[0])].Value
-            : OpeningHoursText.Issue(i, L));
+        issues.Where(i => i.Field == field).Select(i => OpeningHoursText.Issue(i, L));
+
+    /// <summary>Exception errors are keyed by list index; drop them when the list changes.</summary>
+    private void ClearExceptionErrors() =>
+        errors = errors.Where(e => !e.Field.StartsWith(ScheduleFields.ExceptionPrefix, StringComparison.Ordinal)).ToList();
+
+    private void RemoveException(int index)
+    {
+        form!.Exceptions.RemoveAt(index);
+        ClearExceptionErrors();
+    }
 }

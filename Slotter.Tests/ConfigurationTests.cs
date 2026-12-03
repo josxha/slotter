@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Slotter.Authorization;
 using Slotter.Configuration;
+using Slotter.Data;
 using Slotter.OpeningHours;
 
 namespace Slotter.Tests;
@@ -20,7 +21,7 @@ public class ConfigurationTests
     {
         using var sp = Build([]);
         Assert.Equal("Europe/Berlin", sp.GetRequiredService<IOptions<OpeningHoursOptions>>().Value.TimeZone);
-        Assert.Empty(sp.GetRequiredService<IOptions<AuthorizationSettings>>().Value.AdministratorEmails);
+        Assert.Empty(sp.GetRequiredService<IOptions<AuthorizationSettings>>().Value.Administrators);
     }
 
     [Fact]
@@ -29,10 +30,14 @@ public class ConfigurationTests
         using var sp = Build(new()
         {
             ["OpeningHours:TimeZone"] = "Europe/Zurich",
-            ["Authorization:AdministratorEmails:0"] = "admin@example.org",
+            ["Authorization:Administrators:0:UserName"] = "jdoe",
+            ["Authorization:Administrators:1:UserName"] = "admin@example.org",
+            ["Authorization:Administrators:1:LoginMethod"] = "Password",
         });
         Assert.Equal("Europe/Zurich", sp.GetRequiredService<IOptions<OpeningHoursOptions>>().Value.TimeZone);
-        Assert.Equal(["admin@example.org"], sp.GetRequiredService<IOptions<AuthorizationSettings>>().Value.AdministratorEmails);
+        var admins = sp.GetRequiredService<IOptions<AuthorizationSettings>>().Value.Administrators;
+        Assert.Equal(("jdoe", LoginMethod.Ldap), (admins[0].UserName, admins[0].LoginMethod));
+        Assert.Equal(("admin@example.org", LoginMethod.Password), (admins[1].UserName, admins[1].LoginMethod));
     }
 
     [Fact]

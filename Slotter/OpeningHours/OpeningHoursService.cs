@@ -26,11 +26,31 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
         return await LoadAllAsync(db, ct);
     }
 
-    /// <summary>One schedule with its full parent chain loaded, or null.</summary>
+    /// <summary>
+    /// One schedule with windows, exceptions and its parent chain (each parent with windows and exceptions), or null.
+    /// Loads only the schedules of the chain.
+    /// </summary>
     public async Task<OpeningHoursSchedule?> GetAsync(int id, CancellationToken ct = default)
     {
-        var all = await GetAllAsync(ct);
-        return all.FirstOrDefault(s => s.Id == id);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var schedule = await LoadOneAsync(db, id, ct);
+        var visited = new HashSet<int> { id };
+        for (var current = schedule; current?.ParentScheduleId is { } parentId && visited.Add(parentId); current = current.ParentSchedule)
+        {
+            current.ParentSchedule = await LoadOneAsync(db, parentId, ct);
+        }
+
+        return schedule;
+    }
+
+    /// <summary>
+    /// True if [<paramref name="start"/>, <paramref name="end"/>) (local time of the installation time zone)
+    /// lies within the effective opening hours of the schedule. False if the schedule does not exist.
+    /// </summary>
+    public async Task<bool> IsWithinOpeningHoursAsync(int scheduleId, DateTime start, DateTime end, CancellationToken ct = default)
+    {
+        var schedule = await GetAsync(scheduleId, ct);
+        return schedule is not null && OpeningHoursCalculator.IsWithinOpeningHours(schedule, start, end);
     }
 
     /// <summary>Today's date in the installation time zone.</summary>
@@ -138,6 +158,7 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
     public async Task<OpeningHoursResult> DeleteAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var schedule = await db.OpeningHoursSchedules.FirstOrDefaultAsync(s => s.Id == id, ct);
         if (schedule is null)
         {
@@ -155,8 +176,50 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
         }
 
         db.OpeningHoursSchedules.Remove(schedule);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // A parent assignment committed between the check and the delete hits the restricting foreign key.
+            db.ChangeTracker.Clear();
+            var names = await db.OpeningHoursSchedules.Where(s => s.ParentScheduleId == id).OrderBy(s => s.Name).Select(s => s.Name).ToListAsync(ct);
+            if (names.Count == 0)
+            {
+                throw;
+            }
+
+            return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", names))], []);
+        }
+
         return new OpeningHoursResult([], []);
+    }
+
+    private static async Task<OpeningHoursSchedule?> LoadOneAsync(ApplicationDbContext db, int id, CancellationToken ct)
+    {
+        var schedule = await db.OpeningHoursSchedules.AsNoTracking()
+            .Include(s => s.WeeklyWindows)
+            .Include(s => s.Exceptions).ThenInclude(x => x.Windows)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (schedule is not null)
+        {
+            Sort(schedule);
+        }
+
+        return schedule;
+    }
+
+    private static void Sort(OpeningHoursSchedule s)
+    {
+        s.WeeklyWindows = s.WeeklyWindows.OrderBy(w => w.DayOfWeek).ThenBy(w => w.StartMinute).ToList();
+        s.Exceptions = s.Exceptions.OrderBy(x => x.StartDate).ToList();
+        foreach (var x in s.Exceptions)
+        {
+            x.Windows = x.Windows.OrderBy(w => w.StartMinute).ToList();
+        }
     }
 
     private static async Task<List<OpeningHoursSchedule>> LoadAllAsync(ApplicationDbContext db, CancellationToken ct)
@@ -171,12 +234,7 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
         foreach (var s in all)
         {
             s.ParentSchedule = s.ParentScheduleId is { } pid && byId.TryGetValue(pid, out var p) ? p : null;
-            s.WeeklyWindows = s.WeeklyWindows.OrderBy(w => w.DayOfWeek).ThenBy(w => w.StartMinute).ToList();
-            s.Exceptions = s.Exceptions.OrderBy(x => x.StartDate).ToList();
-            foreach (var x in s.Exceptions)
-            {
-                x.Windows = x.Windows.OrderBy(w => w.StartMinute).ToList();
-            }
+            Sort(s);
         }
 
         return all.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();

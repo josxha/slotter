@@ -819,7 +819,7 @@
   <data name="OH_Form_NotFound" xml:space="preserve">
     <value>Schedule not found.</value>
   </data>
-  <data name="OH_Form_TimeMissing" xml:space="preserve">
+  <data name="OH_Err_TimeMissing" xml:space="preserve">
     <value>{0}: enter start and end of every time window.</value>
   </data>
   <data name="OH_Ex_Title" xml:space="preserve">

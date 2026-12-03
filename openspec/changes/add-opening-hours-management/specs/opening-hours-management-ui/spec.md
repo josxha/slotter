@@ -10,7 +10,7 @@ Defines the opening hours management pages and who may use them.
 Only signed-in users with the permission "manage opening hours" SHALL access the opening hours management pages and change schedules. Until role management exists, users in the `Administrator` role SHALL have this permission; the role SHALL be assigned at startup to the accounts listed in configuration.
 
 #### Scenario: Authorized user
-- **GIVEN** a user whose email is listed as administrator in the configuration
+- **GIVEN** a user whose user name and login method are listed as administrator in the configuration
 - **WHEN** the user signs in and opens the opening hours page
 - **THEN** the list of schedules is shown
 

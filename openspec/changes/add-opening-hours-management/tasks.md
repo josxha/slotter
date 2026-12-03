@@ -3,7 +3,7 @@
 ## 1. Setup
 
 - [x] 1.1 Create xUnit project `Slotter.Tests` referencing `Slotter`, add it to `Slotter.slnx`; verify `dotnet test` runs (0 tests) and `dotnet build` succeeds
-- [x] 1.2 Add `OpeningHours:TimeZone` (default `Europe/Berlin`) and `Authorization:AdministratorEmails` to `AppSettings` and `appsettings.json`; verify the app starts and the options bind (unit test on binding)
+- [x] 1.2 Add `OpeningHours:TimeZone` (default `Europe/Berlin`) and `Authorization:Administrators` (user name, login method) to `AppSettings` and `appsettings.json`; verify the app starts and the options bind (unit test on binding)
 
 ## 2. Domain model and rules
 

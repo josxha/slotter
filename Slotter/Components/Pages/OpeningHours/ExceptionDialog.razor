@@ -13,6 +13,10 @@
             {
                 <TimeWindowsEditor Windows="Model.Windows"/>
                 <MudText Typo="Typo.caption">@L["OH_Form_MidnightHelp"]</MudText>
+                @if (timeError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@timeError</MudAlert>
+                }
             }
         </MudStack>
     </DialogContent>
@@ -29,12 +33,16 @@
     [Parameter] public ExceptionForm Model { get; set; } = new();
 
     private string? dateError;
+    private string? timeError;
 
     private void Apply()
     {
-        if (Model.StartDate is null)
+        dateError = Model.StartDate is null ? L["OH_Ex_DateRequired"] : null;
+        timeError = !Model.IsClosed && Model.Windows.Any(w => !w.IsComplete)
+            ? L["OH_Err_TimeMissing", Model.Reason]
+            : null;
+        if (dateError is not null || timeError is not null)
         {
-            dateError = L["OH_Ex_DateRequired"];
             return;
         }
 

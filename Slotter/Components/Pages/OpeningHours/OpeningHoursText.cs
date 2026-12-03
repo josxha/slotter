@@ -72,8 +72,9 @@ public static class OpeningHoursText
 
     public static int ToMinute(TimeSpan time) => (int)time.TotalMinutes;
 
-    /// <summary>End time 00:00 means end of day (24:00).</summary>
-    public static int ToEndMinute(TimeSpan time) => time == TimeSpan.Zero ? TimeWindow.MinutesPerDay : (int)time.TotalMinutes;
+    /// <summary>End time 00:00 means end of day (24:00) if the window starts after 00:00; 00:00–00:00 stays empty and fails validation.</summary>
+    public static int ToEndMinute(TimeSpan end, TimeSpan start) =>
+        end == TimeSpan.Zero && start > TimeSpan.Zero ? TimeWindow.MinutesPerDay : (int)end.TotalMinutes;
 
     public static TimeSpan FromMinute(int minute) => minute >= TimeWindow.MinutesPerDay ? TimeSpan.Zero : TimeSpan.FromMinutes(minute);
 }

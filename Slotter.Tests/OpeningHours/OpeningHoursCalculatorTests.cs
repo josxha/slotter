@@ -177,3 +177,19 @@ public class OpeningHoursCalculatorTests
         Assert.True(OpeningHoursCalculator.IsWithinOpeningHours(s, T("2027-03-28 10:00"), T("2027-03-28 14:00")));
     }
 }
+
+public class OpeningHoursCalculatorReasonTests
+{
+    [Fact]
+    public void Parent_reason_not_returned_outside_own_validity()
+    {
+        var building = Schedule("Building").Open(DayOfWeek.Monday, "07:00", "18:00").Closed("Christmas break", D("2027-12-23"), D("2028-01-06"));
+        var lab = Schedule("Lab").Open(DayOfWeek.Monday, "12:30", "18:30").WithParent(building);
+        lab.ValidUntil = D("2027-12-01");
+
+        var day = OpeningHoursCalculator.GetDay(lab, D("2027-12-27"));
+
+        Assert.True(day.IsClosed);
+        Assert.Null(day.ExceptionReason);
+    }
+}

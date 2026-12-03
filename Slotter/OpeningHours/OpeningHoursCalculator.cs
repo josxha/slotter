@@ -28,7 +28,8 @@ public static class OpeningHoursCalculator
         List<TimeWindow> own;
         string? reason = null;
 
-        if (!schedule.IsValidOn(date))
+        var valid = schedule.IsValidOn(date);
+        if (!valid)
         {
             own = [];
         }
@@ -46,7 +47,11 @@ public static class OpeningHoursCalculator
         {
             var parentDay = GetDay(parent, date, visited);
             own = TimeWindow.Intersect(own, parentDay.Windows);
-            reason ??= parentDay.ExceptionReason;
+            if (valid)
+            {
+                // The parent's reason explains a closure only while this schedule itself is valid.
+                reason ??= parentDay.ExceptionReason;
+            }
         }
 
         return new DayOpeningHours(date, own, reason);

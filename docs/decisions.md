@@ -96,5 +96,12 @@ Format:
 - Date: 2026-12-03
 - Status: Accepted
 - Context: Opening hours management needs access control before role management exists.
-- Decision: Identity roles are enabled. Permissions are constants in `Slotter/Authorization/Permissions.cs`, each with an authorization policy of the same name. For now every permission requires role `Administrator`. At startup the role is created and added to the accounts listed in `Authorization:AdministratorEmails` (only added, never removed).
-- Consequences: Role management will map permissions to roles without changing pages. Removing an administrator requires a database change until then.
+- Decision: Identity roles are enabled. Permissions are constants in `Slotter/Authorization/Permissions.cs`, each with an authorization policy of the same name. For now every permission requires role `Administrator`. At startup the role is created and added to the accounts listed in `Authorization:Administrators` (only added, never removed). An entry matches by user name and login method (`Ldap` by default); local password accounts also need a confirmed email. Email is not used for matching: it is not unique and a local account can claim any address.
+- Consequences: Role management will map permissions to roles without changing pages. Removing an administrator requires a database change until then. The role is assigned only at startup: an account created after startup gets it after the next restart, and a signed-in user needs to sign in again to receive the role claim.
+
+## 013 – Last write wins for opening hours edits
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Saving a schedule replaces its windows and exceptions. There is no concurrency token.
+- Decision: Concurrent edits of the same schedule are last write wins. Deleting checks dependents and deletes in one transaction; a parent assignment that slips in between is reported as "in use".
+- Consequences: Two administrators editing the same schedule overwrite each other without warning. Add a concurrency token if this occurs in practice.

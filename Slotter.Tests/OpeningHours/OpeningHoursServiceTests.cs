@@ -167,6 +167,33 @@ public sealed class OpeningHoursServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_loads_whole_parent_chain()
+    {
+        var campusId = await CreateAsync(New("Campus").Open(DayOfWeek.Monday, "08:00", "16:00"));
+        var building = New("Building").Open(DayOfWeek.Monday, "07:00", "18:00");
+        building.ParentScheduleId = campusId;
+        var buildingId = await CreateAsync(building);
+        var lab = New("Lab").Open(DayOfWeek.Monday, "12:30", "18:30");
+        lab.ParentScheduleId = buildingId;
+        var labId = await CreateAsync(lab);
+        await CreateAsync(New("Unrelated"));
+
+        var loaded = (await _service.GetAsync(labId))!;
+
+        Assert.Equal("Campus", loaded.ParentSchedule?.ParentSchedule?.Name);
+        Assert.Equal([W("12:30", "16:00")], OpeningHoursCalculator.GetDay(loaded, D("2027-03-01")).Windows);
+    }
+
+    [Fact]
+    public async Task Interval_check_by_schedule_id()
+    {
+        var id = await CreateAsync(New("Lab").Open(DayOfWeek.Monday, "12:30", "13:15").Open(DayOfWeek.Monday, "13:45", "18:30"));
+        Assert.True(await _service.IsWithinOpeningHoursAsync(id, T("2027-03-01 14:00"), T("2027-03-01 15:00")));
+        Assert.False(await _service.IsWithinOpeningHoursAsync(id, T("2027-03-01 13:00"), T("2027-03-01 14:00")));
+        Assert.False(await _service.IsWithinOpeningHoursAsync(999, T("2027-03-01 14:00"), T("2027-03-01 15:00")));
+    }
+
+    [Fact]
     public async Task Week_preview_has_seven_days()
     {
         var id = await CreateAsync(New("Lab").Open(DayOfWeek.Monday, "09:00", "12:00").Closed("Easter Monday", D("2027-03-29")));

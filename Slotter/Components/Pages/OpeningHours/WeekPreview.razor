@@ -40,14 +40,16 @@
     private DateOnly weekStart;
     private List<DayOpeningHours>? days;
     private int loadedVersion = -1;
+    private int loadedScheduleId;
 
     protected override void OnInitialized() => weekStart = OpeningHoursText.StartOfWeek(Service.Today());
 
     protected override async Task OnParametersSetAsync()
     {
-        if (loadedVersion != Version)
+        if (loadedVersion != Version || loadedScheduleId != ScheduleId)
         {
             loadedVersion = Version;
+            loadedScheduleId = ScheduleId;
             await LoadAsync();
         }
     }

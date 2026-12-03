@@ -21,6 +21,9 @@ public static class ScheduleIssueCodes
     public const string ExceptionWindowsRequired = "ExceptionWindowsRequired";
     public const string ExceptionsOverlap = "ExceptionsOverlap";
 
+    /// <summary>A time window lacks start or end. Raised by the form before domain validation.</summary>
+    public const string TimeMissing = "TimeMissing";
+
     /// <summary>Hint, not an error.</summary>
     public const string WindowOutsideParent = "WindowOutsideParent";
 }
@@ -33,7 +36,9 @@ public static class ScheduleFields
 
     public static string Weekday(DayOfWeek day) => $"Weekday:{day}";
 
-    public static string Exception(int index) => $"Exception:{index}";
+    public const string ExceptionPrefix = "Exception:";
+
+    public static string Exception(int index) => $"{ExceptionPrefix}{index}";
 }
 
 public sealed class ScheduleValidationResult
@@ -178,30 +183,15 @@ public static class ScheduleValidator
             return;
         }
 
-        var byId = others.Where(o => o.Id != schedule.Id).ToDictionary(o => o.Id);
-        if (!byId.TryGetValue(parentId, out var parent))
+        var parent = others.FirstOrDefault(o => o.Id == parentId && o.Id != schedule.Id);
+        if (parent is null)
         {
             result.Errors.Add(new ScheduleIssue(ScheduleIssueCodes.ParentNotFound, ScheduleFields.Parent));
             return;
         }
 
-        // Walk the parent chain; reaching the edited schedule again means a cycle.
-        var visited = new HashSet<int>();
-        int? current = parentId;
-        while (current is { } id && visited.Add(id))
+        if (schedule.Id != 0 && ScheduleGraph.Descendants(others, schedule.Id).Contains(parentId))
         {
-            if (schedule.Id != 0 && id == schedule.Id)
-            {
-                result.Errors.Add(new ScheduleIssue(ScheduleIssueCodes.ParentCycle, ScheduleFields.Parent, parent.Name));
-                return;
-            }
-
-            current = byId.TryGetValue(id, out var s) ? s.ParentScheduleId : null;
-        }
-
-        if (current is not null)
-        {
-            // Existing data already contains a cycle above this schedule.
             result.Errors.Add(new ScheduleIssue(ScheduleIssueCodes.ParentCycle, ScheduleFields.Parent, parent.Name));
             return;
         }

@@ -40,11 +40,51 @@ public sealed class ScheduleForm
         return form;
     }
 
-    /// <summary>Builds the domain object. Returns the weekdays with incomplete windows instead if any.</summary>
-    public OpeningHoursSchedule ToSchedule(out List<DayOfWeek> incompleteDays)
+    /// <summary>Switches a weekday open (with one empty window) or closed (removes its windows).</summary>
+    public void SetOpen(DayOfWeek day, bool open)
     {
-        incompleteDays = Days.Where(d => d.Value.Open && d.Value.Windows.Any(w => !w.IsComplete)).Select(d => d.Key).ToList();
+        var dayForm = Days[day];
+        dayForm.Open = open;
+        if (!open)
+        {
+            dayForm.Windows.Clear();
+        }
+        else if (dayForm.Windows.Count == 0)
+        {
+            dayForm.Windows.Add(new WindowForm());
+        }
+    }
 
+    /// <summary>Copies open state and windows of <paramref name="source"/> to <paramref name="targets"/>.</summary>
+    public void CopyTo(DayOfWeek source, IEnumerable<DayOfWeek> targets)
+    {
+        var from = Days[source];
+        foreach (var target in targets.Where(t => t != source))
+        {
+            var to = Days[target];
+            to.Open = from.Open;
+            to.Windows.Clear();
+            to.Windows.AddRange(from.Windows.Select(w => w.Copy()));
+        }
+    }
+
+    /// <summary>Errors for windows that lack start or end, on open weekdays and on exceptions with own windows.</summary>
+    public List<ScheduleIssue> IncompleteWindows()
+    {
+        var issues = Days
+            .Where(d => d.Value.Open && d.Value.Windows.Any(w => !w.IsComplete))
+            .Select(d => new ScheduleIssue(ScheduleIssueCodes.TimeMissing, ScheduleFields.Weekday(d.Key), d.Key))
+            .ToList();
+        issues.AddRange(Exceptions
+            .Select((x, i) => (x, i))
+            .Where(e => !e.x.IsClosed && e.x.Windows.Any(w => !w.IsComplete))
+            .Select(e => new ScheduleIssue(ScheduleIssueCodes.TimeMissing, ScheduleFields.Exception(e.i), e.x.Reason)));
+        return issues;
+    }
+
+    /// <summary>Builds the domain object. Incomplete windows are left out; check <see cref="IncompleteWindows"/> first.</summary>
+    public OpeningHoursSchedule ToSchedule()
+    {
         return new OpeningHoursSchedule
         {
             Id = Id,
@@ -83,7 +123,7 @@ public sealed class WindowForm
 
     public int StartMinute => OpeningHoursText.ToMinute(Start ?? TimeSpan.Zero);
 
-    public int EndMinute => OpeningHoursText.ToEndMinute(End ?? TimeSpan.Zero);
+    public int EndMinute => OpeningHoursText.ToEndMinute(End ?? TimeSpan.Zero, Start ?? TimeSpan.Zero);
 
     public static WindowForm From(TimeWindow w) => new()
     {

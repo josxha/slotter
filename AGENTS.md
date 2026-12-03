@@ -23,4 +23,5 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.
 - Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
 - Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/`.
+- `.claude/skills/` holds copies of `.agents/skills/`, not symlinks (symlinks break on Windows without `core.symlinks`). After `openspec update`, replace any new symlinks with copies.
 - Keep this file up to date when rules or conventions change.

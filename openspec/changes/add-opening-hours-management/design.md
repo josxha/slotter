@@ -39,7 +39,8 @@ Setting `OpeningHours:TimeZone` (IANA id, default `Europe/Berlin`). Stored value
 
 ### D5 Code structure
 - `Slotter/OpeningHours/` (no EF/UI dependencies): `OpeningHoursSchedule`, `WeeklyTimeWindow`, `OpeningHoursException`, `TimeWindow` (intersection, merge), `ScheduleValidator` (error codes, hints), `OpeningHoursCalculator` (`GetDay`, `IsWithinOpeningHours`).
-- `OpeningHoursService` (scoped, `IDbContextFactory<ApplicationDbContext>`): load graph with parents, validate incl. uniqueness and cycles, save, delete with usage check.
+- `OpeningHoursService` (scoped, `IDbContextFactory<ApplicationDbContext>`): load one schedule with its parent chain, `IsWithinOpeningHoursAsync(id, start, end)`, validate incl. uniqueness and cycles, save, delete with usage check in one transaction.
+- `ScheduleGraph`: descendants and parent candidates, shared by validator and UI.
 - Error codes map to resx keys in the UI; the domain is culture-free.
 - Entities are EF entities directly. Windows and exceptions cascade on delete; parent FK `Restrict` as second guard.
 
@@ -49,7 +50,7 @@ Tables `OpeningHoursSchedules` (Id, Name, NormalizedName unique, ValidFrom, Vali
 ### D7 Access control
 - `AddRoles<IdentityRole>()`; role tables already exist in the Identity schema.
 - `Slotter/Authorization/Permissions.cs` with `ManageOpeningHours`; one policy per permission, for now requiring role `Administrator`. Pages use `[Authorize(Policy = …)]`, nav uses `AuthorizeView Policy=…`.
-- Startup creates role `Administrator` and adds it to accounts listed in `Authorization:AdministratorEmails` (add only, never remove).
+- Startup creates role `Administrator` and adds it to accounts listed in `Authorization:Administrators` (add only, never remove). Match by user name and login method; local accounts need a confirmed email. Email is not unique and can be claimed by any local account, so it is not used.
 - Rejected: hard-coded admin user, no protection.
 
 ### D8 UI
@@ -65,10 +66,11 @@ xUnit project `Slotter.Tests` in `Slotter.slnx`. Unit tests for validator and ca
 - [Intersection hides why a lab is closed] → preview shows the parent's exception reason.
 - [Exceptions cannot be layered] → overlap rejected with the conflicting exception named.
 - [Configured admins are a stopgap] → documented in `docs/decisions.md`; replaced by role management.
+- [Concurrent edits of one schedule: last write wins] → documented in `docs/decisions.md` (013).
 
 ## Migration Plan
 
-New tables only. Rollback: revert the migration. After deployment set `Authorization__AdministratorEmails__0` for at least one account.
+New tables only. Rollback: revert the migration. After deployment set `Authorization__Administrators__0__UserName` (and `__LoginMethod` = `Password` for a local account) for at least one account and restart. The role is assigned only at startup; the user signs in again to receive it.
 
 ## Legacy rule mapping
 
