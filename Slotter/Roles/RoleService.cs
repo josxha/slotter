@@ -100,9 +100,10 @@ public sealed class RoleService(
 
         var normalized = Normalize(name);
         await using var db = await dbFactory.CreateDbContextAsync();
-        if (await db.Roles.AnyAsync(r => r.Id != input.Id && r.NormalizedName == normalized))
+        var existing = await db.Roles.Where(r => r.Id != input.Id && r.NormalizedName == normalized).Select(r => r.Name).FirstOrDefaultAsync();
+        if (existing is not null)
         {
-            return RoleResult.Fail("Roles_Error_NameInUse", name);
+            return RoleResult.Fail("Roles_Error_NameInUse", existing);
         }
 
         ApplicationRole role;

@@ -46,7 +46,7 @@ Format: `[ID] [P?] [Story] Description`
 
 - [x] T019 [P] Decision 013 (supersedes 012) in `docs/decisions.md`
 - [x] T020 [P] All new strings in `Slotter/Resources/AppStrings.resx` and `.de.resx`
-- [ ] T021 Build, `dotnet test`, quickstart.md manual validation in browser
+- [x] T021 Build, `dotnet test`, quickstart.md manual validation in browser
 
 Story 6 (booking for others): not implemented (spec Clarifications).
 
