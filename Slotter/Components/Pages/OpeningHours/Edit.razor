@@ -1,0 +1,221 @@
+@page "/opening-hours/new"
+@page "/opening-hours/{Id:int}/edit"
+@attribute [Authorize(Policy = Policies.ManageOpeningHours)]
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.OpeningHours
+@inject OpeningHoursService Service
+@inject OpeningHoursQueries Queries
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@Title</MudText>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Warning">@L["OpeningHours_NotFound"]</MudAlert>
+}
+else if (input is not null)
+{
+    @if (errors.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            @foreach (var error in errors)
+            {
+                <div>@OpeningHoursText.Message(L, error)</div>
+            }
+        </MudAlert>
+    }
+
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <MudGrid>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="input.Name" Label="@L["OpeningHours_Name"]" Required="true" MaxLength="Schedule.NameMaxLength"/>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudSelect T="int?" @bind-Value="input.ParentId" Label="@L["OpeningHours_Parent"]" HelperText="@L["OpeningHours_ParentHelp"]" Clearable="true">
+                    @foreach (var s in others)
+                    {
+                        <MudSelectItem T="int?" Value="s.Id">@s.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="input.Description" Label="@L["OpeningHours_Description"]" Lines="2" MaxLength="Schedule.DescriptionMaxLength"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker Editable="true" Date="ToDate(input.ValidFrom)" DateChanged="d => input.ValidFrom = ToDateOnly(d)" Label="@L["OpeningHours_ValidFrom"]" Clearable="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker Editable="true" Date="ToDate(input.ValidTo)" DateChanged="d => input.ValidTo = ToDateOnly(d)" Label="@L["OpeningHours_ValidTo"]" Clearable="true"/>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudText Typo="Typo.h6">@L["OpeningHours_BaseHours"]</MudText>
+    <WeeklyWindowsEditor Week="input.Week"/>
+
+    <div class="d-flex align-center mt-4">
+        <MudText Typo="Typo.h6">@L["OpeningHours_SeasonalPeriods"]</MudText>
+        <MudSpacer/>
+        <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => input.SeasonalPeriods.Add(new SeasonalPeriodInput())">@L["OpeningHours_AddPeriod"]</MudButton>
+    </div>
+    <MudText Typo="Typo.body2" Class="mb-2">@L["OpeningHours_SeasonalPeriodsHelp"]</MudText>
+    @foreach (var period in input.SeasonalPeriods)
+    {
+        <MudPaper Class="pa-4 mb-2" Outlined="true" @key="period">
+            <div class="d-flex flex-wrap align-center gap-2">
+                <MudTextField @bind-Value="period.Name" Label="@L["OpeningHours_PeriodName"]" MaxLength="SeasonalPeriod.NameMaxLength" Style="min-width: 14rem"/>
+                <MudDatePicker Editable="true" Date="ToDate(period.StartDate)" DateChanged="d => period.StartDate = ToDateOnly(d)" Label="@L["OpeningHours_StartDate"]"/>
+                <MudDatePicker Editable="true" Date="ToDate(period.EndDate)" DateChanged="d => period.EndDate = ToDateOnly(d)" Label="@L["OpeningHours_EndDate"]"/>
+                <MudSpacer/>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" aria-label="@L["OpeningHours_RemovePeriod"]" OnClick="() => RemoveAsync(input.SeasonalPeriods, period)"/>
+            </div>
+            <WeeklyWindowsEditor Week="period.Week"/>
+        </MudPaper>
+    }
+
+    <div class="d-flex align-center mt-4">
+        <MudText Typo="Typo.h6">@L["OpeningHours_Overrides"]</MudText>
+        <MudSpacer/>
+        <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => input.Overrides.Add(new DateOverrideInput())">@L["OpeningHours_AddOverride"]</MudButton>
+    </div>
+    <MudText Typo="Typo.body2" Class="mb-2">@L["OpeningHours_OverridesHelp"]</MudText>
+    @foreach (var o in input.Overrides)
+    {
+        <MudPaper Class="pa-4 mb-2" Outlined="true" @key="o">
+            <div class="d-flex flex-wrap align-center gap-2">
+                <MudDatePicker Editable="true" Date="ToDate(o.StartDate)" DateChanged="d => SetOverrideStart(o, d)" Label="@L["OpeningHours_StartDate"]"/>
+                <MudDatePicker Editable="true" Date="ToDate(o.EndDate)" DateChanged="d => o.EndDate = ToDateOnly(d)" Label="@L["OpeningHours_EndDate"]"/>
+                <MudTextField @bind-Value="o.Reason" Label="@L["OpeningHours_Reason"]" MaxLength="DateOverride.ReasonMaxLength" Style="min-width: 14rem"/>
+                <MudSpacer/>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" aria-label="@L["OpeningHours_RemoveOverride"]" OnClick="() => RemoveAsync(input.Overrides, o)"/>
+            </div>
+            <div class="d-flex flex-wrap align-center gap-2 mt-2">
+                <MudCheckBox T="bool" Value="o.Closed" ValueChanged="closed => SetClosed(o, closed)" Label="@L["OpeningHours_Closed"]" Dense="true"/>
+                @if (!o.Closed)
+                {
+                    <WindowListEditor Windows="o.Windows"/>
+                }
+            </div>
+        </MudPaper>
+    }
+
+    <div class="d-flex gap-2 mt-6">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="saving" OnClick="SaveAsync">@L["OpeningHours_Save"]</MudButton>
+        <MudButton Variant="Variant.Text" Href="opening-hours">@L["OpeningHours_Cancel"]</MudButton>
+    </div>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private ScheduleInput? input;
+    private List<Schedule> others = [];
+    private List<Message> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["OpeningHours_New"] : L["OpeningHours_Edit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var all = await Queries.ListAsync();
+        // Descendants cannot be selected as parent (FR-013); the server check stays as safety net.
+        others = all.Where(s => Id is null || !IsSelfOrDescendant(s, Id.Value, all)).ToList();
+        if (Id is { } id)
+        {
+            var schedule = await Queries.GetAsync(id);
+            notFound = schedule is null;
+            input = schedule is null ? null : ScheduleInput.From(schedule);
+        }
+        else
+        {
+            input = new ScheduleInput();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var user = (await AuthenticationState).User;
+            var result = await Service.SaveAsync(user, input!);
+            errors = result.Errors;
+            if (!result.Succeeded)
+            {
+                return;
+            }
+
+            Snackbar.Add(L["OpeningHours_Saved", input!.Name.Trim()], Severity.Success);
+            if (result.Warnings.Count > 0)
+            {
+                // One message for all warnings; at most one per weekday, period weekday or override.
+                var text = string.Join("<br/>", result.Warnings.Select(w => System.Net.WebUtility.HtmlEncode(OpeningHoursText.Message(L, w))));
+                Snackbar.Add(new MarkupString(text), Severity.Warning, o => o.RequireInteraction = true);
+            }
+
+            Navigation.NavigateTo($"opening-hours/{result.Id}");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task RemoveAsync<T>(List<T> list, T item)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            L["OpeningHours_RemoveTitle"], L["OpeningHours_RemoveConfirm"].Value,
+            yesText: L["OpeningHours_Remove"], cancelText: L["OpeningHours_Cancel"]);
+        if (confirmed == true)
+        {
+            list.Remove(item);
+        }
+    }
+
+    private static bool IsSelfOrDescendant(Schedule schedule, int id, List<Schedule> all)
+    {
+        var visited = new HashSet<int>();
+        for (Schedule? current = schedule; current is not null && visited.Add(current.Id); current = all.FirstOrDefault(s => s.Id == current.ParentId))
+        {
+            if (current.Id == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void SetClosed(DateOverrideInput o, bool closed)
+    {
+        o.Closed = closed;
+        if (!closed && o.Windows.Count == 0)
+        {
+            o.Windows.Add(new WindowInput());
+        }
+    }
+
+    private static void SetOverrideStart(DateOverrideInput o, DateTime? date)
+    {
+        o.StartDate = ToDateOnly(date);
+        o.EndDate ??= o.StartDate;
+    }
+
+    private static DateTime? ToDate(DateOnly? d) => d?.ToDateTime(TimeOnly.MinValue);
+
+    private static DateOnly? ToDateOnly(DateTime? d) => d is null ? null : DateOnly.FromDateTime(d.Value);
+}

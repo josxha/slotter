@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Slotter.Authentication;
+using Slotter.OpeningHours;
 
 namespace Slotter.Configuration;
 
@@ -18,6 +19,11 @@ public static class ConfigurationExtensions
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.BaseDn), "Ldap:BaseDn is required when Ldap:Enabled is true.")
             .Validate(o => o.Port is > 0 and <= 65535, "Ldap:Port must be between 1 and 65535.")
             .Validate(o => !(o.UseSsl && o.StartTls), "Ldap:UseSsl and Ldap:StartTls cannot both be true.")
+            .ValidateOnStart();
+
+        services.AddOptions<OpeningHoursOptions>()
+            .Bind(configuration.GetSection(OpeningHoursOptions.SectionName))
+            .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "OpeningHours:TimeZone is not a known time zone.")
             .ValidateOnStart();
 
         return services;

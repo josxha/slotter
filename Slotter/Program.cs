@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using MudBlazor.Translations;
 using Slotter.Authentication;
+using Slotter.Authorization;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
 using Slotter.Data;
 using Slotter.Localization;
+using Slotter.OpeningHours;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +48,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
+// Scoped factory: Blazor components and services create one context per operation.
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
+    options.UseSqlite(connectionString), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -57,6 +62,11 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddSignInManager()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
+
+builder.Services.AddAppAuthorization(builder.Configuration);
+builder.Services.AddScoped<OpeningHoursService>();
+builder.Services.AddScoped<OpeningHoursQueries>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();

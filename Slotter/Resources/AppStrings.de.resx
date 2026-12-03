@@ -681,4 +681,259 @@
   <data name="Validation_StringLengthRange" xml:space="preserve">
     <value>Muss mindestens {2} und höchstens {1} Zeichen lang sein.</value>
   </data>
+  <data name="Nav_OpeningHours" xml:space="preserve">
+    <value>Öffnungszeiten</value>
+  </data>
+  <data name="OpeningHours_AddOverride" xml:space="preserve">
+    <value>Ausnahme hinzufügen</value>
+  </data>
+  <data name="OpeningHours_AddPeriod" xml:space="preserve">
+    <value>Periode hinzufügen</value>
+  </data>
+  <data name="OpeningHours_AddWindow" xml:space="preserve">
+    <value>Zeitfenster hinzufügen</value>
+  </data>
+  <data name="OpeningHours_BaseHours" xml:space="preserve">
+    <value>Wöchentliche Zeiten</value>
+  </data>
+  <data name="OpeningHours_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="OpeningHours_Closed" xml:space="preserve">
+    <value>Geschlossen</value>
+  </data>
+  <data name="OpeningHours_ClosedAllDays" xml:space="preserve">
+    <value>An allen Tagen geschlossen</value>
+  </data>
+  <data name="OpeningHours_Day" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="OpeningHours_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="OpeningHours_DeleteConfirm" xml:space="preserve">
+    <value>„{0}“ löschen?</value>
+  </data>
+  <data name="OpeningHours_DeleteTitle" xml:space="preserve">
+    <value>Öffnungszeiten löschen</value>
+  </data>
+  <data name="OpeningHours_Deleted" xml:space="preserve">
+    <value>„{0}“ gelöscht.</value>
+  </data>
+  <data name="OpeningHours_Description" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="OpeningHours_Edit" xml:space="preserve">
+    <value>Öffnungszeiten bearbeiten</value>
+  </data>
+  <data name="OpeningHours_Empty" xml:space="preserve">
+    <value>Keine Öffnungszeiten angelegt.</value>
+  </data>
+  <data name="OpeningHours_EndDate" xml:space="preserve">
+    <value>Enddatum</value>
+  </data>
+  <data name="OpeningHours_Error_Conflict" xml:space="preserve">
+    <value>Diese Öffnungszeiten wurden zwischenzeitlich von jemand anderem geändert. Seite neu laden und Änderungen wiederholen.</value>
+  </data>
+  <data name="OpeningHours_Error_DescriptionTooLong" xml:space="preserve">
+    <value>Die Beschreibung darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="OpeningHours_Error_EndBeforeStart" xml:space="preserve">
+    <value>{0}: Zeitfenster {1} endet vor oder bei seinem Beginn.</value>
+  </data>
+  <data name="OpeningHours_Error_InUse" xml:space="preserve">
+    <value>„{0}“ kann nicht gelöscht werden. Es begrenzt: {1}.</value>
+  </data>
+  <data name="OpeningHours_Error_NameInUse" xml:space="preserve">
+    <value>Der Name „{0}“ ist bereits vergeben.</value>
+  </data>
+  <data name="OpeningHours_Error_NameRequired" xml:space="preserve">
+    <value>Name eingeben.</value>
+  </data>
+  <data name="OpeningHours_Error_NameTooLong" xml:space="preserve">
+    <value>Ein Name darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="OpeningHours_Error_OpenDayWithoutWindows" xml:space="preserve">
+    <value>{0}: Zeitfenster hinzufügen oder Tag als geschlossen markieren.</value>
+  </data>
+  <data name="OpeningHours_Error_OverrideDatesRequired" xml:space="preserve">
+    <value>Start- und Enddatum jeder Ausnahme eingeben.</value>
+  </data>
+  <data name="OpeningHours_Error_OverrideRange" xml:space="preserve">
+    <value>Ausnahme {0}: Das Enddatum liegt vor dem Startdatum.</value>
+  </data>
+  <data name="OpeningHours_Error_OverrideWithoutWindows" xml:space="preserve">
+    <value>Ausnahme {0}: Zeitfenster hinzufügen oder als geschlossen markieren.</value>
+  </data>
+  <data name="OpeningHours_Error_OverridesOverlap" xml:space="preserve">
+    <value>Ausnahme {0} überschneidet sich mit Ausnahme {1}.</value>
+  </data>
+  <data name="OpeningHours_Error_ParentCycle" xml:space="preserve">
+    <value>„{0}“ kann diese Öffnungszeiten nicht begrenzen: Die Begrenzung würde einen Kreis bilden.</value>
+  </data>
+  <data name="OpeningHours_Error_ParentNotFound" xml:space="preserve">
+    <value>Die gewählten begrenzenden Öffnungszeiten existieren nicht mehr.</value>
+  </data>
+  <data name="OpeningHours_Error_PeriodDatesRequired" xml:space="preserve">
+    <value>Periode „{0}“: Start- und Enddatum eingeben.</value>
+  </data>
+  <data name="OpeningHours_Error_PeriodNameRequired" xml:space="preserve">
+    <value>Für jede Periode einen Namen eingeben.</value>
+  </data>
+  <data name="OpeningHours_Error_PeriodRange" xml:space="preserve">
+    <value>Periode „{0}“: Das Enddatum liegt vor dem Startdatum.</value>
+  </data>
+  <data name="OpeningHours_Error_PeriodsOverlap" xml:space="preserve">
+    <value>Periode „{0}“ überschneidet sich mit Periode „{1}“.</value>
+  </data>
+  <data name="OpeningHours_Error_ReasonTooLong" xml:space="preserve">
+    <value>Ein Grund darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="OpeningHours_Error_TimeFormat" xml:space="preserve">
+    <value>{0}: „{1}“ ist kein gültiges Zeitfenster. Format HH:mm verwenden.</value>
+  </data>
+  <data name="OpeningHours_Error_TimeStep" xml:space="preserve">
+    <value>{0}: Zeitfenster {1} muss in Schritten von {2} Minuten angegeben werden.</value>
+  </data>
+  <data name="OpeningHours_Error_ValidityRange" xml:space="preserve">
+    <value>Das Ende der Gültigkeit liegt vor ihrem Beginn.</value>
+  </data>
+  <data name="OpeningHours_Error_WindowsOverlap" xml:space="preserve">
+    <value>{0}: Zeitfenster {1} und {2} überschneiden sich.</value>
+  </data>
+  <data name="OpeningHours_From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="OpeningHours_Hours" xml:space="preserve">
+    <value>Öffnungszeiten</value>
+  </data>
+  <data name="OpeningHours_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="OpeningHours_New" xml:space="preserve">
+    <value>Neue Öffnungszeiten</value>
+  </data>
+  <data name="OpeningHours_NextWeek" xml:space="preserve">
+    <value>Nächste Woche</value>
+  </data>
+  <data name="OpeningHours_NotFound" xml:space="preserve">
+    <value>Öffnungszeiten nicht gefunden.</value>
+  </data>
+  <data name="OpeningHours_Note" xml:space="preserve">
+    <value>Hinweis</value>
+  </data>
+  <data name="OpeningHours_Note_ClosedByParent" xml:space="preserve">
+    <value>Geschlossen: {0} ist geschlossen</value>
+  </data>
+  <data name="OpeningHours_Note_ClosedByParentReason" xml:space="preserve">
+    <value>Geschlossen: {0} ist geschlossen ({1})</value>
+  </data>
+  <data name="OpeningHours_Note_LimitedBy" xml:space="preserve">
+    <value>Begrenzt durch {0}</value>
+  </data>
+  <data name="OpeningHours_Note_OutsideValidity" xml:space="preserve">
+    <value>Außerhalb der Gültigkeit</value>
+  </data>
+  <data name="OpeningHours_Note_Override" xml:space="preserve">
+    <value>Ausnahme</value>
+  </data>
+  <data name="OpeningHours_Overrides" xml:space="preserve">
+    <value>Ausnahmen</value>
+  </data>
+  <data name="OpeningHours_OverridesHelp" xml:space="preserve">
+    <value>Ersetzen die Zeiten einzelner Tage oder Zeiträume, z. B. Feiertage.</value>
+  </data>
+  <data name="OpeningHours_Parent" xml:space="preserve">
+    <value>Begrenzt durch</value>
+  </data>
+  <data name="OpeningHours_ParentHelp" xml:space="preserve">
+    <value>Nur geöffnet, wenn diese Öffnungszeiten geöffnet sind.</value>
+  </data>
+  <data name="OpeningHours_PeriodName" xml:space="preserve">
+    <value>Name der Periode</value>
+  </data>
+  <data name="OpeningHours_PreviousWeek" xml:space="preserve">
+    <value>Vorherige Woche</value>
+  </data>
+  <data name="OpeningHours_Reason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="OpeningHours_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="OpeningHours_RemoveConfirm" xml:space="preserve">
+    <value>Diesen Eintrag entfernen? Die Änderung wird beim Speichern wirksam.</value>
+  </data>
+  <data name="OpeningHours_RemoveOverride" xml:space="preserve">
+    <value>Ausnahme entfernen</value>
+  </data>
+  <data name="OpeningHours_RemovePeriod" xml:space="preserve">
+    <value>Periode entfernen</value>
+  </data>
+  <data name="OpeningHours_RemoveTitle" xml:space="preserve">
+    <value>Eintrag entfernen</value>
+  </data>
+  <data name="OpeningHours_RemoveWindow" xml:space="preserve">
+    <value>Zeitfenster entfernen</value>
+  </data>
+  <data name="OpeningHours_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="OpeningHours_Saved" xml:space="preserve">
+    <value>„{0}“ gespeichert.</value>
+  </data>
+  <data name="OpeningHours_SeasonalPeriods" xml:space="preserve">
+    <value>Saisonale Perioden</value>
+  </data>
+  <data name="OpeningHours_SeasonalPeriodsHelp" xml:space="preserve">
+    <value>Eigene wöchentliche Zeiten für einen Zeitraum, z. B. die vorlesungsfreie Zeit. Sie ersetzen an diesen Tagen die wöchentlichen Zeiten.</value>
+  </data>
+  <data name="OpeningHours_StartDate" xml:space="preserve">
+    <value>Startdatum</value>
+  </data>
+  <data name="OpeningHours_ThisWeek" xml:space="preserve">
+    <value>Diese Woche</value>
+  </data>
+  <data name="OpeningHours_Title" xml:space="preserve">
+    <value>Öffnungszeiten</value>
+  </data>
+  <data name="OpeningHours_To" xml:space="preserve">
+    <value>Bis</value>
+  </data>
+  <data name="OpeningHours_Unlimited" xml:space="preserve">
+    <value>Unbegrenzt</value>
+  </data>
+  <data name="OpeningHours_ValidFrom" xml:space="preserve">
+    <value>Gültig ab</value>
+  </data>
+  <data name="OpeningHours_ValidFromOnly" xml:space="preserve">
+    <value>Ab {0}</value>
+  </data>
+  <data name="OpeningHours_ValidTo" xml:space="preserve">
+    <value>Gültig bis</value>
+  </data>
+  <data name="OpeningHours_ValidToOnly" xml:space="preserve">
+    <value>Bis {0}</value>
+  </data>
+  <data name="OpeningHours_Validity" xml:space="preserve">
+    <value>Gültigkeit</value>
+  </data>
+  <data name="OpeningHours_Warning_OutsideParent" xml:space="preserve">
+    <value>{0}: {1} liegt außerhalb von {2} und bleibt geschlossen.</value>
+  </data>
+  <data name="OpeningHours_Warning_OverrideOutsideValidity" xml:space="preserve">
+    <value>Ausnahme {0} liegt außerhalb der Gültigkeit; diese Tage bleiben geschlossen.</value>
+  </data>
+  <data name="OpeningHours_Warning_PeriodOutsideValidity" xml:space="preserve">
+    <value>Periode „{0}“ liegt teilweise außerhalb der Gültigkeit; diese Tage bleiben geschlossen.</value>
+  </data>
+  <data name="OpeningHours_Error_Deleted" xml:space="preserve">
+    <value>Diese Öffnungszeiten wurden zwischenzeitlich von jemand anderem gelöscht.</value>
+  </data>
+  <data name="OpeningHours_Warning_OutsideParentOnDays" xml:space="preserve">
+    <value>{0}: {1} liegt an {3} Tag(en) im Zeitraum {4} außerhalb von {2} und bleibt dort geschlossen.</value>
+  </data>
+  <data name="OpeningHours_Where_Override" xml:space="preserve">
+    <value>Ausnahme {0}</value>
+  </data>
 </root>

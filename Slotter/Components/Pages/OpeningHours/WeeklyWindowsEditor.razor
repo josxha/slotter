@@ -1,0 +1,39 @@
+@using Slotter.OpeningHours
+
+@* Edits the windows of the seven weekdays (FR-003). Unchecked days are closed. *@
+<MudSimpleTable Dense="true" Elevation="0" Class="mb-2">
+    <tbody>
+    @foreach (var day in Week.Days)
+    {
+        <tr @key="day.Day">
+            <td style="width: 12rem">
+                <MudCheckBox T="bool" Value="day.Open" ValueChanged="open => SetOpen(day, open)" Label="@OpeningHoursText.DayName(day.Day)" Dense="true"/>
+            </td>
+            <td>
+                @if (day.Open)
+                {
+                    <WindowListEditor Windows="day.Windows"/>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">@L["OpeningHours_Closed"]</MudText>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    [Parameter, EditorRequired]
+    public WeekInput Week { get; set; } = default!;
+
+    private static void SetOpen(DayInput day, bool open)
+    {
+        day.Open = open;
+        if (open && day.Windows.Count == 0)
+        {
+            day.Windows.Add(new WindowInput());
+        }
+    }
+}
