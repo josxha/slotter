@@ -1,8 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.Tests.Authorization;
@@ -92,19 +95,47 @@ public sealed class EventLogTests : IDisposable
     }
 
     [Fact]
-    public async Task Unhandled_exception_is_recorded_without_stack_trace()
+    public async Task Unhandled_exception_is_recorded_without_stack_trace_and_rethrown()
     {
         var context = new DefaultHttpContext { TraceIdentifier = "trace-1" };
         context.Request.Path = "/opening-hours/7";
-        var handler = new UnhandledExceptionRecorder(_f.Services.GetRequiredService<IServiceScopeFactory>());
+        var middleware = new UnhandledExceptionRecorder(_ => throw new InvalidOperationException("boom"));
 
-        Assert.False(await handler.TryHandleAsync(context, new InvalidOperationException("boom"), CancellationToken.None));
+        using (var scope = _f.Services.CreateScope())
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                middleware.InvokeAsync(context, scope.ServiceProvider.GetRequiredService<IEventRecorder>()));
+        }
 
         var e = (await _f.EventsAsync()).Single();
         Assert.Equal((EventLevel.Error, EventCategory.System, EventTypes.System.UnhandledException, "/opening-hours/7", "trace-1"),
             (e.Level, e.Category, e.Type, e.Details[EventDetailKeys.Path], e.RequestId));
         Assert.Equal(typeof(InvalidOperationException).FullName, e.Details[EventDetailKeys.ExceptionType]);
         Assert.DoesNotContain(e.Details.Values, v => v.Contains("boom") || v.Contains(" at "));
+    }
+
+    [Fact]
+    public async Task Aborted_request_is_not_recorded()
+    {
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var context = new DefaultHttpContext { RequestAborted = aborted.Token };
+        var middleware = new UnhandledExceptionRecorder(_ => throw new OperationCanceledException(aborted.Token));
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                middleware.InvokeAsync(context, scope.ServiceProvider.GetRequiredService<IEventRecorder>()));
+        }
+
+        Assert.Empty(await _f.EventsAsync());
+    }
+
+    [Fact]
+    public async Task Request_id_is_stored_only_when_given()
+    {
+        await RecordAsync(Info());
+        Assert.Null(Assert.Single(await _f.EventsAsync()).RequestId);
     }
 
     [Fact]
@@ -126,19 +157,22 @@ public sealed class EventLogTests : IDisposable
     [InlineData(1, true)]
     [InlineData(3650, true)]
     [InlineData(3651, false)]
-    public void Retention_days_are_validated(int days, bool valid)
+    public async Task Retention_days_are_validated(int days, bool valid)
     {
-        var services = new ServiceCollection();
-        services.AddOptions<EventLogOptions>().Configure(o => o.RetentionDays = days).ValidateDataAnnotations();
-        using var provider = services.BuildServiceProvider();
-        var get = () => provider.GetRequiredService<IOptions<EventLogOptions>>().Value;
+        // Same registration as the application, including ValidateOnStart (checked by the startup validator).
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["EventLog:RetentionDays"] = days.ToString(CultureInfo.InvariantCulture) })
+            .Build();
+        using var provider = new ServiceCollection().AddAppSettings(configuration).BuildServiceProvider();
+        var validate = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync();
         if (valid)
         {
-            Assert.Equal(days, get().RetentionDays);
+            await validate();
+            Assert.Equal(days, provider.GetRequiredService<IOptions<EventLogOptions>>().Value.RetentionDays);
         }
         else
         {
-            Assert.Contains("EventLog:RetentionDays", Assert.Throws<OptionsValidationException>(get).Message);
+            Assert.Contains("EventLog:RetentionDays", (await Assert.ThrowsAsync<OptionsValidationException>(validate)).Message);
         }
     }
 

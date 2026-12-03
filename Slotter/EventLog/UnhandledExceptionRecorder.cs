@@ -1,28 +1,37 @@
-using Microsoft.AspNetCore.Diagnostics;
+using System.Diagnostics;
 
 namespace Slotter.EventLog;
 
 /// <summary>
-/// Records unhandled request exceptions as Error events. Returns false so the exception handler middleware
-/// logs the exception (with stack trace) to the technical log and renders the error page.
+/// Middleware that records unhandled request exceptions as Error events and rethrows them, so the exception handler
+/// (or the developer exception page) logs the stack trace to the technical log and renders the response.
 /// </summary>
-public sealed class UnhandledExceptionRecorder(IServiceScopeFactory scopeFactory) : IExceptionHandler
+public sealed class UnhandledExceptionRecorder(RequestDelegate next)
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    public async Task InvokeAsync(HttpContext context, IEventRecorder recorder)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var recorder = scope.ServiceProvider.GetRequiredService<IEventRecorder>();
-        await recorder.RecordAsync(new EventRecord(
+        try
+        {
+            await next(context);
+        }
+        catch (Exception ex) when (!(ex is OperationCanceledException && context.RequestAborted.IsCancellationRequested))
+        {
+            await RecordAsync(context, ex, recorder);
+            throw;
+        }
+    }
+
+    private static Task RecordAsync(HttpContext context, Exception exception, IEventRecorder recorder) =>
+        recorder.RecordAsync(new EventRecord(
             EventLevel.Error,
             EventCategory.System,
             EventTypes.System.UnhandledException,
-            EventActor.From(httpContext.User),
+            EventActor.From(context.User),
             Details: new Dictionary<string, string>
             {
-                [EventDetailKeys.Path] = httpContext.Request.Path.Value ?? "",
+                [EventDetailKeys.Path] = context.Request.Path.Value ?? "",
                 [EventDetailKeys.ExceptionType] = exception.GetType().FullName ?? exception.GetType().Name,
             },
-            RequestId: httpContext.TraceIdentifier), CancellationToken.None);
-        return false;
-    }
+            // Same value as the error page shows.
+            RequestId: Activity.Current?.Id ?? context.TraceIdentifier), CancellationToken.None);
 }

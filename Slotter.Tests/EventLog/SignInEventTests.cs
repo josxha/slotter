@@ -88,6 +88,15 @@ public sealed class SignInEventTests : IDisposable
     }
 
     [Fact]
+    public async Task Entered_name_is_truncated()
+    {
+        await _signIn.RecordSignInFailedAsync(new string('x', 5000), SignInMethods.Local, SignInFailureReasons.UnknownUser);
+        var e = Assert.Single(await SignInEventsAsync());
+        Assert.Equal(EventLogEntry.DetailValueMaxLength, e.Details[EventDetailKeys.UserName].Length);
+        Assert.DoesNotContain(_f.Logs, l => l.Contains(new string('x', EventLogEntry.DetailValueMaxLength + 1)));
+    }
+
+    [Fact]
     public async Task Locked_out_account_is_recorded()
     {
         var user = await CreateAsync("anna", "Secret-123");

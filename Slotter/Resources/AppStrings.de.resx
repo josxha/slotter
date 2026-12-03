@@ -1275,4 +1275,10 @@
   <data name="EventValue_NotAllowed" xml:space="preserve">
     <value>Anmeldung nicht erlaubt</value>
   </data>
+  <data name="EventLog_ShowDetails" xml:space="preserve">
+    <value>Details anzeigen</value>
+  </data>
+  <data name="EventLog_HideDetails" xml:space="preserve">
+    <value>Details ausblenden</value>
+  </data>
 </root>

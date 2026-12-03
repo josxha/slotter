@@ -34,6 +34,7 @@ public sealed class EventLogEntry
     public const int NameMaxLength = 256;
     public const int IdMaxLength = 64;
     public const int RequestIdMaxLength = 128;
+    public const int DetailValueMaxLength = 256;
 
     public long Id { get; set; }
 

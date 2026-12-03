@@ -17,7 +17,7 @@
 - [x] 3.2 `OpeningHoursService`: add actor parameter to `SaveAsync`/`DeleteAsync`, update pages, record created, changed, deleted; verify with opening hours service tests
 - [x] 3.3 `SlotterUserManager`: record account created and deleted with login method; verify with `FirstAccountTests`-style tests
 - [x] 3.4 Add `SlotterSignInManager` recording sign-in succeeded with method; record sign-in failed and locked out in `Login.razor`, `ExternalLogin.razor`, 2FA pages without secrets; verify with a test for `SignInWithClaimsAsync` and a manual sign-in with wrong password
-- [x] 3.5 Add `UnhandledExceptionRecorder : IExceptionHandler`, use `UseExceptionHandler("/error")` in all environments; verify with a test that an exception produces an Error event with path and request id and no stack trace
+- [x] 3.5 Add `UnhandledExceptionRecorder` middleware that records and rethrows, inside the exception handler or developer exception page; verify with a test that an exception produces an Error event with path and request id and no stack trace
 
 ## 4. Event log page
 

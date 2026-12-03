@@ -89,7 +89,6 @@ builder.Services.AddScoped<OpeningHoursService>();
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();
 builder.Services.AddHostedService<EventLogRetentionService>();
-builder.Services.AddExceptionHandler<UnhandledExceptionRecorder>();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
@@ -105,12 +104,13 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    app.UseExceptionHandler("/error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
-// In all environments, so unhandled exceptions are recorded as events (UnhandledExceptionRecorder).
-app.UseExceptionHandler("/error", createScopeForErrors: true);
+// Inside the exception handler (or developer exception page): records the exception as event and rethrows.
+app.UseMiddleware<UnhandledExceptionRecorder>();
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();

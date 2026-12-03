@@ -53,7 +53,7 @@ The page SHALL filter by time range (from and to date, inclusive, local time zon
 - **THEN** a "no events" message is shown
 
 ### Requirement: Event details
-Each entry SHALL expand to show all stored details. The page SHALL be read-only: events cannot be edited or deleted in the UI.
+Each entry SHALL expand to show all stored details, through a button reachable by keyboard that states whether the entry is expanded, or by clicking the row. The page SHALL be read-only: events cannot be edited or deleted in the UI.
 
 #### Scenario: Expand entry
 - **WHEN** the user expands a "role permissions changed" entry

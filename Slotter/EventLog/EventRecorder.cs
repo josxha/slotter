@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Data;
 
@@ -31,8 +30,9 @@ public sealed class EventRecorder(
             SubjectType = record.Subject?.Type,
             SubjectId = record.Subject?.Id,
             SubjectName = Truncate(record.Subject?.Name, EventLogEntry.NameMaxLength),
-            Details = record.Details?.ToDictionary() ?? [],
-            RequestId = Truncate(Activity.Current?.Id ?? record.RequestId, EventLogEntry.RequestIdMaxLength),
+            // Values may come from anonymous input (entered user name), so every value is bounded.
+            Details = record.Details?.ToDictionary(d => d.Key, d => Truncate(d.Value, EventLogEntry.DetailValueMaxLength)!) ?? [],
+            RequestId = Truncate(record.RequestId, EventLogEntry.RequestIdMaxLength),
         };
 
         Mirror(entry);

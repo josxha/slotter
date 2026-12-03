@@ -106,9 +106,17 @@ public sealed class EventLogQueryService(
         return query;
     }
 
-    /// <summary>Start of the local day in UTC.</summary>
-    private DateTime ToUtc(DateOnly localDate) =>
-        TimeZoneInfo.ConvertTimeToUtc(localDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), _timeZone);
+    /// <summary>Start of the local day in UTC. If midnight is skipped by a DST change, the day starts one hour later.</summary>
+    private DateTime ToUtc(DateOnly localDate)
+    {
+        var start = localDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        if (_timeZone.IsInvalidTime(start))
+        {
+            start = start.AddHours(1);
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(start, _timeZone);
+    }
 
     private async Task<bool> IsPermittedAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId

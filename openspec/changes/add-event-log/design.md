@@ -26,7 +26,7 @@
 ## Decisions
 
 ### D1 Business events in the database, technical log as rolling file
-Events needed for the UI go to table `EventLogEntries`. Everything else stays in `ILogger` output, written by Serilog as compact JSON lines (CLEF) to console and to `Data/logs/slotter-<date>.json`, daily rolling, `retainedFileCountLimit` 30. Serilog settings live in the `Serilog` configuration section.
+Events needed for the UI go to table `EventLogEntries`. Everything else stays in `ILogger` output, written by Serilog as compact JSON lines (CLEF) to console and to `Data/logs/slotter-<date>.json`, daily rolling, `retainedFileCountLimit` 30, `fileSizeLimitBytes` 100 MB with `rollOnFileSizeLimit` (at most about 3 GB). Serilog settings, including log levels, live in the `Serilog` configuration section; the `Logging` section is removed so levels are set in one place.
 - Alternative: everything in the database. Rejected: high volume from framework logs; database errors could not be logged.
 - Alternative: only a rolling file, UI parses files. Rejected: filtering by user or affected object needs parsing every file. Retention counts files, not days per event. Files are lost on container restart without a volume.
 
@@ -41,7 +41,8 @@ Events needed for the UI go to table `EventLogEntries`. Everything else stays in
 - Writes through its own short-lived context from `IDbContextFactory`, after the caller's operation succeeded. Not part of the caller's transaction.
 - Catches all exceptions except cancellation and logs them with `LogError` (requirement "Recording does not affect operations").
 - Logs every event to `ILogger` at the matching level with type, actor and subject as properties (requirement "Technical log output"). Existing `logger.LogInformation` calls in `RoleService` are replaced by `RecordAsync`.
-- Reads `RequestId` from `Activity.Current?.Id`.
+- Cuts names and detail values to 256 characters; detail values can come from anonymous input (entered user name). `Login.razor` limits the user name to 256 characters.
+- Stores `RequestId` only when the caller passes it (unhandled exceptions). Events from interactive components have no matching error page.
 - Alternative: EF Core `SaveChanges` interceptor that derives events from entity changes. Rejected: cannot express sign-ins or errors; role claim changes are not meaningful events without context.
 
 ### D4 Callers
@@ -51,8 +52,8 @@ Events needed for the UI go to table `EventLogEntries`. Everything else stays in
 - `SlotterSignInManager : SignInManager<ApplicationUser>` overrides `SignInWithClaimsAsync`: records `SignInSucceeded`; method from the authentication method claim (none → local, `ldap`, else provider name). `RefreshSignInAsync` is not recorded.
 - `SlotterSignInManager` also overrides `PasswordSignInAsync`, `TwoFactorAuthenticatorSignInAsync`, `TwoFactorRecoveryCodeSignInAsync` and `ExternalLoginSignInAsync` and records `SignInFailed` (wrong password, wrong code, not allowed) and `LockedOut` from the result, so the 2FA and external login pages need no change.
 - `Login.razor` records failures that happen before a user is found (unknown user, LDAP rejected) and LDAP lockouts through `RecordSignInFailedAsync`/`RecordLockedOutAsync`. Entered user name in details; no password, no code.
-- `SlotterUserManager.CreateAsync` inside a caller-owned transaction does not record (the recorder's connection would wait on the caller's write lock); no production path uses it.
-- `UnhandledExceptionRecorder : IExceptionHandler` records `System.UnhandledException` (path, request id) and returns `false`, so the existing `/error` page still renders. `UseExceptionHandler` runs in all environments; the developer exception page is no longer used for requests (the migrations endpoint stays).
+- `SlotterUserManager.CreateAsync` inside a caller-owned transaction does not record (the recorder's connection would wait on the caller's write lock) and logs a warning; such a caller records `AccountCreated` after its commit. No production path uses it.
+- `UnhandledExceptionRecorder` middleware, registered after `UseExceptionHandler`, records `System.UnhandledException` (path, exception type, request id of the error page) and rethrows. The exception handler (production) or the developer exception page (development) logs the stack trace and renders the response. Aborted requests are not recorded.
 
 ### D5 Localized display
 Resx key `Event_<Category>_<Type>` holds a template with named placeholders, e.g. `{Actor} added {Subject} to role {Role}.`. `EventText.Format` replaces `{Actor}`, `{Subject}` and detail keys; unknown placeholders stay as-is. Unknown types fall back to `<Category>.<Type>`. Detail keys have resx labels `EventDetail_<Key>` for the expanded view.
@@ -87,5 +88,5 @@ Resx key `Event_<Category>_<Type>` holds a template with named placeholders, e.g
 ## Migration Plan
 
 - Migration `AddEventLog` creates the table and indexes. No data migration.
-- Existing `Logging` section stays for framework filters; `Serilog` section added with defaults. Docker: `Data/` volume also holds `logs/`.
+- `Logging` section replaced by `Serilog:MinimumLevel`; `Serilog` section added with defaults. Docker: `Data/` volume also holds `logs/`.
 - Rollback: previous version ignores the table; drop it manually if needed.

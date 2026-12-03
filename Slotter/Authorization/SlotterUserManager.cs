@@ -37,7 +37,15 @@ public sealed class SlotterUserManager(
         if (db.Database.CurrentTransaction is not null)
         {
             // The caller owns the transaction. Not recorded: the recorder's own connection would wait on its write lock.
-            return await CreateAndPromoteAsync(user);
+            // Such a caller must record AccountCreated after its commit; the warning makes a missing event visible.
+            var created = await CreateAndPromoteAsync(user);
+            if (created.Succeeded)
+            {
+                Logger.LogWarning("Account {UserName} was created inside a caller transaction; event {Type} is not recorded here.",
+                    user.UserName, EventTypes.Authentication.AccountCreated);
+            }
+
+            return created;
         }
 
         IdentityResult result;

@@ -21,7 +21,10 @@ public sealed record EventSubject(string Type, string Id, string Name)
     public static EventSubject User(ApplicationUser user) => new(SubjectTypes.User, user.Id, user.UserName ?? user.Id);
 }
 
-/// <summary>Input for <see cref="IEventRecorder.RecordAsync"/>. <paramref name="RequestId"/> is used only when there is no current activity.</summary>
+/// <summary>
+/// Input for <see cref="IEventRecorder.RecordAsync"/>. <paramref name="RequestId"/> is the id shown on the error page;
+/// set it only for events of a failed HTTP request.
+/// </summary>
 public sealed record EventRecord(
     EventLevel Level,
     EventCategory Category,

@@ -7,7 +7,7 @@ Records business events in the database so authorized users can trace who did wh
 ## ADDED Requirements
 
 ### Requirement: Event data
-Each event SHALL store: time (UTC), level (Information, Warning or Error), category, event type, acting user (if any), affected object (type, id and display name, if any), and type-specific details. Actor and affected object names SHALL be stored as text at the time of the event.
+Each event SHALL store: time (UTC), level (Information, Warning or Error), category, event type, acting user (if any), affected object (type, id and display name, if any), and type-specific details. Actor and affected object names SHALL be stored as text at the time of the event. Names and detail values SHALL be cut to 256 characters.
 
 #### Scenario: Event with actor and affected object
 - **WHEN** user "anna" adds user "ben" to role "HiWi"
@@ -16,6 +16,10 @@ Each event SHALL store: time (UTC), level (Information, Warning or Error), categ
 #### Scenario: Event without actor
 - **WHEN** a sign-in fails for an unknown user name
 - **THEN** an event is stored without actor and with the entered user name in the details
+
+#### Scenario: Long detail value
+- **WHEN** an event is recorded with a 5000-character entered user name
+- **THEN** the stored and logged value has 256 characters
 
 #### Scenario: Names stay after account deletion
 - **GIVEN** an event with actor "anna"
@@ -52,11 +56,11 @@ The system SHALL record when an opening hours schedule is created, changed or de
 - **THEN** an event "schedule deleted" with actor "anna" and affected schedule "Lab" is stored
 
 ### Requirement: Error events
-The system SHALL record an unhandled exception in an HTTP request as Error event with the request path and the request id shown on the error page. Exception details SHALL go to the technical log only. Exceptions inside interactive components SHALL go to the technical log only.
+The system SHALL record an unhandled exception in an HTTP request as Error event with the request path, the exception type and the request id shown on the error page. Message and stack trace SHALL go to the technical log only. Other events SHALL NOT store a request id. Exceptions inside interactive components SHALL go to the technical log only.
 
 #### Scenario: Unhandled exception
 - **WHEN** a request fails with an unhandled exception
-- **THEN** an Error event with the request path and request id is stored, and the stack trace appears in the technical log but not in the event
+- **THEN** an Error event with the request path, exception type and request id is stored, and message and stack trace appear in the technical log but not in the event
 
 ### Requirement: Recording does not affect operations
 Failure to store an event SHALL NOT make the triggering operation fail. The failure SHALL be written to the technical log.
@@ -79,7 +83,7 @@ The system SHALL delete events older than the configured number of retention day
 - **THEN** startup fails with a configuration error naming the setting
 
 ### Requirement: Technical log output
-The system SHALL write the technical log as structured JSON lines to the console and to a daily rolling file in a configured directory, keeping a configured number of files (default 30). Recorded events SHALL also appear in the technical log.
+The system SHALL write the technical log as structured JSON lines to the console and to a daily rolling file in a configured directory, keeping a configured number of files (default 30). A file SHALL roll over at a configured size (default 100 MB) instead of stopping. Log levels SHALL be configured in one place (`Serilog:MinimumLevel`). Recorded events SHALL also appear in the technical log.
 
 #### Scenario: Rolling file
 - **GIVEN** 30 kept files
