@@ -15,7 +15,7 @@
 
 ## 3. UI
 
-- [ ] 3.1 Resource pages: list, form with all fields, access (all/roles), book-for-others roles, role schedules editor, materials editor, end rule, confirm delete; verify field errors for invalid slot length and duplicate name in a manual run
+- [ ] 3.1 Resource pages: list, form with all fields, access (all/roles), self-booking (everyone/roles), role schedules editor, materials editor, end rule, confirm delete; verify field errors for invalid slot length and duplicate name in a manual run
 - [ ] 3.2 Show resource names when deleting a schedule or role fails (`ScheduleUsedByResource`, `RoleUsedByResource`); verify manual run
 - [ ] 3.3 Add "Resources" to `AdminNavGroup` (D6); all strings in `AppStrings.resx` and `AppStrings.de.resx`; verify navigation per permission and German labels with a Playwright run (screenshots)
 
