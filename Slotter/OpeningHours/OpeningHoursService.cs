@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
+using Slotter.EventLog;
 
 namespace Slotter.OpeningHours;
 
@@ -16,8 +18,11 @@ public static class DeleteIssueCodes
     public const string ScheduleNotFound = "ScheduleNotFound";
 }
 
-/// <summary>Loads, validates, saves and deletes opening hours schedules.</summary>
-public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> dbFactory, IOptions<OpeningHoursOptions> options)
+/// <summary>Loads, validates, saves and deletes opening hours schedules. Changes are recorded in the event log.</summary>
+public sealed class OpeningHoursService(
+    IDbContextFactory<ApplicationDbContext> dbFactory,
+    IOptions<OpeningHoursOptions> options,
+    IEventRecorder events)
 {
     /// <summary>All schedules with windows, exceptions and parent navigations, sorted by name.</summary>
     public async Task<List<OpeningHoursSchedule>> GetAllAsync(CancellationToken ct = default)
@@ -71,7 +76,7 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
     /// Creates (<c>Id == 0</c>) or updates a schedule. Windows and exceptions of the input replace the stored ones.
     /// The input is not tracked; navigation <see cref="OpeningHoursSchedule.ParentSchedule"/> is ignored.
     /// </summary>
-    public async Task<OpeningHoursResult> SaveAsync(OpeningHoursSchedule input, CancellationToken ct = default)
+    public async Task<OpeningHoursResult> SaveAsync(ClaimsPrincipal actor, OpeningHoursSchedule input, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -151,11 +156,12 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
             return new OpeningHoursResult([new ScheduleIssue(ScheduleIssueCodes.NameDuplicate, ScheduleFields.Name, entity.Name)], []);
         }
 
+        await RecordAsync(actor, input.Id == 0 ? EventTypes.OpeningHours.ScheduleCreated : EventTypes.OpeningHours.ScheduleChanged, entity);
         return new OpeningHoursResult([], validation.Hints, entity.Id);
     }
 
     /// <summary>Deletes a schedule with windows and exceptions unless another schedule uses it as parent.</summary>
-    public async Task<OpeningHoursResult> DeleteAsync(int id, CancellationToken ct = default)
+    public async Task<OpeningHoursResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -194,8 +200,13 @@ public sealed class OpeningHoursService(IDbContextFactory<ApplicationDbContext> 
             return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", names))], []);
         }
 
+        await RecordAsync(actor, EventTypes.OpeningHours.ScheduleDeleted, schedule);
         return new OpeningHoursResult([], []);
     }
+
+    private Task RecordAsync(ClaimsPrincipal actor, string type, OpeningHoursSchedule schedule) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.OpeningHours, type, EventActor.From(actor),
+            new EventSubject(SubjectTypes.OpeningHoursSchedule, schedule.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), schedule.Name)));
 
     private static async Task<OpeningHoursSchedule?> LoadOneAsync(ApplicationDbContext db, int id, CancellationToken ct)
     {

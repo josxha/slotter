@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Xml.Linq;
 using Slotter.Authorization;
+using Slotter.EventLog;
 using Slotter.OpeningHours;
 
 namespace Slotter.Tests;
@@ -57,5 +58,29 @@ public class ResourceTests
             Assert.Contains($"Permission_{p}", keys);
             Assert.Contains($"Permission_{p}_Description", keys);
         });
+    }
+
+    private static IEnumerable<string> Constants(Type type) =>
+        type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!);
+
+    [Fact]
+    public void Every_event_type_has_a_template()
+    {
+        var keys = Keys("AppStrings.resx");
+        var nested = typeof(EventTypes).GetNestedTypes();
+        Assert.All(Enum.GetValues<EventCategory>(), c => Assert.Contains(nested, t => t.Name == c.ToString()));
+        Assert.All(nested, t => Assert.All(Constants(t), type => Assert.Contains($"Event_{t.Name}_{type}", keys)));
+    }
+
+    [Fact]
+    public void Every_event_category_level_detail_and_code_has_a_text()
+    {
+        var keys = Keys("AppStrings.resx");
+        Assert.All(Enum.GetValues<EventCategory>(), c => Assert.Contains($"EventCategory_{c}", keys));
+        Assert.All(Enum.GetValues<EventLevel>(), l => Assert.Contains($"EventLevel_{l}", keys));
+        Assert.All(Constants(typeof(EventDetailKeys)), k => Assert.Contains($"EventDetail_{k}", keys));
+        var codes = Constants(typeof(SignInMethods)).Concat(Constants(typeof(SignInFailureReasons)))
+            .Concat(Enum.GetNames<Slotter.Data.LoginMethod>());
+        Assert.All(codes, v => Assert.Contains($"EventValue_{v}", keys));
     }
 }

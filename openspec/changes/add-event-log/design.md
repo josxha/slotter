@@ -48,8 +48,10 @@ Events needed for the UI go to table `EventLogEntries`. Everything else stays in
 - `RoleService`: after each successful change.
 - `OpeningHoursService.SaveAsync`/`DeleteAsync`: new parameter `ClaimsPrincipal actor`; pages pass the user from `AuthenticationState`.
 - `SlotterUserManager.CreateAsync`/`DeleteAsync`: `AccountCreated`/`AccountDeleted` with login method in details.
-- `SlotterSignInManager : SignInManager<ApplicationUser>` overrides `SignInWithClaimsAsync`: records `SignInSucceeded`; method from the `amr` claim / authentication method (`pwd` → local, `ldap`, else provider name).
-- `Login.razor`, `ExternalLogin.razor`, 2FA pages: record `SignInFailed` (unknown user, wrong password, LDAP rejected, wrong 2FA code) and `LockedOut` with the entered user name in details. No password, no 2FA code.
+- `SlotterSignInManager : SignInManager<ApplicationUser>` overrides `SignInWithClaimsAsync`: records `SignInSucceeded`; method from the authentication method claim (none → local, `ldap`, else provider name). `RefreshSignInAsync` is not recorded.
+- `SlotterSignInManager` also overrides `PasswordSignInAsync`, `TwoFactorAuthenticatorSignInAsync`, `TwoFactorRecoveryCodeSignInAsync` and `ExternalLoginSignInAsync` and records `SignInFailed` (wrong password, wrong code, not allowed) and `LockedOut` from the result, so the 2FA and external login pages need no change.
+- `Login.razor` records failures that happen before a user is found (unknown user, LDAP rejected) and LDAP lockouts through `RecordSignInFailedAsync`/`RecordLockedOutAsync`. Entered user name in details; no password, no code.
+- `SlotterUserManager.CreateAsync` inside a caller-owned transaction does not record (the recorder's connection would wait on the caller's write lock); no production path uses it.
 - `UnhandledExceptionRecorder : IExceptionHandler` records `System.UnhandledException` (path, request id) and returns `false`, so the existing `/error` page still renders. `UseExceptionHandler` runs in all environments; the developer exception page is no longer used for requests (the migrations endpoint stays).
 
 ### D5 Localized display
@@ -58,7 +60,7 @@ Resx key `Event_<Category>_<Type>` holds a template with named placeholders, e.g
 
 ### D6 Query
 `EventLogQueryService.SearchAsync(actor, EventFilter, page, pageSize)` checks `ViewEventLog`, converts local dates to a UTC range `[from 00:00 local, to+1 00:00 local)`, applies filters (user: `ActorUserId == id || (SubjectType == User && SubjectId == id)`; minimum level; category), orders by `OccurredAt desc, Id desc`, returns page and total count.
-- User filter selects existing users through an autocomplete (min. 2 characters, max. 20, same rules as role member search).
+- User filter selects existing users through an autocomplete (min. 2 characters, max. 20). Matching is shared with the role member search (`UserSearch`).
 
 ### D7 Retention
 `EventLogOptions` (`EventLog:RetentionDays`, default 90, `[Range(1, 3650)]`, `ValidateOnStart`). `EventLogRetentionService : BackgroundService` runs once at startup, then every 24 hours (`PeriodicTimer`, `TimeProvider`), deleting with `ExecuteDeleteAsync` where `OccurredAt < now − RetentionDays`. Logs the number of deleted rows to `ILogger`; no event (avoids self-noise).

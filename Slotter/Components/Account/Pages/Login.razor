@@ -5,9 +5,10 @@
 @using Microsoft.AspNetCore.Identity
 @using Slotter.Authentication
 @using Slotter.Data
+@using Slotter.EventLog
 
 @inject UserManager<ApplicationUser> UserManager
-@inject SignInManager<ApplicationUser> SignInManager
+@inject SlotterSignInManager SignInManager
 @inject ILogger<Login> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -82,6 +83,7 @@
                     return;
                 case LdapAuthStatus.InvalidCredentials or LdapAuthStatus.NotInRequiredGroup:
                 case LdapAuthStatus.UserNotFound when !LdapAuthenticator.FallbackToLocalWhenUserNotFound:
+                    await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.LdapRejected);
                     errorMessage = L["Login_Invalid"];
                     return;
             }
@@ -93,6 +95,7 @@
         var user = await UserManager.FindByNameAsync(Input.UserName) ?? await FindLocalUserByEmail(Input.UserName);
         if (user is null)
         {
+            await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Local, SignInFailureReasons.UnknownUser);
             errorMessage = L["Login_Invalid"];
             return;
         }
@@ -139,18 +142,20 @@
         var user = await LdapUserSync.CreateOrUpdateAsync(info);
         if (user is null)
         {
+            await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
             errorMessage = L["Login_Invalid"];
             return;
         }
 
         if (await UserManager.IsLockedOutAsync(user))
         {
+            await SignInManager.RecordLockedOutAsync(user, SignInMethods.Ldap);
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("account/lockout");
             return;
         }
 
-        await SignInManager.SignInAsync(user, Input.RememberMe, "ldap");
+        await SignInManager.SignInAsync(user, Input.RememberMe, SlotterSignInManager.LdapAuthenticationMethod);
         Logger.LogInformation("User {UserName} logged in via LDAP.", user.UserName);
         RedirectManager.RedirectTo(ReturnUrl);
     }

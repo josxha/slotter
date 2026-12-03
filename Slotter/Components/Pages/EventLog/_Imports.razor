@@ -1,0 +1,4 @@
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.EventLog
+@attribute [Authorize(Policy = Permissions.ViewEventLog)]

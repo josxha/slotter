@@ -18,6 +18,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
 - URL paths are lowercase kebab-case.
 - Access control: pages use `[Authorize(Policy = Permissions.X)]` with constants from `Slotter/Authorization/Permissions.cs`; never check role names in pages. A new permission goes into `Permissions.All` with resx keys `Permission_<Name>` and `Permission_<Name>_Description`. Management pages get an entry in `Components/Layout/AdminNavGroup.razor`.
+- Business events (changes by users, sign-ins, errors users need to see) are recorded through `IEventRecorder` after the operation succeeded, with a type constant in `EventLog/EventTypes.cs` and a resx template `Event_<Category>_<Type>` (en, de). Other diagnostics use `ILogger`.
 - Domain rules (e.g. `Slotter/OpeningHours`) stay free of EF Core and UI code so they can be unit-tested.
 - Interactive components use `IDbContextFactory<ApplicationDbContext>` (one context per operation), not a long-lived context.
 - Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.

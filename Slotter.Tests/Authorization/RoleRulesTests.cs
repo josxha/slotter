@@ -35,5 +35,5 @@ public class RoleRulesTests
 
     [Fact]
     public void Catalog_contains_initial_permissions() =>
-        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles], Permissions.All);
+        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles, Permissions.ViewEventLog], Permissions.All);
 }

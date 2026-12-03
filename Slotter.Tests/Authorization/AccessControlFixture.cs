@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Slotter.Authorization;
 using Slotter.Data;
+using Slotter.EventLog;
 
 namespace Slotter.Tests.Authorization;
 
@@ -50,13 +51,22 @@ public sealed class AccessControlFixture : IDisposable
         services.AddIdentityCore<ApplicationUser>()
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
+            .AddSignInManager<Slotter.Authentication.SlotterSignInManager>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddHttpContextAccessor();
+        services.AddDataProtection();
+        services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.AddAuthorizationBuilder().AddPermissionPolicies();
         services.AddSingleton<TimeProvider>(Time);
         services.AddScoped<PermissionStore>();
         services.AddScoped<PermissionCache>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<RoleService>();
+        services.AddScoped<IEventRecorder, EventRecorder>();
+        services.Configure<Slotter.OpeningHours.OpeningHoursOptions>(_ => { });
+        services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
+        services.AddScoped<EventLogQueryService>();
+        services.AddSingleton<EventLogRetentionService>();
         Services = services.BuildServiceProvider();
 
         using var scope = Services.CreateScope();
@@ -84,6 +94,14 @@ public sealed class AccessControlFixture : IDisposable
         var result = await users.CreateAsync(user);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return user;
+    }
+
+    /// <summary>All stored events, oldest first.</summary>
+    public async Task<List<EventLogEntry>> EventsAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.EventLogEntries.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
     }
 
     public async Task<string> AdministratorRoleIdAsync()

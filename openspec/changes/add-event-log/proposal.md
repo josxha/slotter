@@ -29,9 +29,9 @@ None. Existing capabilities (`access-control`, `opening-hours-management-ui`) ex
 
 - New folder `Slotter/EventLog`: entity, recorder service, query service, retention background service, options.
 - Data: new table `EventLogEntries` with indexes on time, category and user; migration `AddEventLog`.
-- Callers: `RoleService`, `OpeningHoursService`, `SlotterUserManager`, sign-in pages (`Login.razor`, `ExternalLogin.razor`), global exception handling.
+- Callers: `RoleService`, `OpeningHoursService`, `SlotterUserManager`, new `SlotterSignInManager`, `Login.razor`, global exception handling.
 - `Permissions.cs`: `ViewEventLog`; `AdminNavGroup.razor`: entry; resx strings (en, de).
-- New dependency: Serilog (`Serilog.AspNetCore`, `Serilog.Sinks.File`, `Serilog.Formatting.Compact`) for JSON console and rolling file output.
+- New dependency: `Serilog.AspNetCore` (includes console, file sink and compact JSON formatter).
 - Configuration: `EventLog:RetentionDays`, `Serilog` section; Docker volume for the log directory documented.
 - `docs/decisions.md`: new entry (event log in database, technical log as rolling file).
 - Tests in `Slotter.Tests`.
