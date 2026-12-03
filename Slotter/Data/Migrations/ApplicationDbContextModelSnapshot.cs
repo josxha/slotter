@@ -231,6 +231,98 @@ namespace Slotter.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Slotter.OpeningHours.DateOverride", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.ToTable("DateOverrides", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.Schedule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("Schedules");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.SeasonalPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.ToTable("SeasonalPeriods", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -280,6 +372,128 @@ namespace Slotter.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.DateOverride", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.Schedule", null)
+                        .WithMany("Overrides")
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Slotter.OpeningHours.DayWindow", "Windows", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("DateOverrideId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("EndMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("StartMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DateOverrideId");
+
+                            b1.ToTable("DateOverrideWindows", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DateOverrideId");
+                        });
+
+                    b.Navigation("Windows");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.Schedule", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.Schedule", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsMany("Slotter.OpeningHours.WeeklyWindow", "WeeklyWindows", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("DayOfWeek")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("EndMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("ScheduleId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("StartMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ScheduleId");
+
+                            b1.ToTable("ScheduleWeeklyWindows", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("ScheduleId");
+                        });
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("WeeklyWindows");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.SeasonalPeriod", b =>
+                {
+                    b.HasOne("Slotter.OpeningHours.Schedule", null)
+                        .WithMany("SeasonalPeriods")
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Slotter.OpeningHours.WeeklyWindow", "WeeklyWindows", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("DayOfWeek")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("EndMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("SeasonalPeriodId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("StartMinute")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SeasonalPeriodId");
+
+                            b1.ToTable("SeasonalPeriodWindows", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SeasonalPeriodId");
+                        });
+
+                    b.Navigation("WeeklyWindows");
+                });
+
+            modelBuilder.Entity("Slotter.OpeningHours.Schedule", b =>
+                {
+                    b.Navigation("Overrides");
+
+                    b.Navigation("SeasonalPeriods");
                 });
 #pragma warning restore 612, 618
         }
