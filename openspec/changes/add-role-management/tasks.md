@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Permission model and check
+
+- [ ] 1.1 Extend `Permissions` with `ManageRoles` and a catalog entry per permission (name, resx keys); verify by unit test that `All` contains both permissions and every entry has en and de strings
+- [ ] 1.2 Add `PermissionRequirement`, `PermissionHandler` and scoped `PermissionCache` (5 s); register policies with the requirement instead of `RequireRole`; verify with database tests: union of roles, no roles, `Administrator` holds all, change visible after cache expiry
+- [ ] 1.3 Add pure `RoleRules` (name trim, length 1–64, built-in protection, permission filtering); verify with unit tests
+
+## 2. Role service
+
+- [ ] 2.1 Implement `RoleService` (list with member count and permissions, get, create, update, delete, search users, add member, remove member) with result codes; verify with SQLite in-memory tests for every scenario in `specs/access-control`
+- [ ] 2.2 Implement last-administrator check in a transaction; verify by test that removing the only member is rejected and removing one of two succeeds
+- [ ] 2.3 Log every change with acting user, role and target; verify by test with a captured logger
+
+## 3. Bootstrap
+
+- [ ] 3.1 Change `AdministratorSeeder` to assign configured accounts only when `Administrator` has no members; update `AdministratorSeederTests`, add test "removed administrator stays removed"
+- [ ] 3.2 Update `AuthorizationSettings` doc comment and `appsettings.json` comment if any; verify build
+
+## 4. UI
+
+- [ ] 4.1 Add `/roles` list page with delete confirmation; verify in browser with en and de
+- [ ] 4.2 Add `/roles/new` and `/roles/{id}` form (name, permissions, read-only for `Administrator`); verify validation errors and success messages in browser
+- [ ] 4.3 Add members section with user search, add and confirmed remove; verify in browser including the last-administrator message
+- [ ] 4.4 Add nav entry guarded by `ManageRoles`; verify a user with only "manage opening hours" sees no roles entry
+- [ ] 4.5 Add all strings to `AppStrings.resx` and `AppStrings.de.resx`; verify by the existing resource test or a new one that both files have the same keys
+
+## 5. Documentation and checks
+
+- [ ] 5.1 Append decision "Role-based access control" to `docs/decisions.md`, superseding 012; mark 012 as superseded
+- [ ] 5.2 Update `AGENTS.md` access control rule if wording changes
+- [ ] 5.3 Run `dotnet build` and `dotnet test`; verify no new warnings and all tests pass
+- [ ] 5.4 End-to-end check with Playwright: grant role, user sees page without sign-in; remove permission, user gets access denied
+
+## Workflow follow-up
+
+- Archive `add-opening-hours-management` before archiving this change (the MODIFIED delta needs its main spec).
