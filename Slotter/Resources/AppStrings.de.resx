@@ -1089,4 +1089,10 @@
   <data name="OpeningHours_Error_AccessDenied" xml:space="preserve">
     <value>Sie haben die Berechtigung „Öffnungszeiten verwalten“ nicht mehr. Es wurde nichts geändert.</value>
   </data>
+  <data name="Nav_Administration" xml:space="preserve">
+    <value>Verwaltung</value>
+  </data>
+  <data name="Nav_AssignRoles" xml:space="preserve">
+    <value>Rollen zuweisen</value>
+  </data>
 </root>

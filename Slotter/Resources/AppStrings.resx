@@ -1089,4 +1089,10 @@
   <data name="OpeningHours_Error_AccessDenied" xml:space="preserve">
     <value>You no longer have the permission "Manage opening hours". Nothing was changed.</value>
   </data>
+  <data name="Nav_Administration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Nav_AssignRoles" xml:space="preserve">
+    <value>Assign roles</value>
+  </data>
 </root>
