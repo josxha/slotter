@@ -13,6 +13,12 @@ public class Schedule
     [MaxLength(NameMaxLength)]
     public string Name { get; set; } = "";
 
+    /// <summary>Upper-case invariant form of <see cref="Name"/>; unique (FR-002).</summary>
+    [MaxLength(NameMaxLength)]
+    public string NormalizedName { get; set; } = "";
+
+    public static string Normalize(string name) => name.Trim().ToUpperInvariant();
+
     [MaxLength(DescriptionMaxLength)]
     public string? Description { get; set; }
 

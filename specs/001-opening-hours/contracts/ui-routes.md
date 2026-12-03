@@ -7,9 +7,10 @@
 | `/opening-hours/new` | permission | Create schedule |
 | `/opening-hours/{id}/edit` | permission | Edit schedule, seasonal periods, overrides |
 
-Server operations (`OpeningHoursService`): `ListAsync`, `GetAsync`, `GetWeekAsync`, `SaveAsync`
-(returns errors or warnings), `DeleteAsync` (returns users of the schedule). Mutations throw
+Reads (`OpeningHoursQueries`, no permission): `ListAsync`, `GetAsync`, `GetWeekAsync`, `IsOpenAsync`.
+Commands (`OpeningHoursService`, take the `ClaimsPrincipal`): `SaveAsync` (errors or warnings),
+`DeleteAsync` (deleted, not found, or in use with the using schedules). Commands throw
 `UnauthorizedAccessException` without the permission.
 
-Configuration: `Authorization:Administrators` (array of user names or emails),
+Configuration: `Authorization:Administrators` (array of user names),
 `OpeningHours:TimeZone` (IANA id, default `Europe/Berlin`) used to determine "today".

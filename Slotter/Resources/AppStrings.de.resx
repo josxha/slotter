@@ -927,4 +927,13 @@
   <data name="OpeningHours_Warning_PeriodOutsideValidity" xml:space="preserve">
     <value>Periode „{0}“ liegt teilweise außerhalb der Gültigkeit; diese Tage bleiben geschlossen.</value>
   </data>
+  <data name="OpeningHours_Error_Deleted" xml:space="preserve">
+    <value>Diese Öffnungszeiten wurden zwischenzeitlich von jemand anderem gelöscht.</value>
+  </data>
+  <data name="OpeningHours_Warning_OutsideParentOnDays" xml:space="preserve">
+    <value>{0}: {1} liegt an {3} Tag(en) im Zeitraum {4} außerhalb von {2} und bleibt dort geschlossen.</value>
+  </data>
+  <data name="OpeningHours_Where_Override" xml:space="preserve">
+    <value>Ausnahme {0}</value>
+  </data>
 </root>

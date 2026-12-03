@@ -20,6 +20,7 @@ internal static class TestData
     {
         Id = id,
         Name = "Lab",
+        NormalizedName = "LAB",
         WeeklyWindows = [.. Days("12:30", "18:30", MonThu), W(DayOfWeek.Friday, "12:30", "15:30")]
     };
 
@@ -28,6 +29,7 @@ internal static class TestData
     {
         Id = id,
         Name = "University building",
+        NormalizedName = "UNIVERSITY BUILDING",
         WeeklyWindows = [.. Days("07:00", "20:00", MonFri)]
     };
 

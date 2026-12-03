@@ -90,11 +90,11 @@ Format:
 - Status: Accepted
 - Context: Opening hours need several windows per day, seasonal hours, holidays and a limitation by other opening hours (e.g. lab within building hours).
 - Decision: `Schedule` with base weekly windows, `SeasonalPeriod`s and `DateOverride`s (EF Core owned collections, single-column keys for SQLite). Times are minutes since midnight (0–1440, 5-minute steps) so 24:00 is representable. `OpeningHoursCalculator` derives effective hours per date: validity, then override, else seasonal period, else base hours, then intersection with the parent. Edits use an `int Version` concurrency token.
-- Consequences: Resources and bookings must ask the calculator whether a time is open. Windows across midnight are not supported.
+- Consequences: Resources and bookings use `OpeningHoursQueries.IsOpenAsync` (configured time zone, wall-clock windows across daylight saving changes). Windows across midnight are not supported. Names are unique by `NormalizedName` (upper-case invariant). Known limits: two concurrent saves (A limited by B, B limited by A) can both pass the cycle check; the calculator then ignores the cycle. Deleting does not check `Version`, so it can remove a schedule another user has just saved.
 
 ## 012 – Permission "Manage opening hours" via configured administrators
 - Date: 2026-12-03
 - Status: Accepted
 - Context: Changing opening hours must be restricted on the server; role management does not exist yet.
-- Decision: Authorization policy `ManageOpeningHours`, granted to users whose user name or email is listed in `Authorization:Administrators`. `OpeningHoursService` checks the policy before every change; pages use `[Authorize]`.
+- Decision: Authorization policy `ManageOpeningHours`, granted to users whose user name is listed in `Authorization:Administrators` (local accounts: the registration email; LDAP: the directory user id). The email claim is not used: it is neither verified nor unique. Reads (`OpeningHoursQueries`) need no permission; commands (`OpeningHoursService`) take the `ClaimsPrincipal` and check the policy before every change; pages use `[Authorize]`.
 - Consequences: Administrators are configured per environment (e.g. `Authorization__Administrators__0=admin@example.com`). Role management will map the policy to roles later.

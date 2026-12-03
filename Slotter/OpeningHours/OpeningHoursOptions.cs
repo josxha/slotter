@@ -8,6 +8,8 @@ public sealed class OpeningHoursOptions
     /// <summary>System time zone (IANA id) in which all opening hours are interpreted (FR-021).</summary>
     public string TimeZone { get; set; } = "Europe/Berlin";
 
+    public TimeZoneInfo TimeZoneInfo => TimeZoneInfo.FindSystemTimeZoneById(TimeZone);
+
     public DateOnly Today(TimeProvider clock) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).DateTime);
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo).DateTime);
 }

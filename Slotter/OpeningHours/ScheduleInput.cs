@@ -14,6 +14,42 @@ public sealed class ScheduleInput
     public List<SeasonalPeriodInput> SeasonalPeriods { get; set; } = [];
     public List<DateOverrideInput> Overrides { get; set; } = [];
 
+    /// <summary>Copies the input onto <paramref name="target"/>. Call only after a successful validation.</summary>
+    public void ApplyTo(Schedule target)
+    {
+        target.Name = Name.Trim();
+        target.NormalizedName = Schedule.Normalize(Name);
+        target.Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
+        target.ValidFrom = ValidFrom;
+        target.ValidTo = ValidTo;
+        target.ParentId = ParentId;
+        target.WeeklyWindows = Week.ToWeeklyWindows();
+        target.SeasonalPeriods = SeasonalPeriods.Select(p => new SeasonalPeriod
+        {
+            Name = p.Name.Trim(),
+            StartDate = p.StartDate!.Value,
+            EndDate = p.EndDate!.Value,
+            WeeklyWindows = p.Week.ToWeeklyWindows()
+        }).ToList();
+        target.Overrides = Overrides.Select(o => new DateOverride
+        {
+            StartDate = o.StartDate!.Value,
+            EndDate = o.EndDate!.Value,
+            Reason = string.IsNullOrWhiteSpace(o.Reason) ? null : o.Reason.Trim(),
+            Windows = o.Closed
+                ? []
+                : WindowInput.Ranges(o.Windows).Select(r => new DayWindow { StartMinute = r.Start, EndMinute = r.End }).ToList()
+        }).ToList();
+    }
+
+    /// <summary>Converts to an unsaved entity, e.g. for warnings. Call only after a successful validation.</summary>
+    public Schedule ToEntity()
+    {
+        var schedule = new Schedule { Id = Id ?? 0 };
+        ApplyTo(schedule);
+        return schedule;
+    }
+
     public static ScheduleInput From(Schedule s) => new()
     {
         Id = s.Id,
@@ -53,6 +89,12 @@ public sealed class WeekInput
 
     public List<DayInput> Days { get; set; } = Order.Select(d => new DayInput { Day = d }).ToList();
 
+    /// <summary>Windows of open days; closed days are discarded.</summary>
+    public List<WeeklyWindow> ToWeeklyWindows() =>
+        Days.Where(d => d.Open)
+            .SelectMany(d => WindowInput.Ranges(d.Windows).Select(r => new WeeklyWindow { DayOfWeek = d.Day, StartMinute = r.Start, EndMinute = r.End }))
+            .ToList();
+
     public static WeekInput From(IEnumerable<WeeklyWindow> windows)
     {
         var week = new WeekInput();
@@ -81,6 +123,10 @@ public sealed class WindowInput
 {
     public string Start { get; set; } = "";
     public string End { get; set; } = "";
+
+    /// <summary>Parsed ranges, sorted; only for validated input.</summary>
+    public static IEnumerable<TimeRange> Ranges(IEnumerable<WindowInput> windows) =>
+        windows.Select(w => w.TryGetRange(out var r) ? r : default).OrderBy(r => r.Start);
 
     public static WindowInput From(TimeRange r) => new() { Start = TimeRange.Format(r.Start), End = TimeRange.Format(r.End) };
 

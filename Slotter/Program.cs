@@ -65,6 +65,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 builder.Services.AddAppAuthorization(builder.Configuration);
 builder.Services.AddScoped<OpeningHoursService>();
+builder.Services.AddScoped<OpeningHoursQueries>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddSingleton<LdapAuthenticator>();

@@ -1,0 +1,19 @@
+@using Slotter.OpeningHours
+
+@* Time windows of one day (FR-003, FR-008). *@
+<div class="d-flex flex-wrap align-center gap-2">
+    @foreach (var window in Windows)
+    {
+        <div class="d-flex align-center gap-1" @key="window">
+            <MudTextField @bind-Value="window.Start" Placeholder="HH:mm" Label="@L["OpeningHours_From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
+            <MudTextField @bind-Value="window.End" Placeholder="HH:mm" Label="@L["OpeningHours_To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@L["OpeningHours_RemoveWindow"]" OnClick="() => Windows.Remove(window)"/>
+        </div>
+    }
+    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Windows.Add(new WindowInput())">@L["OpeningHours_AddWindow"]</MudButton>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<WindowInput> Windows { get; set; } = default!;
+}

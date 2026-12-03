@@ -21,8 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         builder.Entity<Schedule>(schedule =>
         {
-            schedule.Property(s => s.Name).UseCollation("NOCASE");
-            schedule.HasIndex(s => s.Name).IsUnique();
+            schedule.HasIndex(s => s.NormalizedName).IsUnique();
             schedule.HasOne(s => s.Parent).WithMany().HasForeignKey(s => s.ParentId).OnDelete(DeleteBehavior.Restrict);
             schedule.OwnsMany(s => s.WeeklyWindows, w => ConfigureWindowTable(w, "ScheduleWeeklyWindows"));
             schedule.HasMany(s => s.SeasonalPeriods).WithOne().HasForeignKey(p => p.ScheduleId).OnDelete(DeleteBehavior.Cascade);

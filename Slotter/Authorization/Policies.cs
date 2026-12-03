@@ -22,6 +22,6 @@ public sealed class AuthorizationSettings
 {
     public const string SectionName = "Authorization";
 
-    /// <summary>User names or emails of administrators. Administrators hold all permissions until role management exists.</summary>
+    /// <summary>User names of administrators (local accounts: the email used at registration; LDAP: the directory user id). Administrators hold all permissions until role management exists.</summary>
     public List<string> Administrators { get; set; } = [];
 }

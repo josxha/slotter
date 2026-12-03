@@ -1,5 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
 using Slotter.Data;
@@ -14,55 +15,41 @@ public sealed class SaveResult
     public bool Succeeded => Id is not null && Errors.Count == 0;
 }
 
+public enum DeleteStatus
+{
+    Deleted,
+    NotFound,
+    InUse
+}
+
 public sealed class DeleteResult
 {
-    public bool Deleted { get; init; }
+    public DeleteStatus Status { get; init; }
 
-    /// <summary>Names of schedules limited by the schedule that blocked the deletion.</summary>
+    /// <summary>Names of schedules limited by the schedule when <see cref="Status"/> is <see cref="DeleteStatus.InUse"/>.</summary>
     public List<string> UsedBySchedules { get; init; } = [];
 }
 
-/// <summary>Reads and changes schedules. All changes require the permission <see cref="Policies.ManageOpeningHours"/>.</summary>
+/// <summary>Changes schedules. Every command requires the permission <see cref="Policies.ManageOpeningHours"/> (FR-019).</summary>
 public sealed class OpeningHoursService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
-    AuthenticationStateProvider authenticationStateProvider,
     IAuthorizationService authorizationService)
 {
-    public async Task<bool> CanManageAsync()
-    {
-        var state = await authenticationStateProvider.GetAuthenticationStateAsync();
-        var result = await authorizationService.AuthorizeAsync(state.User, Policies.ManageOpeningHours);
-        return result.Succeeded;
-    }
+    public async Task<bool> CanManageAsync(ClaimsPrincipal user) =>
+        (await authorizationService.AuthorizeAsync(user, Policies.ManageOpeningHours)).Succeeded;
 
-    public async Task<List<Schedule>> ListAsync()
+    public async Task<SaveResult> SaveAsync(ClaimsPrincipal user, ScheduleInput input)
     {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var all = await LoadAllAsync(db);
-        return all.Values.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-    }
-
-    public async Task<Schedule?> GetAsync(int id)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var all = await LoadAllAsync(db);
-        return all.GetValueOrDefault(id);
-    }
-
-    /// <summary>Effective hours of the seven days starting on <paramref name="monday"/>.</summary>
-    public async Task<IReadOnlyList<DayHours>?> GetWeekAsync(int id, DateOnly monday)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var all = await LoadAllAsync(db);
-        return all.ContainsKey(id) ? new OpeningHoursCalculator(all).GetRange(id, monday, 7) : null;
-    }
-
-    public async Task<SaveResult> SaveAsync(ScheduleInput input)
-    {
-        await EnsureCanManageAsync();
+        await EnsureCanManageAsync(user);
 
         await using var db = await dbFactory.CreateDbContextAsync();
-        var all = await LoadAllAsync(db);
+        // All schedules: needed for name uniqueness and the parent chain; saves are rare.
+        var all = await OpeningHoursQueries.Full(db).ToDictionaryAsync(s => s.Id);
+
+        if (input.Id is { } existingId && !all.ContainsKey(existingId))
+        {
+            return new SaveResult { Errors = [new Message("OpeningHours_Error_Deleted")] };
+        }
 
         var validation = ScheduleValidator.Validate(input, all);
         if (!validation.IsValid)
@@ -73,12 +60,16 @@ public sealed class OpeningHoursService(
         Schedule schedule;
         if (input.Id is { } id)
         {
-            schedule = await db.Schedules
+            var found = await db.Schedules
                 .Include(s => s.SeasonalPeriods)
                 .Include(s => s.Overrides)
-                .SingleOrDefaultAsync(s => s.Id == id)
-                ?? throw new KeyNotFoundException($"Schedule {id} not found.");
+                .SingleOrDefaultAsync(s => s.Id == id);
+            if (found is null)
+            {
+                return new SaveResult { Errors = [new Message("OpeningHours_Error_Deleted")] };
+            }
 
+            schedule = found;
             // Compare against the version the editor started from (FR-020).
             db.Entry(schedule).Property(s => s.Version).OriginalValue = input.Version;
         }
@@ -88,7 +79,7 @@ public sealed class OpeningHoursService(
             db.Schedules.Add(schedule);
         }
 
-        ScheduleValidator.Apply(input, schedule);
+        input.ApplyTo(schedule);
         schedule.Version = input.Version + 1;
 
         try
@@ -97,14 +88,20 @@ public sealed class OpeningHoursService(
         }
         catch (DbUpdateConcurrencyException)
         {
+            // Changed or deleted by someone else since the editor loaded it.
             return new SaveResult { Errors = [new Message("OpeningHours_Error_Conflict")] };
         }
         catch (DbUpdateException)
         {
-            // Unique index violation: another user created the same name in the meantime.
+            // Unique index or foreign key: another user changed data in the meantime.
             if (await NameExistsAsync(input))
             {
                 return new SaveResult { Errors = [new Message("OpeningHours_Error_NameInUse", input.Name.Trim())] };
+            }
+
+            if (input.ParentId is { } parentId && !await ExistsAsync(parentId))
+            {
+                return new SaveResult { Errors = [new Message("OpeningHours_Error_ParentNotFound")] };
             }
 
             throw;
@@ -113,41 +110,49 @@ public sealed class OpeningHoursService(
         return new SaveResult { Id = schedule.Id, Warnings = validation.Warnings };
     }
 
-    public async Task<DeleteResult> DeleteAsync(int id)
+    public async Task<DeleteResult> DeleteAsync(ClaimsPrincipal user, int id)
     {
-        await EnsureCanManageAsync();
+        await EnsureCanManageAsync(user);
 
         await using var db = await dbFactory.CreateDbContextAsync();
-        var children = await db.Schedules.Where(s => s.ParentId == id).Select(s => s.Name).ToListAsync();
+        var children = await ChildrenAsync(db, id);
         if (children.Count > 0)
         {
-            return new DeleteResult { UsedBySchedules = children };
+            return new DeleteResult { Status = DeleteStatus.InUse, UsedBySchedules = children };
         }
 
-        var deleted = await db.Schedules.Where(s => s.Id == id).ExecuteDeleteAsync();
-        return new DeleteResult { Deleted = deleted > 0 };
+        try
+        {
+            var deleted = await db.Schedules.Where(s => s.Id == id).ExecuteDeleteAsync();
+            return new DeleteResult { Status = deleted > 0 ? DeleteStatus.Deleted : DeleteStatus.NotFound };
+        }
+        catch (SqliteException e) when (e.SqliteErrorCode == 19) // SQLITE_CONSTRAINT: a child was added meanwhile
+        {
+            return new DeleteResult { Status = DeleteStatus.InUse, UsedBySchedules = await ChildrenAsync(db, id) };
+        }
     }
 
-    private async Task EnsureCanManageAsync()
+    private async Task EnsureCanManageAsync(ClaimsPrincipal user)
     {
-        if (!await CanManageAsync())
+        if (!await CanManageAsync(user))
         {
             throw new UnauthorizedAccessException("Permission 'Manage opening hours' required.");
         }
     }
 
+    private static Task<List<string>> ChildrenAsync(ApplicationDbContext db, int id) =>
+        db.Schedules.Where(s => s.ParentId == id).Select(s => s.Name).ToListAsync();
+
     private async Task<bool> NameExistsAsync(ScheduleInput input)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        var name = input.Name.Trim();
-        return await db.Schedules.AnyAsync(s => s.Id != input.Id && s.Name == name);
+        var normalized = Schedule.Normalize(input.Name);
+        return await db.Schedules.AnyAsync(s => s.Id != input.Id && s.NormalizedName == normalized);
     }
 
-    private static async Task<Dictionary<int, Schedule>> LoadAllAsync(ApplicationDbContext db) =>
-        await db.Schedules
-            .AsNoTracking()
-            .Include(s => s.SeasonalPeriods)
-            .Include(s => s.Overrides)
-            .AsSplitQuery()
-            .ToDictionaryAsync(s => s.Id);
+    private async Task<bool> ExistsAsync(int id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Schedules.AnyAsync(s => s.Id == id);
+    }
 }

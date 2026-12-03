@@ -87,7 +87,7 @@ public class ScheduleValidatorTests
         friday.Windows = [new WindowInput { Start = "bad", End = "x" }];
 
         Assert.Empty(Errors(input));
-        var entity = ScheduleValidator.ToEntity(input);
+        var entity = input.ToEntity();
         Assert.DoesNotContain(entity.WeeklyWindows, w => w.DayOfWeek == DayOfWeek.Friday);
     }
 
@@ -193,7 +193,83 @@ public class ScheduleValidatorTests
         Assert.True(result.IsValid);
         var warning = Assert.Single(result.Warnings);
         Assert.Equal("OpeningHours_Warning_OutsideParent", warning.Key);
-        Assert.Equal("20:00–21:00", warning.Args[1]);
+        Assert.Equal([new TimeRange(T("20:00"), T("21:00"))], (IEnumerable<TimeRange>)warning.Args[1]);
+    }
+
+    [Fact]
+    public void Name_UnicodeCaseInsensitive_IsRejected()
+    {
+        var existing = new Schedule { Id = 1, Name = "Ärztehaus", NormalizedName = Schedule.Normalize("Ärztehaus") };
+        var input = LabInput();
+        input.Name = "ärztehaus";
+
+        Assert.Contains("OpeningHours_Error_NameInUse", Errors(input, new Dictionary<int, Schedule> { [1] = existing }));
+    }
+
+    [Fact]
+    public void SeasonalPeriod_IsComparedWithParentPeriodOnItsDates()
+    {
+        // Parent: base Mon 07:00–20:00, period Aug–Sep Mon 10:00–12:00. Child period Aug–Sep Mon 13:00–18:00.
+        var parent = Building();
+        parent.SeasonalPeriods.Add(new SeasonalPeriod
+        {
+            Name = "Summer", StartDate = new DateOnly(2027, 8, 1), EndDate = new DateOnly(2027, 9, 30),
+            WeeklyWindows = [W(DayOfWeek.Monday, "10:00", "12:00")]
+        });
+        var input = LabInput();
+        input.ParentId = 2;
+        var period = new SeasonalPeriodInput { Name = "Lecture-free", StartDate = new DateOnly(2027, 8, 1), EndDate = new DateOnly(2027, 9, 30) };
+        period.Week.Day(DayOfWeek.Monday).Open = true;
+        period.Week.Day(DayOfWeek.Monday).Windows = [new WindowInput { Start = "13:00", End = "18:00" }];
+        input.SeasonalPeriods = [period];
+
+        var result = ScheduleValidator.Validate(input, new Dictionary<int, Schedule> { [2] = parent });
+
+        var warning = Assert.Single(result.Warnings);
+        Assert.Equal("OpeningHours_Warning_OutsideParentOnDays", warning.Key);
+        Assert.Equal(new Where(DayOfWeek.Monday, "Lecture-free"), warning.Args[0]);
+        Assert.Equal(9, warning.Args[3]); // Mondays from 2027-08-02 to 2027-09-27
+    }
+
+    [Fact]
+    public void SeasonalPeriod_WithinWiderParentPeriod_HasNoWarning()
+    {
+        var parent = Building();
+        parent.SeasonalPeriods.Add(new SeasonalPeriod
+        {
+            Name = "Summer", StartDate = new DateOnly(2027, 8, 1), EndDate = new DateOnly(2027, 9, 30),
+            WeeklyWindows = [W(DayOfWeek.Saturday, "08:00", "14:00")]
+        });
+        var input = LabInput();
+        input.ParentId = 2;
+        var period = new SeasonalPeriodInput { Name = "Summer Saturdays", StartDate = new DateOnly(2027, 8, 1), EndDate = new DateOnly(2027, 9, 30) };
+        period.Week.Day(DayOfWeek.Saturday).Open = true;
+        period.Week.Day(DayOfWeek.Saturday).Windows = [new WindowInput { Start = "09:00", End = "13:00" }];
+        input.SeasonalPeriods = [period];
+
+        Assert.Empty(ScheduleValidator.Validate(input, new Dictionary<int, Schedule> { [2] = parent }).Warnings);
+    }
+
+    [Fact]
+    public void OverrideOutsideParent_GivesOneAggregatedWarning()
+    {
+        // Override 2027-07-01 to 2027-09-30, 08:00–12:00; parent is closed on weekends (26 days).
+        var input = LabInput();
+        input.ParentId = 2;
+        input.Overrides =
+        [
+            new DateOverrideInput
+            {
+                StartDate = new DateOnly(2027, 7, 1), EndDate = new DateOnly(2027, 9, 30), Closed = false,
+                Windows = [new WindowInput { Start = "08:00", End = "12:00" }]
+            }
+        ];
+
+        var result = ScheduleValidator.Validate(input, new Dictionary<int, Schedule> { [2] = Building() });
+
+        var warning = Assert.Single(result.Warnings);
+        Assert.Equal(26, warning.Args[3]);
+        Assert.Equal(new DateSpan(new DateOnly(2027, 7, 3), new DateOnly(2027, 9, 26)), warning.Args[4]);
     }
 
     [Fact]
@@ -220,7 +296,7 @@ public class ScheduleValidatorTests
         });
         lab.Overrides.Add(new DateOverride { StartDate = new DateOnly(2027, 5, 6), EndDate = new DateOnly(2027, 5, 6), Reason = "Holiday" });
 
-        var copy = ScheduleValidator.ToEntity(ScheduleInput.From(lab));
+        var copy = ScheduleInput.From(lab).ToEntity();
 
         Assert.Equal(lab.WeeklyWindows.Count, copy.WeeklyWindows.Count);
         Assert.Equal("10:00–14:00", copy.SeasonalPeriods.Single().WeeklyWindows.Single().Range.ToString());

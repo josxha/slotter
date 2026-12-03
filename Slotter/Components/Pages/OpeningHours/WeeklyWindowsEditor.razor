@@ -5,24 +5,14 @@
     <tbody>
     @foreach (var day in Week.Days)
     {
-        <tr>
+        <tr @key="day.Day">
             <td style="width: 12rem">
-                <MudCheckBox T="bool" Value="day.Open" ValueChanged="open => SetOpen(day, open)" Label="@ScheduleValidator.DayName(day.Day)" Dense="true"/>
+                <MudCheckBox T="bool" Value="day.Open" ValueChanged="open => SetOpen(day, open)" Label="@OpeningHoursText.DayName(day.Day)" Dense="true"/>
             </td>
             <td>
                 @if (day.Open)
                 {
-                    <div class="d-flex flex-wrap align-center gap-2">
-                        @foreach (var window in day.Windows)
-                        {
-                            <div class="d-flex align-center gap-1">
-                                <MudTextField @bind-Value="window.Start" Placeholder="HH:mm" Label="@L["OpeningHours_From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
-                                <MudTextField @bind-Value="window.End" Placeholder="HH:mm" Label="@L["OpeningHours_To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
-                                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@L["OpeningHours_RemoveWindow"]" OnClick="() => day.Windows.Remove(window)"/>
-                            </div>
-                        }
-                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => day.Windows.Add(new WindowInput())">@L["OpeningHours_AddWindow"]</MudButton>
-                    </div>
+                    <WindowListEditor Windows="day.Windows"/>
                 }
                 else
                 {

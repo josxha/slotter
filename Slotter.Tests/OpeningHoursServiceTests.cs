@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +24,8 @@ public sealed class OpeningHoursServiceTests : IDisposable
         var collection = new ServiceCollection();
         collection.AddLogging();
         collection.AddDbContextFactory<ApplicationDbContext>(o => o.UseSqlite(connection));
+        collection.Configure<OpeningHoursOptions>(_ => { });
+        collection.AddSingleton<OpeningHoursQueries>();
         collection.AddAuthorizationCore();
         collection.AddAppAuthorization(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Authorization:Administrators:0"] = Admin })
@@ -32,13 +33,43 @@ public sealed class OpeningHoursServiceTests : IDisposable
         services = collection.BuildServiceProvider();
 
         using var db = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext();
-        db.Database.EnsureCreated();
+        db.Database.Migrate(); // exercises the migrations, not only the model
     }
 
-    private OpeningHoursService Service(string? user = Admin) =>
-        new(services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
-            new FixedAuthenticationStateProvider(user),
-            services.GetRequiredService<IAuthorizationService>());
+    private OpeningHoursQueries Queries => services.GetRequiredService<OpeningHoursQueries>();
+
+    private Manager Service(string? user = Admin, string? email = null) =>
+        new(new OpeningHoursService(services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
+            services.GetRequiredService<IAuthorizationService>()), Principal(user, email), Queries);
+
+    private static ClaimsPrincipal Principal(string? user, string? email)
+    {
+        if (user is null)
+        {
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        }
+
+        var claims = new List<Claim> { new(ClaimTypes.Name, user) };
+        if (email is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Email, email));
+        }
+
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+    }
+
+    /// <summary>Service bound to one user, plus reads, to keep the tests short.</summary>
+    private sealed class Manager(OpeningHoursService service, ClaimsPrincipal user, OpeningHoursQueries queries)
+    {
+        public Task<bool> CanManageAsync() => service.CanManageAsync(user);
+        public Task<SaveResult> SaveAsync(ScheduleInput input) => service.SaveAsync(user, input);
+        public Task<DeleteResult> DeleteAsync(int id) => service.DeleteAsync(user, id);
+        public Task<List<Schedule>> ListAsync() => queries.ListAsync();
+        public Task<Schedule?> GetAsync(int id) => queries.GetAsync(id);
+
+        public async Task<IReadOnlyList<DayHours>?> GetWeekAsync(int id, DateOnly monday) =>
+            (await queries.GetWeekAsync(id, monday))?.Days;
+    }
 
     [Fact]
     public async Task Create_ThenWeekShowsWindows()
@@ -116,7 +147,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
 
         var result = await service.DeleteAsync(id);
 
-        Assert.True(result.Deleted);
+        Assert.Equal(DeleteStatus.Deleted, result.Status);
         Assert.Empty(await service.ListAsync());
         await using var db = await services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
         Assert.Empty(db.Set<SeasonalPeriod>());
@@ -135,7 +166,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
 
         var result = await service.DeleteAsync(buildingId);
 
-        Assert.False(result.Deleted);
+        Assert.Equal(DeleteStatus.InUse, result.Status);
         Assert.Equal(["Lab"], result.UsedBySchedules);
         Assert.Equal(2, (await service.ListAsync()).Count);
     }
@@ -181,20 +212,104 @@ public sealed class OpeningHoursServiceTests : IDisposable
         Assert.NotNull(await service.GetWeekAsync(id, new DateOnly(2027, 5, 3)));
     }
 
+    [Fact]
+    public async Task Save_AfterDeleteByOtherUser_IsRejectedWithMessage()
+    {
+        var service = Service();
+        var id = (await service.SaveAsync(LabInput())).Id!.Value;
+        var edit = ScheduleInput.From((await service.GetAsync(id))!);
+        await service.DeleteAsync(id);
+
+        edit.Description = "late change";
+        var result = await service.SaveAsync(edit);
+
+        Assert.Equal("OpeningHours_Error_Deleted", Assert.Single(result.Errors).Key);
+        Assert.Empty(await service.ListAsync());
+    }
+
+    [Fact]
+    public async Task Delete_AlreadyDeleted_ReturnsNotFound()
+    {
+        var service = Service();
+        var id = (await service.SaveAsync(LabInput())).Id!.Value;
+        await service.DeleteAsync(id);
+
+        Assert.Equal(DeleteStatus.NotFound, (await service.DeleteAsync(id)).Status);
+    }
+
+    [Fact]
+    public async Task Delete_ForeignKeyViolation_ReportsInUse()
+    {
+        // Simulates the race: a child is inserted while foreign keys are off, so the pre-check is bypassed
+        // only by the database constraint check on delete.
+        var service = Service();
+        var parentId = (await service.SaveAsync(new ScheduleInput { Name = "Parent" })).Id!.Value;
+        var lab = LabInput();
+        lab.ParentId = parentId;
+        await service.SaveAsync(lab);
+        var opening = new OpeningHoursService(services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
+            new RacingAuthorizationService(connection, parentId));
+
+        var result = await opening.DeleteAsync(Principal(Admin, null), parentId);
+
+        // The failed statement also rolls back the trigger's re-attachment, so only status and survival are checked.
+        Assert.Equal(DeleteStatus.InUse, result.Status);
+        Assert.NotNull(await Queries.GetAsync(parentId));
+    }
+
+    [Fact]
+    public async Task IsOpen_UsesConfiguredTimeZone()
+    {
+        var id = (await Service().SaveAsync(LabInput())).Id!.Value;
+
+        Assert.True(await Queries.IsOpenAsync(id, new DateTimeOffset(2027, 5, 3, 10, 30, 0, TimeSpan.Zero))); // 12:30 CEST
+        Assert.False(await Queries.IsOpenAsync(id, new DateTimeOffset(2027, 5, 3, 10, 29, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public async Task Administrator_IsMatchedByUserNameOnly_NotByEmailClaim()
+    {
+        // A local account that claims an administrator's email but has another user name.
+        var impostor = Service("someone-else", Admin);
+
+        Assert.False(await impostor.CanManageAsync());
+        Assert.True(await Service(Admin.ToUpperInvariant()).CanManageAsync());
+    }
+
     public void Dispose()
     {
         services.Dispose();
         connection.Dispose();
     }
 
-    private sealed class FixedAuthenticationStateProvider(string? user) : AuthenticationStateProvider
+    /// <summary>Allows everything and, on the permission check of a delete, removes the parent's children from the
+    /// pre-check by temporarily pointing them elsewhere, then restores them: the delete then hits the foreign key.</summary>
+    private sealed class RacingAuthorizationService(SqliteConnection connection, int parentId) : IAuthorizationService
     {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync()
+        private int calls;
+
+        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements) =>
+            Task.FromResult(AuthorizationResult.Success());
+
+        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName)
         {
-            var identity = user is null
-                ? new ClaimsIdentity()
-                : new ClaimsIdentity([new Claim(ClaimTypes.Name, user)], "Test");
-            return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+            if (calls++ == 0)
+            {
+                // Hide the child from the "children" query by detaching it, and re-attach it with a trigger that
+                // runs right before the delete statement.
+                Execute($"UPDATE Schedules SET ParentId = NULL WHERE ParentId = {parentId}");
+                Execute($"CREATE TEMP TRIGGER reattach BEFORE DELETE ON Schedules WHEN OLD.Id = {parentId} " +
+                        $"BEGIN UPDATE Schedules SET ParentId = {parentId} WHERE Name = 'Lab'; END");
+            }
+
+            return Task.FromResult(AuthorizationResult.Success());
+        }
+
+        private void Execute(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
         }
     }
 }

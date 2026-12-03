@@ -5,6 +5,7 @@
 @using Slotter.Authorization
 @using Slotter.OpeningHours
 @inject OpeningHoursService Service
+@inject OpeningHoursQueries Queries
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
@@ -24,7 +25,7 @@ else if (input is not null)
         <MudAlert Severity="Severity.Error" Class="mb-4">
             @foreach (var error in errors)
             {
-                <div>@L[error.Key, error.Args]</div>
+                <div>@OpeningHoursText.Message(L, error)</div>
             }
         </MudAlert>
     }
@@ -65,7 +66,7 @@ else if (input is not null)
     <MudText Typo="Typo.body2" Class="mb-2">@L["OpeningHours_SeasonalPeriodsHelp"]</MudText>
     @foreach (var period in input.SeasonalPeriods)
     {
-        <MudPaper Class="pa-4 mb-2" Outlined="true">
+        <MudPaper Class="pa-4 mb-2" Outlined="true" @key="period">
             <div class="d-flex flex-wrap align-center gap-2">
                 <MudTextField @bind-Value="period.Name" Label="@L["OpeningHours_PeriodName"]" MaxLength="SeasonalPeriod.NameMaxLength" Style="min-width: 14rem"/>
                 <MudDatePicker Editable="true" Date="ToDate(period.StartDate)" DateChanged="d => period.StartDate = ToDateOnly(d)" Label="@L["OpeningHours_StartDate"]"/>
@@ -85,7 +86,7 @@ else if (input is not null)
     <MudText Typo="Typo.body2" Class="mb-2">@L["OpeningHours_OverridesHelp"]</MudText>
     @foreach (var o in input.Overrides)
     {
-        <MudPaper Class="pa-4 mb-2" Outlined="true">
+        <MudPaper Class="pa-4 mb-2" Outlined="true" @key="o">
             <div class="d-flex flex-wrap align-center gap-2">
                 <MudDatePicker Editable="true" Date="ToDate(o.StartDate)" DateChanged="d => SetOverrideStart(o, d)" Label="@L["OpeningHours_StartDate"]"/>
                 <MudDatePicker Editable="true" Date="ToDate(o.EndDate)" DateChanged="d => o.EndDate = ToDateOnly(d)" Label="@L["OpeningHours_EndDate"]"/>
@@ -97,15 +98,7 @@ else if (input is not null)
                 <MudCheckBox T="bool" Value="o.Closed" ValueChanged="closed => SetClosed(o, closed)" Label="@L["OpeningHours_Closed"]" Dense="true"/>
                 @if (!o.Closed)
                 {
-                    @foreach (var window in o.Windows)
-                    {
-                        <div class="d-flex align-center gap-1">
-                            <MudTextField @bind-Value="window.Start" Placeholder="HH:mm" Label="@L["OpeningHours_From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
-                            <MudTextField @bind-Value="window.End" Placeholder="HH:mm" Label="@L["OpeningHours_To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 6.5rem"/>
-                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@L["OpeningHours_RemoveWindow"]" OnClick="() => o.Windows.Remove(window)"/>
-                        </div>
-                    }
-                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => o.Windows.Add(new WindowInput())">@L["OpeningHours_AddWindow"]</MudButton>
+                    <WindowListEditor Windows="o.Windows"/>
                 }
             </div>
         </MudPaper>
@@ -125,6 +118,9 @@ else
     [Parameter]
     public int? Id { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
     private ScheduleInput? input;
     private List<Schedule> others = [];
     private List<Message> errors = [];
@@ -135,11 +131,12 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var all = await Service.ListAsync();
-        others = all.Where(s => s.Id != Id).ToList();
+        var all = await Queries.ListAsync();
+        // Descendants cannot be selected as parent (FR-013); the server check stays as safety net.
+        others = all.Where(s => Id is null || !IsSelfOrDescendant(s, Id.Value, all)).ToList();
         if (Id is { } id)
         {
-            var schedule = all.FirstOrDefault(s => s.Id == id);
+            var schedule = await Queries.GetAsync(id);
             notFound = schedule is null;
             input = schedule is null ? null : ScheduleInput.From(schedule);
         }
@@ -154,7 +151,8 @@ else
         saving = true;
         try
         {
-            var result = await Service.SaveAsync(input!);
+            var user = (await AuthenticationState).User;
+            var result = await Service.SaveAsync(user, input!);
             errors = result.Errors;
             if (!result.Succeeded)
             {
@@ -162,9 +160,11 @@ else
             }
 
             Snackbar.Add(L["OpeningHours_Saved", input!.Name.Trim()], Severity.Success);
-            foreach (var warning in result.Warnings)
+            if (result.Warnings.Count > 0)
             {
-                Snackbar.Add(L[warning.Key, warning.Args], Severity.Warning, o => o.RequireInteraction = true);
+                // One message for all warnings; at most one per weekday, period weekday or override.
+                var text = string.Join("<br/>", result.Warnings.Select(w => System.Net.WebUtility.HtmlEncode(OpeningHoursText.Message(L, w))));
+                Snackbar.Add(new MarkupString(text), Severity.Warning, o => o.RequireInteraction = true);
             }
 
             Navigation.NavigateTo($"opening-hours/{result.Id}");
@@ -184,6 +184,20 @@ else
         {
             list.Remove(item);
         }
+    }
+
+    private static bool IsSelfOrDescendant(Schedule schedule, int id, List<Schedule> all)
+    {
+        var visited = new HashSet<int>();
+        for (Schedule? current = schedule; current is not null && visited.Add(current.Id); current = all.FirstOrDefault(s => s.Id == current.ParentId))
+        {
+            if (current.Id == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void SetClosed(DateOverrideInput o, bool closed)

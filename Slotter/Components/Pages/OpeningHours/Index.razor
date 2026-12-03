@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Slotter.OpeningHours
 @inject OpeningHoursService Service
+@inject OpeningHoursQueries Queries
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
@@ -63,13 +64,16 @@ else
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
     private List<Schedule>? schedules;
     private bool canManage;
 
     protected override async Task OnInitializedAsync()
     {
-        canManage = await Service.CanManageAsync();
-        schedules = await Service.ListAsync();
+        canManage = await Service.CanManageAsync((await AuthenticationState).User);
+        schedules = await Queries.ListAsync();
     }
 
     private string ParentName(Schedule s) =>
@@ -78,9 +82,9 @@ else
     private string Validity(Schedule s) => (s.ValidFrom, s.ValidTo) switch
     {
         (null, null) => L["OpeningHours_Unlimited"],
-        ({ } from, null) => L["OpeningHours_ValidFromOnly", from.ToString("d")],
-        (null, { } to) => L["OpeningHours_ValidToOnly", to.ToString("d")],
-        ({ } from, { } to) => ScheduleValidator.DateRange(from, to)
+        ({ } from, null) => L["OpeningHours_ValidFromOnly", OpeningHoursText.Date(from)],
+        (null, { } to) => L["OpeningHours_ValidToOnly", OpeningHoursText.Date(to)],
+        ({ } from, { } to) => OpeningHoursText.Span(new DateSpan(from, to))
     };
 
     private async Task DeleteAsync(Schedule schedule)
@@ -94,16 +98,20 @@ else
             return;
         }
 
-        var result = await Service.DeleteAsync(schedule.Id);
-        if (result.Deleted)
+        var result = await Service.DeleteAsync((await AuthenticationState).User, schedule.Id);
+        switch (result.Status)
         {
-            Snackbar.Add(L["OpeningHours_Deleted", schedule.Name], Severity.Success);
-        }
-        else if (result.UsedBySchedules.Count > 0)
-        {
-            Snackbar.Add(L["OpeningHours_Error_InUse", schedule.Name, string.Join(", ", result.UsedBySchedules)], Severity.Error);
+            case DeleteStatus.Deleted:
+                Snackbar.Add(L["OpeningHours_Deleted", schedule.Name], Severity.Success);
+                break;
+            case DeleteStatus.InUse:
+                Snackbar.Add(L["OpeningHours_Error_InUse", schedule.Name, result.UsedBySchedules.Count > 0 ? string.Join(", ", result.UsedBySchedules) : "–"], Severity.Error);
+                break;
+            case DeleteStatus.NotFound:
+                Snackbar.Add(L["OpeningHours_NotFound"], Severity.Warning);
+                break;
         }
 
-        schedules = await Service.ListAsync();
+        schedules = await Queries.ListAsync();
     }
 }

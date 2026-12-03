@@ -1,24 +1,12 @@
-using System.Globalization;
-
 namespace Slotter.OpeningHours;
 
-/// <summary>Localizable message: resource key plus format arguments.</summary>
-public sealed record Message(string Key, params object[] Args);
-
-public sealed class ValidationResult
-{
-    public List<Message> Errors { get; } = [];
-    public List<Message> Warnings { get; } = [];
-    public bool IsValid => Errors.Count == 0;
-}
-
-/// <summary>Validates a <see cref="ScheduleInput"/> against FR-002 to FR-013 and converts it to an entity.</summary>
+/// <summary>Validates a <see cref="ScheduleInput"/> against FR-002 to FR-013 and computes warnings (FR-012).</summary>
 public static class ScheduleValidator
 {
-    /// <summary>Maximum override length checked against the parent's hours (warnings only).</summary>
+    /// <summary>Maximum number of days of a period or override checked against the parent (warnings only).</summary>
     private const int MaxWarningDays = 366;
 
-    /// <param name="existing">All stored schedules by id, including the edited one (with its stored state).</param>
+    /// <param name="existing">Stored schedules by id, including the edited one; must contain the parent chain.</param>
     public static ValidationResult Validate(ScheduleInput input, IReadOnlyDictionary<int, Schedule> existing)
     {
         var result = new ValidationResult();
@@ -32,7 +20,7 @@ public static class ScheduleValidator
         {
             result.Errors.Add(new Message("OpeningHours_Error_NameTooLong", Schedule.NameMaxLength));
         }
-        else if (existing.Values.Any(s => s.Id != input.Id && string.Equals(s.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+        else if (existing.Values.Any(s => s.Id != input.Id && s.NormalizedName == Schedule.Normalize(name)))
         {
             result.Errors.Add(new Message("OpeningHours_Error_NameInUse", name));
         }
@@ -60,81 +48,37 @@ public static class ScheduleValidator
         return result;
     }
 
-    /// <summary>Copies the input onto <paramref name="target"/>. Call only after a successful validation.</summary>
-    public static void Apply(ScheduleInput input, Schedule target)
-    {
-        target.Name = input.Name.Trim();
-        target.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-        target.ValidFrom = input.ValidFrom;
-        target.ValidTo = input.ValidTo;
-        target.ParentId = input.ParentId;
-        target.WeeklyWindows = ToWeeklyWindows(input.Week);
-        target.SeasonalPeriods = input.SeasonalPeriods.Select(p => new SeasonalPeriod
-        {
-            Name = p.Name.Trim(),
-            StartDate = p.StartDate!.Value,
-            EndDate = p.EndDate!.Value,
-            WeeklyWindows = ToWeeklyWindows(p.Week)
-        }).ToList();
-        target.Overrides = input.Overrides.Select(o => new DateOverride
-        {
-            StartDate = o.StartDate!.Value,
-            EndDate = o.EndDate!.Value,
-            Reason = string.IsNullOrWhiteSpace(o.Reason) ? null : o.Reason.Trim(),
-            Windows = o.Closed
-                ? []
-                : Ranges(o.Windows).Select(r => new DayWindow { StartMinute = r.Start, EndMinute = r.End }).ToList()
-        }).ToList();
-    }
-
-    /// <summary>Converts to an unsaved entity, e.g. for previews and warnings.</summary>
-    public static Schedule ToEntity(ScheduleInput input)
-    {
-        var schedule = new Schedule { Id = input.Id ?? 0 };
-        Apply(input, schedule);
-        return schedule;
-    }
-
-    private static List<WeeklyWindow> ToWeeklyWindows(WeekInput week) =>
-        week.Days.Where(d => d.Open)
-            .SelectMany(d => Ranges(d.Windows).Select(r => new WeeklyWindow { DayOfWeek = d.Day, StartMinute = r.Start, EndMinute = r.End }))
-            .ToList();
-
-    private static IEnumerable<TimeRange> Ranges(IEnumerable<WindowInput> windows) =>
-        windows.Select(w => w.TryGetRange(out var r) ? r : default).OrderBy(r => r.Start);
-
-    private static void ValidateWeek(WeekInput week, string? periodName, ValidationResult result)
+    private static void ValidateWeek(WeekInput week, string? period, ValidationResult result)
     {
         foreach (var day in week.Days.Where(d => d.Open))
         {
-            var dayName = DayName(day.Day);
-            var context = periodName is null ? dayName : $"{periodName}, {dayName}";
+            var where = new Where(day.Day, period);
             if (day.Windows.Count == 0)
             {
-                result.Errors.Add(new Message("OpeningHours_Error_OpenDayWithoutWindows", context));
+                result.Errors.Add(new Message("OpeningHours_Error_OpenDayWithoutWindows", where));
                 continue;
             }
 
-            ValidateWindows(day.Windows, context, result);
+            ValidateWindows(day.Windows, where, result);
         }
     }
 
-    private static void ValidateWindows(List<WindowInput> windows, string context, ValidationResult result)
+    private static void ValidateWindows(List<WindowInput> windows, Where where, ValidationResult result)
     {
         var ranges = new List<TimeRange>();
         foreach (var window in windows)
         {
             if (!window.TryGetRange(out var range))
             {
-                result.Errors.Add(new Message("OpeningHours_Error_TimeFormat", context, $"{window.Start}–{window.End}"));
+                result.Errors.Add(new Message("OpeningHours_Error_TimeFormat", where, $"{window.Start}–{window.End}"));
             }
             else if (range.End <= range.Start)
             {
-                result.Errors.Add(new Message("OpeningHours_Error_EndBeforeStart", context, range.ToString()));
+                result.Errors.Add(new Message("OpeningHours_Error_EndBeforeStart", where, range));
             }
             else if (!range.IsValid)
             {
-                result.Errors.Add(new Message("OpeningHours_Error_TimeStep", context, range.ToString(), TimeRange.Step));
+                result.Errors.Add(new Message("OpeningHours_Error_TimeStep", where, range, TimeRange.Step));
             }
             else
             {
@@ -147,7 +91,7 @@ public static class ScheduleValidator
         {
             if (sorted[i - 1].Overlaps(sorted[i]))
             {
-                result.Errors.Add(new Message("OpeningHours_Error_WindowsOverlap", context, sorted[i - 1].ToString(), sorted[i].ToString()));
+                result.Errors.Add(new Message("OpeningHours_Error_WindowsOverlap", where, sorted[i - 1], sorted[i]));
             }
         }
     }
@@ -193,7 +137,7 @@ public static class ScheduleValidator
 
     private static void ValidateOverrides(ScheduleInput input, ValidationResult result)
     {
-        var valid = new List<DateOverrideInput>();
+        var valid = new List<DateSpan>();
         foreach (var o in input.Overrides)
         {
             if (o.StartDate is null || o.EndDate is null)
@@ -202,10 +146,10 @@ public static class ScheduleValidator
                 continue;
             }
 
-            var label = DateRange(o.StartDate.Value, o.EndDate.Value);
-            if (o.EndDate < o.StartDate)
+            var span = new DateSpan(o.StartDate.Value, o.EndDate.Value);
+            if (span.End < span.Start)
             {
-                result.Errors.Add(new Message("OpeningHours_Error_OverrideRange", label));
+                result.Errors.Add(new Message("OpeningHours_Error_OverrideRange", span));
                 continue;
             }
 
@@ -214,24 +158,23 @@ public static class ScheduleValidator
                 result.Errors.Add(new Message("OpeningHours_Error_ReasonTooLong", DateOverride.ReasonMaxLength));
             }
 
-            var other = valid.FirstOrDefault(v => v.StartDate <= o.EndDate && o.StartDate <= v.EndDate);
-            if (other is not null)
+            var other = valid.FirstOrDefault(v => v.Start <= span.End && span.Start <= v.End);
+            if (other != default)
             {
-                result.Errors.Add(new Message("OpeningHours_Error_OverridesOverlap", label,
-                    DateRange(other.StartDate!.Value, other.EndDate!.Value)));
+                result.Errors.Add(new Message("OpeningHours_Error_OverridesOverlap", span, other));
             }
 
-            valid.Add(o);
+            valid.Add(span);
 
             if (!o.Closed)
             {
                 if (o.Windows.Count == 0)
                 {
-                    result.Errors.Add(new Message("OpeningHours_Error_OverrideWithoutWindows", label));
+                    result.Errors.Add(new Message("OpeningHours_Error_OverrideWithoutWindows", span));
                 }
                 else
                 {
-                    ValidateWindows(o.Windows, label, result);
+                    ValidateWindows(o.Windows, new Where(Override: span), result);
                 }
             }
         }
@@ -267,20 +210,16 @@ public static class ScheduleValidator
 
     private static void AddWarnings(ScheduleInput input, IReadOnlyDictionary<int, Schedule> existing, ValidationResult result)
     {
-        foreach (var period in input.SeasonalPeriods)
+        var schedule = input.ToEntity();
+
+        foreach (var period in schedule.SeasonalPeriods.Where(p => OutsideValidity(input, p.StartDate, p.EndDate)))
         {
-            if (OutsideValidity(input, period.StartDate!.Value, period.EndDate!.Value))
-            {
-                result.Warnings.Add(new Message("OpeningHours_Warning_PeriodOutsideValidity", period.Name.Trim()));
-            }
+            result.Warnings.Add(new Message("OpeningHours_Warning_PeriodOutsideValidity", period.Name));
         }
 
-        foreach (var o in input.Overrides)
+        foreach (var o in schedule.Overrides.Where(o => OutsideValidity(input, o.StartDate, o.EndDate)))
         {
-            if (OutsideValidity(input, o.StartDate!.Value, o.EndDate!.Value))
-            {
-                result.Warnings.Add(new Message("OpeningHours_Warning_OverrideOutsideValidity", DateRange(o.StartDate.Value, o.EndDate.Value)));
-            }
+            result.Warnings.Add(new Message("OpeningHours_Warning_OverrideOutsideValidity", new DateSpan(o.StartDate, o.EndDate)));
         }
 
         if (input.ParentId is not { } parentId)
@@ -289,53 +228,66 @@ public static class ScheduleValidator
         }
 
         var parent = existing[parentId];
-        var schedule = ToEntity(input);
-
-        // Weekly windows are compared with the parent's base weekly hours (research R5).
-        AddWeekWarnings(schedule.WeeklyWindows, parent, null, result);
-        foreach (var period in schedule.SeasonalPeriods)
-        {
-            AddWeekWarnings(period.WeeklyWindows, parent, period.Name, result);
-        }
-
-        // Overrides are compared with the parent's effective hours on each date.
         var calculator = new OpeningHoursCalculator(existing);
-        foreach (var o in schedule.Overrides.Where(o => o.Windows.Count > 0))
-        {
-            var days = Math.Min(o.EndDate.DayNumber - o.StartDate.DayNumber + 1, MaxWarningDays);
-            foreach (var parentDay in calculator.GetRange(parentId, o.StartDate, days))
-            {
-                var outside = TimeRange.Subtract(o.Windows.Select(w => w.Range), parentDay.Windows);
-                if (outside.Count > 0)
-                {
-                    result.Warnings.Add(new Message("OpeningHours_Warning_OutsideParent",
-                        parentDay.Date.ToString("d", CultureInfo.CurrentCulture), string.Join(", ", outside), parent.Name));
-                }
-            }
-        }
-    }
 
-    private static void AddWeekWarnings(List<WeeklyWindow> windows, Schedule parent, string? periodName, ValidationResult result)
-    {
+        // Base windows apply on dates without period or override: compare with the parent's base hours (R5).
         foreach (var day in WeekInput.Order)
         {
-            var own = OpeningHoursCalculator.WindowsOn(windows, day);
-            var outside = TimeRange.Subtract(own, OpeningHoursCalculator.WindowsOn(parent.WeeklyWindows, day));
+            var outside = TimeRange.Subtract(
+                OpeningHoursCalculator.WindowsOn(schedule.WeeklyWindows, day),
+                OpeningHoursCalculator.WindowsOn(parent.WeeklyWindows, day));
             if (outside.Count > 0)
             {
-                var context = periodName is null ? DayName(day) : $"{periodName}, {DayName(day)}";
-                result.Warnings.Add(new Message("OpeningHours_Warning_OutsideParent", context, string.Join(", ", outside), parent.Name));
+                result.Warnings.Add(new Message("OpeningHours_Warning_OutsideParent", new Where(day), outside, parent.Name));
             }
         }
+
+        // Periods and overrides apply on known dates: compare with the parent's effective hours on these dates,
+        // one warning per period weekday or per override.
+        foreach (var period in schedule.SeasonalPeriods)
+        {
+            var dates = Dates(period.StartDate, period.EndDate);
+            foreach (var group in dates.GroupBy(d => d.DayOfWeek))
+            {
+                var own = OpeningHoursCalculator.WindowsOn(period.WeeklyWindows, group.Key);
+                AddDateWarning(calculator, parentId, parent.Name, group, _ => own, new Where(group.Key, period.Name), result);
+            }
+        }
+
+        foreach (var o in schedule.Overrides.Where(o => o.Windows.Count > 0))
+        {
+            var own = TimeRange.Normalize(o.Windows.Select(w => w.Range));
+            AddDateWarning(calculator, parentId, parent.Name, Dates(o.StartDate, o.EndDate), _ => own,
+                new Where(Override: new DateSpan(o.StartDate, o.EndDate)), result);
+        }
     }
+
+    private static void AddDateWarning(
+        OpeningHoursCalculator calculator, int parentId, string parentName, IEnumerable<DateOnly> dates,
+        Func<DateOnly, List<TimeRange>> own, Where where, ValidationResult result)
+    {
+        var outside = new List<TimeRange>();
+        var affected = new List<DateOnly>();
+        foreach (var date in dates)
+        {
+            var missing = TimeRange.Subtract(own(date), calculator.GetDay(parentId, date).Windows);
+            if (missing.Count > 0)
+            {
+                outside.AddRange(missing);
+                affected.Add(date);
+            }
+        }
+
+        if (affected.Count > 0)
+        {
+            result.Warnings.Add(new Message("OpeningHours_Warning_OutsideParentOnDays",
+                where, TimeRange.Normalize(outside), parentName, affected.Count, new DateSpan(affected[0], affected[^1])));
+        }
+    }
+
+    private static IEnumerable<DateOnly> Dates(DateOnly start, DateOnly end) =>
+        Enumerable.Range(0, Math.Min(end.DayNumber - start.DayNumber + 1, MaxWarningDays)).Select(start.AddDays);
 
     private static bool OutsideValidity(ScheduleInput input, DateOnly start, DateOnly end) =>
         (input.ValidFrom is { } from && start < from) || (input.ValidTo is { } to && end > to);
-
-    public static string DayName(DayOfWeek day) => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day);
-
-    public static string DateRange(DateOnly start, DateOnly end) =>
-        start == end
-            ? start.ToString("d", CultureInfo.CurrentCulture)
-            : $"{start.ToString("d", CultureInfo.CurrentCulture)}–{end.ToString("d", CultureInfo.CurrentCulture)}";
 }

@@ -210,6 +210,36 @@ public class OpeningHoursCalculatorTests
         Assert.All(week, d => Assert.Null(d.LimitedBy));
     }
 
+    // FR-021: wall-clock windows across daylight saving changes (Europe/Berlin).
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+
+    [Theory]
+    [InlineData("2027-03-28T00:59:00Z", "02:00", "03:00", false)] // 01:59 CET, before the window
+    [InlineData("2027-03-28T01:00:00Z", "02:00", "03:00", false)] // 03:00 CEST: 02:00–03:00 does not exist
+    [InlineData("2027-03-28T01:00:00Z", "03:00", "04:00", true)]  // 03:00 CEST
+    [InlineData("2027-10-31T00:30:00Z", "02:00", "03:00", true)]  // first 02:30 (CEST)
+    [InlineData("2027-10-31T01:30:00Z", "02:00", "03:00", true)]  // second 02:30 (CET)
+    [InlineData("2027-10-31T02:00:00Z", "02:00", "03:00", false)] // 03:00 CET
+    public void IsOpen_UsesWallClockTimeInSystemTimeZone(string instant, string start, string end, bool expected)
+    {
+        var s = new Schedule { Id = 1, WeeklyWindows = [W(DayOfWeek.Sunday, start, end)] };
+
+        Assert.Equal(expected, Calc(s).IsOpen(1, DateTimeOffset.Parse(instant), Berlin));
+    }
+
+    [Fact]
+    public void IsOpen_EndIsExclusive_AndParentApplies()
+    {
+        var lab = Lab();
+        lab.ParentId = 2;
+        var building = new Schedule { Id = 2, Name = "B", WeeklyWindows = [W(DayOfWeek.Monday, "07:00", "17:00")] };
+        var calc = Calc(lab, building);
+
+        Assert.True(calc.IsOpen(1, new DateTimeOffset(2027, 5, 3, 16, 59, 0, TimeSpan.FromHours(2)), Berlin));
+        Assert.False(calc.IsOpen(1, new DateTimeOffset(2027, 5, 3, 17, 0, 0, TimeSpan.FromHours(2)), Berlin));
+        Assert.False(calc.IsOpen(1, new DateTimeOffset(2027, 5, 3, 12, 29, 0, TimeSpan.FromHours(2)), Berlin));
+    }
+
     private static Schedule WithLectureFreePeriod(Schedule s)
     {
         s.SeasonalPeriods.Add(new SeasonalPeriod
