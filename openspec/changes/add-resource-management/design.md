@@ -26,16 +26,16 @@ Resources reference Identity roles (`AspNetRoles.Id`). A role can hold managemen
 - Consequence: `ManageRoles` holders decide who may book restricted resources. A permission that only manages members of selected roles is out of scope.
 
 ### D2 Resource model
-- `Resource`: Id, Name, NormalizedName (unique), Description, PricePerHour (`decimal(9,2)`), Instances, SlotMinutes, MinDurationMinutes (nullable), DefaultScheduleId (FK, restrict), EndRule (enum as string), BookableByAll, SelfBooking (enum as string `Nobody`/`AllWithAccess`/`SelectedRoles`), MaterialRequired.
+- `Resource`: Id, Name, NormalizedName (unique), Description, PricePerHour (`decimal(9,2)`), Instances, SlotMinutes, MinDurationMinutes (nullable), DefaultScheduleId (FK, restrict), EndRule (enum as string), BookableByAll, SelfBookingEveryone (bool, default false), MaterialRequired.
 - `ResourceMaterial`: Id, ResourceId (cascade), Name, NormalizedName, PricePerHour, PriceMode (enum as string `Adds`/`Replaces`); unique (ResourceId, NormalizedName).
-- `ResourceRole`: (ResourceId cascade, RoleId restrict, Kind `Access`/`SelfBooking`), key (ResourceId, RoleId, Kind). `SelfBooking` roles are a subset of `Access` roles (validated).
+- `ResourceRole`: (ResourceId cascade, RoleId restrict, Kind `Access`/`SelfBooking`), key (ResourceId, RoleId, Kind). `SelfBooking` roles are only used when `SelfBookingEveryone` is false; no subset check, access is checked separately.
 - `ResourceRoleSchedule`: (ResourceId cascade, RoleId restrict, ScheduleId restrict), key (ResourceId, RoleId).
 - Restrict on role and schedule FKs backs the "in use" rules in the database as well as in the services.
 
 ### D3 Rules as pure functions
 `Slotter/Resources/ResourceRules` (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, whether the booking user holds "book for others", the role ids of the user the booking is for and whether that user is `Administrator`, the applicable schedules, interval and material.
 - Access (may be booked for): `BookableByAll` or `Administrator` or an `Access` role of the resource among the target user's roles.
-- Self-booking (booking user = target user): access and (`Administrator` or `SelfBooking = AllWithAccess` or a `SelfBooking` role among the user's roles). Default `Nobody` (Joscha review 03.12. 18:10: prepayment, no payment system at start).
+- Self-booking (booking user = target user): access and (`Administrator` or `SelfBookingEveryone` or a `SelfBooking` role among the user's roles). Default: nobody (Joscha review 03.12. 18:18: two options, everyone or selected roles) (Joscha review 03.12. 18:10: prepayment, no payment system at start).
 - Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, evaluated through `IAuthorizationService` like every permission (Joscha review 03.12. 18:02: assigned once per role, not per resource). Booking access is checked for the target user only.
 - Applicable schedules: default + role schedules of the target user's roles.
 - End rules per schedule, using `OpeningHoursCalculator.GetDay`:

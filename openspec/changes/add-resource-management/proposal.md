@@ -9,7 +9,7 @@ Slotter has opening hours and roles but nothing to book. Resources (machines, ro
 - **Resources** can be created, edited and deleted: name (unique), description, price per hour, number of parallel bookings (instances), slot length, minimum booking duration, opening hours schedule.
 - **Roles for booking**: the roles from role management serve both management permissions and booking. No separate user groups.
 - **Booking access** per resource: bookable by all signed-in users, or only by holders of selected roles. `Administrator` always has access.
-- **Self-booking** per resource, separate from booking access: nobody (default; staff book for users, e.g. while payment is collected in advance), everyone with access, or selected roles. `Administrator` always may.
+- **Self-booking** per resource, on top of booking access: everyone or selected roles; no selected role means nobody (default; staff book for users while payment is collected in advance). `Administrator` always may.
 - **Booking for others** as a permission "book for others" in the permission catalog, assigned to roles once (not per resource): holders may book any resource for another user who has booking access. `Administrator` holds it implicitly.
 - **Opening hours per role**: a resource has a default schedule and optional other schedules for selected roles (e.g. OIL team may book during building hours).
 - **End of a booking** relative to opening hours, per resource: within opening hours (default), end may exceed opening hours (3D printer), or end must fall into a later opening window (loan over the weekend).
