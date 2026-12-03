@@ -1,3 +1,4 @@
+using Slotter.Common;
 namespace Slotter.OpeningHours;
 
 /// <summary>Validates a <see cref="ScheduleInput"/> against FR-002 to FR-013 and computes warnings (FR-012).</summary>

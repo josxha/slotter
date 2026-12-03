@@ -1,3 +1,4 @@
+using Slotter.Common;
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Slotter.OpeningHours;

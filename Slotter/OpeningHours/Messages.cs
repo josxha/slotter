@@ -1,9 +1,8 @@
+using Slotter.Common;
+
 namespace Slotter.OpeningHours;
 
-/// <summary>Localizable message: resource key plus raw arguments, formatted by the UI.</summary>
-/// <remarks>Arguments are strings, numbers, <see cref="DateOnly"/>, <see cref="DateSpan"/>,
-/// <see cref="Where"/> or lists of <see cref="TimeRange"/>.</remarks>
-public sealed record Message(string Key, params object[] Args);
+// Message arguments in this feature: strings, numbers, DateOnly, DateSpan, Where or lists of TimeRange.
 
 /// <summary>Inclusive date range.</summary>
 public readonly record struct DateSpan(DateOnly Start, DateOnly End)

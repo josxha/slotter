@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Data;
@@ -27,13 +26,13 @@ public sealed class OpeningHoursServiceTests : IDisposable
         collection.Configure<OpeningHoursOptions>(_ => { });
         collection.AddSingleton<OpeningHoursQueries>();
         collection.AddAuthorizationCore();
-        collection.AddAppAuthorization(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Authorization:Administrators:0"] = Admin })
-            .Build());
+        collection.AddAppAuthorization();
         services = collection.BuildServiceProvider();
 
         using var db = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext();
         db.Database.Migrate(); // exercises the migrations, not only the model
+        TestUsers.AddUser(db, Admin, roleIds: ApplicationRole.AdministratorId);
+        TestUsers.AddUser(db, "user@example.com");
     }
 
     private OpeningHoursQueries Queries => services.GetRequiredService<OpeningHoursQueries>();
@@ -42,21 +41,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         new(new OpeningHoursService(services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
             services.GetRequiredService<IAuthorizationService>()), Principal(user, email), Queries);
 
-    private static ClaimsPrincipal Principal(string? user, string? email)
-    {
-        if (user is null)
-        {
-            return new ClaimsPrincipal(new ClaimsIdentity());
-        }
-
-        var claims = new List<Claim> { new(ClaimTypes.Name, user) };
-        if (email is not null)
-        {
-            claims.Add(new Claim(ClaimTypes.Email, email));
-        }
-
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
-    }
+    private static ClaimsPrincipal Principal(string? user, string? email) => TestUsers.Principal(user, email: email);
 
     /// <summary>Service bound to one user, plus reads, to keep the tests short.</summary>
     private sealed class Manager(OpeningHoursService service, ClaimsPrincipal user, OpeningHoursQueries queries)
@@ -207,8 +192,9 @@ public sealed class OpeningHoursServiceTests : IDisposable
         var service = Service(user);
 
         Assert.False(await service.CanManageAsync());
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SaveAsync(LabInput()));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(id));
+        Assert.Equal("OpeningHours_Error_AccessDenied", Assert.Single((await service.SaveAsync(LabInput())).Errors).Key);
+        Assert.Equal(DeleteStatus.AccessDenied, (await service.DeleteAsync(id)).Status);
+        Assert.NotNull(await service.GetAsync(id));
         Assert.NotNull(await service.GetWeekAsync(id, new DateOnly(2027, 5, 3)));
     }
 
@@ -267,13 +253,14 @@ public sealed class OpeningHoursServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Administrator_IsMatchedByUserNameOnly_NotByEmailClaim()
+    public async Task Permission_IsGrantedByRole_NotByNameOrEmailClaim()
     {
-        // A local account that claims an administrator's email but has another user name.
-        var impostor = Service("someone-else", Admin);
+        // A local account that claims an administrator's name and email but has another user id.
+        var impostor = new Manager(new OpeningHoursService(services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
+            services.GetRequiredService<IAuthorizationService>()), TestUsers.Principal("user@example.com", Admin, Admin), Queries);
 
         Assert.False(await impostor.CanManageAsync());
-        Assert.True(await Service(Admin.ToUpperInvariant()).CanManageAsync());
+        Assert.True(await Service().CanManageAsync());
     }
 
     public void Dispose()

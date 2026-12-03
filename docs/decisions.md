@@ -94,7 +94,14 @@ Format:
 
 ## 012 – Permission "Manage opening hours" via configured administrators
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Superseded by 013
 - Context: Changing opening hours must be restricted on the server; role management does not exist yet.
 - Decision: Authorization policy `ManageOpeningHours`, granted to users whose user name is listed in `Authorization:Administrators` (local accounts: the registration email; LDAP: the directory user id). The email claim is not used: it is neither verified nor unique. Reads (`OpeningHoursQueries`) need no permission; commands (`OpeningHoursService`) take the `ClaimsPrincipal` and check the policy before every change; pages use `[Authorize]`.
 - Consequences: Administrators are configured per environment (e.g. `Authorization__Administrators__0=admin@example.com`). Role management will map the policy to roles later.
+
+## 013 – Role-based permissions on Identity roles
+- Date: 2026-12-03
+- Status: Accepted (supersedes 012)
+- Context: Permissions must be assignable through roles (spec 002); changes must apply without a new sign-in.
+- Decision: Roles are `ApplicationRole` (Identity role + `Description`, `IsSystem`); permissions are role claims of type `permission`; assignments use `AspNetUserRoles`. One policy per permission (`Authorization/Permissions.cs`); `PermissionHandler` reads the user's roles from the database on every check, so no role claims are stored in the cookie (`AddRoles` is not used). System role "Administrator" (id `administrator`, seeded by migration) holds all permissions and keeps at least one member. `AppSignInManager` adds the signing-in user to "Administrator" while it has no members; `BEGIN IMMEDIATE` transactions serialize this and the last-member check. `Authorization:Administrators` is removed. "Manage roles" grants full administration, including membership of "Administrator" (spec 002, FR-005a). Commands of `RoleService` and `OpeningHoursService` return an access-denied result instead of throwing, so a permission removed during a session shows a message; queries throw `UnauthorizedAccessException` and pages redirect to "access denied". Account self-deletion goes through `AccountDeletion` (last-administrator check and delete in one transaction). `Message` moved to `Slotter.Common` for all features.
+- Consequences: One database query per permission check. After upgrading an existing installation, the first user to sign in becomes administrator; operators sign in first. User search filters in memory (SQLite folds case only for ASCII); fine up to a few thousand users. Each new feature adds its permission to `Permissions.All` and both resx files.

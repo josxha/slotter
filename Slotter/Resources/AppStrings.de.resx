@@ -936,4 +936,163 @@
   <data name="OpeningHours_Where_Override" xml:space="preserve">
     <value>Ausnahme {0}</value>
   </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Permission_ManageRoles" xml:space="preserve">
+    <value>Rollen verwalten</value>
+  </data>
+  <data name="Permission_ManageRoles_Description" xml:space="preserve">
+    <value>Rollen anlegen, bearbeiten und löschen; Benutzern Rollen zuweisen.</value>
+  </data>
+  <data name="Permission_ManageOpeningHours" xml:space="preserve">
+    <value>Öffnungszeiten verwalten</value>
+  </data>
+  <data name="Permission_ManageOpeningHours_Description" xml:space="preserve">
+    <value>Öffnungszeiten anlegen, bearbeiten und löschen.</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Roles_UsersTitle" xml:space="preserve">
+    <value>Rollen zuweisen</value>
+  </data>
+  <data name="Roles_AssignUsers" xml:space="preserve">
+    <value>Rollen zuweisen</value>
+  </data>
+  <data name="Roles_New" xml:space="preserve">
+    <value>Neue Rolle</value>
+  </data>
+  <data name="Roles_Edit" xml:space="preserve">
+    <value>Rolle bearbeiten</value>
+  </data>
+  <data name="Roles_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Roles_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Roles_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Roles_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Roles_Description" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="Roles_Permissions" xml:space="preserve">
+    <value>Berechtigungen</value>
+  </data>
+  <data name="Roles_Users" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Roles_System" xml:space="preserve">
+    <value>Systemrolle</value>
+  </data>
+  <data name="Roles_AdministratorDescription" xml:space="preserve">
+    <value>Hat alle Berechtigungen. Nicht änderbar oder löschbar; behält mindestens ein Mitglied.</value>
+  </data>
+  <data name="Roles_NoPermissions" xml:space="preserve">
+    <value>Keine Berechtigungen</value>
+  </data>
+  <data name="Roles_Saved" xml:space="preserve">
+    <value>Rolle „{0}“ gespeichert.</value>
+  </data>
+  <data name="Roles_Deleted" xml:space="preserve">
+    <value>Rolle „{0}“ gelöscht.</value>
+  </data>
+  <data name="Roles_DeleteTitle" xml:space="preserve">
+    <value>Rolle löschen</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Rolle „{0}“ löschen? Kein Benutzer hat sie.</value>
+  </data>
+  <data name="Roles_DeleteConfirmUsers" xml:space="preserve">
+    <value>Rolle „{0}“ löschen? {1} Benutzer verlieren ihre Berechtigungen: {2}.</value>
+  </data>
+  <data name="Roles_MembersMore" xml:space="preserve">
+    <value>{0} und {1} weitere</value>
+  </data>
+  <data name="Roles_User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Roles_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="Roles_Search" xml:space="preserve">
+    <value>Benutzer suchen</value>
+  </data>
+  <data name="Roles_SearchHint" xml:space="preserve">
+    <value>Vorname, Nachname, Benutzername oder E-Mail</value>
+  </data>
+  <data name="Roles_SearchTruncated" xml:space="preserve">
+    <value>{0} von {1} Benutzern angezeigt. Suche eingrenzen.</value>
+  </data>
+  <data name="Roles_NoUsers" xml:space="preserve">
+    <value>Keine Benutzer gefunden.</value>
+  </data>
+  <data name="Roles_AddRole" xml:space="preserve">
+    <value>Rolle hinzufügen</value>
+  </data>
+  <data name="Roles_Assigned" xml:space="preserve">
+    <value>Rolle „{0}“ an {1} zugewiesen.</value>
+  </data>
+  <data name="Roles_Removed" xml:space="preserve">
+    <value>Rolle „{0}“ von {1} entfernt.</value>
+  </data>
+  <data name="Roles_RemoveTitle" xml:space="preserve">
+    <value>Rolle entfernen</value>
+  </data>
+  <data name="Roles_RemoveConfirm" xml:space="preserve">
+    <value>Rolle „{0}“ von {1} entfernen? Der Benutzer verliert ihre Berechtigungen sofort.</value>
+  </data>
+  <data name="Roles_Error_NameRequired" xml:space="preserve">
+    <value>Name eingeben.</value>
+  </data>
+  <data name="Roles_Error_NameTooLong" xml:space="preserve">
+    <value>Der Name darf höchstens {0} Zeichen haben.</value>
+  </data>
+  <data name="Roles_Error_DescriptionTooLong" xml:space="preserve">
+    <value>Die Beschreibung darf höchstens {0} Zeichen haben.</value>
+  </data>
+  <data name="Roles_Error_NameInUse" xml:space="preserve">
+    <value>Eine Rolle „{0}“ gibt es bereits.</value>
+  </data>
+  <data name="Roles_Error_NotFound" xml:space="preserve">
+    <value>Die Rolle gibt es nicht mehr.</value>
+  </data>
+  <data name="Roles_Error_UserNotFound" xml:space="preserve">
+    <value>Den Benutzer gibt es nicht mehr.</value>
+  </data>
+  <data name="Roles_Error_SystemRole" xml:space="preserve">
+    <value>Die Rolle „Administrator“ kann nicht umbenannt, gelöscht oder in ihren Berechtigungen geändert werden.</value>
+  </data>
+  <data name="Roles_Error_Conflict" xml:space="preserve">
+    <value>Diese Rolle wurde zwischenzeitlich von jemand anderem geändert. Seite neu laden und Änderungen wiederholen.</value>
+  </data>
+  <data name="Roles_Error_LastAdministrator" xml:space="preserve">
+    <value>Das letzte Mitglied von „Administrator“ kann nicht entfernt werden. Zuerst die Rolle einem anderen Benutzer zuweisen.</value>
+  </data>
+  <data name="Roles_Error_LastAdministrator_Delete" xml:space="preserve">
+    <value>Fehler: Sie sind der letzte Administrator. Vor dem Löschen des Kontos die Rolle „Administrator“ einem anderen Benutzer zuweisen.</value>
+  </data>
+  <data name="Roles_Error_AccessDenied" xml:space="preserve">
+    <value>Sie haben die Berechtigung „Rollen verwalten“ nicht mehr. Es wurde nichts geändert.</value>
+  </data>
+  <data name="Roles_Error_MembersChanged" xml:space="preserve">
+    <value>Die Mitglieder dieser Rolle haben sich zwischenzeitlich geändert. Es wurde nichts gelöscht; erneut versuchen, um die aktuellen Mitglieder zu sehen.</value>
+  </data>
+  <data name="OpeningHours_Error_AccessDenied" xml:space="preserve">
+    <value>Sie haben die Berechtigung „Öffnungszeiten verwalten“ nicht mehr. Es wurde nichts geändert.</value>
+  </data>
+  <data name="Nav_Administration" xml:space="preserve">
+    <value>Verwaltung</value>
+  </data>
+  <data name="Nav_AssignRoles" xml:space="preserve">
+    <value>Rollen zuweisen</value>
+  </data>
 </root>

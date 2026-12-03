@@ -6,7 +6,7 @@ using Slotter.OpeningHours;
 namespace Slotter.Data;
 
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : IdentityDbContext<ApplicationUser>(options)
+    : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
 {
     public DbSet<Schedule> Schedules => Set<Schedule>();
 
@@ -18,6 +18,19 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .Property(u => u.LoginMethod)
             .HasConversion<string>()
             .HasMaxLength(16);
+
+        builder.Entity<ApplicationRole>(role =>
+        {
+            role.Property(r => r.Description).HasMaxLength(256);
+            role.HasData(new ApplicationRole
+            {
+                Id = ApplicationRole.AdministratorId,
+                Name = ApplicationRole.AdministratorName,
+                NormalizedName = ApplicationRole.AdministratorName.ToUpperInvariant(),
+                ConcurrencyStamp = "administrator",
+                IsSystem = true
+            });
+        });
 
         builder.Entity<Schedule>(schedule =>
         {

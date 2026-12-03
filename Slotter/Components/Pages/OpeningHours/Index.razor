@@ -107,6 +107,10 @@ else
             case DeleteStatus.InUse:
                 Snackbar.Add(L["OpeningHours_Error_InUse", schedule.Name, result.UsedBySchedules.Count > 0 ? string.Join(", ", result.UsedBySchedules) : "–"], Severity.Error);
                 break;
+            case DeleteStatus.AccessDenied:
+                Snackbar.Add(L["OpeningHours_Error_AccessDenied"], Severity.Error);
+                canManage = false;
+                break;
             case DeleteStatus.NotFound:
                 Snackbar.Add(L["OpeningHours_NotFound"], Severity.Warning);
                 break;
