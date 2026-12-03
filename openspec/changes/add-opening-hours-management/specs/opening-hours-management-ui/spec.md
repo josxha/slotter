@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how authorized staff view, create, edit and delete opening hours schedules in the web UI and who may do so.
+Defines the opening hours management pages and who may use them.
 
 ## ADDED Requirements
 

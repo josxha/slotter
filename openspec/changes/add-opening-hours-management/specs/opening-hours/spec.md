@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines named opening hours schedules (weekly time windows, validity period, date exceptions, parent limits) and how the system derives the effective opening hours that resources and bookings will rely on.
+Defines opening hours schedules (weekly windows, validity, exceptions, parent limits) and how effective opening hours are calculated.
 
 ## ADDED Requirements
 
 ### Requirement: Named schedules
-The system SHALL store opening hours as named schedules. A schedule name SHALL be non-empty, at most 100 characters and unique (case-insensitive, ignoring surrounding whitespace). Several schedules SHALL coexist, e.g. "Building" and "Lab".
+The system SHALL store opening hours as named schedules. A schedule name SHALL be non-empty, at most 100 characters and unique (case-insensitive, ignoring surrounding whitespace).
 
 #### Scenario: Create two schedules
 - **WHEN** an authorized user creates the schedules "Building" and "Lab"
@@ -150,7 +150,7 @@ The system SHALL reject a parent assignment that would make a schedule its own a
 - **THEN** the save is rejected with the message that the parent would create a cycle
 
 ### Requirement: Effective opening hours of a date
-The system SHALL return, for a schedule and a date, the ordered, non-overlapping list of effective open windows (adjacent windows merged) plus the reason of an applying exception, if any, after applying validity, exceptions and parent limits.
+For a schedule and a date, the system SHALL return the effective open windows (ordered, adjacent windows merged) after validity, exceptions and parent limits, plus the reason of an applying exception.
 
 #### Scenario: Adjacent windows merged
 - **GIVEN** a schedule with Monday 09:00–12:00 and 12:00–14:00
@@ -158,7 +158,7 @@ The system SHALL return, for a schedule and a date, the ordered, non-overlapping
 - **THEN** the result is the single window 09:00–14:00
 
 ### Requirement: Check an interval against opening hours
-The system SHALL decide whether a time interval (start inclusive, end exclusive, possibly spanning several days) lies completely within the effective opening hours of a schedule. This check is the basis for later booking rules.
+The system SHALL decide whether a time interval (start inclusive, end exclusive, possibly spanning several days) lies completely within the effective opening hours of a schedule.
 
 #### Scenario: Interval inside one window
 - **GIVEN** "Lab" is effectively open Monday 12:30–18:00

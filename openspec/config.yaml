@@ -1,5 +1,8 @@
 schema: spec-driven
 
+context: |
+  Follow the writing style in AGENTS.md: no flowery language, stay focused, English only.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.

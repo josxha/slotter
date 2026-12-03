@@ -36,6 +36,8 @@
 
 - [ ] 6.1 Run `dotnet build` and `dotnet test` without warnings introduced by this change; run the app, walk through the building/lab example (building 07:00–18:00, lab Mon–Thu 12:30–18:30 and Fri 12:30–15:30 with parent building, holiday) in English and German; verify `openspec validate add-opening-hours-management --strict` passes
 
+- [ ] 6.2 Keep `AGENTS.md` up to date with conventions introduced by this change (e.g. permissions, tests); verify the file lists them
+
 ## Workflow follow-up
 
 - Review of this proposal by the maintainer before implementation.
