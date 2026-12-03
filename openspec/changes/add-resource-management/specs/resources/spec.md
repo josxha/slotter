@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines bookable resources, their materials and prices, who may book them, which opening hours apply, and the rule check that later booking use cases call.
+Defines bookable resources, their materials and prices, which roles may book them or book for others, which opening hours apply, and the rule check that later booking use cases call.
 
 ## ADDED Requirements
 
@@ -40,39 +40,62 @@ Every resource SHALL reference exactly one opening hours schedule as its default
 - **WHEN** a resource is saved without a default schedule
 - **THEN** the save is rejected with a message at the schedule
 
-### Requirement: Group schedules
-A resource SHALL have zero or more group schedules, each a pair of a group and a schedule, at most one per group. For a user, the applicable schedules of a resource SHALL be its default schedule plus the group schedules of all groups the user is a member of.
+### Requirement: Role schedules
+A resource SHALL have zero or more role schedules, each a pair of a role and a schedule, at most one per role. For a user, the applicable schedules of a resource SHALL be its default schedule plus the role schedules of all roles the user holds.
 
-#### Scenario: Group schedule applies to members
-- **GIVEN** "Laser cutter" with default schedule "Lab" and group schedule "OIL team" → "Building"
-- **WHEN** the applicable schedules for a member of "OIL team" are determined
+#### Scenario: Role schedule applies to holders
+- **GIVEN** "Laser cutter" with default schedule "Lab" and role schedule "OIL team" → "Building"
+- **WHEN** the applicable schedules for a holder of "OIL team" are determined
 - **THEN** they are "Lab" and "Building"
 
-#### Scenario: Group schedule does not apply to others
+#### Scenario: Role schedule does not apply to others
 - **GIVEN** the same resource
-- **WHEN** the applicable schedules for a user who is not in "OIL team" are determined
+- **WHEN** the applicable schedules for a user without "OIL team" are determined
 - **THEN** it is only "Lab"
 
-#### Scenario: Same group twice
-- **WHEN** a resource is saved with two group schedules for "OIL team"
-- **THEN** the save is rejected with the message that the group is used twice
+#### Scenario: Same role twice
+- **WHEN** a resource is saved with two role schedules for "OIL team"
+- **THEN** the save is rejected with the message that the role is used twice
 
 ### Requirement: Booking access
-A resource SHALL be either bookable by all signed-in users or only by members of at least one selected group. Saving a resource restricted to groups without any group SHALL be rejected.
+A resource SHALL be either bookable by all signed-in users or only by holders of at least one selected role. Holders of `Administrator` SHALL always have booking access. Saving a resource restricted to roles without any role SHALL be rejected.
 
 #### Scenario: Bookable by all
 - **GIVEN** "Coffee machine" is bookable by all
 - **WHEN** access is checked for any signed-in user
 - **THEN** the user may book it
 
-#### Scenario: Restricted to a group
-- **GIVEN** "Laser cutter" is restricted to group "Laser"
-- **WHEN** access is checked for a user who is not in "Laser"
+#### Scenario: Restricted to a role
+- **GIVEN** "Laser cutter" is restricted to role "Laser"
+- **WHEN** access is checked for a user without "Laser"
 - **THEN** the result is "no permission for this resource"
 
-#### Scenario: Restricted without group
-- **WHEN** a resource restricted to groups is saved without a group
+#### Scenario: Role granted
+- **GIVEN** the same resource
+- **WHEN** "jdoe" is added to role "Laser" and access is checked again
+- **THEN** "jdoe" may book it without signing in again
+
+#### Scenario: Restricted without role
+- **WHEN** a resource restricted to roles is saved without a role
 - **THEN** the save is rejected with a message at the access setting
+
+### Requirement: Booking for others
+A resource SHALL have zero or more roles whose holders may book it for another user. Holders of `Administrator` SHALL always be allowed to book for others. When a booking is made for another user, the other user SHALL need booking access to the resource; the booking user SHALL NOT.
+
+#### Scenario: Student assistant books for a student
+- **GIVEN** "Laser cutter" restricted to "Laser" with "book for others" role "Student assistant"; "hiwi" holds "Student assistant", "jdoe" holds "Laser"
+- **WHEN** "hiwi" checks a booking for "jdoe"
+- **THEN** no access violation is reported
+
+#### Scenario: Other user lacks access
+- **GIVEN** the same resource and "max" without "Laser"
+- **WHEN** "hiwi" checks a booking for "max"
+- **THEN** "no permission for this resource" is reported for "max"
+
+#### Scenario: Not allowed to book for others
+- **GIVEN** "jdoe" holds "Laser" but not "Student assistant"
+- **WHEN** "jdoe" checks a booking for "max"
+- **THEN** "not allowed to book for others" is reported
 
 ### Requirement: Booking end relative to opening hours
 Each resource SHALL have one end rule: "within opening hours" (default; the whole interval lies inside one applicable schedule), "end may exceed opening hours" (only the start lies in an open window), or "end in a later opening window" (start and end lie in open windows of the same applicable schedule; closed time between is allowed).
@@ -98,11 +121,11 @@ Each resource SHALL have one end rule: "within opening hours" (default; the whol
 - **THEN** the result is "outside opening hours"
 
 ### Requirement: Any applicable schedule suffices
-An interval SHALL fit the opening hours if it satisfies the end rule for at least one applicable schedule of the user. Windows of different schedules SHALL NOT be combined.
+An interval SHALL fit the opening hours if it satisfies the end rule for at least one applicable schedule of the user the booking is for. Windows of different schedules SHALL NOT be combined.
 
-#### Scenario: Group member books during building hours
-- **GIVEN** "Laser cutter" with default "Lab" (Monday 12:00–20:00) and group schedule "OIL team" → "Building" (Monday 07:00–22:00)
-- **WHEN** a member of "OIL team" checks Monday 08:00–09:00
+#### Scenario: Role holder books during building hours
+- **GIVEN** "Laser cutter" with default "Lab" (Monday 12:00–20:00) and role schedule "OIL team" → "Building" (Monday 07:00–22:00)
+- **WHEN** a holder of "OIL team" checks Monday 08:00–09:00
 - **THEN** the interval fits the opening hours
 
 ### Requirement: Materials
@@ -134,7 +157,7 @@ For a resource and an optional material, the system SHALL return the price per h
 - **THEN** it is 3.00
 
 ### Requirement: Booking rule check
-For a user, a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: no permission, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
+For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
 
 #### Scenario: All rules satisfied
 - **GIVEN** "Laser cutter" bookable by all, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00
@@ -152,7 +175,7 @@ For a user, a resource, an interval (start inclusive, end exclusive) and an opti
 - **THEN** "material required" is reported
 
 ### Requirement: Delete a resource
-An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, booking access and group schedules.
+An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, role assignments for booking and booking for others, and role schedules.
 
 #### Scenario: Delete resource
 - **GIVEN** "Old printer" with two materials

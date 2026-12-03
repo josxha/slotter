@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Delete only unused schedules
-The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent and no resource uses it as default or group schedule. Otherwise deletion SHALL be rejected and the dependent schedules and resources named.
+The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent and no resource uses it as default or role schedule. Otherwise deletion SHALL be rejected and the dependent schedules and resources named.
 
 #### Scenario: Delete unused schedule
 - **GIVEN** "Lab" is not the parent of any schedule and no resource uses it

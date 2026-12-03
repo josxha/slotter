@@ -3,67 +3,69 @@
 ## Context
 
 - Opening hours (`Slotter/OpeningHours`): named schedules, `OpeningHoursCalculator.GetDay` and `IsWithinOpeningHours` (interval inside one schedule). Rules are free of EF and UI.
-- Access control (`Slotter/Authorization`): permission catalog, roles assigned to users, `PermissionHandler` reads the database on each check (5 s scope cache). Decision 014 deferred groups to this use case.
+- Access control (`Slotter/Authorization`): permission catalog, Identity roles assigned to users, `PermissionHandler` reads the database on each check (5 s scope cache), built-in role `Administrator`. Decision 014 deferred groups to this use case.
 - Pages follow the opening hours and role pages: list page, form page, MudBlazor dialogs, `IDbContextFactory`, resx strings, `AdminNavGroup` entries.
 - No bookings exist yet. The booking rule check is a domain API without a caller in this change.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Resource and group data with EF Core persistence and one migration.
-- Pure, unit-tested rules for validation, access, applicable schedules, end rule, price and the booking rule check.
+- Resource data with EF Core persistence and one migration.
+- Pure, unit-tested rules for validation, access, booking for others, applicable schedules, end rule, price and the booking rule check.
 
 **Non-Goals:**
 - Booking UI, availability per instance, conflict checks with other bookings.
-- Group-based roles or permissions.
+- User groups as a separate concept.
 
 ## Decisions
 
-### D1 Groups are separate from Identity roles
-Own tables `UserGroups` (Id, Name, NormalizedName unique, Description) and `UserGroupMembers` (GroupId, UserId; composite key; cascade on group and user delete).
-- Why: roles grant management permissions, groups grant booking access. Mixing them would let a booking group grant admin functions and would change `PermissionHandler`.
-- Alternative: Identity roles with a "kind" flag. Rejected: role pages, Administrator rules and claims would need filtering everywhere.
+### D1 Roles grant booking access (no user groups)
+Resources reference Identity roles (`AspNetRoles.Id`). A role can hold management permissions, booking access to resources, or both (e.g. "Laser" only for booking, "Student assistant" with "manage opening hours" and "book for others").
+- Why: one assignment concept for operators (Joscha review 03.12.). Role members are already managed on the role pages with search and confirmation.
+- Alternative: separate user groups (first draft). Rejected: two parallel membership concepts.
+- Consequence: `ManageRoles` holders decide who may book restricted resources. A permission that only manages members of selected roles is out of scope.
 
 ### D2 Resource model
-- `Resource`: Id, Name, NormalizedName (unique), Description, PricePerHour (`decimal(9,2)`), Instances, SlotMinutes, MinDurationMinutes (nullable), DefaultScheduleId (FK, restrict), EndRule (enum stored as string), BookableByAll, MaterialRequired.
-- `ResourceMaterial`: Id, ResourceId (cascade), Name, PricePerHour, PriceMode (enum as string `Adds`/`Replaces`); unique (ResourceId, normalized name).
-- `ResourceAccessGroup`: (ResourceId cascade, GroupId restrict).
-- `ResourceGroupSchedule`: (ResourceId cascade, GroupId restrict, ScheduleId restrict), key (ResourceId, GroupId).
-- Restrict on group and schedule FKs backs the "delete only unused" rules in the database as well as in the services.
-- SQLite stores `decimal` as TEXT; sorting and comparison by price are not needed in queries.
+- `Resource`: Id, Name, NormalizedName (unique), Description, PricePerHour (`decimal(9,2)`), Instances, SlotMinutes, MinDurationMinutes (nullable), DefaultScheduleId (FK, restrict), EndRule (enum as string), BookableByAll, MaterialRequired.
+- `ResourceMaterial`: Id, ResourceId (cascade), Name, NormalizedName, PricePerHour, PriceMode (enum as string `Adds`/`Replaces`); unique (ResourceId, NormalizedName).
+- `ResourceRole`: (ResourceId cascade, RoleId restrict, Kind `Book`/`BookForOthers`), key (ResourceId, RoleId, Kind).
+- `ResourceRoleSchedule`: (ResourceId cascade, RoleId restrict, ScheduleId restrict), key (ResourceId, RoleId).
+- Restrict on role and schedule FKs backs the "in use" rules in the database as well as in the services.
 
 ### D3 Rules as pure functions
-`Slotter/Resources/ResourceRules` (validation of a resource input), `BookingRules.Check(resource, userGroupIds, schedules, start, end, materialId)` returning a list of violation codes, `PriceCalculator.PerHour(resource, material)`.
-- Applicable schedules: default + group schedules whose group is in `userGroupIds`.
+`Slotter/Resources/ResourceRules` (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, the role ids of the booking user and of the user the booking is for, whether each is `Administrator`, the applicable schedules, interval and material.
+- Access: `BookableByAll` or `Administrator` or a `Book` role of the resource among the target user's roles.
+- Booking for others (booking user ≠ target user): `Administrator` or a `BookForOthers` role among the booking user's roles. Booking access is checked for the target user only.
+- Applicable schedules: default + role schedules of the target user's roles.
 - End rules per schedule, using `OpeningHoursCalculator.GetDay`:
   - `WithinOpeningHours`: existing `IsWithinOpeningHours`.
-  - `EndMayExceed`: the start minute lies in an open window of its day (`start <= t < end` of a window).
-  - `EndInLaterOpening`: start as above; the end lies in an open window of its day (`window.Start < end <= window.End`, end exclusive).
+  - `EndMayExceed`: the start minute lies in an open window of its day (`start <= t < end`).
+  - `EndInLaterOpening`: start as above; the end lies in an open window of its day (`window.Start < end <= window.End`).
 - An interval fits if one schedule satisfies the rule (no union of windows across schedules).
 - Slot boundaries: minutes since local midnight of start and end are multiples of `SlotMinutes`. Times are wall-clock times of `OpeningHours:TimeZone` (decision 011).
 
 ### D4 Services
-`ResourceService` and `GroupService` (scoped, `IDbContextFactory`): list, get, save (validation via rules, uniqueness check, replace child collections), delete (in-use check and delete in one transaction), member search/add/remove. Member search reuses the query of `RoleService.SearchUsersAsync` (move to a shared `UserSearch` helper). `ResourceService.CheckBookingAsync(userId, resourceId, start, end, materialId)` loads data and calls `BookingRules`.
+`ResourceService` (scoped, `IDbContextFactory`): list, get, save (validation, uniqueness, replace child collections), delete, `CheckBookingAsync(bookingUserId, targetUserId, resourceId, start, end, materialId)` which loads role ids from `AspNetUserRoles` (no cache, changes apply immediately) and calls `BookingRules`.
 
-### D5 Schedule deletion
-`OpeningHoursService.DeleteAsync` also checks `Resources.DefaultScheduleId` and `ResourceGroupSchedules.ScheduleId` and reports resource names with code `ScheduleUsedByResource`.
+### D5 Deletion of schedules and roles
+`OpeningHoursService.DeleteAsync` also checks `Resources.DefaultScheduleId` and `ResourceRoleSchedules.ScheduleId`; `RoleService.DeleteAsync` checks `ResourceRoles` and `ResourceRoleSchedules`. Both report resource names (codes `ScheduleUsedByResource`, `RoleUsedByResource`). Check and delete run in one transaction; FK restrict catches a reference added in between.
 
-### D6 Permissions and navigation
-`Permissions.ManageResources`, `Permissions.ManageGroups` added to `All` with resx keys. Pages `/resources`, `/resources/new`, `/resources/{id}`, `/groups`, `/groups/new`, `/groups/{id}`; entries in `AdminNavGroup`.
+### D6 Permission and navigation
+`Permissions.ManageResources` added to `All` with resx keys. Pages `/resources`, `/resources/new`, `/resources/{id}`; entry in `AdminNavGroup`. Role selections in the form list all roles including `Administrator` (selecting it has no extra effect).
 
 ### D7 Prices
-Amounts are stored without currency and shown with the UI culture's currency format (`C2`). The installation runs in Germany; a currency setting can be added when needed.
+Amounts are stored without currency and shown with the UI culture's currency format (`C2`). A currency setting can be added when needed.
 
 ### D8 Concurrency
-Last write wins as in decision 013. Deleting a group or schedule checks usage and deletes in one transaction; FK restrict catches a reference added in between and is reported as "in use".
+Last write wins as in decision 013.
 
 ## Risks / Trade-offs
 
 - [Rule check has no caller yet] → unit tests cover every violation; the booking use case calls `CheckBookingAsync`.
-- [`ManageGroups` holders can give anyone access to every restricted resource] → accepted; same trust level as HiWis in the legacy system. Delegated administration per group can be added later.
-- [Group membership changes affect access immediately, but a booking check result is not cached] → no cache needed; one query per check.
-- [Material per group (unlocked by introductions) not modelled] → later use case "manage events" can add it.
+- [`ManageRoles` holders control booking access and can grant themselves any permission] → accepted (decision 014 already notes the escalation); a member-only permission can follow.
+- [Many small booking roles clutter the role list] → acceptable for the OIL (about ten machines).
+- [Materials unlocked per role by introductions not modelled] → later use case "manage events".
 
 ## Migration Plan
 
-One migration `AddResourcesAndGroups`. No data migration. Rollback: revert the migration.
+One migration `AddResources`. No data migration. Rollback: revert the migration.
