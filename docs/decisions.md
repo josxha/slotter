@@ -117,5 +117,5 @@ Format:
 - Date: 2026-12-03
 - Status: Accepted
 - Context: Deployments of the Docker image required running `dotnet ef database update` manually.
-- Decision: `Program.cs` applies pending EF Core migrations before the app serves requests, in every environment.
-- Consequences: Updating the image updates the schema on the next start. A failing migration stops the start. Back up `app.db` before updating.
+- Decision: At startup, before serving requests, `MigrateDatabaseAsync` (`Slotter/Data`) applies pending EF Core migrations in every environment. It logs the pending migrations and failures and gives up after 5 minutes. No automatic backup.
+- Consequences: Updating the image updates the schema on the next start; a failing migration stops the start. Back up `app.db` before updating: EF never migrates down, so an older image cannot run against a newer schema and restoring the backup is the only way back. EF's migration lock serialises concurrent starts. On SQLite the lock is a row in `__EFMigrationsLock`; an interrupted run (kill, OOM, reboot) leaves it behind and later starts fail with a timeout. Recovery: `DELETE FROM "__EFMigrationsLock";`, then restart. The image creates `/app/Data` writable by the app user, so it starts without a mount; mount a volume there to keep the database across containers (`compose.yaml` does).
