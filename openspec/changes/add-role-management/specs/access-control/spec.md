@@ -86,23 +86,23 @@ The system SHALL reject removing the last member of `Administrator`, so that rol
 - **WHEN** one of them removes themselves from the role
 - **THEN** the change is saved and the user loses all permissions not granted by other roles
 
-### Requirement: Bootstrap administrators from configuration
-At startup, if no user holds `Administrator`, the system SHALL assign it to each configured account (matched by user name and login method; local password accounts need a confirmed email). If at least one user holds `Administrator`, the configuration SHALL be ignored.
+### Requirement: First account becomes administrator
+When a user account is created (local registration or first sign-in through LDAP) and no other user account exists, the system SHALL assign `Administrator` to it. Later accounts SHALL get no role.
 
-#### Scenario: First start
-- **GIVEN** no user holds `Administrator` and account "jdoe" (LDAP) exists and is configured
-- **WHEN** the application starts
-- **THEN** "jdoe" holds `Administrator`
+#### Scenario: First account
+- **GIVEN** no user account exists
+- **WHEN** "jdoe" signs in through LDAP for the first time
+- **THEN** the account "jdoe" is created and holds `Administrator`
 
-#### Scenario: Removed administrator stays removed
-- **GIVEN** "jdoe" is configured, "anna" holds `Administrator`, and "jdoe" was removed from `Administrator` in the UI
-- **WHEN** the application restarts
-- **THEN** "jdoe" does not hold `Administrator`
+#### Scenario: Second account
+- **GIVEN** one user account exists
+- **WHEN** "anna" registers a local account
+- **THEN** "anna" holds no role
 
-#### Scenario: Configured account created later
-- **GIVEN** no user holds `Administrator` and the configured account "jdoe" does not exist yet
-- **WHEN** "jdoe" signs in for the first time and the application is restarted
-- **THEN** "jdoe" holds `Administrator`
+#### Scenario: Existing installation
+- **GIVEN** accounts exist and none holds `Administrator`
+- **WHEN** a new account is created
+- **THEN** the new account holds no role
 
 ### Requirement: Delete a role
 Deleting a role SHALL remove it from all its members. Members SHALL keep the permissions of their other roles.

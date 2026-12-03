@@ -12,10 +12,11 @@
 - [ ] 2.2 Implement last-administrator check in a transaction; verify by test that removing the only member is rejected and removing one of two succeeds
 - [ ] 2.3 Log every change with acting user, role and target; verify by test with a captured logger
 
-## 3. Bootstrap
+## 3. First account becomes administrator
 
-- [ ] 3.1 Change `AdministratorSeeder` to assign configured accounts only when `Administrator` has no members; update `AdministratorSeederTests`, add test "removed administrator stays removed"
-- [ ] 3.2 Update `AuthorizationSettings` doc comment and `appsettings.json` comment if any; verify build
+- [ ] 3.1 Add migration `SeedAdministratorRole` (insert role if missing); verify by test that a migrated empty database contains `Administrator`
+- [ ] 3.2 Add `SlotterUserManager` overriding `CreateAsync` and register it; verify by tests: first account holds `Administrator`, second holds no role, new account in an installation without administrators holds no role
+- [ ] 3.3 Remove `AdministratorSeeder`, `AuthorizationSettings`, the `Authorization` configuration section and `AdministratorSeederTests`; verify build and that no reference remains (`grep -r Administrators Slotter`)
 
 ## 4. UI
 

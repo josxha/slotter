@@ -4,6 +4,7 @@
 
 - Identity roles are enabled (`AddRoles<IdentityRole>`). Policies per permission exist in `Permissions.cs` and require role `Administrator` (decision 012).
 - `AdministratorSeeder` adds `Administrator` to configured accounts at every startup and never removes it.
+- Accounts are created in `Register.razor`, `ExternalLogin.razor` and `LdapUserSync`, all through `UserManager<ApplicationUser>.CreateAsync`.
 - Role claims are put into the auth cookie at sign-in. The revalidating state provider checks the security stamp every 30 minutes only for interactive circuits.
 - The legacy system attaches roles to groups (Ist UC02-R02). Slotter has no groups yet.
 
@@ -45,8 +46,10 @@ Assignment uses `AspNetUserRoles` via `UserManager.AddToRoleAsync`/`RemoveFromRo
 ### D6 Last-administrator check in a transaction
 Removing a member of `Administrator` runs count-and-remove in one database transaction. SQLite serializes writers, so two concurrent removals cannot both pass the count.
 
-### D7 Bootstrap replaces seeding
-`AdministratorSeeder` becomes bootstrap: it ensures the role exists and assigns configured accounts only when `Administrator` has no members. Matching rules from decision 012 stay. Decision 012 is superseded by a new entry.
+### D7 First account becomes administrator
+`SlotterUserManager : UserManager<ApplicationUser>` overrides `CreateAsync`: after a successful create it adds `Administrator` if the user count is 1. All creation paths use `UserManager`, so no page changes. The `Administrator` role row is created by a migration (`SeedAdministratorRole`, fixed id) instead of at startup. `AdministratorSeeder`, `AuthorizationSettings` and the `Authorization` section in `appsettings.json` are removed. Decision 012 is superseded by a new entry.
+- Alternative: keep the configuration list as fallback. Rejected by review: one mechanism only.
+- Alternative: assign in each creation path. Rejected: three places to keep in sync.
 
 ### D8 UI structure
 - `/roles`: list (`MudTable`), "New role" button, delete action with `MudMessageBox` confirmation stating member count.
@@ -59,10 +62,12 @@ Removing a member of `Administrator` runs count-and-remove in one database trans
 - [One extra query per authorization check] → Scoped cache with 5-second lifetime; queries hit indexed Identity tables.
 - [An admin removes their own `ManageRoles` access via another role] → `Administrator` always keeps it; at least one administrator exists.
 - [Interactive circuit shows a menu entry until next render after a permission is removed] → Page access is checked again on navigation; actions in services re-check the permission.
+- [First account on a public instance is created by an unintended person] → Operators create their account before opening the instance; documented in the decision.
+- [Two accounts created at the same moment as first accounts both become administrator] → Accepted; both are legitimate first users and one can be removed.
 - [Concurrent edits of the same role are last write wins] → Same as decision 013; acceptable for few administrators.
 
 ## Migration Plan
 
-- No schema change. Existing `Administrator` members stay members.
-- Deployments with `Authorization:Administrators` keep working: listed accounts already hold the role; the list is ignored from then on.
-- Rollback: previous version ignores role claims and works with existing `Administrator` members.
+- Migration `SeedAdministratorRole` inserts the role only if no role with normalized name `ADMINISTRATOR` exists. Existing members stay members.
+- `Authorization:Administrators` in existing configuration is ignored.
+- Rollback: previous version re-adds configured accounts to `Administrator` at startup and ignores role claims.

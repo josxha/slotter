@@ -11,7 +11,8 @@ Access to management functions is controlled by one interim `Administrator` role
 - **Role assignment** directly to users. A user's permissions are the union of the permissions of all their roles.
 - **Built-in role `Administrator`**: always holds all permissions, cannot be renamed or deleted, and must keep at least one member.
 - **Immediate effect**: changes to roles, permissions and assignments apply to the next page request or render without signing in again.
-- **BREAKING**: `Authorization:Administrators` only bootstraps. Accounts listed there get `Administrator` at startup only while no user has that role. Removing an administrator in the UI is permanent.
+- **First account becomes administrator**: the first user account created gets `Administrator`.
+- **BREAKING**: configuration section `Authorization:Administrators` is removed. Existing role members stay.
 - **Management UI** in English and German: role list, role form with permissions and members, user search to add members, confirmation before removing a member or deleting a role.
 - **Navigation** shows only entries the user has a permission for.
 - Out of scope: groups, resource booking rights, booking for other users (including the check that the other person may book the resource), delegated administration of groups, user management, audit log UI, CSV import/export.
@@ -19,7 +20,7 @@ Access to management functions is controlled by one interim `Administrator` role
 ## Capabilities
 
 ### New Capabilities
-- `access-control`: Permission catalog, roles, role assignment, permission evaluation, built-in administrator role, bootstrap from configuration.
+- `access-control`: Permission catalog, roles, role assignment, permission evaluation, built-in administrator role, first account as administrator.
 - `role-management-ui`: Pages to manage roles, their permissions and members; navigation filtering.
 
 ### Modified Capabilities
@@ -27,8 +28,8 @@ Access to management functions is controlled by one interim `Administrator` role
 
 ## Impact
 
-- `Slotter/Authorization`: permission catalog, authorization handler, role service, bootstrap (replaces `AdministratorSeeder` behavior).
+- `Slotter/Authorization`: permission catalog, authorization handler, role service, first-account assignment; `AdministratorSeeder` and `AuthorizationSettings` removed.
 - Data: permissions stored as Identity role claims (`AspNetRoleClaims`); no new tables. Migration only if a column or index changes.
 - Blazor pages in `Slotter/Components/Pages/Roles`, nav entry, resx strings (en, de).
-- Tests in `Slotter.Tests`; `AdministratorSeederTests` updated for bootstrap rule.
+- Tests in `Slotter.Tests`; `AdministratorSeederTests` replaced by first-account tests.
 - `docs/decisions.md`: new entry superseding 012.
