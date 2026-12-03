@@ -9,7 +9,7 @@ Slotter has opening hours and roles but nothing to book. Resources (machines, ro
 - **Resources** can be created, edited and deleted: name (unique), description, price per hour, number of parallel bookings (instances), slot length, minimum booking duration, opening hours schedule.
 - **Roles for booking**: the roles from role management serve both management permissions and booking. No separate user groups.
 - **Booking access** per resource: bookable by all signed-in users, or only by holders of selected roles. `Administrator` always has access.
-- **Booking for others** per resource: selected roles may book for another user; the other user needs booking access. `Administrator` always may.
+- **Booking for others** as a permission "book for others" in the permission catalog, assigned to roles once (not per resource): holders may book any resource for another user who has booking access. `Administrator` holds it implicitly.
 - **Opening hours per role**: a resource has a default schedule and optional other schedules for selected roles (e.g. OIL team may book during building hours).
 - **End of a booking** relative to opening hours, per resource: within opening hours (default), end may exceed opening hours (3D printer), or end must fall into a later opening window (loan over the weekend).
 - **Materials** per resource: name, price per hour, and whether the price adds to or replaces the resource price. Optional flag "material required"; otherwise "no material" is allowed.
@@ -34,7 +34,7 @@ Both earlier changes must be archived before this one.
 ## Impact
 
 - New domain folder `Slotter/Resources` (rules without EF/UI), EF Core migration; resource tables reference `AspNetRoles`.
-- `Slotter/Authorization/Permissions.cs`: one permission; resx keys. `RoleService.DeleteAsync` usage check.
+- `Slotter/Authorization/Permissions.cs`: permissions `ManageResources` and `BookForOthers`; resx keys. `RoleService.DeleteAsync` usage check.
 - Blazor pages in `Slotter/Components/Pages/Resources`, `AdminNavGroup.razor` entry, resx strings (en, de).
 - `OpeningHoursService` delete check.
 - Tests in `Slotter.Tests`; `docs/decisions.md` entry (roles for booking access).

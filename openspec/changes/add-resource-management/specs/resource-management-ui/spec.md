@@ -7,7 +7,7 @@ Defines the pages to manage resources, their access control and navigation entry
 ## ADDED Requirements
 
 ### Requirement: Permission for resource pages
-The permission catalog SHALL contain "manage resources". Only signed-in users holding it SHALL access the resource pages. Anonymous visitors SHALL be redirected to sign-in.
+The permission catalog SHALL contain "manage resources" and "book for others" (assigned on the role pages). Only signed-in users holding it SHALL access the resource pages. Anonymous visitors SHALL be redirected to sign-in.
 
 #### Scenario: Unauthorized user
 - **GIVEN** a signed-in user without "manage resources"
@@ -35,7 +35,7 @@ The resource page SHALL list all resources sorted by name with name, price per h
 - **THEN** "3D printer" is listed before "Laser cutter" with these values
 
 ### Requirement: Create and edit a resource
-An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), roles that may book for others, default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a resource in one form with all resource data, booking access (all or role selection), default schedule, role schedules, end rule, materials and "material required". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Edit a resource
 - **WHEN** the user changes the price of "Laser cutter" to 6.00 and saves

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines bookable resources, their materials and prices, which roles may book them or book for others, which opening hours apply, and the rule check that later booking use cases call.
+Defines bookable resources, their materials and prices, which roles may book them, who may book for others, which opening hours apply, and the rule check that later booking use cases call.
 
 ## ADDED Requirements
 
@@ -80,10 +80,10 @@ A resource SHALL be either bookable by all signed-in users or only by holders of
 - **THEN** the save is rejected with a message at the access setting
 
 ### Requirement: Booking for others
-A resource SHALL have zero or more roles whose holders may book it for another user. Holders of `Administrator` SHALL always be allowed to book for others. When a booking is made for another user, the other user SHALL need booking access to the resource; the booking user SHALL NOT.
+The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource; the booking user SHALL NOT.
 
 #### Scenario: Student assistant books for a student
-- **GIVEN** "Laser cutter" restricted to "Laser" with "book for others" role "Student assistant"; "hiwi" holds "Student assistant", "jdoe" holds "Laser"
+- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "hiwi" holds "Student assistant", "jdoe" holds "Laser"
 - **WHEN** "hiwi" checks a booking for "jdoe"
 - **THEN** no access violation is reported
 
@@ -93,7 +93,7 @@ A resource SHALL have zero or more roles whose holders may book it for another u
 - **THEN** "no permission for this resource" is reported for "max"
 
 #### Scenario: Not allowed to book for others
-- **GIVEN** "jdoe" holds "Laser" but not "Student assistant"
+- **GIVEN** "jdoe" holds "Laser" and no role with "book for others"
 - **WHEN** "jdoe" checks a booking for "max"
 - **THEN** "not allowed to book for others" is reported
 
@@ -175,7 +175,7 @@ For the booking user, the user the booking is for (same or other), a resource, a
 - **THEN** "material required" is reported
 
 ### Requirement: Delete a resource
-An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, role assignments for booking and booking for others, and role schedules.
+An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, booking roles and role schedules.
 
 #### Scenario: Delete resource
 - **GIVEN** "Old printer" with two materials
@@ -183,8 +183,8 @@ An authorized user SHALL delete a resource after confirmation. Deleting SHALL re
 - **THEN** "Old printer" and its materials no longer exist
 
 ### Requirement: Log resource changes
-The system SHALL write a log entry with user and resource name when a resource is created, changed or deleted.
+The system SHALL record an event in the event log with acting user and resource name when a resource is created, changed or deleted.
 
 #### Scenario: Log deletion
 - **WHEN** a user deletes "Old printer"
-- **THEN** a log entry names the user and "Old printer"
+- **THEN** the event log contains an entry naming the user and "Old printer"

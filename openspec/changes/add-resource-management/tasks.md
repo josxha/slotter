@@ -9,9 +9,9 @@
 
 ## 2. Services
 
-- [ ] 2.1 Implement `ResourceService` (list, get, save, delete, `CheckBookingAsync`, logging); verify database tests for save, duplicate name, delete, and `CheckBookingAsync` for a role holder, a non-holder, booking for others, and immediate effect after adding a role member
+- [ ] 2.1 Implement `ResourceService` (list, get, save, delete, `CheckBookingAsync`, events via `IEventRecorder` per D4a); verify database tests for save, duplicate name, delete, and `CheckBookingAsync` for a role holder, a non-holder, booking for others, and immediate effect after adding a role member
 - [ ] 2.2 Extend `OpeningHoursService.DeleteAsync` and `RoleService.DeleteAsync` with the resource usage check (D5); verify tests "Delete schedule used by a resource rejected", "Role used by a resource" and existing tests
-- [ ] 2.3 Add `ManageResources` to `Permissions` with resx keys (en, de); register services in `Program.cs`; verify the permission catalog test lists it
+- [ ] 2.3 Add `ManageResources` and `BookForOthers` to `Permissions` with resx keys (en, de); register services in `Program.cs`; verify the permission catalog test lists both and the role form shows "book for others"
 
 ## 3. UI
 

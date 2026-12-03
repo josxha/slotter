@@ -20,7 +20,7 @@
 ## Decisions
 
 ### D1 Roles grant booking access (no user groups)
-Resources reference Identity roles (`AspNetRoles.Id`). A role can hold management permissions, booking access to resources, or both (e.g. "Laser" only for booking, "Student assistant" with "manage opening hours" and "book for others").
+Resources reference Identity roles (`AspNetRoles.Id`). A role can hold management permissions, booking access to resources, or both (e.g. "Laser" only for booking, "Student assistant" with the permissions "manage opening hours" and "book for others").
 - Why: one assignment concept for operators (Joscha review 03.12.). Role members are already managed on the role pages with search and confirmation.
 - Alternative: separate user groups (first draft). Rejected: two parallel membership concepts.
 - Consequence: `ManageRoles` holders decide who may book restricted resources. A permission that only manages members of selected roles is out of scope.
@@ -28,14 +28,14 @@ Resources reference Identity roles (`AspNetRoles.Id`). A role can hold managemen
 ### D2 Resource model
 - `Resource`: Id, Name, NormalizedName (unique), Description, PricePerHour (`decimal(9,2)`), Instances, SlotMinutes, MinDurationMinutes (nullable), DefaultScheduleId (FK, restrict), EndRule (enum as string), BookableByAll, MaterialRequired.
 - `ResourceMaterial`: Id, ResourceId (cascade), Name, NormalizedName, PricePerHour, PriceMode (enum as string `Adds`/`Replaces`); unique (ResourceId, NormalizedName).
-- `ResourceRole`: (ResourceId cascade, RoleId restrict, Kind `Book`/`BookForOthers`), key (ResourceId, RoleId, Kind).
+- `ResourceRole`: (ResourceId cascade, RoleId restrict), key (ResourceId, RoleId): roles with booking access.
 - `ResourceRoleSchedule`: (ResourceId cascade, RoleId restrict, ScheduleId restrict), key (ResourceId, RoleId).
 - Restrict on role and schedule FKs backs the "in use" rules in the database as well as in the services.
 
 ### D3 Rules as pure functions
-`Slotter/Resources/ResourceRules` (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, the role ids of the booking user and of the user the booking is for, whether each is `Administrator`, the applicable schedules, interval and material.
+`Slotter/Resources/ResourceRules` (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, whether the booking user holds "book for others", the role ids of the user the booking is for and whether that user is `Administrator`, the applicable schedules, interval and material.
 - Access: `BookableByAll` or `Administrator` or a `Book` role of the resource among the target user's roles.
-- Booking for others (booking user ≠ target user): `Administrator` or a `BookForOthers` role among the booking user's roles. Booking access is checked for the target user only.
+- Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, evaluated through `IAuthorizationService` like every permission (Joscha review 03.12. 18:02: assigned once per role, not per resource). Booking access is checked for the target user only.
 - Applicable schedules: default + role schedules of the target user's roles.
 - End rules per schedule, using `OpeningHoursCalculator.GetDay`:
   - `WithinOpeningHours`: existing `IsWithinOpeningHours`.
@@ -47,11 +47,14 @@ Resources reference Identity roles (`AspNetRoles.Id`). A role can hold managemen
 ### D4 Services
 `ResourceService` (scoped, `IDbContextFactory`): list, get, save (validation, uniqueness, replace child collections), delete, `CheckBookingAsync(bookingUserId, targetUserId, resourceId, start, end, materialId)` which loads role ids from `AspNetUserRoles` (no cache, changes apply immediately) and calls `BookingRules`.
 
+### D4a Events
+Create, change and delete of a resource are recorded through `IEventRecorder` after success, with types in `EventLog/EventTypes.cs` and resx templates `Event_Resource_<Type>` (en, de).
+
 ### D5 Deletion of schedules and roles
 `OpeningHoursService.DeleteAsync` also checks `Resources.DefaultScheduleId` and `ResourceRoleSchedules.ScheduleId`; `RoleService.DeleteAsync` checks `ResourceRoles` and `ResourceRoleSchedules`. Both report resource names (codes `ScheduleUsedByResource`, `RoleUsedByResource`). Check and delete run in one transaction; FK restrict catches a reference added in between.
 
 ### D6 Permission and navigation
-`Permissions.ManageResources` added to `All` with resx keys. Pages `/resources`, `/resources/new`, `/resources/{id}`; entry in `AdminNavGroup`. Role selections in the form list all roles including `Administrator` (selecting it has no extra effect).
+`Permissions.ManageResources` and `Permissions.BookForOthers` added to `All` with resx keys. `BookForOthers` guards no page; the booking use case uses it. Pages `/resources`, `/resources/new`, `/resources/{id}`; entry in `AdminNavGroup`. Role selections in the form list all roles including `Administrator` (selecting it has no extra effect).
 
 ### D7 Prices
 Amounts are stored without currency and shown with the UI culture's currency format (`C2`). A currency setting can be added when needed.
