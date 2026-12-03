@@ -1,0 +1,226 @@
+@page "/event-log"
+@using System.Globalization
+@using Slotter.Data
+@inject EventLogQueryService Service
+
+<PageTitle>@L["EventLog_Title"]</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["EventLog_Title"]</MudText>
+
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" md="3">
+            <MudDateRangePicker Label="@L["EventLog_Filter_Period"]" DateRange="period" DateRangeChanged="OnPeriodChanged"
+                                Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"/>
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudAutocomplete T="EventUser" Label="@L["EventLog_Filter_User"]" Value="user" ValueChanged="OnUserChanged"
+                             SearchFunc="SearchUsersAsync" ToStringFunc="Describe" Clearable="true"
+                             MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                             Variant="Variant.Outlined" Margin="Margin.Dense">
+                <NoItemsTemplate>
+                    <MudText Class="px-4 py-2">@L["EventLog_Filter_NoUsers"]</MudText>
+                </NoItemsTemplate>
+            </MudAutocomplete>
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudSelect T="EventCategory" Label="@L["EventLog_Filter_Category"]" MultiSelection="true"
+                       SelectedValues="categories" SelectedValuesChanged="OnCategoriesChanged"
+                       MultiSelectionTextFunc="@(_ => string.Join(", ", categories.Select(CategoryText)))"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                @foreach (var category in Enum.GetValues<EventCategory>())
+                {
+                    <MudSelectItem Value="category">@CategoryText(category)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudSelect T="EventLevel" Label="@L["EventLog_Filter_MinLevel"]" Value="minimumLevel" ValueChanged="OnLevelChanged"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var level in Enum.GetValues<EventLevel>())
+                {
+                    <MudSelectItem Value="level">@LevelText(level)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudButton OnClick="ResetAsync" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.FilterAltOff">
+                @L["EventLog_Filter_Reset"]
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudTable T="EventLogEntry" @ref="table" ServerData="LoadAsync" Dense="true" Hover="true" RowsPerPage="EventLogQueryService.PageSize"
+          OnRowClick="OnRowClick">
+    <HeaderContent>
+        <MudTh Style="width: 1%"></MudTh>
+        <MudTh>@L["EventLog_Col_Time"]</MudTh>
+        <MudTh>@L["EventLog_Col_Level"]</MudTh>
+        <MudTh>@L["EventLog_Col_Category"]</MudTh>
+        <MudTh>@L["EventLog_Col_Event"]</MudTh>
+        <MudTh>@L["EventLog_Col_Actor"]</MudTh>
+        <MudTh>@L["EventLog_Col_Subject"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>
+            @{ var open = expanded.Contains(context.Id); }
+            @* Stops propagation so the row click does not toggle a second time. *@
+            <span @onclick:stopPropagation="true">
+                <MudIconButton Icon="@(open ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                               Size="Size.Small" OnClick="() => Toggle(context.Id)"
+                               aria-label="@(open ? L["EventLog_HideDetails"] : L["EventLog_ShowDetails"])"
+                               aria-expanded="@(open ? "true" : "false")"/>
+            </span>
+        </MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Time"]" Style="white-space: nowrap">
+            @Service.ToLocal(context.OccurredAt).ToString("g", CultureInfo.CurrentCulture)
+        </MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Level"]">
+            <MudChip T="string" Size="Size.Small" Color="LevelColor(context.Level)">@LevelText(context.Level)</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Category"]">@CategoryText(context.Category)</MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Event"]">@EventText.Format(L, context)</MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Actor"]">@context.ActorName</MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Subject"]">@context.SubjectName</MudTd>
+    </RowTemplate>
+    <ChildRowContent>
+        @if (expanded.Contains(context.Id))
+        {
+            <MudTr>
+                <td colspan="7" class="px-6 py-2">
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <tbody>
+                        @foreach (var (key, value) in Details(context))
+                        {
+                            <tr>
+                                <th style="width: 14rem; text-align: left">@key</th>
+                                <td>@value</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </MudSimpleTable>
+                </td>
+            </MudTr>
+        }
+    </ChildRowContent>
+    <NoRecordsContent>
+        <MudText>@L["EventLog_Empty"]</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager HideRowsPerPage="true"/>
+    </PagerContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private MudTable<EventLogEntry>? table;
+    private DateRange? period;
+    private EventUser? user;
+    private IReadOnlyCollection<EventCategory> categories = [];
+    private EventLevel minimumLevel = EventLevel.Information;
+    private readonly HashSet<long> expanded = [];
+
+    private async Task<TableData<EventLogEntry>> LoadAsync(TableState state, CancellationToken ct)
+    {
+        var filter = new EventFilter(
+            period?.Start is { } start ? DateOnly.FromDateTime(start) : null,
+            period?.End is { } end ? DateOnly.FromDateTime(end) : null,
+            user?.Id,
+            categories,
+            minimumLevel);
+        var page = await Service.SearchAsync((await AuthState).User, filter, state.Page, state.PageSize, ct);
+        return new TableData<EventLogEntry> { Items = page.Items, TotalItems = page.TotalCount };
+    }
+
+    private Task OnPeriodChanged(DateRange? value)
+    {
+        period = value;
+        return ReloadAsync();
+    }
+
+    private Task OnUserChanged(EventUser? value)
+    {
+        user = value;
+        return ReloadAsync();
+    }
+
+    private Task OnCategoriesChanged(IEnumerable<EventCategory>? values)
+    {
+        categories = values?.ToList() ?? [];
+        return ReloadAsync();
+    }
+
+    private Task OnLevelChanged(EventLevel value)
+    {
+        minimumLevel = value;
+        return ReloadAsync();
+    }
+
+    private Task ResetAsync()
+    {
+        period = null;
+        user = null;
+        categories = [];
+        minimumLevel = EventLevel.Information;
+        return ReloadAsync();
+    }
+
+    /// <summary>Filter changes start again at page 1.</summary>
+    private async Task ReloadAsync()
+    {
+        expanded.Clear();
+        if (table is not null)
+        {
+            table.NavigateTo(0);
+            await table.ReloadServerData();
+        }
+    }
+
+    private void OnRowClick(TableRowClickEventArgs<EventLogEntry> args)
+    {
+        if (args.Item is { } entry)
+        {
+            Toggle(entry.Id);
+        }
+    }
+
+    private void Toggle(long id)
+    {
+        if (!expanded.Remove(id))
+        {
+            expanded.Add(id);
+        }
+    }
+
+    private async Task<IEnumerable<EventUser>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Service.SearchUsersAsync((await AuthState).User, term, ct);
+
+    private static string Describe(EventUser? value) =>
+        value is null ? "" : value.FullName is null ? value.UserName : $"{value.UserName} – {value.FullName}";
+
+    private IEnumerable<(string Label, string Value)> Details(EventLogEntry entry)
+    {
+        foreach (var (key, value) in entry.Details.OrderBy(d => d.Key, StringComparer.Ordinal))
+        {
+            yield return (EventText.Label(L, key), EventText.FormatValue(L, key, value));
+        }
+
+        if (entry.RequestId is not null)
+        {
+            yield return (L["EventLog_RequestId"], entry.RequestId);
+        }
+    }
+
+    private string CategoryText(EventCategory category) => L[$"EventCategory_{category}"];
+
+    private string LevelText(EventLevel level) => L[$"EventLevel_{level}"];
+
+    private static Color LevelColor(EventLevel level) => level switch
+    {
+        EventLevel.Error => Color.Error,
+        EventLevel.Warning => Color.Warning,
+        _ => Color.Info,
+    };
+}

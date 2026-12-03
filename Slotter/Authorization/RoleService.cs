@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Data;
+using Slotter.EventLog;
 
 namespace Slotter.Authorization;
 
@@ -23,17 +24,17 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null)
 
 /// <summary>
 /// Manages roles, their permissions and members. Every method requires <see cref="Permissions.ManageRoles"/>
-/// for the acting user; changes are logged. Membership of <see cref="Roles.Administrator"/> can only be changed
+/// for the acting user; changes are recorded in the event log. Membership of <see cref="Roles.Administrator"/> can only be changed
 /// by administrators.
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissionStore,
     ILookupNormalizer normalizer,
-    ILogger<RoleService> logger)
+    IEventRecorder events)
 {
-    public const int SearchMinLength = 2;
-    public const int SearchMaxResults = 20;
+    public const int SearchMinLength = UserSearch.MinLength;
+    public const int SearchMaxResults = UserSearch.MaxResults;
 
     /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
     public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
@@ -159,25 +160,27 @@ public sealed class RoleService(
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
+        var subject = RoleSubject(role.Id, name);
         if (id is null)
         {
-            logger.LogInformation("{Actor} created role {Role} with permissions {Permissions}.", Actor(actor), name, Join(selected));
+            await RecordAsync(actor, EventTypes.Roles.Created, subject, new() { [EventDetailKeys.Permissions] = Join(selected) });
         }
         else
         {
             if (oldName != name)
             {
-                logger.LogInformation("{Actor} renamed role {OldRole} to {Role}.", Actor(actor), oldName, name);
+                await RecordAsync(actor, EventTypes.Roles.Renamed, subject, new() { [EventDetailKeys.OldName] = oldName ?? "" });
             }
 
-            foreach (var added in selected.Except(oldPermissions))
+            var added = selected.Except(oldPermissions).ToList();
+            var removed = oldPermissions.Except(selected).ToList();
+            if (added.Count > 0 || removed.Count > 0)
             {
-                logger.LogInformation("{Actor} added permission {Permission} to role {Role}.", Actor(actor), added, name);
-            }
-
-            foreach (var removed in oldPermissions.Except(selected))
-            {
-                logger.LogInformation("{Actor} removed permission {Permission} from role {Role}.", Actor(actor), removed, name);
+                await RecordAsync(actor, EventTypes.Roles.PermissionsChanged, subject, new()
+                {
+                    [EventDetailKeys.AddedPermissions] = Join(added),
+                    [EventDetailKeys.RemovedPermissions] = Join(removed),
+                });
             }
         }
 
@@ -210,19 +213,18 @@ public sealed class RoleService(
         await db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);
 
-        logger.LogInformation("{Actor} deleted role {Role} with {Members} members.", Actor(actor), role.Name, members);
+        await RecordAsync(actor, EventTypes.Roles.Deleted, RoleSubject(role.Id, role.Name),
+            new() { [EventDetailKeys.Members] = members.ToString(System.Globalization.CultureInfo.InvariantCulture) });
         return RoleResult.Ok();
     }
 
     /// <summary>
-    /// Users matching <paramref name="term"/> in user name, first name, last name, email or "first last",
-    /// excluding members of the role. Empty for terms shorter than <see cref="SearchMinLength"/>.
-    /// Case-insensitive for all letters: <see cref="SqliteFunctions"/> makes <c>lower()</c> Unicode-aware.
+    /// Users matching <paramref name="term"/> (see <see cref="UserSearch"/>), excluding members of the role.
+    /// Empty for terms shorter than <see cref="SearchMinLength"/>.
     /// </summary>
     public async Task<List<RoleMember>> SearchUsersAsync(ClaimsPrincipal actor, string roleId, string? term, CancellationToken ct = default)
     {
-        term = (term ?? "").Trim().ToLowerInvariant();
-        if (term.Length < SearchMinLength || !await IsPermittedAsync(actor, ct))
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await IsPermittedAsync(actor, ct))
         {
             return [];
         }
@@ -230,9 +232,7 @@ public sealed class RoleService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var users = await db.Users.AsNoTracking()
             .Where(u => !db.UserRoles.Any(ur => ur.RoleId == roleId && ur.UserId == u.Id))
-            .Where(u => (u.UserName ?? "").ToLower().Contains(term)
-                        || (u.Email ?? "").ToLower().Contains(term)
-                        || ((u.FirstName ?? "") + " " + (u.LastName ?? "")).ToLower().Contains(term))
+            .Matching(normalized)
             .OrderBy(u => u.UserName)
             .Take(SearchMaxResults)
             .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName, u.Email })
@@ -273,7 +273,7 @@ public sealed class RoleService(
         db.UserRoles.Add(new IdentityUserRole<string> { RoleId = roleId, UserId = userId });
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("{Actor} added {User} to role {Role}.", Actor(actor), user.UserName, role.Name);
+        await RecordAsync(actor, EventTypes.Roles.MemberAdded, EventSubject.User(user), new() { [EventDetailKeys.Role] = role.Name ?? "" });
         return RoleResult.Ok();
     }
 
@@ -297,7 +297,7 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.AdministratorsOnly);
         }
 
-        var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync(ct);
+        var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? userId;
 
         // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default) takes the write lock, so concurrent removals are serialized.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -314,7 +314,8 @@ public sealed class RoleService(
         }
 
         await tx.CommitAsync(ct);
-        logger.LogInformation("{Actor} removed {User} from role {Role}.", Actor(actor), userName, role.Name);
+        await RecordAsync(actor, EventTypes.Roles.MemberRemoved, new EventSubject(SubjectTypes.User, userId, userName),
+            new() { [EventDetailKeys.Role] = role.Name ?? "" });
         return RoleResult.Ok();
     }
 
@@ -326,10 +327,12 @@ public sealed class RoleService(
     public async Task<bool> IsAdministratorAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId && await permissionStore.IsAdministratorAsync(userId, ct);
 
-    private static string Actor(ClaimsPrincipal actor) => actor.Identity?.Name ?? actor.FindFirstValue(ClaimTypes.NameIdentifier) ?? "?";
+    private Task RecordAsync(ClaimsPrincipal actor, string type, EventSubject subject, Dictionary<string, string> details) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Roles, type, EventActor.From(actor), subject, details));
+
+    private static EventSubject RoleSubject(string id, string? name) => new(SubjectTypes.Role, id, name ?? id);
 
     private static string Join(IEnumerable<string> values) => string.Join(", ", values);
 
-    private static string? FullName(string? first, string? last) =>
-        string.Join(' ', new[] { first, last }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } full ? full : null;
+    private static string? FullName(string? first, string? last) => UserSearch.FullName(first, last);
 }

@@ -163,6 +163,8 @@ else if (form is not null)
 
     [Parameter] public int? Id { get; set; }
 
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
     private ScheduleForm? form;
     private List<OpeningHoursSchedule> parentCandidates = [];
     private List<ScheduleIssue> errors = [];
@@ -238,7 +240,7 @@ else if (form is not null)
 
             var schedule = form.ToSchedule();
 
-            var result = await Service.SaveAsync(schedule);
+            var result = await Service.SaveAsync((await AuthState).User, schedule);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {

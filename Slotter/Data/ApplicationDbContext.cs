@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Slotter.EventLog;
 using Slotter.OpeningHours;
 
 namespace Slotter.Data;
@@ -8,6 +11,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
+
+    public DbSet<EventLogEntry> EventLogEntries => Set<EventLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -19,6 +24,37 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasMaxLength(16);
 
         ConfigureOpeningHours(builder);
+        ConfigureEventLog(builder);
+    }
+
+    private static void ConfigureEventLog(ModelBuilder builder)
+    {
+        builder.Entity<EventLogEntry>(e =>
+        {
+            e.ToTable("EventLogEntries");
+            e.Property(x => x.Level).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.Type).HasMaxLength(EventLogEntry.TypeMaxLength).IsRequired();
+            e.Property(x => x.ActorUserId).HasMaxLength(EventLogEntry.IdMaxLength);
+            e.Property(x => x.ActorName).HasMaxLength(EventLogEntry.NameMaxLength);
+            e.Property(x => x.SubjectType).HasMaxLength(EventLogEntry.TypeMaxLength);
+            e.Property(x => x.SubjectId).HasMaxLength(EventLogEntry.IdMaxLength);
+            e.Property(x => x.SubjectName).HasMaxLength(EventLogEntry.NameMaxLength);
+            e.Property(x => x.RequestId).HasMaxLength(EventLogEntry.RequestIdMaxLength);
+            e.Property(x => x.Details)
+                .HasConversion(
+                    d => JsonSerializer.Serialize(d, JsonSerializerOptions.Default),
+                    json => JsonSerializer.Deserialize<Dictionary<string, string>>(json, JsonSerializerOptions.Default) ?? new Dictionary<string, string>(),
+                    new ValueComparer<Dictionary<string, string>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        d => d.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
+                        d => new Dictionary<string, string>(d)))
+                .IsRequired();
+            e.HasIndex(x => x.OccurredAt);
+            e.HasIndex(x => new { x.ActorUserId, x.OccurredAt });
+            e.HasIndex(x => new { x.SubjectType, x.SubjectId, x.OccurredAt });
+            e.HasIndex(x => new { x.Category, x.OccurredAt });
+        });
     }
 
     private static void ConfigureOpeningHours(ModelBuilder builder)

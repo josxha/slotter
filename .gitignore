@@ -9,3 +9,6 @@ riderModule.iml
 *.db-wal
 *.db-shm
 Slotter/appsettings.Development.json
+
+# Technical log (Serilog rolling file)
+Slotter/Data/logs/
