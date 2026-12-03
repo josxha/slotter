@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (3 open: Q1–Q3)
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,5 @@
 
 ## Notes
 
-- 3 clarification questions (Q1 permission catalog, Q2 booking-for-others scope, Q3 first administrator) sent to Joscha on 2026-12-03.
+- 3 clarification questions (Q1 permission catalog, Q2 booking-for-others scope, Q3 first administrator) answered on 2026-12-03 (Q1 A, Q2 A, Q3 B) and integrated.
+- `/speckit-clarify` on 2026-12-03: 1 question (Administrator as fixed system role → A), integrated; no further critical ambiguities.

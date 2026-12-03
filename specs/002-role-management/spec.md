@@ -12,6 +12,20 @@ Roles are assigned to users. Permissions are checked in the interface and on the
 Option: booking for another person is only allowed if that person may book the resource
 themselves. Replaces the interim administrator list from the opening hours feature (001)."
 
+## Clarifications
+
+### Session 2026-12-03
+
+- Q: Which permissions does the catalog contain? → A: Only permissions of existing features
+  ("Manage roles", "Manage opening hours"); each later feature adds its own permissions.
+- Q: Is the option "booking for others requires the person's own permission" implemented now?
+  → A: No. Recorded as requirement only; implemented with the booking feature.
+- Q: How does the first administrator get "Manage roles"? → A: The first user who signs in
+  becomes administrator automatically; the configured administrator list is removed.
+- Q: Can the role "Administrator" be edited like other roles? → A: No. Fixed system role: always
+  all permissions, cannot be deleted, renamed or have permissions changed; only members change;
+  at least 1 member.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Define roles with permissions (Priority: P1)
@@ -92,24 +106,26 @@ for opening hours; calling a management page or action directly is denied.
 
 ### User Story 4 - Keep administration possible (Priority: P2)
 
-The system always keeps at least one user who can manage roles. On first start, an
-administrator exists without manual database changes.
+The role "Administrator" is a fixed system role with all permissions and at least one member. The first user who signs in
+becomes administrator without configuration or database changes.
 
 **Why this priority**: A lockout would require database access to recover. 001 grants
 permissions to configured user names (decision 012).
 
-**Independent Test**: With exactly one user holding "Manage roles", removing that role from them
-or removing the permission from the role is rejected.
+**Independent Test**: On an empty database, the first user who signs in holds "Administrator";
+the second does not. Removing the role from the only administrator is rejected.
 
 **Acceptance Scenarios**:
 
-1. **Given** user C is the only user holding "Manage roles", **When** anyone removes C's role,
+1. **Given** user C is the only member of "Administrator", **When** anyone removes C from it,
    **Then** the change is rejected with a message naming the reason.
-2. **Given** role "Administrator" is the only role with "Manage roles" and C its only holder,
-   **When** the role manager removes "Manage roles" from it or deletes it, **Then** the change
-   is rejected.
-3. **Given** a new installation, **When** it starts, **Then** [NEEDS CLARIFICATION: How does the
-   first administrator get "Manage roles"? See Q3].
+2. **Given** role "Administrator", **When** a role manager tries to delete it, rename it or change
+   its permissions, **Then** the change is rejected; the interface offers no such action.
+3. **Given** a new installation without users, **When** user E registers and signs in (local)
+   or signs in the first time (LDAP), **Then** E holds the role "Administrator" with all
+   permissions; user F signing in afterwards holds no role.
+4. **Given** "Administrator" has no members (e.g. existing installation before this feature),
+   **When** the next user signs in, **Then** that user becomes administrator as in scenario 3.
 
 ---
 
@@ -139,9 +155,10 @@ A configurable option: booking for another person is only allowed if that person
 resource themselves.
 
 **Why this priority**: Wanted by staff (Use Cases P1 "Rollen verwalten"); in production today via
-a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
+a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet: recorded here,
+implemented and tested with the booking feature. Not part of this feature's delivery.
 
-**Independent Test**: [NEEDS CLARIFICATION: Scope for this feature? See Q2]
+**Independent Test**: With the booking feature.
 
 **Acceptance Scenarios**:
 
@@ -160,8 +177,8 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 - User deleted: their assignments are removed.
 - LDAP user who never signed in: has no account yet and cannot be assigned a role (Ist-Spec
   UC02-R15).
-- Role manager removes "Manage roles" from themselves: allowed if another holder remains
-  (Story 4); their next role action is rejected.
+- Role manager removes their own role that grants "Manage roles": allowed unless it leaves
+  "Administrator" without members (Story 4); their next role action is rejected.
 - Assigning a role the user already holds: no change, no error.
 
 ## Requirements *(mandatory)*
@@ -170,14 +187,15 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 
 **Roles**
 
-- **FR-001**: Users with "Manage roles" MUST be able to create, view, rename and delete roles.
+- **FR-001**: Users with "Manage roles" MUST be able to create, view, rename and delete roles,
+  except "Administrator" (FR-016).
 - **FR-002**: A role MUST have a non-empty name, unique case-insensitively, and MAY have a
   description.
 - **FR-003**: Each role MUST hold a set of permissions from the permission catalog (FR-004); the
   set MAY be empty.
-- **FR-004**: The permission catalog MUST be fixed by the system and contain:
-  [NEEDS CLARIFICATION: Only permissions of existing features or also of planned ones? See Q1].
-  Each permission MUST have a name and a description in English and German.
+- **FR-004**: The permission catalog MUST be fixed by the system and contain "Manage roles" and
+  "Manage opening hours". Each later feature adds its own permissions. Each permission MUST have
+  a name and a description in English and German.
 
 **Assignment**
 
@@ -205,17 +223,20 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 - **FR-013**: Removing a role from a user and deleting a role MUST require confirmation; the
   delete confirmation MUST name the number of affected users and their names (up to 10, then
   "and N more").
-- **FR-014**: The system MUST reject any change after which no user holds "Manage roles".
+- **FR-014**: The system MUST reject removing the last member of "Administrator".
 - **FR-015**: Concurrent edits of one role MUST NOT overwrite each other; the later save is
   rejected.
-- **FR-016**: The first administrator MUST be established without database access:
-  [NEEDS CLARIFICATION: See Q3].
+- **FR-016**: The system MUST provide a fixed role "Administrator" holding all permissions of the
+  catalog, including permissions added later. It cannot be deleted or renamed and its
+  permissions cannot be changed; only its members can. While "Administrator" has no members, the next user
+  who signs in (local or LDAP) MUST be assigned "Administrator" automatically. The configured
+  administrator list (001, decision 012) MUST be removed.
 
 **Booking for others**
 
 - **FR-017**: A system setting MUST control whether booking for another person requires that
   person's own permission to book the resource. Default: on (current production behavior).
-  Applies once booking exists (see Q2).
+  Implemented with the booking feature; not part of this delivery.
 
 **General**
 
@@ -225,7 +246,8 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 ### Key Entities
 
 - **Permission**: fixed catalog entry; key, name, description. Not created by users.
-- **Role**: name (unique), description, set of permissions. Assigned to users.
+- **Role**: name (unique), description, set of permissions. Assigned to users. "Administrator" is
+  the only system role (FR-016).
 - **Role Assignment**: user, role. A user has 0..n roles.
 - **User**: existing account (local or LDAP).
 
@@ -239,8 +261,7 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
   permission (tested per permission).
 - **SC-003**: A permission removed from a user is no longer usable on their next action
   (0 additional sign-ins needed).
-- **SC-004**: No sequence of role changes leaves the system without a user holding
-  "Manage roles".
+- **SC-004**: No sequence of role changes leaves "Administrator" without members.
 - **SC-005**: Users without a permission see 0 menu entries or buttons for it.
 
 ## Assumptions
@@ -254,6 +275,8 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 - No default role for new users; a user without roles can use everything that needs no
   permission (e.g. view opening hours).
 - No CSV import/export of roles (legacy UC02-A5).
+- Accepted risk of FR-016: on a fresh or upgraded installation the first person to sign in
+  becomes administrator; operators sign in first after installing.
 - Changes to roles are recorded by the planned event log feature.
 - Scale: up to 20 roles, up to 5,000 users.
 
@@ -264,4 +287,4 @@ a local patch (Ist-Spec UC02-R08). Resources and bookings do not exist yet.
 - Server-side check for every protected action, including role changes.
 - No administrator by configured email address (legacy UC02-R04).
 - Confirmation before removing access.
-- Lockout protection for "Manage roles".
+- Lockout protection: "Administrator" keeps at least 1 member.
