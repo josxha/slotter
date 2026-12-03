@@ -94,7 +94,7 @@ Booking access SHALL mean that a booking may be made for the user. Whether the u
 
 #### Scenario: Self-booking for a role
 - **GIVEN** "Laser cutter" restricted to "Laser" and "OIL team" with self-booking only for "OIL team"; "anna" holds "OIL team"
-- **WHEN** "anna" checks a booking for herself
+- **WHEN** "anna" checks a booking for themselves
 - **THEN** no access violation is reported
 
 #### Scenario: Self-booking role without access
