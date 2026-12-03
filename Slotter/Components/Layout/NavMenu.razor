@@ -1,18 +1,11 @@
 ﻿@implements IDisposable
 
-@using Slotter.Authorization
 @inject NavigationManager NavigationManager
 
 <MudNavMenu>
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["Nav_Home"]</MudNavLink>
 
-    <AuthorizeView Policy="@Permissions.ManageOpeningHours">
-        <MudNavLink Href="opening-hours" Icon="@Icons.Material.Filled.Schedule">@L["Nav_OpeningHours"]</MudNavLink>
-    </AuthorizeView>
-
-    <AuthorizeView Policy="@Permissions.ManageRoles">
-        <MudNavLink Href="roles" Icon="@Icons.Material.Filled.AdminPanelSettings">@L["Nav_Roles"]</MudNavLink>
-    </AuthorizeView>
+    <AdminNavGroup/>
 
     <AuthorizeView>
         <Authorized>

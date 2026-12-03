@@ -67,6 +67,7 @@ SQLite's built-in `lower()` folds ASCII only. `SqliteFunctions` registers .NET `
 - `/roles/new`, `/roles/{id}`: form with name, permission checkboxes (name + description from resx keys `Permission_<Name>` and `Permission_<Name>_Description`), members table with remove action and confirmation, `MudAutocomplete` user search (min. 2 characters, max. 20 results). Members section is shown after the role is first saved.
 - Member add/remove saves immediately; name and permissions save with the form button.
 - Permission `ManageRoles` guards all role pages.
+- Navigation: `AdminNavGroup` lists management pages (permission, link, icon, label) under "Administration"; it evaluates each permission via `IAuthorizationService` on render and on navigation. New management pages add one entry there.
 
 ## Risks / Trade-offs
 

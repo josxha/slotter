@@ -1,0 +1,75 @@
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@implements IDisposable
+@inject IAuthorizationService AuthorizationService
+@inject NavigationManager NavigationManager
+
+@* Administration entries; each shown only with its permission, the group only if at least one entry is visible. *@
+@if (visible.Count > 0)
+{
+    <MudNavGroup Title="@L["Nav_Administration"]" Icon="@Icons.Material.Filled.AdminPanelSettings" @bind-Expanded="expanded">
+        @foreach (var entry in visible)
+        {
+            <MudNavLink Href="@entry.Href" Icon="@entry.Icon">@L[entry.LabelKey]</MudNavLink>
+        }
+    </MudNavGroup>
+}
+
+@code {
+    private sealed record Entry(string Permission, string Href, string Icon, string LabelKey);
+
+    private static readonly Entry[] Entries =
+    [
+        new(Permissions.ManageOpeningHours, "opening-hours", Icons.Material.Filled.Schedule, "Nav_OpeningHours"),
+        new(Permissions.ManageRoles, "roles", Icons.Material.Filled.ManageAccounts, "Nav_Roles"),
+    ];
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<Entry> visible = [];
+    private bool expanded;
+
+    protected override void OnInitialized() => NavigationManager.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnParametersSetAsync() => await RefreshAsync();
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                await RefreshAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (AuthState is null)
+        {
+            visible = [];
+            return;
+        }
+
+        var user = (await AuthState).User;
+        var result = new List<Entry>();
+        foreach (var entry in Entries)
+        {
+            if ((await AuthorizationService.AuthorizeAsync(user, entry.Permission)).Succeeded)
+            {
+                result.Add(entry);
+            }
+        }
+
+        visible = result;
+        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        expanded = expanded || !RendererInfo.IsInteractive || visible.Any(e => path.StartsWith(e.Href, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void Dispose() => NavigationManager.LocationChanged -= OnLocationChanged;
+}

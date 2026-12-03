@@ -1089,4 +1089,7 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Only administrators can change the members of this role.</value>
   </data>
+  <data name="Nav_Administration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
 </root>

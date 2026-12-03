@@ -40,6 +40,10 @@
 - [x] 6.3 Require `ManageRoles` for read methods; verify by test
 - [x] 6.4 Unicode-aware `lower()` for SQLite; verify by search tests with umlauts
 
+## 7. Navigation (review Joscha)
+
+- [x] 7.1 Group management entries under "Administration" (`AdminNavGroup`), filtered per permission; verify in browser: administrator sees both entries, user with "manage opening hours" only that one, user without roles no group
+
 ## Workflow follow-up
 
 - Archive `add-opening-hours-management` before archiving this change (the MODIFIED delta needs its main spec).

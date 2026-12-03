@@ -71,12 +71,20 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 - **THEN** the role still exists
 
 ### Requirement: Navigation follows permissions
-The navigation SHALL show an entry for a management page only to users who hold its permission.
+The navigation SHALL group management pages under an entry "Administration". Each page entry SHALL be shown only to users who hold its permission. The group SHALL be hidden when the user holds none of them.
 
 #### Scenario: Permission-filtered menu
 - **GIVEN** a user whose only role has "manage opening hours"
-- **WHEN** the user views the navigation
+- **WHEN** the user opens the "Administration" group
 - **THEN** the opening hours entry is shown and the roles entry is not
+
+#### Scenario: No management permission
+- **WHEN** a signed-in user without roles views the navigation
+- **THEN** no "Administration" group is shown
+
+#### Scenario: Current page inside the group
+- **WHEN** a user opens a page of the "Administration" group
+- **THEN** the group is expanded
 
 ### Requirement: Localized role pages
 All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The role name `Administrator` SHALL be shown as stored, not translated.
