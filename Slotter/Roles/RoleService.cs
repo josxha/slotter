@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
 using Slotter.Data;
-using Slotter.OpeningHours;
+using Slotter.Common;
 
 namespace Slotter.Roles;
 
@@ -43,7 +43,9 @@ public sealed class RoleResult
     public static RoleResult Fail(string key, params object[] args) => new() { Errors = [new Message(key, args)] };
 }
 
-/// <summary>Roles, their permissions and assignments. Every method requires <see cref="Policies.ManageRoles"/> (FR-010).</summary>
+/// <summary>Roles, their permissions and assignments. Every method requires <see cref="Permissions.ManageRoles"/> (FR-010):
+/// commands return <c>Roles_Error_AccessDenied</c>, queries throw <see cref="UnauthorizedAccessException"/>.
+/// "Manage roles" grants full administration: holders may also change the members of "Administrator" (spec 002, FR-005a).</summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     IAuthorizationService authorizationService)
@@ -51,7 +53,7 @@ public sealed class RoleService(
     public const int SearchLimit = 50;
 
     public async Task<bool> CanManageAsync(ClaimsPrincipal user) =>
-        (await authorizationService.AuthorizeAsync(user, Policies.ManageRoles)).Succeeded;
+        (await authorizationService.AuthorizeAsync(user, Permissions.ManageRoles)).Succeeded;
 
     public async Task<List<RoleSummary>> ListAsync(ClaimsPrincipal user)
     {
@@ -79,7 +81,10 @@ public sealed class RoleService(
 
     public async Task<RoleResult> SaveAsync(ClaimsPrincipal user, RoleInput input)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            return AccessDenied();
+        }
 
         var name = input.Name.Trim();
         var description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
@@ -163,10 +168,16 @@ public sealed class RoleService(
         return RoleResult.Ok(role.Id);
     }
 
-    public async Task<RoleResult> DeleteAsync(ClaimsPrincipal user, string roleId)
+    /// <param name="expectedMembers">Number of members shown in the confirmation; null skips the check.</param>
+    public async Task<RoleResult> DeleteAsync(ClaimsPrincipal user, string roleId, int? expectedMembers = null)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            return AccessDenied();
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
         var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == roleId);
         if (role is null)
         {
@@ -178,8 +189,15 @@ public sealed class RoleService(
             return RoleResult.Fail("Roles_Error_SystemRole");
         }
 
-        // Role claims and assignments are removed by the cascading foreign keys (FR-013 confirms before).
+        // The confirmation named the members (FR-013); users assigned since then were not named.
+        if (expectedMembers is { } expected && await db.UserRoles.CountAsync(ur => ur.RoleId == roleId) != expected)
+        {
+            return RoleResult.Fail("Roles_Error_MembersChanged");
+        }
+
+        // Role claims and assignments are removed by the cascading foreign keys.
         await db.Roles.Where(r => r.Id == roleId && !r.IsSystem).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
         return RoleResult.Ok(roleId);
     }
 
@@ -224,7 +242,11 @@ public sealed class RoleService(
 
     public async Task<RoleResult> AddToRoleAsync(ClaimsPrincipal user, string userId, string roleId)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            return AccessDenied();
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync();
         if (!await db.Users.AnyAsync(u => u.Id == userId))
         {
@@ -260,8 +282,22 @@ public sealed class RoleService(
 
     public async Task<RoleResult> RemoveFromRoleAsync(ClaimsPrincipal user, string userId, string roleId)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            return AccessDenied();
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync();
+        if (!await db.Users.AnyAsync(u => u.Id == userId))
+        {
+            return RoleResult.Fail("Roles_Error_UserNotFound");
+        }
+
+        if (!await db.Roles.AnyAsync(r => r.Id == roleId))
+        {
+            return RoleResult.Fail("Roles_Error_NotFound");
+        }
+
         // SQLite: BEGIN IMMEDIATE, so two removals cannot both see a second administrator (FR-014).
         await using var transaction = await db.Database.BeginTransactionAsync();
         if (roleId == ApplicationRole.AdministratorId && await IsLastAdministratorAsync(db, userId))
@@ -281,6 +317,8 @@ public sealed class RoleService(
             .Select(ur => ur.UserId).Take(2).ToListAsync();
         return members is [var only] && only == userId;
     }
+
+    private static RoleResult AccessDenied() => RoleResult.Fail("Roles_Error_AccessDenied");
 
     private static string Normalize(string name) => name.Trim().ToUpperInvariant();
 

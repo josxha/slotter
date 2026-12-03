@@ -25,6 +25,8 @@ themselves. Replaces the interim administrator list from the opening hours featu
 - Q: Can the role "Administrator" be edited like other roles? → A: No. Fixed system role: always
   all permissions, cannot be deleted, renamed or have permissions changed; only members change;
   at least 1 member.
+- Q: May holders of "Manage roles" change the members of "Administrator"? → A: Yes. "Manage roles"
+  grants full administration (PR review, 2026-12-03).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -180,6 +182,11 @@ implemented and tested with the booking feature. Not part of this feature's deli
 - Role manager removes their own role that grants "Manage roles": allowed unless it leaves
   "Administrator" without members (Story 4); their next role action is rejected.
 - Assigning a role the user already holds: no change, no error.
+- Permission removed while a page is open: the next action is rejected with a message; the page
+  does not fail.
+- Last member of "Administrator" deletes their own account: rejected (FR-014).
+- Members of a role change while the delete confirmation is open: deletion is rejected; the next
+  attempt names the current members.
 
 ## Requirements *(mandatory)*
 
@@ -201,6 +208,8 @@ implemented and tested with the booking feature. Not part of this feature's deli
 
 - **FR-005**: Users with "Manage roles" MUST be able to assign roles to and remove roles from
   users. A user MAY hold any number of roles, including none.
+- **FR-005a**: "Manage roles" grants full administration: holders MAY add users to and remove
+  users from "Administrator" and grant "Manage roles" to roles. Only FR-014 limits this.
 - **FR-006**: A user's permissions MUST be the union of the permissions of their roles.
 - **FR-007**: Changes of roles, permissions and assignments MUST take effect for the affected
   user's next server action, without signing in again.

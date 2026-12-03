@@ -1,11 +1,12 @@
 @page "/roles/users"
-@attribute [Authorize(Policy = Policies.ManageRoles)]
+@attribute [Authorize(Policy = Permissions.ManageRoles)]
 @using Microsoft.AspNetCore.Authorization
 @using Slotter.Authorization
 @using Slotter.Roles
 @inject RoleService Service
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <PageTitle>@L["Roles_UsersTitle"]</PageTitle>
 
@@ -79,7 +80,16 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        roles = await Service.ListAsync((await AuthenticationState).User);
+        try
+        {
+            roles = await Service.ListAsync((await AuthenticationState).User);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+            return;
+        }
+
         await LoadAsync();
     }
 
@@ -89,7 +99,18 @@ else
         await LoadAsync();
     }
 
-    private async Task LoadAsync() => result = await Service.SearchUsersAsync((await AuthenticationState).User, search);
+    private async Task LoadAsync()
+    {
+        try
+        {
+            result = await Service.SearchUsersAsync((await AuthenticationState).User, search);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // "Manage roles" was removed during this session.
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+        }
+    }
 
     private async Task AddAsync(UserSummary user, RoleSummary role)
     {

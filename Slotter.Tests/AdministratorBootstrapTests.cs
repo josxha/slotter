@@ -39,32 +39,20 @@ public sealed class AdministratorBootstrapTests() : RoleTestBase(withAdmin: fals
     public async Task ConcurrentFirstSignIns_OnlyOneBecomesAdministrator()
     {
         // File database: each sign-in uses its own connection, as in production.
-        var file = Path.Combine(Path.GetTempPath(), $"slotter-bootstrap-{Guid.NewGuid():N}.db");
-        var collection = new ServiceCollection();
-        collection.AddDbContextFactory<ApplicationDbContext>(o => o.UseSqlite($"DataSource={file};Pooling=False;Default Timeout=30"));
-        using var services = collection.BuildServiceProvider();
-        var factory = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
-        try
+        using var file = new FileDatabase();
+        await using (var db = file.Factory.CreateDbContext())
         {
-            await using (var db = await factory.CreateDbContextAsync())
+            for (var i = 0; i < 8; i++)
             {
-                await db.Database.MigrateAsync();
-                for (var i = 0; i < 8; i++)
-                {
-                    TestUsers.AddUser(db, $"u{i}");
-                }
+                TestUsers.AddUser(db, $"u{i}");
             }
-
-            var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() =>
-                new AdministratorBootstrap(factory, NullLogger<AdministratorBootstrap>.Instance).TryAssignAsync($"u{i}"))));
-
-            Assert.Single(results, r => r);
-            await using var check = await factory.CreateDbContextAsync();
-            Assert.Equal(1, await check.UserRoles.CountAsync(ur => ur.RoleId == ApplicationRole.AdministratorId));
         }
-        finally
-        {
-            File.Delete(file);
-        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() =>
+            new AdministratorBootstrap(file.Factory, NullLogger<AdministratorBootstrap>.Instance).TryAssignAsync($"u{i}"))));
+
+        Assert.Single(results, r => r);
+        await using var check = file.Factory.CreateDbContext();
+        Assert.Equal(1, await check.UserRoles.CountAsync(ur => ur.RoleId == ApplicationRole.AdministratorId));
     }
 }

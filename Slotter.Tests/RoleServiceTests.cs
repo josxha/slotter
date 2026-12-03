@@ -191,15 +191,51 @@ public sealed class RoleServiceTests : RoleTestBase
         {
             Assert.False(await Roles.CanManageAsync(user));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.ListAsync(user));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.SaveAsync(user, new RoleInput { Name = "X" }));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.DeleteAsync(user, id));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.SearchUsersAsync(user, ""));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.GetMembersAsync(user, id));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.AddToRoleAsync(user, "b", ApplicationRole.AdministratorId));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Roles.RemoveFromRoleAsync(user, Admin, ApplicationRole.AdministratorId));
+            AssertDenied(await Roles.SaveAsync(user, new RoleInput { Name = "X" }));
+            AssertDenied(await Roles.DeleteAsync(user, id));
+            AssertDenied(await Roles.AddToRoleAsync(user, "b", ApplicationRole.AdministratorId));
+            AssertDenied(await Roles.RemoveFromRoleAsync(user, Admin, ApplicationRole.AdministratorId));
         }
 
         Assert.Single((await Roles.ListAsync(As(Admin))).Single(r => r.IsSystem).Permissions, Permissions.ManageRoles);
+    }
+
+    private static void AssertDenied(RoleResult result) =>
+        Assert.Equal("Roles_Error_AccessDenied", Assert.Single(result.Errors).Key);
+
+    [Fact]
+    public async Task OwnManageRolesRemoved_NextCommandIsDeniedWithMessage()
+    {
+        var managers = await CreateRoleAsync("Role managers", Permissions.ManageRoles);
+        AddUser("m", roles: managers);
+
+        Assert.True((await Roles.RemoveFromRoleAsync(As("m"), "m", managers)).Succeeded);
+
+        AssertDenied(await Roles.SaveAsync(As("m"), new RoleInput { Name = "Late" }));
+        Assert.DoesNotContain(await Roles.ListAsync(As(Admin)), r => r.Name == "Late");
+    }
+
+    [Fact]
+    public async Task ManageRoles_GrantsFullAdministration()
+    {
+        // Decision 2026-12-03 (spec FR-005a): "Manage roles" may also change the members of "Administrator".
+        var managers = await CreateRoleAsync("Role managers", Permissions.ManageRoles);
+        AddUser("m", roles: managers);
+
+        Assert.True((await Roles.AddToRoleAsync(As("m"), "m", ApplicationRole.AdministratorId)).Succeeded);
+        Assert.True((await Roles.RemoveFromRoleAsync(As("m"), Admin, ApplicationRole.AdministratorId)).Succeeded);
+        Assert.True(await HasAsync("m", Permissions.ManageOpeningHours));
+    }
+
+    [Fact]
+    public async Task Remove_UnknownUserOrRole_IsRejected()
+    {
+        var id = await CreateRoleAsync("Shift staff");
+
+        Assert.Equal("Roles_Error_UserNotFound", Assert.Single((await Roles.RemoveFromRoleAsync(As(Admin), "nobody", id)).Errors).Key);
+        Assert.Equal("Roles_Error_NotFound", Assert.Single((await Roles.RemoveFromRoleAsync(As(Admin), Admin, "missing")).Errors).Key);
     }
 
     [Fact]
@@ -300,6 +336,21 @@ public sealed class RoleServiceTests : RoleTestBase
         using var db = CreateDb();
         Assert.Empty(db.UserRoles.Where(ur => ur.RoleId == id));
         Assert.Empty(db.RoleClaims.Where(rc => rc.RoleId == id));
+    }
+
+    [Fact]
+    public async Task Delete_MembersChangedSinceConfirmation_IsRejected()
+    {
+        var id = await CreateRoleAsync("Shift staff");
+        AddUser("u1", roles: id);
+        var shown = (await Roles.GetMembersAsync(As(Admin), id)).Count;
+        AddUser("u2", roles: id); // assigned while the confirmation is open
+
+        var result = await Roles.DeleteAsync(As(Admin), id, shown);
+
+        Assert.Equal("Roles_Error_MembersChanged", Assert.Single(result.Errors).Key);
+        Assert.Equal(2, (await GetRoleAsync(id)).UserCount);
+        Assert.True((await Roles.DeleteAsync(As(Admin), id, 2)).Succeeded);
     }
 
     [Fact]

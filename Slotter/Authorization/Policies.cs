@@ -2,12 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Slotter.Authorization;
 
-/// <summary>Authorization policy names. Each policy maps to one permission of <see cref="Permissions"/>.</summary>
+/// <summary>Registers one authorization policy per permission; the policy name is the permission key (<see cref="Permissions"/>).</summary>
 public static class Policies
 {
-    public const string ManageRoles = Permissions.ManageRoles;
-    public const string ManageOpeningHours = Permissions.ManageOpeningHours;
-
     public static IServiceCollection AddAppAuthorization(this IServiceCollection services)
     {
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();

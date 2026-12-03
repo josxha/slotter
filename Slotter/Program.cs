@@ -68,6 +68,7 @@ builder.Services.AddAppAuthorization();
 builder.Services.AddScoped<OpeningHoursService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<AdministratorBootstrap>();
+builder.Services.AddScoped<AccountDeletion>();
 builder.Services.AddScoped<OpeningHoursQueries>();
 builder.Services.AddSingleton(TimeProvider.System);
 

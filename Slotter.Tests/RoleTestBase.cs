@@ -69,3 +69,31 @@ public abstract class RoleTestBase : IDisposable
         GC.SuppressFinalize(this);
     }
 }
+
+/// <summary>Migrated SQLite file database with role services; one connection per operation.</summary>
+internal sealed class FileDatabase : IDisposable
+{
+    private readonly string file = Path.Combine(Path.GetTempPath(), $"slotter-test-{Guid.NewGuid():N}.db");
+    public readonly ServiceProvider Services;
+
+    public FileDatabase()
+    {
+        var collection = new ServiceCollection();
+        collection.AddLogging();
+        collection.AddDbContextFactory<ApplicationDbContext>(o => o.UseSqlite($"DataSource={file};Pooling=False;Default Timeout=30"));
+        collection.AddAuthorizationCore();
+        collection.AddAppAuthorization();
+        collection.AddScoped<RoleService>();
+        Services = collection.BuildServiceProvider();
+        using var db = Factory.CreateDbContext();
+        db.Database.Migrate();
+    }
+
+    public IDbContextFactory<ApplicationDbContext> Factory => Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+
+    public void Dispose()
+    {
+        Services.Dispose();
+        File.Delete(file);
+    }
+}

@@ -1,6 +1,6 @@
 @page "/opening-hours/new"
 @page "/opening-hours/{Id:int}/edit"
-@attribute [Authorize(Policy = Policies.ManageOpeningHours)]
+@attribute [Authorize(Policy = Permissions.ManageOpeningHours)]
 @using Microsoft.AspNetCore.Authorization
 @using Slotter.Authorization
 @using Slotter.OpeningHours

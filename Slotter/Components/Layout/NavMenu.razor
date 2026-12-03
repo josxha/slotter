@@ -9,7 +9,7 @@
     <AuthorizeView>
         <Authorized>
             <MudNavLink Href="opening-hours" Icon="@Icons.Material.Filled.Schedule">@L["Nav_OpeningHours"]</MudNavLink>
-            <AuthorizeView Policy="@Policies.ManageRoles" Context="roles">
+            <AuthorizeView Policy="@Permissions.ManageRoles" Context="roles">
                 <MudNavLink Href="roles" Icon="@Icons.Material.Filled.AdminPanelSettings">@L["Nav_Roles"]</MudNavLink>
             </AuthorizeView>
             <MudNavLink Href="account/manage" Icon="@Icons.Material.Filled.Person">@context.User.Identity?.Name</MudNavLink>

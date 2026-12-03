@@ -192,8 +192,9 @@ public sealed class OpeningHoursServiceTests : IDisposable
         var service = Service(user);
 
         Assert.False(await service.CanManageAsync());
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SaveAsync(LabInput()));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(id));
+        Assert.Equal("OpeningHours_Error_AccessDenied", Assert.Single((await service.SaveAsync(LabInput())).Errors).Key);
+        Assert.Equal(DeleteStatus.AccessDenied, (await service.DeleteAsync(id)).Status);
+        Assert.NotNull(await service.GetAsync(id));
         Assert.NotNull(await service.GetWeekAsync(id, new DateOnly(2027, 5, 3)));
     }
 

@@ -1,3 +1,4 @@
+using Slotter.Common;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
@@ -19,7 +20,8 @@ public enum DeleteStatus
 {
     Deleted,
     NotFound,
-    InUse
+    InUse,
+    AccessDenied
 }
 
 public sealed class DeleteResult
@@ -30,17 +32,22 @@ public sealed class DeleteResult
     public List<string> UsedBySchedules { get; init; } = [];
 }
 
-/// <summary>Changes schedules. Every command requires the permission <see cref="Policies.ManageOpeningHours"/> (FR-019).</summary>
+/// <summary>Changes schedules. Every command requires the permission <see cref="Permissions.ManageOpeningHours"/> (FR-019);
+/// without it, commands return an access-denied result.</summary>
 public sealed class OpeningHoursService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     IAuthorizationService authorizationService)
 {
     public async Task<bool> CanManageAsync(ClaimsPrincipal user) =>
-        (await authorizationService.AuthorizeAsync(user, Policies.ManageOpeningHours)).Succeeded;
+        (await authorizationService.AuthorizeAsync(user, Permissions.ManageOpeningHours)).Succeeded;
 
     public async Task<SaveResult> SaveAsync(ClaimsPrincipal user, ScheduleInput input)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            // Permission may have been removed while the editor was open (spec 002, Story 2).
+            return new SaveResult { Errors = [new Message("OpeningHours_Error_AccessDenied")] };
+        }
 
         await using var db = await dbFactory.CreateDbContextAsync();
         // All schedules: needed for name uniqueness and the parent chain; saves are rare.
@@ -112,7 +119,10 @@ public sealed class OpeningHoursService(
 
     public async Task<DeleteResult> DeleteAsync(ClaimsPrincipal user, int id)
     {
-        await EnsureCanManageAsync(user);
+        if (!await CanManageAsync(user))
+        {
+            return new DeleteResult { Status = DeleteStatus.AccessDenied };
+        }
 
         await using var db = await dbFactory.CreateDbContextAsync();
         var children = await ChildrenAsync(db, id);
@@ -129,14 +139,6 @@ public sealed class OpeningHoursService(
         catch (SqliteException e) when (e.SqliteErrorCode == 19) // SQLITE_CONSTRAINT: a child was added meanwhile
         {
             return new DeleteResult { Status = DeleteStatus.InUse, UsedBySchedules = await ChildrenAsync(db, id) };
-        }
-    }
-
-    private async Task EnsureCanManageAsync(ClaimsPrincipal user)
-    {
-        if (!await CanManageAsync(user))
-        {
-            throw new UnauthorizedAccessException("Permission 'Manage opening hours' required.");
         }
     }
 

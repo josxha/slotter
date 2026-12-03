@@ -1,11 +1,12 @@
 @page "/roles"
-@attribute [Authorize(Policy = Policies.ManageRoles)]
+@attribute [Authorize(Policy = Permissions.ManageRoles)]
 @using Microsoft.AspNetCore.Authorization
 @using Slotter.Authorization
 @using Slotter.Roles
 @inject RoleService Service
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <PageTitle>@L["Roles_Title"]</PageTitle>
 
@@ -77,7 +78,18 @@ else
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
-    private async Task LoadAsync() => roles = await Service.ListAsync((await AuthenticationState).User);
+    private async Task LoadAsync()
+    {
+        try
+        {
+            roles = await Service.ListAsync((await AuthenticationState).User);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // "Manage roles" was removed during this session.
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+        }
+    }
 
     private async Task EditAsync(RoleSummary? role)
     {
@@ -105,7 +117,17 @@ else
     private async Task DeleteAsync(RoleSummary role)
     {
         var user = (await AuthenticationState).User;
-        var members = await Service.GetMembersAsync(user, role.Id);
+        List<string> members;
+        try
+        {
+            members = await Service.GetMembersAsync(user, role.Id);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+            return;
+        }
+
         var text = members.Count == 0
             ? L["Roles_DeleteConfirm", role.Name].Value
             : L["Roles_DeleteConfirmUsers", role.Name, members.Count, MemberList(members)].Value;
@@ -116,7 +138,7 @@ else
             return;
         }
 
-        var result = await Service.DeleteAsync(user, role.Id);
+        var result = await Service.DeleteAsync(user, role.Id, members.Count);
         if (result.Succeeded)
         {
             Snackbar.Add(L["Roles_Deleted", role.Name], Severity.Success);

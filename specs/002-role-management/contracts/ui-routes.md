@@ -7,11 +7,14 @@
 
 Navigation: "Roles" entry only with `ManageRoles` (FR-011). Without permission: "access denied".
 
-`RoleService` (all methods take the `ClaimsPrincipal`, throw `UnauthorizedAccessException`
-without `ManageRoles`): `ListAsync`, `SaveAsync(RoleInput)`, `DeleteAsync(id)`,
+`RoleService` (all methods take the `ClaimsPrincipal`; without `ManageRoles` queries throw
+`UnauthorizedAccessException`, commands return `Roles_Error_AccessDenied`): `ListAsync`,
+`SaveAsync(RoleInput)`, `DeleteAsync(id, expectedMembers)`,
 `GetMembersAsync(id)`, `SearchUsersAsync(text)`, `AddToRoleAsync(userId, roleId)`,
 `RemoveFromRoleAsync(userId, roleId)`. Results carry error message keys (name in use, conflict,
 system role, last administrator, not found).
+
+`AccountDeletion.DeleteAsync(userId)`: deleted, not found or last administrator (FR-014).
 
 `AdministratorBootstrap.TryAssignAsync(userId)`: adds the user to "Administrator" when it has
 no members; returns whether it did.

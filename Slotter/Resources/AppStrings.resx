@@ -1080,4 +1080,13 @@
   <data name="Roles_Error_LastAdministrator_Delete" xml:space="preserve">
     <value>Error: You are the last administrator. Assign the role "Administrator" to another user before deleting your account.</value>
   </data>
+  <data name="Roles_Error_AccessDenied" xml:space="preserve">
+    <value>You no longer have the permission "Manage roles". Nothing was changed.</value>
+  </data>
+  <data name="Roles_Error_MembersChanged" xml:space="preserve">
+    <value>The members of this role changed in the meantime. Nothing was deleted; try again to see the current members.</value>
+  </data>
+  <data name="OpeningHours_Error_AccessDenied" xml:space="preserve">
+    <value>You no longer have the permission "Manage opening hours". Nothing was changed.</value>
+  </data>
 </root>

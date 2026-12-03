@@ -1080,4 +1080,13 @@
   <data name="Roles_Error_LastAdministrator_Delete" xml:space="preserve">
     <value>Fehler: Sie sind der letzte Administrator. Vor dem Löschen des Kontos die Rolle „Administrator“ einem anderen Benutzer zuweisen.</value>
   </data>
+  <data name="Roles_Error_AccessDenied" xml:space="preserve">
+    <value>Sie haben die Berechtigung „Rollen verwalten“ nicht mehr. Es wurde nichts geändert.</value>
+  </data>
+  <data name="Roles_Error_MembersChanged" xml:space="preserve">
+    <value>Die Mitglieder dieser Rolle haben sich zwischenzeitlich geändert. Es wurde nichts gelöscht; erneut versuchen, um die aktuellen Mitglieder zu sehen.</value>
+  </data>
+  <data name="OpeningHours_Error_AccessDenied" xml:space="preserve">
+    <value>Sie haben die Berechtigung „Öffnungszeiten verwalten“ nicht mehr. Es wurde nichts geändert.</value>
+  </data>
 </root>

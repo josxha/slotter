@@ -2,12 +2,11 @@
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.EntityFrameworkCore
 @using Slotter.Data
 @using Slotter.Roles
 
 @inject UserManager<ApplicationUser> UserManager
-@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject AccountDeletion AccountDeletion
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<DeletePersonalData> Logger
@@ -72,20 +71,15 @@
             return;
         }
 
-        await using (var db = await DbFactory.CreateDbContextAsync())
+        switch (await AccountDeletion.DeleteAsync(user.Id))
         {
-            // The system keeps at least one administrator (FR-014).
-            if (await RoleService.IsLastAdministratorAsync(db, user.Id))
-            {
+            case AccountDeletionStatus.LastAdministrator:
+                // The system keeps at least one administrator (FR-014).
                 message = L["Roles_Error_LastAdministrator_Delete"];
                 return;
-            }
-        }
-
-        var result = await UserManager.DeleteAsync(user);
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException("Unexpected error occurred deleting user.");
+            case AccountDeletionStatus.NotFound:
+                RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+                return;
         }
 
         await SignInManager.SignOutAsync();
