@@ -22,6 +22,7 @@ public static class SubjectTypes
     public const string User = "User";
     public const string Role = "Role";
     public const string OpeningHoursSchedule = "OpeningHoursSchedule";
+    public const string EmailAddress = "EmailAddress";
 }
 
 /// <summary>

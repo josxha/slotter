@@ -11,6 +11,7 @@ using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
 using Slotter.Data;
+using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Localization;
 using Slotter.OpeningHours;
@@ -90,7 +91,11 @@ builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();
 builder.Services.AddHostedService<EventLogRetentionService>();
 
-builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<EmailTemplateRenderer>();
+builder.Services.AddScoped<AccountEmailSender>();
+builder.Services.AddScoped<IEmailSender<ApplicationUser>>(sp => sp.GetRequiredService<AccountEmailSender>());
+builder.Services.AddScoped<IAccountEmailSender>(sp => sp.GetRequiredService<AccountEmailSender>());
 
 var app = builder.Build();
 

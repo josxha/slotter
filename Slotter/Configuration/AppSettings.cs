@@ -1,4 +1,5 @@
 using Slotter.Authentication;
+using Slotter.Email;
 using Slotter.OpeningHours;
 
 namespace Slotter.Configuration;
@@ -13,6 +14,9 @@ public sealed class AppSettings
 
     /// <summary>The "Ldap" section.</summary>
     public LdapOptions Ldap { get; set; } = new();
+
+    /// <summary>The "Email" section.</summary>
+    public EmailOptions Email { get; set; } = new();
 
     /// <summary>The "OpeningHours" section.</summary>
     public OpeningHoursOptions OpeningHours { get; set; } = new();

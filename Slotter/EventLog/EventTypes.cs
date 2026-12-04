@@ -38,7 +38,6 @@ public static class EventTypes
 
     public static class Email
     {
-        /// <summary>Reserved; emitted once email sending exists.</summary>
         public const string DeliveryFailed = "DeliveryFailed";
     }
 }
@@ -57,6 +56,7 @@ public static class EventDetailKeys
     public const string Members = "Members";
     public const string Path = "Path";
     public const string ExceptionType = "ExceptionType";
+    public const string EmailType = "EmailType";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>
