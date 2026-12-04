@@ -20,6 +20,10 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 1. Back up `app.db`. Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
 2. Pull the new image and restart the container.
 
+Version notes:
+
+- Resource groups and options: materials become values of the option "Material". The per-resource self-booking setting is removed; after the update nobody can book themselves until a role holds "Book resources".
+
 If a start was interrupted during a migration, later starts fail with a timeout. Run `DELETE FROM "__EFMigrationsLock";` on the database, then restart. Details: [decision 015](../development/decisions.md#015-apply-migrations-at-startup).
 
 ## Logs

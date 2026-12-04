@@ -1,0 +1,31 @@
+# Options
+
+An option is a choice made when booking, e.g. "Material" with the values "PLA" and "rPLA". Options are defined once and assigned to any number of resources. Path: **Administration → Options** (`/resource-options`). Requires the permission "Manage resources".
+
+## Create or edit an option
+
+1. Open **Options** and select **New option** or an existing option.
+2. Enter a unique name and an optional description.
+3. Add at least one value. Per value:
+
+    | Field | Meaning |
+    |---|---|
+    | Value | Unique within the option. |
+    | Price per hour | 0 or more, 2 decimals. Same on every resource. |
+    | Price | **Added to resource price** or **Replaces resource price**. |
+    | Access | Everyone with access to the resource, or holders of selected roles. |
+
+4. Save. Removing a value deletes it.
+
+Assign options to resources in the [resource form](resources.md). Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values.
+
+!!! note
+    A resource may use only one option with replacing values. Saving an option is rejected if a replacing value would break this for a resource.
+
+## Delete an option
+
+Select the delete icon and confirm. An option used by a resource cannot be deleted; the error names the resources.
+
+## Rules
+
+[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-groups-and-options/specs/resource-options/spec.md).

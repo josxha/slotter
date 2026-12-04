@@ -1468,7 +1468,7 @@
     <value>Speichern</value>
   </data>
   <data name="Res_Form_Saved" xml:space="preserve">
-    <value>Ressource gespeichert.</value>
+    <value>Gespeichert.</value>
   </data>
   <data name="Res_Form_HasErrors" xml:space="preserve">
     <value>Nicht gespeichert. Markierte Fehler korrigieren.</value>

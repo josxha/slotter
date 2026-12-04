@@ -43,7 +43,7 @@ Modules in `Slotter/` (domain rules free of EF Core and UI code, services use `I
 | Authentication | `Authentication/` | Local and LDAP sign-in |
 | Authorization | `Authorization/` | Permission catalog, permission checks, roles (`RoleService`) |
 | Opening hours | `OpeningHours/` | Schedules with parents and exceptions, effective hours (`OpeningHoursCalculator`) |
-| Resources | `Bookables/` | Resources, materials, booking access, self-booking, role schedules, booking rule check (`BookingRules`, `ResourceService`) |
+| Resources | `Bookables/` | Resources, groups, options and values, booking access, role schedules, booking rule check (`BookingRules`, `ResourceService`, `ResourceGroupService`, `ResourceOptionService`) |
 | Event log | `EventLog/` | Business events (`IEventRecorder`), query and retention |
 | Data | `Data/` | `ApplicationDbContext`, migrations, startup migration |
 | UI | `Components/` | Blazor pages; management pages under `Components/Pages/<Module>` |

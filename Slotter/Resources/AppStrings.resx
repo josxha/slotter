@@ -1468,7 +1468,7 @@
     <value>Save</value>
   </data>
   <data name="Res_Form_Saved" xml:space="preserve">
-    <value>Resource saved.</value>
+    <value>Saved.</value>
   </data>
   <data name="Res_Form_HasErrors" xml:space="preserve">
     <value>Not saved. Correct the marked errors.</value>

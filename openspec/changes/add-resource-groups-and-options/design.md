@@ -21,7 +21,7 @@
 ## Decisions
 
 ### D1 Terms
-Code uses `ResourceOption` and `ResourceOptionValue`. The English UI says "Option" and "Value"; the German UI says "Variante" and "Ausprägung".
+Code uses `ResourceOption` and `ResourceOptionValue`; `MaterialPriceMode` becomes `PriceMode`. The English UI says "Option" and "Value"; the German UI says "Variante" and "Ausprägung".
 - Why: "option with values" is the usual term for a choice that changes the price (e.g. product options). "Extras" usually means add-ons without a choice.
 
 ### D2 Model
@@ -42,13 +42,13 @@ Code uses `ResourceOption` and `ResourceOptionValue`. The English UI says "Optio
 - `Administrator` holds all permissions implicitly through `PermissionStore`.
 
 ### D4 Rules
-`BookingRules.Check` takes the selected value ids instead of one material id. Violations: `OptionRequired(optionId)`, `OptionUnknown`, `OptionValueTwice(optionId)`, `OptionValueNoPermission(valueId)` replace `MaterialRequired` and `MaterialUnknown`. `PriceCalculator.PerHour(resource, values)`: base = replacing value's price if selected, else resource price; plus all adding values. `ResourceRules` rejects two assigned options that both contain a replacing value; `ResourceOptionRules` validates options and values.
+`BookingRules.Check` takes the selected value ids instead of one material id and returns `BookingIssue` (violation plus option or value name). Violations: `OptionRequired(optionId)`, `OptionUnknown`, `OptionValueTwice(optionId)`, `OptionValueNoPermission(valueId)` replace `MaterialRequired` and `MaterialUnknown`. `PriceCalculator.PerHour(resource, values)`: base = replacing value's price if selected, else resource price; plus all adding values. `ResourceRules` rejects two assigned options that both contain a replacing value; `ResourceOptionRules` validates options and values.
 
 ### D5 Services
 - `ResourceGroupService` and `ResourceOptionService` (scoped, `IDbContextFactory`): list, get, save, delete with "in use" check in one transaction; FK restrict catches a reference added in between.
 - `RoleService.DeleteAsync` also checks `ResourceOptionValueRoles` and names "Option: Value".
 - Saving an option re-checks the "one replacing option per resource" rule for all resources that use it.
-- Events through `IEventRecorder`: `ResourceGroups.Created/Changed/Deleted`, `ResourceOptions.Created/Changed/Deleted`.
+- Events through `IEventRecorder` in category `Resources`: `GroupCreated/GroupChanged/GroupDeleted`, `OptionCreated/OptionChanged/OptionDeleted`.
 
 ### D6 Pages
 `/resource-groups`, `/resource-groups/new`, `/resource-groups/{id}`, `/resource-options`, `/resource-options/new`, `/resource-options/{id}`, guarded by `ManageResources`, entries in `AdminNavGroup`. The resource list gets a group column and a group filter; the form gets a group select and an option list with a "required" checkbox instead of materials and self-booking.
