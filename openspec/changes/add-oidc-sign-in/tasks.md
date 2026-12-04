@@ -19,7 +19,7 @@
 
 ## 4. Local testing and docs
 
-- [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add `docs/oidc.md` with settings for the mock and for HTWG (discovery URL, redirect URI, scopes, claims, forwarded headers); verify sign-in against the mock
+- [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add `docs/oidc.md` with settings for the mock and generic provider setup (discovery URL, redirect URI, scopes, claims, forwarded headers); verify sign-in against the mock
 - [ ] 4.2 Add decision entry to `docs/decisions.md` (OIDC linked by subject, no email matching, provider-managed fields read-only, one provider); update `AGENTS.md` header and conventions (OIDC, `IsExternallyManaged`); verify entries follow the file formats
 
 ## 5. Integration

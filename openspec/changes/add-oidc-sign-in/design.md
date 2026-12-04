@@ -7,7 +7,7 @@
 - LDAP sign-in (`LdapUserSync`) creates or updates accounts by user name and refuses to take over local accounts. Its fields are overwritten on every sign-in, but the account pages still allow editing email and setting a password.
 - `SlotterUserManager.CreateAsync` makes the first account administrator and records `AccountCreated` with the login method.
 - `SlotterSignInManager.SignInWithClaimsAsync` records successful sign-ins; the method comes from `ClaimTypes.AuthenticationMethod` (Identity sets it to the external scheme name).
-- HTWG IdP: Shibboleth OIDC OP, discovery `https://idp.htwg-konstanz.de/.well-known/openid-configuration`, scopes `openid profile email phone`, claims `sub`, `email`, `given_name`, `family_name`, `preferred_username`, `phone_number`. `sub` is public or pairwise depending on IdP configuration. PKCE is not advertised. Which claims are released is decided by the computing center.
+- Providers publish their endpoints through discovery (`/.well-known/openid-configuration`). Standard claims: `sub`, `email`, `given_name`, `family_name`, `preferred_username`, `phone_number`. `sub` can be public or pairwise depending on provider configuration. Not every provider advertises PKCE. Which claims a client receives is decided by the provider operator.
 
 ## Goals / Non-Goals
 
@@ -31,7 +31,7 @@
 ```json
 "Oidc": {
   "Enabled": false,
-  "DisplayName": "University account",
+  "DisplayName": "Organization account",
   "Authority": "",
   "ClientId": "",
   "ClientSecret": "",
@@ -52,7 +52,7 @@
 - `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
 - Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
 - `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
-- Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers HTWG and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.
+- Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers the known deployment and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.
 
 ### Authentication scheme
 
@@ -91,7 +91,7 @@
 
 ### Local testing
 
-- `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC; `docs/oidc.md` shows the settings for the mock and for HTWG.
+- `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC; `docs/oidc.md` shows the settings for the mock and the general steps to register Slotter at a provider.
 - Tests: unit tests for `OidcClaimMapper` and options validation; database tests for `OidcUserSync` (create, first admin, update, missing claim keeps value, conflict by name and email, lookup by subject after email change); test that the password reset is not sent for OIDC accounts.
 
 ### Reverse proxy
@@ -100,8 +100,8 @@
 
 ## Risks / Trade-offs
 
-- Pairwise or changed `sub` at the IdP creates a new account for the same person → Linking only by `sub` is deliberate; an administrator can delete the duplicate. Ask the computing center for a stable `sub` (public or persistent pairwise).
+- Pairwise or changed `sub` at the IdP creates a new account for the same person → Linking only by `sub` is deliberate; an administrator can delete the duplicate. Ask the provider operator for a stable `sub` (public or persistent pairwise).
 - A user who already has a local account with the same email cannot sign in through OIDC → Clear message; an administrator removes or renames the local account. No automatic merge.
 - Making email read-only for LDAP accounts changes current behavior → It was overwritten on the next LDAP sign-in anyway.
 - PKCE on by default may fail with providers that reject unknown parameters → `UsePkce` setting.
-- Claims not released by the IdP leave fields empty on first sign-in → Visible in the profile; request the claims from the computing center.
+- Claims not released by the IdP leave fields empty on first sign-in → Visible in the profile; request the claims from the provider operator.

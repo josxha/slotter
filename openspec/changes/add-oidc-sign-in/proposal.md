@@ -2,7 +2,7 @@
 
 ## Why
 
-Students and staff should sign in with their university account. At HTWG Konstanz the Shibboleth identity provider offers OpenID Connect (issuer `https://idp.htwg-konstanz.de`). Slotter has local accounts and LDAP, but no OIDC. Other operators use other providers, so the integration must be generic and configured through `appsettings.json`.
+Users should sign in with the account of their organization's identity provider. Many providers (e.g. Shibboleth, Keycloak, Entra ID) offer OpenID Connect. Slotter has local accounts and LDAP, but no OIDC. The integration must be generic and configured through `appsettings.json`.
 
 ## What Changes
 
@@ -36,4 +36,4 @@ None. Related behavior of unarchived changes (`access-control`: first account be
 - Account pages (`Manage/Email`, `Manage/ChangePassword`, `Manage/SetPassword`, `ForgotPassword`): blocked for OIDC and LDAP accounts. User management (UC06, in progress) must follow the same read-only rule.
 - `EventLog/EventTypes.cs`: method `Oidc`, new failure reasons.
 - Deployment behind a reverse proxy needs forwarded headers (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`) so the redirect URI uses `https`.
-- At HTWG the client must be registered with the computing center (redirect URI `https://<host>/signin-oidc`, claims `openid profile email`).
+- The operator registers Slotter as client at the provider with redirect URI `https://<host>/signin-oidc`.
