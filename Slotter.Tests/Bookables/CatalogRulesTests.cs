@@ -1,0 +1,75 @@
+using Slotter.Bookables;
+
+namespace Slotter.Tests.Bookables;
+
+public class CatalogRulesTests
+{
+    [Fact]
+    public void Group_is_normalized_and_validated()
+    {
+        var g = new ResourceGroup { Name = "  3D printing ", Description = " " };
+        Assert.Empty(ResourceGroupRules.NormalizeAndValidate(g));
+        Assert.Equal("3D printing", g.Name);
+        Assert.Equal("3D PRINTING", g.NormalizedName);
+        Assert.Null(g.Description);
+
+        var bad = new ResourceGroup { Name = new string('x', ResourceGroup.NameMaxLength + 1), Description = new string('y', ResourceGroup.DescriptionMaxLength + 1) };
+        Assert.Equal([ResourceIssueCodes.NameTooLong, ResourceIssueCodes.DescriptionTooLong],
+            ResourceGroupRules.NormalizeAndValidate(bad).Select(i => i.Code));
+        Assert.Equal([ResourceIssueCodes.NameRequired], ResourceGroupRules.NormalizeAndValidate(new ResourceGroup { Name = " " }).Select(i => i.Code));
+    }
+
+    private static ResourceOption Material(params ResourceOptionValue[] values) => new() { Name = " Material ", Values = values.ToList() };
+
+    [Fact]
+    public void Valid_option_is_normalized()
+    {
+        var o = Material(new ResourceOptionValue { Name = " PLA ", PricePerHour = 0.5m }, new ResourceOptionValue { Name = "rPLA" });
+        Assert.Empty(ResourceOptionRules.NormalizeAndValidate(o));
+        Assert.Equal("Material", o.Name);
+        Assert.Equal("MATERIAL", o.NormalizedName);
+        Assert.Equal("PLA", o.Values[0].Name);
+        Assert.Equal("PLA", o.Values[0].NormalizedName);
+    }
+
+    [Fact]
+    public void Option_needs_a_value()
+    {
+        Assert.Equal([(ResourceIssueCodes.ValuesMissing, ResourceFields.Values)],
+            ResourceOptionRules.NormalizeAndValidate(Material()).Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void Values_need_unique_names_and_valid_prices()
+    {
+        var o = Material(
+            new ResourceOptionValue { Name = "PLA" },
+            new ResourceOptionValue { Name = " pla " },
+            new ResourceOptionValue { Name = "", PricePerHour = -1m },
+            new ResourceOptionValue { Name = new string('x', ResourceOptionValue.NameMaxLength + 1), PricePerHour = 0.001m });
+        Assert.Equal(
+            [
+                (ResourceIssueCodes.ValueNameDuplicate, ResourceFields.Value(1)),
+                (ResourceIssueCodes.ValueNameRequired, ResourceFields.Value(2)),
+                (ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(2)),
+                (ResourceIssueCodes.ValueNameTooLong, ResourceFields.Value(3)),
+                (ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(3)),
+            ],
+            ResourceOptionRules.NormalizeAndValidate(o).Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void Restricted_value_needs_a_role_and_unrestricted_value_drops_roles()
+    {
+        var restricted = new ResourceOptionValue { Name = "Resin", UsableByAll = false };
+        var open = new ResourceOptionValue { Name = "PLA", Roles = [new ResourceOptionValueRole { RoleId = "x" }] };
+        var o = Material(restricted, open);
+        Assert.Equal([(ResourceIssueCodes.ValueRoleRequired, ResourceFields.Value(0))],
+            ResourceOptionRules.NormalizeAndValidate(o).Select(i => (i.Code, i.Field)));
+        Assert.Empty(o.Values[1].Roles);
+
+        restricted.Roles = [new() { RoleId = "resin" }, new() { RoleId = "resin" }];
+        Assert.Empty(ResourceOptionRules.NormalizeAndValidate(o));
+        Assert.Single(o.Values[0].Roles);
+    }
+}

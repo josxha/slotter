@@ -20,6 +20,8 @@ public sealed record ResourceResult(IReadOnlyList<ResourceIssue> Errors, int? Id
 public sealed record ResourceSummary(
     int Id,
     string Name,
+    int? GroupId,
+    string? Group,
     decimal PricePerHour,
     int Instances,
     string DefaultSchedule,
@@ -38,7 +40,7 @@ public sealed class ResourceService(
     OpeningHoursService openingHours,
     IEventRecorder events)
 {
-    /// <summary>All resources sorted by name.</summary>
+    /// <summary>All resources sorted by group name (no group last), then by name.</summary>
     public async Task<List<ResourceSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -47,6 +49,8 @@ public sealed class ResourceService(
             {
                 r.Id,
                 r.Name,
+                r.GroupId,
+                Group = r.Group == null ? null : r.Group.Name,
                 r.PricePerHour,
                 r.Instances,
                 Schedule = r.DefaultSchedule!.Name,
@@ -57,23 +61,33 @@ public sealed class ResourceService(
             })
             .ToListAsync(ct);
         return rows
-            .Select(r => new ResourceSummary(r.Id, r.Name, r.PricePerHour, r.Instances, r.Schedule, r.BookableByAll,
+            .Select(r => new ResourceSummary(r.Id, r.Name, r.GroupId, r.Group, r.PricePerHour, r.Instances, r.Schedule, r.BookableByAll,
                 r.Roles.Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
-            .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(r => r.Group is null)
+            .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
 
-    /// <summary>One resource with materials, roles and role schedules, or null.</summary>
+    /// <summary>One resource with option assignments (options, values, value roles), roles and role schedules, or null.</summary>
     public async Task<Resource?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var resource = await db.Resources.AsNoTracking()
-            .Include(r => r.Materials)
+            .Include(r => r.Options).ThenInclude(a => a.Option!).ThenInclude(o => o.Values).ThenInclude(v => v.Roles)
             .Include(r => r.Roles)
             .Include(r => r.RoleSchedules)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
-        resource?.Materials.Sort((a, b) => a.Id.CompareTo(b.Id));
+        if (resource is not null)
+        {
+            resource.Options = resource.Options.OrderBy(a => a.Option?.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
+            {
+                option.Values.Sort((a, b) => a.Id.CompareTo(b.Id));
+            }
+        }
+
         return resource;
     }
 
@@ -83,6 +97,22 @@ public sealed class ResourceService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = await db.Roles.AsNoTracking().Select(r => new NamedItem<string>(r.Id, r.Name ?? "")).ToListAsync(ct);
         return roles.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Groups for the selection lists, sorted by name.</summary>
+    public async Task<List<NamedItem<int>>> GetGroupsAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var groups = await db.ResourceGroups.AsNoTracking().Select(g => new NamedItem<int>(g.Id, g.Name)).ToListAsync(ct);
+        return groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Options for the selection lists, sorted by name.</summary>
+    public async Task<List<NamedItem<int>>> GetOptionsAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var options = await db.ResourceOptions.AsNoTracking().Select(o => new NamedItem<int>(o.Id, o.Name)).ToListAsync(ct);
+        return options.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>Opening hours schedules for the selection lists, sorted by name.</summary>
@@ -113,6 +143,14 @@ public sealed class ResourceService(
             return missing;
         }
 
+        var optionIds = input.Options.Select(o => o.OptionId).ToList();
+        var assigned = await db.ResourceOptions.AsNoTracking().Include(o => o.Values)
+            .Where(o => optionIds.Contains(o.Id)).ToListAsync(ct);
+        if (ResourceRules.ReplacingOptionsConflict(assigned) is { Count: > 0 } conflict)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Options, string.Join(", ", conflict));
+        }
+
         Resource entity;
         if (input.Id == 0)
         {
@@ -122,7 +160,7 @@ public sealed class ResourceService(
         else
         {
             var existing = await db.Resources
-                .Include(r => r.Materials)
+                .Include(r => r.Options)
                 .Include(r => r.Roles)
                 .Include(r => r.RoleSchedules)
                 .AsSplitQuery()
@@ -142,7 +180,7 @@ public sealed class ResourceService(
         }
         catch (DbUpdateException)
         {
-            // A concurrent insert of the same name or a concurrent delete of a role or schedule hit a constraint.
+            // A concurrent insert of the same name or a concurrent delete of a role, schedule, group or option hit a constraint.
             await using var check = await dbFactory.CreateDbContextAsync(ct);
             if (await check.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
             {
@@ -161,7 +199,7 @@ public sealed class ResourceService(
         return new ResourceResult([], entity.Id);
     }
 
-    /// <summary>Deletes a resource with its materials, role assignments and role schedules.</summary>
+    /// <summary>Deletes a resource with its option assignments, role assignments and role schedules. Options remain.</summary>
     public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -182,8 +220,9 @@ public sealed class ResourceService(
     /// Roles and permissions are read from the database on every call, so changes apply immediately.
     /// Null if the resource does not exist; only <see cref="BookingViolation.UserNotFound"/> if a user does not exist.
     /// </summary>
-    public async Task<List<BookingViolation>?> CheckBookingAsync(
-        string bookingUserId, string targetUserId, int resourceId, DateTime start, DateTime end, int? materialId, CancellationToken ct = default)
+    public async Task<List<BookingIssue>?> CheckBookingAsync(
+        string bookingUserId, string targetUserId, int resourceId, DateTime start, DateTime end, IReadOnlyCollection<int> valueIds,
+        CancellationToken ct = default)
     {
         var resource = await GetAsync(resourceId, ct);
         if (resource is null)
@@ -195,11 +234,11 @@ public sealed class ResourceService(
         var userIds = new[] { bookingUserId, targetUserId };
         if (await db.Users.CountAsync(u => userIds.Contains(u.Id), ct) != userIds.Distinct().Count())
         {
-            return [BookingViolation.UserNotFound];
+            return [new BookingIssue(BookingViolation.UserNotFound)];
         }
 
-        var booker = await PartyAsync(db, bookingUserId, includeBookForOthers: true, ct);
-        var target = bookingUserId == targetUserId ? booker : await PartyAsync(db, targetUserId, includeBookForOthers: false, ct);
+        var booker = await PartyAsync(db, bookingUserId, includePermissions: true, ct);
+        var target = bookingUserId == targetUserId ? booker : await PartyAsync(db, targetUserId, includePermissions: false, ct);
 
         var ids = BookingRules.ApplicableScheduleIds(resource, target);
         var schedules = new Dictionary<int, OpeningHoursSchedule>();
@@ -211,20 +250,29 @@ public sealed class ResourceService(
             }
         }
 
-        return BookingRules.Check(resource, booker, target, start, end, materialId, schedules);
+        return BookingRules.Check(resource, booker, target, start, end, valueIds, schedules);
     }
 
-    /// <summary>Roles and flags of a user. "Book for others" is only queried for the booking user.</summary>
-    private async Task<BookingParty> PartyAsync(ApplicationDbContext db, string userId, bool includeBookForOthers, CancellationToken ct)
+    /// <summary>Roles and flags of a user. Booking permissions are only queried for the booking user.</summary>
+    private async Task<BookingParty> PartyAsync(ApplicationDbContext db, string userId, bool includePermissions, CancellationToken ct)
     {
         var roleIds = await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId).ToListAsync(ct);
         var isAdministrator = await permissionStore.IsAdministratorAsync(userId, ct);
-        var mayBookForOthers = isAdministrator
-            || (includeBookForOthers && await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct));
-        return new BookingParty(userId, roleIds.ToHashSet(), isAdministrator, mayBookForOthers);
+        if (!includePermissions || isAdministrator)
+        {
+            return new BookingParty(userId, roleIds.ToHashSet(), isAdministrator);
+        }
+
+        return new BookingParty(
+            userId,
+            roleIds.ToHashSet(),
+            isAdministrator,
+            MayBookSelf: await permissionStore.HasPermissionAsync(userId, Permissions.BookResources, ct),
+            MayBookForOthers: await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct),
+            MayBookWithoutAccess: await permissionStore.HasPermissionAsync(userId, Permissions.BookWithoutAccess, ct));
     }
 
-    /// <summary>Error if a referenced role or schedule does not exist, otherwise null.</summary>
+    /// <summary>Error if a referenced role, schedule, group or option does not exist, otherwise null.</summary>
     private static async Task<ResourceResult?> MissingReferenceAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
     {
         var roleIds = input.Roles.Select(r => r.RoleId).Concat(input.RoleSchedules.Select(r => r.RoleId)).Distinct().ToList();
@@ -237,6 +285,17 @@ public sealed class ResourceService(
         if (await db.OpeningHoursSchedules.CountAsync(s => scheduleIds.Contains(s.Id), ct) != scheduleIds.Count)
         {
             return ResourceResult.Fail(ResourceIssueCodes.UnknownSchedule, ResourceFields.Schedule);
+        }
+
+        if (input.GroupId is { } groupId && !await db.ResourceGroups.AnyAsync(g => g.Id == groupId, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownGroup, ResourceFields.Group);
+        }
+
+        var optionIds = input.Options.Select(o => o.OptionId).Distinct().ToList();
+        if (await db.ResourceOptions.CountAsync(o => optionIds.Contains(o.Id), ct) != optionIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownOption, ResourceFields.Options);
         }
 
         return null;
@@ -254,25 +313,20 @@ public sealed class ResourceService(
         to.DefaultScheduleId = from.DefaultScheduleId;
         to.EndRule = from.EndRule;
         to.BookableByAll = from.BookableByAll;
-        to.SelfBookingEveryone = from.SelfBookingEveryone;
-        to.MaterialRequired = from.MaterialRequired;
+        to.GroupId = from.GroupId;
 
-        // Materials keep their id when edited, so later bookings can reference them.
-        var keep = from.Materials.Where(m => m.Id != 0).Select(m => m.Id).ToHashSet();
-        to.Materials.RemoveAll(m => !keep.Contains(m.Id));
-        foreach (var m in from.Materials)
+        to.Options.RemoveAll(x => from.Options.All(o => o.OptionId != x.OptionId));
+        foreach (var o in from.Options)
         {
-            var target = m.Id == 0 ? null : to.Materials.FirstOrDefault(x => x.Id == m.Id);
+            var target = to.Options.FirstOrDefault(x => x.OptionId == o.OptionId);
             if (target is null)
             {
-                target = new ResourceMaterial();
-                to.Materials.Add(target);
+                to.Options.Add(new ResourceOptionAssignment { OptionId = o.OptionId, Required = o.Required });
             }
-
-            target.Name = m.Name;
-            target.NormalizedName = m.NormalizedName;
-            target.PricePerHour = m.PricePerHour;
-            target.PriceMode = m.PriceMode;
+            else
+            {
+                target.Required = o.Required;
+            }
         }
 
         // Sync instead of replace: a removed and re-added row with the same key would conflict in the change tracker.

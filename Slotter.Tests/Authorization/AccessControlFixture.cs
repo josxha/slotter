@@ -66,6 +66,8 @@ public sealed class AccessControlFixture : IDisposable
         services.Configure<Slotter.OpeningHours.OpeningHoursOptions>(_ => { });
         services.AddScoped<Slotter.OpeningHours.OpeningHoursService>();
         services.AddScoped<Slotter.Bookables.ResourceService>();
+        services.AddScoped<Slotter.Bookables.ResourceGroupService>();
+        services.AddScoped<Slotter.Bookables.ResourceOptionService>();
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();
         services.AddSingleton<EventLogRetentionService>();

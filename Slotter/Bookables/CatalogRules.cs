@@ -1,0 +1,94 @@
+namespace Slotter.Bookables;
+
+/// <summary>Validation of resource groups. No database access; name uniqueness is checked by the service.</summary>
+public static class ResourceGroupRules
+{
+    /// <summary>Trims and normalizes <paramref name="g"/> in place, then validates it.</summary>
+    public static List<ResourceIssue> NormalizeAndValidate(ResourceGroup g)
+    {
+        var issues = new List<ResourceIssue>();
+        g.Name = g.Name.Trim();
+        g.NormalizedName = Resource.Normalize(g.Name);
+        g.Description = string.IsNullOrWhiteSpace(g.Description) ? null : g.Description.Trim();
+        ValidateName(g.Name, ResourceGroup.NameMaxLength, issues);
+        if (g.Description is { Length: > ResourceGroup.DescriptionMaxLength })
+        {
+            issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, ResourceGroup.DescriptionMaxLength));
+        }
+
+        return issues;
+    }
+
+    internal static void ValidateName(string name, int maxLength, List<ResourceIssue> issues)
+    {
+        if (name.Length == 0)
+        {
+            issues.Add(new(ResourceIssueCodes.NameRequired, ResourceFields.Name));
+        }
+        else if (name.Length > maxLength)
+        {
+            issues.Add(new(ResourceIssueCodes.NameTooLong, ResourceFields.Name, maxLength));
+        }
+    }
+}
+
+/// <summary>Validation of options and their values. No database access; name uniqueness is checked by the service.</summary>
+public static class ResourceOptionRules
+{
+    /// <summary>
+    /// Trims and normalizes <paramref name="o"/> in place (drops empty and duplicate value roles, and roles of values usable by all),
+    /// then validates it.
+    /// </summary>
+    public static List<ResourceIssue> NormalizeAndValidate(ResourceOption o)
+    {
+        var issues = new List<ResourceIssue>();
+        o.Name = o.Name.Trim();
+        o.NormalizedName = Resource.Normalize(o.Name);
+        o.Description = string.IsNullOrWhiteSpace(o.Description) ? null : o.Description.Trim();
+        ResourceGroupRules.ValidateName(o.Name, ResourceOption.NameMaxLength, issues);
+        if (o.Description is { Length: > ResourceOption.DescriptionMaxLength })
+        {
+            issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, ResourceOption.DescriptionMaxLength));
+        }
+
+        if (o.Values.Count == 0)
+        {
+            issues.Add(new(ResourceIssueCodes.ValuesMissing, ResourceFields.Values));
+        }
+
+        var seen = new HashSet<string>();
+        for (var i = 0; i < o.Values.Count; i++)
+        {
+            var v = o.Values[i];
+            v.Name = v.Name.Trim();
+            v.NormalizedName = Resource.Normalize(v.Name);
+            if (v.Name.Length == 0)
+            {
+                issues.Add(new(ResourceIssueCodes.ValueNameRequired, ResourceFields.Value(i)));
+            }
+            else if (v.Name.Length > ResourceOptionValue.NameMaxLength)
+            {
+                issues.Add(new(ResourceIssueCodes.ValueNameTooLong, ResourceFields.Value(i), ResourceOptionValue.NameMaxLength));
+            }
+            else if (!seen.Add(v.NormalizedName))
+            {
+                issues.Add(new(ResourceIssueCodes.ValueNameDuplicate, ResourceFields.Value(i), v.Name));
+            }
+
+            if (!ResourceRules.IsValidPrice(v.PricePerHour))
+            {
+                issues.Add(new(ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(i)));
+            }
+
+            v.Roles = v.UsableByAll
+                ? []
+                : v.Roles.Where(r => !string.IsNullOrEmpty(r.RoleId)).DistinctBy(r => r.RoleId).ToList();
+            if (!v.UsableByAll && v.Roles.Count == 0)
+            {
+                issues.Add(new(ResourceIssueCodes.ValueRoleRequired, ResourceFields.Value(i)));
+            }
+        }
+
+        return issues;
+    }
+}

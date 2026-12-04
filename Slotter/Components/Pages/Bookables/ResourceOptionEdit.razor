@@ -1,0 +1,207 @@
+@page "/resource-options/new"
+@page "/resource-options/{Id:int}"
+@inject ResourceOptionService Service
+@inject ResourceService Resources
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject IOptions<AppOptions> App
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="resource-options" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["ResOpt_Form_NotFound"]</MudAlert>
+}
+else if (option is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="option.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
+                              HelperText="@L["ResOpt_Form_NameHelp"]"
+                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
+                <MudTextField @bind-Value="option.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                              MaxLength="ResourceOption.DescriptionMaxLength"
+                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["ResOpt_Form_Values"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddValue">@L["ResOpt_Form_AddValue"]</MudButton>
+            </MudStack>
+            @for (var i = 0; i < rows.Count; i++)
+            {
+                var index = i;
+                var row = rows[i];
+                <MudPaper Class="pa-2 mb-2" Elevation="0" Outlined="true">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudTextField @bind-Value="row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
+                        </MudItem>
+                        <MudItem xs="6" sm="3">
+                            <MudNumericField T="decimal" @bind-Value="row.Value.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
+                                             Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"/>
+                        </MudItem>
+                        <MudItem xs="4" sm="4">
+                            <MudSelect T="PriceMode" @bind-Value="row.Value.PriceMode" Label="@L["Res_Form_PriceMode"]">
+                                @foreach (var mode in Enum.GetValues<PriceMode>())
+                                {
+                                    <MudSelectItem T="PriceMode" Value="mode">@ResourceText.PriceMode(mode, L)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="2" sm="1" Class="d-flex align-center">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                           OnClick="() => RemoveValue(index)"/>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudRadioGroup T="bool" @bind-Value="row.Value.UsableByAll">
+                                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["ResOpt_Form_UsableByAll"]</MudRadio>
+                                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_AccessRoles"]</MudRadio>
+                            </MudRadioGroup>
+                        </MudItem>
+                        @if (!row.Value.UsableByAll)
+                        {
+                            <MudItem xs="12" sm="8">
+                                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="row.RoleIds"
+                                           MultiSelectionTextFunc="@(_ => RoleNames(row.RoleIds))">
+                                    @foreach (var role in roles)
+                                    {
+                                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                    @foreach (var message in Messages(ResourceFields.Value(index)))
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                    }
+                </MudPaper>
+            }
+            @foreach (var message in Messages(ResourceFields.Values))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+            }
+        </MudPaper>
+
+        @foreach (var message in Messages(ResourceFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="resource-options">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>A value with its role selection; the select needs its own collection per row.</summary>
+    private sealed class ValueRow(ResourceOptionValue value)
+    {
+        public ResourceOptionValue Value { get; } = value;
+
+        public IReadOnlyCollection<string> RoleIds { get; set; } = value.Roles.Select(r => r.RoleId).ToList();
+    }
+
+    private ResourceOption? option;
+    private List<ValueRow> rows = [];
+    private List<NamedItem<string>> roles = [];
+    private List<ResourceIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["ResOpt_Form_TitleNew"] : L["ResOpt_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (option is not null && Id is { } current && option.Id == current)
+        {
+            return;
+        }
+
+        roles = await Resources.GetRolesAsync();
+        if (Id is { } id)
+        {
+            option = await Service.GetAsync(id);
+            notFound = option is null;
+        }
+        else
+        {
+            option = new ResourceOption { Values = [new ResourceOptionValue()] };
+        }
+
+        rows = option?.Values.Select(v => new ValueRow(v)).ToList() ?? [];
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            foreach (var row in rows)
+            {
+                row.Value.Roles = row.RoleIds.Select(id => new ResourceOptionValueRole { RoleId = id }).ToList();
+            }
+
+            option!.Values = rows.Select(r => r.Value).ToList();
+            var result = await Service.SaveAsync((await AuthState).User, option);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
+
+            // Reload to pick up value ids, so later saves keep them.
+            if (await Service.GetAsync(result.Id!.Value) is { } saved)
+            {
+                option = saved;
+                rows = saved.Values.Select(v => new ValueRow(v)).ToList();
+            }
+
+            if (Id is null)
+            {
+                Navigation.NavigateTo($"resource-options/{result.Id}", replace: true);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private string RoleNames(IEnumerable<string> ids) =>
+        string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
+
+    private void AddValue() => rows.Add(new ValueRow(new ResourceOptionValue()));
+
+    private void RemoveValue(int index)
+    {
+        rows.RemoveAt(index);
+        errors = errors.Where(e => !e.Field.StartsWith(ResourceFields.ValuePrefix, StringComparison.Ordinal)).ToList();
+    }
+}

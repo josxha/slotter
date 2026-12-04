@@ -1,0 +1,221 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
+using Slotter.Data;
+using Slotter.EventLog;
+
+namespace Slotter.Bookables;
+
+public sealed record ResourceOptionValueSummary(string Name, decimal PricePerHour, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles);
+
+public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<ResourceOptionValueSummary> Values, int ResourceCount);
+
+/// <summary>
+/// Manages options and their values. Pages guard access with <see cref="Permissions.ManageResources"/>;
+/// changes are recorded in the event log.
+/// </summary>
+public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events)
+{
+    /// <summary>All options sorted by name, with values (in creation order) and the number of resources using them.</summary>
+    public async Task<List<ResourceOptionSummary>> GetAllAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var options = await db.ResourceOptions.AsNoTracking()
+            .Include(o => o.Values).ThenInclude(v => v.Roles)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        var counts = await db.ResourceOptionAssignments
+            .GroupBy(a => a.OptionId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var roleNames = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name ?? "", ct);
+        return options
+            .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(o => new ResourceOptionSummary(
+                o.Id,
+                o.Name,
+                o.Values.OrderBy(v => v.Id)
+                    .Select(v => new ResourceOptionValueSummary(v.Name, v.PricePerHour, v.PriceMode, v.UsableByAll,
+                        v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                    .ToList(),
+                counts.GetValueOrDefault(o.Id)))
+            .ToList();
+    }
+
+    /// <summary>One option with values (in creation order) and value roles, or null.</summary>
+    public async Task<ResourceOption?> GetAsync(int id, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var option = await db.ResourceOptions.AsNoTracking()
+            .Include(o => o.Values).ThenInclude(v => v.Roles)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(o => o.Id == id, ct);
+        option?.Values.Sort((a, b) => a.Id.CompareTo(b.Id));
+        return option;
+    }
+
+    /// <summary>
+    /// Creates (<see cref="ResourceOption.Id"/> = 0) or updates an option. Values keep their id when edited; removed values are deleted.
+    /// </summary>
+    public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, ResourceOption input, CancellationToken ct = default)
+    {
+        var issues = ResourceOptionRules.NormalizeAndValidate(input);
+        if (issues.Count > 0)
+        {
+            return new ResourceResult(issues);
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (await IsDuplicateAsync(db, input, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+        }
+
+        var roleIds = input.Values.SelectMany(v => v.Roles).Select(r => r.RoleId).Distinct().ToList();
+        if (await db.Roles.CountAsync(r => roleIds.Contains(r.Id), ct) != roleIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownRole);
+        }
+
+        if (input.HasReplacingValue && await ReplacingConflictAsync(db, input.Id, ct) is { Count: > 0 } conflict)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Values, string.Join(", ", conflict));
+        }
+
+        ResourceOption entity;
+        if (input.Id == 0)
+        {
+            entity = new ResourceOption();
+            db.ResourceOptions.Add(entity);
+        }
+        else
+        {
+            var existing = await db.ResourceOptions
+                .Include(o => o.Values).ThenInclude(v => v.Roles)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(o => o.Id == input.Id, ct);
+            if (existing is null)
+            {
+                return ResourceResult.Fail(ResourceIssueCodes.OptionNotFound);
+            }
+
+            entity = existing;
+        }
+
+        Copy(input, entity);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent insert of the same name or a concurrent delete of a role hit a constraint.
+            await using var check = await dbFactory.CreateDbContextAsync(ct);
+            if (await IsDuplicateAsync(check, input, ct))
+            {
+                return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+            }
+
+            if (await check.Roles.CountAsync(r => roleIds.Contains(r.Id), ct) != roleIds.Count)
+            {
+                return ResourceResult.Fail(ResourceIssueCodes.UnknownRole);
+            }
+
+            throw;
+        }
+
+        await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.OptionCreated : EventTypes.Resources.OptionChanged, entity);
+        return new ResourceResult([], entity.Id);
+    }
+
+    /// <summary>Deletes an option with its values. Rejected with the resource names while resources use it.</summary>
+    public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (await db.ResourceOptions.FirstOrDefaultAsync(o => o.Id == id, ct) is not { } option)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.OptionNotFound);
+        }
+
+        if (await UsedByAsync(db, id, ct) is { Count: > 0 } used)
+        {
+            return InUse(option, used);
+        }
+
+        db.ResourceOptions.Remove(option);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // A resource started using the option between the check and the delete; the restricting foreign key fired.
+            await using var check = await dbFactory.CreateDbContextAsync(ct);
+            if (await UsedByAsync(check, id, ct) is not { Count: > 0 } usedNow)
+            {
+                throw;
+            }
+
+            return InUse(option, usedNow);
+        }
+
+        await RecordAsync(actor, EventTypes.Resources.OptionDeleted, option);
+        return new ResourceResult([]);
+    }
+
+    /// <summary>Resources that use option <paramref name="optionId"/> and another option with a replacing value.</summary>
+    private static Task<List<string>> ReplacingConflictAsync(ApplicationDbContext db, int optionId, CancellationToken ct) =>
+        db.Resources
+            .Where(r => r.Options.Any(a => a.OptionId == optionId)
+                && r.Options.Any(a => a.OptionId != optionId && a.Option!.Values.Any(v => v.PriceMode == PriceMode.Replaces)))
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name)
+            .ToListAsync(ct);
+
+    private static void Copy(ResourceOption from, ResourceOption to)
+    {
+        to.Name = from.Name;
+        to.NormalizedName = from.NormalizedName;
+        to.Description = from.Description;
+
+        // Values keep their id when edited, so later bookings can reference them.
+        var keep = from.Values.Where(v => v.Id != 0).Select(v => v.Id).ToHashSet();
+        to.Values.RemoveAll(v => !keep.Contains(v.Id));
+        foreach (var v in from.Values)
+        {
+            var target = v.Id == 0 ? null : to.Values.FirstOrDefault(x => x.Id == v.Id);
+            if (target is null)
+            {
+                target = new ResourceOptionValue();
+                to.Values.Add(target);
+            }
+
+            target.Name = v.Name;
+            target.NormalizedName = v.NormalizedName;
+            target.PricePerHour = v.PricePerHour;
+            target.PriceMode = v.PriceMode;
+            target.UsableByAll = v.UsableByAll;
+
+            // Sync instead of replace: a removed and re-added row with the same key would conflict in the change tracker.
+            target.Roles.RemoveAll(x => v.Roles.All(r => r.RoleId != x.RoleId));
+            target.Roles.AddRange(v.Roles
+                .Where(r => target.Roles.All(x => x.RoleId != r.RoleId))
+                .Select(r => new ResourceOptionValueRole { RoleId = r.RoleId })
+                .ToList());
+        }
+    }
+
+    private static ResourceResult InUse(ResourceOption option, List<string> resources) =>
+        ResourceResult.Fail(ResourceIssueCodes.OptionInUse, ResourceFields.General, option.Name, string.Join(", ", resources));
+
+    private static Task<List<string>> UsedByAsync(ApplicationDbContext db, int optionId, CancellationToken ct) =>
+        db.Resources.Where(r => r.Options.Any(a => a.OptionId == optionId)).OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(ct);
+
+    private static Task<bool> IsDuplicateAsync(ApplicationDbContext db, ResourceOption input, CancellationToken ct) =>
+        db.ResourceOptions.AnyAsync(o => o.NormalizedName == input.NormalizedName && o.Id != input.Id, ct);
+
+    private Task RecordAsync(ClaimsPrincipal actor, string type, ResourceOption option) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, type, EventActor.From(actor),
+            new EventSubject(SubjectTypes.ResourceOption, option.Id.ToString(CultureInfo.InvariantCulture), option.Name)));
+}

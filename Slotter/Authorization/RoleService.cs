@@ -247,13 +247,22 @@ public sealed class RoleService(
         return RoleResult.Ok();
     }
 
-    /// <summary>Names of resources that use the role for booking access, self-booking or a role schedule.</summary>
-    private static Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct) =>
-        db.Resources
+    /// <summary>Names of resources (booking access, role schedule) and option values ("Option: Value") that use the role.</summary>
+    private static async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
+    {
+        var resources = await db.Resources
             .Where(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId))
             .OrderBy(r => r.Name)
             .Select(r => r.Name)
             .ToListAsync(ct);
+        var values = await db.ResourceOptionValueRoles
+            .Where(x => x.RoleId == roleId)
+            .Join(db.ResourceOptionValues, x => x.ValueId, v => v.Id, (_, v) => v)
+            .Join(db.ResourceOptions, v => v.OptionId, o => o.Id, (v, o) => o.Name + ": " + v.Name)
+            .OrderBy(n => n)
+            .ToListAsync(ct);
+        return [.. resources, .. values];
+    }
 
     /// <summary>
     /// Users matching <paramref name="term"/> (see <see cref="UserSearch"/>), excluding members of the role.

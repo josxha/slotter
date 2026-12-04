@@ -26,6 +26,14 @@ else if (resource is not null)
                 <MudTextField @bind-Value="resource.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
                               MaxLength="Resource.DescriptionMaxLength"
                               Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+                <MudSelect T="int?" @bind-Value="resource.GroupId" Label="@L["Res_Form_Group"]" Clearable="true" ToStringFunc="GroupName"
+                           HelperText="@L["Res_Form_GroupHelp"]"
+                           Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
+                    @foreach (var group in groups)
+                    {
+                        <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
+                    }
+                </MudSelect>
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6" md="3">
                         <MudNumericField T="decimal" @bind-Value="resource.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
@@ -131,69 +139,49 @@ else if (resource is not null)
                 </MudSelect>
             }
 
-            <MudText Typo="Typo.subtitle1" Class="mt-4">@L["Res_Form_SelfBooking"]</MudText>
-            <MudText Typo="Typo.caption" Class="d-block">@L["Res_Form_SelfBookingHelp"]</MudText>
-            <MudRadioGroup T="bool" @bind-Value="resource.SelfBookingEveryone">
-                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["Res_Form_SelfBookingEveryone"]</MudRadio>
-                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_SelfBookingRoles"]</MudRadio>
-            </MudRadioGroup>
-            @if (!resource.SelfBookingEveryone)
-            {
-                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="selfBookingRoles"
-                           MultiSelectionTextFunc="@(_ => RoleNames(selfBookingRoles))" HelperText="@L["Res_Form_SelfBookingNone"]">
-                    @foreach (var role in roles)
-                    {
-                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                    }
-                </MudSelect>
-                @if (SelfBookingWithoutAccess() is { Length: > 0 } names)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@L["Res_Form_SelfBookingWithoutAccess", names]</MudAlert>
-                }
-            }
+            <MudText Typo="Typo.caption" Class="d-block mt-2">@L["Res_Form_AccessHelp"]</MudText>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Materials"]</MudText>
-                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddMaterial">@L["Res_Form_AddMaterial"]</MudButton>
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Options"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddOption" Disabled="options.Count == 0">@L["Res_Form_AddOption"]</MudButton>
             </MudStack>
-            @if (resource.Materials.Count == 0)
+            @if (options.Count == 0)
             {
-                <MudText>@L["Res_Form_NoMaterials"]</MudText>
+                <MudText>@L["Res_Form_NoOptionsDefined"]</MudText>
             }
-            @for (var i = 0; i < resource.Materials.Count; i++)
+            else if (resource.Options.Count == 0)
+            {
+                <MudText>@L["Res_Form_NoOptions"]</MudText>
+            }
+            @for (var i = 0; i < resource.Options.Count; i++)
             {
                 var index = i;
-                var material = resource.Materials[i];
+                var assignment = resource.Options[i];
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="5">
-                        <MudTextField @bind-Value="material.Name" Label="@L["Res_Form_MaterialName"]" MaxLength="ResourceMaterial.NameMaxLength"/>
-                    </MudItem>
-                    <MudItem xs="6" sm="3">
-                        <MudNumericField T="decimal" @bind-Value="material.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
-                                         Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"/>
-                    </MudItem>
-                    <MudItem xs="4" sm="3">
-                        <MudSelect T="MaterialPriceMode" @bind-Value="material.PriceMode" Label="@L["Res_Form_PriceMode"]">
-                            @foreach (var mode in Enum.GetValues<MaterialPriceMode>())
+                    <MudItem xs="12" sm="7">
+                        <MudSelect T="int" @bind-Value="assignment.OptionId" Label="@L["Res_Form_Option"]" ToStringFunc="OptionName">
+                            @foreach (var option in options)
                             {
-                                <MudSelectItem T="MaterialPriceMode" Value="mode">@ResourceText.PriceMode(mode, L)</MudSelectItem>
+                                <MudSelectItem T="int" Value="option.Id">@option.Name</MudSelectItem>
                             }
                         </MudSelect>
                     </MudItem>
+                    <MudItem xs="10" sm="4" Class="d-flex align-center">
+                        <MudCheckBox T="bool" @bind-Value="assignment.Required" Color="Color.Primary" Label="@L["Res_Form_OptionRequired"]"/>
+                    </MudItem>
                     <MudItem xs="2" sm="1" Class="d-flex align-center">
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
-                                       OnClick="() => RemoveMaterial(index)"/>
+                                       OnClick="() => RemoveOption(index)"/>
                     </MudItem>
                 </MudGrid>
-                @foreach (var message in Messages(ResourceFields.Material(index)))
+                @foreach (var message in Messages(ResourceFields.Option(index)))
                 {
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
                 }
             }
-            <MudSwitch T="bool" @bind-Value="resource.MaterialRequired" Color="Color.Primary" Label="@L["Res_Form_MaterialRequired"]" Class="mt-2"/>
-            @foreach (var message in Messages(ResourceFields.Materials))
+            @foreach (var message in Messages(ResourceFields.Options))
             {
                 <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
             }
@@ -218,7 +206,8 @@ else if (resource is not null)
 
     private Resource? resource;
     private IReadOnlyCollection<string> accessRoles = [];
-    private IReadOnlyCollection<string> selfBookingRoles = [];
+    private List<NamedItem<int>> groups = [];
+    private List<NamedItem<int>> options = [];
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
     private List<ResourceIssue> errors = [];
@@ -237,6 +226,8 @@ else if (resource is not null)
 
         roles = await Service.GetRolesAsync();
         schedules = await Service.GetSchedulesAsync();
+        groups = await Service.GetGroupsAsync();
+        options = await Service.GetOptionsAsync();
         if (Id is { } id)
         {
             resource = await Service.GetAsync(id);
@@ -248,7 +239,6 @@ else if (resource is not null)
         }
 
         accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
-        selfBookingRoles = resource?.RoleIds(ResourceRoleKind.SelfBooking).ToList() ?? [];
         errors = [];
     }
 
@@ -257,11 +247,9 @@ else if (resource is not null)
         saving = true;
         try
         {
-            resource!.Roles =
-            [
-                .. (resource.BookableByAll ? [] : accessRoles).Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }),
-                .. (resource.SelfBookingEveryone ? [] : selfBookingRoles).Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.SelfBooking }),
-            ];
+            resource!.Roles = (resource.BookableByAll ? [] : accessRoles)
+                .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
+                .ToList();
 
             var result = await Service.SaveAsync((await AuthState).User, resource);
             errors = result.Errors.ToList();
@@ -273,7 +261,7 @@ else if (resource is not null)
 
             Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
 
-            // Reload to pick up material ids, so later saves keep them.
+            // Reload to get the saved state with sorted options.
             var saved = await Service.GetAsync(result.Id!.Value);
             if (saved is not null)
             {
@@ -296,18 +284,9 @@ else if (resource is not null)
 
     private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
-    /// <summary>Names of selected self-booking roles that lack booking access, or empty.</summary>
-    private string SelfBookingWithoutAccess() =>
-        RoleNames(ResourceRules.SelfBookingRolesWithoutAccess(new Resource
-        {
-            BookableByAll = resource!.BookableByAll,
-            SelfBookingEveryone = resource.SelfBookingEveryone,
-            Roles =
-            [
-                .. accessRoles.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }),
-                .. selfBookingRoles.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.SelfBooking }),
-            ],
-        }));
+    private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
+
+    private string OptionName(int id) => options.FirstOrDefault(o => o.Id == id)?.Name ?? "";
 
     private string RoleNames(IEnumerable<string> ids) =>
         string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
@@ -331,11 +310,11 @@ else if (resource is not null)
         ClearRowErrors(ResourceFields.RoleSchedulePrefix);
     }
 
-    private void AddMaterial() => resource!.Materials.Add(new ResourceMaterial());
+    private void AddOption() => resource!.Options.Add(new ResourceOptionAssignment());
 
-    private void RemoveMaterial(int index)
+    private void RemoveOption(int index)
     {
-        resource!.Materials.RemoveAt(index);
-        ClearRowErrors(ResourceFields.MaterialPrefix);
+        resource!.Options.RemoveAt(index);
+        ClearRowErrors(ResourceFields.OptionPrefix);
     }
 }

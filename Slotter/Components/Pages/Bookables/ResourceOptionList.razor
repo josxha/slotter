@@ -1,0 +1,88 @@
+@page "/resource-options"
+@inject ResourceOptionService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IOptions<AppOptions> App
+
+<PageTitle>@L["ResOpt_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["ResOpt_List_Title"]</MudText>
+    <MudButton Href="resource-options/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["ResOpt_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["ResOpt_List_Help"]</MudText>
+
+@if (options is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (options.Count == 0)
+{
+    <MudText>@L["ResOpt_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="options" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Res_Col_Name"]</MudTh>
+            <MudTh>@L["ResOpt_Col_Values"]</MudTh>
+            <MudTh>@L["ResGroup_Col_Resources"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Res_Col_Name"]">
+                <MudLink Href="@($"resource-options/{context.Id}")">@context.Name</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["ResOpt_Col_Values"]">
+                @foreach (var value in context.Values)
+                {
+                    <div>
+                        @value.Name: @CurrencyFormat.Format(value.PricePerHour, App.Value.Currency) (@ResourceText.PriceMode(value.PriceMode, L))
+                        @if (!value.UsableByAll)
+                        {
+                            <MudText Typo="Typo.caption" Inline="true"> · @L["ResOpt_RestrictedTo", ResourceText.Access(value, L)]</MudText>
+                        }
+                    </div>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ResGroup_Col_Resources"]">@context.ResourceCount</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"resource-options/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceOptionSummary>? options;
+
+    protected override async Task OnInitializedAsync() => options = await Service.GetAllAsync();
+
+    private async Task DeleteAsync(ResourceOptionSummary option)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["ResOpt_Delete_Title"], L["Res_Delete_Confirm", option.Name], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, option.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Res_Deleted", option.Name], Severity.Success);
+        }
+        else
+        {
+            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+        }
+
+        options = await Service.GetAllAsync();
+    }
+}

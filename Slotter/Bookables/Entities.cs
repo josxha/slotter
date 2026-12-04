@@ -15,7 +15,8 @@ public enum EndRule
     EndInLaterOpening,
 }
 
-public enum MaterialPriceMode
+/// <summary>How an option value's price combines with the resource price.</summary>
+public enum PriceMode
 {
     Adds,
     Replaces,
@@ -25,9 +26,6 @@ public enum ResourceRoleKind
 {
     /// <summary>Holders have booking access: a booking may be made for them.</summary>
     Access,
-
-    /// <summary>Holders may book themselves (booking access still required).</summary>
-    SelfBooking,
 }
 
 /// <summary>A bookable resource (machine, room, introduction).</summary>
@@ -64,15 +62,15 @@ public class Resource
 
     public EndRule EndRule { get; set; }
 
+    /// <summary>Group for ordering and filtering. Null = no group.</summary>
+    public int? GroupId { get; set; }
+
+    public ResourceGroup? Group { get; set; }
+
     /// <summary>True: every signed-in user has booking access. False: only holders of <see cref="ResourceRoleKind.Access"/> roles.</summary>
     public bool BookableByAll { get; set; }
 
-    /// <summary>True: everyone with booking access may book themselves. False: only holders of <see cref="ResourceRoleKind.SelfBooking"/> roles.</summary>
-    public bool SelfBookingEveryone { get; set; }
-
-    public bool MaterialRequired { get; set; }
-
-    public List<ResourceMaterial> Materials { get; set; } = [];
+    public List<ResourceOptionAssignment> Options { get; set; } = [];
 
     public List<ResourceRole> Roles { get; set; } = [];
 
@@ -83,23 +81,6 @@ public class Resource
     public int EffectiveMinDurationMinutes => MinDurationMinutes ?? SlotMinutes;
 
     public IEnumerable<string> RoleIds(ResourceRoleKind kind) => Roles.Where(r => r.Kind == kind).Select(r => r.RoleId);
-}
-
-public class ResourceMaterial
-{
-    public const int NameMaxLength = 100;
-
-    public int Id { get; set; }
-
-    public int ResourceId { get; set; }
-
-    public string Name { get; set; } = "";
-
-    public string NormalizedName { get; set; } = "";
-
-    public decimal PricePerHour { get; set; }
-
-    public MaterialPriceMode PriceMode { get; set; }
 }
 
 public class ResourceRole
@@ -119,4 +100,81 @@ public class ResourceRoleSchedule
     public string RoleId { get; set; } = "";
 
     public int ScheduleId { get; set; }
+}
+
+/// <summary>Group of resources for ordering and filtering. Carries no permissions or settings.</summary>
+public class ResourceGroup
+{
+    public const int NameMaxLength = 100;
+    public const int DescriptionMaxLength = 2000;
+
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+
+    public string NormalizedName { get; set; } = "";
+
+    public string? Description { get; set; }
+}
+
+/// <summary>A choice offered when booking (e.g. "Material"), reusable across resources.</summary>
+public class ResourceOption
+{
+    public const int NameMaxLength = 100;
+    public const int DescriptionMaxLength = 2000;
+
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+
+    public string NormalizedName { get; set; } = "";
+
+    public string? Description { get; set; }
+
+    public List<ResourceOptionValue> Values { get; set; } = [];
+
+    public bool HasReplacingValue => Values.Any(v => v.PriceMode == PriceMode.Replaces);
+}
+
+/// <summary>One value of an option (e.g. "PLA") with price and access.</summary>
+public class ResourceOptionValue
+{
+    public const int NameMaxLength = 100;
+
+    public int Id { get; set; }
+
+    public int OptionId { get; set; }
+
+    public string Name { get; set; } = "";
+
+    public string NormalizedName { get; set; } = "";
+
+    public decimal PricePerHour { get; set; }
+
+    public PriceMode PriceMode { get; set; }
+
+    /// <summary>True: usable by everyone with access to the resource. False: only by holders of <see cref="Roles"/>.</summary>
+    public bool UsableByAll { get; set; } = true;
+
+    public List<ResourceOptionValueRole> Roles { get; set; } = [];
+}
+
+public class ResourceOptionValueRole
+{
+    public int ValueId { get; set; }
+
+    public string RoleId { get; set; } = "";
+}
+
+/// <summary>An option offered by a resource.</summary>
+public class ResourceOptionAssignment
+{
+    public int ResourceId { get; set; }
+
+    public int OptionId { get; set; }
+
+    public ResourceOption? Option { get; set; }
+
+    /// <summary>A value of the option must be selected when booking.</summary>
+    public bool Required { get; set; }
 }

@@ -1,0 +1,74 @@
+@page "/resource-groups"
+@inject ResourceGroupService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["ResGroup_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["ResGroup_List_Title"]</MudText>
+    <MudButton Href="resource-groups/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["ResGroup_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["ResGroup_List_Help"]</MudText>
+
+@if (groups is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (groups.Count == 0)
+{
+    <MudText>@L["ResGroup_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="groups" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Res_Col_Name"]</MudTh>
+            <MudTh>@L["ResGroup_Col_Resources"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Res_Col_Name"]">
+                <MudLink Href="@($"resource-groups/{context.Id}")">@context.Name</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["ResGroup_Col_Resources"]">@context.ResourceCount</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"resource-groups/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceGroupSummary>? groups;
+
+    protected override async Task OnInitializedAsync() => groups = await Service.GetAllAsync();
+
+    private async Task DeleteAsync(ResourceGroupSummary group)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["ResGroup_Delete_Title"], L["Res_Delete_Confirm", group.Name], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, group.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Res_Deleted", group.Name], Severity.Success);
+        }
+        else
+        {
+            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+        }
+
+        groups = await Service.GetAllAsync();
+    }
+}

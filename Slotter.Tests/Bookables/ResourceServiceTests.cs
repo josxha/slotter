@@ -70,6 +70,16 @@ public sealed class ResourceServiceTests : IDisposable
         return r;
     }
 
+    private async Task<int> CreateOptionAsync(string name, params ResourceOptionValue[] values)
+    {
+        var options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        var result = await options.SaveAsync(Admin, new ResourceOption { Name = name, Values = values.ToList() });
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return result.Id!.Value;
+    }
+
+    private static List<BookingViolation>? Codes(List<BookingIssue>? issues) => issues?.Select(i => i.Violation).ToList();
+
     private async Task<int> SaveAsync(Resource r)
     {
         var result = await _service.SaveAsync(Admin, r);
@@ -84,39 +94,60 @@ public sealed class ResourceServiceTests : IDisposable
         var laser = await CreateRoleAsync("Laser");
         var staff = await CreateRoleAsync("Staff");
         var staffHours = await CreateScheduleAsync("Staff hours");
+        var groups = _scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        var cutting = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutting" })).Id!.Value;
+        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m });
+        var finish = await CreateOptionAsync("Finish", new ResourceOptionValue { Name = "Engraving" });
+
         var r = New("Laser cutter", laser);
-        r.Materials.Add(new ResourceMaterial { Name = "Acrylic", PricePerHour = 2m });
+        r.GroupId = cutting;
+        r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
         var id = await SaveAsync(r);
-        var printer = New("3D printer");
+        var printer = New("Prusa MK4");
         printer.PricePerHour = 1m;
         printer.Instances = 4;
+        printer.GroupId = printing;
         await SaveAsync(printer);
+        await SaveAsync(New("Coffee machine"));
 
         var loaded = (await _service.GetAsync(id))!;
-        var materialId = loaded.Materials.Single().Id;
+        Assert.Equal("Acrylic", loaded.Options.Single().Option!.Values.Single().Name);
         loaded.PricePerHour = 6m;
-        loaded.Materials.Single().Name = "Acrylic 3 mm";
-        loaded.Materials.Add(new ResourceMaterial { Name = "Wood", PricePerHour = 1m, PriceMode = MaterialPriceMode.Replaces });
-        loaded.Roles.Add(new ResourceRole { RoleId = staff, Kind = ResourceRoleKind.SelfBooking });
-        loaded.SelfBookingEveryone = false;
+        loaded.Options.Single().Required = false;
+        loaded.Options.Add(new ResourceOptionAssignment { OptionId = finish });
         await SaveAsync(loaded);
 
         var reloaded = (await _service.GetAsync(id))!;
         Assert.Equal(6m, reloaded.PricePerHour);
-        Assert.Equal(["Acrylic 3 mm", "Wood"], reloaded.Materials.Select(m => m.Name));
-        Assert.Equal(materialId, reloaded.Materials[0].Id);
-        Assert.Equal([staff], reloaded.RoleIds(ResourceRoleKind.SelfBooking));
+        Assert.Equal([("Finish", false), ("Material", false)], reloaded.Options.Select(o => (o.Option!.Name, o.Required)));
+        Assert.Equal(cutting, reloaded.GroupId);
         Assert.Equal(staffHours, reloaded.RoleSchedules.Single().ScheduleId);
 
         var list = await _service.GetAllAsync();
-        Assert.Equal(["3D printer", "Laser cutter"], list.Select(x => x.Name));
+        Assert.Equal(["Prusa MK4", "Laser cutter", "Coffee machine"], list.Select(x => x.Name));
+        Assert.Equal([ "3D printing", "Laser cutting", null ], list.Select(x => x.Group));
         Assert.True(list[0].BookableByAll);
         Assert.Equal(["Laser"], list[1].AccessRoles);
         Assert.Equal("Lab", list[1].DefaultSchedule);
 
-        var events = (await _f.EventsAsync()).Where(e => e.Category == EventCategory.Resources).Select(e => e.Type).ToList();
-        Assert.Equal([EventTypes.Resources.Created, EventTypes.Resources.Created, EventTypes.Resources.Changed], events);
+        var events = (await _f.EventsAsync()).Where(e => e.Category == EventCategory.Resources).Select(e => e.Type)
+            .Where(t => t is EventTypes.Resources.Created or EventTypes.Resources.Changed).ToList();
+        Assert.Equal([EventTypes.Resources.Created, EventTypes.Resources.Created, EventTypes.Resources.Created, EventTypes.Resources.Changed], events);
+    }
+
+    [Fact]
+    public async Task Two_replacing_options_are_rejected()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Resin", PriceMode = PriceMode.Replaces });
+        var service = await CreateOptionAsync("Service level", new ResourceOptionValue { Name = "Express", PriceMode = PriceMode.Replaces });
+        var r = New("Printer");
+        r.Options.Add(new ResourceOptionAssignment { OptionId = material });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = service });
+        var result = await _service.SaveAsync(Admin, r);
+        Assert.Equal((ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Options), (result.Errors.Single().Code, result.Errors.Single().Field));
     }
 
     [Fact]
@@ -136,15 +167,22 @@ public sealed class ResourceServiceTests : IDisposable
         var r = New("B");
         r.DefaultScheduleId = 999;
         Assert.Equal(ResourceIssueCodes.UnknownSchedule, (await _service.SaveAsync(Admin, r)).Errors.Single().Code);
+        var c = New("C");
+        c.GroupId = 999;
+        Assert.Equal(ResourceIssueCodes.UnknownGroup, (await _service.SaveAsync(Admin, c)).Errors.Single().Code);
+        var d = New("D");
+        d.Options.Add(new ResourceOptionAssignment { OptionId = 999 });
+        Assert.Equal(ResourceIssueCodes.UnknownOption, (await _service.SaveAsync(Admin, d)).Errors.Single().Code);
     }
 
     [Fact]
-    public async Task Delete_removes_resource_and_records_event()
+    public async Task Delete_removes_resource_keeps_options_and_records_event()
     {
         await InitAsync();
         var laser = await CreateRoleAsync("Laser");
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic" });
         var r = New("Laser cutter", laser);
-        r.Materials.Add(new ResourceMaterial { Name = "Acrylic" });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = material });
         var id = await SaveAsync(r);
 
         Assert.True((await _service.DeleteAsync(Admin, id)).Succeeded);
@@ -152,36 +190,58 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.Equal(ResourceIssueCodes.ResourceNotFound, (await _service.DeleteAsync(Admin, id)).Errors.Single().Code);
         Assert.Contains(await _f.EventsAsync(), e => e.Type == EventTypes.Resources.Deleted && e.SubjectName == "Laser cutter");
 
-        // Role is free again.
+        // Role is free again; the option remains and is free to delete.
         Assert.True((await _roles.DeleteAsync(Admin, laser)).Succeeded);
+        var options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        Assert.NotNull(await options.GetAsync(material));
+        Assert.True((await options.DeleteAsync(Admin, material)).Succeeded);
     }
 
     [Fact]
-    public async Task Check_booking_for_role_holder_non_holder_and_others()
+    public async Task Check_booking_with_permissions_from_roles()
     {
         await InitAsync();
         var laser = await CreateRoleAsync("Laser");
+        var members = await CreateRoleAsync("Members", Permissions.BookResources);
         var desk = await CreateRoleAsync("Desk", Permissions.BookForOthers);
+        var supervisor = await CreateRoleAsync("Supervisor", Permissions.BookForOthers, Permissions.BookWithoutAccess);
+        var resin = await CreateRoleAsync("Resin trained");
+        var material = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA" },
+            new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new() { RoleId = resin }] });
         var r = New("Laser cutter", laser);
-        r.SelfBookingEveryone = true;
+        r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
         var id = await SaveAsync(r);
+        var values = (await _service.GetAsync(id))!.Options.Single().Option!.Values;
+        int[] pla = [values.Single(v => v.Name == "PLA").Id];
+        int[] resinValue = [values.Single(v => v.Name == "Resin").Id];
+
         var anna = await _f.CreateUserAsync("anna");
         var ben = await _f.CreateUserAsync("ben");
         var carl = await _f.CreateUserAsync("carl");
-        Assert.True((await _roles.AddMemberAsync(Admin, laser, anna.Id)).Succeeded);
-        Assert.True((await _roles.AddMemberAsync(Admin, desk, carl.Id)).Succeeded);
-        var start = Monday.AddHours(13);
+        var sue = await _f.CreateUserAsync("sue");
+        foreach (var (role, user) in new[] { (laser, anna), (members, anna), (members, ben), (desk, carl), (laser, carl), (supervisor, sue) })
+        {
+            Assert.True((await _roles.AddMemberAsync(Admin, role, user.Id)).Succeeded);
+        }
 
-        Assert.Empty((await _service.CheckBookingAsync(anna.Id, anna.Id, id, start, start.AddHours(1), null))!);
-        Assert.Equal([BookingViolation.NoAccess], await _service.CheckBookingAsync(ben.Id, ben.Id, id, start, start.AddHours(1), null));
-        Assert.Empty((await _service.CheckBookingAsync(carl.Id, anna.Id, id, start, start.AddHours(1), null))!);
-        Assert.Contains(BookingViolation.NotAllowedForOthers, (await _service.CheckBookingAsync(anna.Id, carl.Id, id, start, start.AddHours(1), null))!);
-        Assert.Equal([BookingViolation.NoAccess], await _service.CheckBookingAsync(_admin.Id, ben.Id, id, start, start.AddHours(1), null));
-        Assert.Null(await _service.CheckBookingAsync(anna.Id, anna.Id, 999, start, start.AddHours(1), null));
+        var start = Monday.AddHours(13);
+        var end = start.AddHours(1);
+        Assert.Empty((await _service.CheckBookingAsync(anna.Id, anna.Id, id, start, end, pla))!);
+        Assert.Equal([BookingViolation.OptionRequired], Codes(await _service.CheckBookingAsync(anna.Id, anna.Id, id, start, end, [])));
+        Assert.Equal([BookingViolation.OptionValueNoPermission], Codes(await _service.CheckBookingAsync(anna.Id, anna.Id, id, start, end, resinValue)));
+        Assert.Equal([BookingViolation.NoAccess], Codes(await _service.CheckBookingAsync(ben.Id, ben.Id, id, start, end, pla)));
+        Assert.Empty((await _service.CheckBookingAsync(carl.Id, anna.Id, id, start, end, pla))!);
+        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Codes(await _service.CheckBookingAsync(carl.Id, carl.Id, id, start, end, pla)));
+        Assert.Equal([BookingViolation.NoAccess], Codes(await _service.CheckBookingAsync(carl.Id, ben.Id, id, start, end, pla)));
+        Assert.Empty((await _service.CheckBookingAsync(sue.Id, ben.Id, id, start, end, resinValue))!);
+        Assert.Contains(BookingViolation.NotAllowedForOthers, Codes(await _service.CheckBookingAsync(anna.Id, carl.Id, id, start, end, pla))!);
+        Assert.Empty((await _service.CheckBookingAsync(_admin.Id, ben.Id, id, start, end, resinValue))!);
+        Assert.Null(await _service.CheckBookingAsync(anna.Id, anna.Id, 999, start, end, pla));
 
         // Role change applies immediately.
         Assert.True((await _roles.AddMemberAsync(Admin, laser, ben.Id)).Succeeded);
-        Assert.Empty((await _service.CheckBookingAsync(ben.Id, ben.Id, id, start, start.AddHours(1), null))!);
+        Assert.Empty((await _service.CheckBookingAsync(ben.Id, ben.Id, id, start, end, pla))!);
     }
 
     [Fact]
@@ -193,15 +253,15 @@ public sealed class ResourceServiceTests : IDisposable
         var early = new OpeningHoursSchedule { Name = "Early", ParentScheduleId = building }.Open(DayOfWeek.Monday, "12:00", "13:00");
         var earlyId = (await _openingHours.SaveAsync(Admin, early)).Id!.Value;
         var r = New("Printer");
-        r.SelfBookingEveryone = true;
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = earlyId });
         var id = await SaveAsync(r);
         var sam = await _f.CreateUserAsync("sam");
         Assert.True((await _roles.AddMemberAsync(Admin, staff, sam.Id)).Succeeded);
 
-        Assert.Empty((await _service.CheckBookingAsync(sam.Id, sam.Id, id, Monday.AddHours(12), Monday.AddHours(13), null))!);
+        // Staff books for sam: only sam's roles count for the schedules.
+        Assert.Empty((await _service.CheckBookingAsync(_admin.Id, sam.Id, id, Monday.AddHours(12), Monday.AddHours(13), []))!);
         Assert.Equal([BookingViolation.OutsideOpeningHours],
-            await _service.CheckBookingAsync(sam.Id, sam.Id, id, Monday.AddHours(10), Monday.AddHours(11), null));
+            Codes(await _service.CheckBookingAsync(_admin.Id, sam.Id, id, Monday.AddHours(10), Monday.AddHours(11), [])));
     }
 
     [Fact]
@@ -228,20 +288,23 @@ public sealed class ResourceServiceTests : IDisposable
         await InitAsync();
         var laser = await CreateRoleAsync("Laser");
         var staff = await CreateRoleAsync("Staff");
-        var self = await CreateRoleAsync("Self");
+        var resin = await CreateRoleAsync("Resin trained");
         var unused = await CreateRoleAsync("Unused");
         var r = New("Laser cutter", laser);
-        r.SelfBookingEveryone = false;
-        r.Roles.Add(new ResourceRole { RoleId = self, Kind = ResourceRoleKind.SelfBooking });
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = _lab });
         await SaveAsync(r);
+        await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new() { RoleId = resin }] });
 
-        foreach (var role in new[] { laser, staff, self })
+        foreach (var role in new[] { laser, staff })
         {
             var result = await _roles.DeleteAsync(Admin, role);
             Assert.Equal([RoleIssueCodes.RoleUsedByResource], result.Errors);
             Assert.Equal("Laser cutter", result.Detail);
         }
+
+        var valueResult = await _roles.DeleteAsync(Admin, resin);
+        Assert.Equal([RoleIssueCodes.RoleUsedByResource], valueResult.Errors);
+        Assert.Equal("Material: Resin", valueResult.Detail);
 
         Assert.True((await _roles.DeleteAsync(Admin, unused)).Succeeded);
 
@@ -254,11 +317,9 @@ public sealed class ResourceServiceTests : IDisposable
     public async Task Check_booking_with_unknown_user()
     {
         await InitAsync();
-        var r = New("Printer");
-        r.SelfBookingEveryone = true;
-        var id = await SaveAsync(r);
+        var id = await SaveAsync(New("Printer"));
         var start = Monday.AddHours(13);
-        Assert.Equal([BookingViolation.UserNotFound], await _service.CheckBookingAsync("missing", "missing", id, start, start.AddHours(1), null));
-        Assert.Equal([BookingViolation.UserNotFound], await _service.CheckBookingAsync(_admin.Id, "missing", id, start, start.AddHours(1), null));
+        Assert.Equal([BookingViolation.UserNotFound], Codes(await _service.CheckBookingAsync("missing", "missing", id, start, start.AddHours(1), [])));
+        Assert.Equal([BookingViolation.UserNotFound], Codes(await _service.CheckBookingAsync(_admin.Id, "missing", id, start, start.AddHours(1), [])));
     }
 }

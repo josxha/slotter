@@ -17,11 +17,21 @@ public static class ResourceIssueCodes
     public const string AccessRoleRequired = "AccessRoleRequired";
     public const string RoleScheduleIncomplete = "RoleScheduleIncomplete";
     public const string RoleScheduleDuplicate = "RoleScheduleDuplicate";
-    public const string MaterialNameRequired = "MaterialNameRequired";
-    public const string MaterialNameTooLong = "MaterialNameTooLong";
-    public const string MaterialNameDuplicate = "MaterialNameDuplicate";
-    public const string MaterialPriceInvalid = "MaterialPriceInvalid";
-    public const string MaterialMissing = "MaterialMissing";
+    public const string OptionIncomplete = "OptionIncomplete";
+    public const string OptionDuplicate = "OptionDuplicate";
+    public const string ReplacingOptionsConflict = "ReplacingOptionsConflict";
+    public const string UnknownOption = "UnknownOption";
+    public const string UnknownGroup = "UnknownGroup";
+    public const string GroupNotFound = "GroupNotFound";
+    public const string GroupInUse = "GroupInUse";
+    public const string OptionNotFound = "OptionNotFound";
+    public const string OptionInUse = "OptionInUse";
+    public const string ValuesMissing = "ValuesMissing";
+    public const string ValueNameRequired = "ValueNameRequired";
+    public const string ValueNameTooLong = "ValueNameTooLong";
+    public const string ValueNameDuplicate = "ValueNameDuplicate";
+    public const string ValuePriceInvalid = "ValuePriceInvalid";
+    public const string ValueRoleRequired = "ValueRoleRequired";
     public const string UnknownRole = "UnknownRole";
     public const string UnknownSchedule = "UnknownSchedule";
     public const string ResourceNotFound = "ResourceNotFound";
@@ -37,16 +47,20 @@ public static class ResourceFields
     public const string MinDuration = "MinDuration";
     public const string Schedule = "Schedule";
     public const string Access = "Access";
-    public const string SelfBooking = "SelfBooking";
-    public const string Materials = "Materials";
+    public const string Group = "Group";
+    public const string Options = "Options";
     public const string General = "";
 
     public const string RoleSchedulePrefix = "RoleSchedule[";
-    public const string MaterialPrefix = "Material[";
+    public const string OptionPrefix = "Option[";
+    public const string Values = "Values";
+    public const string ValuePrefix = "Value[";
+
+    public static string Value(int index) => $"{ValuePrefix}{index}]";
 
     public static string RoleSchedule(int index) => $"{RoleSchedulePrefix}{index}]";
 
-    public static string Material(int index) => $"{MaterialPrefix}{index}]";
+    public static string Option(int index) => $"{OptionPrefix}{index}]";
 }
 
 /// <summary>Validation of resource input. No database access.</summary>
@@ -61,7 +75,7 @@ public static class ResourceRules
 
     /// <summary>
     /// Normalizes <paramref name="r"/> in place (trims names, sets normalized names, removes duplicate roles and roles
-    /// hidden by "bookable by all" or "self-booking everyone"), then validates it. Name uniqueness is checked by the service.
+    /// hidden by "bookable by all"), then validates it. Name uniqueness is checked by the service.
     /// </summary>
     public static List<ResourceIssue> NormalizeAndValidate(Resource r)
     {
@@ -124,11 +138,6 @@ public static class ResourceRules
             r.Roles.RemoveAll(x => x.Kind == ResourceRoleKind.Access);
         }
 
-        if (r.SelfBookingEveryone)
-        {
-            r.Roles.RemoveAll(x => x.Kind == ResourceRoleKind.SelfBooking);
-        }
-
         var seenRoles = new HashSet<string>();
         for (var i = 0; i < r.RoleSchedules.Count; i++)
         {
@@ -143,53 +152,41 @@ public static class ResourceRules
             }
         }
 
-        var seenMaterials = new HashSet<string>();
-        for (var i = 0; i < r.Materials.Count; i++)
+        var seenOptions = new HashSet<int>();
+        for (var i = 0; i < r.Options.Count; i++)
         {
-            var m = r.Materials[i];
-            m.Name = m.Name.Trim();
-            m.NormalizedName = Resource.Normalize(m.Name);
-            if (m.Name.Length == 0)
+            var o = r.Options[i];
+            if (o.OptionId <= 0)
             {
-                issues.Add(new(ResourceIssueCodes.MaterialNameRequired, ResourceFields.Material(i)));
+                issues.Add(new(ResourceIssueCodes.OptionIncomplete, ResourceFields.Option(i)));
             }
-            else if (m.Name.Length > ResourceMaterial.NameMaxLength)
+            else if (!seenOptions.Add(o.OptionId))
             {
-                issues.Add(new(ResourceIssueCodes.MaterialNameTooLong, ResourceFields.Material(i), ResourceMaterial.NameMaxLength));
+                issues.Add(new(ResourceIssueCodes.OptionDuplicate, ResourceFields.Option(i)));
             }
-            else if (!seenMaterials.Add(m.NormalizedName))
-            {
-                issues.Add(new(ResourceIssueCodes.MaterialNameDuplicate, ResourceFields.Material(i), m.Name));
-            }
-
-            if (!IsValidPrice(m.PricePerHour))
-            {
-                issues.Add(new(ResourceIssueCodes.MaterialPriceInvalid, ResourceFields.Material(i)));
-            }
-        }
-
-        if (r.MaterialRequired && r.Materials.Count == 0)
-        {
-            issues.Add(new(ResourceIssueCodes.MaterialMissing, ResourceFields.Materials));
         }
 
         return issues;
     }
 
-    /// <summary>Self-booking roles without booking access: their holders cannot book (self-booking requires access).</summary>
-    public static List<string> SelfBookingRolesWithoutAccess(Resource r) =>
-        r.BookableByAll || r.SelfBookingEveryone
-            ? []
-            : r.RoleIds(ResourceRoleKind.SelfBooking).Except(r.RoleIds(ResourceRoleKind.Access)).ToList();
+    /// <summary>Names of options with a replacing value, if more than one; otherwise empty. Only one may replace the resource price.</summary>
+    public static List<string> ReplacingOptionsConflict(IEnumerable<ResourceOption> assigned)
+    {
+        var replacing = assigned.Where(o => o.HasReplacingValue).Select(o => o.Name).ToList();
+        return replacing.Count > 1 ? replacing : [];
+    }
 }
 
 public static class PriceCalculator
 {
-    /// <summary>Price per hour of a booking with an optional material of the resource.</summary>
-    public static decimal PerHour(Resource resource, ResourceMaterial? material) => material switch
+    /// <summary>
+    /// Price per hour with the selected option values: the resource price, replaced by a replacing value's price,
+    /// plus all adding values. At most one assigned option has replacing values (see <see cref="ResourceRules"/>).
+    /// </summary>
+    public static decimal PerHour(Resource resource, IEnumerable<ResourceOptionValue> values)
     {
-        null => resource.PricePerHour,
-        { PriceMode: MaterialPriceMode.Replaces } => material.PricePerHour,
-        _ => resource.PricePerHour + material.PricePerHour,
-    };
+        var list = values.ToList();
+        var basePrice = list.FirstOrDefault(v => v.PriceMode == PriceMode.Replaces)?.PricePerHour ?? resource.PricePerHour;
+        return basePrice + list.Where(v => v.PriceMode == PriceMode.Adds).Sum(v => v.PricePerHour);
+    }
 }
