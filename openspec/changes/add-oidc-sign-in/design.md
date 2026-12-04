@@ -50,7 +50,7 @@
 ```
 
 - `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
-- `ClaimMapping:Attributes` maps keys of custom user attributes (defined by the user management change) to claim names. Unknown attribute keys fail start validation. An attribute filled from a claim is read-only for the user, regardless of its own editable setting, because the next sign-in overwrites it.
+- `ClaimMapping:Attributes` maps keys of custom user attributes (`Users:Attributes`, change `add-user-attributes`) to claim names. Start validation rejects keys missing in `UserAttributeCatalog`. This change registers an `IUserAttributeSource` for `LoginMethod.Oidc` with the mapped keys; the attribute UI then shows them read-only. Values are written with `UserAttributeStore.SetAsync`; an empty claim clears the value.
 - Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
 - `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
 - Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers the known deployment and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.
