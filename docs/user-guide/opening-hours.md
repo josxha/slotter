@@ -26,4 +26,4 @@ Delete asks for confirmation. A schedule that is still in use (e.g. as parent of
 
 ## Rules
 
-Exact rules (overlaps, validity, intersection with parent, cycles): [opening-hours spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-opening-hours-management/specs/opening-hours/spec.md), [management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-opening-hours-management/specs/opening-hours-management-ui/spec.md).
+Exact rules (overlaps, validity, intersection with parent, cycles): [opening-hours spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours/spec.md), [management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours-management-ui/spec.md).

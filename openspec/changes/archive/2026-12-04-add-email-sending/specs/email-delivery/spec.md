@@ -7,7 +7,15 @@ Sends email over SMTP for all Slotter features, configured by the operator, and 
 ## ADDED Requirements
 
 ### Requirement: SMTP configuration
-The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. `Security` SHALL accept `None` (plain SMTP), `StartTls` (upgrade with STARTTLS, fail if the server does not offer it) and `Ssl` (TLS from connect, implicit TLS). The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` "Slotter", `TimeoutSeconds` 30.
+The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` "Slotter", `TimeoutSeconds` 30.
+
+#### Scenario: No authentication
+- **GIVEN** `Email:UserName` is empty
+- **WHEN** an email is sent
+- **THEN** the system does not authenticate
+
+### Requirement: Connection security
+`Email:Security` SHALL accept `None` (plain SMTP), `StartTls` (upgrade with STARTTLS, fail if the server does not offer it) and `Ssl` (TLS from connect, implicit TLS).
 
 #### Scenario: Implicit TLS
 - **GIVEN** `Email:Security` is `Ssl` and `Email:Port` is 465
@@ -18,11 +26,6 @@ The system SHALL read email settings from configuration section `Email`: `Enable
 - **GIVEN** `Email:Security` is `StartTls` and the server does not offer STARTTLS
 - **WHEN** an email is sent
 - **THEN** nothing is sent and the delivery counts as failed
-
-#### Scenario: No authentication
-- **GIVEN** `Email:UserName` is empty
-- **WHEN** an email is sent
-- **THEN** the system does not authenticate
 
 ### Requirement: Configuration validation
 When `Email:Enabled` is true, startup SHALL fail if `Host` or `FromAddress` is empty, `FromAddress` is not a valid address, the instance URL `App:PublicUrl` is not an absolute http(s) URL, `Port` is outside 1–65535 or `TimeoutSeconds` is outside 1–300.
