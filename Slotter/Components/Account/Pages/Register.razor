@@ -4,7 +4,10 @@
 @using System.Text
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
+@using System.Globalization
 @using Slotter.Data
+@using Slotter.Users
+@using Slotter.Components.Pages.Users
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
@@ -13,6 +16,7 @@
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject UserProfileService Profile
 
 <PageTitle>@L["Register_Title"]</PageTitle>
 
@@ -21,7 +25,7 @@
     <MudItem xs="12" md="6">
         <MudPaper Elevation="1" Class="pa-6">
             <StatusMessage Message="@Message"/>
-            <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
+            <EditForm EditContext="editContext" method="post" OnValidSubmit="RegisterUser" FormName="register">
                 <DataAnnotationsValidator/>
                 <MudText Typo="Typo.h6" GutterBottom="true">@L["Register_CreateAccount"]</MudText>
                 <MudStaticTextField @bind-Value="Input.Email" For="() => Input.Email" Label="@L["Field_Email"]"
@@ -33,6 +37,14 @@
                 <MudStaticTextField @bind-Value="Input.ConfirmPassword" For="() => Input.ConfirmPassword" Label="@L["Field_ConfirmPassword"]"
                                     InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
                                     autocomplete="new-password" aria-required="true"/>
+                @for (var i = 0; i < attributes.Count; i++)
+                {
+                    var index = i;
+                    var definition = attributes[index];
+                    <AttributeInput @bind-Value="Input.Values[index].Value" For="() => Input.Values[index].Value"
+                                        Label="@definition.LabelFor(CultureInfo.CurrentUICulture)" Required="definition.Required"
+                                        MaxLength="definition.MaxLength"/>
+                }
                 <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true">
                     @L["Register_Submit"]
                 </MudStaticButton>
@@ -56,13 +68,31 @@
 
     private string? Message => identityErrors is null ? null : L["Error_WithDetails", string.Join(", ", identityErrors.Select(error => error.Description))].Value;
 
+    private IReadOnlyList<UserAttributeDefinition> attributes = [];
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+
     protected override void OnInitialized()
     {
         Input ??= new();
+        editContext = new EditContext(Input);
+        messages = new ValidationMessageStore(editContext);
+        attributes = Profile.RegistrationAttributes;
+        while (Input.Values.Count < attributes.Count)
+        {
+            Input.Values.Add(new ValueInput());
+        }
     }
 
-    public async Task RegisterUser(EditContext editContext)
+    public async Task RegisterUser(EditContext context)
     {
+        var values = attributes.Select((d, i) => (d, i)).ToDictionary(x => x.d.Key, x => Input.Values[x.i].Value);
+        if (Profile.ValidateRegistration(values) is { Count: > 0 } issues)
+        {
+            ShowAttributeIssues(issues);
+            return;
+        }
+
         var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
@@ -77,6 +107,7 @@
         }
 
         Logger.LogInformation("User created a new account with password.");
+        await Profile.SaveRegistrationAsync(user, values);
 
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
@@ -98,6 +129,21 @@
             await SignInManager.SignInAsync(user, isPersistent: false);
             RedirectManager.RedirectTo(ReturnUrl);
         }
+    }
+
+    private void ShowAttributeIssues(IEnumerable<UserIssue> issues)
+    {
+        messages.Clear();
+        foreach (var issue in issues)
+        {
+            var index = attributes.ToList().FindIndex(d => issue.Field == UserFields.Attribute(d.Key));
+            if (index >= 0)
+            {
+                messages.Add(() => Input.Values[index].Value, UserText.Issue(issue, L));
+            }
+        }
+
+        editContext.NotifyValidationStateChanged();
     }
 
     private ApplicationUser CreateUser()
@@ -137,6 +183,14 @@
         [DataType(DataType.Password)]
         [Compare("Password", ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PasswordMismatch))]
         public string ConfirmPassword { get; set; } = "";
+
+        /// <summary>Values of <see cref="UserProfileService.RegistrationAttributes"/> in definition order.</summary>
+        public List<ValueInput> Values { get; set; } = [];
+    }
+
+    private sealed class ValueInput
+    {
+        public string? Value { get; set; }
     }
 
 }

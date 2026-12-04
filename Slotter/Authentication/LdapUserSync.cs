@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Slotter.Data;
+using Slotter.Users;
 
 namespace Slotter.Authentication;
 
 /// <summary>
 /// Creates or updates the local account for a user who signed in through LDAP.
 /// </summary>
-public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ILogger<LdapUserSync> logger)
+public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ApplicationDbContext db, ILogger<LdapUserSync> logger)
 {
     public async Task<ApplicationUser?> CreateOrUpdateAsync(LdapUserInfo info)
     {
@@ -23,9 +25,6 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ILogg
 
         user.FirstName = info.FirstName;
         user.LastName = info.LastName;
-        user.Office = info.Office;
-        user.Title = info.Title;
-        user.PhoneNumber = info.PhoneNumber;
         user.Email = info.Email;
         user.EmailConfirmed = true; // the directory is trusted for this address
 
@@ -37,6 +36,12 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ILogg
             return null;
         }
 
+        // Mapped attributes are overwritten on every sign-in; an empty directory value removes the stored value.
+        if ((await UserAttributeStore.ApplyAsync(db, user.Id, info.Attributes)).Count > 0)
+        {
+            await db.SaveChangesAsync();
+        }
+
         if (isNew)
         {
             logger.LogInformation("Created local account for LDAP user {UserName}.", info.UserName);
@@ -44,4 +49,12 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ILogg
 
         return user;
     }
+}
+
+/// <summary>Attributes mapped in <c>Ldap:AttributeMapping:Attributes</c> come from the directory for LDAP accounts.</summary>
+public sealed class LdapAttributeSource(IOptions<LdapOptions> options) : IUserAttributeSource
+{
+    public LoginMethod Method => LoginMethod.Ldap;
+
+    public IReadOnlySet<string> Keys { get; } = options.Value.AttributeMapping.Attributes.Keys.ToHashSet(StringComparer.Ordinal);
 }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
@@ -77,6 +78,7 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
         manageGroup.MapPost("/download-personal-data", async (
             HttpContext context,
             [FromServices] UserManager<ApplicationUser> userManager,
+            [FromServices] ApplicationDbContext db,
             [FromServices] AuthenticationStateProvider authenticationStateProvider) =>
         {
             var user = await userManager.GetUserAsync(context.User);
@@ -101,6 +103,12 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
             foreach (var l in logins)
             {
                 personalData.Add($"{l.LoginProvider} external login provider key", l.ProviderKey);
+            }
+
+            // All stored custom attribute values, including those of attributes no longer defined.
+            foreach (var a in await db.UserAttributeValues.AsNoTracking().Where(v => v.UserId == userId).OrderBy(v => v.Key).ToListAsync())
+            {
+                personalData.Add($"attr:{a.Key}", a.Value);
             }
 
             personalData.Add("Authenticator Key", (await userManager.GetAuthenticatorKeyAsync(user))!);

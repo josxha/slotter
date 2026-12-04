@@ -29,19 +29,25 @@ public sealed record UserSummary(
 
 public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
-/// <summary>Editable account fields. <see cref="RoleIds"/> null = leave roles unchanged.</summary>
+/// <summary>
+/// Editable account fields. <see cref="RoleIds"/> null = leave roles unchanged; <see cref="Attributes"/> null = leave attributes
+/// unchanged, otherwise the given keys are set (empty removes) and other keys stay.
+/// </summary>
 public sealed class UserInput
 {
     /// <summary>Copy for editing, so the loaded state stays unchanged until saved.</summary>
-    public UserInput Clone() => (UserInput)MemberwiseClone();
+    public UserInput Clone()
+    {
+        var copy = (UserInput)MemberwiseClone();
+        copy.Attributes = Attributes is null ? null : new Dictionary<string, string?>(Attributes);
+        return copy;
+    }
 
     public string UserName { get; set; } = "";
     public string Email { get; set; } = "";
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
-    public string? Office { get; set; }
-    public string? Title { get; set; }
-    public string? PhoneNumber { get; set; }
+    public Dictionary<string, string?>? Attributes { get; set; }
     public IReadOnlyCollection<string>? RoleIds { get; set; }
 }
 
@@ -85,6 +91,11 @@ public static class UserIssueCodes
     public const string RolesNotPermitted = "RolesNotPermitted";
     public const string LastAdministrator = "LastAdministrator";
     public const string DeletionFailed = "DeletionFailed";
+    public const string AttributeRequired = "AttributeRequired";
+    public const string AttributeTooLong = "AttributeTooLong";
+    public const string AttributeUnknown = "AttributeUnknown";
+    public const string AttributeSourced = "AttributeSourced";
+    public const string AttributeReadOnly = "AttributeReadOnly";
 
     /// <summary>Identity error; the localized text is in <see cref="UserIssue.Message"/>.</summary>
     public const string Identity = "Identity";
@@ -96,6 +107,9 @@ public static class UserFields
     public const string UserName = nameof(UserInput.UserName);
     public const string Email = nameof(UserInput.Email);
     public const string Password = "Password";
+
+    /// <summary>Field name of a custom attribute, also used in the <c>Fields</c> event detail.</summary>
+    public static string Attribute(string key) => "attr:" + key;
 }
 
 /// <summary>
@@ -117,13 +131,14 @@ public sealed class UserAdminService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissionStore,
     RoleService roleService,
+    UserAttributeCatalog attributes,
     IEventRecorder events,
     ILogger<UserAdminService> logger)
 {
     public const int PageSize = 50;
     public const int MaxLength = 256;
 
-    /// <summary>Accounts sorted by user name, filtered by search term (see <see cref="UserSearch"/>) and status.</summary>
+    /// <summary>Accounts sorted by user name, filtered by search term (see <see cref="UserSearch"/>, plus attribute values) and status.</summary>
     public async Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, CancellationToken ct = default)
     {
         if (!await IsPermittedAsync(actor, ct))
@@ -135,7 +150,11 @@ public sealed class UserAdminService(
         var query = db.Users.AsNoTracking();
         if (UserSearch.NormalizeTerm(term) is { } normalized)
         {
-            query = query.Matching(normalized);
+            // Also match values of defined attributes, e.g. a student number.
+            var keys = attributes.Definitions.Select(d => d.Key).ToList();
+            var byProfile = db.Users.Matching(normalized).Select(u => u.Id);
+            var byAttribute = db.UserAttributeValues.Where(v => keys.Contains(v.Key) && v.Value.ToLower().Contains(normalized)).Select(v => v.UserId);
+            query = query.Where(u => byProfile.Contains(u.Id) || byAttribute.Contains(u.Id));
         }
 
         query = status switch
@@ -182,9 +201,7 @@ public sealed class UserAdminService(
             Email = user.Email ?? "",
             FirstName = user.FirstName,
             LastName = user.LastName,
-            Office = user.Office,
-            Title = user.Title,
-            PhoneNumber = user.PhoneNumber,
+            Attributes = (await UserAttributeStore.GetAsync(db, attributes, user.Id, ct)).ToDictionary(a => a.Key, string? (a) => a.Value),
             RoleIds = roleIds,
         };
         return new UserDetails(user.Id, input, user.LoginMethod, user.IsDeactivated, user.PasswordHash is not null, roleIds,
@@ -209,6 +226,8 @@ public sealed class UserAdminService(
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var issues = await ValidateAsync(users, input, null);
+        var attributeValues = input.Attributes ?? [];
+        issues.AddRange(ValidateAttributes(LoginMethod.Password, attributeValues));
         var roleIds = input.RoleIds ?? [];
         if (await CheckRoleChangesAsync(actor, roleIds, [], ct) is { } roleIssue)
         {
@@ -232,6 +251,8 @@ public sealed class UserAdminService(
                 return new UserResult(Map(created.Errors));
             }
 
+            await UserAttributeStore.ApplyAsync(db, user.Id, attributeValues, ct);
+            await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
 
@@ -279,6 +300,8 @@ public sealed class UserAdminService(
             return UserResult.Fail(UserIssueCodes.ExternalProfile);
         }
 
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
         // User name and email are sign-in and recovery identifiers: changing them on a more privileged account would allow a takeover.
         var identifiersChanged = changed.Contains(nameof(UserInput.UserName)) || changed.Contains(nameof(UserInput.Email));
         if (identifiersChanged && !await CanManageAccountAsync(actor, user.Id, ct))
@@ -286,11 +309,15 @@ public sealed class UserAdminService(
             return UserResult.Fail(UserIssueCodes.MissingPermissions);
         }
 
-        var currentRoles = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().UserRoles
-            .Where(ur => ur.UserId == id).Select(ur => ur.RoleId).ToListAsync(ct);
+        var currentRoles = await db.UserRoles.Where(ur => ur.UserId == id).Select(ur => ur.RoleId).ToListAsync(ct);
         var targetRoles = input.RoleIds ?? currentRoles;
 
         var issues = changed.Count > 0 ? await ValidateAsync(users, input, user.Id) : [];
+        if (input.Attributes is not null)
+        {
+            issues.AddRange(ValidateAttributes(user.LoginMethod, input.Attributes));
+        }
+
         if (await CheckRoleChangesAsync(actor, targetRoles, currentRoles, ct) is { } roleIssue)
         {
             issues.Add(roleIssue);
@@ -301,7 +328,15 @@ public sealed class UserAdminService(
             return new UserResult(issues);
         }
 
-        if (changed.Count > 0)
+        // Attribute changes are tracked by the same context, so the user update below saves them too.
+        var changedAttributes = input.Attributes is null ? [] : await UserAttributeStore.ApplyAsync(db, user.Id, input.Attributes, ct);
+        changed.AddRange(changedAttributes.Select(UserFields.Attribute));
+        if (changedAttributes.Count > 0 && changed.Count == changedAttributes.Count)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
+        if (changed.Count > changedAttributes.Count)
         {
             Apply(input, user);
             user.EmailConfirmed = true;
@@ -314,7 +349,10 @@ public sealed class UserAdminService(
             {
                 return new UserResult(Map(updated.Errors));
             }
+        }
 
+        if (changed.Count > 0)
+        {
             await RecordAsync(actor, EventTypes.Authentication.AccountChanged, user,
                 new() { [EventDetailKeys.Fields] = string.Join(", ", changed) });
         }
@@ -586,12 +624,21 @@ public sealed class UserAdminService(
         input.Email = (input.Email ?? "").Trim();
         input.FirstName = Clean(input.FirstName);
         input.LastName = Clean(input.LastName);
-        input.Office = Clean(input.Office);
-        input.Title = Clean(input.Title);
-        input.PhoneNumber = Clean(input.PhoneNumber);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>Sourced attributes are read-only; required applies to every attribute the form can edit.</summary>
+    private List<UserIssue> ValidateAttributes(LoginMethod method, IReadOnlyDictionary<string, string?> values)
+    {
+        var issues = values.Keys.Where(k => attributes.IsSourced(method, k))
+            .Select(k => new UserIssue(UserIssueCodes.AttributeSourced, UserFields.Attribute(k)))
+            .ToList();
+        var editable = values.Where(v => !attributes.IsSourced(method, v.Key)).ToDictionary();
+        var required = attributes.Definitions.Where(d => d.Required && !attributes.IsSourced(method, d.Key)).Select(d => d.Key);
+        issues.AddRange(UserAttributeStore.Validate(attributes, editable, required));
+        return issues;
+    }
 
     private static void Apply(UserInput input, ApplicationUser user)
     {
@@ -599,9 +646,6 @@ public sealed class UserAdminService(
         user.Email = input.Email;
         user.FirstName = input.FirstName;
         user.LastName = input.LastName;
-        user.Office = input.Office;
-        user.Title = input.Title;
-        user.PhoneNumber = input.PhoneNumber;
     }
 
     private static List<string> ChangedFields(UserInput input, ApplicationUser user)
@@ -619,9 +663,6 @@ public sealed class UserAdminService(
         Check(nameof(UserInput.Email), input.Email, user.Email);
         Check(nameof(UserInput.FirstName), input.FirstName, user.FirstName);
         Check(nameof(UserInput.LastName), input.LastName, user.LastName);
-        Check(nameof(UserInput.Office), input.Office, user.Office);
-        Check(nameof(UserInput.Title), input.Title, user.Title);
-        Check(nameof(UserInput.PhoneNumber), input.PhoneNumber, user.PhoneNumber);
         return changed;
     }
 

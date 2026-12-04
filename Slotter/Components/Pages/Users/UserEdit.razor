@@ -5,6 +5,8 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
+@inject UserAttributeCatalog Attributes
+@using System.Globalization
 
 <PageTitle>@Title</PageTitle>
 
@@ -45,16 +47,16 @@ else if (loaded)
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="input.LastName" Label="@L["User_Field_LastName"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
                     </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudTextField @bind-Value="input.Title" Label="@L["User_Field_Title"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudTextField @bind-Value="input.Office" Label="@L["User_Field_Office"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudTextField @bind-Value="input.PhoneNumber" Label="@L["User_Field_Phone"]" MaxLength="UserAdminService.MaxLength"
-                                      InputType="InputType.Telephone" Disabled="ExternalProfile"/>
-                    </MudItem>
+                    @foreach (var def in Attributes.Definitions)
+                    {
+                        var field = UserFields.Attribute(def.Key);
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" Value="@AttributeValue(def.Key)" ValueChanged="v => SetAttribute(def.Key, v)"
+                                          Label="@def.LabelFor(CultureInfo.CurrentUICulture)" Required="@def.Required" MaxLength="def.MaxLength"
+                                          Disabled="@IsSourced(def.Key)" HelperText="@(IsSourced(def.Key) ? SourcedHint : null)"
+                                          Error="@Has(field)" ErrorText="@ErrorOf(field)"/>
+                        </MudItem>
+                    }
                 </MudGrid>
 
                 @if (Id is null)
@@ -161,6 +163,16 @@ else if (loaded)
     // User name and email of an account the actor cannot manage stay read-only (permission subset rule).
     private bool IdentifiersLocked => ExternalProfile || details is { CanManageAccount: false };
 
+    private LoginMethod Method => details?.LoginMethod ?? LoginMethod.Password;
+
+    private bool IsSourced(string key) => Attributes.IsSourced(Method, key);
+
+    private string SourcedHint => L["User_Attribute_Sourced", UserText.LoginMethod(Method, L)];
+
+    private string? AttributeValue(string key) => input.Attributes?.GetValueOrDefault(key);
+
+    private void SetAttribute(string key, string? value) => (input.Attributes ??= [])[key] = value;
+
     private string Title => details is null ? L["User_Form_TitleNew"] : L["User_Form_TitleEdit", details.Input.UserName];
 
     protected override async Task OnParametersSetAsync()
@@ -246,6 +258,9 @@ else if (loaded)
         {
             var user = (await AuthState).User;
             input.RoleIds = roles is null ? null : selectedRoles.ToList();
+            // Sourced values come from the directory and are not sent; all other defined attributes are.
+            input.Attributes = Attributes.Definitions.Where(d => !IsSourced(d.Key))
+                .ToDictionary(d => d.Key, d => AttributeValue(d.Key));
             if (Id is null)
             {
                 if (setPassword && string.IsNullOrEmpty(password))

@@ -228,9 +228,6 @@
   <data name="Field_Password" xml:space="preserve">
     <value>Password</value>
   </data>
-  <data name="Field_PhoneNumber" xml:space="preserve">
-    <value>Phone number</value>
-  </data>
   <data name="Field_RecoveryCode" xml:space="preserve">
     <value>Recovery code</value>
   </data>
@@ -483,9 +480,6 @@
   <data name="PersonalData_Title" xml:space="preserve">
     <value>Personal data</value>
   </data>
-  <data name="Profile_PhoneError" xml:space="preserve">
-    <value>Error: Failed to set phone number.</value>
-  </data>
   <data name="Profile_Title" xml:space="preserve">
     <value>Profile</value>
   </data>
@@ -668,9 +662,6 @@
   </data>
   <data name="Validation_PasswordMismatch" xml:space="preserve">
     <value>The password and confirmation password do not match.</value>
-  </data>
-  <data name="Validation_Phone" xml:space="preserve">
-    <value>Please enter a valid phone number.</value>
   </data>
   <data name="Validation_Required" xml:space="preserve">
     <value>This field is required.</value>
@@ -1399,7 +1390,7 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
     <value>New user</value>
   </data>
   <data name="User_List_Search" xml:space="preserve">
-    <value>Search (user name, name, email)</value>
+    <value>Search (user name, name, email, attributes)</value>
   </data>
   <data name="User_List_Status" xml:space="preserve">
     <value>Status</value>
@@ -1466,15 +1457,6 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   </data>
   <data name="User_Field_LastName" xml:space="preserve">
     <value>Last name</value>
-  </data>
-  <data name="User_Field_Title" xml:space="preserve">
-    <value>Title</value>
-  </data>
-  <data name="User_Field_Office" xml:space="preserve">
-    <value>Office</value>
-  </data>
-  <data name="User_Field_Phone" xml:space="preserve">
-    <value>Phone</value>
   </data>
   <data name="User_Field_Password" xml:space="preserve">
     <value>Password</value>
@@ -1634,5 +1616,26 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   </data>
   <data name="EventValue_Kept" xml:space="preserve">
     <value>kept</value>
+  </data>
+  <data name="User_Err_AttributeRequired" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="User_Err_AttributeTooLong" xml:space="preserve">
+    <value>The value is too long.</value>
+  </data>
+  <data name="User_Err_AttributeUnknown" xml:space="preserve">
+    <value>This attribute is not defined.</value>
+  </data>
+  <data name="User_Err_AttributeSourced" xml:space="preserve">
+    <value>This value comes from the sign-in directory and cannot be changed here.</value>
+  </data>
+  <data name="User_Err_AttributeReadOnly" xml:space="preserve">
+    <value>You cannot change this value.</value>
+  </data>
+  <data name="User_Attribute_Sourced" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="Profile_Name" xml:space="preserve">
+    <value>Name</value>
   </data>
 </root>

@@ -501,7 +501,8 @@ public sealed class UserAdminServiceTests : IDisposable
         var scope = _f.Services.CreateScope();
         var scopeFactory = new ParticipantScopeFactory(_f.Services.GetRequiredService<IServiceScopeFactory>(), participant);
         service = new UserAdminService(scopeFactory, scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
-            scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
+            scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, scope.ServiceProvider.GetRequiredService<UserAttributeCatalog>(),
+            scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance);
         return scope;
     }

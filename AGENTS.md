@@ -33,7 +33,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 ## Conventions
 
 - Public repository: no deployment-specific details (organization names, host names, internal processes) and no IDs from external analyses or use case numbers in docs, specs, PR titles or commit messages. Use `example.org` in examples.
-- Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
+- Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`. Exception: labels of user attributes come from configuration (`Users:Attributes`).
 - URL paths are lowercase kebab-case.
 - Access control: pages use `[Authorize(Policy = Permissions.X)]` with constants from `Slotter/Authorization/Permissions.cs`; never check role names in pages. A new permission goes into `Permissions.All` with resx keys `Permission_<Name>` and `Permission_<Name>_Description`. Management pages get an entry in `Components/Layout/AdminNavGroup.razor`.
 - Business events (changes by users, sign-ins, errors users need to see) are recorded through `IEventRecorder` after the operation succeeded, with a type constant in `EventLog/EventTypes.cs` and a resx template `Event_<Category>_<Type>` (en, de). Other diagnostics use `ILogger`.

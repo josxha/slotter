@@ -14,12 +14,6 @@ public class ApplicationUser : IdentityUser
     [PersonalData]
     public string? LastName { get; set; }
 
-    [PersonalData]
-    public string? Office { get; set; }
-
-    [PersonalData]
-    public string? Title { get; set; }
-
     /// <summary>Deactivated accounts cannot sign in; active sessions end at the next security stamp validation.</summary>
     public bool IsDeactivated { get; set; }
 

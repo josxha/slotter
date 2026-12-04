@@ -228,9 +228,6 @@
   <data name="Field_Password" xml:space="preserve">
     <value>Passwort</value>
   </data>
-  <data name="Field_PhoneNumber" xml:space="preserve">
-    <value>Telefonnummer</value>
-  </data>
   <data name="Field_RecoveryCode" xml:space="preserve">
     <value>Wiederherstellungscode</value>
   </data>
@@ -483,9 +480,6 @@
   <data name="PersonalData_Title" xml:space="preserve">
     <value>Persönliche Daten</value>
   </data>
-  <data name="Profile_PhoneError" xml:space="preserve">
-    <value>Fehler: Telefonnummer konnte nicht gespeichert werden.</value>
-  </data>
   <data name="Profile_Title" xml:space="preserve">
     <value>Profil</value>
   </data>
@@ -668,9 +662,6 @@
   </data>
   <data name="Validation_PasswordMismatch" xml:space="preserve">
     <value>Das Passwort und die Bestätigung stimmen nicht überein.</value>
-  </data>
-  <data name="Validation_Phone" xml:space="preserve">
-    <value>Bitte geben Sie eine gültige Telefonnummer ein.</value>
   </data>
   <data name="Validation_Required" xml:space="preserve">
     <value>Dieses Feld ist erforderlich.</value>
@@ -1399,7 +1390,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Neuer Benutzer</value>
   </data>
   <data name="User_List_Search" xml:space="preserve">
-    <value>Suche (Benutzername, Name, E-Mail)</value>
+    <value>Suche (Benutzername, Name, E-Mail, Attribute)</value>
   </data>
   <data name="User_List_Status" xml:space="preserve">
     <value>Status</value>
@@ -1466,15 +1457,6 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   </data>
   <data name="User_Field_LastName" xml:space="preserve">
     <value>Nachname</value>
-  </data>
-  <data name="User_Field_Title" xml:space="preserve">
-    <value>Titel</value>
-  </data>
-  <data name="User_Field_Office" xml:space="preserve">
-    <value>Büro</value>
-  </data>
-  <data name="User_Field_Phone" xml:space="preserve">
-    <value>Telefon</value>
   </data>
   <data name="User_Field_Password" xml:space="preserve">
     <value>Passwort</value>
@@ -1634,5 +1616,26 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   </data>
   <data name="EventValue_Kept" xml:space="preserve">
     <value>behalten</value>
+  </data>
+  <data name="User_Err_AttributeRequired" xml:space="preserve">
+    <value>Dieses Feld ist erforderlich.</value>
+  </data>
+  <data name="User_Err_AttributeTooLong" xml:space="preserve">
+    <value>Der Wert ist zu lang.</value>
+  </data>
+  <data name="User_Err_AttributeUnknown" xml:space="preserve">
+    <value>Dieses Attribut ist nicht definiert.</value>
+  </data>
+  <data name="User_Err_AttributeSourced" xml:space="preserve">
+    <value>Dieser Wert kommt aus dem Anmeldeverzeichnis und kann hier nicht geändert werden.</value>
+  </data>
+  <data name="User_Err_AttributeReadOnly" xml:space="preserve">
+    <value>Sie können diesen Wert nicht ändern.</value>
+  </data>
+  <data name="User_Attribute_Sourced" xml:space="preserve">
+    <value>Aus {0}</value>
+  </data>
+  <data name="Profile_Name" xml:space="preserve">
+    <value>Name</value>
   </data>
 </root>
