@@ -92,7 +92,7 @@
 ### Local testing
 
 - `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC; `docs/oidc.md` shows the settings for the mock and the general steps to register Slotter at a provider.
-- Tests: unit tests for `OidcClaimMapper` and options validation; database tests for `OidcUserSync` (create, first admin, update, missing claim keeps value, conflict by name and email, lookup by subject after email change); test that the password reset is not sent for OIDC accounts.
+- Tests: unit tests for `OidcClaimMapper` and options validation; database tests for `OidcUserSync` (create, first admin, update, missing claim keeps value, conflict by name and email, lookup by subject after email change); integration tests with `WebApplicationFactory` and a test external scheme that issues fixed claims, covering the callback, lockout, provider error, blocked email/password changes and no password reset email for OIDC accounts. The mock provider is for manual checks only.
 
 ### Reverse proxy
 
