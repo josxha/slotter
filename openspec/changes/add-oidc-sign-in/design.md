@@ -67,7 +67,7 @@
 - Not found: user name = mapped user name claim, else email claim, else reject (`MissingClaims`). Reject (`AccountConflict`) if `FindByNameAsync` or a case-insensitive email match returns any account. Otherwise create via `UserManager.CreateAsync` (first-admin rule, `AccountCreated` event) and `AddLoginAsync` in one transaction-free sequence; if `AddLoginAsync` fails, delete the new account.
 - Found: overwrite email, first name, last name, phone with non-empty claim values; if the new email or user name is used by another account, keep the old value and log a warning. `EmailConfirmed = true`.
 - Claim mapping logic in a pure helper (`OidcClaimMapper`) without EF Core, unit-tested.
-- Alternative considered: match existing accounts by email (Booked behavior, Ist-Spec UC07-R04). Rejected: a local account can claim any address, so matching by email lets the wrong person take over an account.
+- Alternative considered: match existing accounts by email. Rejected: a local account can claim any address, so matching by email lets the wrong person take over an account.
 
 ### `ExternalLogin.razor`
 
