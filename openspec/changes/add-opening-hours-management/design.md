@@ -34,7 +34,7 @@ Nullable self reference `ParentScheduleId`. Effective hours = own ∩ parent's e
 
 ### D4 One installation time zone
 Setting `OpeningHours:TimeZone` (IANA id, default `Europe/Berlin`). Stored values are local dates and times; the interval check takes local `DateTime`.
-- Why: the legacy system tied time zones to the UI language, which caused errors.
+- Why: Booked Scheduler tied time zones to the UI language, which caused errors.
 - Rejected: zone per schedule (no need).
 
 ### D5 Code structure
@@ -72,24 +72,24 @@ xUnit project `Slotter.Tests` in `Slotter.slnx`. Unit tests for validator and ca
 
 New tables only. Rollback: revert the migration. After deployment set `Authorization__Administrators__0__UserName` (and `__LoginMethod` = `Password` for a local account) for at least one account and restart. The role is assigned only at startup; the user signs in again to receive it.
 
-## Legacy rule mapping
+## Mapping of Booked Scheduler rules
 
-| Legacy rule (Booked analysis) | Here |
+| Booked Scheduler rule | Here |
 |---|---|
-| UC01-R01 gap-free 00:00–24:00 grid | Dropped (D1) |
-| UC01-R02 several windows via blocked slots | Kept as several windows per weekday |
-| UC01-R03 one grid for all days or 7 grids | Windows per weekday, "copy to" in UI |
-| UC01-R04 time zone per layout | One installation time zone (D4) |
-| UC01-R05/R06 custom slots | Not applicable; exception overlap rejected |
-| UC01-R07 validity period | Kept, inclusive dates |
-| UC01-R08/R09 reservation start/end vs. slots | Deferred to bookings (interval check provided) |
-| UC01-R10/R11 one default schedule | Dropped |
-| UC01-R12 delete moves resources | Delete only when unused |
-| UC01-R13 resource belongs to one schedule | Deferred to resources |
-| UC01-R14 no relation between schedules | Parent limit (D3) |
-| UC01-R15 no exceptions over weekly grid | Date exceptions (D2) |
-| UC01-R16 week start/visible days | Dropped (calendar display) |
-| UC01-R17 not changeable via API | No API in scope |
+| gap-free 00:00–24:00 grid | Dropped (D1) |
+| several windows via blocked slots | Kept as several windows per weekday |
+| one grid for all days or 7 grids | Windows per weekday, "copy to" in UI |
+| time zone per layout | One installation time zone (D4) |
+| custom slots | Not applicable; exception overlap rejected |
+| validity period | Kept, inclusive dates |
+| reservation start/end vs. slots | Deferred to bookings (interval check provided) |
+| one default schedule | Dropped |
+| delete moves resources | Delete only when unused |
+| resource belongs to one schedule | Deferred to resources |
+| no relation between schedules | Parent limit (D3) |
+| no exceptions over weekly grid | Date exceptions (D2) |
+| week start/visible days | Dropped (calendar display) |
+| not changeable via API | No API in scope |
 
 ## Open Questions
 

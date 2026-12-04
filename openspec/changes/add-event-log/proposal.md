@@ -2,7 +2,7 @@
 
 ## Why
 
-Operators cannot see what happened in the system: who changed a role, who signed in, or which error occurred. Slotter logs only to the console. The legacy system (Booked Scheduler) wrote a text log on the server that nobody could open in the UI, filter by user, or clean up after a configurable time.
+Operators cannot see what happened in the system: who changed a role, who signed in, or which error occurred. Slotter logs only to the console. Booked Scheduler writes a text log on the server that nobody could open in the UI, filter by user, or clean up after a configurable time.
 
 ## What Changes
 
