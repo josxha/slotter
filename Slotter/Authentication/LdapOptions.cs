@@ -50,7 +50,7 @@ public sealed class LdapAttributeMapping
     public string FirstName { get; set; } = "givenName";
     public string LastName { get; set; } = "sn";
     public string Email { get; set; } = "mail";
-    public string PhoneNumber { get; set; } = "telephoneNumber";
-    public string Office { get; set; } = "physicalDeliveryOfficeName";
-    public string Title { get; set; } = "title";
+
+    /// <summary>Custom attribute key (<c>Users:Attributes</c>) → LDAP attribute name. Mapped values are read-only and synced on sign-in.</summary>
+    public Dictionary<string, string> Attributes { get; set; } = [];
 }

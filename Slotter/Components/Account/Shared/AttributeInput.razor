@@ -1,0 +1,39 @@
+@* Outlined MudBlazor text field for static forms whose value is a list element (Input.Values[i].Value).
+   MudStaticTextField names the input after the last member only, so the form would not bind; InputText names it by the full path. *@
+@using System.Linq.Expressions
+
+<div class="mud-input-control mud-input-outlined-with-label mud-input-input-control mud-input-sizing-fixed mb-3 @(HasError ? "mud-input-error" : "")">
+    <div class="mud-input-control-input-container">
+        <div class="mud-input mud-input-outlined mud-input-outlined-with-label mud-shrink mud-typography-subtitle1 mud-input-sizing-fixed @(HasError ? "mud-input-error" : "")">
+            <InputText Value="@Value" ValueChanged="ValueChanged" ValueExpression="For" id="@id" maxlength="@MaxLength" aria-required="@(Required ? "true" : "false")"
+                       required="@Required" class="mud-input-slot mud-input-root mud-input-root-outlined"/>
+            <fieldset class="mud-input-outlined-border"><legend>@LabelText</legend></fieldset>
+        </div>
+        <label class="mud-input-label mud-input-label-animated mud-input-label-outlined mud-input-label-inputcontrol" for="@id">@LabelText</label>
+    </div>
+    @if (HasError)
+    {
+        <div class="mud-input-helper-text mud-input-error">
+            <div class="d-flex"><p class="mud-input-error">@string.Join(" ", Messages)</p></div>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly string id = "attr-" + Guid.NewGuid().ToString("N")[..8];
+
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public Expression<Func<string?>> For { get; set; } = default!;
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public int MaxLength { get; set; } = 256;
+
+    private string LabelText => Required ? Label + "*" : Label;
+
+    private IEnumerable<string> Messages => EditContext?.GetValidationMessages(FieldIdentifier.Create(For)) ?? [];
+
+    private bool HasError => Messages.Any();
+}

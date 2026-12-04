@@ -106,9 +106,19 @@ public sealed class SlotterUserManager(
         return result;
     }
 
-    /// <summary>Rejects deleting the last member of <see cref="Roles.Administrator"/>.</summary>
+    /// <summary>
+    /// Rejects deleting the last active member of <see cref="Roles.Administrator"/>. Inside a caller-owned transaction the check runs
+    /// in that transaction and nothing is recorded; the caller rolls back on failure and records <c>AccountDeleted</c> after commit.
+    /// </summary>
     public override async Task<IdentityResult> DeleteAsync(ApplicationUser user)
     {
+        if (db.Database.CurrentTransaction is not null)
+        {
+            var wasAdministrator = await IsInRoleAsync(user, Roles.Administrator);
+            var deleted = await base.DeleteAsync(user);
+            return deleted.Succeeded && wasAdministrator && !await db.AnyActiveAdministratorAsync(CancellationToken) ? LastAdministratorError() : deleted;
+        }
+
         if (!await IsInRoleAsync(user, Roles.Administrator))
         {
             var deleted = await base.DeleteAsync(user);
@@ -127,24 +137,23 @@ public sealed class SlotterUserManager(
             return result;
         }
 
-        var administratorsLeft = await db.UserRoles
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
-            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator, CancellationToken);
-        if (!administratorsLeft)
+        if (!await db.AnyActiveAdministratorAsync(CancellationToken))
         {
             await tx.RollbackAsync(CancellationToken);
             db.ChangeTracker.Clear();
-            return IdentityResult.Failed(new IdentityError
-            {
-                Code = RoleIssueCodes.LastAdministrator,
-                Description = localizer[$"Role_Err_{RoleIssueCodes.LastAdministrator}"],
-            });
+            return LastAdministratorError();
         }
 
         await tx.CommitAsync(CancellationToken);
         await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
         return result;
     }
+
+    private IdentityResult LastAdministratorError() => IdentityResult.Failed(new IdentityError
+    {
+        Code = RoleIssueCodes.LastAdministrator,
+        Description = localizer[$"Role_Err_{RoleIssueCodes.LastAdministrator}"],
+    });
 
     private Task RecordAsync(string type, ApplicationUser user) =>
         events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Authentication, type, Subject: EventSubject.User(user),

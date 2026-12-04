@@ -4,6 +4,7 @@ using Slotter.Authentication;
 using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
+using Slotter.Users;
 
 namespace Slotter.Configuration;
 
@@ -22,6 +23,9 @@ public static class ConfigurationExtensions
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.BaseDn), "Ldap:BaseDn is required when Ldap:Enabled is true.")
             .Validate(o => o.Port is > 0 and <= 65535, "Ldap:Port must be between 1 and 65535.")
             .Validate(o => !(o.UseSsl && o.StartTls), "Ldap:UseSsl and Ldap:StartTls cannot both be true.")
+            .Validate<IOptions<UserAttributeOptions>>(
+                (o, users) => UserAttributeRules.UnknownKeys(o.AttributeMapping.Attributes.Keys, users.Value.Attributes).Count == 0,
+                "Ldap:AttributeMapping:Attributes may only map attributes defined in Users:Attributes.")
             .ValidateOnStart();
 
         services.AddOptions<OidcOptions>()
@@ -33,6 +37,10 @@ public static class ConfigurationExtensions
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.ClaimMapping.UserName) || !string.IsNullOrWhiteSpace(o.ClaimMapping.Email),
                 "Oidc:ClaimMapping:UserName or Oidc:ClaimMapping:Email is required when Oidc:Enabled is true.")
             .ValidateOnStart();
+        services.AddOptions<UserAttributeOptions>()
+            .Bind(configuration.GetSection(UserAttributeOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<UserAttributeOptions>, UserAttributeOptionsValidator>(); // names each invalid attribute
 
         services.AddOptions<OpeningHoursOptions>()
             .Bind(configuration.GetSection(OpeningHoursOptions.SectionName))

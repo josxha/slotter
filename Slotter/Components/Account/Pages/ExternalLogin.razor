@@ -51,6 +51,11 @@
         {
             RedirectManager.RedirectTo("account/lockout");
         }
+        else if (sync.User.IsDeactivated)
+        {
+            // Recorded with reason Deactivated by SlotterSignInManager.ExternalLoginSignInAsync.
+            RedirectToLogin(SignInFailureReasons.Deactivated);
+        }
         else
         {
             await SignInManager.RecordSignInFailedAsync(sync.User.UserName, SignInMethods.Oidc, SignInFailureReasons.NotAllowed);

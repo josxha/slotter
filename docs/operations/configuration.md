@@ -29,7 +29,8 @@ Optional sign-in against an LDAP directory. Off unless `Ldap:Enabled` is true an
 | `RequiredGroup` | | Only members of this group may sign in. |
 | `FallbackToLocalWhenUserNotFound` | `true` | Try local sign-in if the user is not in the directory or the directory is unreachable. |
 | `TimeoutSeconds` | `10` | Directory timeout. |
-| `AttributeMapping:*` | see `appsettings.json` | Directory attributes copied to the profile on each sign-in. |
+| `AttributeMapping:FirstName`, `LastName`, `Email` | `givenName`, `sn`, `mail` | Directory attributes copied to the profile on each sign-in. |
+| `AttributeMapping:Attributes:<key>` | | Directory attribute for the user attribute `<key>` (see [User attributes](#user-attributes)), e.g. `Attributes:employee-id` = `employeeNumber`. Mapped values are read-only for LDAP accounts and overwritten on each sign-in. The key must be defined. |
 
 Behavior and limits: [decision 010](../development/decisions.md#010-optional-ldap-sign-in).
 
@@ -58,7 +59,7 @@ Register Slotter at the provider:
 
 Behind a reverse proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the redirect URI uses `https` and the public host.
 
-Account linking and conflicts: [decision 020](../development/decisions.md#020-oidc-sign-in-linked-by-subject).
+Account linking and conflicts: [decision 021](../development/decisions.md#021-oidc-sign-in-linked-by-subject).
 
 ### Local test provider
 
@@ -70,6 +71,23 @@ cd Slotter
 Oidc__Enabled=true Oidc__Authority=http://localhost:8090/default Oidc__ClientId=slotter \
   Oidc__ClientSecret=secret Oidc__RequireHttpsMetadata=false dotnet run
 ```
+
+## User attributes
+
+Optional additional profile fields, e.g. a student number. Section `Users:Attributes`, a list. Each entry:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Key` | | Identifier, lowercase letters, digits and `-`, starting with a letter, at most 64 characters. Unique. |
+| `Label` | | Field label. |
+| `Labels:<culture>` | | Label for one UI language, e.g. `Labels:de`. Falls back to `Label`. |
+| `Required` | `false` | A value must be entered at registration, when a user manager creates or saves an account, and when the user saves the profile (if editable there). Values delivered by LDAP are not checked. Existing accounts without a value can only be saved in the user form after a value is entered. |
+| `EditableByUser` | `false` | Users enter the value at registration and change it on their profile page. Otherwise only user managers change it. |
+| `MaxLength` | `256` | Maximum length of the value (1–1024). |
+
+Example as environment variables: `Users__Attributes__0__Key=student-number`, `Users__Attributes__0__Label=Student number`, `Users__Attributes__0__Labels__de=Matrikelnummer`.
+
+Removing an entry hides its stored values; adding it again shows them. Behavior: [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md), [decision 020](../development/decisions.md#020-configurable-user-attributes).
 
 ## Event log
 

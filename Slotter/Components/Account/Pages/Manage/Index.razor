@@ -1,11 +1,13 @@
 @page "/account/manage"
 
-@using System.ComponentModel.DataAnnotations
+@using System.Globalization
 @using Microsoft.AspNetCore.Identity
 @using Slotter.Data
+@using Slotter.Users
+@using Slotter.Components.Pages.Users
 
 @inject UserManager<ApplicationUser> UserManager
-@inject SignInManager<ApplicationUser> SignInManager
+@inject UserProfileService Profile
 @inject IdentityRedirectManager RedirectManager
 
 <PageTitle>@L["Profile_Title"]</PageTitle>
@@ -13,24 +15,42 @@
 <MudText Typo="Typo.h5" GutterBottom="true">@L["Profile_Title"]</MudText>
 <StatusMessage/>
 
-<EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
-    <DataAnnotationsValidator/>
-    <MudTextField T="string" Value="@username" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+<EditForm EditContext="editContext" FormName="profile" OnSubmit="OnSubmitAsync" method="post">
+    <MudTextField T="string" Value="@user?.UserName" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+    <MudTextField T="string" Value="@UserSearch.FullName(user?.FirstName, user?.LastName)" Label="@L["Profile_Name"]" Disabled="true"
+                  Variant="Variant.Outlined" Class="mb-3"/>
     @if (user?.HasExternalProfile == true)
     {
-        <MudTextField T="string" Value="@user.FirstName" Label="@L["Field_FirstName"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
-        <MudTextField T="string" Value="@user.LastName" Label="@L["Field_LastName"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
         <MudAlert Severity="Severity.Info" Class="mb-3">@L["Manage_ExternalProfileName"]</MudAlert>
     }
-    <MudStaticTextField @bind-Value="Input.PhoneNumber" For="() => Input.PhoneNumber" Label="@L["Field_PhoneNumber"]"
-                        Variant="Variant.Outlined" Class="mb-3" autocomplete="tel"/>
-    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["Common_Save"]</MudStaticButton>
+    @foreach (var own in attributes)
+    {
+        var label = own.Definition.LabelFor(CultureInfo.CurrentUICulture);
+        var index = editable.IndexOf(own.Definition);
+        if (index >= 0)
+        {
+            <AttributeInput @bind-Value="Input.Values[index].Value" For="() => Input.Values[index].Value" Label="@label"
+                            Required="own.Definition.Required" MaxLength="own.Definition.MaxLength"/>
+        }
+        else
+        {
+            <MudTextField T="string" Value="@own.Value" Label="@label" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+        }
+    }
+    @if (editable.Count > 0)
+    {
+        <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["Common_Save"]</MudStaticButton>
+    }
 </EditForm>
 
 @code {
     private ApplicationUser? user;
-    private string? username;
-    private string? phoneNumber;
+    private IReadOnlyList<OwnAttribute> attributes = [];
+
+    // Only editable attributes have an input; Input.Values[i] belongs to editable[i].
+    private List<UserAttributeDefinition> editable = [];
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
 
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
@@ -39,6 +59,8 @@
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
+        editContext = new EditContext(Input);
+        messages = new ValidationMessageStore(editContext);
 
         user = await UserManager.GetUserAsync(HttpContext.User);
         if (user is null)
@@ -47,13 +69,20 @@
             return;
         }
 
-        username = await UserManager.GetUserNameAsync(user);
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user);
-
-        Input.PhoneNumber ??= phoneNumber;
+        attributes = await Profile.GetOwnAttributesAsync(user);
+        editable = attributes.Where(a => a.Editable).Select(a => a.Definition).ToList();
+        AttributeForm.EnsureCount(Input.Values, editable.Count);
+        if (!HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            var stored = attributes.Where(a => a.Editable).Select(a => a.Value).ToList();
+            for (var i = 0; i < editable.Count; i++)
+            {
+                Input.Values[i].Value = stored[i];
+            }
+        }
     }
 
-    private async Task OnValidSubmitAsync()
+    private async Task OnSubmitAsync()
     {
         if (user is null)
         {
@@ -61,24 +90,18 @@
             return;
         }
 
-        if (Input.PhoneNumber != phoneNumber)
+        var result = await Profile.UpdateOwnAttributesAsync(user, AttributeForm.ToDictionary(editable, Input.Values));
+        if (!result.Succeeded)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus(L["Profile_PhoneError"], HttpContext);
-                return;
-            }
+            AttributeForm.ShowIssues(editContext, messages, editable, Input.Values, result.Issues, L);
+            return;
         }
 
-        await SignInManager.RefreshSignInAsync(user);
         RedirectManager.RedirectToCurrentPageWithStatus(L["Profile_Updated"], HttpContext);
     }
 
     private sealed class InputModel
     {
-        [Phone(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Phone))]
-        public string? PhoneNumber { get; set; }
+        public List<AttributeFormValue> Values { get; set; } = [];
     }
-
 }

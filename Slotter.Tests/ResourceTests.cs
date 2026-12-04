@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Slotter.Authorization;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
+using Slotter.Users;
 
 namespace Slotter.Tests;
 
@@ -50,6 +51,16 @@ public class ResourceTests
     }
 
     [Fact]
+    public void Every_user_issue_code_and_login_method_has_a_text()
+    {
+        var keys = Keys("AppStrings.resx");
+        var codes = Constants(typeof(UserIssueCodes)).Where(c => c != UserIssueCodes.Identity);
+        Assert.All(codes, code => Assert.Contains($"User_Err_{code}", keys));
+        Assert.All(Enum.GetNames<Slotter.Data.LoginMethod>(), m => Assert.Contains($"User_LoginMethod_{m}", keys));
+        Assert.All(Enum.GetNames<UserStatusFilter>(), s => Assert.Contains($"User_Status_{s}", keys));
+    }
+
+    [Fact]
     public void Every_permission_has_name_and_description()
     {
         var keys = Keys("AppStrings.resx");
@@ -80,6 +91,7 @@ public class ResourceTests
         Assert.All(Enum.GetValues<EventLevel>(), l => Assert.Contains($"EventLevel_{l}", keys));
         Assert.All(Constants(typeof(EventDetailKeys)), k => Assert.Contains($"EventDetail_{k}", keys));
         var codes = Constants(typeof(SignInMethods)).Concat(Constants(typeof(SignInFailureReasons)))
+            .Concat(Constants(typeof(InvitationStates))).Concat(Constants(typeof(OwnedDataStates)))
             .Concat(Enum.GetNames<Slotter.Data.LoginMethod>());
         Assert.All(codes, v => Assert.Contains($"EventValue_{v}", keys));
     }

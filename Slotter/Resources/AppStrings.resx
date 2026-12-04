@@ -192,9 +192,6 @@
   <data name="Field_Password" xml:space="preserve">
     <value>Password</value>
   </data>
-  <data name="Field_PhoneNumber" xml:space="preserve">
-    <value>Phone number</value>
-  </data>
   <data name="Field_RecoveryCode" xml:space="preserve">
     <value>Recovery code</value>
   </data>
@@ -471,9 +468,6 @@
   <data name="PersonalData_Title" xml:space="preserve">
     <value>Personal data</value>
   </data>
-  <data name="Profile_PhoneError" xml:space="preserve">
-    <value>Error: Failed to set phone number.</value>
-  </data>
   <data name="Profile_Title" xml:space="preserve">
     <value>Profile</value>
   </data>
@@ -656,9 +650,6 @@
   </data>
   <data name="Validation_PasswordMismatch" xml:space="preserve">
     <value>The password and confirmation password do not match.</value>
-  </data>
-  <data name="Validation_Phone" xml:space="preserve">
-    <value>Please enter a valid phone number.</value>
   </data>
   <data name="Validation_Required" xml:space="preserve">
     <value>This field is required.</value>
@@ -1346,5 +1337,308 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   </data>
   <data name="EventDetail_EmailType" xml:space="preserve">
     <value>Email type</value>
+  </data>
+  <data name="Role_Err_MissingPermissions" xml:space="preserve">
+    <value>You can only change roles whose permissions you hold yourself.</value>
+  </data>
+  <data name="Role_Form_MissingPermissionsHint" xml:space="preserve">
+    <value>This role has permissions you do not hold. Only users holding all of them can change it.</value>
+  </data>
+  <data name="Role_Members_MissingPermissions" xml:space="preserve">
+    <value>Only users who hold all permissions of this role can change its members.</value>
+  </data>
+  <data name="Permission_ManageUsers" xml:space="preserve">
+    <value>Manage users</value>
+  </data>
+  <data name="Permission_ManageUsers_Description" xml:space="preserve">
+    <value>Create, edit, deactivate and delete accounts. Password, deactivation and deletion only for accounts whose permissions you hold.</value>
+  </data>
+  <data name="Nav_Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Login_Deactivated" xml:space="preserve">
+    <value>Error: This account is deactivated. Contact an administrator.</value>
+  </data>
+  <data name="Event_Authentication_AccountChanged" xml:space="preserve">
+    <value>{Actor} changed account {Subject} ({Fields}).</value>
+  </data>
+  <data name="Event_Authentication_PasswordSetByAdmin" xml:space="preserve">
+    <value>{Actor} set a new password for {Subject}.</value>
+  </data>
+  <data name="Event_Authentication_SetPasswordEmailSent" xml:space="preserve">
+    <value>{Actor} sent {Subject} an email to set a password.</value>
+  </data>
+  <data name="Event_Authentication_AccountDeactivated" xml:space="preserve">
+    <value>{Actor} deactivated account {Subject}.</value>
+  </data>
+  <data name="Event_Authentication_AccountReactivated" xml:space="preserve">
+    <value>{Actor} reactivated account {Subject}.</value>
+  </data>
+  <data name="EventDetail_Invitation" xml:space="preserve">
+    <value>Invitation</value>
+  </data>
+  <data name="EventDetail_Fields" xml:space="preserve">
+    <value>Changed fields</value>
+  </data>
+  <data name="EventDetail_OwnedData" xml:space="preserve">
+    <value>Owned data</value>
+  </data>
+  <data name="User_List_Title" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="User_List_New" xml:space="preserve">
+    <value>New user</value>
+  </data>
+  <data name="User_List_Search" xml:space="preserve">
+    <value>Search (user name, name, email, attributes)</value>
+  </data>
+  <data name="User_List_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="User_List_Empty" xml:space="preserve">
+    <value>No users found.</value>
+  </data>
+  <data name="User_Status_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="User_Status_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="User_Status_Deactivated" xml:space="preserve">
+    <value>Deactivated</value>
+  </data>
+  <data name="User_Col_UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="User_Col_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="User_Col_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="User_Col_LoginMethod" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="User_Col_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="User_Col_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="User_LoginMethod_Password" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="User_LoginMethod_Ldap" xml:space="preserve">
+    <value>LDAP</value>
+  </data>
+  <data name="User_LoginMethod_Oidc" xml:space="preserve">
+    <value>OIDC</value>
+  </data>
+  <data name="User_Form_TitleNew" xml:space="preserve">
+    <value>New user</value>
+  </data>
+  <data name="User_Form_TitleEdit" xml:space="preserve">
+    <value>User {0}</value>
+  </data>
+  <data name="User_Form_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="User_Form_NotFound" xml:space="preserve">
+    <value>The user does not exist.</value>
+  </data>
+  <data name="User_Form_ExternalHint" xml:space="preserve">
+    <value>The profile comes from {0} and is updated on every sign-in. It cannot be changed here.</value>
+  </data>
+  <data name="User_Field_UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="User_Field_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="User_Field_FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="User_Field_LastName" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="User_Field_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="User_Form_Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="User_Form_SendInvitation" xml:space="preserve">
+    <value>Send invitation</value>
+  </data>
+  <data name="User_Form_SetPassword" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="User_Form_InvitationHint" xml:space="preserve">
+    <value>The user receives an email with a link to set a password. The link is valid for one day.</value>
+  </data>
+  <data name="User_Form_SetPasswordHint" xml:space="preserve">
+    <value>No email is sent. Pass the password on to the user yourself.</value>
+  </data>
+  <data name="User_Form_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="User_Form_RolesHint" xml:space="preserve">
+    <value>Roles with permissions you do not hold cannot be changed.</value>
+  </data>
+  <data name="User_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="User_Form_Created" xml:space="preserve">
+    <value>User {0} created.</value>
+  </data>
+  <data name="User_Form_Saved" xml:space="preserve">
+    <value>User {0} saved.</value>
+  </data>
+  <data name="User_EmailSent" xml:space="preserve">
+    <value>Email sent to {0}.</value>
+  </data>
+  <data name="User_EmailFailed" xml:space="preserve">
+    <value>The email to {0} could not be sent.</value>
+  </data>
+  <data name="User_Actions_Title" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="User_Actions_MissingPermissions" xml:space="preserve">
+    <value>This account has permissions you do not hold. Password, deactivation and deletion are not available.</value>
+  </data>
+  <data name="User_SendSetPasswordEmail" xml:space="preserve">
+    <value>Send set-password email</value>
+  </data>
+  <data name="User_SetPassword" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="User_SetPassword_Title" xml:space="preserve">
+    <value>Set password for {0}</value>
+  </data>
+  <data name="User_SetPassword_Hint" xml:space="preserve">
+    <value>The current password stops working. The new password is not sent to the user.</value>
+  </data>
+  <data name="User_PasswordSet" xml:space="preserve">
+    <value>New password set for {0}.</value>
+  </data>
+  <data name="User_Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="User_Reactivate" xml:space="preserve">
+    <value>Reactivate</value>
+  </data>
+  <data name="User_Deactivate_Title" xml:space="preserve">
+    <value>Deactivate account</value>
+  </data>
+  <data name="User_Deactivate_Confirm" xml:space="preserve">
+    <value>Deactivate {0}? The user can no longer sign in and is signed out within one minute.</value>
+  </data>
+  <data name="User_Deactivated" xml:space="preserve">
+    <value>{0} deactivated.</value>
+  </data>
+  <data name="User_Reactivated" xml:space="preserve">
+    <value>{0} reactivated.</value>
+  </data>
+  <data name="User_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="User_Delete_Title" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="User_Delete_Confirm" xml:space="preserve">
+    <value>Delete {0} permanently? This cannot be undone.</value>
+  </data>
+  <data name="User_Delete_KeepData" xml:space="preserve">
+    <value>Keep the user's bookings</value>
+  </data>
+  <data name="User_Delete_DeleteData" xml:space="preserve">
+    <value>Delete the user's bookings</value>
+  </data>
+  <data name="User_Deleted" xml:space="preserve">
+    <value>{0} deleted.</value>
+  </data>
+  <data name="User_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="User_Err_NotPermitted" xml:space="preserve">
+    <value>You are not allowed to manage users.</value>
+  </data>
+  <data name="User_Err_NotFound" xml:space="preserve">
+    <value>The user does not exist.</value>
+  </data>
+  <data name="User_Err_UserNameRequired" xml:space="preserve">
+    <value>Enter a user name.</value>
+  </data>
+  <data name="User_Err_UserNameInUse" xml:space="preserve">
+    <value>This user name is already taken.</value>
+  </data>
+  <data name="User_Err_EmailRequired" xml:space="preserve">
+    <value>Enter an email address.</value>
+  </data>
+  <data name="User_Err_EmailInvalid" xml:space="preserve">
+    <value>Enter a valid email address.</value>
+  </data>
+  <data name="User_Err_EmailInUse" xml:space="preserve">
+    <value>This email address is already used by another account.</value>
+  </data>
+  <data name="User_Err_PasswordRequired" xml:space="preserve">
+    <value>Enter a password.</value>
+  </data>
+  <data name="User_Err_ExternalProfile" xml:space="preserve">
+    <value>This account is managed by an external sign-in. Its profile and password cannot be changed here.</value>
+  </data>
+  <data name="User_Err_OwnAccount" xml:space="preserve">
+    <value>You cannot deactivate or delete your own account.</value>
+  </data>
+  <data name="User_Err_MissingPermissions" xml:space="preserve">
+    <value>This account or role has permissions you do not hold.</value>
+  </data>
+  <data name="User_Err_RolesNotPermitted" xml:space="preserve">
+    <value>Changing roles requires the permission to manage roles.</value>
+  </data>
+  <data name="User_Err_LastAdministrator" xml:space="preserve">
+    <value>The last active administrator cannot be deactivated or deleted.</value>
+  </data>
+  <data name="User_Err_DeletionFailed" xml:space="preserve">
+    <value>The account could not be deleted. Nothing was changed.</value>
+  </data>
+  <data name="EventValue_Deactivated" xml:space="preserve">
+    <value>account deactivated</value>
+  </data>
+  <data name="EventValue_None" xml:space="preserve">
+    <value>not requested</value>
+  </data>
+  <data name="EventValue_Sent" xml:space="preserve">
+    <value>sent</value>
+  </data>
+  <data name="EventValue_Failed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="EventValue_Deleted" xml:space="preserve">
+    <value>deleted</value>
+  </data>
+  <data name="EventValue_Kept" xml:space="preserve">
+    <value>kept</value>
+  </data>
+  <data name="User_Err_AttributeRequired" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="User_Err_AttributeTooLong" xml:space="preserve">
+    <value>The value is too long.</value>
+  </data>
+  <data name="User_Err_AttributeUnknown" xml:space="preserve">
+    <value>This attribute is not defined.</value>
+  </data>
+  <data name="User_Err_AttributeSourced" xml:space="preserve">
+    <value>This value comes from the sign-in directory and cannot be changed here.</value>
+  </data>
+  <data name="User_Err_AttributeReadOnly" xml:space="preserve">
+    <value>You cannot change this value.</value>
+  </data>
+  <data name="User_Attribute_Sourced" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="Profile_Name" xml:space="preserve">
+    <value>Name</value>
   </data>
 </root>

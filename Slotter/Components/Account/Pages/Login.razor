@@ -61,14 +61,15 @@
     /// <summary>Error code when the external sign-in information could not be read.</summary>
     public const string ErrorLoadFailed = "LoadFailed";
 
-    /// <summary>Error codes shown with resx key <c>Login_Error_{code}</c>; other values are ignored.</summary>
-    public static readonly IReadOnlySet<string> ErrorCodes = new HashSet<string>
+    /// <summary>Error codes and their resx keys; other values are ignored.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ErrorCodes = new Dictionary<string, string>
     {
-        ErrorLoadFailed,
-        SignInFailureReasons.ProviderError,
-        SignInFailureReasons.MissingClaims,
-        SignInFailureReasons.AccountConflict,
-        SignInFailureReasons.NotAllowed,
+        [ErrorLoadFailed] = "Login_Error_LoadFailed",
+        [SignInFailureReasons.ProviderError] = "Login_Error_ProviderError",
+        [SignInFailureReasons.MissingClaims] = "Login_Error_MissingClaims",
+        [SignInFailureReasons.AccountConflict] = "Login_Error_AccountConflict",
+        [SignInFailureReasons.NotAllowed] = "Login_Error_NotAllowed",
+        [SignInFailureReasons.Deactivated] = "Login_Deactivated",
     };
 
     private string? errorMessage;
@@ -86,9 +87,9 @@
     {
         Input ??= new();
         hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
-        if (Error is not null && ErrorCodes.Contains(Error))
+        if (Error is not null && ErrorCodes.TryGetValue(Error, out var errorKey))
         {
-            errorMessage = L[$"Login_Error_{Error}"];
+            errorMessage = L[errorKey];
         }
 
         if (HttpMethods.IsGet(HttpContext.Request.Method))
@@ -145,6 +146,10 @@
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("account/lockout");
         }
+        else if (result.IsNotAllowed && user.IsDeactivated)
+        {
+            errorMessage = L["Login_Deactivated"];
+        }
         else
         {
             errorMessage = L["Login_Invalid"];
@@ -171,6 +176,13 @@
         {
             await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
             errorMessage = L["Login_Invalid"];
+            return;
+        }
+
+        if (user.IsDeactivated)
+        {
+            await SignInManager.RecordSignInFailedAsync(user.UserName ?? Input.UserName, SignInMethods.Ldap, SignInFailureReasons.Deactivated);
+            errorMessage = L["Login_Deactivated"];
             return;
         }
 

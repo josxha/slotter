@@ -12,11 +12,12 @@ public static class Permissions
     public const string ManageOpeningHours = "ManageOpeningHours";
     public const string ManageRoles = "ManageRoles";
     public const string ViewEventLog = "ViewEventLog";
+    public const string ManageUsers = "ManageUsers";
 
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
     public static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)
