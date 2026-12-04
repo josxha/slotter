@@ -1596,4 +1596,70 @@
   <data name="Res_Form_SelfBookingWithoutAccess" xml:space="preserve">
     <value>Kein Buchungszugang, daher können diese Rollen nicht buchen: {0}. Nimm sie in den Buchungszugang auf.</value>
   </data>
+  <data name="Email_ConfirmEmail_Subject" xml:space="preserve">
+    <value>E-Mail-Adresse für {ProductName} bestätigen</value>
+  </data>
+  <data name="Email_ConfirmEmail_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+bitte bestätigen Sie Ihre E-Mail-Adresse für {ProductName} über den folgenden Link.
+
+Wenn Sie kein Konto angelegt haben, können Sie diese E-Mail ignorieren.</value>
+  </data>
+  <data name="Email_ConfirmEmail_Action" xml:space="preserve">
+    <value>E-Mail-Adresse bestätigen</value>
+  </data>
+  <data name="Email_PasswordReset_Subject" xml:space="preserve">
+    <value>Passwort für {ProductName} zurücksetzen</value>
+  </data>
+  <data name="Email_PasswordReset_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+für den Benutzernamen {UserName} wurde das Zurücksetzen des Passworts angefordert. Über den folgenden Link legen Sie ein neues Passwort fest.
+
+Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren. Ihr Passwort bleibt unverändert.</value>
+  </data>
+  <data name="Email_PasswordReset_Action" xml:space="preserve">
+    <value>Passwort zurücksetzen</value>
+  </data>
+  <data name="Email_PasswordResetCode_Subject" xml:space="preserve">
+    <value>Passwort für {ProductName} zurücksetzen</value>
+  </data>
+  <data name="Email_PasswordResetCode_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+Ihr Code zum Zurücksetzen des Passworts für den Benutzernamen {UserName} lautet:
+
+{Code}
+
+Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.</value>
+  </data>
+  <data name="Email_PasswordResetCode_Action" xml:space="preserve">
+    <value>Passwort zurücksetzen</value>
+  </data>
+  <data name="Email_Invitation_Subject" xml:space="preserve">
+    <value>Ihr Konto bei {ProductName}</value>
+  </data>
+  <data name="Email_Invitation_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angelegt. Legen Sie über den folgenden Link Ihr Passwort fest, um sich anzumelden.</value>
+  </data>
+  <data name="Email_Invitation_Action" xml:space="preserve">
+    <value>Passwort festlegen</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Subject" xml:space="preserve">
+    <value>Ihr Konto bei {ProductName}</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angelegt. Melden Sie sich mit dem Passwort an, das Sie vom Administrator erhalten haben.</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="EventDetail_EmailType" xml:space="preserve">
+    <value>E-Mail-Typ</value>
+  </data>
 </root>

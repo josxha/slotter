@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Options;
+using System.ComponentModel.DataAnnotations;
 using Slotter.Authentication;
+using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
 
@@ -27,6 +29,23 @@ public static class ConfigurationExtensions
             .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "OpeningHours:TimeZone must be a known time zone id.")
             .ValidateOnStart();
 
+        services.AddOptions<AppOptions>()
+            .Bind(configuration.GetSection(AppOptions.SectionName))
+            .Validate(o => o.PublicUrl.Length == 0 || IsHttpUrl(o.PublicUrl), "App:PublicUrl must be an absolute http or https URL.")
+            .ValidateOnStart();
+
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Host), "Email:Host is required when Email:Enabled is true.")
+            .Validate(o => !o.Enabled || new EmailAddressAttribute().IsValid(o.FromAddress),
+                "Email:FromAddress must be a valid address when Email:Enabled is true.")
+            .Validate<IOptions<AppOptions>>((o, app) => !o.Enabled || IsHttpUrl(app.Value.PublicUrl),
+                "App:PublicUrl is required when Email:Enabled is true (links in emails use it).")
+            .Validate(o => Enum.IsDefined(o.Security), "Email:Security must be None, StartTls or Ssl.")
+            .Validate(o => o.Port is > 0 and <= 65535, "Email:Port must be between 1 and 65535.")
+            .Validate(o => o.TimeoutSeconds is >= 1 and <= 300, "Email:TimeoutSeconds must be between 1 and 300.")
+            .ValidateOnStart();
+
         services.AddOptions<EventLogOptions>()
             .Bind(configuration.GetSection(EventLogOptions.SectionName))
             .ValidateDataAnnotations()
@@ -34,4 +53,7 @@ public static class ConfigurationExtensions
 
         return services;
     }
+
+    private static bool IsHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }

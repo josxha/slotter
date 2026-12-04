@@ -1,11 +1,28 @@
-﻿services:
+# Test operation: Slotter with Mailpit as mail server (web UI http://localhost:8025).
+services:
   slotter:
     image: slotter
     build:
       context: .
       dockerfile: Slotter/Dockerfile
+    ports:
+      - "8080:8080"
     volumes:
       - slotter-data:/app/Data
+    environment:
+      App__PublicUrl: http://localhost:8080/
+      Email__Enabled: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__Security: None
+      Email__FromAddress: slotter@localhost
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "8025:8025"
 
 volumes:
   slotter-data:
