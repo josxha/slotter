@@ -64,6 +64,7 @@ public static class SignInMethods
 {
     public const string Local = "Local";
     public const string Ldap = "Ldap";
+    public const string Oidc = "Oidc";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Reason"/> for failed sign-ins.</summary>
@@ -74,4 +75,13 @@ public static class SignInFailureReasons
     public const string LdapRejected = "LdapRejected";
     public const string WrongCode = "WrongCode";
     public const string NotAllowed = "NotAllowed";
+
+    /// <summary>The OIDC provider returned an error or the user cancelled sign-in there.</summary>
+    public const string ProviderError = "ProviderError";
+
+    /// <summary>The OIDC provider returned neither the user name claim nor the email claim.</summary>
+    public const string MissingClaims = "MissingClaims";
+
+    /// <summary>User name or email from the OIDC provider belongs to another account.</summary>
+    public const string AccountConflict = "AccountConflict";
 }

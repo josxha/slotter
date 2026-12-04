@@ -81,14 +81,14 @@ public sealed class SlotterSignInManager(
         if (result.IsLockedOut)
         {
             var user = await UserManager.FindByLoginAsync(loginProvider, providerKey);
-            await RecordAsync(EventLevel.Warning, EventTypes.Authentication.LockedOut, user, user?.UserName, loginProvider);
+            await RecordAsync(EventLevel.Warning, EventTypes.Authentication.LockedOut, user, user?.UserName, MethodOfProvider(loginProvider));
         }
 
         return result;
     }
 
-    /// <summary>Records a failed sign-in that happened before a user was found (unknown user, LDAP rejection).</summary>
-    public Task RecordSignInFailedAsync(string userName, string method, string reason) =>
+    /// <summary>Records a failed sign-in that happened before a user was found (unknown user, LDAP or OIDC rejection).</summary>
+    public Task RecordSignInFailedAsync(string? userName, string method, string reason) =>
         RecordAsync(EventLevel.Warning, EventTypes.Authentication.SignInFailed, null, userName, method, reason);
 
     /// <summary>Records a lockout detected outside <see cref="PasswordSignInAsync"/> (e.g. LDAP sign-in of a locked account).</summary>
@@ -131,14 +131,16 @@ public sealed class SlotterSignInManager(
     /// Sign-in method from the claims Identity adds: <c>amr</c> = <c>pwd</c>/<c>mfa</c> for local accounts,
     /// <see cref="ClaimTypes.AuthenticationMethod"/> = <see cref="LdapAuthenticationMethod"/> or the external provider name.
     /// </summary>
-    private static string MethodOf(IEnumerable<Claim> claims)
+    private static string MethodOf(IEnumerable<Claim> claims) =>
+        claims.FirstOrDefault(c => c.Type == ClaimTypes.AuthenticationMethod)?.Value is { } method
+            ? MethodOfProvider(method)
+            : SignInMethods.Local;
+
+    /// <summary>Event method for an authentication method or external login provider name.</summary>
+    public static string MethodOfProvider(string provider) => provider switch
     {
-        var method = claims.FirstOrDefault(c => c.Type == ClaimTypes.AuthenticationMethod)?.Value;
-        return method switch
-        {
-            null => SignInMethods.Local,
-            LdapAuthenticationMethod => SignInMethods.Ldap,
-            _ => method,
-        };
-    }
+        LdapAuthenticationMethod => SignInMethods.Ldap,
+        OidcOptions.Scheme => SignInMethods.Oidc,
+        _ => provider,
+    };
 }

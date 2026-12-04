@@ -1,26 +1,27 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @using Slotter.Data
 
-@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
 
 <MudNavMenu>
     <MudNavLink Href="account/manage" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Person">@L["ManageNav_Profile"]</MudNavLink>
     <MudNavLink Href="account/manage/email" Icon="@Icons.Material.Filled.Email">@L["ManageNav_Email"]</MudNavLink>
-    <MudNavLink Href="account/manage/change-password" Icon="@Icons.Material.Filled.Password">@L["ManageNav_Password"]</MudNavLink>
-    @if (hasExternalLogins)
+    @if (!hasExternalProfile)
     {
-        <MudNavLink Href="account/manage/external-logins" Icon="@Icons.Material.Filled.Link">@L["ManageNav_ExternalLogins"]</MudNavLink>
+        <MudNavLink Href="account/manage/change-password" Icon="@Icons.Material.Filled.Password">@L["ManageNav_Password"]</MudNavLink>
     }
     <MudNavLink Href="account/manage/two-factor-authentication" Icon="@Icons.Material.Filled.Security">@L["ManageNav_TwoFactor"]</MudNavLink>
     <MudNavLink Href="account/manage/personal-data" Icon="@Icons.Material.Filled.Shield">@L["ManageNav_PersonalData"]</MudNavLink>
 </MudNavMenu>
 
 @code {
-    private bool hasExternalLogins;
+    private bool hasExternalProfile;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+        hasExternalProfile = (await UserManager.GetUserAsync(HttpContext.User))?.HasExternalProfile == true;
     }
 
 }

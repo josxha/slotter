@@ -156,50 +156,8 @@
   <data name="Error_WithDetails" xml:space="preserve">
     <value>Fehler: {0}</value>
   </data>
-  <data name="ExternalLogin_Associate" xml:space="preserve">
-    <value>Ihr {0}-Konto verknüpfen.</value>
-  </data>
-  <data name="ExternalLogin_Authenticated" xml:space="preserve">
-    <value>Sie haben sich erfolgreich bei {0} angemeldet. Bitte geben Sie unten eine E-Mail-Adresse für diese Seite ein und klicken Sie auf Registrieren, um die Anmeldung abzuschließen.</value>
-  </data>
-  <data name="ExternalLogin_LoadError" xml:space="preserve">
-    <value>Fehler beim Laden der externen Anmeldeinformationen.</value>
-  </data>
   <data name="ExternalLogin_LogInWith" xml:space="preserve">
     <value>Mit Ihrem {0}-Konto anmelden</value>
-  </data>
-  <data name="ExternalLogin_NoneConfigured" xml:space="preserve">
-    <value>Es sind keine externen Anmeldedienste konfiguriert.</value>
-  </data>
-  <data name="ExternalLogin_ProviderError" xml:space="preserve">
-    <value>Fehler vom externen Anbieter: {0}</value>
-  </data>
-  <data name="ExternalLogins_AddAnother" xml:space="preserve">
-    <value>Weiteren Anmeldedienst hinzufügen.</value>
-  </data>
-  <data name="ExternalLogins_Added" xml:space="preserve">
-    <value>Die externe Anmeldung wurde hinzugefügt.</value>
-  </data>
-  <data name="ExternalLogins_LoadError" xml:space="preserve">
-    <value>Fehler: Externe Anmeldeinformationen konnten nicht geladen werden.</value>
-  </data>
-  <data name="ExternalLogins_NotAdded" xml:space="preserve">
-    <value>Fehler: Die externe Anmeldung wurde nicht hinzugefügt. Externe Anmeldungen können nur mit einem Konto verknüpft werden.</value>
-  </data>
-  <data name="ExternalLogins_NotRemoved" xml:space="preserve">
-    <value>Fehler: Die externe Anmeldung wurde nicht entfernt.</value>
-  </data>
-  <data name="ExternalLogins_Registered" xml:space="preserve">
-    <value>Verknüpfte Anmeldungen</value>
-  </data>
-  <data name="ExternalLogins_RemoveTitle" xml:space="preserve">
-    <value>Diese {0}-Anmeldung von Ihrem Konto entfernen</value>
-  </data>
-  <data name="ExternalLogins_Removed" xml:space="preserve">
-    <value>Die externe Anmeldung wurde entfernt.</value>
-  </data>
-  <data name="ExternalLogins_Title" xml:space="preserve">
-    <value>Externe Anmeldungen verwalten</value>
   </data>
   <data name="Field_AuthenticatorCode" xml:space="preserve">
     <value>Authentifikator-Code</value>
@@ -218,6 +176,12 @@
   </data>
   <data name="Field_Email" xml:space="preserve">
     <value>E-Mail</value>
+  </data>
+  <data name="Field_FirstName" xml:space="preserve">
+    <value>Vorname</value>
+  </data>
+  <data name="Field_LastName" xml:space="preserve">
+    <value>Nachname</value>
   </data>
   <data name="Field_NewEmail" xml:space="preserve">
     <value>Neue E-Mail</value>
@@ -402,6 +366,21 @@
   <data name="Login_ExternalService" xml:space="preserve">
     <value>Mit einem anderen Dienst anmelden.</value>
   </data>
+  <data name="Login_Error_LoadFailed" xml:space="preserve">
+    <value>Fehler: Die Anmeldung beim Anbieter konnte nicht abgeschlossen werden. Bitte erneut versuchen.</value>
+  </data>
+  <data name="Login_Error_ProviderError" xml:space="preserve">
+    <value>Fehler: Der Anmeldedienst hat einen Fehler gemeldet oder die Anmeldung wurde abgebrochen.</value>
+  </data>
+  <data name="Login_Error_MissingClaims" xml:space="preserve">
+    <value>Fehler: Der Anmeldedienst hat keinen Benutzernamen und keine E-Mail-Adresse übermittelt. Bitte an die Administration wenden.</value>
+  </data>
+  <data name="Login_Error_AccountConflict" xml:space="preserve">
+    <value>Fehler: Benutzername oder E-Mail-Adresse wird bereits von einem anderen Konto verwendet. Bitte an die Administration wenden.</value>
+  </data>
+  <data name="Login_Error_NotAllowed" xml:space="preserve">
+    <value>Fehler: Mit diesem Konto ist keine Anmeldung möglich. Bitte an die Administration wenden.</value>
+  </data>
   <data name="Login_ForgotPassword" xml:space="preserve">
     <value>Passwort vergessen?</value>
   </data>
@@ -429,9 +408,6 @@
   <data name="ManageNav_Email" xml:space="preserve">
     <value>E-Mail</value>
   </data>
-  <data name="ManageNav_ExternalLogins" xml:space="preserve">
-    <value>Externe Anmeldungen</value>
-  </data>
   <data name="ManageNav_Password" xml:space="preserve">
     <value>Passwort</value>
   </data>
@@ -449,6 +425,15 @@
   </data>
   <data name="Manage_Subheading" xml:space="preserve">
     <value>Ändern Sie Ihre Kontoeinstellungen</value>
+  </data>
+  <data name="Manage_ExternalProfileName" xml:space="preserve">
+    <value>Ihr Name wird vom Anmeldedienst verwaltet und bei jeder Anmeldung aktualisiert.</value>
+  </data>
+  <data name="Manage_ExternalProfileEmail" xml:space="preserve">
+    <value>Ihre E-Mail-Adresse wird vom Anmeldedienst verwaltet und bei jeder Anmeldung aktualisiert.</value>
+  </data>
+  <data name="Manage_ExternalProfilePassword" xml:space="preserve">
+    <value>Ihr Passwort wird vom Anmeldedienst verwaltet. Ändern Sie es dort.</value>
   </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>Startseite</value>
@@ -1274,6 +1259,18 @@
   </data>
   <data name="EventValue_NotAllowed" xml:space="preserve">
     <value>Anmeldung nicht erlaubt</value>
+  </data>
+  <data name="EventValue_Oidc" xml:space="preserve">
+    <value>OIDC</value>
+  </data>
+  <data name="EventValue_ProviderError" xml:space="preserve">
+    <value>vom Anbieter abgelehnt</value>
+  </data>
+  <data name="EventValue_MissingClaims" xml:space="preserve">
+    <value>Benutzername und E-Mail fehlen</value>
+  </data>
+  <data name="EventValue_AccountConflict" xml:space="preserve">
+    <value>Benutzername oder E-Mail von anderem Konto belegt</value>
   </data>
   <data name="EventLog_ShowDetails" xml:space="preserve">
     <value>Details anzeigen</value>

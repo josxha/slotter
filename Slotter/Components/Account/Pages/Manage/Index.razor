@@ -1,4 +1,4 @@
-﻿@page "/account/manage"
+@page "/account/manage"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
@@ -16,6 +16,12 @@
 <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
     <DataAnnotationsValidator/>
     <MudTextField T="string" Value="@username" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+    @if (user?.HasExternalProfile == true)
+    {
+        <MudTextField T="string" Value="@user.FirstName" Label="@L["Field_FirstName"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+        <MudTextField T="string" Value="@user.LastName" Label="@L["Field_LastName"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+        <MudAlert Severity="Severity.Info" Class="mb-3">@L["Manage_ExternalProfileName"]</MudAlert>
+    }
     <MudStaticTextField @bind-Value="Input.PhoneNumber" For="() => Input.PhoneNumber" Label="@L["Field_PhoneNumber"]"
                         Variant="Variant.Outlined" Class="mb-3" autocomplete="tel"/>
     <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["Common_Save"]</MudStaticButton>

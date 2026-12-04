@@ -8,6 +8,9 @@ public class ApplicationUser : IdentityUser
     /// <summary>How the user signs in. LDAP accounts have their profile refreshed on every sign-in.</summary>
     public LoginMethod LoginMethod { get; set; } = LoginMethod.Password;
 
+    /// <summary>Profile comes from an external directory or provider and is overwritten on sign-in; no local password.</summary>
+    public bool HasExternalProfile => LoginMethod != LoginMethod.Password;
+
     [PersonalData]
     public string? FirstName { get; set; }
 

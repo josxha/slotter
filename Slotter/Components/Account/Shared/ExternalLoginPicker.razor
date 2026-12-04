@@ -1,15 +1,10 @@
-﻿@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
 @using Slotter.Data
 
 @inject SignInManager<ApplicationUser> SignInManager
-@inject IdentityRedirectManager RedirectManager
 
-@if (externalLogins.Length == 0)
-{
-    <MudText Typo="Typo.body2">@L["ExternalLogin_NoneConfigured"]</MudText>
-}
-else
+@if (externalLogins.Length > 0)
 {
     <form action="account/perform-external-login" method="post">
         <AntiforgeryToken/>

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Slotter.Authentication;
 using Slotter.Configuration;
 using Slotter.Email;
 using Slotter.OpeningHours;
@@ -93,5 +94,52 @@ public class ConfigurationTests
         using var sp = Build(new() { ["App:PublicUrl"] = "slotter.example.org" });
         var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<AppOptions>>().Value);
         Assert.Contains("App:PublicUrl", ex.Message);
+    }
+
+    [Fact]
+    public void Oidc_is_disabled_by_default_and_passes_without_settings()
+    {
+        using var sp = Build([]);
+        var o = sp.GetRequiredService<IOptions<OidcOptions>>().Value;
+        Assert.False(o.Enabled);
+        Assert.Equal(["openid", "profile", "email"], o.EffectiveScopes);
+        Assert.Equal(("preferred_username", "email", "given_name", "family_name"),
+            (o.ClaimMapping.UserName, o.ClaimMapping.Email, o.ClaimMapping.FirstName, o.ClaimMapping.LastName));
+    }
+
+    [Theory]
+    [InlineData("Oidc:Authority", "", "Oidc:Authority")]
+    [InlineData("Oidc:Authority", "idp.example.org", "Oidc:Authority")]
+    [InlineData("Oidc:ClientId", "", "Oidc:ClientId")]
+    [InlineData("Oidc:Scopes:0", "profile", "Oidc:Scopes")]
+    public void Invalid_oidc_settings_fail_validation(string key, string value, string expected)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["Oidc:Enabled"] = "true",
+            ["Oidc:Authority"] = "https://idp.example.org",
+            ["Oidc:ClientId"] = "slotter",
+            [key] = value,
+        };
+        using var sp = Build(values);
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<OidcOptions>>().Value);
+        Assert.Contains(expected, ex.Message);
+    }
+
+    [Fact]
+    public void Valid_oidc_settings_bind()
+    {
+        using var sp = Build(new()
+        {
+            ["Oidc:Enabled"] = "true",
+            ["Oidc:Authority"] = "https://idp.example.org",
+            ["Oidc:ClientId"] = "slotter",
+            ["Oidc:Scopes:0"] = "openid",
+            ["Oidc:Scopes:1"] = "email",
+            ["Oidc:ClaimMapping:UserName"] = "uid",
+        });
+        var o = sp.GetRequiredService<IOptions<OidcOptions>>().Value;
+        Assert.Equal(["openid", "email"], o.EffectiveScopes);
+        Assert.Equal("uid", o.ClaimMapping.UserName);
     }
 }
