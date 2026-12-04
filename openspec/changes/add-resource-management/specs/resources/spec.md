@@ -44,17 +44,17 @@ Every resource SHALL reference exactly one opening hours schedule as its default
 A resource SHALL have zero or more role schedules, each a pair of a role and a schedule, at most one per role. For a user, the applicable schedules of a resource SHALL be its default schedule plus the role schedules of all roles the user holds.
 
 #### Scenario: Role schedule applies to holders
-- **GIVEN** "Laser cutter" with default schedule "Lab" and role schedule "OIL team" → "Building"
-- **WHEN** the applicable schedules for a holder of "OIL team" are determined
+- **GIVEN** "Laser cutter" with default schedule "Lab" and role schedule "Staff" → "Building"
+- **WHEN** the applicable schedules for a holder of "Staff" are determined
 - **THEN** they are "Lab" and "Building"
 
 #### Scenario: Role schedule does not apply to others
 - **GIVEN** the same resource
-- **WHEN** the applicable schedules for a user without "OIL team" are determined
+- **WHEN** the applicable schedules for a user without "Staff" are determined
 - **THEN** it is only "Lab"
 
 #### Scenario: Same role twice
-- **WHEN** a resource is saved with two role schedules for "OIL team"
+- **WHEN** a resource is saved with two role schedules for "Staff"
 - **THEN** the save is rejected with the message that the role is used twice
 
 ### Requirement: Booking access
@@ -88,12 +88,12 @@ Booking access SHALL mean that a booking may be made for the user. Whether the u
 - **THEN** "self-booking not allowed" is reported
 
 #### Scenario: Booked for by a student assistant
-- **GIVEN** the same resource; "hiwi" holds a role with "book for others"
-- **WHEN** "hiwi" checks a booking for "jdoe"
+- **GIVEN** the same resource; "assistant" holds a role with "book for others"
+- **WHEN** "assistant" checks a booking for "jdoe"
 - **THEN** no access violation is reported
 
 #### Scenario: Self-booking for a role
-- **GIVEN** "Laser cutter" restricted to "Laser" and "OIL team" with self-booking only for "OIL team"; "anna" holds "OIL team"
+- **GIVEN** "Laser cutter" restricted to "Laser" and "Staff" with self-booking only for "Staff"; "anna" holds "Staff"
 - **WHEN** "anna" checks a booking for themselves
 - **THEN** no access violation is reported
 
@@ -106,13 +106,13 @@ Booking access SHALL mean that a booking may be made for the user. Whether the u
 The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource; the booking user SHALL NOT.
 
 #### Scenario: Student assistant books for a student
-- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "hiwi" holds "Student assistant", "jdoe" holds "Laser"
-- **WHEN** "hiwi" checks a booking for "jdoe"
+- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
+- **WHEN** "assistant" checks a booking for "jdoe"
 - **THEN** no access violation is reported
 
 #### Scenario: Other user lacks access
 - **GIVEN** the same resource and "max" without "Laser"
-- **WHEN** "hiwi" checks a booking for "max"
+- **WHEN** "assistant" checks a booking for "max"
 - **THEN** "no permission for this resource" is reported for "max"
 
 #### Scenario: Not allowed to book for others
@@ -147,8 +147,8 @@ Each resource SHALL have one end rule: "within opening hours" (default; the whol
 An interval SHALL fit the opening hours if it satisfies the end rule for at least one applicable schedule of the user the booking is for. Windows of different schedules SHALL NOT be combined.
 
 #### Scenario: Role holder books during building hours
-- **GIVEN** "Laser cutter" with default "Lab" (Monday 12:00–20:00) and role schedule "OIL team" → "Building" (Monday 07:00–22:00)
-- **WHEN** a holder of "OIL team" checks Monday 08:00–09:00
+- **GIVEN** "Laser cutter" with default "Lab" (Monday 12:00–20:00) and role schedule "Staff" → "Building" (Monday 07:00–22:00)
+- **WHEN** a holder of "Staff" checks Monday 08:00–09:00
 - **THEN** the interval fits the opening hours
 
 ### Requirement: Materials

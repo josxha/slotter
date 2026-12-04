@@ -47,8 +47,8 @@ An authorized user SHALL create and edit a resource in one form with all resourc
 
 #### Scenario: Self-booking role without booking access
 - **GIVEN** booking access restricted to role "Laser"
-- **WHEN** the user selects self-booking role "OIL team"
-- **THEN** a warning states that "OIL team" has no booking access and cannot book
+- **WHEN** the user selects self-booking role "Staff"
+- **THEN** a warning states that "Staff" has no booking access and cannot book
 
 ### Requirement: Delete a resource from the UI
 Deleting a resource SHALL require confirming a dialog that names the resource.

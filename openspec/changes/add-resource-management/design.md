@@ -21,7 +21,7 @@
 
 ### D1 Roles grant booking access (no user groups)
 Resources reference Identity roles (`AspNetRoles.Id`). A role can hold management permissions, booking access to resources, or both (e.g. "Laser" only for booking, "Student assistant" with the permissions "manage opening hours" and "book for others").
-- Why: one assignment concept for operators (Joscha review 03.12.). Role members are already managed on the role pages with search and confirmation.
+- Why: one assignment concept for operators. Role members are already managed on the role pages with search and confirmation.
 - Alternative: separate user groups (first draft). Rejected: two parallel membership concepts.
 - Consequence: `ManageRoles` holders decide who may book restricted resources. A permission that only manages members of selected roles is out of scope.
 
@@ -35,8 +35,8 @@ Resources reference Identity roles (`AspNetRoles.Id`). A role can hold managemen
 ### D3 Rules as pure functions
 `Slotter/Bookables/ResourceRules` (folder `Bookables`, because `Slotter/Resources` holds the resx files) (validation), `BookingRules.Check(request)` returning violation codes, `PriceCalculator.PerHour(resource, material)`. The request carries the resource, whether the booking user holds "book for others", the role ids of the user the booking is for and whether that user is `Administrator`, the applicable schedules, interval and material.
 - Access (may be booked for): `BookableByAll` or `Administrator` or an `Access` role of the resource among the target user's roles.
-- Self-booking (booking user = target user): access and (`Administrator` or `SelfBookingEveryone` or a `SelfBooking` role among the user's roles). Default: nobody (Joscha review 03.12. 18:18: two options, everyone or selected roles) (Joscha review 03.12. 18:10: prepayment, no payment system at start).
-- Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, read through `PermissionStore` on each check (no 5 s cache, so changes apply immediately) (Joscha review 03.12. 18:02: assigned once per role, not per resource). Booking access is checked for the target user only.
+- Self-booking (booking user = target user): access and (`Administrator` or `SelfBookingEveryone` or a `SelfBooking` role among the user's roles). Default: nobody Use case: bookings are prepaid without a payment system, so staff book for users.
+- Booking for others (booking user ≠ target user): the booking user holds permission `BookForOthers`, read through `PermissionStore` on each check (no 5 s cache, so changes apply immediately) Assigned once per role, not per resource. Booking access is checked for the target user only.
 - Applicable schedules: default + role schedules of the target user's roles.
 - End rules per schedule, using `OpeningHoursCalculator.GetDay`:
   - `WithinOpeningHours`: existing `IsWithinOpeningHours`.
@@ -58,7 +58,7 @@ Create, change and delete of a resource are recorded through `IEventRecorder` af
 `Permissions.ManageResources` and `Permissions.BookForOthers` added to `All` with resx keys. `BookForOthers` guards no page; the booking use case uses it. Pages `/resources`, `/resources/new`, `/resources/{id}`; entry in `AdminNavGroup`. Role selections in the form list all roles including `Administrator` (selecting it has no extra effect).
 
 ### D7 Prices
-Amounts are stored without currency and shown with the UI culture's currency format (`C2`). A currency setting can be added when needed.
+Amounts are stored without currency and shown in euros with the UI culture's number format (`C2` with symbol €). A currency setting can be added when needed.
 
 ### D8 Concurrency
 Last write wins as in decision 013.
@@ -67,7 +67,7 @@ Last write wins as in decision 013.
 
 - [Rule check has no caller yet] → unit tests cover every violation; the booking use case calls `CheckBookingAsync`.
 - [`ManageRoles` holders control booking access and can grant themselves any permission] → accepted (decision 014 already notes the escalation); a member-only permission can follow.
-- [Many small booking roles clutter the role list] → acceptable for the OIL (about ten machines).
+- [Many small booking roles clutter the role list] → acceptable for installations with about ten machines.
 - [Materials unlocked per role by introductions not modelled] → later use case "manage events".
 
 ## Migration Plan

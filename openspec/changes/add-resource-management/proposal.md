@@ -2,7 +2,7 @@
 
 ## Why
 
-Slotter has opening hours and roles but nothing to book. Resources (machines, rooms, introductions) and the rules who may book them are the base for every booking use case. In the legacy system (Booked Scheduler) booking rights come from user groups ("machine permission = member of the device group"), opening hours are fixed per resource, and material prices live outside the system in the wiki.
+Slotter has opening hours and roles but nothing to book. Resources (machines, rooms, introductions) and the rules who may book them are the base for every booking use case. Operators need to restrict machines to trained users, give some users longer opening hours, and price materials.
 
 ## What Changes
 
@@ -11,7 +11,7 @@ Slotter has opening hours and roles but nothing to book. Resources (machines, ro
 - **Booking access** per resource: bookable by all signed-in users, or only by holders of selected roles. `Administrator` always has access.
 - **Self-booking** per resource, on top of booking access: everyone or selected roles; no selected role means nobody (default; staff book for users while payment is collected in advance). `Administrator` always may.
 - **Booking for others** as a permission "book for others" in the permission catalog, assigned to roles once (not per resource): holders may book any resource for another user who has booking access. `Administrator` holds it implicitly.
-- **Opening hours per role**: a resource has a default schedule and optional other schedules for selected roles (e.g. OIL team may book during building hours).
+- **Opening hours per role**: a resource has a default schedule and optional other schedules for selected roles (e.g. staff may book during building hours).
 - **End of a booking** relative to opening hours, per resource: within opening hours (default), end may exceed opening hours (3D printer), or end must fall into a later opening window (loan over the weekend).
 - **Materials** per resource: name, price per hour, and whether the price adds to or replaces the resource price. Optional flag "material required"; otherwise "no material" is allowed.
 - **Rule check** for later booking use cases: given the booking user, the user the booking is for and an interval, the system decides whether the booking is allowed and fits slot length, minimum duration and opening hours.
@@ -34,8 +34,8 @@ Both earlier changes must be archived before this one.
 
 ## Impact
 
-- New domain folder `Slotter/Resources` (rules without EF/UI), EF Core migration; resource tables reference `AspNetRoles`.
+- New domain folder `Slotter/Bookables` (rules without EF/UI), EF Core migration; resource tables reference `AspNetRoles`.
 - `Slotter/Authorization/Permissions.cs`: permissions `ManageResources` and `BookForOthers`; resx keys. `RoleService.DeleteAsync` usage check.
-- Blazor pages in `Slotter/Components/Pages/Resources`, `AdminNavGroup.razor` entry, resx strings (en, de).
+- Blazor pages in `Slotter/Components/Pages/Bookables`, `AdminNavGroup.razor` entry, resx strings (en, de).
 - `OpeningHoursService` delete check.
 - Tests in `Slotter.Tests`; `docs/decisions.md` entry (roles for booking access).
