@@ -19,22 +19,21 @@
     <MudTextField T="string" Value="@user?.UserName" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
     <MudTextField T="string" Value="@UserSearch.FullName(user?.FirstName, user?.LastName)" Label="@L["Profile_Name"]" Disabled="true"
                   Variant="Variant.Outlined" Class="mb-3"/>
-    @for (var i = 0; i < attributes.Count; i++)
+    @foreach (var own in attributes)
     {
-        var index = i;
-        var own = attributes[index];
         var label = own.Definition.LabelFor(CultureInfo.CurrentUICulture);
-        if (own.Editable)
+        var index = editable.IndexOf(own.Definition);
+        if (index >= 0)
         {
             <AttributeInput @bind-Value="Input.Values[index].Value" For="() => Input.Values[index].Value" Label="@label"
-                                Required="own.Definition.Required" MaxLength="own.Definition.MaxLength"/>
+                            Required="own.Definition.Required" MaxLength="own.Definition.MaxLength"/>
         }
         else
         {
             <MudTextField T="string" Value="@own.Value" Label="@label" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
         }
     }
-    @if (attributes.Any(a => a.Editable))
+    @if (editable.Count > 0)
     {
         <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["Common_Save"]</MudStaticButton>
     }
@@ -43,6 +42,9 @@
 @code {
     private ApplicationUser? user;
     private IReadOnlyList<OwnAttribute> attributes = [];
+
+    // Only editable attributes have an input; Input.Values[i] belongs to editable[i].
+    private List<UserAttributeDefinition> editable = [];
     private EditContext editContext = default!;
     private ValidationMessageStore messages = default!;
 
@@ -64,19 +66,14 @@
         }
 
         attributes = await Profile.GetOwnAttributesAsync(user);
-
-        // One input per attribute in definition order; posted values keep their position.
-        var posted = HttpMethods.IsPost(HttpContext.Request.Method);
-        for (var i = 0; i < attributes.Count; i++)
+        editable = attributes.Where(a => a.Editable).Select(a => a.Definition).ToList();
+        AttributeForm.EnsureCount(Input.Values, editable.Count);
+        if (!HttpMethods.IsPost(HttpContext.Request.Method))
         {
-            if (Input.Values.Count <= i)
+            var stored = attributes.Where(a => a.Editable).Select(a => a.Value).ToList();
+            for (var i = 0; i < editable.Count; i++)
             {
-                Input.Values.Add(new ValueInput());
-            }
-
-            if (!posted)
-            {
-                Input.Values[i].Value = attributes[i].Value;
+                Input.Values[i].Value = stored[i];
             }
         }
     }
@@ -89,22 +86,10 @@
             return;
         }
 
-        var values = attributes.Select((a, i) => (a, i)).Where(x => x.a.Editable)
-            .ToDictionary(x => x.a.Definition.Key, x => Input.Values[x.i].Value);
-        var result = await Profile.UpdateOwnAttributesAsync(user, values);
+        var result = await Profile.UpdateOwnAttributesAsync(user, AttributeForm.ToDictionary(editable, Input.Values));
         if (!result.Succeeded)
         {
-            messages.Clear();
-            foreach (var issue in result.Issues)
-            {
-                var index = attributes.ToList().FindIndex(a => issue.Field == UserFields.Attribute(a.Definition.Key));
-                if (index >= 0)
-                {
-                    messages.Add(() => Input.Values[index].Value, UserText.Issue(issue, L));
-                }
-            }
-
-            editContext.NotifyValidationStateChanged();
+            AttributeForm.ShowIssues(editContext, messages, editable, Input.Values, result.Issues, L);
             return;
         }
 
@@ -113,11 +98,6 @@
 
     private sealed class InputModel
     {
-        public List<ValueInput> Values { get; set; } = [];
-    }
-
-    private sealed class ValueInput
-    {
-        public string? Value { get; set; }
+        public List<AttributeFormValue> Values { get; set; } = [];
     }
 }

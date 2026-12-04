@@ -52,7 +52,7 @@ else if (loaded)
                         var field = UserFields.Attribute(def.Key);
                         <MudItem xs="12" sm="6">
                             <MudTextField T="string" Value="@AttributeValue(def.Key)" ValueChanged="v => SetAttribute(def.Key, v)"
-                                          Label="@def.LabelFor(CultureInfo.CurrentUICulture)" Required="@def.Required" MaxLength="def.MaxLength"
+                                          Label="@def.LabelFor(CultureInfo.CurrentUICulture)" Required="@(def.Required && !IsSourced(def.Key))" MaxLength="def.MaxLength"
                                           Disabled="@IsSourced(def.Key)" HelperText="@(IsSourced(def.Key) ? SourcedHint : null)"
                                           Error="@Has(field)" ErrorText="@ErrorOf(field)"/>
                         </MudItem>

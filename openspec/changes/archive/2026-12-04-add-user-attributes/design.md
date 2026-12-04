@@ -34,8 +34,8 @@ Validated on start (`ValidateOnStart`): key format, unique keys, label present. 
 Table `UserAttributeValues (UserId, Key, Value)`, primary key `(UserId, Key)`, foreign key to `AspNetUsers` with cascade delete, `Value` max 1024. Empty values are not stored. Values of keys no longer defined stay in the table and are not shown; re-adding the definition shows them again. Alternative: JSON column on `AspNetUsers`. Rejected: search by value needs a query on single values.
 
 ### D4 Catalog and store
-- `UserAttributeCatalog` (singleton, from options): definitions in order, label for the current UI culture, `TryGet(key)`. Pure, unit-tested.
-- `UserAttributeStore`: `GetAsync(db, userId)`, `SetAsync(db, userId, values)` (validates against the catalog, removes empty values, returns changed keys). Used by `UserAdminService`, the profile page, registration and directory sync.
+- `UserAttributeCatalog` (singleton, from options): definitions in order, label for the current UI culture (`UserAttributeDefinition.LabelFor`), `Find(key)`, `IsSourced(method, key)`. Pure, unit-tested.
+- `UserAttributeStore` (static): `GetAsync(db, catalog, userId)`, `Validate(catalog, values, requiredKeys, partial)`, `ApplyAsync(db, userId, values)` (removes empty values, returns changed keys; the caller saves). Used by `UserAdminService`, `UserProfileService` (profile page, registration) and directory sync.
 - `IUserAttributeSource` (registered per sign-in method): `LoginMethod Method`, `IReadOnlySet<string> Keys`. `UserAttributeCatalog.IsSourced(user, key)` is true if a source for `user.LoginMethod` lists the key. Sourced values are read-only in every form, regardless of `EditableByUser`; sync overwrites them on sign-in, an empty source value clears them. LDAP registers a source from `Ldap:AttributeMapping:Attributes`; the OIDC change registers one from `Oidc:ClaimMapping:Attributes`. Unknown keys in a mapping fail start validation.
 
 ### D5 Who edits
@@ -56,7 +56,7 @@ Table `UserAttributeValues (UserId, Key, Value)`, primary key `(UserId, Key)`, f
 
 - Dropping office and title loses data on existing instances → Documented in the decision log and release notes.
 - Labels from configuration are not in resx → Allowed exception to the resx rule; documented in AGENTS.md.
-- Required attributes do not apply to existing accounts until edited → The user list does not flag missing values; acceptable for text attributes.
+- Required attributes are not checked for existing accounts until their form or profile is saved → The user list does not flag missing values; a user manager who saves the form of such an account must enter the value first. Acceptable for text attributes.
 
 ## Migration Plan
 

@@ -147,3 +147,4 @@ app.MapAdditionalIdentityEndpoints();
 app.MapCultureEndpoints();
 
 await app.RunAsync();
+public partial class Program;

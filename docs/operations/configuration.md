@@ -43,13 +43,13 @@ Optional additional profile fields, e.g. a student number. Section `Users:Attrib
 | `Key` | | Identifier, lowercase letters, digits and `-`, starting with a letter, at most 64 characters. Unique. |
 | `Label` | | Field label. |
 | `Labels:<culture>` | | Label for one UI language, e.g. `Labels:de`. Falls back to `Label`. |
-| `Required` | `false` | A value must be entered when an account is created or the user edits the profile. |
+| `Required` | `false` | A value must be entered at registration, when a user manager creates or saves an account, and when the user saves the profile (if editable there). Values delivered by LDAP are not checked. Existing accounts without a value can only be saved in the user form after a value is entered. |
 | `EditableByUser` | `false` | Users enter the value at registration and change it on their profile page. Otherwise only user managers change it. |
 | `MaxLength` | `256` | Maximum length of the value (1–1024). |
 
 Example as environment variables: `Users__Attributes__0__Key=student-number`, `Users__Attributes__0__Label=Student number`, `Users__Attributes__0__Labels__de=Matrikelnummer`.
 
-Removing an entry hides its stored values; adding it again shows them. Behavior: [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-user-attributes/specs/user-attributes/spec.md), [decision 020](../development/decisions.md#020-configurable-user-attributes).
+Removing an entry hides its stored values; adding it again shows them. Behavior: [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md), [decision 020](../development/decisions.md#020-configurable-user-attributes).
 
 ## Event log
 

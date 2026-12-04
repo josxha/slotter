@@ -187,6 +187,24 @@ public sealed class UserAttributeTests : IDisposable
     }
 
     [Fact]
+    public async Task Update_checks_required_only_for_given_keys()
+    {
+        await InitAsync();
+        var ben = await CreateAsync("ben");
+        _f.Attributes.Attributes.Single(d => d.Key == "department").Required = true;
+
+        Assert.True((await _service.UpdateAsync(Admin, ben, Input("ben", new() { ["student-number"] = "1" }))).Succeeded);
+        Assert.Equal(new UserIssue(UserIssueCodes.AttributeRequired, "attr:department"),
+            (await _service.UpdateAsync(Admin, ben, Input("ben", new() { ["department"] = " " }))).Issues.Single());
+
+        var profile = _scope.ServiceProvider.GetRequiredService<UserProfileService>();
+        var user = (await _f.Services.CreateScope().ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByIdAsync(ben))!;
+        Assert.True((await profile.UpdateOwnAttributesAsync(user, new Dictionary<string, string?> { ["employee-id"] = "7" })).Succeeded);
+        Assert.Equal(UserIssueCodes.AttributeRequired,
+            (await profile.UpdateOwnAttributesAsync(user, new Dictionary<string, string?> { ["department"] = null })).Issues.Single().Code);
+    }
+
+    [Fact]
     public async Task Sourced_values_are_read_only_for_admins()
     {
         await InitAsync();

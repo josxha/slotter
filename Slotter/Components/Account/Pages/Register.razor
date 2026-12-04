@@ -78,18 +78,15 @@
         editContext = new EditContext(Input);
         messages = new ValidationMessageStore(editContext);
         attributes = Profile.RegistrationAttributes;
-        while (Input.Values.Count < attributes.Count)
-        {
-            Input.Values.Add(new ValueInput());
-        }
+        AttributeForm.EnsureCount(Input.Values, attributes.Count);
     }
 
     public async Task RegisterUser(EditContext context)
     {
-        var values = attributes.Select((d, i) => (d, i)).ToDictionary(x => x.d.Key, x => Input.Values[x.i].Value);
+        var values = AttributeForm.ToDictionary(attributes, Input.Values);
         if (Profile.ValidateRegistration(values) is { Count: > 0 } issues)
         {
-            ShowAttributeIssues(issues);
+            AttributeForm.ShowIssues(editContext, messages, attributes, Input.Values, issues, L);
             return;
         }
 
@@ -107,7 +104,12 @@
         }
 
         Logger.LogInformation("User created a new account with password.");
-        await Profile.SaveRegistrationAsync(user, values);
+        // Validated above, so a failure here is unexpected; the account exists and the user can enter the values on the profile page.
+        if (await Profile.SaveRegistrationAsync(user, values) is { Succeeded: false } saved)
+        {
+            Logger.LogError("Could not save attributes of new user {UserName}: {Issues}", user.UserName,
+                string.Join(", ", saved.Issues.Select(i => $"{i.Field}:{i.Code}")));
+        }
 
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
@@ -129,21 +131,6 @@
             await SignInManager.SignInAsync(user, isPersistent: false);
             RedirectManager.RedirectTo(ReturnUrl);
         }
-    }
-
-    private void ShowAttributeIssues(IEnumerable<UserIssue> issues)
-    {
-        messages.Clear();
-        foreach (var issue in issues)
-        {
-            var index = attributes.ToList().FindIndex(d => issue.Field == UserFields.Attribute(d.Key));
-            if (index >= 0)
-            {
-                messages.Add(() => Input.Values[index].Value, UserText.Issue(issue, L));
-            }
-        }
-
-        editContext.NotifyValidationStateChanged();
     }
 
     private ApplicationUser CreateUser()
@@ -185,12 +172,7 @@
         public string ConfirmPassword { get; set; } = "";
 
         /// <summary>Values of <see cref="UserProfileService.RegistrationAttributes"/> in definition order.</summary>
-        public List<ValueInput> Values { get; set; } = [];
-    }
-
-    private sealed class ValueInput
-    {
-        public string? Value { get; set; }
+        public List<AttributeFormValue> Values { get; set; } = [];
     }
 
 }

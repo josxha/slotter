@@ -25,19 +25,20 @@ public sealed class UserProfileService(IDbContextFactory<ApplicationDbContext> d
 
     /// <summary>Field errors for values entered at registration; required applies to every registration attribute.</summary>
     public IReadOnlyList<UserIssue> ValidateRegistration(IReadOnlyDictionary<string, string?> values) =>
-        Validate(LoginMethod.Password, values);
+        Validate(LoginMethod.Password, values, partial: false);
 
     /// <summary>Stores registration values of a just created account. Recorded as part of <c>AccountCreated</c>, not separately.</summary>
     public async Task<UserResult> SaveRegistrationAsync(ApplicationUser user, IReadOnlyDictionary<string, string?> values, CancellationToken ct = default) =>
-        await SaveAsync(user, values, record: false, ct);
+        await SaveAsync(user, values, record: false, partial: false, ct);
 
     /// <summary>Changes the own values of attributes editable by the user and records <c>AccountChanged</c> with the user as actor.</summary>
     public Task<UserResult> UpdateOwnAttributesAsync(ApplicationUser user, IReadOnlyDictionary<string, string?> values, CancellationToken ct = default) =>
-        SaveAsync(user, values, record: true, ct);
+        SaveAsync(user, values, record: true, partial: true, ct);
 
-    private async Task<UserResult> SaveAsync(ApplicationUser user, IReadOnlyDictionary<string, string?> values, bool record, CancellationToken ct)
+    private async Task<UserResult> SaveAsync(ApplicationUser user, IReadOnlyDictionary<string, string?> values, bool record, bool partial,
+        CancellationToken ct)
     {
-        if (Validate(user.LoginMethod, values) is { Count: > 0 } issues)
+        if (Validate(user.LoginMethod, values, partial) is { Count: > 0 } issues)
         {
             return new UserResult(issues);
         }
@@ -60,14 +61,14 @@ public sealed class UserProfileService(IDbContextFactory<ApplicationDbContext> d
         return UserResult.Ok(user.Id);
     }
 
-    private List<UserIssue> Validate(LoginMethod method, IReadOnlyDictionary<string, string?> values)
+    private List<UserIssue> Validate(LoginMethod method, IReadOnlyDictionary<string, string?> values, bool partial)
     {
         var issues = values.Keys
             .Where(k => catalog.Find(k) is { } d && !catalog.IsEditableByUser(method, d))
             .Select(k => new UserIssue(UserIssueCodes.AttributeReadOnly, UserFields.Attribute(k)))
             .ToList();
         var required = catalog.Definitions.Where(d => d.Required && catalog.IsEditableByUser(method, d)).Select(d => d.Key);
-        issues.AddRange(UserAttributeStore.Validate(catalog, values, required));
+        issues.AddRange(UserAttributeStore.Validate(catalog, values, required, partial));
         return issues;
     }
 }

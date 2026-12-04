@@ -31,7 +31,7 @@ public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
 /// <summary>
 /// Editable account fields. <see cref="RoleIds"/> null = leave roles unchanged; <see cref="Attributes"/> null = leave attributes
-/// unchanged, otherwise the given keys are set (empty removes) and other keys stay.
+/// unchanged, otherwise the given keys are set (empty removes) and other keys stay. On update, required is checked only for the given keys.
 /// </summary>
 public sealed class UserInput
 {
@@ -227,7 +227,7 @@ public sealed class UserAdminService(
 
         var issues = await ValidateAsync(users, input, null);
         var attributeValues = input.Attributes ?? [];
-        issues.AddRange(ValidateAttributes(LoginMethod.Password, attributeValues));
+        issues.AddRange(ValidateAttributes(LoginMethod.Password, attributeValues, partial: false));
         var roleIds = input.RoleIds ?? [];
         if (await CheckRoleChangesAsync(actor, roleIds, [], ct) is { } roleIssue)
         {
@@ -315,7 +315,7 @@ public sealed class UserAdminService(
         var issues = changed.Count > 0 ? await ValidateAsync(users, input, user.Id) : [];
         if (input.Attributes is not null)
         {
-            issues.AddRange(ValidateAttributes(user.LoginMethod, input.Attributes));
+            issues.AddRange(ValidateAttributes(user.LoginMethod, input.Attributes, partial: true));
         }
 
         if (await CheckRoleChangesAsync(actor, targetRoles, currentRoles, ct) is { } roleIssue)
@@ -626,17 +626,17 @@ public sealed class UserAdminService(
         input.LastName = Clean(input.LastName);
     }
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value) => UserAttributeRules.Clean(value);
 
-    /// <summary>Sourced attributes are read-only; required applies to every attribute the form can edit.</summary>
-    private List<UserIssue> ValidateAttributes(LoginMethod method, IReadOnlyDictionary<string, string?> values)
+    /// <summary>Sourced attributes are read-only; required applies to attributes that are not sourced (see <see cref="UserAttributeStore.Validate"/>).</summary>
+    private List<UserIssue> ValidateAttributes(LoginMethod method, IReadOnlyDictionary<string, string?> values, bool partial)
     {
         var issues = values.Keys.Where(k => attributes.IsSourced(method, k))
             .Select(k => new UserIssue(UserIssueCodes.AttributeSourced, UserFields.Attribute(k)))
             .ToList();
         var editable = values.Where(v => !attributes.IsSourced(method, v.Key)).ToDictionary();
         var required = attributes.Definitions.Where(d => d.Required && !attributes.IsSourced(method, d.Key)).Select(d => d.Key);
-        issues.AddRange(UserAttributeStore.Validate(attributes, editable, required));
+        issues.AddRange(UserAttributeStore.Validate(attributes, editable, required, partial));
         return issues;
     }
 

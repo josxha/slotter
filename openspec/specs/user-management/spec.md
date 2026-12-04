@@ -15,7 +15,7 @@ The permission catalog SHALL contain "Manage users". Every operation in this cap
 - **THEN** the operation is rejected and nothing changes
 
 ### Requirement: Create a local account
-An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, office, title, phone, password or invitation, and roles. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
+An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, attribute values (`user-attributes`), password or invitation, and roles. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
 
 #### Scenario: Create with password
 - **WHEN** an administrator creates "ben" with email "ben@example.com" and a valid password
@@ -56,7 +56,7 @@ The caller SHALL choose exactly one of: set a password, or send an invitation. W
 - **THEN** account "ben" exists and the result states that the invitation was not sent
 
 ### Requirement: Change an account
-An authorized user SHALL change user name, email, first name, last name, office, title and phone of a local account. Changing the email SHALL keep it confirmed. Changing user name or email of another account SHALL invalidate existing password reset links. The change SHALL be recorded as "account changed" with the changed field names.
+An authorized user SHALL change user name, email, first name, last name and attribute values of a local account. Changing the email SHALL keep it confirmed. Changing user name or email of another account SHALL invalidate existing password reset links. The change SHALL be recorded as "account changed" with the changed field names.
 
 #### Scenario: Change name
 - **WHEN** an administrator changes the last name of "ben" to "Miller"

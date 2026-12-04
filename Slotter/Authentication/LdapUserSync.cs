@@ -52,9 +52,10 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, Appli
 }
 
 /// <summary>Attributes mapped in <c>Ldap:AttributeMapping:Attributes</c> come from the directory for LDAP accounts.</summary>
-public sealed class LdapAttributeSource(IOptions<LdapOptions> options) : IUserAttributeSource
+public sealed class LdapAttributeSource(IOptionsMonitor<LdapOptions> options) : IUserAttributeSource
 {
     public LoginMethod Method => LoginMethod.Ldap;
 
-    public IReadOnlySet<string> Keys { get; } = options.Value.AttributeMapping.Attributes.Keys.ToHashSet(StringComparer.Ordinal);
+    /// <summary>Read on each access, like <see cref="LdapAuthenticator"/>, so mapping and read-only state follow a configuration reload together.</summary>
+    public IReadOnlySet<string> Keys => options.CurrentValue.AttributeMapping.Attributes.Keys.ToHashSet(StringComparer.Ordinal);
 }

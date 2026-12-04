@@ -153,9 +153,11 @@ public static class UserAttributeStore
 
     /// <summary>
     /// Field errors (<see cref="UserIssueCodes.AttributeRequired"/>, <see cref="UserIssueCodes.AttributeTooLong"/>) for the given values.
-    /// Only keys in <paramref name="values"/> are checked; required applies to every key in <paramref name="requiredKeys"/>.
+    /// Only keys in <paramref name="values"/> are checked for length. Required applies to the keys in <paramref name="requiredKeys"/>:
+    /// all of them on create (<paramref name="partial"/> false), only those present in <paramref name="values"/> on a partial update.
     /// </summary>
-    public static List<UserIssue> Validate(UserAttributeCatalog catalog, IReadOnlyDictionary<string, string?> values, IEnumerable<string> requiredKeys)
+    public static List<UserIssue> Validate(UserAttributeCatalog catalog, IReadOnlyDictionary<string, string?> values, IEnumerable<string> requiredKeys,
+        bool partial)
     {
         var issues = new List<UserIssue>();
         foreach (var (key, raw) in values)
@@ -170,7 +172,7 @@ public static class UserAttributeStore
             }
         }
 
-        foreach (var key in requiredKeys)
+        foreach (var key in requiredKeys.Where(k => !partial || values.ContainsKey(k)))
         {
             if (UserAttributeRules.Clean(values.GetValueOrDefault(key)) is null)
             {
