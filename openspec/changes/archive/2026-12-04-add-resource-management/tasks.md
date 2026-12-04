@@ -21,7 +21,7 @@
 
 ## 4. Documentation and checks
 
-- [x] 4.1 Add decision 017 "Resources and role-based booking access" to `docs/decisions.md`; update `docs/architecture.md` building blocks; verify both files mention resources
+- [x] 4.1 Add decision 017 "Resources and role-based booking access" to `docs/development/decisions.md`; update `docs/development/architecture.md` building blocks; verify both files mention resources
 - [x] 4.2 Run `dotnet build` without new warnings and `dotnet test` green; `openspec validate add-resource-management --strict` passes
 
 ## Workflow follow-up

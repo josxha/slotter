@@ -60,7 +60,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** the rejection message is shown and the member remains
 
 ### Requirement: Delete a role from the UI
-An authorized user SHALL delete a role other than `Administrator` only after confirming a dialog that states the number of members who lose the role. `Administrator` SHALL offer no delete action.
+An authorized user SHALL delete a role other than `Administrator` only after confirming a dialog that states the number of members who lose the role. `Administrator` SHALL offer no delete action. A rejection because resources use the role (booking access, self-booking or role schedule) SHALL be shown with the names of the resources.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "Student assistant" (3 members) and confirms the dialog stating 3 members
@@ -69,6 +69,11 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 #### Scenario: Cancelled deletion
 - **WHEN** the user deletes "Student assistant" and cancels
 - **THEN** the role still exists
+
+#### Scenario: Role in use
+- **GIVEN** "Laser cutter" is restricted to role "Laser"
+- **WHEN** the user deletes "Laser" and confirms
+- **THEN** an error names "Laser cutter" and "Laser" still exists
 
 ### Requirement: Navigation follows permissions
 The navigation SHALL group management pages under an entry "Administration". Each page entry SHALL be shown only to users who hold its permission. The group SHALL be hidden when the user holds none of them.

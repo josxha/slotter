@@ -38,4 +38,4 @@ Both earlier changes must be archived before this one.
 - `Slotter/Authorization/Permissions.cs`: permissions `ManageResources` and `BookForOthers`; resx keys. `RoleService.DeleteAsync` usage check.
 - Blazor pages in `Slotter/Components/Pages/Bookables`, `AdminNavGroup.razor` entry, resx strings (en, de).
 - `OpeningHoursService` delete check.
-- Tests in `Slotter.Tests`; `docs/decisions.md` entry (roles for booking access).
+- Tests in `Slotter.Tests`; `docs/development/decisions.md` entry (roles for booking access).

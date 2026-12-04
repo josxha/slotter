@@ -176,10 +176,10 @@ The system SHALL decide whether a time interval (start inclusive, end exclusive,
 - **THEN** the result is "inside opening hours"
 
 ### Requirement: Delete only unused schedules
-The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent. Otherwise deletion SHALL be rejected and the dependent schedules named.
+The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent and no resource uses it as default or role schedule. Otherwise deletion SHALL be rejected and the dependent schedules and resources named.
 
 #### Scenario: Delete unused schedule
-- **GIVEN** "Lab" is not the parent of any schedule
+- **GIVEN** "Lab" is not the parent of any schedule and no resource uses it
 - **WHEN** an authorized user deletes "Lab" and confirms
 - **THEN** "Lab" with its windows and exceptions no longer exists
 
@@ -187,3 +187,8 @@ The system SHALL delete a schedule together with its windows and exceptions only
 - **GIVEN** "Lab" has parent "Building"
 - **WHEN** a user deletes "Building"
 - **THEN** the deletion is rejected with the message that "Building" limits "Lab"
+
+#### Scenario: Delete schedule used by a resource rejected
+- **GIVEN** "Laser cutter" uses "Lab" as default schedule
+- **WHEN** a user deletes "Lab"
+- **THEN** the deletion is rejected with the message that "Laser cutter" uses "Lab"
