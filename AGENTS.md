@@ -25,8 +25,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Spec links point to `openspec/changes/<change>/specs/` until the change is archived. Archiving a change includes updating these links to `openspec/specs/`.
 - `docs/operations/`: installation, update, configuration. One table per configuration section.
 - `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
-- A new page needs an entry in `nav` in `zensical.toml`.
-- Preview: `pip install zensical`, then `zensical serve`.
+- Adding pages and local preview: see `docs/development/index.md`.
 
 ## Conventions
 

@@ -2,7 +2,7 @@
 
 ## Accounts and sign-in
 
-- Register a local account under **Register** and confirm it with the link in the confirmation email.
+- Register a local account under **Register** and confirm it with the link in the confirmation email. This requires email to be set up on the instance (see [Email](../operations/email.md)).
 - If the instance uses LDAP, sign in with your directory user name and password. The account is created on the first sign-in.
 - Forgotten password: **Forgot your password?** on the sign-in page sends a reset link by email.
 - Profile, email address, password and two-factor authentication are managed on the account page (your user name in the navigation).

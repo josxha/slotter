@@ -20,8 +20,8 @@ dotnet test
 This site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`, and deployed to GitHub Pages on every push to `main`. Pull requests build it to catch errors.
 
 ```sh
-pip install zensical
+pip install -r requirements-docs.txt
 zensical serve
 ```
 
-Preview at http://localhost:8000. Add new pages to `nav` in `zensical.toml`.
+Preview at http://localhost:8000. Add new pages to `nav` in `zensical.toml`. The Zensical version is pinned in `requirements-docs.txt` for CI and local builds.

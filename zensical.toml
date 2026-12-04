@@ -1,5 +1,5 @@
 # Documentation site, built with Zensical (https://zensical.org).
-# Preview: pip install zensical && zensical serve
+# Preview: see docs/development/index.md
 [project]
 site_name = "Slotter"
 site_description = "Open source booking system for shared resources"
