@@ -8,7 +8,7 @@ Sign-in through a configurable OpenID Connect provider, creation and update of t
 
 ### Requirement: Configurable OIDC provider
 
-The system SHALL offer sign-in through one OpenID Connect provider when `Oidc:Enabled` is true. Authority, client id, client secret, scopes, display name and the claim names for user name, email, first name, last name and phone SHALL be read from the `Oidc` configuration section. The system SHALL use the authorization code flow. The system SHALL refuse to start when OIDC is enabled and authority or client id is missing.
+The system SHALL offer sign-in through one OpenID Connect provider when `Oidc:Enabled` is true. Authority, client id, client secret, scopes, display name and the claim names for user name, email, first name, last name and for custom user attributes SHALL be read from the `Oidc` configuration section. The system SHALL use the authorization code flow. The system SHALL refuse to start when OIDC is enabled and authority or client id is missing.
 
 #### Scenario: OIDC disabled
 - **WHEN** `Oidc:Enabled` is false or missing
@@ -24,7 +24,7 @@ The system SHALL offer sign-in through one OpenID Connect provider when `Oidc:En
 
 ### Requirement: Account creation on first sign-in
 
-When a user signs in through OIDC and no account is linked to the provider's subject (`sub`), the system SHALL create an account with login method `Oidc`, link it to the subject, take user name, email, first name, last name and phone from the mapped claims, mark the email as confirmed, and sign the user in. The system SHALL NOT show a registration form. The first account created in the system SHALL become administrator, as for every other login method.
+When a user signs in through OIDC and no account is linked to the provider's subject (`sub`), the system SHALL create an account with login method `Oidc`, link it to the subject, take user name, email, first name, last name and mapped custom attributes from the claims, mark the email as confirmed, and sign the user in. The system SHALL NOT show a registration form. The first account created in the system SHALL become administrator, as for every other login method.
 
 #### Scenario: New user
 - **WHEN** a user without a Slotter account completes sign-in at the provider
@@ -56,15 +56,20 @@ The system SHALL find the account of an OIDC user only by provider and subject. 
 
 ### Requirement: Profile update on every sign-in
 
-On every OIDC sign-in, the system SHALL overwrite email, first name, last name and phone of the account with the mapped claims. A claim that is missing or empty SHALL leave the stored value unchanged. A changed user name or email that collides with another account SHALL leave that field unchanged and be logged as a warning.
+On every OIDC sign-in, the system SHALL overwrite email, first name, last name and mapped custom attributes of the account with the claims. A claim that is missing or empty SHALL leave the stored value unchanged. A changed user name or email that collides with another account SHALL leave that field unchanged and be logged as a warning.
 
 #### Scenario: Name changed at the provider
 - **WHEN** a linked user signs in and the provider returns a new last name
 - **THEN** the account's last name is the new value after sign-in
 
 #### Scenario: Claim not released
-- **WHEN** the provider does not return a phone claim
-- **THEN** the stored phone number stays unchanged
+- **WHEN** the provider does not return the claim mapped to a custom attribute
+- **THEN** the stored attribute value stays unchanged
+
+#### Scenario: Custom attribute from a claim
+- **GIVEN** custom attribute `student-number` is mapped to claim `student_id`
+- **WHEN** a user signs in and the provider returns `student_id` = "123456"
+- **THEN** the account's `student-number` is "123456"
 
 ### Requirement: Provider-managed profile fields
 

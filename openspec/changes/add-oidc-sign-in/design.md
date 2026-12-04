@@ -7,7 +7,7 @@
 - LDAP sign-in (`LdapUserSync`) creates or updates accounts by user name and refuses to take over local accounts. Its fields are overwritten on every sign-in, but the account pages still allow editing email and setting a password.
 - `SlotterUserManager.CreateAsync` makes the first account administrator and records `AccountCreated` with the login method.
 - `SlotterSignInManager.SignInWithClaimsAsync` records successful sign-ins; the method comes from `ClaimTypes.AuthenticationMethod` (Identity sets it to the external scheme name).
-- Providers publish their endpoints through discovery (`/.well-known/openid-configuration`). Standard claims: `sub`, `email`, `given_name`, `family_name`, `preferred_username`, `phone_number`. `sub` can be public or pairwise depending on provider configuration. Not every provider advertises PKCE. Which claims a client receives is decided by the provider operator.
+- Providers publish their endpoints through discovery (`/.well-known/openid-configuration`). Standard claims: `sub`, `email`, `given_name`, `family_name`, `preferred_username`. Custom claims (e.g. a student number) need the provider operator to release them. `sub` can be public or pairwise depending on provider configuration. Not every provider advertises PKCE. Which claims a client receives is decided by the provider operator.
 
 ## Goals / Non-Goals
 
@@ -44,12 +44,13 @@
     "Email": "email",
     "FirstName": "given_name",
     "LastName": "family_name",
-    "PhoneNumber": "phone_number"
+    "Attributes": { "student-number": "student_id" }
   }
 }
 ```
 
 - `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
+- `ClaimMapping:Attributes` maps keys of custom user attributes (defined by the user management change) to claim names. Unknown attribute keys fail start validation. An attribute filled from a claim is read-only for the user, regardless of its own editable setting, because the next sign-in overwrites it.
 - Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
 - `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
 - Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers the known deployment and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.
@@ -65,7 +66,7 @@
 - New service in `Slotter/Authentication`, mirrors `LdapUserSync`. Input: `ExternalLoginInfo` (provider `oidc`, key = `sub`) and `OidcOptions.ClaimMapping`.
 - Lookup with `UserManager.FindByLoginAsync("oidc", sub)` (table `AspNetUserLogins`).
 - Not found: user name = mapped user name claim, else email claim, else reject (`MissingClaims`). Reject (`AccountConflict`) if `FindByNameAsync` or a case-insensitive email match returns any account. Otherwise create via `UserManager.CreateAsync` (first-admin rule, `AccountCreated` event) and `AddLoginAsync` in one transaction-free sequence; if `AddLoginAsync` fails, delete the new account.
-- Found: overwrite email, first name, last name, phone with non-empty claim values; if the new email or user name is used by another account, keep the old value and log a warning. `EmailConfirmed = true`.
+- Found: overwrite email, first name, last name and mapped custom attributes with non-empty claim values; if the new email or user name is used by another account, keep the old value and log a warning. `EmailConfirmed = true`.
 - Claim mapping logic in a pure helper (`OidcClaimMapper`) without EF Core, unit-tested.
 - Alternative considered: match existing accounts by email. Rejected: a local account can claim any address, so matching by email lets the wrong person take over an account.
 

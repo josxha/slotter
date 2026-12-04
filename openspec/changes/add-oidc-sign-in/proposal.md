@@ -9,7 +9,7 @@ Users should sign in with the account of their organization's identity provider.
 - Optional sign-in through one OpenID Connect provider (authorization code flow), configured in the `Oidc` section: authority, client id and secret, scopes, display name, claim mapping. Off by default.
 - The login page shows a button for the provider next to the local login.
 - First sign-in creates the account without a registration form; the account is linked to the provider's subject (`sub`), not matched by email or user name.
-- Every sign-in updates first name, last name, email and phone from the claims.
+- Every sign-in updates first name, last name, email and mapped custom user attributes (e.g. a student number) from the claims.
 - New login method `Oidc`. For OIDC and LDAP accounts, the fields that come from the provider (first name, last name, email) cannot be edited in Slotter. They have no local password: change, set and reset password are not offered.
 - A user name or email already used by another account blocks the sign-in instead of taking that account over.
 - Sign-ins and rejections are recorded in the event log with method `Oidc`.
