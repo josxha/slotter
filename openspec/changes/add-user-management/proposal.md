@@ -8,14 +8,15 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 
 - **Permission** "manage users" in the catalog.
 - **User list** with search and login method.
-- **Create local accounts**: user name, email, first and last name, office, title, phone, optional password, roles. Without password the user always receives an invitation email with a link to set a password. With password the invitation email (sign-in link, no password) is optional, default on.
+- **Create local accounts**: user name, email, first and last name, office, title, phone, roles, and either a password or an invitation email with a link to set a password. With a password no email is sent.
 - **Edit accounts**: profile fields of local accounts; profile of LDAP/external accounts is read-only because sign-in overwrites it.
 - **Password actions** for local accounts: send a set-password email (invitation template) or set a new password directly. No password is ever sent by email.
 - **Delete accounts** permanently after confirmation, with the choice whether the user's bookings are deleted or kept without owner. Bookings do not exist yet; the choice is passed to deletion participants that later features register.
-- **Protection**: no deletion of the own account; only administrators change or delete members of `Administrator`; last administrator rule stays.
-- **Role assignment in the user form** for users who also hold "manage roles".
+- **Deactivate and reactivate accounts**: deactivated users cannot sign in (message on the sign-in page) and are signed out within one minute.
+- **Scope**: "manage users" covers all accounts including the own and administrators. No deletion or deactivation of the own account; last administrator rule stays.
+- **Role assignment in the user form**; `Administrator` rules of `access-control` apply.
 - **Events** for account changes by administrators.
-- Out of scope: deactivating or locking accounts, CSV import/export, custom attributes, user groups, bookings.
+- Out of scope: CSV import/export, custom attributes, user groups, bookings.
 
 ## Capabilities
 
@@ -31,5 +32,6 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 - New: `Slotter/Users` (`UserAdminService`, `IUserDeletionParticipant`), pages in `Slotter/Components/Pages/Users`, resx strings (en, de), `AdminNavGroup` entry.
 - `Permissions.ManageUsers`; event types `Users.*` with resx templates.
 - Depends on `add-email-sending` (PR #10): `IAccountEmailSender.SendInvitationAsync`, `App:PublicUrl`.
-- `ApplicationUser` gets no new column; phone uses Identity's `PhoneNumber`. No migration expected.
+- `ApplicationUser.IsDeactivated` (migration `AddUserDeactivation`); phone uses Identity's `PhoneNumber`.
+- `SlotterSignInManager`, `Login.razor`, `ExternalLogin.razor`, revalidation interval for sign-out of deactivated users.
 - Tests in `Slotter.Tests`; decision entry in `docs/decisions.md`.

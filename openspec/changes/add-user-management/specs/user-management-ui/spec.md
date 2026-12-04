@@ -7,7 +7,7 @@ Pages to list, create, edit and delete user accounts, in English and German.
 ## ADDED Requirements
 
 ### Requirement: User list
-Users with "manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method and roles, 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
+Users with "manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method, status and roles, 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
 
 #### Scenario: Search
 - **GIVEN** accounts "jdoe" (Jane Doe) and "ben"
@@ -19,10 +19,10 @@ Users with "manage users" SHALL see page `/users` listing accounts sorted by use
 - **THEN** the access denied page is shown
 
 ### Requirement: Create form
-The page SHALL offer "New user" with fields user name, email, first name, last name, office, title, phone, password and, if the user holds "manage roles", role checkboxes. With empty password a hint SHALL state that an invitation to set a password is sent. With a password a checkbox "Notify user by email" (checked) SHALL be shown. Errors SHALL be shown at the fields and nothing SHALL be saved while errors exist. After saving, a message SHALL state whether the email was sent.
+The page SHALL offer "New user" with fields user name, email, first name, last name, office, title, phone, role checkboxes, and a choice "Send invitation" (default) or "Set password"; "Set password" shows the password field. A hint SHALL state that the invitation asks the user to set a password. Errors SHALL be shown at the fields and nothing SHALL be saved while errors exist. After saving, a message SHALL state whether the email was sent.
 
-#### Scenario: Create without password
-- **WHEN** the user fills user name and email, leaves the password empty and saves
+#### Scenario: Create with invitation
+- **WHEN** the user fills user name and email, keeps "Send invitation" and saves
 - **THEN** the account is created and the message states that the invitation was sent
 
 #### Scenario: Email failed
@@ -31,7 +31,7 @@ The page SHALL offer "New user" with fields user name, email, first name, last n
 - **THEN** a warning states that the account was created but the email was not sent
 
 ### Requirement: Edit form
-Opening an account SHALL show the same fields filled in, without password field. For non-local accounts the profile fields SHALL be read-only with a hint naming the login method. Members of `Administrator` SHALL be read-only with a hint for users who are not administrators themselves.
+Opening an account SHALL show the same fields filled in, without password field. For non-local accounts the profile fields SHALL be read-only with a hint naming the login method.
 
 #### Scenario: LDAP account read-only
 - **WHEN** the user opens LDAP account "jdoe"
@@ -43,6 +43,13 @@ For local accounts the edit form SHALL offer "Send set-password email" and "Set 
 #### Scenario: Send set-password email
 - **WHEN** the user clicks "Send set-password email" for "ben"
 - **THEN** a success message names "ben@example.com"
+
+### Requirement: Deactivate in the UI
+The list SHALL show a status "deactivated" and SHALL filter by status (all, active, deactivated). The edit form SHALL offer "Deactivate" or "Reactivate"; deactivating SHALL require confirming a dialog stating that the user is signed out. The own account SHALL offer no deactivate action.
+
+#### Scenario: Deactivate from the form
+- **WHEN** the user deactivates "ben" and confirms
+- **THEN** "ben" is shown as deactivated in the list
 
 ### Requirement: Delete dialog
 Deleting an account SHALL require confirming a dialog that names the account, states that deletion cannot be undone and offers the choice "Keep the user's bookings" (default) or "Delete the user's bookings". The own account SHALL offer no delete action.

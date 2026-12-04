@@ -15,7 +15,7 @@ The permission catalog SHALL contain "Manage users". Every operation in this cap
 - **THEN** the operation is rejected and nothing changes
 
 ### Requirement: Create a local account
-An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, office, title, phone, password (optional) and roles. User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the Identity password rules. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
+An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, office, title, phone, password or invitation, and roles. User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the Identity password rules. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
 
 #### Scenario: Create with password
 - **WHEN** an administrator creates "ben" with email "ben@example.com" and a valid password
@@ -30,26 +30,26 @@ An authorized user SHALL create an account with login method "password" from: us
 - **WHEN** an administrator creates "ben" with password "123"
 - **THEN** creation is rejected with the password rule errors
 
-### Requirement: Invitation on creation
-An account created without password SHALL have no password and the system SHALL send the invitation email with a link to set a password. For an account created with password, sending the invitation email without link SHALL be optional; the default SHALL be to send it. No email SHALL contain a password. If sending fails, the account SHALL remain and the caller SHALL be told that the email was not sent.
+### Requirement: Password or invitation on creation
+The caller SHALL choose exactly one of: set a password, or send an invitation. With a password, no email SHALL be sent. With an invitation, the account SHALL have no password and the system SHALL send the invitation email with a link to set a password. No email SHALL contain a password. If sending fails, the account SHALL remain and the caller SHALL be told that the email was not sent.
 
-#### Scenario: Created without password
-- **WHEN** an administrator creates "ben" without password
+#### Scenario: Created with invitation
+- **WHEN** an administrator creates "ben" with invitation
 - **THEN** "ben" has no password
 - **AND** "ben@example.com" receives an invitation with a link to `/account/reset-password`
 
+#### Scenario: Created with password
+- **WHEN** an administrator creates "ben" with a password
+- **THEN** no email is sent
+
 #### Scenario: Set password from invitation
-- **GIVEN** "ben" was created without password
+- **GIVEN** "ben" was created with invitation
 - **WHEN** "ben" opens the invitation link and enters a valid password
 - **THEN** "ben" can sign in with that password
 
-#### Scenario: Created with password, notification off
-- **WHEN** an administrator creates "ben" with password and turns the notification off
-- **THEN** no email is sent
-
 #### Scenario: Sending fails
 - **GIVEN** the SMTP server is unreachable
-- **WHEN** an administrator creates "ben" without password
+- **WHEN** an administrator creates "ben" with invitation
 - **THEN** account "ben" exists and the result states that the invitation was not sent
 
 ### Requirement: Change an account
@@ -75,25 +75,40 @@ For local accounts an authorized user SHALL either send a set-password email or 
 - **WHEN** an administrator sets a new valid password for "ben"
 - **THEN** the old password no longer works and the new one does
 
-### Requirement: Protected accounts
-A user SHALL NOT delete the own account through user management. Only members of `Administrator` SHALL change, set a password for, send a set-password email to, or delete a member of `Administrator`. Deleting the last member of `Administrator` SHALL be rejected (`access-control`).
+### Requirement: Scope of the permission
+"Manage users" SHALL allow changing every account, including the own account and members of `Administrator`. A user SHALL NOT delete or deactivate the own account. Deleting or deactivating the last active member of `Administrator` SHALL be rejected.
+
+#### Scenario: Edit own account
+- **WHEN** a user with "manage users" changes the own last name
+- **THEN** the change is saved
 
 #### Scenario: Delete own account
 - **WHEN** an administrator tries to delete the own account
 - **THEN** the deletion is rejected
 
-#### Scenario: Non-administrator and administrator account
-- **GIVEN** "hiwi" holds "manage users" but not `Administrator`
-- **WHEN** "hiwi" tries to set the password of an administrator
-- **THEN** the action is rejected
-
 ### Requirement: Role assignment on accounts
-When creating or changing an account, roles SHALL be assignable only by a user who also holds "manage roles". `Administrator` SHALL be assignable or removable only by members of `Administrator`. Role changes SHALL follow and be recorded by the rules of `access-control`.
+When creating or changing an account, an authorized user SHALL assign and remove roles. Role changes SHALL follow and be recorded by the rules of `access-control` (`Administrator` assignable only by members of `Administrator`, at least one member).
 
-#### Scenario: Without manage roles
-- **GIVEN** "hiwi" holds "manage users" but not "manage roles"
-- **WHEN** "hiwi" creates an account with role "Student assistant"
-- **THEN** the role assignment is rejected
+#### Scenario: Assign role on creation
+- **WHEN** an administrator creates "ben" with role "Student assistant"
+- **THEN** "ben" holds "Student assistant" and a "member added" event is recorded
+
+### Requirement: Deactivate an account
+An authorized user SHALL deactivate and reactivate any account. A deactivated user SHALL NOT sign in with any method; the sign-in page SHALL state that the account is deactivated. Sessions of a deactivated user SHALL end within one minute: the next request or interactive revalidation signs the user out. Deactivation SHALL keep all data. Both actions SHALL be recorded.
+
+#### Scenario: Sign-in of deactivated user
+- **GIVEN** "ben" is deactivated
+- **WHEN** "ben" signs in with the correct password
+- **THEN** sign-in fails with the message that the account is deactivated
+
+#### Scenario: Active session ends
+- **GIVEN** "ben" is signed in
+- **WHEN** an administrator deactivates "ben"
+- **THEN** within one minute "ben" is signed out and sees the sign-in page
+
+#### Scenario: Reactivate
+- **WHEN** an administrator reactivates "ben"
+- **THEN** "ben" can sign in again
 
 ### Requirement: Delete an account
 An authorized user SHALL delete an account permanently. The caller SHALL choose whether data owned by the user (bookings and later data) is deleted or kept. Deletion SHALL call every registered deletion participant with this choice inside the deletion; if a participant fails, nothing SHALL be deleted. Role memberships, logins and tokens SHALL always be deleted. Event log entries SHALL be kept (snapshots). The deletion SHALL be recorded as "account deleted" with the chosen option.
@@ -108,8 +123,8 @@ An authorized user SHALL delete an account permanently. The caller SHALL choose 
 - **THEN** account "ben" still exists and the error is reported
 
 ### Requirement: Account events
-The system SHALL record in the event log: account created by an administrator (actor, login method, whether an invitation was sent), account changed (changed fields), password set by an administrator, set-password email sent, account deleted (owned data deleted or kept). No password or token SHALL be recorded.
+The system SHALL record in the event log: account created by an administrator (actor, login method, whether an invitation was sent), account changed (changed fields), password set by an administrator, set-password email sent, account deactivated, account reactivated, account deleted (owned data deleted or kept). No password or token SHALL be recorded.
 
 #### Scenario: Created event
-- **WHEN** an administrator creates "ben" without password
+- **WHEN** an administrator creates "ben" with invitation
 - **THEN** an event "account created" with the administrator as actor, "ben" as subject and "invitation sent" is recorded

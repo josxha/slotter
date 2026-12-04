@@ -16,7 +16,7 @@
 - Deletion choice for owned data that later features (bookings) can honor without changing user management.
 
 **Non-Goals:**
-- Deactivating or locking accounts, bulk actions, import/export, custom attributes.
+- Bulk actions, import/export, custom attributes.
 - Changing profile data of LDAP or external accounts.
 
 ## Decisions
@@ -25,31 +25,37 @@
 `Slotter/Users/UserAdminService` (scoped) with methods `ListAsync`, `GetAsync`, `CreateAsync`, `UpdateAsync`, `SetPasswordAsync`, `SendSetPasswordEmailAsync`, `DeleteAsync`, each taking the acting `ClaimsPrincipal`. Every method checks `ManageUsers` through `IAuthorizationService`, then the protection rules. Results use a `UserResult(Errors, Id, EmailSent)` record with issue codes, like `RoleResult`. Pages only render and call the service.
 
 ### D2 Account without password and invitation link
-Create calls `UserManager.CreateAsync(user)` without password; `PasswordHash` stays null, password sign-in fails until a password is set. The set-password link is `account/reset-password?code=<Base64Url(GeneratePasswordResetTokenAsync)>`, the existing reset page. Email is set confirmed so "forgot password" also works for such accounts.
+With "send invitation" create calls `UserManager.CreateAsync(user)` without password; `PasswordHash` stays null, password sign-in fails until a password is set. The set-password link is `account/reset-password?code=<Base64Url(GeneratePasswordResetTokenAsync)>`, the existing reset page. Email is set confirmed so "forgot password" also works for such accounts.
 - Token lifetime is the Identity default (1 day), shared with password reset. An expired invitation is renewed with "Send set-password email".
 - Alternative: own invitation token with longer lifetime. Rejected: second token provider and page for little gain.
 - Alternative: random password mailed to the user. Rejected by requirement (no password by email).
 
 ### D3 Transactions and events
-`CreateAsync` creates the account and assigns roles in one transaction; `SlotterUserManager` does not record inside it. After commit the service records `AccountCreated` with actor and details `Method`, `Invitation` (sent / not sent / not requested), then sends the email. A failed email does not roll back the account.
+`CreateAsync` creates the account and assigns roles in one transaction; `SlotterUserManager` does not record inside it. After commit the service sends the invitation if chosen, then records `AccountCreated` with actor and details `Method`, `Invitation` (sent / failed / none). A failed email does not roll back the account.
 `DeleteAsync` opens a transaction, calls all `IUserDeletionParticipant`s, then `UserManager.DeleteAsync`. `SlotterUserManager.DeleteAsync` gets the same caller-transaction handling as `CreateAsync` (last-administrator check without own transaction, no recording); the service records `AccountDeleted` with `OwnedData` (deleted / kept) after commit.
 
 ### D4 Deletion participants
 `IUserDeletionParticipant { Task OnDeletingAsync(ApplicationDbContext db, ApplicationUser user, bool deleteOwnedData, CancellationToken ct); }`, registered in DI, called with the transaction's context. None exists yet. The bookings feature registers one that deletes bookings or sets their owner to null with a name snapshot. The dialog offers the choice already, so later features need no UI change.
 
 ### D5 Event types
-Category `Authentication` (account lifecycle stays in one category): existing `AccountCreated`, `AccountDeleted`; new `AccountChanged` (detail `Fields`), `PasswordSetByAdmin`, `SetPasswordEmailSent`. New detail keys `Invitation`, `Fields`, `OwnedData`. Resx templates `Event_Authentication_<Type>` (en, de).
+Category `Authentication` (account lifecycle stays in one category): existing `AccountCreated`, `AccountDeleted`; new `AccountChanged` (detail `Fields`), `PasswordSetByAdmin`, `SetPasswordEmailSent`, `AccountDeactivated`, `AccountReactivated`. New detail keys `Invitation`, `Fields`, `OwnedData`. Resx templates `Event_Authentication_<Type>` (en, de).
 
-### D6 Protection rules
-- Own account: no delete.
-- Target in `Administrator` and actor not in `Administrator`: update, password actions and delete rejected (otherwise a "manage users" holder could take over an administrator account).
-- Roles in create/update: only with `ManageRoles`; changes go through `RoleService` (its rules and events apply, including `Administrator` only by administrators).
+### D6 Scope rules
+- "Manage users" covers all accounts, including the own and administrators (Joscha, 04.12.). A holder can therefore take over an administrator account by setting its password; the permission is meant for trusted staff only. Documented in the permission description.
+- Own account: no delete, no deactivate (prevents lock-out).
+- Roles in create/update go through `RoleService` with the acting user; its rules apply (`Administrator` only by administrators, last member) and it records the role events. `RoleService` checks "manage roles" today; it gets an internal entry point used by `UserAdminService` that checks "manage users" instead.
 - Non-password login method (LDAP, OIDC; `ApplicationUser.IsExternallyManaged` from `add-oidc-sign-in` once merged): profile fields (incl. first name, last name, email) and password actions rejected.
 
-### D7 Fields
+### D7 Deactivation
+- New column `ApplicationUser.IsDeactivated` (bool, default false). Alternative: Identity lockout with `LockoutEnd = DateTimeOffset.MaxValue`. Rejected: the sign-in page would show the temporary lockout message, and failed-attempt lockout and deactivation would overwrite each other.
+- Sign-in: `SlotterSignInManager.CanSignInAsync` returns false for deactivated users, so password, LDAP, external and 2FA sign-ins end as `NotAllowed`. `Login.razor` and `ExternalLogin.razor` check `IsDeactivated` for `NotAllowed` and show "account deactivated" instead of the email-confirmation text. Failed attempt recorded as `SignInFailed` with reason `Deactivated`.
+- Sign-out: deactivation updates the security stamp. `SecurityStampValidatorOptions.ValidationInterval` and the circuit revalidation interval drop from 30 to 1 minute; `ValidateSecurityStampAsync` in both paths also rejects deactivated users. Cost: one user query per minute and circuit or cookie, acceptable at this scale.
+- Events `AccountDeactivated`, `AccountReactivated` (category `Authentication`).
+
+### D8 Fields
 Phone uses `IdentityUser.PhoneNumber`; no migration. User name and email unique via Identity (`RequireUniqueEmail = true` if not set yet). Lengths follow Identity defaults (256).
 
-### D8 UI
+### D9 UI
 `/users` list (server-side `MudTable`, search with `UserSearch.Matching`), `/users/new` and `/users/{id}` form in `Slotter/Components/Pages/Users`, dialogs for set password and delete. Navigation entry under "Administration" with `ManageUsers`.
 
 ## Risks / Trade-offs
