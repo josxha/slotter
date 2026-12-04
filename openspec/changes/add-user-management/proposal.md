@@ -30,6 +30,6 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 
 - New: `Slotter/Users` (`UserAdminService`, `IUserDeletionParticipant`), pages in `Slotter/Components/Pages/Users`, resx strings (en, de), `AdminNavGroup` entry.
 - `Permissions.ManageUsers`; event types `Users.*` with resx templates.
-- Depends on `add-email-sending` (PR #10): `IAccountEmailSender.SendInvitationAsync`, `Email:LinkBaseUrl`.
+- Depends on `add-email-sending` (PR #10): `IAccountEmailSender.SendInvitationAsync`, `App:PublicUrl`.
 - `ApplicationUser` gets no new column; phone uses Identity's `PhoneNumber`. No migration expected.
 - Tests in `Slotter.Tests`; decision entry in `docs/decisions.md`.

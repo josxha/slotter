@@ -5,7 +5,7 @@
 - Accounts: `ApplicationUser : IdentityUser` with `LoginMethod` (Password, Ldap; OIDC adds a value in UC07), `FirstName`, `LastName`, `Office`, `Title`. `SlotterUserManager` makes the first account administrator, keeps one administrator, records `AccountCreated`/`AccountDeleted`, and skips recording inside a caller-owned transaction.
 - `RequireConfirmedAccount = true`. LDAP accounts are created with confirmed email and their profile is overwritten on every sign-in.
 - Permissions: catalog in `Permissions.cs`, roles via `RoleService` (records role events, enforces `Administrator` rules).
-- Email (`add-email-sending`, PR #10): `IAccountEmailSender.SendInvitationAsync(user, email, setPasswordLink?)`, returns false on failure and records `Email.DeliveryFailed`. Links are rebased on `Email:LinkBaseUrl`. `/account/reset-password?code=<base64url token>` sets a password; the user enters the email address.
+- Email (`add-email-sending`, PR #10): `IAccountEmailSender.SendInvitationAsync(user, email, setPasswordLink?)`, returns false on failure and records `Email.DeliveryFailed`. Links are rebased on `App:PublicUrl`. `/account/reset-password?code=<base64url token>` sets a password; the user enters the email address.
 - No bookings exist.
 
 ## Goals / Non-Goals
