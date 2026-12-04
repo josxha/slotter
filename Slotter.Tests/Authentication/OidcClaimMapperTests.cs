@@ -15,7 +15,7 @@ public class OidcClaimMapperTests
             Principal(("sub", "s1"), ("preferred_username", "anna"), ("email", "anna@example.org"), ("given_name", "Anna"), ("family_name", "Muster")),
             new OidcClaimMapping());
 
-        Assert.Equal(new OidcProfile("anna", "anna@example.org", "Anna", "Muster"), p);
+        Assert.Equal(("anna", "anna@example.org", "Anna", "Muster"), (p.UserName, p.Email, p.FirstName, p.LastName));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class OidcClaimMapperTests
     {
         var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("preferred_username", " "), ("given_name", "")), new OidcClaimMapping());
 
-        Assert.Equal(new OidcProfile(null, null, null, null), p);
+        Assert.Equal((null, null, null, null), (p.UserName, p.Email, p.FirstName, p.LastName));
     }
 
     [Fact]
@@ -69,5 +69,16 @@ public class OidcClaimMapperTests
             : Principal(("sub", "s1"), ("email", "anna@example.org"), ("email_verified", verified));
 
         Assert.Equal("anna@example.org", OidcClaimMapper.Map(claims, new OidcClaimMapping()).Email);
+    }
+
+    [Fact]
+    public void Maps_custom_attributes_and_reports_missing_claims_as_null()
+    {
+        var mapping = new OidcClaimMapping { Attributes = { ["student-number"] = "student_id", ["department"] = "dept" } };
+
+        var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("student_id", "123456")), mapping);
+
+        Assert.Equal("123456", p.Attributes["student-number"]);
+        Assert.Null(p.Attributes["department"]);
     }
 }

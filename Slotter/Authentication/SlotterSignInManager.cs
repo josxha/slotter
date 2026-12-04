@@ -91,7 +91,7 @@ public sealed class SlotterSignInManager(
         var result = await base.ExternalLoginSignInAsync(loginProvider, providerKey, isPersistent, bypassTwoFactor);
         if (result.IsNotAllowed && await UserManager.FindByLoginAsync(loginProvider, providerKey) is { IsDeactivated: true } deactivated)
         {
-            await RecordAsync(EventLevel.Warning, EventTypes.Authentication.SignInFailed, deactivated, deactivated.UserName, loginProvider,
+            await RecordAsync(EventLevel.Warning, EventTypes.Authentication.SignInFailed, deactivated, deactivated.UserName, MethodOfProvider(loginProvider),
                 SignInFailureReasons.Deactivated);
         }
         else if (result.IsLockedOut)

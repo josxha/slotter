@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Slotter.Authorization;
 using Slotter.Data;
+using Slotter.Users;
 using Slotter.EventLog;
 
 namespace Slotter.Authentication;
@@ -23,7 +24,7 @@ public sealed record OidcSyncResult(ApplicationUser? User, string? FailureReason
 /// Creates or updates the local account for a user who signed in through OIDC. Accounts are found only by provider and
 /// subject; an existing account with the same user name or email is never taken over.
 /// </summary>
-public sealed class OidcUserSync(SlotterUserManager userManager, IOptions<OidcOptions> options, ILogger<OidcUserSync> logger)
+public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbContext db, IOptions<OidcOptions> options, ILogger<OidcUserSync> logger)
 {
     /// <param name="subject">Provider key of the external login (<c>ExternalLoginInfo.ProviderKey</c>, the <c>sub</c> claim).</param>
     /// <param name="principal">Claims of the external sign-in.</param>
@@ -78,6 +79,7 @@ public sealed class OidcUserSync(SlotterUserManager userManager, IOptions<OidcOp
             return OidcSyncResult.Rejected(duplicate ? SignInFailureReasons.AccountConflict : SignInFailureReasons.NotAllowed, profile.UserName);
         }
 
+        await ApplyAttributesAsync(user, profile);
         logger.LogInformation("Created local account for OIDC user {UserName}.", profile.UserName);
         return OidcSyncResult.Linked(user);
     }
@@ -121,6 +123,17 @@ public sealed class OidcUserSync(SlotterUserManager userManager, IOptions<OidcOp
         {
             logger.LogError("Could not update OIDC user {UserName}: {Errors}", user.UserName, Describe(result));
         }
+
+        await ApplyAttributesAsync(user, profile);
+    }
+
+    /// <summary>Mapped attributes are overwritten on every sign-in; a missing or empty claim removes the stored value.</summary>
+    private async Task ApplyAttributesAsync(ApplicationUser user, OidcProfile profile)
+    {
+        if ((await UserAttributeStore.ApplyAsync(db, user.Id, profile.Attributes)).Count > 0)
+        {
+            await db.SaveChangesAsync();
+        }
     }
 
     private Task<bool> IsUserNameTakenAsync(string userName, string? exceptId)
@@ -136,4 +149,12 @@ public sealed class OidcUserSync(SlotterUserManager userManager, IOptions<OidcOp
     }
 
     private static string Describe(IdentityResult result) => string.Join(", ", result.Errors.Select(e => e.Code));
+}
+
+/// <summary>Attributes mapped in <c>Oidc:ClaimMapping:Attributes</c> come from the provider for OIDC accounts.</summary>
+public sealed class OidcAttributeSource(IOptionsMonitor<OidcOptions> options) : IUserAttributeSource
+{
+    public LoginMethod Method => LoginMethod.Oidc;
+
+    public IReadOnlySet<string> Keys => options.CurrentValue.ClaimMapping.Attributes.Keys.ToHashSet(StringComparer.Ordinal);
 }

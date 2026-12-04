@@ -36,6 +36,9 @@ public static class ConfigurationExtensions
             .Validate(o => !o.Enabled || o.EffectiveScopes.Contains("openid"), "Oidc:Scopes must contain openid.")
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.ClaimMapping.UserName) || !string.IsNullOrWhiteSpace(o.ClaimMapping.Email),
                 "Oidc:ClaimMapping:UserName or Oidc:ClaimMapping:Email is required when Oidc:Enabled is true.")
+            .Validate<IOptions<UserAttributeOptions>>(
+                (o, users) => UserAttributeRules.UnknownKeys(o.ClaimMapping.Attributes.Keys, users.Value.Attributes).Count == 0,
+                "Oidc:ClaimMapping:Attributes may only map attributes defined in Users:Attributes.")
             .ValidateOnStart();
         services.AddOptions<UserAttributeOptions>()
             .Bind(configuration.GetSection(UserAttributeOptions.SectionName))

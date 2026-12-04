@@ -142,4 +142,19 @@ public class ConfigurationTests
         Assert.Equal(["openid", "email"], o.EffectiveScopes);
         Assert.Equal("uid", o.ClaimMapping.UserName);
     }
+
+    [Fact]
+    public void Oidc_attribute_mapping_must_use_defined_attributes()
+    {
+        using var sp = Build(new()
+        {
+            ["Users:Attributes:0:Key"] = "student-number",
+            ["Users:Attributes:0:Label"] = "Student number",
+            ["Oidc:ClaimMapping:Attributes:student-number"] = "student_id",
+            ["Oidc:ClaimMapping:Attributes:unknown"] = "x",
+        });
+
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<OidcOptions>>().Value);
+        Assert.Contains("Oidc:ClaimMapping:Attributes", ex.Message);
+    }
 }

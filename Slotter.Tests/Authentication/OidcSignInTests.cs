@@ -240,4 +240,26 @@ public sealed class OidcSignInTests : IDisposable
         Assert.EndsWith("/account/manage", page.Headers.Location!.OriginalString);
         Assert.False(await _app.WithUsersAsync(async u => await u.GetTwoFactorEnabledAsync((await u.FindByLoginAsync(OidcOptions.Scheme, "s-anna"))!)));
     }
+
+    [Fact]
+    public async Task Deactivated_account_is_rejected_and_recorded_once()
+    {
+        ProviderReturns("s-anna", "anna", "anna@example.org");
+        await OidcSignInFactory.SignInWithProviderAsync(_app.Client());
+        await _app.WithUsersAsync(async u =>
+        {
+            var user = (await u.FindByLoginAsync(OidcOptions.Scheme, "s-anna"))!;
+            user.IsDeactivated = true;
+            return await u.UpdateAsync(user);
+        });
+
+        var client = _app.Client();
+        var response = await OidcSignInFactory.SignInWithProviderAsync(client);
+
+        Assert.Contains("account is deactivated", await response.Content.ReadAsStringAsync());
+        var failed = Assert.Single(await _app.EventsAsync(), e => e.Type == EventTypes.Authentication.SignInFailed);
+        Assert.Equal((SignInMethods.Oidc, SignInFailureReasons.Deactivated),
+            (failed.Details[EventDetailKeys.Method], failed.Details[EventDetailKeys.Reason]));
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/account/manage")).StatusCode);
+    }
 }

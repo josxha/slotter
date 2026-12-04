@@ -51,4 +51,7 @@ public sealed class OidcClaimMapping
     public string Email { get; set; } = "email";
     public string FirstName { get; set; } = "given_name";
     public string LastName { get; set; } = "family_name";
+
+    /// <summary>Custom attribute key (<c>Users:Attributes</c>) → claim name. Mapped values are read-only and synced on sign-in.</summary>
+    public Dictionary<string, string> Attributes { get; set; } = [];
 }

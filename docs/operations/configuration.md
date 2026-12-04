@@ -50,6 +50,7 @@ Optional sign-in through one OpenID Connect provider (authorization code flow). 
 | `RequireHttpsMetadata` | `true` | Require `https` for the authority. Turn off only for a local test provider. |
 | `ClaimMapping:UserName` | `preferred_username` | Claim for the user name. If missing, the email claim is used. |
 | `ClaimMapping:Email`, `ClaimMapping:FirstName`, `ClaimMapping:LastName` | `email`, `given_name`, `family_name` | Claims for the profile, updated on every sign-in. An email with `email_verified` = false is ignored. |
+| `ClaimMapping:Attributes:<key>` | | Claim for a [user attribute](#user-attributes), e.g. `Oidc__ClaimMapping__Attributes__student-number=student_id`. The key must be defined in `Users:Attributes`. Read-only for OIDC accounts, overwritten on every sign-in; a missing claim removes the value. |
 
 Register Slotter at the provider:
 

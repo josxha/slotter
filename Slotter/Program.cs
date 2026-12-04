@@ -84,6 +84,7 @@ builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
 builder.Services.AddScoped<OidcUserSync>();
 builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
+builder.Services.AddSingleton<IUserAttributeSource, OidcAttributeSource>();
 
 builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
 builder.Services.AddSingleton(TimeProvider.System);

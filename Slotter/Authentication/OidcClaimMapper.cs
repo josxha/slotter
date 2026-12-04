@@ -3,7 +3,9 @@ using System.Security.Claims;
 namespace Slotter.Authentication;
 
 /// <summary>Profile values read from the claims of an OIDC sign-in. Missing or empty claims are <c>null</c>.</summary>
-public sealed record OidcProfile(string? UserName, string? Email, string? FirstName, string? LastName);
+/// <param name="Attributes">Every mapped custom attribute key with its claim value, <c>null</c> if the claim is missing.</param>
+public sealed record OidcProfile(string? UserName, string? Email, string? FirstName, string? LastName,
+    IReadOnlyDictionary<string, string?> Attributes);
 
 /// <summary>Maps the claims of an OIDC sign-in to profile values using the configured claim names.</summary>
 public static class OidcClaimMapper
@@ -23,7 +25,8 @@ public static class OidcClaimMapper
             Value(principal, mapping.UserName) ?? email,
             email,
             Value(principal, mapping.FirstName),
-            Value(principal, mapping.LastName));
+            Value(principal, mapping.LastName),
+            mapping.Attributes.ToDictionary(a => a.Key, a => Value(principal, a.Value)));
     }
 
     private static string? Value(ClaimsPrincipal principal, string claimType) =>

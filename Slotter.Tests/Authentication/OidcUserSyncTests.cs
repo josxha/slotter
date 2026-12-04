@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,7 +22,9 @@ public sealed class OidcUserSyncTests : IDisposable
     {
         using var scope = _f.Services.CreateScope();
         var users = (SlotterUserManager)scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var sync = new OidcUserSync(users, Options.Create(new OidcOptions()), scope.ServiceProvider.GetRequiredService<ILogger<OidcUserSync>>());
+        var oidc = new OidcOptions { ClaimMapping = { Attributes = { ["student-number"] = "student_id" } } };
+        var sync = new OidcUserSync(users, scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), Options.Create(oidc),
+            scope.ServiceProvider.GetRequiredService<ILogger<OidcUserSync>>());
         var subject = claims.First(c => c.Type == "sub").Value;
         return await sync.CreateOrUpdateAsync(subject, new ClaimsPrincipal(new ClaimsIdentity(claims.Select(c => new Claim(c.Type, c.Value)), "oidc")));
     }
@@ -190,5 +193,25 @@ public sealed class OidcUserSyncTests : IDisposable
         Assert.False(result.Succeeded);
         Assert.Null(await users.FindByNameAsync("anna"));
         Assert.DoesNotContain(await _f.EventsAsync(), e => e.Type == EventTypes.Authentication.AccountCreated && e.SubjectName == "anna");
+    }
+
+    private async Task<string?> StudentNumberAsync(string userId)
+    {
+        using var scope = _f.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return (await db.UserAttributeValues.AsNoTracking().SingleOrDefaultAsync(v => v.UserId == userId && v.Key == "student-number"))?.Value;
+    }
+
+    [Fact]
+    public async Task Mapped_attribute_is_set_updated_and_cleared_from_the_claim()
+    {
+        var user = (await SyncAsync([.. Anna(), ("student_id", "123456")])).User!;
+        Assert.Equal("123456", await StudentNumberAsync(user.Id));
+
+        await SyncAsync([.. Anna(), ("student_id", "654321")]);
+        Assert.Equal("654321", await StudentNumberAsync(user.Id));
+
+        await SyncAsync(Anna());
+        Assert.Null(await StudentNumberAsync(user.Id));
     }
 }

@@ -21,12 +21,12 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 2. Sign in at the provider.
 3. You are back in Slotter and signed in. On the first sign-in, Slotter creates your account from the data the provider sends.
 
-- User name, first name, last name and email address come from the provider and are updated on every sign-in. You cannot change them in Slotter.
+- User name, first name, last name, email address and attributes the operator maps (e.g. a student number) come from the provider and are updated on every sign-in. You cannot change them in Slotter.
 - There is no password in Slotter. Change your password at the provider. **Forgot your password?** sends no email for these accounts.
 - Two-factor authentication is set up at the provider, not in Slotter.
 - If the sign-in page says that your user name or email address is already used by another account, an administrator has to remove or rename that account. Slotter does not merge accounts.
 
-Exact rules: [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-oidc-sign-in/specs/oidc-sign-in/spec.md).
+Exact rules: [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).
 
 ## LDAP
 
