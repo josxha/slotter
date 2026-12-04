@@ -15,6 +15,7 @@ using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Localization;
 using Slotter.OpeningHours;
+using Slotter.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,8 +76,12 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 
+// Sessions of deactivated users (security stamp changed) end within this interval; see IdentityRevalidatingAuthenticationStateProvider.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = IdentityRevalidatingAuthenticationStateProvider.Interval);
+
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
+builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
 
 builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -84,6 +89,9 @@ builder.Services.AddScoped<PermissionStore>();
 builder.Services.AddScoped<PermissionCache>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<RoleService>();
+builder.Services.AddSingleton<UserAttributeCatalog>();
+builder.Services.AddScoped<UserAdminService>();
+builder.Services.AddScoped<UserProfileService>();
 
 builder.Services.AddScoped<OpeningHoursService>();
 
@@ -139,3 +147,4 @@ app.MapAdditionalIdentityEndpoints();
 app.MapCultureEndpoints();
 
 await app.RunAsync();
+public partial class Program;

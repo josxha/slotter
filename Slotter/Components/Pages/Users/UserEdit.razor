@@ -1,0 +1,422 @@
+@page "/users/new"
+@page "/users/{Id}"
+@inject UserAdminService Service
+@inject RoleService RoleService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject UserAttributeCatalog Attributes
+@using System.Globalization
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="users" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["User_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+    @if (details?.IsDeactivated == true)
+    {
+        <MudChip T="string" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
+    }
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["User_Form_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                @if (ExternalProfile)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["User_Form_ExternalHint", UserText.LoginMethod(details!.LoginMethod, L)]</MudAlert>
+                }
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="input.UserName" Label="@L["User_Field_UserName"]" Required="true" MaxLength="UserAdminService.MaxLength"
+                                      Disabled="IdentifiersLocked" Error="@Has(UserFields.UserName)" ErrorText="@ErrorOf(UserFields.UserName)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="input.Email" Label="@L["User_Field_Email"]" Required="true" MaxLength="UserAdminService.MaxLength"
+                                      InputType="InputType.Email" Disabled="IdentifiersLocked" Error="@Has(UserFields.Email)" ErrorText="@ErrorOf(UserFields.Email)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="input.FirstName" Label="@L["User_Field_FirstName"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="input.LastName" Label="@L["User_Field_LastName"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
+                    </MudItem>
+                    @foreach (var def in Attributes.Definitions)
+                    {
+                        var field = UserFields.Attribute(def.Key);
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" Value="@AttributeValue(def.Key)" ValueChanged="v => SetAttribute(def.Key, v)"
+                                          Label="@def.LabelFor(CultureInfo.CurrentUICulture)" Required="@(def.Required && !IsSourced(def.Key))" MaxLength="def.MaxLength"
+                                          Disabled="@IsSourced(def.Key)" HelperText="@(IsSourced(def.Key) ? SourcedHint : null)"
+                                          Error="@Has(field)" ErrorText="@ErrorOf(field)"/>
+                        </MudItem>
+                    }
+                </MudGrid>
+
+                @if (Id is null)
+                {
+                    <MudText Typo="Typo.h6" Class="mt-2">@L["User_Form_Access"]</MudText>
+                    <MudRadioGroup T="bool" @bind-Value="setPassword">
+                        <MudRadio T="bool" Value="false" Color="Color.Primary">@L["User_Form_SendInvitation"]</MudRadio>
+                        <MudRadio T="bool" Value="true" Color="Color.Primary">@L["User_Form_SetPassword"]</MudRadio>
+                    </MudRadioGroup>
+                    @if (setPassword)
+                    {
+                        <MudTextField @bind-Value="password" Label="@L["User_Field_Password"]" InputType="InputType.Password" Required="true"
+                                      Error="@Has(UserFields.Password)" ErrorText="@ErrorOf(UserFields.Password)" autocomplete="new-password"/>
+                        <MudText Typo="Typo.caption">@L["User_Form_SetPasswordHint"]</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption">@L["User_Form_InvitationHint"]</MudText>
+                    }
+                }
+
+                @if (roles is not null)
+                {
+                    <MudText Typo="Typo.h6" Class="mt-2">@L["User_Form_Roles"]</MudText>
+                    @foreach (var role in roles)
+                    {
+                        <MudCheckBox T="bool" Value="@selectedRoles.Contains(role.Id)" ValueChanged="(bool on) => ToggleRole(role.Id, on)"
+                                     Disabled="@(!RoleRules.CanPassOn(held, role.Permissions))" Color="Color.Primary" Label="@role.Name" Dense="true"/>
+                    }
+                    <MudText Typo="Typo.caption">@L["User_Form_RolesHint"]</MudText>
+                }
+
+                @if (formErrors.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@string.Join(" ", formErrors)</MudAlert>
+                }
+                <MudStack Row="true" Spacing="2" Class="mt-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@L["User_Form_Save"]</MudButton>
+                    <MudButton Href="users">@L["User_Form_Back"]</MudButton>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+
+        @if (details is not null)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["User_Actions_Title"]</MudText>
+                @if (!details.CanManageAccount)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["User_Actions_MissingPermissions"]</MudAlert>
+                }
+                else
+                {
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                        @if (!ExternalProfile)
+                        {
+                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Email" OnClick="SendSetPasswordEmailAsync"
+                                       Disabled="busy">@L["User_SendSetPasswordEmail"]</MudButton>
+                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Password" OnClick="SetPasswordAsync"
+                                       Disabled="busy">@L["User_SetPassword"]</MudButton>
+                        }
+                        @if (details.IsDeactivated)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.PersonAddAlt"
+                                       OnClick="() => SetDeactivatedAsync(false)" Disabled="busy">@L["User_Reactivate"]</MudButton>
+                        }
+                        else if (!details.IsSelf)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.PersonOff"
+                                       OnClick="() => SetDeactivatedAsync(true)" Disabled="busy">@L["User_Deactivate"]</MudButton>
+                        }
+                        @if (!details.IsSelf)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                                       OnClick="DeleteAsync" Disabled="busy">@L["User_Delete"]</MudButton>
+                        }
+                    </MudStack>
+                }
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private bool loaded;
+    private bool notFound;
+    private bool busy;
+    private bool setPassword;
+    private string password = "";
+    private UserInput input = new();
+    private UserDetails? details;
+    private List<RoleSummary>? roles;
+    private HashSet<string> selectedRoles = [];
+    private IReadOnlySet<string> held = new HashSet<string>();
+    private Dictionary<string, string> fieldErrors = [];
+    private List<string> formErrors = [];
+
+    private bool ExternalProfile => details is not null && details.LoginMethod != LoginMethod.Password;
+
+    // User name and email of an account the actor cannot manage stay read-only (permission subset rule).
+    private bool IdentifiersLocked => ExternalProfile || details is { CanManageAccount: false };
+
+    private LoginMethod Method => details?.LoginMethod ?? LoginMethod.Password;
+
+    private bool IsSourced(string key) => Attributes.IsSourced(Method, key);
+
+    private string SourcedHint => L["User_Attribute_Sourced", UserText.LoginMethod(Method, L)];
+
+    private string? AttributeValue(string key) => input.Attributes?.GetValueOrDefault(key);
+
+    private void SetAttribute(string key, string? value) => (input.Attributes ??= [])[key] = value;
+
+    private string Title => details is null ? L["User_Form_TitleNew"] : L["User_Form_TitleEdit", details.Input.UserName];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loaded = false;
+        notFound = false;
+        ClearErrors();
+        var user = (await AuthState).User;
+        held = await RoleService.ActorPermissionsAsync(user);
+        roles = await Service.CanAssignRolesAsync(user) ? await RoleService.GetAllAsync(user) : null;
+        if (Id is null)
+        {
+            details = null;
+            input = new UserInput();
+            selectedRoles = [];
+            setPassword = false;
+            password = "";
+        }
+        else
+        {
+            await LoadAsync();
+        }
+
+        loaded = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        details = await Service.GetAsync((await AuthState).User, Id!);
+        if (details is null)
+        {
+            notFound = true;
+            return;
+        }
+
+        input = details.Input.Clone();
+        selectedRoles = details.RoleIds.ToHashSet();
+    }
+
+    private void ToggleRole(string roleId, bool on)
+    {
+        if (on)
+        {
+            selectedRoles.Add(roleId);
+        }
+        else
+        {
+            selectedRoles.Remove(roleId);
+        }
+    }
+
+    private bool Has(string field) => fieldErrors.ContainsKey(field);
+
+    private string? ErrorOf(string field) => fieldErrors.GetValueOrDefault(field);
+
+    private void ClearErrors()
+    {
+        fieldErrors = [];
+        formErrors = [];
+    }
+
+    private void ShowIssues(UserResult result)
+    {
+        foreach (var issue in result.Issues)
+        {
+            var text = UserText.Issue(issue, L);
+            if (issue.Field is { } field)
+            {
+                fieldErrors[field] = fieldErrors.TryGetValue(field, out var existing) ? $"{existing} {text}" : text;
+            }
+            else
+            {
+                formErrors.Add(text);
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        ClearErrors();
+        try
+        {
+            var user = (await AuthState).User;
+            input.RoleIds = roles is null ? null : selectedRoles.ToList();
+            // Sourced values come from the directory and are not sent; all other defined attributes are.
+            input.Attributes = Attributes.Definitions.Where(d => !IsSourced(d.Key))
+                .ToDictionary(d => d.Key, d => AttributeValue(d.Key));
+            if (Id is null)
+            {
+                if (setPassword && string.IsNullOrEmpty(password))
+                {
+                    fieldErrors[UserFields.Password] = L["User_Err_PasswordRequired"];
+                    return;
+                }
+
+                var result = await Service.CreateAsync(user, input, setPassword ? password : null);
+                if (result.Id is null)
+                {
+                    ShowIssues(result);
+                    return;
+                }
+
+                Snackbar.Add(L["User_Form_Created", input.UserName], Severity.Success);
+                ShowEmailResult(result.EmailSent, input.Email);
+                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+                Navigation.NavigateTo($"users/{result.Id}");
+            }
+            else
+            {
+                var result = await Service.UpdateAsync(user, Id, input);
+                if (!result.Succeeded)
+                {
+                    ShowIssues(result);
+                    return;
+                }
+
+                Snackbar.Add(L["User_Form_Saved", input.UserName], Severity.Success);
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void ShowEmailResult(bool? sent, string email)
+    {
+        if (sent == true)
+        {
+            Snackbar.Add(L["User_EmailSent", email], Severity.Success);
+        }
+        else if (sent == false)
+        {
+            Snackbar.Add(L["User_EmailFailed", email], Severity.Warning);
+        }
+    }
+
+    private async Task SendSetPasswordEmailAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Service.SendSetPasswordEmailAsync((await AuthState).User, Id!);
+            if (result.Succeeded)
+            {
+                ShowEmailResult(result.EmailSent, details!.Input.Email);
+            }
+            else
+            {
+                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SetPasswordAsync()
+    {
+        string? error = null;
+        while (true)
+        {
+            var parameters = new DialogParameters<SetPasswordDialog> { { d => d.Error, error } };
+            var dialog = await DialogService.ShowAsync<SetPasswordDialog>(L["User_SetPassword_Title", details!.Input.UserName], parameters,
+                new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            if (await dialog.Result is not { Canceled: false, Data: string newPassword })
+            {
+                return;
+            }
+
+            var result = await Service.SetPasswordAsync((await AuthState).User, Id!, newPassword);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["User_PasswordSet", details.Input.UserName], Severity.Success);
+                return;
+            }
+
+            error = string.Join(" ", result.Issues.Select(i => UserText.Issue(i, L)));
+        }
+    }
+
+    private async Task SetDeactivatedAsync(bool deactivate)
+    {
+        if (deactivate)
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(L["User_Deactivate_Title"], L["User_Deactivate_Confirm", details!.Input.UserName],
+                yesText: L["User_Deactivate"], cancelText: L["User_Cancel"]);
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Service.SetDeactivatedAsync((await AuthState).User, Id!, deactivate);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L[deactivate ? "User_Deactivated" : "User_Reactivated", details!.Input.UserName], Severity.Success);
+                await LoadAsync();
+            }
+            else
+            {
+                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var userName = details!.Input.UserName;
+        var parameters = new DialogParameters<DeleteUserDialog> { { d => d.UserName, userName } };
+        var dialog = await DialogService.ShowAsync<DeleteUserDialog>(L["User_Delete_Title"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is not { Canceled: false, Data: bool deleteOwnedData })
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Service.DeleteAsync((await AuthState).User, Id!, deleteOwnedData);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["User_Deleted", userName], Severity.Success);
+                Navigation.NavigateTo("users");
+            }
+            else
+            {
+                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

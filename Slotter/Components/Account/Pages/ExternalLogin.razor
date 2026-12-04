@@ -118,6 +118,12 @@
             RedirectManager.RedirectTo("account/lockout");
             return;
         }
+        else if (result.IsNotAllowed
+                 && await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey) is { IsDeactivated: true })
+        {
+            RedirectManager.RedirectToWithStatus("account/login", L["Login_Deactivated"], HttpContext);
+            return;
+        }
 
         // If the user does not have an account, then ask the user to create an account.
         if (externalLoginInfo.Principal.HasClaim(c => c.Type == ClaimTypes.Email))

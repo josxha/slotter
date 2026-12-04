@@ -52,8 +52,19 @@ public sealed class SlotterSignInManager(
         }
     }
 
+    /// <summary>Deactivated accounts cannot sign in with any method (password, two-factor, external provider).</summary>
+    public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
+        !user.IsDeactivated && await base.CanSignInAsync(user);
+
     public override async Task<SignInResult> PasswordSignInAsync(ApplicationUser user, string password, bool isPersistent, bool lockoutOnFailure)
     {
+        // Identity rejects deactivated accounts before the password check; reveal the deactivation only with the correct password.
+        if (user.IsDeactivated && !await UserManager.CheckPasswordAsync(user, password))
+        {
+            await RecordFailureAsync(SignInResult.Failed, user, SignInMethods.Local, SignInFailureReasons.WrongPassword);
+            return SignInResult.Failed;
+        }
+
         var result = await base.PasswordSignInAsync(user, password, isPersistent, lockoutOnFailure);
         await RecordFailureAsync(result, user, SignInMethods.Local, SignInFailureReasons.WrongPassword);
         return result;
@@ -78,7 +89,12 @@ public sealed class SlotterSignInManager(
     public override async Task<SignInResult> ExternalLoginSignInAsync(string loginProvider, string providerKey, bool isPersistent, bool bypassTwoFactor)
     {
         var result = await base.ExternalLoginSignInAsync(loginProvider, providerKey, isPersistent, bypassTwoFactor);
-        if (result.IsLockedOut)
+        if (result.IsNotAllowed && await UserManager.FindByLoginAsync(loginProvider, providerKey) is { IsDeactivated: true } deactivated)
+        {
+            await RecordAsync(EventLevel.Warning, EventTypes.Authentication.SignInFailed, deactivated, deactivated.UserName, loginProvider,
+                SignInFailureReasons.Deactivated);
+        }
+        else if (result.IsLockedOut)
         {
             var user = await UserManager.FindByLoginAsync(loginProvider, providerKey);
             await RecordAsync(EventLevel.Warning, EventTypes.Authentication.LockedOut, user, user?.UserName, loginProvider);
@@ -105,7 +121,9 @@ public sealed class SlotterSignInManager(
         return result.IsLockedOut
             ? RecordAsync(EventLevel.Warning, EventTypes.Authentication.LockedOut, user, user?.UserName, method)
             : RecordAsync(EventLevel.Warning, EventTypes.Authentication.SignInFailed, user, user?.UserName, method,
-                result.IsNotAllowed ? SignInFailureReasons.NotAllowed : reason);
+                !result.IsNotAllowed ? reason
+                : user?.IsDeactivated == true ? SignInFailureReasons.Deactivated
+                : SignInFailureReasons.NotAllowed);
     }
 
     private Task RecordAsync(EventLevel level, string type, ApplicationUser? user, string? userName, string method, string? reason = null)
