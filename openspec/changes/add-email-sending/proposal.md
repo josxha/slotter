@@ -2,7 +2,7 @@
 
 ## Why
 
-Slotter cannot send email. Identity uses `IdentityNoOpEmailSender`: registration shows the confirmation link on the page instead of mailing it, and "forgot password" sends nothing. Local user management (UC06) needs to send invitations, and bookings will need confirmations later. The legacy system (Booked Scheduler) sent HTML mail synchronously through PHPMailer (mail, SMTP or sendmail), configured in a server file, and only logged failures.
+Slotter cannot send email. Identity uses `IdentityNoOpEmailSender`: registration shows the confirmation link on the page instead of mailing it, and "forgot password" sends nothing. Local user management needs to send invitations, and bookings will need confirmations later. The legacy system (Booked Scheduler) sent HTML mail synchronously through PHPMailer (mail, SMTP or sendmail), configured in a server file, and only logged failures.
 
 ## What Changes
 
@@ -36,4 +36,4 @@ None. Registration and the account pages exist only as generated Identity code w
 - resx strings (en, de) for email templates.
 - `docs/decisions.md`: new entry. `AGENTS.md`: rule for sending email.
 - Tests in `Slotter.Tests`.
-- Parallel changes: UC06 (local users) calls `IAccountEmailSender.SendInvitationAsync`; possible conflicts in resx files, `Program.cs` and decision numbering.
+- Parallel changes: local user management calls `IAccountEmailSender.SendInvitationAsync`; possible conflicts in resx files, `Program.cs` and decision numbering.

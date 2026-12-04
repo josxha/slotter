@@ -4,11 +4,11 @@
 
 - Identity is registered with `RequireConfirmedAccount = true` and `IdentityNoOpEmailSender`. `RegisterConfirmation.razor` shows the confirmation link when the sender is the no-op type.
 - Callers of `IEmailSender<ApplicationUser>`: `Register`, `ResendEmailConfirmation`, `ExternalLogin`, `ForgotPassword`, `Manage/Email`. They pass HTML-encoded links.
-- Event log (UC04) exists; `EventTypes.Email.DeliveryFailed` and resx `Event_Email_DeliveryFailed` are reserved.
+- The event log exists; `EventTypes.Email.DeliveryFailed` and resx `Event_Email_DeliveryFailed` are reserved.
 - Configuration sections are bound and validated in `ConfigurationExtensions.AddAppSettings`.
 - No user language is stored; UI culture comes from cookie or `Accept-Language`.
 - `compose.yaml` builds and runs only Slotter with a data volume.
-- UC06 (local users, parallel) needs an invitation email.
+- Local user management (parallel change) needs an invitation email.
 
 ## Goals / Non-Goals
 
