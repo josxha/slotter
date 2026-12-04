@@ -3,6 +3,7 @@
 @inject ResourceService Service
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
+@inject IOptions<AppOptions> App
 
 <PageTitle>@Title</PageTitle>
 
@@ -28,7 +29,7 @@ else if (resource is not null)
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6" md="3">
                         <MudNumericField T="decimal" @bind-Value="resource.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
-                                         Adornment="Adornment.End" AdornmentText="€" HideSpinButtons="true"
+                                         Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"
                                          Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
@@ -171,7 +172,7 @@ else if (resource is not null)
                     </MudItem>
                     <MudItem xs="6" sm="3">
                         <MudNumericField T="decimal" @bind-Value="material.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
-                                         Adornment="Adornment.End" AdornmentText="€" HideSpinButtons="true"/>
+                                         Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"/>
                     </MudItem>
                     <MudItem xs="4" sm="3">
                         <MudSelect T="MaterialPriceMode" @bind-Value="material.PriceMode" Label="@L["Res_Form_PriceMode"]">

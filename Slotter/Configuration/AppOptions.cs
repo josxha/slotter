@@ -11,6 +11,9 @@ public sealed class AppOptions
     /// </summary>
     public string PublicUrl { get; set; } = "";
 
+    /// <summary>ISO 4217 code of the one currency all prices are in (e.g. <c>EUR</c>, <c>CHF</c>). No conversion.</summary>
+    public string Currency { get; set; } = "EUR";
+
     /// <summary>The public URL with a trailing slash; throws if <see cref="PublicUrl"/> is not an absolute URL.</summary>
     public Uri PublicBaseUri() => new(PublicUrl.EndsWith('/') ? PublicUrl : PublicUrl + "/", UriKind.Absolute);
 }

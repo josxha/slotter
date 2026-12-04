@@ -58,7 +58,7 @@ Create, change and delete of a resource are recorded through `IEventRecorder` af
 `Permissions.ManageResources` and `Permissions.BookForOthers` added to `All` with resx keys. `BookForOthers` guards no page; the booking use case uses it. Pages `/resources`, `/resources/new`, `/resources/{id}`; entry in `AdminNavGroup`. Role selections in the form list all roles including `Administrator` (selecting it has no extra effect).
 
 ### D7 Prices
-Amounts are stored without currency and shown in euros with the UI culture's number format (`C2` with symbol €). A currency setting can be added when needed.
+Amounts are stored without currency. One currency per instance: `App:Currency` (ISO 4217 code, default `EUR`) in `appsettings.json` or an override; unknown codes fail on start. Display: `CurrencyFormat` uses the currency's symbol with the UI culture's number format (`C2`). No conversion; changing the setting relabels stored amounts.
 
 ### D8 Concurrency
 Last write wins as in decision 013.

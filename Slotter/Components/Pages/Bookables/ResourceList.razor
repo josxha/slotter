@@ -2,6 +2,7 @@
 @inject ResourceService Service
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject IOptions<AppOptions> App
 
 <PageTitle>@L["Res_List_Title"]</PageTitle>
 
@@ -35,7 +36,7 @@ else
             <MudTd DataLabel="@L["Res_Col_Name"]">
                 <MudLink Href="@($"resources/{context.Id}")">@context.Name</MudLink>
             </MudTd>
-            <MudTd DataLabel="@L["Res_Col_Price"]">@ResourceText.Price(context.PricePerHour)</MudTd>
+            <MudTd DataLabel="@L["Res_Col_Price"]">@CurrencyFormat.Format(context.PricePerHour, App.Value.Currency)</MudTd>
             <MudTd DataLabel="@L["Res_Col_Instances"]">@context.Instances</MudTd>
             <MudTd DataLabel="@L["Res_Col_Schedule"]">@context.DefaultSchedule</MudTd>
             <MudTd DataLabel="@L["Res_Col_Access"]">@ResourceText.Access(context, L)</MudTd>

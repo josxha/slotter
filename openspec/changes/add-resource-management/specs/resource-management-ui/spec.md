@@ -58,9 +58,14 @@ Deleting a resource SHALL require confirming a dialog that names the resource.
 - **THEN** "Laser cutter" still exists
 
 ### Requirement: Localized resource pages
-All texts of the resource pages SHALL be available in English and German; prices SHALL be shown in the culture's currency format.
+All texts of the resource pages SHALL be available in English and German; prices SHALL be shown in the configured currency with the culture's number format.
 
 #### Scenario: German UI
-- **GIVEN** the UI language German
+- **GIVEN** the UI language German and currency `EUR`
 - **WHEN** the user opens the resource page
 - **THEN** all labels are German and 1.5 is shown as "1,50 €"
+
+#### Scenario: Configured currency
+- **GIVEN** the setting `App:Currency` is `CHF`
+- **WHEN** the user opens the resource page in German
+- **THEN** 1.5 is shown as "1,50 CHF" and no amount is converted
