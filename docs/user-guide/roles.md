@@ -27,4 +27,4 @@ The confirmation dialog shows how many members lose the role. Members keep the p
 
 ## Rules
 
-[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-role-management/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-role-management/specs/role-management-ui/spec.md).
+[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).

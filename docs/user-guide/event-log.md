@@ -15,4 +15,4 @@ Events older than the configured retention (default 90 days) are deleted automat
 
 ## Rules
 
-[event-log spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-event-log/specs/event-log/spec.md), [event log UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-event-log/specs/event-log-ui/spec.md).
+[event-log spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-log/spec.md), [event log UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-log-ui/spec.md).

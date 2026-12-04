@@ -12,6 +12,15 @@ context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
 
+rules:
+  specs:
+    - Describe observable behavior. No class, method or library names; those belong in design.md.
+    - Keep each requirement under 500 characters; split it or move details into scenarios.
+    - Write MODIFIED requirements against the current text in openspec/specs/ and include the full new version.
+  tasks:
+    - State how each task is verified, preferably by a named unit or integration test.
+    - Include tasks to update docs/ (user guide, operations, development) where the change affects them.
+
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
 # Example:

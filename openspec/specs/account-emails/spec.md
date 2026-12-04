@@ -1,27 +1,30 @@
-# Spec Delta
+# account-emails Specification
 
 ## Purpose
 
 Account-related emails (address confirmation, password reset, invitation) with localized templates, and how registration uses them.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Account email templates
-Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the current UI culture of the request that triggers it, falling back to English. Values inserted into the HTML body (names, links) SHALL be HTML-encoded. Every link SHALL use the instance URL `App:PublicUrl` with the path and query of the target page; the request's Host header SHALL NOT influence links. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
+Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the current UI culture of the request that triggers it, falling back to English. Values inserted into the HTML body (names, links) SHALL be HTML-encoded. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
 
 #### Scenario: German confirmation
 - **GIVEN** the UI culture is German
 - **WHEN** a user registers
 - **THEN** the confirmation email has a German subject and text
 
+#### Scenario: Name with markup
+- **WHEN** an invitation is sent to a user with first name "<b>Ann</b>"
+- **THEN** the HTML body shows the name as text, not as markup
+
+### Requirement: Links use the instance URL
+Every link in an account email SHALL use the instance URL `App:PublicUrl` with the path and query of the target page. The request's Host header SHALL NOT influence links.
+
 #### Scenario: Forged Host header
 - **GIVEN** `App:PublicUrl` is `https://slotter.example.org/`
 - **WHEN** a password reset is requested with Host header `attacker.example`
 - **THEN** the reset link in the email points to `https://slotter.example.org/account/reset-password`
-
-#### Scenario: Name with markup
-- **WHEN** an invitation is sent to a user with first name "<b>Ann</b>"
-- **THEN** the HTML body shows the name as text, not as markup
 
 ### Requirement: Email confirmation
 The system SHALL send a confirmation email with a link to confirm the address when a user registers, requests a new confirmation email, or changes the email address. With email enabled, the registration confirmation page SHALL only tell the user to check the mailbox and SHALL NOT show the link. With email disabled, the page SHALL show the confirmation link only in the Development environment; otherwise it SHALL show the same text as with email enabled.
