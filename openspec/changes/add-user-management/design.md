@@ -31,7 +31,7 @@ With "send invitation" create calls `UserManager.CreateAsync(user)` without pass
 - Alternative: random password mailed to the user. Rejected by requirement (no password by email).
 
 ### D3 Transactions and events
-`CreateAsync` creates the account and assigns roles in one transaction; `SlotterUserManager` does not record inside it. After commit the service sends the invitation if chosen, then records `AccountCreated` with actor and details `Method`, `Invitation` (sent / failed / none). A failed email does not roll back the account.
+`CreateAsync` creates the account in one transaction; `SlotterUserManager` does not record inside it. After commit the service assigns the selected roles through `RoleService` (same subset checks and events as the role page), sends the invitation if chosen, then records `AccountCreated` with actor and details `Method`, `Invitation` (sent / failed / none). A failed email does not roll back the account.
 `DeleteAsync` opens a transaction, calls all `IUserDeletionParticipant`s, then `UserManager.DeleteAsync`. `SlotterUserManager.DeleteAsync` gets the same caller-transaction handling as `CreateAsync` (last-administrator check without own transaction, no recording); the service records `AccountDeleted` with `OwnedData` (deleted / kept) after commit.
 
 ### D4 Deletion participants

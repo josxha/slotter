@@ -1366,7 +1366,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Benutzer</value>
   </data>
   <data name="Login_Deactivated" xml:space="preserve">
-    <value>Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.</value>
+    <value>Fehler: Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.</value>
   </data>
   <data name="Event_Authentication_AccountChanged" xml:space="preserve">
     <value>{Actor} hat das Konto {Subject} geändert ({Fields}).</value>

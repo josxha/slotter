@@ -1366,7 +1366,7 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
     <value>Users</value>
   </data>
   <data name="Login_Deactivated" xml:space="preserve">
-    <value>This account is deactivated. Contact an administrator.</value>
+    <value>Error: This account is deactivated. Contact an administrator.</value>
   </data>
   <data name="Event_Authentication_AccountChanged" xml:space="preserve">
     <value>{Actor} changed account {Subject} ({Fields}).</value>
