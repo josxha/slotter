@@ -131,7 +131,7 @@ Format:
 - Date: 2026-12-03
 - Status: Accepted
 - Context: Resources need prices, a slot grid, opening hours and rules for who may book. Staff must be able to book for users who may not book themselves (prepaid bookings without a payment system).
-- Decision: No user groups; RBAC roles from 014 grant booking access and self-booking per resource. "Book for others" is the permission `BookForOthers` on roles, not per resource. One currency per instance (`App:Currency`), no conversion. Rules and model: OpenSpec change `add-resource-management` (design D1–D8).
+- Decision: No user groups; RBAC roles from 014 grant booking access and self-booking per resource. "Book for others" is the permission `BookForOthers` on roles, not per resource. One currency per instance (`App:Currency`), no conversion. Rules: [resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md); rationale: [design D1–D8](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-04-add-resource-management/design.md).
 - Consequences: Booking access changes apply immediately. A resource with role access and no self-booking roles can only be booked by holders of `BookForOthers`. Schedules and roles used by a resource cannot be deleted. Changing `App:Currency` relabels stored prices. The booking feature will call `ResourceService.CheckBookingAsync` and add overlap and instance checks.
 
 ## 018 – Email over SMTP with MailKit, synchronous, failures in the event log
