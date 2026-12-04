@@ -82,7 +82,7 @@
 - `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`: note instead of form; `ManageNavMenu` hides the password entry.
 - `ForgotPassword.razor`: no token for externally managed accounts; same confirmation page.
 - `Manage/Index.razor` shows first and last name read-only for these accounts (currently not shown).
-- User management (UC06, separate change) uses `IsExternallyManaged` to make name and email read-only. Whichever change merges second adds the check.
+- User management (change `add-user-management`) uses `IsExternallyManaged` to make name and email read-only. Whichever change merges second adds the check.
 
 ### Events
 
