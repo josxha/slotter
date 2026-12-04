@@ -1,5 +1,5 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Slotter.Data;
@@ -26,7 +26,7 @@ public sealed class AccountEmailTests : IDisposable
     private (AccountEmailSender Sender, List<EmailMessage> Sent) Sender()
     {
         var fake = new FakeEmailService();
-        return (new AccountEmailSender(fake, Renderer(), new TestNavigationManager()), fake.Sent);
+        return (new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = "https://slotter.test" })), fake.Sent);
     }
 
     private static ApplicationUser Ben => new() { UserName = "ben", FirstName = "Ben", LastName = "Meier", Email = "ben@example.com" };
@@ -108,6 +108,36 @@ public sealed class AccountEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Links_use_the_configured_base_url_not_the_request_host()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en");
+        var (sender, sent) = Sender();
+
+        await sender.SendPasswordResetLinkAsync(Ben, "ben@example.com", "https://attacker.example/account/reset-password?code=y");
+
+        Assert.Contains("Reset password: https://slotter.test/account/reset-password?code=y", Assert.Single(sent).TextBody);
+        Assert.DoesNotContain("attacker.example", sent[0].HtmlBody);
+    }
+
+    [Theory]
+    [InlineData("https://slotter.test/app", "account/login", "https://slotter.test/app/account/login")]
+    [InlineData("https://slotter.test/app/", "http://internal:8080/account/confirm-email?a=1&b=2", "https://slotter.test/app/account/confirm-email?a=1&b=2")]
+    public void Rebase_keeps_path_and_query_only(string baseUrl, string link, string expected)
+    {
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = baseUrl }));
+        Assert.Equal(expected, sender.Rebase(link));
+    }
+
+    [Theory]
+    [InlineData("//evil.example/x")]
+    [InlineData("https://evil.example/account/login")]
+    public void Rebased_link_never_leaves_the_base_host(string link)
+    {
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = "https://slotter.test/" }));
+        Assert.Equal("slotter.test", new Uri(sender.Rebase(link)).Host);
+    }
+
+    [Fact]
     public void Every_email_type_has_templates()
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
@@ -128,8 +158,10 @@ public sealed class AccountEmailTests : IDisposable
         }
     }
 
-    private sealed class TestNavigationManager : NavigationManager
+    private sealed class StaticOptionsMonitor(EmailOptions value) : IOptionsMonitor<EmailOptions>
     {
-        public TestNavigationManager() => Initialize("https://slotter.test/", "https://slotter.test/");
+        public EmailOptions CurrentValue => value;
+        public EmailOptions Get(string? name) => value;
+        public IDisposable? OnChange(Action<EmailOptions, string?> listener) => null;
     }
 }

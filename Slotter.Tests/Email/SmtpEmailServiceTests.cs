@@ -79,6 +79,20 @@ public sealed class SmtpEmailServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task StartTls_not_offered_fails_without_sending()
+    {
+        await using var server = new SmtpTestServer();
+        using var scope = _f.Services.CreateScope();
+        var options = Options(server.Port);
+        options.Security = SmtpSecurity.StartTls;
+
+        Assert.False(await Service(options, scope).SendAsync(Message()));
+
+        Assert.Empty(server.Messages);
+        Assert.Contains(await _f.EventsAsync(), e => e.Type == EventTypes.Email.DeliveryFailed);
+    }
+
+    [Fact]
     public async Task Disabled_sends_nothing_and_records_no_event()
     {
         await using var server = new SmtpTestServer();

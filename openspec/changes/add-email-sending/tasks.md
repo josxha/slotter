@@ -13,9 +13,13 @@
 
 ## 3. Development and docs
 
-- [x] 3.1 Add Mailpit to `compose.yaml`; verify `docker compose config`; registration mail checked against a local SMTP sink (Docker not available in the build environment)
+- [x] 3.1 Add Mailpit to `compose.override.yaml`; verify `docker compose config`; registration mail checked against a local SMTP sink (Docker not available in the build environment)
 - [x] 3.2 Add decision entry to `docs/decisions.md`; document `Email` settings and Mailpit; add `AGENTS.md` rule (send email only through `IEmailService`/`IAccountEmailSender`, templates in resx)
 
-## 4. Integration
+## 4. Code review
 
-- [x] 4.1 Run `dotnet test` and verify all tests pass
+- [x] 4.1 Links from `Email:LinkBaseUrl` (no Host header), confirmation link only in Development plus startup warning, Mailpit in `compose.override.yaml`, validate `Security`, STARTTLS-not-offered test, success log at Debug; verify with tests
+
+## 5. Integration
+
+- [x] 5.1 Run `dotnet test` and verify all tests pass

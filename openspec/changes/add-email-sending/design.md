@@ -58,23 +58,24 @@ Keys per type: `Email_<Type>_Subject`, `Email_<Type>_Body` (paragraphs separated
 ```csharp
 Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default);
 ```
-`setPasswordLink == null` means the account has a password; the email links to `/account/login`, built from `NavigationManager.BaseUri`. The `IEmailSender<ApplicationUser>` methods return `Task` and ignore the result; failures are already recorded (D3).
+`setPasswordLink == null` means the account has a password; the email links to `/account/login`.
+All links are rebased on `Email:LinkBaseUrl`: only path and query of the link a caller passes are kept. Callers keep building links with `NavigationManager`, but a forged `Host` header (with `AllowedHosts` `*`) cannot send a token to another host (password-reset poisoning). The sender has no `NavigationManager` dependency, so it works outside components (background jobs later). The `IEmailSender<ApplicationUser>` methods return `Task` and ignore the result; failures are already recorded (D3).
 - Identity's reset-code variant (`SendPasswordResetCodeAsync`, used by the Identity API endpoints) is implemented with its own template for completeness; no page uses it.
 
 ### D7 Email disabled
-`Email:Enabled = false` (default) keeps development without a server working: `SmtpEmailService` returns false and logs at Information. `RegisterConfirmation.razor` shows the link when `IOptions<EmailOptions>.Value.Enabled` is false (replaces the `is IdentityNoOpEmailSender` check). `IdentityNoOpEmailSender` is deleted.
+`Email:Enabled = false` (default) keeps development without a server working: `SmtpEmailService` returns false and logs at Information. `RegisterConfirmation.razor` shows the link only when email is disabled and the environment is Development (replaces the `is IdentityNoOpEmailSender` check); otherwise anyone could confirm an address they do not own. Outside Development, startup logs a warning when email is disabled. `IdentityNoOpEmailSender` is deleted.
 
 ### D8 Configuration
-`EmailOptions` (section `Email`) bound in `AddAppSettings` with `.Validate(...)` rules applied only when `Enabled` (same pattern as `LdapOptions`). `Password` is read like other secrets (environment variable `Email__Password` in containers). `appsettings.json` contains the section with `Enabled: false` and empty host.
+`EmailOptions` (section `Email`) bound in `AddAppSettings` with `.Validate(...)` rules applied only when `Enabled` (same pattern as `LdapOptions`): host, sender address, absolute http(s) `LinkBaseUrl`; always: defined `Security` value, port, timeout. `Password` is read like other secrets (environment variable `Email__Password` in containers). `appsettings.json` contains the section with `Enabled: false` and empty host.
 
 ### D9 Mailpit in compose
-`compose.yaml` adds service `mailpit` (`axllent/mailpit:v1.34`, ports `8025:8025` UI, SMTP 1025 only on the compose network). `slotter` gets `Email__Enabled=true`, `Email__Host=mailpit`, `Email__Port=1025`, `Email__Security=None`, `Email__FromAddress=slotter@localhost`, and `depends_on: mailpit`. For `dotnet run`, the README/docs describe starting Mailpit alone and the same settings in `appsettings.Development.json` (git-ignored).
+`compose.override.yaml` (merged automatically by `docker compose up`, development only) adds service `mailpit` (`axllent/mailpit:v1.34`, ports `8025:8025` UI, SMTP 1025 only on the compose network). `slotter` gets `Email__Enabled=true`, `Email__Host=mailpit`, `Email__Port=1025`, `Email__Security=None`, `Email__FromAddress=slotter@localhost`, `Email__LinkBaseUrl=http://localhost:8080/`, port `8080:8080`, and `depends_on: mailpit`. `compose.yaml` stays as the production base (`docker compose -f compose.yaml up`). For `dotnet run`, the README/docs describe starting Mailpit alone and the same settings in `appsettings.Development.json` (git-ignored).
 
 ### D10 Tests
-- `SmtpEmailService` against an in-process SMTP server (NuGet `SmtpServer`) on a free local port: message accepted with both parts and configured sender; server rejects → false + event; unreachable port → false within timeout; disabled → no connection.
+- `SmtpEmailService` against an in-process SMTP server (NuGet `SmtpServer`) on a free local port: message accepted with both parts and configured sender; server rejects → false + event; unreachable port → false within timeout; STARTTLS not offered → false, nothing sent; disabled → no connection.
 - `EmailOptions` validation per rule.
 - `EmailTemplateRenderer`: German and English, HTML encoding of values, text part contains URL.
-- `AccountEmailSender`: invitation with and without link (fake `IEmailService`).
+- `AccountEmailSender`: invitation with and without link, links rebased on `LinkBaseUrl` (forged host) (fake `IEmailService`).
 - TLS modes are mapped in one function and tested by mapping; a real TLS handshake is not tested.
 
 ## Risks / Trade-offs
@@ -82,4 +83,5 @@ Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPa
 - Synchronous send delays the request by up to `TimeoutSeconds` when the server hangs → default 30 s, configurable.
 - Emails use the culture of the triggering request. An administrator inviting a user sends in the administrator's language → acceptable until a user language preference exists.
 - Without retry a temporary SMTP failure loses the mail → visible in the event log; the user can request the email again (resend confirmation, forgot password).
-- Links are built from the request base URL. Behind a reverse proxy, forwarded headers must be correct, otherwise links point to the internal host → documented; same as today for the page-based confirmation link.
+- `LinkBaseUrl` must match the public URL; a wrong value breaks all links → validated as absolute URL on start, documented.
+- Successful sends are logged at Debug without recipient at higher levels; failures log the recipient (needed to act on them).

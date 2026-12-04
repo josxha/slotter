@@ -99,6 +99,11 @@ builder.Services.AddScoped<IAccountEmailSender>(sp => sp.GetRequiredService<Acco
 
 var app = builder.Build();
 
+if (!app.Environment.IsDevelopment() && !app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailOptions>>().Value.Enabled)
+{
+    app.Logger.LogWarning("Email is disabled (Email:Enabled=false): new accounts cannot confirm their email address and password reset mails are not sent.");
+}
+
 // Apply pending migrations before serving requests, so a deployment needs no manual `dotnet ef database update`.
 await app.Services.MigrateDatabaseAsync(DatabaseMigrationExtensions.DefaultTimeout);
 

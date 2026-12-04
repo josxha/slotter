@@ -34,6 +34,8 @@ public static class ConfigurationExtensions
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Host), "Email:Host is required when Email:Enabled is true.")
             .Validate(o => !o.Enabled || new EmailAddressAttribute().IsValid(o.FromAddress),
                 "Email:FromAddress must be a valid address when Email:Enabled is true.")
+            .Validate(o => !o.Enabled || IsHttpUrl(o.LinkBaseUrl), "Email:LinkBaseUrl must be an absolute http or https URL when Email:Enabled is true.")
+            .Validate(o => Enum.IsDefined(o.Security), "Email:Security must be None, StartTls or Ssl.")
             .Validate(o => o.Port is > 0 and <= 65535, "Email:Port must be between 1 and 65535.")
             .Validate(o => o.TimeoutSeconds is >= 1 and <= 300, "Email:TimeoutSeconds must be between 1 and 300.")
             .ValidateOnStart();
@@ -45,4 +47,7 @@ public static class ConfigurationExtensions
 
         return services;
     }
+
+    private static bool IsHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }

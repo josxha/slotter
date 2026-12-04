@@ -26,7 +26,7 @@ public sealed class SmtpEmailService(
         var o = options.CurrentValue;
         if (!o.Enabled)
         {
-            logger.LogInformation("Email disabled; {Type} email to {Recipient} not sent.", message.Type, message.To.Address);
+            logger.LogInformation("Email disabled; {Type} email not sent.", message.Type);
             return false;
         }
 
@@ -43,7 +43,7 @@ public sealed class SmtpEmailService(
 
             await client.SendAsync(ToMime(message, o), timeout.Token);
             await client.DisconnectAsync(quit: true, timeout.Token);
-            logger.LogInformation("Sent {Type} email to {Recipient}.", message.Type, message.To.Address);
+            logger.LogDebug("Sent {Type} email to {Recipient}.", message.Type, message.To.Address);
             return true;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

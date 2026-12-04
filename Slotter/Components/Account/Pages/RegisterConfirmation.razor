@@ -9,6 +9,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IOptions<EmailOptions> EmailOptions
+@inject IHostEnvironment Environment
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
@@ -54,9 +55,10 @@ else
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             statusMessage = L["RegisterConfirmation_UserNotFound"];
         }
-        else if (!EmailOptions.Value.Enabled)
+        else if (!EmailOptions.Value.Enabled && Environment.IsDevelopment())
         {
-            // Without email delivery (development), show the link so the account can be confirmed.
+            // Development without email delivery: show the link so the account can be confirmed.
+            // Never outside Development, where it would let anyone confirm an address they do not own.
             var userId = await UserManager.GetUserIdAsync(user);
             var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
             code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

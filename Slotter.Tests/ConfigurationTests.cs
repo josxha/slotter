@@ -53,6 +53,9 @@ public class ConfigurationTests
     [InlineData("Email:FromAddress", "", "Email:FromAddress")]
     [InlineData("Email:Port", "0", "Email:Port")]
     [InlineData("Email:TimeoutSeconds", "301", "Email:TimeoutSeconds")]
+    [InlineData("Email:LinkBaseUrl", "", "Email:LinkBaseUrl")]
+    [InlineData("Email:LinkBaseUrl", "slotter.example.org", "Email:LinkBaseUrl")]
+    [InlineData("Email:Security", "3", "Email:Security")]
     public void Invalid_email_settings_fail_validation(string key, string value, string expected)
     {
         var values = new Dictionary<string, string?>
@@ -61,6 +64,7 @@ public class ConfigurationTests
             ["Email:Host"] = "smtp.example.com",
             ["Email:FromAddress"] = "slotter@example.com",
             ["Email:Security"] = "Ssl",
+            ["Email:LinkBaseUrl"] = "https://slotter.example.org/",
             [key] = value,
         };
         using var sp = Build(values);
@@ -78,6 +82,7 @@ public class ConfigurationTests
             ["Email:Port"] = "465",
             ["Email:Security"] = "Ssl",
             ["Email:FromAddress"] = "slotter@example.com",
+            ["Email:LinkBaseUrl"] = "https://slotter.example.org/",
         });
         var o = sp.GetRequiredService<IOptions<EmailOptions>>().Value;
         Assert.Equal(("smtp.example.com", 465, SmtpSecurity.Ssl), (o.Host, o.Port, o.Security));
