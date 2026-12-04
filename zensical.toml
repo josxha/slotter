@@ -33,7 +33,7 @@ nav = [
 [project.theme]
 language = "en"
 logo = "images/logo.png"
-favicon = "images/logo.png"
+favicon = "images/favicon.png"
 features = [
   "content.action.edit",
   "content.code.copy",

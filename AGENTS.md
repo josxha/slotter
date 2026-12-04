@@ -28,6 +28,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - `docs/operations/`: installation, update, configuration. One table per configuration section.
 - `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
 - Adding pages and local preview: see `docs/development/index.md`.
+- `README.md`: overview, feature list, quick start. Update the feature list when a feature is added; link to the docs site for details.
 
 ## Conventions
 
