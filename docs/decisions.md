@@ -81,9 +81,9 @@ Format:
 ## 010 – Optional LDAP sign-in
 - Date: 2026-10-16
 - Status: Accepted
-- Context: University users should sign in with their directory account (e.g. HTWG) while local accounts keep working.
+- Context: Users of an organization should sign in with their directory account while local accounts keep working.
 - Decision: `System.DirectoryServices.Protocols` with a search-then-bind flow (`LdapAuthenticator`). All server settings live in the `Ldap` configuration section; LDAP is off unless `Ldap:Enabled` is true and `Ldap:Host` is set. On success the local account is created or its profile (name, email, phone, office, title) refreshed from the directory and its `LoginMethod` set to `Ldap` (local accounts are `Password`). If the user is not in the directory (or it is unreachable), local sign-in is tried when `FallbackToLocalWhenUserNotFound` is true. An LDAP user never takes over an existing local account of the same name.
-- Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.htwg-konstanz.de`, `Ldap__BaseDn=ou=users,dc=fh-konstanz,dc=de`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
+- Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.example.org`, `Ldap__BaseDn=ou=users,dc=example,dc=org`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
 
 ## 011 – Opening hours model
 - Date: 2026-12-03
