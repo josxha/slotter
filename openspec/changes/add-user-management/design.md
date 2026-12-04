@@ -44,7 +44,7 @@ Category `Authentication` (account lifecycle stays in one category): existing `A
 - Own account: no delete.
 - Target in `Administrator` and actor not in `Administrator`: update, password actions and delete rejected (otherwise a "manage users" holder could take over an administrator account).
 - Roles in create/update: only with `ManageRoles`; changes go through `RoleService` (its rules and events apply, including `Administrator` only by administrators).
-- Non-password login method: profile fields and password actions rejected.
+- Non-password login method (LDAP, OIDC; `ApplicationUser.IsExternallyManaged` from `add-oidc-sign-in` once merged): profile fields (incl. first name, last name, email) and password actions rejected.
 
 ### D7 Fields
 Phone uses `IdentityUser.PhoneNumber`; no migration. User name and email unique via Identity (`RequireUniqueEmail = true` if not set yet). Lengths follow Identity defaults (256).
