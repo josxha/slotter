@@ -17,6 +17,8 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (user guide, operations, development).
+- Pull requests stay in draft until an AI code review is done and the OpenSpec change is complete (tasks checked, specs validated, change archived). Then mark them ready for human review and merge.
+- OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
 
 ## Documentation
 
