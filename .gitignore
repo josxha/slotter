@@ -12,3 +12,6 @@ Slotter/appsettings.Development.json
 
 # Technical log (Serilog rolling file)
 Slotter/Data/logs/
+
+# Documentation site (zensical build)
+site/

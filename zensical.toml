@@ -1,0 +1,81 @@
+# Documentation site, built with Zensical (https://zensical.org).
+# Preview: see docs/development/index.md
+[project]
+site_name = "Slotter"
+site_description = "Open source booking system for shared resources"
+site_url = "https://josxha.github.io/slotter/"
+repo_url = "https://github.com/josxha/slotter"
+repo_name = "josxha/slotter"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+copyright = "Slotter contributors"
+
+nav = [
+  { "Home" = "index.md" },
+  { "User guide" = [
+    "user-guide/index.md",
+    "user-guide/opening-hours.md",
+    "user-guide/roles.md",
+    "user-guide/event-log.md",
+  ] },
+  { "Operations" = [
+    "operations/index.md",
+    "operations/configuration.md",
+    "operations/email.md",
+  ] },
+  { "Development" = [
+    "development/index.md",
+    "development/architecture.md",
+    "development/decisions.md",
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "images/logo.png"
+favicon = "images/favicon.png"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true

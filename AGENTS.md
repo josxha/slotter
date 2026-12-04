@@ -11,11 +11,28 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Short sentences, concrete terms, one statement per bullet.
 - English only.
 
+## Project rules
+
+- Conventional Commits for commit messages and pull request titles, e.g. `feat: add resource management`, `fix(roles): ...`, `docs: ...`.
+- Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
+- Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
+- Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (user guide, operations, development).
+- Pull requests stay in draft until an AI code review is done and the OpenSpec change is complete (tasks checked, specs validated, change archived). Then mark them ready for human review and merge.
+- OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
+
+## Documentation
+
+- Site built with Zensical from `docs/` and `zensical.toml`, deployed to GitHub Pages by `.github/workflows/docs.yml`. Pull requests build it in strict mode.
+- `docs/user-guide/`: how to work with Slotter in the browser, one page per feature. Link the feature's spec for exact rules.
+- Spec links point to `openspec/changes/<change>/specs/` until the change is archived. Archiving a change includes updating these links to `openspec/specs/`.
+- `docs/operations/`: installation, update, configuration. One table per configuration section.
+- `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
+- Adding pages and local preview: see `docs/development/index.md`.
+- `README.md`: overview, feature list, quick start. Update the feature list when a feature is added; link to the docs site for details.
+
 ## Conventions
 
 - Public repository: no deployment-specific details (organization names, host names, internal processes) and no IDs from external analyses or use case numbers in docs, specs, PR titles or commit messages. Use `example.org` in examples.
-- Technical decisions go to `docs/decisions.md` (append-only log, format defined there).
-- Architecture documentation goes to `docs/architecture.md` (arc42).
 - Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
 - URL paths are lowercase kebab-case.
 - Access control: pages use `[Authorize(Policy = Permissions.X)]` with constants from `Slotter/Authorization/Permissions.cs`; never check role names in pages. A new permission goes into `Permissions.All` with resx keys `Permission_<Name>` and `Permission_<Name>_Description`. Management pages get an entry in `Components/Layout/AdminNavGroup.razor`.
@@ -25,6 +42,6 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Interactive components use `IDbContextFactory<ApplicationDbContext>` (one context per operation), not a long-lived context.
 - Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.
 - Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
-- Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/`.
+- Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/` (current behavior). Write MODIFIED and REMOVED deltas against `openspec/specs/`; if a change builds on another open change, merge that one first. CI runs `openspec validate --all --strict` and `dotnet test`.
 - `.claude/skills/` holds copies of `.agents/skills/`, not symlinks (symlinks break on Windows without `core.symlinks`). After `openspec update`, replace any new symlinks with copies.
 - Keep this file up to date when rules or conventions change.
