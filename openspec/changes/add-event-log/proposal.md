@@ -33,6 +33,6 @@ None. Existing capabilities (`access-control`, `opening-hours-management-ui`) ex
 - `Permissions.cs`: `ViewEventLog`; `AdminNavGroup.razor`: entry; resx strings (en, de).
 - New dependency: `Serilog.AspNetCore` (includes console, file sink and compact JSON formatter).
 - Configuration: `EventLog:RetentionDays`, `Serilog` section; Docker volume for the log directory documented.
-- `docs/decisions.md`: new entry (event log in database, technical log as rolling file).
+- `docs/development/decisions.md`: new entry (event log in database, technical log as rolling file).
 - Tests in `Slotter.Tests`.
 - Conflicts possible with the parallel resources change in `Permissions.cs`, `AdminNavGroup.razor`, resx files, migrations snapshot and decision numbering.

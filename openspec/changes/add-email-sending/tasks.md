@@ -14,7 +14,7 @@
 ## 3. Development and docs
 
 - [x] 3.1 Add Mailpit to `compose.yaml`; verify `docker compose config`; registration mail checked against a local SMTP sink (Docker not available in the build environment)
-- [x] 3.2 Add decision entry to `docs/decisions.md`; document `Email` settings and Mailpit; add `AGENTS.md` rule (send email only through `IEmailService`/`IAccountEmailSender`, templates in resx)
+- [x] 3.2 Add decision entry to `docs/development/decisions.md`; document `Email` settings and Mailpit; add `AGENTS.md` rule (send email only through `IEmailService`/`IAccountEmailSender`, templates in resx)
 
 ## 4. Code review
 

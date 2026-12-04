@@ -28,7 +28,7 @@
 
 ## 5. Documentation and checks
 
-- [x] 5.1 Append decision "Role-based access control" to `docs/decisions.md`, superseding 012; mark 012 as superseded
+- [x] 5.1 Append decision "Role-based access control" to `docs/development/decisions.md`, superseding 012; mark 012 as superseded
 - [x] 5.2 Update `AGENTS.md` access control rule if wording changes
 - [x] 5.3 Run `dotnet build` and `dotnet test`; verify no new warnings and all tests pass
 - [x] 5.4 End-to-end check with Playwright: grant role, user sees page without sign-in; remove permission, user gets access denied

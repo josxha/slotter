@@ -2,7 +2,7 @@
 
 ## Context
 
-Blazor Web App (.NET 10, Interactive Server), MudBlazor, EF Core on SQLite, ASP.NET Core Identity (`docs/decisions.md` 001–010). No domain entities, roles or tests yet. Identity uses `AddIdentityCore` without roles; routes use `AuthorizeRouteView`. UI strings live in `Resources/AppStrings(.de).resx`.
+Blazor Web App (.NET 10, Interactive Server), MudBlazor, EF Core on SQLite, ASP.NET Core Identity (`docs/development/decisions.md` 001–010). No domain entities, roles or tests yet. Identity uses `AddIdentityCore` without roles; routes use `AuthorizeRouteView`. UI strings live in `Resources/AppStrings(.de).resx`.
 
 ## Goals / Non-Goals
 
@@ -65,8 +65,8 @@ xUnit project `Slotter.Tests` in `Slotter.slnx`. Unit tests for validator and ca
 
 - [Intersection hides why a lab is closed] → preview shows the parent's exception reason.
 - [Exceptions cannot be layered] → overlap rejected with the conflicting exception named.
-- [Configured admins are a stopgap] → documented in `docs/decisions.md`; replaced by role management.
-- [Concurrent edits of one schedule: last write wins] → documented in `docs/decisions.md` (013).
+- [Configured admins are a stopgap] → documented in `docs/development/decisions.md`; replaced by role management.
+- [Concurrent edits of one schedule: last write wins] → documented in `docs/development/decisions.md` (013).
 
 ## Migration Plan
 

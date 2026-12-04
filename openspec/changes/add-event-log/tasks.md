@@ -9,7 +9,7 @@
 ## 2. Technical log
 
 - [x] 2.1 Add Serilog packages; configure `UseSerilog` from configuration with compact JSON console and daily rolling file `Data/logs/slotter-.json`, 30 files; add `Serilog` section to `appsettings.json`; verify the app starts and writes a JSON line to the file
-- [x] 2.2 Add decision entry to `docs/decisions.md` (event log in database, technical log as rolling file, retention, personal data, `Data/` volume); verify entry follows the format in the file
+- [x] 2.2 Add decision entry to `docs/development/decisions.md` (event log in database, technical log as rolling file, retention, personal data, `Data/` volume); verify entry follows the format in the file
 
 ## 3. Recording in features
 

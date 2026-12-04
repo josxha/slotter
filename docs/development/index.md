@@ -1,0 +1,27 @@
+# Development
+
+## Build and test
+
+Requires the .NET 10 SDK.
+
+```sh
+dotnet run --project Slotter
+dotnet test
+```
+
+## Workflow
+
+- Changes are made spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec): proposal, design, spec deltas and tasks in `openspec/changes/<change>/`, accepted specs in `openspec/specs/`.
+- Rules for code, commits and docs are in [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md).
+- Technical decisions: [decision log](decisions.md). Architecture: [arc42 documentation](architecture.md).
+
+## Documentation
+
+This site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`, and deployed to GitHub Pages on every push to `main`. Pull requests build it to catch errors.
+
+```sh
+pip install zensical
+zensical serve
+```
+
+Preview at http://localhost:8000. Add new pages to `nav` in `zensical.toml`.

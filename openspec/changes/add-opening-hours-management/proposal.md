@@ -32,4 +32,4 @@ Slotter has no opening hours, so resources and bookings cannot be checked agains
 - Blazor pages in `Slotter/Components/Pages/OpeningHours`, nav entry, resx strings (en, de).
 - Identity role support, authorization policy, configuration section for initial administrators (replaced by role management later).
 - New test project `Slotter.Tests` (xUnit).
-- New entries in `docs/decisions.md`.
+- New entries in `docs/development/decisions.md`.

@@ -17,7 +17,7 @@
 
 - [x] 3.1 Configure entities in `ApplicationDbContext` (unique `NormalizedName`, cascades, parent FK restrict) and add migration `AddOpeningHours`; verify `dotnet ef migrations add` output and that the app creates the tables on a fresh database
 - [x] 3.2 Implement `OpeningHoursService` (list, get with graph, create/update with uniqueness and cycle checks, replace collections in one transaction, delete with usage check, week preview data) and register it; verify with service tests on SQLite in-memory for duplicate name, self/indirect cycle, delete parent rejected, delete unused succeeds
-- [x] 3.3 Add decision entry "011 – Opening hours model" (D1–D4) and "012 – Interim administrator role" (D7) to `docs/decisions.md`; verify entries follow the file's format
+- [x] 3.3 Add decision entry "011 – Opening hours model" (D1–D4) and "012 – Interim administrator role" (D7) to `docs/development/decisions.md`; verify entries follow the file's format
 
 ## 4. Access control
 

@@ -1,6 +1,6 @@
 # Email
 
-Slotter sends email over SMTP (decision 018). Nothing is sent until `Email:Enabled` is true.
+Slotter sends email over SMTP ([decision 018](../development/decisions.md#018-email-over-smtp-with-mailkit-synchronous-failures-in-the-event-log)). Nothing is sent until `Email:Enabled` is true.
 
 ## Settings (`Email` section)
 
@@ -18,7 +18,7 @@ Slotter sends email over SMTP (decision 018). Nothing is sent until `Email:Enabl
 
 Links in emails use the instance URL `App:PublicUrl` (e.g. `https://slotter.example.org/`), never the request host. It is required when email is enabled.
 
-Failed deliveries appear in the event log (`/event-log`, category Email).
+Failed deliveries appear in the [event log](../user-guide/event-log.md) (category Email).
 
 ## Development with Mailpit
 

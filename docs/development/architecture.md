@@ -1,6 +1,6 @@
 # Architecture
 
-Architecture documentation of Slotter, structured along the arc42 template (https://arc42.org). Technical decisions are recorded in [decisions.md](decisions.md).
+Architecture documentation of Slotter, structured along the arc42 template (https://arc42.org). Technical decisions are recorded in [decisions](decisions.md).
 
 ## 1. Introduction and Goals
 
@@ -52,7 +52,7 @@ TODO
 
 ## 9. Architecture Decisions
 
-See [decisions.md](decisions.md).
+See [decisions](decisions.md).
 
 ## 10. Quality Requirements
 

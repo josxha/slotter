@@ -11,11 +11,26 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Short sentences, concrete terms, one statement per bullet.
 - English only.
 
+## Project rules
+
+- Conventional Commits for commit messages and pull request titles, e.g. `feat: add resource management`, `fix(roles): ...`, `docs: ...`.
+- Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
+- Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
+- Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (user guide, operations, development).
+
+## Documentation
+
+- Site built with Zensical from `docs/` and `zensical.toml`, deployed to GitHub Pages by `.github/workflows/docs.yml`. Pull requests build it in strict mode.
+- `docs/user-guide/`: how to work with Slotter in the browser, one page per feature. Link the feature's spec for exact rules.
+- Spec links point to `openspec/changes/<change>/specs/` until the change is archived. Archiving a change includes updating these links to `openspec/specs/`.
+- `docs/operations/`: installation, update, configuration. One table per configuration section.
+- `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
+- A new page needs an entry in `nav` in `zensical.toml`.
+- Preview: `pip install zensical`, then `zensical serve`.
+
 ## Conventions
 
 - Public repository: no deployment-specific details (organization names, host names, internal processes) and no IDs from external analyses or use case numbers in docs, specs, PR titles or commit messages. Use `example.org` in examples.
-- Technical decisions go to `docs/decisions.md` (append-only log, format defined there).
-- Architecture documentation goes to `docs/architecture.md` (arc42).
 - Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
 - URL paths are lowercase kebab-case.
 - Access control: pages use `[Authorize(Policy = Permissions.X)]` with constants from `Slotter/Authorization/Permissions.cs`; never check role names in pages. A new permission goes into `Permissions.All` with resx keys `Permission_<Name>` and `Permission_<Name>_Description`. Management pages get an entry in `Components/Layout/AdminNavGroup.razor`.

@@ -34,6 +34,6 @@ None. Registration and the account pages exist only as generated Identity code w
 - `compose.yaml`: service `mailpit`; Slotter environment for it. `compose.yaml` is for test operation.
 - `EventTypes.Email.DeliveryFailed` emitted; new detail keys.
 - resx strings (en, de) for email templates.
-- `docs/decisions.md`: new entry. `AGENTS.md`: rule for sending email.
+- `docs/development/decisions.md`: new entry. `AGENTS.md`: rule for sending email.
 - Tests in `Slotter.Tests`.
 - Parallel changes: local user management calls `IAccountEmailSender.SendInvitationAsync`; possible conflicts in resx files, `Program.cs` and decision numbering.

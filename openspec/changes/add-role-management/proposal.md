@@ -32,4 +32,4 @@ Access to management functions is controlled by one interim `Administrator` role
 - Data: permissions stored as Identity role claims (`AspNetRoleClaims`); no new tables. Migration only if a column or index changes.
 - Blazor pages in `Slotter/Components/Pages/Roles`, nav entry, resx strings (en, de).
 - Tests in `Slotter.Tests`; `AdministratorSeederTests` replaced by first-account tests.
-- `docs/decisions.md`: new entry superseding 012.
+- `docs/development/decisions.md`: new entry superseding 012.
