@@ -25,7 +25,8 @@ Out of scope: several providers at once, single logout at the provider, roles fr
 
 ### Modified Capabilities
 
-None. Related behavior of unarchived changes (`access-control`: first account becomes administrator; `event-log`: sign-in events) is used unchanged.
+- `account-emails`: no password reset email for accounts managed by an external provider.
+- `access-control`: first account through OIDC also becomes administrator.
 
 ## Impact
 

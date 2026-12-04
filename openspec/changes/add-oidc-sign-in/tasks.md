@@ -20,7 +20,7 @@
 ## 4. Local testing and docs
 
 - [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add the `Oidc` table and provider setup to `docs/operations/configuration.md`, add `docs/user-guide/sign-in.md`, nav entries in `zensical.toml`; verify `zensical build --strict` and sign-in against the mock
-- [ ] 4.2 Update `AGENTS.md` (OIDC in the stack line, `HasExternalProfile` rule); decisions stay in `design.md` of this change
+- [ ] 4.2 Update `AGENTS.md` (OIDC in the stack line, `HasExternalProfile` rule); add a decision entry to `docs/development/decisions.md` (link by subject only, no email matching, one provider) linking this change's `design.md`; update the README feature list
 
 ## 5. Integration
 
