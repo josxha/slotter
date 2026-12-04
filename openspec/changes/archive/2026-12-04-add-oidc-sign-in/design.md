@@ -21,7 +21,6 @@
 - Several OIDC providers at the same time.
 - Single logout at the provider (`end_session_endpoint`). Signing out ends only the Slotter session.
 - Roles or permissions from claims.
-- Custom attributes such as the student number (separate use case).
 - Linking an existing local account to OIDC through the UI.
 
 ## Decisions
@@ -51,7 +50,7 @@
 - `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
 - `Scopes` is not in `appsettings.json`: configuration merges arrays by index, so a list there could not be shortened by environment variables. An empty list means the default `openid profile email` (`OidcOptions.EffectiveScopes`).
 - The handler options (`OpenIdConnectOptions`, named `oidc`) are configured from the validated `IOptions<OidcOptions>`; only `Enabled` and `DisplayName` are read at registration.
-- `ClaimMapping:Attributes` maps keys of custom user attributes (`Users:Attributes`, change `add-user-attributes`) to claim names. Start validation rejects keys missing in `UserAttributeCatalog`. This change registers an `IUserAttributeSource` for `LoginMethod.Oidc` with the mapped keys; the attribute UI then shows them read-only. Values are written with `UserAttributeStore.SetAsync`; an empty claim clears the value.
+- `ClaimMapping:Attributes` maps keys of custom user attributes (`Users:Attributes`, change `add-user-attributes`) to claim names. Start validation rejects keys missing in `Users:Attributes`. `OidcAttributeSource` (`IUserAttributeSource` for `LoginMethod.Oidc`) declares the mapped keys; the attribute UI then shows them read-only. Values are written with `UserAttributeStore.ApplyAsync` after create and on every update; a missing or empty claim removes the value.
 - Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
 - `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
 - Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers the known deployment and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.

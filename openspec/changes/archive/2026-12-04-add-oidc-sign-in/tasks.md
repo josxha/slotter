@@ -12,14 +12,14 @@
 - [x] 2.3 Implement `OidcUserSync` (lookup by subject, create with link, update non-empty fields, conflict checks); verify with database tests: create, first account is administrator, update, missing claim keeps value, conflict by user name and by email, lookup by subject after email change
 - [x] 2.4 Rework `ExternalLogin.razor` callback for `oidc` (sync, then `ExternalLoginSignInAsync` for deactivation and lockout checks, failure events and messages); record `ProviderError` in `OnRemoteFailure`; verify with integration tests (`WebApplicationFactory`, test external scheme that issues fixed claims): first sign-in, second sign-in with changed name, conflict message, locked account, provider error event
 
-- [ ] 2.5 After `add-user-attributes` is merged: add `ClaimMapping:Attributes` with start validation against `UserAttributeCatalog`, register the `IUserAttributeSource` for `LoginMethod.Oidc`, write attributes in `OidcUserSync` (empty claim clears); add resx `User_LoginMethod_Oidc` (en, de); verify with database tests for set, update and clear
+- [x] 2.5 After `add-user-attributes` is merged: add `ClaimMapping:Attributes` with start validation against `UserAttributeCatalog`, register the `IUserAttributeSource` for `LoginMethod.Oidc`, write attributes in `OidcUserSync` (empty claim clears); add resx `User_LoginMethod_Oidc` (en, de); verify with database tests for set, update and clear
 
 ## 3. Provider-managed fields
 
 - [x] 3.1 `Manage/Email.razor`, `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`, `ManageNavMenu`, `Manage/Index.razor`: read-only or note for externally managed accounts; two-factor pages redirect them to the profile; remove the external logins entry from the account menu; add resx strings (en, de); verify with integration tests: email change and password POSTs rejected for OIDC accounts, accepted for local accounts
 - [x] 3.2 `ForgotPassword.razor`: no reset email for externally managed accounts; verify with an integration test against a recording email sender
 
-- [ ] 3.3 After `add-user-management` is merged: verify that user management shows name and email of OIDC accounts read-only and records a deactivated OIDC sign-in with reason `Deactivated` once
+- [x] 3.3 After `add-user-management` is merged: verify that user management shows name and email of OIDC accounts read-only and records a deactivated OIDC sign-in with reason `Deactivated` once
 
 ## 4. Local testing and docs
 
