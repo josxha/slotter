@@ -76,7 +76,7 @@ For local accounts an authorized user SHALL either send a set-password email or 
 - **THEN** the old password no longer works and the new one does
 
 ### Requirement: Scope of the permission
-"Manage users" SHALL allow changing every account, including the own account and members of `Administrator`. A user SHALL NOT delete or deactivate the own account. Deleting or deactivating the last active member of `Administrator` SHALL be rejected.
+"Manage users" SHALL allow changing the profile of every account, including the own account. Setting a password, sending a set-password email, deactivating, reactivating and deleting SHALL additionally require that the acting user holds every permission the target account holds; otherwise they SHALL be rejected. A user SHALL NOT delete or deactivate the own account. Deleting or deactivating the last active member of `Administrator` SHALL be rejected.
 
 #### Scenario: Edit own account
 - **WHEN** a user with "manage users" changes the own last name
@@ -86,12 +86,24 @@ For local accounts an authorized user SHALL either send a set-password email or 
 - **WHEN** an administrator tries to delete the own account
 - **THEN** the deletion is rejected
 
+#### Scenario: Account with more permissions
+- **GIVEN** "hiwi" holds "manage users" but not `Administrator`
+- **WHEN** "hiwi" tries to set the password of an administrator
+- **THEN** the action is rejected
+- **AND** "hiwi" can still change the administrator's last name
+
 ### Requirement: Role assignment on accounts
-When creating or changing an account, an authorized user SHALL assign and remove roles. Role changes SHALL follow and be recorded by the rules of `access-control` (`Administrator` assignable only by members of `Administrator`, at least one member).
+The user form SHALL allow assigning and removing roles only to users who hold "manage roles". Only roles whose permissions the acting user holds SHALL be assignable or removable (`access-control`). Role changes SHALL be recorded by the rules of `access-control`.
 
 #### Scenario: Assign role on creation
-- **WHEN** an administrator creates "ben" with role "Student assistant"
+- **GIVEN** an administrator
+- **WHEN** the administrator creates "ben" with role "Student assistant"
 - **THEN** "ben" holds "Student assistant" and a "member added" event is recorded
+
+#### Scenario: Without manage roles
+- **GIVEN** "hiwi" holds "manage users" but not "manage roles"
+- **WHEN** "hiwi" creates an account with role "Student assistant"
+- **THEN** the role assignment is rejected
 
 ### Requirement: Deactivate an account
 An authorized user SHALL deactivate and reactivate any account. A deactivated user SHALL NOT sign in with any method; the sign-in page SHALL state that the account is deactivated. Sessions of a deactivated user SHALL end within one minute: the next request or interactive revalidation signs the user out. Deactivation SHALL keep all data. Both actions SHALL be recorded.

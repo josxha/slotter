@@ -41,10 +41,11 @@ With "send invitation" create calls `UserManager.CreateAsync(user)` without pass
 Category `Authentication` (account lifecycle stays in one category): existing `AccountCreated`, `AccountDeleted`; new `AccountChanged` (detail `Fields`), `PasswordSetByAdmin`, `SetPasswordEmailSent`, `AccountDeactivated`, `AccountReactivated`. New detail keys `Invitation`, `Fields`, `OwnedData`. Resx templates `Event_Authentication_<Type>` (en, de).
 
 ### D6 Scope rules
-- "Manage users" covers all accounts, including the own and administrators. A holder can therefore take over an administrator account by setting its password; the permission is meant for trusted staff only. Documented in the permission description.
+- Permission subset check: `PermissionStore` returns the effective permissions of a user (all for `Administrator`). `RoleRules.CanPassOn(actorPermissions, rolePermissions)` = subset test; pure function, unit-tested.
+- `RoleService`: `SaveAsync` checks old and new permission sets, `DeleteAsync`, `AddMemberAsync`, `RemoveMemberAsync` check the role's permissions. Replaces the special case "`Administrator` members only by administrators", which follows from the rule. New issue code `MissingPermissions`.
+- `UserAdminService`: profile changes need "manage users" only. Password actions, deactivate, reactivate and delete also need `CanPassOn(actor, target)`; otherwise a "manage users" holder could take over a more privileged account by setting its password.
+- Roles in the user form need "manage roles" and go through `RoleService` (its checks and events apply).
 - Own account: no delete, no deactivate (prevents lock-out).
-- Roles in create/update go through `RoleService` with the acting user; its rules apply (`Administrator` only by administrators, last member) and it records the role events. `RoleService` checks "manage roles" today; it gets an internal entry point used by `UserAdminService` that checks "manage users" instead.
-- Non-password login method (LDAP, OIDC; `ApplicationUser.IsExternallyManaged` from `add-oidc-sign-in` once merged): profile fields (incl. first name, last name, email) and password actions rejected.
 
 ### D7 Deactivation
 - New column `ApplicationUser.IsDeactivated` (bool, default false). Alternative: Identity lockout with `LockoutEnd = DateTimeOffset.MaxValue`. Rejected: the sign-in page would show the temporary lockout message, and failed-attempt lockout and deactivation would overwrite each other.

@@ -13,8 +13,9 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 - **Password actions** for local accounts: send a set-password email (invitation template) or set a new password directly. No password is ever sent by email.
 - **Delete accounts** permanently after confirmation, with the choice whether the user's bookings are deleted or kept without owner. Bookings do not exist yet; the choice is passed to deletion participants that later features register.
 - **Deactivate and reactivate accounts**: deactivated users cannot sign in (message on the sign-in page) and are signed out within one minute.
-- **Scope**: "manage users" covers all accounts including the own and administrators. No deletion or deactivation of the own account; last administrator rule stays.
-- **Role assignment in the user form**; `Administrator` rules of `access-control` apply.
+- **Scope**: "manage users" changes profiles of all accounts. Password, deactivate and delete only on accounts whose permissions the actor holds. No deletion or deactivation of the own account; last administrator rule stays.
+- **Role assignment in the user form** with "manage roles".
+- **No permission gain through roles** (`access-control`): a role can only be created, changed, deleted, assigned or removed by users who hold all its permissions.
 - **Events** for account changes by administrators.
 - Out of scope: CSV import/export, custom attributes, user groups, bookings.
 
@@ -25,7 +26,7 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 - `user-management-ui`: User list, user form, password actions, delete dialog, navigation entry, localization.
 
 ### Modified Capabilities
-- None. The permission catalog of `access-control` is extended by adding a constant, as done by `add-event-log`.
+- `access-control`: requirement "Administrator membership changed by administrators only" generalized to "only pass on permissions you hold". The capability exists only in the unarchived change `add-role-management`; that change must be archived first. The permission catalog is extended by a constant, as done by `add-event-log`.
 
 ## Impact
 
