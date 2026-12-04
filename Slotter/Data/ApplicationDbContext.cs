@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Slotter.Bookables;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
+using Slotter.Users;
 
 namespace Slotter.Data;
 
@@ -32,6 +33,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<ResourceRoleSchedule> ResourceRoleSchedules => Set<ResourceRoleSchedule>();
 
+    public DbSet<UserAttributeValue> UserAttributeValues => Set<UserAttributeValue>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -44,6 +47,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureOpeningHours(builder);
         ConfigureEventLog(builder);
         ConfigureResources(builder);
+        ConfigureUserAttributes(builder);
     }
 
     private static void ConfigureResources(ModelBuilder builder)
@@ -130,6 +134,18 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.RoleId);
+        });
+    }
+
+    private static void ConfigureUserAttributes(ModelBuilder builder)
+    {
+        builder.Entity<UserAttributeValue>(e =>
+        {
+            e.ToTable("UserAttributeValues");
+            e.HasKey(x => new { x.UserId, x.Key });
+            e.Property(x => x.Key).HasMaxLength(UserAttributeRules.MaxKeyLength);
+            e.Property(x => x.Value).HasMaxLength(UserAttributeDefinition.MaxMaxLength).IsRequired();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

@@ -12,6 +12,11 @@ public static class EventTypes
         public const string LockedOut = "LockedOut";
         public const string AccountCreated = "AccountCreated";
         public const string AccountDeleted = "AccountDeleted";
+        public const string AccountChanged = "AccountChanged";
+        public const string PasswordSetByAdmin = "PasswordSetByAdmin";
+        public const string SetPasswordEmailSent = "SetPasswordEmailSent";
+        public const string AccountDeactivated = "AccountDeactivated";
+        public const string AccountReactivated = "AccountReactivated";
     }
 
     public static class Roles
@@ -69,6 +74,9 @@ public static class EventDetailKeys
     public const string Members = "Members";
     public const string Path = "Path";
     public const string ExceptionType = "ExceptionType";
+    public const string Invitation = "Invitation";
+    public const string Fields = "Fields";
+    public const string OwnedData = "OwnedData";
     public const string EmailType = "EmailType";
 }
 
@@ -87,4 +95,5 @@ public static class SignInFailureReasons
     public const string LdapRejected = "LdapRejected";
     public const string WrongCode = "WrongCode";
     public const string NotAllowed = "NotAllowed";
+    public const string Deactivated = "Deactivated";
 }

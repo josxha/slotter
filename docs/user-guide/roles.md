@@ -6,7 +6,7 @@ A role bundles permissions. Users get permissions only through the roles assigne
 
 - Holds every permission. Its name and permissions cannot be changed and it cannot be deleted.
 - Only members of `Administrator` can add or remove its members.
-- The last member cannot be removed.
+- The last active member cannot be removed. Deactivated members do not count.
 
 ## Create or edit a role
 
@@ -24,8 +24,8 @@ In the role form, search a user by user name, first name, last name, full name o
 
 The confirmation dialog shows how many members lose the role. Members keep the permissions of their other roles.
 
-!!! warning
-    A user with "Manage roles" can create a role with every permission and add themselves. Grant "Manage roles" only to people you would also make administrator.
+!!! note
+    You can only create, change or delete a role, or change its members, if you hold every permission of the role. Permission checkboxes you do not hold are disabled.
 
 ## Rules
 
