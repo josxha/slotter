@@ -7,11 +7,11 @@ Decides which management functions a user may use, based on roles that bundle pe
 ## Requirements
 
 ### Requirement: Permission catalog
-The system SHALL define a fixed list of permissions, one per management function, each with a localized name and description. Initial permissions: "manage opening hours" and "manage roles". Permissions SHALL NOT be created or deleted at runtime.
+The system SHALL define a fixed list of permissions, one per management function, each with a localized name and description. Each capability that adds a management function SHALL define its permission in its own spec. Permissions SHALL NOT be created or deleted at runtime.
 
 #### Scenario: Catalog lists permissions
 - **WHEN** an authorized user opens the permission selection of a role
-- **THEN** exactly the permissions "manage opening hours" and "manage roles" are offered, each with a description
+- **THEN** every permission defined by the specs is offered, each with a description, and no other
 
 ### Requirement: Roles
 A role SHALL have a unique name (case-insensitive, 1–64 characters after trimming) and a set of zero or more permissions from the catalog.

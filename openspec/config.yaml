@@ -14,7 +14,7 @@ context: |
 
 rules:
   specs:
-    - Describe observable behavior. No class, method or library names; those belong in design.md.
+    - Describe observable behavior. Configuration keys operators set are allowed; class, method and library names belong in design.md.
     - Keep each requirement under 500 characters; split it or move details into scenarios.
     - Write MODIFIED requirements against the current text in openspec/specs/ and include the full new version.
   tasks:
