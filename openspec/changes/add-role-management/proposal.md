@@ -2,7 +2,7 @@
 
 ## Why
 
-Access to management functions is controlled by one interim `Administrator` role, assigned at startup from a user name list in the configuration. Operators cannot grant single functions to staff (e.g. student assistants) and must edit configuration and restart to change who is administrator. The legacy system (Booked Scheduler) had four fixed roles with fixed rights and no way to define roles or assign permissions.
+Access to management functions is controlled by one interim `Administrator` role, assigned at startup from a user name list in the configuration. Operators cannot grant single functions to staff (e.g. student assistants) and must edit configuration and restart to change who is administrator. Booked Scheduler has four fixed roles with fixed rights and no way to define roles or assign permissions.
 
 ## What Changes
 

@@ -13,7 +13,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 
 ## Conventions
 
-- Public repository: no deployment-specific details (organization names, host names, internal processes). Use `example.org` in examples.
+- Public repository: no deployment-specific details (organization names, host names, internal processes) and no IDs from external analyses or use case numbers in docs, specs, PR titles or commit messages. Use `example.org` in examples.
 - Technical decisions go to `docs/decisions.md` (append-only log, format defined there).
 - Architecture documentation goes to `docs/architecture.md` (arc42).
 - Every UI string needs an entry in `Resources/AppStrings.resx` and `Resources/AppStrings.de.resx`.
