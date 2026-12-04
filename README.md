@@ -13,7 +13,7 @@ Documentation: https://josxha.github.io/slotter/
 - Opening hours: weekly time windows, validity periods, exceptions such as holidays, parent schedules that limit child schedules.
 - Roles with fine-grained permissions; the first account becomes administrator.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
-- Sign-in with local accounts or LDAP.
+- Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.
 - English and German UI.
 
