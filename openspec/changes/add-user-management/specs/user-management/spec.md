@@ -15,11 +15,14 @@ The permission catalog SHALL contain "Manage users". Every operation in this cap
 - **THEN** the operation is rejected and nothing changes
 
 ### Requirement: Create a local account
-An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, office, title, phone, password or invitation, and roles. User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the Identity password rules. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
+An authorized user SHALL create an account with login method "password" from: user name (required), email (required), first name, last name, office, title, phone, password or invitation, and roles. The email address SHALL be marked as confirmed. The account SHALL be created with the rules of `access-control` (first account becomes administrator) and recorded as "account created".
 
 #### Scenario: Create with password
 - **WHEN** an administrator creates "ben" with email "ben@example.com" and a valid password
 - **THEN** account "ben" exists, its email is confirmed and "ben" can sign in with that password
+
+### Requirement: Account field validation
+User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the Identity password rules. The same validation SHALL apply on creation and on change.
 
 #### Scenario: Duplicate email
 - **GIVEN** an account with email "ben@example.com"
@@ -53,30 +56,36 @@ The caller SHALL choose exactly one of: set a password, or send an invitation. W
 - **THEN** account "ben" exists and the result states that the invitation was not sent
 
 ### Requirement: Change an account
-An authorized user SHALL change user name, email, first name, last name, office, title and phone of a local account with the same validation as on creation. For accounts with another login method (LDAP, external providers) these fields SHALL NOT be changeable, because sign-in overwrites them. Changing the email SHALL keep it confirmed. The change SHALL be recorded as "account changed" with the changed field names.
+An authorized user SHALL change user name, email, first name, last name, office, title and phone of a local account. Changing the email SHALL keep it confirmed. Changing user name or email of another account SHALL invalidate existing password reset links. The change SHALL be recorded as "account changed" with the changed field names.
 
 #### Scenario: Change name
 - **WHEN** an administrator changes the last name of "ben" to "Miller"
 - **THEN** the account has last name "Miller" and an "account changed" event lists "LastName"
+
+### Requirement: Externally managed profile
+For accounts with another login method (LDAP, external providers) the profile fields SHALL NOT be changeable, because sign-in overwrites them. Password actions SHALL NOT be offered for them.
 
 #### Scenario: LDAP account
 - **GIVEN** "jdoe" has login method LDAP
 - **WHEN** an authorized user tries to change the email of "jdoe"
 - **THEN** the change is rejected
 
-### Requirement: Password actions
-For local accounts an authorized user SHALL either send a set-password email or set a new password. The set-password email SHALL use the invitation template with a link to set a password; the account and its current password SHALL stay unchanged until the user uses the link. Setting a password SHALL replace the existing one, SHALL satisfy the password rules and SHALL NOT send the password. Both actions SHALL be recorded without the password or token. Accounts with another login method SHALL offer neither action.
+### Requirement: Send set-password email
+For a local account an authorized user SHALL send a set-password email. It SHALL use the invitation template with a link to set a password. The account and its current password SHALL stay unchanged until the user uses the link. The action SHALL be recorded without the token.
 
 #### Scenario: Send set-password email
 - **WHEN** an administrator sends a set-password email to "ben"
 - **THEN** "ben@example.com" receives the invitation with a set-password link and "ben" can still sign in with the old password
+
+### Requirement: Set password by an administrator
+For a local account an authorized user SHALL set a new password. It SHALL replace the existing one, SHALL satisfy the password rules and SHALL NOT be sent. The action SHALL be recorded without the password.
 
 #### Scenario: Set password
 - **WHEN** an administrator sets a new valid password for "ben"
 - **THEN** the old password no longer works and the new one does
 
 ### Requirement: Scope of the permission
-"Manage users" SHALL allow changing the profile of every account, including the own account. Setting a password, sending a set-password email, deactivating, reactivating and deleting SHALL additionally require that the acting user holds every permission the target account holds; otherwise they SHALL be rejected. A user SHALL NOT delete or deactivate the own account. Deleting or deactivating the last active member of `Administrator` SHALL be rejected.
+"Manage users" SHALL allow changing the profile of every account, including the own account. A user SHALL NOT delete or deactivate the own account. The last active member of `Administrator` is protected by `access-control`.
 
 #### Scenario: Edit own account
 - **WHEN** a user with "manage users" changes the own last name
@@ -86,11 +95,24 @@ For local accounts an authorized user SHALL either send a set-password email or 
 - **WHEN** an administrator tries to delete the own account
 - **THEN** the deletion is rejected
 
+### Requirement: Account actions need the target's permissions
+Changing user name or email of another account, setting a password, sending a set-password email, deactivating, reactivating and deleting SHALL require that the acting user holds every permission the target account holds; otherwise they SHALL be rejected. A changed email allows a password reset and thus a takeover. Accounts of members of `Administrator` SHALL be managed this way only by members of `Administrator`.
+
 #### Scenario: Account with more permissions
 - **GIVEN** "hiwi" holds "manage users" but not `Administrator`
 - **WHEN** "hiwi" tries to set the password of an administrator
 - **THEN** the action is rejected
 - **AND** "hiwi" can still change the administrator's last name
+
+#### Scenario: Email of an administrator
+- **GIVEN** "hiwi" holds "manage users" but not `Administrator`
+- **WHEN** "hiwi" changes the email of an administrator
+- **THEN** the change is rejected and the email stays unchanged
+
+#### Scenario: Full permissions without Administrator
+- **GIVEN** "staff" holds every permission through a custom role but is not a member of `Administrator`
+- **WHEN** "staff" sets the password of an administrator
+- **THEN** the action is rejected
 
 ### Requirement: Role assignment on accounts
 The user form SHALL allow assigning and removing roles only to users who hold "manage roles". Only roles whose permissions the acting user holds SHALL be assignable or removable (`access-control`). Role changes SHALL be recorded by the rules of `access-control`.
@@ -112,6 +134,11 @@ An authorized user SHALL deactivate and reactivate any account. A deactivated us
 - **GIVEN** "ben" is deactivated
 - **WHEN** "ben" signs in with the correct password
 - **THEN** sign-in fails with the message that the account is deactivated
+
+#### Scenario: Wrong password of deactivated user
+- **GIVEN** "ben" is deactivated
+- **WHEN** someone signs in as "ben" with a wrong password
+- **THEN** sign-in fails with the generic invalid sign-in message
 
 #### Scenario: Active session ends
 - **GIVEN** "ben" is signed in

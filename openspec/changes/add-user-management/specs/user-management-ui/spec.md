@@ -19,11 +19,14 @@ Users with "manage users" SHALL see page `/users` listing accounts sorted by use
 - **THEN** the access denied page is shown
 
 ### Requirement: Create form
-The page SHALL offer "New user" with fields user name, email, first name, last name, office, title, phone, role checkboxes (only with "manage roles"; roles with permissions the user does not hold are disabled), and a choice "Send invitation" (default) or "Set password"; "Set password" shows the password field. A hint SHALL state that the invitation asks the user to set a password. Errors SHALL be shown at the fields and nothing SHALL be saved while errors exist. After saving, a message SHALL state whether the email was sent.
+The page SHALL offer "New user" with fields user name, email, first name, last name, office, title, phone, role checkboxes (only with "manage roles"; roles with permissions the user does not hold are disabled), and a choice "Send invitation" (default) or "Set password"; "Set password" shows the password field. A hint SHALL state that the invitation asks the user to set a password.
 
 #### Scenario: Create with invitation
 - **WHEN** the user fills user name and email, keeps "Send invitation" and saves
 - **THEN** the account is created and the message states that the invitation was sent
+
+### Requirement: Create form feedback
+Errors SHALL be shown at the fields and nothing SHALL be saved while errors exist. After saving, a message SHALL state whether the email was sent.
 
 #### Scenario: Email failed
 - **GIVEN** sending fails
@@ -31,7 +34,7 @@ The page SHALL offer "New user" with fields user name, email, first name, last n
 - **THEN** a warning states that the account was created but the email was not sent
 
 ### Requirement: Edit form
-Opening an account SHALL show the same fields filled in, without password field. For non-local accounts the profile fields SHALL be read-only with a hint naming the login method. For accounts holding permissions the user does not hold, password, deactivate and delete actions SHALL be hidden with a hint.
+Opening an account SHALL show the same fields filled in, without password field. For non-local accounts the profile fields SHALL be read-only with a hint naming the login method. For accounts holding permissions the user does not hold, user name and email SHALL be read-only and password, deactivate and delete actions SHALL be hidden with a hint.
 
 #### Scenario: LDAP account read-only
 - **WHEN** the user opens LDAP account "jdoe"

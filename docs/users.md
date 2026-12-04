@@ -27,10 +27,10 @@ If the invitation cannot be sent, the account is still created. Send it again wi
 | Reactivate | Allows sign-in again. |
 | Delete | Deletes the account. Choose whether data owned by the user (e.g. bookings) is deleted or kept. |
 
-You cannot deactivate or delete your own account or the last active administrator. Accounts from LDAP or OIDC keep name and email read-only; password actions are not available for them.
+You cannot deactivate or delete your own account. The last active administrator cannot be deactivated, deleted or removed from the role. Accounts from LDAP or OIDC keep name and email read-only; password actions are not available for them.
 
 ## Permission subset rule
 
-You can only assign a role, or act on an account (password, deactivate, delete), if you hold every permission of that role or account. Administrators hold all permissions. This prevents gaining permissions through user or role management.
+You can only assign a role, or act on another account (user name, email, password, deactivate, delete), if you hold every permission of that role or account. Accounts of administrators can only be changed this way by administrators. Name, office, title and phone can be changed on every account. This prevents gaining permissions through user or role management.
 
 All actions are recorded in the event log.

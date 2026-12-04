@@ -318,7 +318,7 @@ public sealed class RoleService(
             return RoleResult.Ok();
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId, ct))
+        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await db.AnyActiveAdministratorAsync(ct))
         {
             await tx.RollbackAsync(ct);
             return RoleResult.Fail(RoleIssueCodes.LastAdministrator);

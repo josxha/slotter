@@ -32,3 +32,26 @@ A user SHALL create a role, change a role's permissions, delete a role, add a me
 - **GIVEN** role "Staff" has "manage opening hours" and "jdoe" does not
 - **WHEN** "jdoe" deletes "Staff"
 - **THEN** the deletion is rejected
+
+### Requirement: At least one administrator
+The system SHALL reject removing the last active member of `Administrator` from the role and deleting or deactivating the account of the last active member, so that roles and accounts can always be managed. Deactivated members SHALL NOT count, because only an active administrator can reactivate them.
+
+#### Scenario: Remove last administrator
+- **GIVEN** `Administrator` has exactly one member
+- **WHEN** that member is removed from the role
+- **THEN** the change is rejected with a message that at least one administrator is required
+
+#### Scenario: Delete the last administrator's account
+- **GIVEN** `Administrator` has exactly one member
+- **WHEN** that member deletes their own account
+- **THEN** the deletion is rejected with a message that at least one administrator is required
+
+#### Scenario: Only deactivated administrators would remain
+- **GIVEN** `Administrator` has the active member "anna" and the deactivated member "ben"
+- **WHEN** "anna" is removed from the role or her account is deleted
+- **THEN** the change is rejected with a message that at least one administrator is required
+
+#### Scenario: Remove one of two administrators
+- **GIVEN** `Administrator` has two active members
+- **WHEN** one of them removes themselves from the role
+- **THEN** the change is saved and the user loses all permissions not granted by other roles

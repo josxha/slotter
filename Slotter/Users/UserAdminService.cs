@@ -32,6 +32,9 @@ public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 /// <summary>Editable account fields. <see cref="RoleIds"/> null = leave roles unchanged.</summary>
 public sealed class UserInput
 {
+    /// <summary>Copy for editing, so the loaded state stays unchanged until saved.</summary>
+    public UserInput Clone() => (UserInput)MemberwiseClone();
+
     public string UserName { get; set; } = "";
     public string Email { get; set; } = "";
     public string? FirstName { get; set; }
@@ -220,6 +223,7 @@ public sealed class UserAdminService(
         var user = new ApplicationUser { LoginMethod = LoginMethod.Password, EmailConfirmed = true };
         Apply(input, user);
 
+        // Inside a caller transaction SlotterUserManager does not record AccountCreated; it is recorded below with the invitation result.
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
             var created = invite ? await users.CreateAsync(user) : await users.CreateAsync(user, password!);
@@ -275,10 +279,15 @@ public sealed class UserAdminService(
             return UserResult.Fail(UserIssueCodes.ExternalProfile);
         }
 
-        var currentRoles = (await users.GetRolesAsync(user)).Count == 0
-            ? []
-            : await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().UserRoles
-                .Where(ur => ur.UserId == id).Select(ur => ur.RoleId).ToListAsync(ct);
+        // User name and email are sign-in and recovery identifiers: changing them on a more privileged account would allow a takeover.
+        var identifiersChanged = changed.Contains(nameof(UserInput.UserName)) || changed.Contains(nameof(UserInput.Email));
+        if (identifiersChanged && !await CanManageAccountAsync(actor, user.Id, ct))
+        {
+            return UserResult.Fail(UserIssueCodes.MissingPermissions);
+        }
+
+        var currentRoles = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().UserRoles
+            .Where(ur => ur.UserId == id).Select(ur => ur.RoleId).ToListAsync(ct);
         var targetRoles = input.RoleIds ?? currentRoles;
 
         var issues = changed.Count > 0 ? await ValidateAsync(users, input, user.Id) : [];
@@ -296,7 +305,11 @@ public sealed class UserAdminService(
         {
             Apply(input, user);
             user.EmailConfirmed = true;
-            var updated = await users.UpdateAsync(user);
+
+            // A new stamp invalidates reset tokens sent to the old address. The own session stays valid until the next check.
+            var updated = identifiersChanged && !IsSelf(actor, user.Id)
+                ? await users.UpdateSecurityStampAsync(user)
+                : await users.UpdateAsync(user);
             if (!updated.Succeeded)
             {
                 return new UserResult(Map(updated.Errors));
@@ -367,7 +380,7 @@ public sealed class UserAdminService(
                 return new UserResult(Map(result.Errors));
             }
 
-            if (deactivated && !await AnyActiveAdministratorAsync(db, ct))
+            if (deactivated && !await db.AnyActiveAdministratorAsync(ct))
             {
                 return UserResult.Fail(UserIssueCodes.LastAdministrator);
             }
@@ -425,9 +438,17 @@ public sealed class UserAdminService(
             return UserResult.Ok();
         });
 
-    /// <summary>True if the acting user holds every permission of the account, so account actions grant nothing new.</summary>
-    public async Task<bool> CanManageAccountAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default) =>
-        RoleRules.CanPassOn(await roleService.ActorPermissionsAsync(actor, ct), await permissionStore.GetPermissionsAsync(userId, ct));
+    /// <summary>True if the acting user holds every permission of the account, so account actions grant nothing new.
+    /// Accounts of administrators are only managed by administrators, like membership in <see cref="Roles.Administrator"/>.</summary>
+    public async Task<bool> CanManageAccountAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
+    {
+        if (await permissionStore.IsAdministratorAsync(userId, ct))
+        {
+            return ActorId(actor) is { } actorId && await permissionStore.IsAdministratorAsync(actorId, ct);
+        }
+
+        return RoleRules.CanPassOn(await roleService.ActorPermissionsAsync(actor, ct), await permissionStore.GetPermissionsAsync(userId, ct));
+    }
 
     /// <summary>True if the acting user may assign roles in the user form.</summary>
     public async Task<bool> CanAssignRolesAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
@@ -468,13 +489,6 @@ public sealed class UserAdminService(
         var link = "account/reset-password?code=" + WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
         return await services.GetRequiredService<IAccountEmailSender>().SendInvitationAsync(user, user.Email!, link, ct);
     }
-
-    private static async Task<bool> AnyActiveAdministratorAsync(ApplicationDbContext db, CancellationToken ct) =>
-        await db.UserRoles
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.NormalizedName })
-            .Where(x => x.NormalizedName == Roles.NormalizedAdministrator)
-            .Join(db.Users, x => x.UserId, u => u.Id, (_, u) => u)
-            .AnyAsync(u => !u.IsDeactivated, ct);
 
     /// <summary>Rejects role changes without <see cref="Permissions.ManageRoles"/> or on roles the actor cannot pass on.</summary>
     private async Task<UserIssue?> CheckRoleChangesAsync(ClaimsPrincipal actor, IReadOnlyCollection<string> target, IReadOnlyCollection<string> current,

@@ -87,7 +87,7 @@ public sealed class SlotterUserManager(
     }
 
     /// <summary>
-    /// Rejects deleting the last member of <see cref="Roles.Administrator"/>. Inside a caller-owned transaction the check runs
+    /// Rejects deleting the last active member of <see cref="Roles.Administrator"/>. Inside a caller-owned transaction the check runs
     /// in that transaction and nothing is recorded; the caller rolls back on failure and records <c>AccountDeleted</c> after commit.
     /// </summary>
     public override async Task<IdentityResult> DeleteAsync(ApplicationUser user)
@@ -96,7 +96,7 @@ public sealed class SlotterUserManager(
         {
             var wasAdministrator = await IsInRoleAsync(user, Roles.Administrator);
             var deleted = await base.DeleteAsync(user);
-            return deleted.Succeeded && wasAdministrator && !await AnyAdministratorAsync() ? LastAdministratorError() : deleted;
+            return deleted.Succeeded && wasAdministrator && !await db.AnyActiveAdministratorAsync(CancellationToken) ? LastAdministratorError() : deleted;
         }
 
         if (!await IsInRoleAsync(user, Roles.Administrator))
@@ -117,7 +117,7 @@ public sealed class SlotterUserManager(
             return result;
         }
 
-        if (!await AnyAdministratorAsync())
+        if (!await db.AnyActiveAdministratorAsync(CancellationToken))
         {
             await tx.RollbackAsync(CancellationToken);
             db.ChangeTracker.Clear();
@@ -128,11 +128,6 @@ public sealed class SlotterUserManager(
         await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
         return result;
     }
-
-    private Task<bool> AnyAdministratorAsync() =>
-        db.UserRoles
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
-            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator, CancellationToken);
 
     private IdentityResult LastAdministratorError() => IdentityResult.Failed(new IdentityError
     {

@@ -33,11 +33,11 @@ else if (loaded)
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="input.UserName" Label="@L["User_Field_UserName"]" Required="true" MaxLength="UserAdminService.MaxLength"
-                                      Disabled="ExternalProfile" Error="@Has(UserFields.UserName)" ErrorText="@ErrorOf(UserFields.UserName)"/>
+                                      Disabled="IdentifiersLocked" Error="@Has(UserFields.UserName)" ErrorText="@ErrorOf(UserFields.UserName)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="input.Email" Label="@L["User_Field_Email"]" Required="true" MaxLength="UserAdminService.MaxLength"
-                                      InputType="InputType.Email" Disabled="ExternalProfile" Error="@Has(UserFields.Email)" ErrorText="@ErrorOf(UserFields.Email)"/>
+                                      InputType="InputType.Email" Disabled="IdentifiersLocked" Error="@Has(UserFields.Email)" ErrorText="@ErrorOf(UserFields.Email)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="input.FirstName" Label="@L["User_Field_FirstName"]" MaxLength="UserAdminService.MaxLength" Disabled="ExternalProfile"/>
@@ -158,6 +158,9 @@ else if (loaded)
 
     private bool ExternalProfile => details is not null && details.LoginMethod != LoginMethod.Password;
 
+    // User name and email of an account the actor cannot manage stay read-only (permission subset rule).
+    private bool IdentifiersLocked => ExternalProfile || details is { CanManageAccount: false };
+
     private string Title => details is null ? L["User_Form_TitleNew"] : L["User_Form_TitleEdit", details.Input.UserName];
 
     protected override async Task OnParametersSetAsync()
@@ -193,7 +196,7 @@ else if (loaded)
             return;
         }
 
-        input = details.Input;
+        input = details.Input.Clone();
         selectedRoles = details.RoleIds.ToHashSet();
     }
 

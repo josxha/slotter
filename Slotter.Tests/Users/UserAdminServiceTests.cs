@@ -308,8 +308,19 @@ public sealed class UserAdminServiceTests : IDisposable
         await InitAsync();
         var id = await CreateAsync("ben");
         var stampBefore = (await LoadAsync(id))!.SecurityStamp;
+        ClaimsPrincipal session;
+        using (var scope = _f.Services.CreateScope())
+        {
+            session = await scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().CreateUserPrincipalAsync((await LoadAsync(id))!);
+        }
 
         Assert.True((await _service.SetDeactivatedAsync(Admin, id, true)).Succeeded);
+
+        // Cookie validation (every minute) rejects the existing session.
+        using (var scope = _f.Services.CreateScope())
+        {
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().ValidateSecurityStampAsync(session));
+        }
 
         var user = (await LoadAsync(id))!;
         Assert.True(user.IsDeactivated);
@@ -322,6 +333,18 @@ public sealed class UserAdminServiceTests : IDisposable
         }
 
         Assert.Equal(SignInFailureReasons.Deactivated,
+            (await _f.EventsAsync()).Last(e => e.Type == EventTypes.Authentication.SignInFailed).Details[EventDetailKeys.Reason]);
+
+        // A wrong password must not reveal that the account exists and is deactivated.
+        using (var scope = _f.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
+            var wrong = await signIn.PasswordSignInAsync(user, "Wrong-999", false, false);
+            Assert.False(wrong.IsNotAllowed || wrong.Succeeded);
+        }
+
+        Assert.Equal(SignInFailureReasons.WrongPassword,
             (await _f.EventsAsync()).Last(e => e.Type == EventTypes.Authentication.SignInFailed).Details[EventDetailKeys.Reason]);
 
         Assert.True((await _service.SetDeactivatedAsync(Admin, id, false)).Succeeded);
@@ -381,15 +404,81 @@ public sealed class UserAdminServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Deleting_last_administrator_is_rejected_inside_transaction()
+    public async Task Deleting_last_active_administrator_is_rejected_inside_transaction()
     {
         await InitAsync();
-        var (_, manager) = await StaffAsync("lead", Permissions.All.ToArray());
-        // "lead" holds every permission but is not an administrator; deleting the only administrator must fail.
-        var result = await _service.DeleteAsync(manager, _admin.Id, false);
+        var second = await CreateAsync("second", roleIds: await _f.AdministratorRoleIdAsync());
+        Assert.True((await _service.SetDeactivatedAsync(Admin, second, true)).Succeeded);
+
+        // "second" still has a session (up to one minute) and tries to delete the only active administrator.
+        var result = await _service.DeleteAsync(AccessControlFixture.Principal((await LoadAsync(second))!), _admin.Id, false);
 
         Assert.Equal(UserIssueCodes.LastAdministrator, result.Issues[0].Code);
         Assert.NotNull(await LoadAsync(_admin.Id));
+    }
+
+    [Fact]
+    public async Task Removing_last_active_administrator_from_role_is_rejected()
+    {
+        await InitAsync();
+        var adminRole = await _f.AdministratorRoleIdAsync();
+        var second = await CreateAsync("second", roleIds: adminRole);
+        Assert.True((await _service.SetDeactivatedAsync(Admin, second, true)).Succeeded);
+
+        var result = await _roles.RemoveMemberAsync(AccessControlFixture.Principal((await LoadAsync(second))!), adminRole, _admin.Id);
+
+        Assert.Equal([RoleIssueCodes.LastAdministrator], result.Errors);
+        Assert.True(await _f.IsInRoleAsync((await LoadAsync(_admin.Id))!, Roles.Administrator));
+    }
+
+    [Fact]
+    public async Task Email_of_more_privileged_account_cannot_be_changed()
+    {
+        await InitAsync();
+        var (_, hiwi) = await StaffAsync("hiwi", Permissions.ManageUsers);
+        var input = Input("admin", "hiwi-owned@example.org");
+        input.RoleIds = null;
+
+        Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.UpdateAsync(hiwi, _admin.Id, input)).Issues[0].Code);
+        Assert.Equal("admin@example.org", (await LoadAsync(_admin.Id))!.Email);
+
+        input.UserName = "admin2";
+        input.Email = "admin@example.org";
+        Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.UpdateAsync(hiwi, _admin.Id, input)).Issues[0].Code);
+    }
+
+    [Fact]
+    public async Task Email_change_of_other_account_invalidates_reset_tokens()
+    {
+        await InitAsync();
+        var ben = await CreateAsync("ben");
+        string token;
+        using (var scope = _f.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            token = await users.GeneratePasswordResetTokenAsync((await users.FindByIdAsync(ben))!);
+        }
+
+        var input = Input("ben", "ben.new@example.org");
+        input.RoleIds = null;
+        Assert.True((await _service.UpdateAsync(Admin, ben, input)).Succeeded);
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.False((await users.ResetPasswordAsync((await users.FindByIdAsync(ben))!, token, "Other-456")).Succeeded);
+        }
+    }
+
+    [Fact]
+    public async Task Administrator_accounts_need_an_administrator()
+    {
+        await InitAsync();
+        var (_, staff) = await StaffAsync("staff", Permissions.All.ToArray());
+
+        Assert.False(await _service.CanManageAccountAsync(staff, _admin.Id));
+        Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.SetPasswordAsync(staff, _admin.Id, "Other-456")).Issues[0].Code);
+        Assert.True(await _service.CanManageAccountAsync(Admin, _admin.Id));
     }
 
     [Fact]

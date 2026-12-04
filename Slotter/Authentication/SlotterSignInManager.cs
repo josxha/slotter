@@ -58,6 +58,13 @@ public sealed class SlotterSignInManager(
 
     public override async Task<SignInResult> PasswordSignInAsync(ApplicationUser user, string password, bool isPersistent, bool lockoutOnFailure)
     {
+        // Identity rejects deactivated accounts before the password check; reveal the deactivation only with the correct password.
+        if (user.IsDeactivated && !await UserManager.CheckPasswordAsync(user, password))
+        {
+            await RecordFailureAsync(SignInResult.Failed, user, SignInMethods.Local, SignInFailureReasons.WrongPassword);
+            return SignInResult.Failed;
+        }
+
         var result = await base.PasswordSignInAsync(user, password, isPersistent, lockoutOnFailure);
         await RecordFailureAsync(result, user, SignInMethods.Local, SignInFailureReasons.WrongPassword);
         return result;
