@@ -71,18 +71,18 @@
 
 ### `ExternalLogin.razor`
 
-- Callback: if the provider is `oidc`, call `OidcUserSync`, then check lockout (`IsLockedOutAsync` → `/account/lockout`, record `LockedOut`), then `SignInManager.SignInAsync(user, isPersistent: false, "oidc")`. Sign-in through `SignInAsync` skips `RequireConfirmedAccount` issues because email is confirmed.
+- Callback: if the provider is `oidc`, call `OidcUserSync` (creates and links the account if needed), then sign in through `SignInManager.ExternalLoginSignInAsync("oidc", sub, …)`. That path runs `CanSignInAsync` (deactivated accounts, recorded with reason `Deactivated` by the user management change) and the lockout check (`/account/lockout`, `LockedOut` event). Email is confirmed, so `RequireConfirmedAccount` does not block.
 - The email form stays only as fallback for other schemes; with `oidc` as the only scheme it is unreachable. Rejections redirect to `/account/login` with a status message.
 
 ### Login method and read-only fields
 
 - `LoginMethod.Oidc` (stored as text; no migration).
-- `ApplicationUser.IsExternallyManaged => LoginMethod is Ldap or Oidc` (not mapped).
+- Use `ApplicationUser.HasExternalProfile` (`LoginMethod != Password`, from the user management change). If that change is not merged first, this change adds the same property with the same name.
 - `Manage/Email.razor`: read-only email and note for externally managed accounts; POST handler refuses changes.
 - `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`: note instead of form; `ManageNavMenu` hides the password entry.
 - `ForgotPassword.razor`: no token for externally managed accounts; same confirmation page.
 - `Manage/Index.razor` shows first and last name read-only for these accounts (currently not shown).
-- User management (change `add-user-management`) uses `IsExternallyManaged` to make name and email read-only. Whichever change merges second adds the check.
+- User management (change `add-user-management`) already uses `HasExternalProfile` for name, email and password actions; `Oidc` is covered without further changes. Add resx keys `User_LoginMethod_Oidc` (en, de).
 
 ### Events
 
@@ -91,12 +91,18 @@
 
 ### Local testing
 
-- `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC; `docs/oidc.md` shows the settings for the mock and the general steps to register Slotter at a provider.
+- `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC.
 - Tests: unit tests for `OidcClaimMapper` and options validation; database tests for `OidcUserSync` (create, first admin, update, missing claim keeps value, conflict by name and email, lookup by subject after email change); integration tests with `WebApplicationFactory` and a test external scheme that issues fixed claims, covering the callback, lockout, provider error, blocked email/password changes and no password reset email for OIDC accounts. The mock provider is for manual checks only.
+
+### Documentation
+
+- `docs/operations/configuration.md`: table for the `Oidc` section, provider registration (redirect URI `https://<host>/signin-oidc`, scopes, claims), forwarded headers, local mock.
+- `docs/user-guide/sign-in.md`: signing in with the provider button, which profile fields are managed by the provider; links the `oidc-sign-in` spec instead of repeating its rules.
+- Nav entries in `zensical.toml`; `zensical build --strict` passes.
 
 ### Reverse proxy
 
-- Behind a TLS-terminating proxy the redirect URI must be `https`. Use the built-in `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`; documented in `docs/oidc.md`. No code change.
+- Behind a TLS-terminating proxy the redirect URI must be `https`. Use the built-in `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`; documented in `docs/operations/configuration.md`. No code change.
 
 ## Risks / Trade-offs
 

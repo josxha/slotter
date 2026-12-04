@@ -7,10 +7,10 @@
 
 ## 2. Account linking and sync
 
-- [ ] 2.1 Add `LoginMethod.Oidc`, `ApplicationUser.IsExternallyManaged`, `SignInMethods.Oidc`, failure reasons `ProviderError`, `MissingClaims`, `AccountConflict` with resx texts (en, de); map method `oidc` in `SlotterSignInManager`; verify build and existing tests
+- [ ] 2.1 Add `LoginMethod.Oidc` (resx `User_LoginMethod_Oidc` en, de), `ApplicationUser.HasExternalProfile` if not yet on `main`, `SignInMethods.Oidc`, failure reasons `ProviderError`, `MissingClaims`, `AccountConflict` with resx texts (en, de); map method `oidc` in `SlotterSignInManager`; verify build and existing tests
 - [ ] 2.2 Implement `OidcClaimMapper` (claims → profile values, user name fallback to email); verify with unit tests for mapping, fallback and missing claims
 - [ ] 2.3 Implement `OidcUserSync` (lookup by subject, create with link, update non-empty fields, conflict checks); verify with database tests: create, first account is administrator, update, missing claim keeps value, conflict by user name and by email, lookup by subject after email change
-- [ ] 2.4 Rework `ExternalLogin.razor` callback for `oidc` (sync, lockout check, sign-in, failure events and messages); record `ProviderError` in `OnRemoteFailure`; verify with integration tests (`WebApplicationFactory`, test external scheme that issues fixed claims): first sign-in, second sign-in with changed name, conflict message, locked account, provider error event
+- [ ] 2.4 Rework `ExternalLogin.razor` callback for `oidc` (sync, then `ExternalLoginSignInAsync` for deactivation and lockout checks, failure events and messages); record `ProviderError` in `OnRemoteFailure`; verify with integration tests (`WebApplicationFactory`, test external scheme that issues fixed claims): first sign-in, second sign-in with changed name, conflict message, locked account, deactivated account, provider error event
 
 ## 3. Provider-managed fields
 
@@ -19,8 +19,8 @@
 
 ## 4. Local testing and docs
 
-- [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add `docs/oidc.md` (operator setup: settings, provider registration, redirect URI, claims, forwarded headers, local mock) and a user section on signing in with the provider; verify sign-in against the mock
-- [ ] 4.2 Update `AGENTS.md` header and conventions (OIDC, `IsExternallyManaged`); decisions stay in `design.md` of this change, no copy in `docs/decisions.md`
+- [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add the `Oidc` table and provider setup to `docs/operations/configuration.md`, add `docs/user-guide/sign-in.md`, nav entries in `zensical.toml`; verify `zensical build --strict` and sign-in against the mock
+- [ ] 4.2 Update `AGENTS.md` (OIDC in the stack line, `HasExternalProfile` rule); decisions stay in `design.md` of this change
 
 ## 5. Integration
 

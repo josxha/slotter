@@ -33,7 +33,8 @@ None. Related behavior of unarchived changes (`access-control`: first account be
 - `Program.cs`, `Configuration/ConfigurationExtensions.cs`, `appsettings.json`: new `Oidc` section and authentication scheme.
 - `Data/LoginMethod.cs`: value `Oidc` (stored as text, no migration for the enum; `AspNetUserLogins` already exists).
 - `Components/Account/Pages/ExternalLogin.razor`: automatic account creation and sync instead of the email form.
-- Account pages (`Manage/Email`, `Manage/ChangePassword`, `Manage/SetPassword`, `ForgotPassword`): blocked for OIDC and LDAP accounts. User management (change `add-user-management`) must follow the same read-only rule.
+- Account pages (`Manage/Email`, `Manage/ChangePassword`, `Manage/SetPassword`, `ForgotPassword`): blocked for OIDC and LDAP accounts. User management (change `add-user-management`) covers OIDC through `HasExternalProfile`.
 - `EventLog/EventTypes.cs`: method `Oidc`, new failure reasons.
 - Deployment behind a reverse proxy needs forwarded headers (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`) so the redirect URI uses `https`.
 - The operator registers Slotter as client at the provider with redirect URI `https://<host>/signin-oidc`.
+- Docs: `docs/operations/configuration.md` (`Oidc` section), `docs/user-guide/sign-in.md`.

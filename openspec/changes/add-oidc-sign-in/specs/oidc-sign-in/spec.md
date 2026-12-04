@@ -86,9 +86,9 @@ For accounts with login method `Oidc` or `Ldap`, the system SHALL NOT allow user
 - **WHEN** an administrator edits an OIDC account in user management
 - **THEN** first name, last name and email are read-only
 
-### Requirement: Locked accounts
+### Requirement: Locked and deactivated accounts
 
-An OIDC sign-in of a locked-out account SHALL NOT sign the user in.
+An OIDC sign-in of a locked-out or deactivated account SHALL NOT sign the user in.
 
 #### Scenario: Locked account
 - **WHEN** a user whose account is locked out completes sign-in at the provider
