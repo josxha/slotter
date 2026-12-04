@@ -1,0 +1,135 @@
+# Technical Decisions
+
+Log of technical decisions made during implementation. Newest at the bottom. Do not edit past entries; add a new entry that supersedes them.
+
+Format:
+
+```
+## NNN – Title
+- Date: YYYY-MM-DD
+- Status: Accepted | Superseded by NNN
+- Context: why a decision was needed
+- Decision: what was chosen
+- Consequences: trade-offs, follow-ups
+```
+
+---
+
+## 001 – Blazor Web App with Interactive Server rendering
+- Date: 2026-10-14
+- Status: Accepted
+- Context: Need a .NET web UI with minimal client-side complexity.
+- Decision: Blazor Web App on .NET 10 with Interactive Server render mode.
+- Consequences: UI state lives on the server over a SignalR circuit; requires a persistent connection per user.
+
+## 002 – ASP.NET Core Identity for authentication
+- Date: 2026-10-14
+- Status: Accepted
+- Context: Users need accounts and sign-in.
+- Decision: Built-in Identity with the generated Razor account components, confirmed accounts required, passkeys enabled (schema version 3).
+- Consequences: Email sending is a no-op (`IdentityNoOpEmailSender`) until a real sender is configured.
+
+## 003 – EF Core with SQLite
+- Date: 2026-10-14
+- Status: Accepted
+- Context: Need persistence with zero infrastructure for development.
+- Decision: EF Core with SQLite (`Data/app.db`), schema managed by migrations.
+- Consequences: Single-file database; revisit before multi-instance deployment.
+
+## 004 – MudBlazor as UI library
+- Date: 2026-10-15
+- Status: Accepted
+- Context: The template's Bootstrap styling gives no component library; we want consistent Material components.
+- Decision: MudBlazor 9.11.0 replaces Bootstrap entirely. MudBlazor components are used first; custom components only when nothing fits. `Extensions.MudBlazor.StaticInput` provides form inputs for static SSR pages, `MudBlazor.Translations` the German texts of MudBlazor's built-in components. No Google Fonts link (privacy); MudBlazor's font stack falls back to system fonts.
+- Consequences: Bootstrap files and classes removed; Identity pages rewritten with MudBlazor markup.
+
+## 005 – Global Interactive Server rendering, Identity pages static SSR
+- Date: 2026-10-15
+- Status: Accepted
+- Context: MudBlazor's layout (drawer, popovers) needs an interactive layout, but Identity pages need `HttpContext` to sign in.
+- Decision: `Routes`/`HeadOutlet` render with `InteractiveServer` unless the page has `[ExcludeFromInteractiveRouting]` (all `/account` pages and `/error`). Layout parts that also render statically (drawer toggle, language switcher, logout) work without interactivity.
+- Consequences: Account pages use `MudStatic*` components and plain form posts.
+
+## 006 – Lowercase kebab-case URL paths
+- Date: 2026-10-15
+- Status: Accepted
+- Context: Consistent, shareable URLs.
+- Decision: All route templates, links, redirects and endpoints use lowercase kebab-case (`/account/forgot-password`). Identity cookie paths are set explicitly; `RouteOptions.LowercaseUrls = true`. Query parameter names are unchanged.
+- Consequences: Routing stays case-insensitive, so old mixed-case links still resolve.
+
+## 007 – Localization with shared resx, cookie + Accept-Language
+- Date: 2026-10-15
+- Status: Accepted
+- Context: The UI must be English (default) and German, defaulting to the browser language.
+- Decision: ASP.NET Core request localization with cultures `en` (default) and `de`; providers: culture cookie, then `Accept-Language` (regional variants fall back to the parent culture). One shared resource `Resources/AppStrings(.de).resx` used via `IStringLocalizer<AppStrings>` (injected as `L` in `_Imports.razor`). Data annotations use `ValidationMessages`; Identity errors use `LocalizedIdentityErrorDescriber`. Switching happens via `GET /culture/set` (sets the cookie, local redirect only) with a full page reload.
+- Consequences: Every new string needs entries in both resx files. Passkey errors raised by the browser script stay English.
+
+## 008 – Slotter color template as MudBlazor theme
+- Date: 2026-10-15
+- Status: Accepted
+- Context: The app needs the Slotter brand colors and logo.
+- Decision: `SlotterTheme` (`Components/Layout/SlotterTheme.cs`) defines `PaletteLight`: primary #5365D9, text #343044, background/app bar/drawer #FAF8F5, surface/dividers/muted #E9E5DF, secondary/tertiary #A96F4D, success #3D8065; error/warning/info stay MudBlazor defaults. Light theme only. The app bar shows `wwwroot/images/logo.png`, the otter cropped from `docs/images/logo_with_name.png` without lettering and with a transparent background.
+- Consequences: Colors are changed in one place; regenerate the logo if the source image changes.
+
+## 009 – Passkeys removed
+- Date: 2026-10-15
+- Status: Accepted (supersedes the passkey part of 002)
+- Context: Passkeys are not part of the product.
+- Decision: Remove passkey UI, browser script and endpoints; Identity schema version 2; migration `RemovePasskeys` drops `AspNetUserPasskeys`.
+- Consequences: Sign-in is email/password, optional 2FA and external logins.
+
+## 010 – Optional LDAP sign-in
+- Date: 2026-10-16
+- Status: Accepted
+- Context: Users of an organization should sign in with their directory account while local accounts keep working.
+- Decision: `System.DirectoryServices.Protocols` with a search-then-bind flow (`LdapAuthenticator`). All server settings live in the `Ldap` configuration section; LDAP is off unless `Ldap:Enabled` is true and `Ldap:Host` is set. On success the local account is created or its profile (name, email, phone, office, title) refreshed from the directory and its `LoginMethod` set to `Ldap` (local accounts are `Password`). If the user is not in the directory (or it is unreachable), local sign-in is tried when `FallbackToLocalWhenUserNotFound` is true. An LDAP user never takes over an existing local account of the same name.
+- Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.example.org`, `Ldap__BaseDn=ou=users,dc=example,dc=org`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
+
+## 011 – Opening hours model
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Resources and bookings need opening hours. Booked Scheduler models them as a gap-free 24-hour slot grid without day overrides or dependencies between schedules.
+- Decision: Named schedules with open time windows per weekday (minutes 0–1440), optional validity period, date-range exceptions that replace the weekly windows (closed or own windows, no overlap), and an optional parent schedule. Effective hours = own hours ∩ parent's effective hours, computed on read. All values are wall-clock times of one installation time zone (`OpeningHours:TimeZone`, default `Europe/Berlin`). Rules live in `Slotter/OpeningHours` without EF or UI dependencies.
+- Consequences: Slot length stays with resources. Changes to a parent apply to its children immediately. Child windows outside the parent's weekly windows are saved with a hint, not rejected. A schedule that is a parent cannot be deleted.
+
+## 012 – Interim administrator role
+- Date: 2026-12-03
+- Status: Superseded by 014
+- Context: Opening hours management needs access control before role management exists.
+- Decision: Identity roles are enabled. Permissions are constants in `Slotter/Authorization/Permissions.cs`, each with an authorization policy of the same name. For now every permission requires role `Administrator`. At startup the role is created and added to the accounts listed in `Authorization:Administrators` (only added, never removed). An entry matches by user name and login method (`Ldap` by default); local password accounts also need a confirmed email. Email is not used for matching: it is not unique and a local account can claim any address.
+- Consequences: Role management will map permissions to roles without changing pages. Removing an administrator requires a database change until then. The role is assigned only at startup: an account created after startup gets it after the next restart, and a signed-in user needs to sign in again to receive the role claim.
+
+## 013 – Last write wins for opening hours edits
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Saving a schedule replaces its windows and exceptions. There is no concurrency token.
+- Decision: Concurrent edits of the same schedule are last write wins. Deleting checks dependents and deletes in one transaction; a parent assignment that slips in between is reported as "in use".
+- Consequences: Two administrators editing the same schedule overwrite each other without warning. Add a concurrency token if this occurs in practice.
+
+## 014 – Role-based access control
+- Date: 2026-12-03
+- Status: Accepted (supersedes 012)
+- Context: Operators need to grant single management functions to staff and change administrators without configuration changes.
+- Decision: Permissions are a fixed catalog in `Permissions.cs`. Roles are Identity roles assigned directly to users; a role's permissions are role claims of type `slotter:permission`. `PermissionHandler` reads permissions from the database on each check, cached per scope for 5 seconds. Built-in role `Administrator` (created by migration `SeedAdministratorRole`) holds every permission implicitly, cannot be renamed or deleted, and keeps at least one member (also on account deletion). Only administrators change its members; `ManageRoles` alone does not grant it. The first account created becomes administrator (`SlotterUserManager`); creation and deletion checks run in one transaction. SQLite `lower()`/`upper()` are replaced by Unicode-aware functions (`SqliteFunctions`) so search folds umlauts. The `Authorization:Administrators` configuration is removed. Roles on groups are deferred to the resources use case.
+- Consequences: Permission changes apply without signing in again. One extra query per check and scope. On a new installation the operator must create the first account before others can register or sign in through LDAP. A first local account with a mistyped email cannot sign in and needs a database edit to recover. `ManageRoles` holders can grant themselves every catalog permission through another role. Concurrent edits of the same role are last write wins.
+
+## 015 – Apply migrations at startup
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Deployments of the Docker image required running `dotnet ef database update` manually.
+- Decision: At startup, before serving requests, `MigrateDatabaseAsync` (`Slotter/Data`) applies pending EF Core migrations in every environment. It logs the pending migrations and failures and gives up after 5 minutes. No automatic backup.
+- Consequences: Updating the image updates the schema on the next start; a failing migration stops the start. Back up `app.db` before updating: EF never migrates down, so an older image cannot run against a newer schema and restoring the backup is the only way back. EF's migration lock serialises concurrent starts. On SQLite the lock is a row in `__EFMigrationsLock`; an interrupted run (kill, OOM, reboot) leaves it behind and later starts fail with a timeout. Recovery: `DELETE FROM "__EFMigrationsLock";`, then restart. The image creates `/app/Data` writable by the app user, so it starts without a mount; mount a volume there to keep the database across containers (`compose.yaml` does).
+
+## 016 – Event log in the database, technical log as rolling file
+- Date: 2026-12-03
+- Status: Accepted
+- Context: Authorized users need to view and filter what happened (sign-ins, role and opening hours changes, errors) by time, user and affected object, and old entries must be deleted after a configurable time. Booked Scheduler only writes text files on the server.
+- Decision: Business events go to table `EventLogEntries` through `IEventRecorder`, written with their own database context after the operation committed; recording never fails the operation. Actor and affected object are stored as name snapshots without foreign keys. Texts are localized at display time from resx templates `Event_<Category>_<Type>`. `EventLogRetentionService` deletes events older than `EventLog:RetentionDays` (default 90, 1–3650) at startup and every 24 hours. Permission `ViewEventLog` guards page `/event-log`. All other logging goes through Serilog as compact JSON to console and to the daily rolling file `Data/logs/slotter-<date>.json` (30 files kept, roll-over at 100 MB, section `Serilog`; log levels only in `Serilog:MinimumLevel`). Unhandled request exceptions are recorded by a middleware that rethrows, so the error page and the developer exception page stay unchanged. Names and detail values are cut to 256 characters.
+- Consequences: Filtering uses indexed queries. Operators persist `Data/` (database and `logs/`) as a volume. Events contain user names (personal data), bounded by retention. Events of deleted users can only be found by time, not by the user filter. Exceptions inside interactive components are only in the technical log. Retention is changed in configuration, not in the UI. The entered user name of a failed sign-in is stored; if a user types the password into the user name field, it is visible to holders of `ViewEventLog` until retention deletes it. The technical log needs at most about 3 GB (30 files of 100 MB, more on days with roll-over).
+
+## 018 – Email over SMTP with MailKit, synchronous, failures in the event log
+- Date: 2026-12-04
+- Status: Accepted
+- Context: Registration needs to mail confirmation links, local user management needs invitations, bookings will need confirmations. Identity used a no-op sender. Operators need plain SMTP with optional TLS, configured in `appsettings.json`. The legacy system sent synchronously through PHPMailer and only logged failures.
+- Decision: MailKit `SmtpClient`, one connection per message. Section `Email` (`Enabled` default false, `Host`, `Port` default 587, `Security` `None` | `StartTls` | `Ssl` (implicit TLS), `UserName`/`Password` (authenticate only if `UserName` is set), `FromAddress`, `FromName`, `TimeoutSeconds` default 30), validated on start when enabled. New instance-wide setting `App:PublicUrl` (public URL of the instance, required when email is enabled). Every mail link is rebased on it (path and query only), so the request's Host header cannot redirect tokens (password-reset poisoning). `IEmailService.SendAsync` sends immediately and returns success; delivery errors are logged and recorded as `Email.DeliveryFailed` (Error) with email type and reason, never thrown. No queue, no retry. Account emails (confirmation, password reset, invitation) render from resx templates `Email_<Type>_Subject|Body|Action` in the current UI culture, as HTML plus plain text; values are HTML-encoded by the renderer, callers pass raw links. `AccountEmailSender` implements `IEmailSender<ApplicationUser>` and `IAccountEmailSender`. With email disabled, the registration confirmation page shows the link only in Development; elsewhere startup warns. `compose.yaml` (test operation) runs Mailpit.
+- Consequences: A hanging server delays the request up to `TimeoutSeconds`. A temporary failure loses the mail; users request it again (resend confirmation, forgot password). Emails use the language of the triggering request (an administrator's invitation uses the administrator's language) until a user language preference exists. `App:PublicUrl` must match the public URL; other features that need absolute links use it too. Without email outside Development, new self-registered accounts cannot be confirmed. `IEmailSender<ApplicationUser>` is now scoped. Server certificates are always validated. A persistent outbox can replace the synchronous send behind `IEmailService` when reminders need background delivery.
