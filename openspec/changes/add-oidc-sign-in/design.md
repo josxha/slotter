@@ -58,8 +58,8 @@
 ### Authentication scheme
 
 - `AddOpenIdConnect("oidc", …)` only when enabled; `SignInScheme = IdentityConstants.ExternalScheme`, `ResponseType = code`, `CallbackPath = /signin-oidc`, `SaveTokens = false`, `MapInboundClaims = false` so claim names match the configured mapping.
-- `OnRemoteFailure`: redirect to `/account/login` with a localized error, record `SignInFailed` (method `Oidc`, reason `ProviderError`), `HandleResponse()`. The error text from the provider goes to `ILogger`, not to the page.
-- The existing `ExternalLoginPicker` shows the button because the scheme has a display name. `Manage/ExternalLogins.razor` is removed from the account menu for all users: linking accounts by hand is out of scope and would bypass the linking rule.
+- `OnRemoteFailure`: redirect to `/account/login?error=ProviderError`, record `SignInFailed` (method `Oidc`, reason `ProviderError`), `HandleResponse()`. The error text from the provider goes to `ILogger`, not to the page.
+- The existing `ExternalLoginPicker` shows the button because the scheme has a display name. Linking accounts by hand is out of scope and would bypass the linking rule (see below).
 
 ### Account linking and sync (`OidcUserSync`)
 
@@ -72,8 +72,11 @@
 
 ### `ExternalLogin.razor`
 
-- Callback: if the provider is `oidc`, call `OidcUserSync` (creates and links the account if needed), then sign in through `SignInManager.ExternalLoginSignInAsync("oidc", sub, …)`. That path runs `CanSignInAsync` (deactivated accounts, recorded with reason `Deactivated` by the user management change) and the lockout check (`/account/lockout`, `LockedOut` event). Email is confirmed, so `RequireConfirmedAccount` does not block.
-- The email form stays only as fallback for other schemes; with `oidc` as the only scheme it is unreachable. Rejections redirect to `/account/login` with a status message.
+- Callback only: calls `OidcUserSync` (creates and links the account if needed; skips the update for a locked-out account), then signs in through `SignInManager.ExternalLoginSignInAsync("oidc", sub, …)`. That path runs `CanSignInAsync` (deactivated accounts, recorded with reason `Deactivated` by the user management change) and the lockout check (`/account/lockout`, `LockedOut` event). Email is confirmed, so `RequireConfirmedAccount` does not block.
+- The template's email form for unknown external users is removed: `oidc` is the only external scheme and never needs it.
+- Rejections redirect to `/account/login?error=<code>`; the login page shows the localized text `Login_Error_<code>` for known codes. The status cookie is not used here: it is `SameSite=Strict`, and browsers may drop it on the redirect chain that starts at the provider.
+- The `link-external-login` endpoint and `Manage/ExternalLogins.razor` are removed, so no account can be linked by hand.
+- The login page hides the external sign-in panel when no external scheme is registered.
 
 ### Login method and read-only fields
 
@@ -81,7 +84,7 @@
 - Use `ApplicationUser.HasExternalProfile` (`LoginMethod != Password`, from the user management change). If that change is not merged first, this change adds the same property with the same name.
 - `Manage/Email.razor`: read-only email and note for externally managed accounts; POST handler refuses changes.
 - `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`: note instead of form; `ManageNavMenu` hides the password entry.
-- `ForgotPassword.razor`: no token for externally managed accounts; same confirmation page.
+- `ForgotPassword.razor`, `ResetPassword.razor`: no token and no reset for externally managed accounts; same confirmation page.
 - `Manage/Index.razor` shows first and last name read-only for these accounts (currently not shown).
 - User management (change `add-user-management`) already uses `HasExternalProfile` for name, email and password actions; `Oidc` is covered without further changes. Add resx keys `User_LoginMethod_Oidc` (en, de).
 
@@ -100,6 +103,7 @@
 - `docs/operations/configuration.md`: table for the `Oidc` section, provider registration (redirect URI `https://<host>/signin-oidc`, scopes, claims), forwarded headers, local mock.
 - `docs/user-guide/sign-in.md`: signing in with the provider button, which profile fields are managed by the provider; links the `oidc-sign-in` spec instead of repeating its rules.
 - Nav entries in `zensical.toml`; `zensical build --strict` passes.
+- The test provider is started with `docker compose --profile oidc up oidc`; Slotter runs with `dotnet run` against `http://localhost:8090/default`, because the browser and the container would need the same issuer host.
 
 ### Reverse proxy
 
