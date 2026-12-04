@@ -12,6 +12,7 @@ public static class Permissions
     public const string ManageOpeningHours = "ManageOpeningHours";
     public const string ManageRoles = "ManageRoles";
     public const string ViewEventLog = "ViewEventLog";
+    public const string ManageUsers = "ManageUsers";
     public const string ManageResources = "ManageResources";
 
     /// <summary>Book resources for another user. Guards no page; used by the booking rule check.</summary>
@@ -20,7 +21,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageResources, BookForOthers];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookForOthers];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
     public static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)

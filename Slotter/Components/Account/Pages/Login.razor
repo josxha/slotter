@@ -118,6 +118,10 @@
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("account/lockout");
         }
+        else if (result.IsNotAllowed && user.IsDeactivated)
+        {
+            errorMessage = L["Login_Deactivated"];
+        }
         else
         {
             errorMessage = L["Login_Invalid"];
@@ -144,6 +148,13 @@
         {
             await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
             errorMessage = L["Login_Invalid"];
+            return;
+        }
+
+        if (user.IsDeactivated)
+        {
+            await SignInManager.RecordSignInFailedAsync(user.UserName ?? Input.UserName, SignInMethods.Ldap, SignInFailureReasons.Deactivated);
+            errorMessage = L["Login_Deactivated"];
             return;
         }
 

@@ -20,6 +20,27 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
                            || db.RoleClaims.Any(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType && c.ClaimValue == permission), ct);
     }
 
+    /// <summary>All permissions the user holds through roles; every catalog permission for administrators.</summary>
+    public async Task<IReadOnlySet<string>> GetPermissionsAsync(string userId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var roles = await db.UserRoles
+            .Where(ur => ur.UserId == userId)
+            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => new { r.Id, r.NormalizedName })
+            .ToListAsync(ct);
+        if (roles.Any(r => r.NormalizedName == Roles.NormalizedAdministrator))
+        {
+            return Permissions.All.ToHashSet();
+        }
+
+        var roleIds = roles.Select(r => r.Id).ToList();
+        var values = await db.RoleClaims
+            .Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
+            .Select(c => c.ClaimValue)
+            .ToListAsync(ct);
+        return RoleRules.FilterPermissions(values).ToHashSet();
+    }
+
     public async Task<bool> IsAdministratorAsync(string userId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);

@@ -20,9 +20,7 @@ public sealed record LdapUserInfo(
     string? FirstName,
     string? LastName,
     string? Email,
-    string? PhoneNumber,
-    string? Office,
-    string? Title);
+    IReadOnlyDictionary<string, string?> Attributes);
 
 public sealed record LdapAuthResult(LdapAuthStatus Status, LdapUserInfo? User = null);
 
@@ -74,8 +72,8 @@ public sealed class LdapAuthenticator(IOptionsMonitor<LdapOptions> optionsMonito
                 ? $"({options.UserIdAttribute}={login})"
                 : $"(|({options.UserIdAttribute}={login})({map.Email}={login}))";
             var filter = string.IsNullOrWhiteSpace(options.Filter) ? userFilter : $"(&{options.Filter}{userFilter})";
-            var search = new SearchRequest(options.BaseDn, filter, SearchScope.Subtree,
-                options.UserIdAttribute, map.FirstName, map.LastName, map.Email, map.PhoneNumber, map.Office, map.Title, "memberOf");
+            string[] requested = [options.UserIdAttribute, map.FirstName, map.LastName, map.Email, "memberOf", .. map.Attributes.Values];
+            var search = new SearchRequest(options.BaseDn, filter, SearchScope.Subtree, requested.Distinct().ToArray());
             var response = (SearchResponse)connection.SendRequest(search);
 
             if (response.Entries.Count == 0)
@@ -106,9 +104,7 @@ public sealed class LdapAuthenticator(IOptionsMonitor<LdapOptions> optionsMonito
                 GetValue(entry, map.FirstName),
                 GetValue(entry, map.LastName),
                 GetValue(entry, map.Email),
-                GetValue(entry, map.PhoneNumber),
-                GetValue(entry, map.Office),
-                GetValue(entry, map.Title)));
+                map.Attributes.ToDictionary(a => a.Key, a => GetValue(entry, a.Value))));
         }
         catch (Exception ex) when (ex is LdapException or DirectoryOperationException)
         {

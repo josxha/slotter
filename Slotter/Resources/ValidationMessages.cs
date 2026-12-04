@@ -14,7 +14,6 @@ public static class ValidationMessages
 
     public static string Required => Get("Validation_Required");
     public static string EmailAddress => Get("Validation_EmailAddress");
-    public static string Phone => Get("Validation_Phone");
     public static string StringLengthRange => Get("Validation_StringLengthRange");
     public static string StringLengthMax => Get("Validation_StringLengthMax");
     public static string PasswordMismatch => Get("Validation_PasswordMismatch");

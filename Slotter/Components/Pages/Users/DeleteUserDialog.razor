@@ -1,0 +1,25 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText>@L["User_Delete_Confirm", UserName]</MudText>
+            <MudRadioGroup T="bool" @bind-Value="deleteOwnedData">
+                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["User_Delete_KeepData"]</MudRadio>
+                <MudRadio T="bool" Value="true" Color="Color.Error">@L["User_Delete_DeleteData"]</MudRadio>
+            </MudRadioGroup>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["User_Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="() => MudDialog.Close(DialogResult.Ok(deleteOwnedData))">
+            @L["User_Delete"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public string UserName { get; set; } = "";
+
+    private bool deleteOwnedData;
+}

@@ -1,0 +1,90 @@
+@page "/users"
+@inject UserAdminService Service
+
+<PageTitle>@L["User_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["User_List_Title"]</MudText>
+    <MudButton Href="users/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd">
+        @L["User_List_New"]
+    </MudButton>
+</MudStack>
+
+<MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap">
+    <MudTextField T="string" Value="term" ValueChanged="SearchChanged" Label="@L["User_List_Search"]" Immediate="true" DebounceInterval="300"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="min-width: 260px"/>
+    <MudSelect T="UserStatusFilter" Value="status" ValueChanged="StatusChanged" Label="@L["User_List_Status"]" Style="max-width: 200px">
+        @foreach (var s in Enum.GetValues<UserStatusFilter>())
+        {
+            <MudSelectItem Value="s">@L[$"User_Status_{s}"]</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>
+
+<MudTable T="UserSummary" @ref="table" ServerData="LoadAsync" Hover="true" Dense="true" RowsPerPage="UserAdminService.PageSize">
+    <HeaderContent>
+        <MudTh>@L["User_Col_UserName"]</MudTh>
+        <MudTh>@L["User_Col_Name"]</MudTh>
+        <MudTh>@L["User_Col_Email"]</MudTh>
+        <MudTh>@L["User_Col_LoginMethod"]</MudTh>
+        <MudTh>@L["User_Col_Roles"]</MudTh>
+        <MudTh>@L["User_Col_Status"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["User_Col_UserName"]"><MudLink Href="@($"users/{context.Id}")">@context.UserName</MudLink></MudTd>
+        <MudTd DataLabel="@L["User_Col_Name"]">@context.FullName</MudTd>
+        <MudTd DataLabel="@L["User_Col_Email"]">@context.Email</MudTd>
+        <MudTd DataLabel="@L["User_Col_LoginMethod"]">@UserText.LoginMethod(context.LoginMethod, L)</MudTd>
+        <MudTd DataLabel="@L["User_Col_Roles"]">@string.Join(", ", context.Roles)</MudTd>
+        <MudTd DataLabel="@L["User_Col_Status"]">
+            @if (context.IsDeactivated)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
+            }
+            else
+            {
+                @L["User_Status_Active"]
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["User_List_Empty"]</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager HideRowsPerPage="true"/>
+    </PagerContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private MudTable<UserSummary>? table;
+    private string? term;
+    private UserStatusFilter status = UserStatusFilter.All;
+
+    private async Task<TableData<UserSummary>> LoadAsync(TableState state, CancellationToken ct)
+    {
+        var page = await Service.ListAsync((await AuthState).User, term, status, state.Page, ct);
+        return new TableData<UserSummary> { Items = page.Items, TotalItems = page.Total };
+    }
+
+    private async Task SearchChanged(string? value)
+    {
+        term = value;
+        await ReloadAsync();
+    }
+
+    private async Task StatusChanged(UserStatusFilter value)
+    {
+        status = value;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (table is not null)
+        {
+            await table.ReloadServerData();
+        }
+    }
+}

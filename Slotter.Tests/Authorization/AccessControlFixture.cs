@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Slotter.Authorization;
 using Slotter.Data;
+using Slotter.Email;
 using Slotter.EventLog;
+using Slotter.Users;
 
 namespace Slotter.Tests.Authorization;
 
@@ -20,6 +22,23 @@ public sealed class AccessControlFixture : IDisposable
     public ServiceProvider Services { get; }
     public ManualTimeProvider Time { get; } = new();
     public List<string> Logs { get; } = [];
+    public FakeAccountEmailSender Invitations { get; } = new();
+
+    /// <summary>
+    /// Attribute definitions read on every access, so tests can change them: "student-number" (max 10, German label),
+    /// "department" (editable by the user), "employee-id" (sourced for LDAP accounts).
+    /// </summary>
+    public UserAttributeOptions Attributes { get; } = new()
+    {
+        Attributes =
+        [
+            new() { Key = "student-number", Label = "Student number", Labels = new() { ["de"] = "Matrikelnummer" }, MaxLength = 10 },
+            new() { Key = "department", Label = "Department", EditableByUser = true },
+            new() { Key = "employee-id", Label = "Employee ID", EditableByUser = true },
+        ],
+    };
+
+    public static readonly IReadOnlySet<string> LdapAttributeKeys = new HashSet<string> { "employee-id" };
 
     /// <param name="useFile">
     /// True: temporary database file, each context opens its own connection (for concurrency tests).
@@ -52,7 +71,8 @@ public sealed class AccessControlFixture : IDisposable
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
             .AddSignInManager<Slotter.Authentication.SlotterSignInManager>()
-            .AddEntityFrameworkStores<ApplicationDbContext>();
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
         services.AddHttpContextAccessor();
         services.AddDataProtection();
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
@@ -62,6 +82,13 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<PermissionCache>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<RoleService>();
+        services.AddScoped<UserAdminService>();
+        services.AddScoped<UserProfileService>();
+        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Attributes));
+        services.AddSingleton<IUserAttributeSource>(new FixedAttributeSource(LoginMethod.Ldap, LdapAttributeKeys));
+        services.AddSingleton<UserAttributeCatalog>();
+        services.AddSingleton(Invitations);
+        services.AddSingleton<IAccountEmailSender>(Invitations);
         services.AddScoped<IEventRecorder, EventRecorder>();
         services.Configure<Slotter.OpeningHours.OpeningHoursOptions>(_ => { });
         services.AddScoped<Slotter.OpeningHours.OpeningHoursService>();
@@ -123,6 +150,23 @@ public sealed class AccessControlFixture : IDisposable
     public static ClaimsPrincipal Principal(ApplicationUser user) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!)], "Test"));
 
+    /// <summary>Records invitations instead of sending them. <see cref="Succeed"/> = false simulates a failed send.</summary>
+    public sealed class FakeAccountEmailSender : IAccountEmailSender
+    {
+        public List<(string UserName, string Email, string? Link)> Sent { get; } = [];
+        public bool Succeed { get; set; } = true;
+
+        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default)
+        {
+            if (Succeed)
+            {
+                Sent.Add((user.UserName!, email, setPasswordLink));
+            }
+
+            return Task.FromResult(Succeed);
+        }
+    }
+
     public sealed class ManualTimeProvider : TimeProvider
     {
         private DateTimeOffset _now = new(2027, 1, 4, 8, 0, 0, TimeSpan.Zero);
@@ -155,4 +199,12 @@ public sealed class AccessControlFixture : IDisposable
             }
         }
     }
+}
+
+/// <summary>Attribute source with fixed keys.</summary>
+public sealed class FixedAttributeSource(LoginMethod method, IReadOnlySet<string> keys) : IUserAttributeSource
+{
+    public LoginMethod Method => method;
+
+    public IReadOnlySet<string> Keys => keys;
 }

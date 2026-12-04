@@ -25,13 +25,17 @@ else if (loaded)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_BuiltInHint"]</MudAlert>
                 }
+                else if (!canEditRole)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_MissingPermissionsHint"]</MudAlert>
+                }
                 <MudTextField @bind-Value="name" Label="@L["Role_Form_Name"]" Required="true" MaxLength="RoleRules.NameMaxLength"
-                              Disabled="builtIn" Error="@(nameError is not null)" ErrorText="@nameError"/>
+                              Disabled="!canEditRole" Error="@(nameError is not null)" ErrorText="@nameError"/>
                 <MudText Typo="Typo.h6" Class="mt-2">@L["Role_Form_Permissions"]</MudText>
                 @foreach (var permission in Permissions.All)
                 {
                     <div>
-                        <MudCheckBox T="bool" Value="@(builtIn || selected.Contains(permission))" Disabled="builtIn" Color="Color.Primary"
+                        <MudCheckBox T="bool" Value="@(builtIn || selected.Contains(permission))" Disabled="@(!canEditRole || !held.Contains(permission))" Color="Color.Primary"
                                      ValueChanged="(bool on) => Toggle(permission, on)" Label="@RoleText.PermissionName(permission, L)"/>
                         <MudText Typo="Typo.caption" Class="d-block ml-10">@RoleText.PermissionDescription(permission, L)</MudText>
                     </div>
@@ -40,7 +44,7 @@ else if (loaded)
                 {
                     <MudAlert Severity="Severity.Error" Dense="true">@formError</MudAlert>
                 }
-                @if (!builtIn)
+                @if (canEditRole)
                 {
                     <MudStack Row="true" Spacing="2" Class="mt-2">
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@L["Role_Form_Save"]</MudButton>
@@ -60,7 +64,7 @@ else if (loaded)
             {
                 @if (!canEditMembers)
                 {
-                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Role_Members_AdministratorsOnly"]</MudAlert>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L[builtIn ? "Role_Members_AdministratorsOnly" : "Role_Members_MissingPermissions"]</MudAlert>
                 }
                 else
                 {
@@ -115,6 +119,8 @@ else if (loaded)
     private bool builtIn;
     private bool busy;
     private bool canEditMembers = true;
+    private bool canEditRole = true;
+    private IReadOnlySet<string> held = new HashSet<string>();
     private string name = "";
     private string savedName = "";
     private string? nameError;
@@ -130,10 +136,12 @@ else if (loaded)
         loaded = false;
         notFound = false;
         nameError = formError = null;
+        held = await Service.ActorPermissionsAsync((await AuthState).User);
         if (Id is null)
         {
             name = savedName = "";
             builtIn = false;
+            canEditRole = true;
             selected = [];
             members = [];
         }
@@ -159,7 +167,8 @@ else if (loaded)
         builtIn = role.IsBuiltIn;
         selected = role.Permissions.ToHashSet();
         members = role.Members.ToList();
-        canEditMembers = !builtIn || await Service.IsAdministratorAsync(user);
+        canEditRole = !builtIn && RoleRules.CanPassOn(held, selected);
+        canEditMembers = await Service.CanChangeMembersAsync(user, Id!);
     }
 
     private void Toggle(string permission, bool on)

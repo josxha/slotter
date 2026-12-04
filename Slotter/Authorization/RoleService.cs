@@ -27,8 +27,9 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null,
 
 /// <summary>
 /// Manages roles, their permissions and members. Every method requires <see cref="Permissions.ManageRoles"/>
-/// for the acting user; changes are recorded in the event log. Membership of <see cref="Roles.Administrator"/> can only be changed
-/// by administrators.
+/// for the acting user; changes are recorded in the event log. A role can only be created, changed, deleted or have its
+/// members changed by a user who holds all of its permissions (<see cref="RoleRules.CanPassOn"/>); for
+/// <see cref="Roles.Administrator"/> that means administrators only.
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -137,6 +138,15 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.NameInUse);
         }
 
+        var existing = id is null
+            ? []
+            : await db.RoleClaims.Where(c => c.RoleId == id && c.ClaimType == Permissions.ClaimType).ToListAsync(ct);
+        var oldPermissions = RoleRules.FilterPermissions(existing.Select(c => c.ClaimValue));
+        if (!RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), selected.Union(oldPermissions)))
+        {
+            return RoleResult.Fail(RoleIssueCodes.MissingPermissions);
+        }
+
         var oldName = role?.Name;
         if (role is null)
         {
@@ -150,10 +160,6 @@ public sealed class RoleService(
             role.ConcurrencyStamp = Guid.NewGuid().ToString();
         }
 
-        var existing = id is null
-            ? []
-            : await db.RoleClaims.Where(c => c.RoleId == id && c.ClaimType == Permissions.ClaimType).ToListAsync(ct);
-        var oldPermissions = RoleRules.FilterPermissions(existing.Select(c => c.ClaimValue));
         db.RoleClaims.RemoveRange(existing.Where(c => !selected.Contains(c.ClaimValue ?? "")));
         foreach (var permission in selected.Except(oldPermissions))
         {
@@ -211,6 +217,11 @@ public sealed class RoleService(
         if (RoleRules.IsBuiltIn(role.NormalizedName))
         {
             return RoleResult.Fail(RoleIssueCodes.BuiltInRole);
+        }
+
+        if (!RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), await RolePermissionsAsync(db, role, ct)))
+        {
+            return RoleResult.Fail(RoleIssueCodes.MissingPermissions);
         }
 
         int members;
@@ -291,9 +302,9 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await IsAdministratorAsync(actor, ct))
+        if (await CheckPassOnAsync(actor, db, role, ct) is { } issue)
         {
-            return RoleResult.Fail(RoleIssueCodes.AdministratorsOnly);
+            return RoleResult.Fail(issue);
         }
 
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -329,9 +340,9 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await IsAdministratorAsync(actor, ct))
+        if (await CheckPassOnAsync(actor, db, role, ct) is { } issue)
         {
-            return RoleResult.Fail(RoleIssueCodes.AdministratorsOnly);
+            return RoleResult.Fail(issue);
         }
 
         var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? userId;
@@ -344,7 +355,7 @@ public sealed class RoleService(
             return RoleResult.Ok();
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId, ct))
+        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await db.AnyActiveAdministratorAsync(ct))
         {
             await tx.RollbackAsync(ct);
             return RoleResult.Fail(RoleIssueCodes.LastAdministrator);
@@ -355,6 +366,40 @@ public sealed class RoleService(
             new() { [EventDetailKeys.Role] = role.Name ?? "" });
         return RoleResult.Ok();
     }
+
+    /// <summary>Permissions the acting user may pass on through roles (the permissions they hold).</summary>
+    public async Task<IReadOnlySet<string>> ActorPermissionsAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
+        actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
+            ? await permissionStore.GetPermissionsAsync(userId, ct)
+            : new HashSet<string>();
+
+    /// <summary>
+    /// True if the acting user may add or remove members of the role: they hold all of its permissions.
+    /// </summary>
+    public async Task<bool> CanChangeMembersAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, ct);
+        return role is not null && await CheckPassOnAsync(actor, db, role, ct) is null;
+    }
+
+    private async Task<string?> CheckPassOnAsync(ClaimsPrincipal actor, ApplicationDbContext db, IdentityRole role, CancellationToken ct)
+    {
+        if (RoleRules.IsBuiltIn(role.NormalizedName))
+        {
+            return await IsAdministratorAsync(actor, ct) ? null : RoleIssueCodes.AdministratorsOnly;
+        }
+
+        return RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), await RolePermissionsAsync(db, role, ct))
+            ? null
+            : RoleIssueCodes.MissingPermissions;
+    }
+
+    private static async Task<IReadOnlyList<string>> RolePermissionsAsync(ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
+        RoleRules.IsBuiltIn(role.NormalizedName)
+            ? Permissions.All
+            : RoleRules.FilterPermissions(await db.RoleClaims
+                .Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
 
     private async Task<bool> IsPermittedAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
