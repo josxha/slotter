@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Slotter.Authorization;
 using Slotter.Data;
+using Slotter.Email;
 using Slotter.EventLog;
+using Slotter.Users;
 
 namespace Slotter.Tests.Authorization;
 
@@ -20,6 +22,7 @@ public sealed class AccessControlFixture : IDisposable
     public ServiceProvider Services { get; }
     public ManualTimeProvider Time { get; } = new();
     public List<string> Logs { get; } = [];
+    public FakeAccountEmailSender Invitations { get; } = new();
 
     /// <param name="useFile">
     /// True: temporary database file, each context opens its own connection (for concurrency tests).
@@ -52,7 +55,8 @@ public sealed class AccessControlFixture : IDisposable
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
             .AddSignInManager<Slotter.Authentication.SlotterSignInManager>()
-            .AddEntityFrameworkStores<ApplicationDbContext>();
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
         services.AddHttpContextAccessor();
         services.AddDataProtection();
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
@@ -62,6 +66,9 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<PermissionCache>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<RoleService>();
+        services.AddScoped<UserAdminService>();
+        services.AddSingleton(Invitations);
+        services.AddSingleton<IAccountEmailSender>(Invitations);
         services.AddScoped<IEventRecorder, EventRecorder>();
         services.Configure<Slotter.OpeningHours.OpeningHoursOptions>(_ => { });
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
@@ -120,6 +127,23 @@ public sealed class AccessControlFixture : IDisposable
 
     public static ClaimsPrincipal Principal(ApplicationUser user) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!)], "Test"));
+
+    /// <summary>Records invitations instead of sending them. <see cref="Succeed"/> = false simulates a failed send.</summary>
+    public sealed class FakeAccountEmailSender : IAccountEmailSender
+    {
+        public List<(string UserName, string Email, string? Link)> Sent { get; } = [];
+        public bool Succeed { get; set; } = true;
+
+        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default)
+        {
+            if (Succeed)
+            {
+                Sent.Add((user.UserName!, email, setPasswordLink));
+            }
+
+            return Task.FromResult(Succeed);
+        }
+    }
 
     public sealed class ManualTimeProvider : TimeProvider
     {

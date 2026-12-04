@@ -12,6 +12,7 @@ public static class RoleIssueCodes
     public const string AlreadyMember = "AlreadyMember";
     public const string NotPermitted = "NotPermitted";
     public const string AdministratorsOnly = "AdministratorsOnly";
+    public const string MissingPermissions = "MissingPermissions";
 }
 
 /// <summary>Role rules without database access.</summary>
@@ -30,6 +31,13 @@ public static class RoleRules
     };
 
     public static bool IsBuiltIn(string? normalizedName) => normalizedName == Roles.NormalizedAdministrator;
+
+    /// <summary>
+    /// True if the acting user holds every permission of the role, so changing the role or its members cannot grant
+    /// permissions the actor does not have.
+    /// </summary>
+    public static bool CanPassOn(IReadOnlySet<string> actorPermissions, IEnumerable<string> rolePermissions) =>
+        rolePermissions.All(actorPermissions.Contains);
 
     /// <summary>Known permissions from <paramref name="permissions"/>, distinct, in catalog order.</summary>
     public static IReadOnlyList<string> FilterPermissions(IEnumerable<string?> permissions)
