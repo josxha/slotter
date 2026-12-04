@@ -25,7 +25,8 @@ namespace Slotter.Tests.Authentication;
 /// for the provider: a challenge signs in to the external cookie with <see cref="TestProvider.Claims"/> and redirects
 /// back like the real callback, or reports a provider error.
 /// </summary>
-public sealed partial class OidcSignInFactory : WebApplicationFactory<Program>
+/// <param name="withProvider">False: no external scheme, as with <c>Oidc:Enabled</c> = false.</param>
+public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApplicationFactory<Program>
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"slotter-it-{Guid.NewGuid():N}");
 
@@ -47,7 +48,10 @@ public sealed partial class OidcSignInFactory : WebApplicationFactory<Program>
             services.AddSingleton(Provider);
             services.RemoveAll<IEmailService>();
             services.AddSingleton<IEmailService>(new RecordingEmailService(Emails));
-            services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, TestProviderHandler>(OidcOptions.Scheme, "Test provider", _ => { });
+            if (withProvider)
+            {
+                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, TestProviderHandler>(OidcOptions.Scheme, "Test provider", _ => { });
+            }
         });
     }
 
@@ -80,13 +84,13 @@ public sealed partial class OidcSignInFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Starts the OIDC sign-in from the login page and follows redirects; returns the last response.</summary>
-    public static async Task<HttpResponseMessage> SignInWithProviderAsync(HttpClient client)
+    public static async Task<HttpResponseMessage> SignInWithProviderAsync(HttpClient client, string returnUrl = "/")
     {
         var token = await TokenAsync(client, "/account/login");
         var response = await client.PostAsync("/account/perform-external-login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["provider"] = OidcOptions.Scheme,
-            ["returnUrl"] = "/",
+            ["returnUrl"] = returnUrl,
             ["__RequestVerificationToken"] = token,
         }));
         return await FollowAsync(client, response);
@@ -145,7 +149,10 @@ public sealed partial class OidcSignInFactory : WebApplicationFactory<Program>
         {
             if (provider.Error is not null)
             {
-                var failure = new RemoteFailureContext(Context, Scheme, new OpenIdConnectOptions(), new AuthenticationFailureException(provider.Error));
+                var failure = new RemoteFailureContext(Context, Scheme, new OpenIdConnectOptions(), new AuthenticationFailureException(provider.Error))
+                {
+                    Properties = properties,
+                };
                 await OidcExtensions.OnRemoteFailureAsync(failure);
                 return;
             }

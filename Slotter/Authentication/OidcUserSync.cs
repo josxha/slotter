@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.EventLog;
 
@@ -22,21 +23,17 @@ public sealed record OidcSyncResult(ApplicationUser? User, string? FailureReason
 /// Creates or updates the local account for a user who signed in through OIDC. Accounts are found only by provider and
 /// subject; an existing account with the same user name or email is never taken over.
 /// </summary>
-public sealed class OidcUserSync(UserManager<ApplicationUser> userManager, IOptions<OidcOptions> options, ILogger<OidcUserSync> logger)
+public sealed class OidcUserSync(SlotterUserManager userManager, IOptions<OidcOptions> options, ILogger<OidcUserSync> logger)
 {
-    public async Task<OidcSyncResult> CreateOrUpdateAsync(ClaimsPrincipal principal)
+    /// <param name="subject">Provider key of the external login (<c>ExternalLoginInfo.ProviderKey</c>, the <c>sub</c> claim).</param>
+    /// <param name="principal">Claims of the external sign-in.</param>
+    public async Task<OidcSyncResult> CreateOrUpdateAsync(string subject, ClaimsPrincipal principal)
     {
         var profile = OidcClaimMapper.Map(principal, options.Value.ClaimMapping);
-        if (profile is null)
-        {
-            logger.LogWarning("OIDC sign-in without subject claim.");
-            return OidcSyncResult.Rejected(SignInFailureReasons.MissingClaims, null);
-        }
-
-        var user = await userManager.FindByLoginAsync(OidcOptions.Scheme, profile.Subject);
+        var user = await userManager.FindByLoginAsync(OidcOptions.Scheme, subject);
         if (user is null)
         {
-            return await CreateAsync(profile);
+            return await CreateAsync(subject, profile);
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -49,11 +46,11 @@ public sealed class OidcUserSync(UserManager<ApplicationUser> userManager, IOpti
         return OidcSyncResult.Linked(user);
     }
 
-    private async Task<OidcSyncResult> CreateAsync(OidcProfile profile)
+    private async Task<OidcSyncResult> CreateAsync(string subject, OidcProfile profile)
     {
         if (profile.UserName is null)
         {
-            logger.LogWarning("OIDC sign-in of subject {Subject} without user name and email claim.", profile.Subject);
+            logger.LogWarning("OIDC sign-in of subject {Subject} without user name and verified email claim.", subject);
             return OidcSyncResult.Rejected(SignInFailureReasons.MissingClaims, null);
         }
 
@@ -73,20 +70,12 @@ public sealed class OidcUserSync(UserManager<ApplicationUser> userManager, IOpti
             LoginMethod = LoginMethod.Oidc,
         };
 
-        var created = await userManager.CreateAsync(user);
+        var created = await userManager.CreateWithLoginAsync(user, new UserLoginInfo(OidcOptions.Scheme, subject, options.Value.DisplayName));
         if (!created.Succeeded)
         {
             logger.LogError("Could not create OIDC user {UserName}: {Errors}", profile.UserName, Describe(created));
             var duplicate = created.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.DuplicateEmail));
             return OidcSyncResult.Rejected(duplicate ? SignInFailureReasons.AccountConflict : SignInFailureReasons.NotAllowed, profile.UserName);
-        }
-
-        var linked = await userManager.AddLoginAsync(user, new UserLoginInfo(OidcOptions.Scheme, profile.Subject, options.Value.DisplayName));
-        if (!linked.Succeeded)
-        {
-            logger.LogError("Could not link OIDC user {UserName}: {Errors}", profile.UserName, Describe(linked));
-            await userManager.DeleteAsync(user);
-            return OidcSyncResult.Rejected(SignInFailureReasons.AccountConflict, profile.UserName);
         }
 
         logger.LogInformation("Created local account for OIDC user {UserName}.", profile.UserName);

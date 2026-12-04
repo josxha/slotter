@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Slotter.Components.Account.Pages;
 using Slotter.Data;
@@ -22,22 +24,25 @@ public static class OidcExtensions
             return services;
         }
 
-        services.AddAuthentication().AddOpenIdConnect(OidcOptions.Scheme, oidc.DisplayName, options =>
+        services.AddAuthentication().AddOpenIdConnect(OidcOptions.Scheme, oidc.DisplayName, _ => { });
+        // Configure the handler from the validated options instance, not from a second binding.
+        services.AddOptions<OpenIdConnectOptions>(OidcOptions.Scheme).Configure<IOptions<OidcOptions>>((options, settings) =>
         {
+            var o = settings.Value;
             options.SignInScheme = IdentityConstants.ExternalScheme;
-            options.Authority = oidc.Authority;
-            options.ClientId = oidc.ClientId;
-            options.ClientSecret = string.IsNullOrEmpty(oidc.ClientSecret) ? null : oidc.ClientSecret;
+            options.Authority = o.Authority;
+            options.ClientId = o.ClientId;
+            options.ClientSecret = string.IsNullOrEmpty(o.ClientSecret) ? null : o.ClientSecret;
             options.ResponseType = OpenIdConnectResponseType.Code;
-            options.UsePkce = oidc.UsePkce;
-            options.GetClaimsFromUserInfoEndpoint = oidc.GetClaimsFromUserInfoEndpoint;
-            options.RequireHttpsMetadata = oidc.RequireHttpsMetadata;
+            options.UsePkce = o.UsePkce;
+            options.GetClaimsFromUserInfoEndpoint = o.GetClaimsFromUserInfoEndpoint;
+            options.RequireHttpsMetadata = o.RequireHttpsMetadata;
             options.CallbackPath = OidcOptions.CallbackPath;
             options.SaveTokens = false;
             // Keep the provider's claim names so they match Oidc:ClaimMapping.
             options.MapInboundClaims = false;
             options.Scope.Clear();
-            foreach (var scope in oidc.EffectiveScopes)
+            foreach (var scope in o.EffectiveScopes)
             {
                 options.Scope.Add(scope);
             }
@@ -62,8 +67,22 @@ public static class OidcExtensions
         await signIn.RecordSignInFailedAsync(null, SignInMethods.Oidc, SignInFailureReasons.ProviderError);
 
         // Query parameter instead of the status cookie: SameSite=Strict cookies may be dropped after a cross-site redirect.
-        context.Response.Redirect(
-            $"{context.Request.PathBase}/account/login?{Login.ErrorParameter}={SignInFailureReasons.ProviderError}");
+        var query = new Dictionary<string, string?> { [Login.ErrorParameter] = SignInFailureReasons.ProviderError };
+        if (ReturnUrlOf(context.Properties) is { Length: > 0 } returnUrl)
+        {
+            query["ReturnUrl"] = returnUrl;
+        }
+
+        context.Response.Redirect(QueryHelpers.AddQueryString($"{context.Request.PathBase}/account/login", query));
         context.HandleResponse();
+    }
+
+    /// <summary><c>ReturnUrl</c> of the callback URL set by <c>perform-external-login</c>; the login page validates it.</summary>
+    private static string? ReturnUrlOf(AuthenticationProperties? properties)
+    {
+        var redirect = properties?.RedirectUri;
+        var queryStart = redirect?.IndexOf('?') ?? -1;
+        return queryStart < 0 ? null
+            : QueryHelpers.ParseQuery(redirect![queryStart..]).TryGetValue("ReturnUrl", out var value) ? value.ToString() : null;
     }
 }

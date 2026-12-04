@@ -120,10 +120,11 @@ public sealed class OidcSignInTests : IDisposable
     {
         _app.Provider.Error = "access_denied";
 
-        var response = await OidcSignInFactory.SignInWithProviderAsync(_app.Client());
+        var response = await OidcSignInFactory.SignInWithProviderAsync(_app.Client(), "/event-log");
 
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("reported an error", html);
+        Assert.Contains("ReturnUrl=%2Fevent-log", response.RequestMessage!.RequestUri!.Query);
         Assert.DoesNotContain("access_denied", html);
         var failed = Assert.Single(await _app.EventsAsync(), e => e.Type == EventTypes.Authentication.SignInFailed);
         Assert.Equal((SignInMethods.Oidc, SignInFailureReasons.ProviderError),
@@ -213,5 +214,30 @@ public sealed class OidcSignInTests : IDisposable
         Assert.Equal(oidc.Headers.Location, local.Headers.Location);
         var mail = Assert.Single(_app.Emails);
         Assert.Equal(("ben@example.org", EmailTypes.PasswordReset), (mail.To.Address, mail.Type));
+    }
+
+    [Fact]
+    public async Task Login_page_has_no_provider_panel_when_oidc_is_disabled()
+    {
+        using var app = new OidcSignInFactory(withProvider: false);
+
+        var html = await app.Client().GetStringAsync("/account/login");
+
+        Assert.DoesNotContain("perform-external-login", html);
+        Assert.DoesNotContain("Use another service to log in", html);
+    }
+
+    [Fact]
+    public async Task Oidc_account_has_no_two_factor_setup()
+    {
+        var client = await SignedInOidcClientAsync();
+
+        var menu = await client.GetStringAsync("/account/manage");
+        var page = await client.GetAsync("/account/manage/enable-authenticator");
+
+        Assert.DoesNotContain("account/manage/two-factor-authentication", menu);
+        Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
+        Assert.EndsWith("/account/manage", page.Headers.Location!.OriginalString);
+        Assert.False(await _app.WithUsersAsync(async u => await u.GetTwoFactorEnabledAsync((await u.FindByLoginAsync(OidcOptions.Scheme, "s-anna"))!)));
     }
 }

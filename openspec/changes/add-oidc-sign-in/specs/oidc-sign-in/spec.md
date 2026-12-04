@@ -24,7 +24,7 @@ The system SHALL offer sign-in through one OpenID Connect provider when `Oidc:En
 
 ### Requirement: Account creation on first sign-in
 
-When a user signs in through OIDC and no account is linked to the provider's subject (`sub`), the system SHALL create an account with login method `Oidc`, link it to the subject, take user name, email, first name, last name and mapped custom attributes from the claims, mark the email as confirmed, and sign the user in. The system SHALL NOT show a registration form. The first account created in the system SHALL become administrator, as for every other login method.
+When a user signs in through OIDC and no account is linked to the provider's subject (`sub`), the system SHALL create an account with login method `Oidc` and link it to the subject in one step, take user name, email, first name, last name and mapped custom attributes from the claims, mark the email as confirmed, and sign the user in. It SHALL NOT show a registration form. The first account SHALL become administrator.
 
 #### Scenario: New user
 - **WHEN** a user without a Slotter account completes sign-in at the provider
@@ -37,6 +37,14 @@ When a user signs in through OIDC and no account is linked to the provider's sub
 #### Scenario: User name claim missing
 - **WHEN** the user name claim is missing in the provider's response
 - **THEN** the email claim is used as user name
+
+#### Scenario: Linking fails
+- **WHEN** the account is created but linking it to the subject fails
+- **THEN** no account remains and the sign-in is rejected
+
+#### Scenario: Unverified email
+- **WHEN** the provider sends `email_verified` = false
+- **THEN** the email claim is ignored: it is neither stored nor used as user name
 
 #### Scenario: Neither user name nor email
 - **WHEN** both the user name claim and the email claim are missing
@@ -78,7 +86,7 @@ On every OIDC sign-in, the system SHALL overwrite email, first name and last nam
 
 ### Requirement: Provider-managed profile fields
 
-For accounts with login method `Oidc` or `Ldap`, the system SHALL NOT allow users or administrators to edit first name, last name or email in Slotter. These accounts have no local password: the system SHALL NOT offer changing, setting or resetting a password for them.
+For accounts with login method `Oidc` or `Ldap`, the system SHALL NOT allow users or administrators to edit first name, last name or email in Slotter. These accounts have no local password: the system SHALL NOT offer changing, setting or resetting a password for them. Their sign-in does not ask for a second factor, so the system SHALL NOT offer setting up two-factor authentication for them; multi-factor authentication is the provider's or directory's job.
 
 #### Scenario: Change email
 - **WHEN** an OIDC user opens the email page of their account settings
@@ -87,6 +95,10 @@ For accounts with login method `Oidc` or `Ldap`, the system SHALL NOT allow user
 #### Scenario: Password pages
 - **WHEN** an OIDC user opens the change password or set password page
 - **THEN** the page shows that the password is managed by the provider and offers no form, and the account menu shows no password entry
+
+#### Scenario: Two-factor authentication
+- **WHEN** an OIDC user opens the two-factor authentication pages
+- **THEN** the user is sent to the profile page with a note that two-factor authentication is managed by the provider, and the account menu shows no two-factor entry
 
 #### Scenario: Forgot password
 - **WHEN** someone requests a password reset for the email of an OIDC account

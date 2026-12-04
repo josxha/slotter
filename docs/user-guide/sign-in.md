@@ -22,13 +22,14 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 
 - User name, first name, last name and email address come from the provider and are updated on every sign-in. You cannot change them in Slotter.
 - There is no password in Slotter. Change your password at the provider. **Forgot your password?** sends no email for these accounts.
+- Two-factor authentication is set up at the provider, not in Slotter.
 - If the sign-in page says that your user name or email address is already used by another account, an administrator has to remove or rename that account. Slotter does not merge accounts.
 
 Exact rules: [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-oidc-sign-in/specs/oidc-sign-in/spec.md).
 
 ## LDAP
 
-Sign in with your directory user name and password in the local sign-in form. Name and email address come from the directory and are updated on every sign-in; you cannot change them or set a password in Slotter.
+Sign in with your directory user name and password in the local sign-in form. Name and email address come from the directory and are updated on every sign-in; you cannot change them, set a password or set up two-factor authentication in Slotter.
 
 ## First administrator
 

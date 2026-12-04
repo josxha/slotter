@@ -35,7 +35,6 @@
   "Authority": "",
   "ClientId": "",
   "ClientSecret": "",
-  "Scopes": [ "openid", "profile", "email" ],
   "UsePkce": true,
   "GetClaimsFromUserInfoEndpoint": true,
   "RequireHttpsMetadata": true,
@@ -50,6 +49,8 @@
 ```
 
 - `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
+- `Scopes` is not in `appsettings.json`: configuration merges arrays by index, so a list there could not be shortened by environment variables. An empty list means the default `openid profile email` (`OidcOptions.EffectiveScopes`).
+- The handler options (`OpenIdConnectOptions`, named `oidc`) are configured from the validated `IOptions<OidcOptions>`; only `Enabled` and `DisplayName` are read at registration.
 - `ClaimMapping:Attributes` maps keys of custom user attributes (`Users:Attributes`, change `add-user-attributes`) to claim names. Start validation rejects keys missing in `UserAttributeCatalog`. This change registers an `IUserAttributeSource` for `LoginMethod.Oidc` with the mapped keys; the attribute UI then shows them read-only. Values are written with `UserAttributeStore.SetAsync`; an empty claim clears the value.
 - Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
 - `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
@@ -63,9 +64,10 @@
 
 ### Account linking and sync (`OidcUserSync`)
 
-- New service in `Slotter/Authentication`, mirrors `LdapUserSync`. Input: `ExternalLoginInfo` (provider `oidc`, key = `sub`) and `OidcOptions.ClaimMapping`.
+- New service in `Slotter/Authentication`, mirrors `LdapUserSync`. Input: `ExternalLoginInfo.ProviderKey` (the `sub` claim, the only link key) and the claims, mapped with `OidcOptions.ClaimMapping`.
 - Lookup with `UserManager.FindByLoginAsync("oidc", sub)` (table `AspNetUserLogins`).
-- Not found: user name = mapped user name claim, else email claim, else reject (`MissingClaims`). Reject (`AccountConflict`) if `FindByNameAsync` or a case-insensitive email match returns any account. Otherwise create via `UserManager.CreateAsync` (first-admin rule, `AccountCreated` event) and `AddLoginAsync` in one transaction-free sequence; if `AddLoginAsync` fails, delete the new account.
+- Not found: user name = mapped user name claim, else email claim, else reject (`MissingClaims`). Reject (`AccountConflict`) if `FindByNameAsync` or a case-insensitive email match returns any account. Otherwise create through `SlotterUserManager.CreateWithLoginAsync`: account, first-admin rule and `AddLoginAsync` in one transaction, `AccountCreated` after the commit. A failed link rolls back the account; deleting it afterwards would fail for the first account (last administrator).
+- An email with `email_verified` = false is ignored on create and update, and is not used as user name. Without the claim the email is trusted.
 - Found: overwrite email, first name, last name and mapped custom attributes with non-empty claim values; if the new email or user name is used by another account, keep the old value and log a warning. `EmailConfirmed = true`.
 - Claim mapping logic in a pure helper (`OidcClaimMapper`) without EF Core, unit-tested.
 - Alternative considered: match existing accounts by email. Rejected: a local account can claim any address, so matching by email lets the wrong person take over an account.
@@ -85,6 +87,7 @@
 - `Manage/Email.razor`: read-only email and note for externally managed accounts; POST handler refuses changes.
 - `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`: note instead of form; `ManageNavMenu` hides the password entry.
 - `ForgotPassword.razor`, `ResetPassword.razor`: no token and no reset for externally managed accounts; same confirmation page.
+- Two-factor pages redirect externally managed accounts to the profile with a note; `ManageNavMenu` hides the entry. LDAP and OIDC sign-in never ask for a second factor, so a locally enabled 2FA would give false protection.
 - `Manage/Index.razor` shows first and last name read-only for these accounts (currently not shown).
 - User management (change `add-user-management`) already uses `HasExternalProfile` for name, email and password actions; `Oidc` is covered without further changes. Add resx keys `User_LoginMethod_Oidc` (en, de).
 

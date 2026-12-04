@@ -435,6 +435,9 @@
   <data name="Manage_ExternalProfilePassword" xml:space="preserve">
     <value>Ihr Passwort wird vom Anmeldedienst verwaltet. Ändern Sie es dort.</value>
   </data>
+  <data name="Manage_ExternalProfileTwoFactor" xml:space="preserve">
+    <value>Die Zwei-Faktor-Authentifizierung wird vom Anmeldedienst verwaltet. Richten Sie sie dort ein.</value>
+  </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>Startseite</value>
   </data>

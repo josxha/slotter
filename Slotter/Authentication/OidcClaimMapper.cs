@@ -3,29 +3,23 @@ using System.Security.Claims;
 namespace Slotter.Authentication;
 
 /// <summary>Profile values read from the claims of an OIDC sign-in. Missing or empty claims are <c>null</c>.</summary>
-public sealed record OidcProfile(string Subject, string? UserName, string? Email, string? FirstName, string? LastName);
+public sealed record OidcProfile(string? UserName, string? Email, string? FirstName, string? LastName);
 
 /// <summary>Maps the claims of an OIDC sign-in to profile values using the configured claim names.</summary>
 public static class OidcClaimMapper
 {
-    /// <summary>Claim that holds the provider's subject identifier.</summary>
-    public const string SubjectClaim = "sub";
+    /// <summary>Standard claim that tells whether the provider verified the email address.</summary>
+    public const string EmailVerifiedClaim = "email_verified";
 
     /// <summary>
-    /// Reads the profile from <paramref name="principal"/>. The user name falls back to the email claim.
-    /// Returns <c>null</c> if there is no subject.
+    /// Reads the profile from <paramref name="principal"/>. An email the provider marks as not verified
+    /// (<c>email_verified</c> = false) is ignored. The user name falls back to the (verified) email.
     /// </summary>
-    public static OidcProfile? Map(ClaimsPrincipal principal, OidcClaimMapping mapping)
+    public static OidcProfile Map(ClaimsPrincipal principal, OidcClaimMapping mapping)
     {
-        var subject = Value(principal, SubjectClaim) ?? Value(principal, ClaimTypes.NameIdentifier);
-        if (subject is null)
-        {
-            return null;
-        }
-
-        var email = Value(principal, mapping.Email);
+        var emailVerified = Value(principal, EmailVerifiedClaim);
+        var email = string.Equals(emailVerified, "false", StringComparison.OrdinalIgnoreCase) ? null : Value(principal, mapping.Email);
         return new OidcProfile(
-            subject,
             Value(principal, mapping.UserName) ?? email,
             email,
             Value(principal, mapping.FirstName),

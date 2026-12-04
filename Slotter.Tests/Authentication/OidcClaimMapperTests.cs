@@ -15,7 +15,7 @@ public class OidcClaimMapperTests
             Principal(("sub", "s1"), ("preferred_username", "anna"), ("email", "anna@example.org"), ("given_name", "Anna"), ("family_name", "Muster")),
             new OidcClaimMapping());
 
-        Assert.Equal(new OidcProfile("s1", "anna", "anna@example.org", "Anna", "Muster"), p);
+        Assert.Equal(new OidcProfile("anna", "anna@example.org", "Anna", "Muster"), p);
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class OidcClaimMapperTests
         var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("uid", "anna"), ("mail", "a@example.org")),
             new OidcClaimMapping { UserName = "uid", Email = "mail" });
 
-        Assert.Equal(("anna", "a@example.org"), (p!.UserName, p.Email));
+        Assert.Equal(("anna", "a@example.org"), (p.UserName, p.Email));
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class OidcClaimMapperTests
     {
         var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("email", "anna@example.org")), new OidcClaimMapping());
 
-        Assert.Equal("anna@example.org", p!.UserName);
+        Assert.Equal("anna@example.org", p.UserName);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class OidcClaimMapperTests
     {
         var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("preferred_username", " "), ("given_name", "")), new OidcClaimMapping());
 
-        Assert.Equal(new OidcProfile("s1", null, null, null, null), p);
+        Assert.Equal(new OidcProfile(null, null, null, null), p);
     }
 
     [Fact]
@@ -48,12 +48,26 @@ public class OidcClaimMapperTests
     {
         var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("preferred_username", " anna ")), new OidcClaimMapping());
 
-        Assert.Equal("anna", p!.UserName);
+        Assert.Equal("anna", p.UserName);
     }
 
     [Fact]
-    public void Without_subject_there_is_no_profile()
+    public void Unverified_email_is_ignored_and_not_used_as_user_name()
     {
-        Assert.Null(OidcClaimMapper.Map(Principal(("preferred_username", "anna")), new OidcClaimMapping()));
+        var p = OidcClaimMapper.Map(Principal(("sub", "s1"), ("email", "anna@example.org"), ("email_verified", "false")), new OidcClaimMapping());
+
+        Assert.Equal((null, null), (p.UserName, p.Email));
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData(null)]
+    public void Verified_or_unspecified_email_is_used(string? verified)
+    {
+        var claims = verified is null
+            ? Principal(("sub", "s1"), ("email", "anna@example.org"))
+            : Principal(("sub", "s1"), ("email", "anna@example.org"), ("email_verified", verified));
+
+        Assert.Equal("anna@example.org", OidcClaimMapper.Map(claims, new OidcClaimMapping()).Email);
     }
 }

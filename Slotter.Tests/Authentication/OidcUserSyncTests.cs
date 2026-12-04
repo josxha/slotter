@@ -20,9 +20,10 @@ public sealed class OidcUserSyncTests : IDisposable
     private async Task<OidcSyncResult> SyncAsync(params (string Type, string Value)[] claims)
     {
         using var scope = _f.Services.CreateScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var users = (SlotterUserManager)scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var sync = new OidcUserSync(users, Options.Create(new OidcOptions()), scope.ServiceProvider.GetRequiredService<ILogger<OidcUserSync>>());
-        return await sync.CreateOrUpdateAsync(new ClaimsPrincipal(new ClaimsIdentity(claims.Select(c => new Claim(c.Type, c.Value)), "oidc")));
+        var subject = claims.First(c => c.Type == "sub").Value;
+        return await sync.CreateOrUpdateAsync(subject, new ClaimsPrincipal(new ClaimsIdentity(claims.Select(c => new Claim(c.Type, c.Value)), "oidc")));
     }
 
     private async Task<ApplicationUser?> FindBySubjectAsync(string subject)
@@ -164,5 +165,30 @@ public sealed class OidcUserSyncTests : IDisposable
 
         Assert.Equal("Muster", (await FindBySubjectAsync("s-anna"))!.LastName);
         Assert.NotNull(result.User);
+    }
+
+    [Fact]
+    public async Task Unverified_email_is_not_stored()
+    {
+        await SyncAsync(Anna());
+
+        await SyncAsync(("sub", "s-anna"), ("preferred_username", "anna"), ("email", "other@example.org"), ("email_verified", "false"));
+
+        Assert.Equal("anna@example.org", (await FindBySubjectAsync("s-anna"))!.Email);
+    }
+
+    [Fact]
+    public async Task Failed_link_leaves_no_account()
+    {
+        var owner = await _f.CreateUserAsync("owner");
+        using var scope = _f.Services.CreateScope();
+        var users = (SlotterUserManager)scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.True((await users.AddLoginAsync((await users.FindByIdAsync(owner.Id))!, new UserLoginInfo(OidcOptions.Scheme, "s1", null))).Succeeded);
+
+        var result = await users.CreateWithLoginAsync(new ApplicationUser { UserName = "anna" }, new UserLoginInfo(OidcOptions.Scheme, "s1", null));
+
+        Assert.False(result.Succeeded);
+        Assert.Null(await users.FindByNameAsync("anna"));
+        Assert.DoesNotContain(await _f.EventsAsync(), e => e.Type == EventTypes.Authentication.AccountCreated && e.SubjectName == "anna");
     }
 }

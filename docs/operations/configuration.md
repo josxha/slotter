@@ -43,12 +43,12 @@ Optional sign-in through one OpenID Connect provider (authorization code flow). 
 | `DisplayName` | `Organization account` | Label of the button. |
 | `Authority` | | Issuer URL, e.g. `https://idp.example.org`. Endpoints are read from `<Authority>/.well-known/openid-configuration`. |
 | `ClientId`, `ClientSecret` | | Client registered at the provider. Pass the secret as environment variable `Oidc__ClientSecret`, not in a file. |
-| `Scopes` | `openid`, `profile`, `email` | Requested scopes. Must contain `openid`. |
+| `Scopes` | `openid`, `profile`, `email` | Requested scopes. Must contain `openid`. Set as list, e.g. `Oidc__Scopes__0=openid`. |
 | `UsePkce` | `true` | Send a PKCE challenge. Turn off only if the provider rejects it. |
 | `GetClaimsFromUserInfoEndpoint` | `true` | Read claims from the userinfo endpoint in addition to the ID token. |
 | `RequireHttpsMetadata` | `true` | Require `https` for the authority. Turn off only for a local test provider. |
 | `ClaimMapping:UserName` | `preferred_username` | Claim for the user name. If missing, the email claim is used. |
-| `ClaimMapping:Email`, `ClaimMapping:FirstName`, `ClaimMapping:LastName` | `email`, `given_name`, `family_name` | Claims for the profile, updated on every sign-in. |
+| `ClaimMapping:Email`, `ClaimMapping:FirstName`, `ClaimMapping:LastName` | `email`, `given_name`, `family_name` | Claims for the profile, updated on every sign-in. An email with `email_verified` = false is ignored. |
 
 Register Slotter at the provider:
 
