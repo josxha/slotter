@@ -1,0 +1,53 @@
+<p align="center"><img src="docs/images/logo_with_name.png" alt="Slotter" width="200"></p>
+
+# Slotter
+
+Open source booking system for shared resources such as machines and rooms.
+
+Status: early development. Opening hours, roles and permissions, event log and email are implemented. Resources and bookings are in progress.
+
+Documentation: https://josxha.github.io/slotter/
+
+## Features
+
+- Opening hours: weekly time windows, validity periods, exceptions such as holidays, parent schedules that limit child schedules.
+- Roles with fine-grained permissions; the first account becomes administrator.
+- Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
+- Sign-in with local accounts or LDAP.
+- Email over SMTP for account confirmation and password reset.
+- English and German UI.
+
+## Compared to Booked Scheduler
+
+Slotter is a new implementation for setups that use [Booked Scheduler](https://www.bookedscheduler.com/) or its fork [LibreBooking](https://github.com/LibreBooking/app).
+
+| | Booked Scheduler / LibreBooking | Slotter |
+|---|---|---|
+| Stack | PHP, MySQL | .NET 10 Blazor, SQLite |
+| Deployment | Web server with PHP and a database | One Docker image, migrations run at startup |
+| Access control | Groups and fixed admin types (application, group, resource, schedule admin) | Roles with a permission catalog |
+| Event log | Text files on the server | Filterable event log in the UI |
+| Specification | – | Behavior specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in `openspec/` |
+| Maturity | Feature-complete booking system | Early development, no bookings yet |
+
+## Quick start
+
+Requires Docker.
+
+```sh
+git clone https://github.com/josxha/slotter.git
+cd slotter
+docker compose up
+```
+
+[`compose.yaml`](compose.yaml) is for test operation. It starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the first account; it becomes administrator.
+
+Production setup, updates and configuration: [Operations](https://josxha.github.io/slotter/operations/).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

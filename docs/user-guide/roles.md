@@ -1,0 +1,30 @@
+# Roles
+
+A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Administration → Roles** (`/roles`).
+
+## Built-in role Administrator
+
+- Holds every permission. Its name and permissions cannot be changed and it cannot be deleted.
+- Only members of `Administrator` can add or remove its members.
+- The last member cannot be removed.
+
+## Create or edit a role
+
+1. Open **Roles** and select **New role** or an existing role.
+2. Enter a unique name and check the permissions the role grants. Each permission shows a description.
+3. Save.
+
+## Members
+
+In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation.
+
+## Delete a role
+
+The confirmation dialog shows how many members lose the role. Members keep the permissions of their other roles.
+
+!!! warning
+    A user with "Manage roles" can create a role with every permission and add themselves. Grant "Manage roles" only to people you would also make administrator.
+
+## Rules
+
+[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
