@@ -3,10 +3,13 @@
 @using System.Text
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Options
 @using Slotter.Data
+@using Slotter.Email
 
 @inject UserManager<ApplicationUser> UserManager
-@inject IEmailSender<ApplicationUser> EmailSender
+@inject IOptions<EmailOptions> EmailOptions
+@inject IHostEnvironment Environment
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
@@ -52,9 +55,10 @@ else
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             statusMessage = L["RegisterConfirmation_UserNotFound"];
         }
-        else if (EmailSender is IdentityNoOpEmailSender)
+        else if (!EmailOptions.Value.Enabled && Environment.IsDevelopment())
         {
-            // Once you add a real email sender, you should remove this code that lets you confirm the account
+            // Development without email delivery: show the link so the account can be confirmed.
+            // Never outside Development, where it would let anyone confirm an address they do not own.
             var userId = await UserManager.GetUserIdAsync(user);
             var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
             code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

@@ -1281,4 +1281,70 @@
   <data name="EventLog_HideDetails" xml:space="preserve">
     <value>Hide details</value>
   </data>
+  <data name="Email_ConfirmEmail_Subject" xml:space="preserve">
+    <value>Confirm your email address for {ProductName}</value>
+  </data>
+  <data name="Email_ConfirmEmail_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+please confirm your email address for {ProductName} with the link below.
+
+If you did not create an account, you can ignore this email.</value>
+  </data>
+  <data name="Email_ConfirmEmail_Action" xml:space="preserve">
+    <value>Confirm email address</value>
+  </data>
+  <data name="Email_PasswordReset_Subject" xml:space="preserve">
+    <value>Reset your {ProductName} password</value>
+  </data>
+  <data name="Email_PasswordReset_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+we received a request to reset the password for user name {UserName}. Set a new password with the link below.
+
+If you did not request this, you can ignore this email. Your password stays unchanged.</value>
+  </data>
+  <data name="Email_PasswordReset_Action" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Email_PasswordResetCode_Subject" xml:space="preserve">
+    <value>Reset your {ProductName} password</value>
+  </data>
+  <data name="Email_PasswordResetCode_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+your code to reset the password for user name {UserName} is:
+
+{Code}
+
+If you did not request this, you can ignore this email.</value>
+  </data>
+  <data name="Email_PasswordResetCode_Action" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Email_Invitation_Subject" xml:space="preserve">
+    <value>Your {ProductName} account</value>
+  </data>
+  <data name="Email_Invitation_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+an account with user name {UserName} was created for you in {ProductName}. Set your password with the link below to sign in.</value>
+  </data>
+  <data name="Email_Invitation_Action" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Subject" xml:space="preserve">
+    <value>Your {ProductName} account</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+an account with user name {UserName} was created for you in {ProductName}. Sign in with the password you received from the administrator.</value>
+  </data>
+  <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="EventDetail_EmailType" xml:space="preserve">
+    <value>Email type</value>
+  </data>
 </root>
