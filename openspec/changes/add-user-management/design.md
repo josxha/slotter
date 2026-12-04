@@ -41,7 +41,7 @@ With "send invitation" create calls `UserManager.CreateAsync(user)` without pass
 Category `Authentication` (account lifecycle stays in one category): existing `AccountCreated`, `AccountDeleted`; new `AccountChanged` (detail `Fields`), `PasswordSetByAdmin`, `SetPasswordEmailSent`, `AccountDeactivated`, `AccountReactivated`. New detail keys `Invitation`, `Fields`, `OwnedData`. Resx templates `Event_Authentication_<Type>` (en, de).
 
 ### D6 Scope rules
-- "Manage users" covers all accounts, including the own and administrators (Joscha, 04.12.). A holder can therefore take over an administrator account by setting its password; the permission is meant for trusted staff only. Documented in the permission description.
+- "Manage users" covers all accounts, including the own and administrators. A holder can therefore take over an administrator account by setting its password; the permission is meant for trusted staff only. Documented in the permission description.
 - Own account: no delete, no deactivate (prevents lock-out).
 - Roles in create/update go through `RoleService` with the acting user; its rules apply (`Administrator` only by administrators, last member) and it records the role events. `RoleService` checks "manage roles" today; it gets an internal entry point used by `UserAdminService` that checks "manage users" instead.
 - Non-password login method (LDAP, OIDC; `ApplicationUser.IsExternallyManaged` from `add-oidc-sign-in` once merged): profile fields (incl. first name, last name, email) and password actions rejected.
