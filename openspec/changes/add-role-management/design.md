@@ -6,7 +6,7 @@
 - `AdministratorSeeder` adds `Administrator` to configured accounts at every startup and never removes it.
 - Accounts are created in `Register.razor`, `ExternalLogin.razor` and `LdapUserSync`, all through `UserManager<ApplicationUser>.CreateAsync`.
 - Role claims are put into the auth cookie at sign-in. The revalidating state provider checks the security stamp every 30 minutes only for interactive circuits.
-- The legacy system attaches roles to groups (Ist UC02-R02). Slotter has no groups yet.
+- Booked Scheduler attaches roles to groups. Slotter has no groups yet.
 
 ## Goals / Non-Goals
 
@@ -38,7 +38,7 @@ One `IAuthorizationRequirement` `PermissionRequirement(name)` per policy. `Permi
 
 ### D4 Users hold roles directly
 Assignment uses `AspNetUserRoles` via `UserManager.AddToRoleAsync`/`RemoveFromRoleAsync`.
-- Alternative: groups as in the legacy system. Deferred: groups are needed for resource booking rights and belong to the resources use case. Roles can later be assigned to groups without changing the permission check contract.
+- Alternative: groups as in Booked Scheduler. Deferred: groups are needed for resource booking rights and belong to the resources use case. Roles can later be assigned to groups without changing the permission check contract.
 
 ### D5 RoleService in `Slotter/Authorization`
 `RoleService` holds all rules: name validation, uniqueness (via `NormalizedName`), built-in protection, last-administrator check, logging. It uses `RoleManager`/`UserManager` and returns a result type with error codes that the UI maps to localized messages. The name and permission rules (`RoleRules`) are pure functions without EF Core, unit-tested.

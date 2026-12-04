@@ -2,7 +2,7 @@
 
 ## Why
 
-Slotter has no opening hours, so resources and bookings cannot be checked against availability. The legacy system (Booked Scheduler) had no day overrides on top of weekly hours, no dependency between schedules, and did not enforce the lab's own hours.
+Slotter has no opening hours, so resources and bookings cannot be checked against availability. Booked Scheduler has no day overrides on top of weekly hours, no dependency between schedules, and does not enforce an operator's own hours.
 
 ## What Changes
 

@@ -81,14 +81,14 @@ Format:
 ## 010 – Optional LDAP sign-in
 - Date: 2026-10-16
 - Status: Accepted
-- Context: University users should sign in with their directory account (e.g. HTWG) while local accounts keep working.
+- Context: Users of an organization should sign in with their directory account while local accounts keep working.
 - Decision: `System.DirectoryServices.Protocols` with a search-then-bind flow (`LdapAuthenticator`). All server settings live in the `Ldap` configuration section; LDAP is off unless `Ldap:Enabled` is true and `Ldap:Host` is set. On success the local account is created or its profile (name, email, phone, office, title) refreshed from the directory and its `LoginMethod` set to `Ldap` (local accounts are `Password`). If the user is not in the directory (or it is unreachable), local sign-in is tried when `FallbackToLocalWhenUserNotFound` is true. An LDAP user never takes over an existing local account of the same name.
-- Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.htwg-konstanz.de`, `Ldap__BaseDn=ou=users,dc=fh-konstanz,dc=de`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
+- Consequences: LDAP accounts have no local password. Configure per environment, e.g. via user secrets or environment variables (`Ldap__Host=ldap.example.org`, `Ldap__BaseDn=ou=users,dc=example,dc=org`, `Ldap__Filter=(objectclass=posixaccount)`, `Ldap__Enabled=true`). On Linux containers `libldap` must be installed.
 
 ## 011 – Opening hours model
 - Date: 2026-12-03
 - Status: Accepted
-- Context: Resources and bookings need opening hours. The legacy system modelled them as a gap-free 24-hour slot grid without day overrides or dependencies between schedules.
+- Context: Resources and bookings need opening hours. Booked Scheduler models them as a gap-free 24-hour slot grid without day overrides or dependencies between schedules.
 - Decision: Named schedules with open time windows per weekday (minutes 0–1440), optional validity period, date-range exceptions that replace the weekly windows (closed or own windows, no overlap), and an optional parent schedule. Effective hours = own hours ∩ parent's effective hours, computed on read. All values are wall-clock times of one installation time zone (`OpeningHours:TimeZone`, default `Europe/Berlin`). Rules live in `Slotter/OpeningHours` without EF or UI dependencies.
 - Consequences: Slot length stays with resources. Changes to a parent apply to its children immediately. Child windows outside the parent's weekly windows are saved with a hint, not rejected. A schedule that is a parent cannot be deleted.
 
@@ -123,7 +123,7 @@ Format:
 ## 016 – Event log in the database, technical log as rolling file
 - Date: 2026-12-03
 - Status: Accepted
-- Context: Authorized users need to view and filter what happened (sign-ins, role and opening hours changes, errors) by time, user and affected object, and old entries must be deleted after a configurable time. The legacy system only wrote text files on the server.
+- Context: Authorized users need to view and filter what happened (sign-ins, role and opening hours changes, errors) by time, user and affected object, and old entries must be deleted after a configurable time. Booked Scheduler only writes text files on the server.
 - Decision: Business events go to table `EventLogEntries` through `IEventRecorder`, written with their own database context after the operation committed; recording never fails the operation. Actor and affected object are stored as name snapshots without foreign keys. Texts are localized at display time from resx templates `Event_<Category>_<Type>`. `EventLogRetentionService` deletes events older than `EventLog:RetentionDays` (default 90, 1–3650) at startup and every 24 hours. Permission `ViewEventLog` guards page `/event-log`. All other logging goes through Serilog as compact JSON to console and to the daily rolling file `Data/logs/slotter-<date>.json` (30 files kept, roll-over at 100 MB, section `Serilog`; log levels only in `Serilog:MinimumLevel`). Unhandled request exceptions are recorded by a middleware that rethrows, so the error page and the developer exception page stay unchanged. Names and detail values are cut to 256 characters.
 - Consequences: Filtering uses indexed queries. Operators persist `Data/` (database and `logs/`) as a volume. Events contain user names (personal data), bounded by retention. Events of deleted users can only be found by time, not by the user filter. Exceptions inside interactive components are only in the technical log. Retention is changed in configuration, not in the UI. The entered user name of a failed sign-in is stored; if a user types the password into the user name field, it is visible to holders of `ViewEventLog` until retention deletes it. The technical log needs at most about 3 GB (30 files of 100 MB, more on days with roll-over).
 
