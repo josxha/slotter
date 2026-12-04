@@ -7,7 +7,7 @@ Account-related emails (address confirmation, password reset, invitation) with l
 ## ADDED Requirements
 
 ### Requirement: Account email templates
-Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the current UI culture of the request that triggers it, falling back to English. Values inserted into the HTML body (names, links) SHALL be HTML-encoded. Every link SHALL use the configured `Email:LinkBaseUrl` with the path and query of the target page; the request's Host header SHALL NOT influence links. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
+Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the current UI culture of the request that triggers it, falling back to English. Values inserted into the HTML body (names, links) SHALL be HTML-encoded. Every link SHALL use the instance URL `App:PublicUrl` with the path and query of the target page; the request's Host header SHALL NOT influence links. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
 
 #### Scenario: German confirmation
 - **GIVEN** the UI culture is German
@@ -15,7 +15,7 @@ Each account email SHALL have a subject, text and an action link label in Englis
 - **THEN** the confirmation email has a German subject and text
 
 #### Scenario: Forged Host header
-- **GIVEN** `Email:LinkBaseUrl` is `https://slotter.example.org/`
+- **GIVEN** `App:PublicUrl` is `https://slotter.example.org/`
 - **WHEN** a password reset is requested with Host header `attacker.example`
 - **THEN** the reset link in the email points to `https://slotter.example.org/account/reset-password`
 
@@ -58,7 +58,7 @@ When a user requests a password reset for the address of a confirmed account, th
 - **THEN** no email is sent and the page shows the same confirmation message
 
 ### Requirement: Invitation email
-The system SHALL provide an invitation email for accounts created by an administrator. With a set-password link, the email SHALL ask the user to set a password through that link. Without a link (the administrator set a password), the email SHALL tell the user the account exists and link to the sign-in page under `Email:LinkBaseUrl`. The email SHALL contain the user name and SHALL NOT contain a password.
+The system SHALL provide an invitation email for accounts created by an administrator. With a set-password link, the email SHALL ask the user to set a password through that link. Without a link (the administrator set a password), the email SHALL tell the user the account exists and link to the sign-in page under `App:PublicUrl`. The email SHALL contain the user name and SHALL NOT contain a password.
 
 #### Scenario: Account without password
 - **WHEN** an administrator creates account "ben" without password and chooses to notify

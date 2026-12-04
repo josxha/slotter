@@ -53,8 +53,7 @@ public class ConfigurationTests
     [InlineData("Email:FromAddress", "", "Email:FromAddress")]
     [InlineData("Email:Port", "0", "Email:Port")]
     [InlineData("Email:TimeoutSeconds", "301", "Email:TimeoutSeconds")]
-    [InlineData("Email:LinkBaseUrl", "", "Email:LinkBaseUrl")]
-    [InlineData("Email:LinkBaseUrl", "slotter.example.org", "Email:LinkBaseUrl")]
+    [InlineData("App:PublicUrl", "", "App:PublicUrl")]
     [InlineData("Email:Security", "3", "Email:Security")]
     public void Invalid_email_settings_fail_validation(string key, string value, string expected)
     {
@@ -64,7 +63,7 @@ public class ConfigurationTests
             ["Email:Host"] = "smtp.example.com",
             ["Email:FromAddress"] = "slotter@example.com",
             ["Email:Security"] = "Ssl",
-            ["Email:LinkBaseUrl"] = "https://slotter.example.org/",
+            ["App:PublicUrl"] = "https://slotter.example.org/",
             [key] = value,
         };
         using var sp = Build(values);
@@ -82,9 +81,17 @@ public class ConfigurationTests
             ["Email:Port"] = "465",
             ["Email:Security"] = "Ssl",
             ["Email:FromAddress"] = "slotter@example.com",
-            ["Email:LinkBaseUrl"] = "https://slotter.example.org/",
+            ["App:PublicUrl"] = "https://slotter.example.org/",
         });
         var o = sp.GetRequiredService<IOptions<EmailOptions>>().Value;
         Assert.Equal(("smtp.example.com", 465, SmtpSecurity.Ssl), (o.Host, o.Port, o.Security));
+    }
+
+    [Fact]
+    public void Public_url_must_be_absolute()
+    {
+        using var sp = Build(new() { ["App:PublicUrl"] = "slotter.example.org" });
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<AppOptions>>().Value);
+        Assert.Contains("App:PublicUrl", ex.Message);
     }
 }

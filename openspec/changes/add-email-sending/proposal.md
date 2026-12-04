@@ -6,12 +6,12 @@ Slotter cannot send email. Identity uses `IdentityNoOpEmailSender`: registration
 
 ## What Changes
 
-- **Email delivery** over SMTP with MailKit. Settings in section `Email` of `appsettings.json`: enabled flag, host, port, transport security (none, STARTTLS, implicit TLS/SSL), optional user name and password, sender address and name, public base URL for links, timeout.
+- **Email delivery** over SMTP with MailKit. Settings in section `Email` of `appsettings.json`: enabled flag, host, port, transport security (none, STARTTLS, implicit TLS/SSL), optional user name and password, sender address and name, timeout. New instance-wide setting `App:PublicUrl`; all links in emails use it.
 - **Sending API** `IEmailService` for all features: one recipient, subject, HTML and plain-text body. Returns success or failure, never throws for delivery errors.
 - **Failure handling**: a failed delivery is logged and recorded as event `Email.DeliveryFailed` (Error) in the event log. The triggering operation still succeeds. No retry, no queue.
 - **Account emails** from localized templates (English, German), sent in the current UI culture: confirm email address (registration, resend, email change), password reset link, invitation for an account created by an administrator (with set-password link or, if the administrator set a password, a sign-in link).
 - **Registration**: with email enabled, the confirmation link is mailed and no longer shown on the page. With email disabled, the link stays on the page only in the Development environment; elsewhere startup warns.
-- **Mailpit** in `compose.override.yaml` (development only) as mail server; the Slotter container sends to it.
+- **Mailpit** in `compose.yaml` (test operation) as mail server; the Slotter container sends to it.
 - Out of scope: booking emails and reminders (no bookings yet), calendar attachments, templates editable in the UI (P2), admin notification on registration, per-user language preference, outbox/retry.
 
 ## Capabilities
@@ -30,8 +30,8 @@ None. Registration and the account pages exist only as generated Identity code w
 - Removed: `IdentityNoOpEmailSender`; `RegisterConfirmation.razor` checks `Email:Enabled` instead.
 - Account pages (`Register`, `ResendEmailConfirmation`, `ForgotPassword`, `Manage/Email`, `ExternalLogin`) pass raw links; encoding moves into the templates.
 - New dependency: `MailKit`. Test dependency: `SmtpServer` (in-process SMTP server).
-- Configuration: `Email` section, validated on start.
-- `compose.override.yaml`: service `mailpit`; Slotter environment for it. `compose.yaml` unchanged.
+- Configuration: `Email` section and `App:PublicUrl`, validated on start.
+- `compose.yaml`: service `mailpit`; Slotter environment for it. `compose.yaml` is for test operation.
 - `EventTypes.Email.DeliveryFailed` emitted; new detail keys.
 - resx strings (en, de) for email templates.
 - `docs/decisions.md`: new entry. `AGENTS.md`: rule for sending email.

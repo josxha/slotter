@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Slotter.Configuration;
 using Slotter.Data;
 
 namespace Slotter.Email;
@@ -16,13 +17,13 @@ public interface IAccountEmailSender
 
 /// <summary>
 /// Account emails: Identity callbacks (confirmation, password reset) and invitations. Links are passed unencoded.
-/// Every link is rebased on <see cref="EmailOptions.LinkBaseUrl"/>: only path and query of the given link are kept,
+/// Every link is rebased on <see cref="AppOptions.PublicUrl"/>: only path and query of the given link are kept,
 /// so a forged Host header cannot redirect a token to another host.
 /// </summary>
 public sealed class AccountEmailSender(
     IEmailService email,
     EmailTemplateRenderer renderer,
-    IOptionsMonitor<EmailOptions> options) : IEmailSender<ApplicationUser>, IAccountEmailSender
+    IOptionsMonitor<AppOptions> app) : IEmailSender<ApplicationUser>, IAccountEmailSender
 {
     public Task SendConfirmationLinkAsync(ApplicationUser user, string email, string confirmationLink) =>
         SendAsync(user, email, EmailTypes.ConfirmEmail, confirmationLink);
@@ -54,8 +55,7 @@ public sealed class AccountEmailSender(
     /// <summary>Path and query of <paramref name="link"/> (absolute or relative) on top of the configured base URL.</summary>
     public string Rebase(string link)
     {
-        var baseUrl = options.CurrentValue.LinkBaseUrl;
-        var root = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/", UriKind.Absolute);
+        var root = app.CurrentValue.PublicBaseUri();
         var relative = Uri.TryCreate(link, UriKind.Absolute, out var absolute)
             ? absolute.PathAndQuery
             : link;

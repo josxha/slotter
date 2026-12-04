@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.Resources;
@@ -26,7 +27,7 @@ public sealed class AccountEmailTests : IDisposable
     private (AccountEmailSender Sender, List<EmailMessage> Sent) Sender()
     {
         var fake = new FakeEmailService();
-        return (new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = "https://slotter.test" })), fake.Sent);
+        return (new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "https://slotter.test" })), fake.Sent);
     }
 
     private static ApplicationUser Ben => new() { UserName = "ben", FirstName = "Ben", LastName = "Meier", Email = "ben@example.com" };
@@ -124,7 +125,7 @@ public sealed class AccountEmailTests : IDisposable
     [InlineData("https://slotter.test/app/", "http://internal:8080/account/confirm-email?a=1&b=2", "https://slotter.test/app/account/confirm-email?a=1&b=2")]
     public void Rebase_keeps_path_and_query_only(string baseUrl, string link, string expected)
     {
-        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = baseUrl }));
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = baseUrl }));
         Assert.Equal(expected, sender.Rebase(link));
     }
 
@@ -133,7 +134,7 @@ public sealed class AccountEmailTests : IDisposable
     [InlineData("https://evil.example/account/login")]
     public void Rebased_link_never_leaves_the_base_host(string link)
     {
-        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new EmailOptions { LinkBaseUrl = "https://slotter.test/" }));
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "https://slotter.test/" }));
         Assert.Equal("slotter.test", new Uri(sender.Rebase(link)).Host);
     }
 
@@ -158,10 +159,10 @@ public sealed class AccountEmailTests : IDisposable
         }
     }
 
-    private sealed class StaticOptionsMonitor(EmailOptions value) : IOptionsMonitor<EmailOptions>
+    private sealed class StaticOptionsMonitor(AppOptions value) : IOptionsMonitor<AppOptions>
     {
-        public EmailOptions CurrentValue => value;
-        public EmailOptions Get(string? name) => value;
-        public IDisposable? OnChange(Action<EmailOptions, string?> listener) => null;
+        public AppOptions CurrentValue => value;
+        public AppOptions Get(string? name) => value;
+        public IDisposable? OnChange(Action<AppOptions, string?> listener) => null;
     }
 }

@@ -7,7 +7,7 @@ Sends email over SMTP for all Slotter features, configured by the operator, and 
 ## ADDED Requirements
 
 ### Requirement: SMTP configuration
-The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `LinkBaseUrl`, `TimeoutSeconds`. `Security` SHALL accept `None` (plain SMTP), `StartTls` (upgrade with STARTTLS, fail if the server does not offer it) and `Ssl` (TLS from connect, implicit TLS). The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` "Slotter", `TimeoutSeconds` 30.
+The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. `Security` SHALL accept `None` (plain SMTP), `StartTls` (upgrade with STARTTLS, fail if the server does not offer it) and `Ssl` (TLS from connect, implicit TLS). The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` "Slotter", `TimeoutSeconds` 30.
 
 #### Scenario: Implicit TLS
 - **GIVEN** `Email:Security` is `Ssl` and `Email:Port` is 465
@@ -25,7 +25,7 @@ The system SHALL read email settings from configuration section `Email`: `Enable
 - **THEN** the system does not authenticate
 
 ### Requirement: Configuration validation
-When `Email:Enabled` is true, startup SHALL fail if `Host` or `FromAddress` is empty, `FromAddress` is not a valid address, `LinkBaseUrl` is not an absolute http(s) URL, `Port` is outside 1–65535 or `TimeoutSeconds` is outside 1–300.
+When `Email:Enabled` is true, startup SHALL fail if `Host` or `FromAddress` is empty, `FromAddress` is not a valid address, the instance URL `App:PublicUrl` is not an absolute http(s) URL, `Port` is outside 1–65535 or `TimeoutSeconds` is outside 1–300.
 
 #### Scenario: Missing host
 - **GIVEN** `Email:Enabled` is true and `Email:Host` is empty
@@ -67,7 +67,7 @@ When `Email:Enabled` is false, the system SHALL NOT open SMTP connections. Sendi
 - **THEN** no connection is opened, the service returns failure and no event is recorded
 
 ### Requirement: Development mail server
-`compose.override.yaml` (merged by `docker compose up`, development only) SHALL start a Mailpit container next to Slotter and configure Slotter to send to it without encryption and without authentication. Mailpit's web UI SHALL be reachable on port 8025 of the host.
+`compose.yaml` (test operation) SHALL start a Mailpit container next to Slotter and configure Slotter to send to it without encryption and without authentication. Mailpit's web UI SHALL be reachable on port 8025 of the host.
 
 #### Scenario: Mail visible in Mailpit
 - **GIVEN** the stack is started with `docker compose up`
