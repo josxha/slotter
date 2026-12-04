@@ -40,6 +40,24 @@ The permission catalog SHALL contain "book without access". A user holding it an
 
 ## MODIFIED Requirements
 
+### Requirement: Booking for others
+The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource unless the booking user also holds "book without access"; the booking user SHALL NOT need access.
+
+#### Scenario: Student assistant books for a student
+- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
+- **WHEN** "assistant" checks a booking for "jdoe"
+- **THEN** no access violation is reported
+
+#### Scenario: Other user lacks access
+- **GIVEN** the same resource and "max" without "Laser"; "assistant" does not hold "book without access"
+- **WHEN** "assistant" checks a booking for "max"
+- **THEN** "no permission for this resource" is reported for "max"
+
+#### Scenario: Not allowed to book for others
+- **GIVEN** "jdoe" holds "Laser" and no role with "book for others"
+- **WHEN** "jdoe" checks a booking for "max"
+- **THEN** "not allowed to book for others" is reported
+
 ### Requirement: Price per hour of a booking
 For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour: the resource price, replaced by the price of a selected value with mode "replaces", plus the prices of all selected values with mode "adds".
 

@@ -67,6 +67,9 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        // Checks and the save run in one transaction; SQLite serializes writers.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await IsDuplicateAsync(db, input, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
@@ -106,11 +109,27 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         Copy(input, entity);
         try
         {
+            // Renamed values first get a temporary unique name, so swapping names does not hit the unique index
+            // (EF cannot order the updates and reports a circular dependency).
+            var renamed = db.ChangeTracker.Entries<ResourceOptionValue>()
+                .Where(e => e.State == EntityState.Modified && e.Property(v => v.NormalizedName).IsModified)
+                .Select(e => e.Entity)
+                .ToList();
+            var finalNames = renamed.ToDictionary(v => v, v => v.NormalizedName);
+            if (renamed.Count > 0)
+            {
+                renamed.ForEach(v => v.NormalizedName = $"#{v.Id.ToString(CultureInfo.InvariantCulture)}");
+                await db.SaveChangesAsync(ct);
+                renamed.ForEach(v => v.NormalizedName = finalNames[v]);
+            }
+
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {
-            // A concurrent insert of the same name or a concurrent delete of a role hit a constraint.
+            // A concurrent delete of a role hit a constraint.
+            await tx.RollbackAsync(ct);
             await using var check = await dbFactory.CreateDbContextAsync(ct);
             if (await IsDuplicateAsync(check, input, ct))
             {

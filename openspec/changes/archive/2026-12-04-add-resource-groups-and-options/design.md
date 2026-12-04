@@ -45,7 +45,9 @@ Code uses `ResourceOption` and `ResourceOptionValue`; `MaterialPriceMode` become
 `BookingRules.Check` takes the selected value ids instead of one material id and returns `BookingIssue` (violation plus option or value name). Violations: `OptionRequired(optionId)`, `OptionUnknown`, `OptionValueTwice(optionId)`, `OptionValueNoPermission(valueId)` replace `MaterialRequired` and `MaterialUnknown`. `PriceCalculator.PerHour(resource, values)`: base = replacing value's price if selected, else resource price; plus all adding values. `ResourceRules` rejects two assigned options that both contain a replacing value; `ResourceOptionRules` validates options and values.
 
 ### D5 Services
-- `ResourceGroupService` and `ResourceOptionService` (scoped, `IDbContextFactory`): list, get, save, delete with "in use" check in one transaction; FK restrict catches a reference added in between.
+- `ResourceGroupService` and `ResourceOptionService` (scoped, `IDbContextFactory`): list, get, save, delete with "in use" check; FK restrict catches a reference added in between.
+- `ResourceService.SaveAsync` and `ResourceOptionService.SaveAsync` run their checks (name, references, replacing options) and the save in one transaction.
+- Renamed option values are saved in two steps inside that transaction (temporary normalized name `#<id>`, then the real one), so swapping two names does not hit the unique index.
 - `RoleService.DeleteAsync` also checks `ResourceOptionValueRoles` and names "Option: Value".
 - Saving an option re-checks the "one replacing option per resource" rule for all resources that use it.
 - Events through `IEventRecorder` in category `Resources`: `GroupCreated/GroupChanged/GroupDeleted`, `OptionCreated/OptionChanged/OptionDeleted`.
@@ -63,7 +65,7 @@ Code uses `ResourceOption` and `ResourceOptionValue`; `MaterialPriceMode` become
 
 One migration `AddResourceGroupsAndOptions`:
 1. Create the new tables and `Resource.GroupId`.
-2. If any material exists: create option "Material". Insert one value per distinct normalized material name; if the same name has different prices or modes, add the resource name in parentheses to keep values unique. Assign "Material" to every resource with materials; `Required` = `MaterialRequired`.
+2. If any material exists: create option "Material". Insert one value per distinct normalized material name; if the same name has different prices or modes, add a suffix `(<resource name> #<resource id>)`; names are truncated so the result fits 100 characters, the id keeps them unique. Assign "Material" to every resource with materials; `Required` = `MaterialRequired`.
 3. Delete `ResourceRole` rows of kind `SelfBooking`; drop `ResourceMaterials`, `MaterialRequired`, `SelfBookingEveryone`.
 
 Rollback: revert the migration; options and groups are lost, materials are not restored.

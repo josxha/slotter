@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines bookable resources, their materials and prices, which roles may book them, who may book for others, which opening hours apply, and the rule check that later booking use cases call.
+Defines bookable resources, their prices, who may book them for themselves or for others, which opening hours apply, and the rule check that later booking use cases call.
 
 ## Requirements
 
@@ -79,31 +79,8 @@ A resource SHALL be either bookable by all signed-in users or only by holders of
 - **WHEN** a resource restricted to roles is saved without a role
 - **THEN** the save is rejected with a message at the access setting
 
-### Requirement: Self-booking
-Booking access SHALL mean that a booking may be made for the user. Whether the user may also book the resource themselves SHALL be set per resource: everyone, or holders of selected roles; no selected role means nobody (default). Self-booking SHALL additionally require booking access. Holders of `Administrator` SHALL always be allowed to book themselves.
-
-#### Scenario: Prepayment phase
-- **GIVEN** "Laser cutter" restricted to "Laser" with self-booking for selected roles and no role selected; "jdoe" holds "Laser"
-- **WHEN** "jdoe" checks a booking for themselves
-- **THEN** "self-booking not allowed" is reported
-
-#### Scenario: Booked for by a student assistant
-- **GIVEN** the same resource; "assistant" holds a role with "book for others"
-- **WHEN** "assistant" checks a booking for "jdoe"
-- **THEN** no access violation is reported
-
-#### Scenario: Self-booking for a role
-- **GIVEN** "Laser cutter" restricted to "Laser" and "Staff" with self-booking only for "Staff"; "anna" holds "Staff"
-- **WHEN** "anna" checks a booking for themselves
-- **THEN** no access violation is reported
-
-#### Scenario: Self-booking requires access
-- **GIVEN** "Laser cutter" restricted to "Laser" with self-booking "everyone"; "max" holds no role
-- **WHEN** "max" checks a booking for themselves
-- **THEN** "no permission for this resource" is reported
-
 ### Requirement: Booking for others
-The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource; the booking user SHALL NOT.
+The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource unless the booking user also holds "book without access"; the booking user SHALL NOT need access.
 
 #### Scenario: Student assistant books for a student
 - **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
@@ -111,7 +88,7 @@ The permission catalog SHALL contain "book for others". A user holding it (throu
 - **THEN** no access violation is reported
 
 #### Scenario: Other user lacks access
-- **GIVEN** the same resource and "max" without "Laser"
+- **GIVEN** the same resource and "max" without "Laser"; "assistant" does not hold "book without access"
 - **WHEN** "assistant" checks a booking for "max"
 - **THEN** "no permission for this resource" is reported for "max"
 
@@ -151,23 +128,13 @@ An interval SHALL fit the opening hours if it satisfies the end rule for at leas
 - **WHEN** a holder of "Staff" checks Monday 08:00–09:00
 - **THEN** the interval fits the opening hours
 
-### Requirement: Materials
-A resource SHALL have zero or more materials, each with a name (required, at most 100 characters, unique per resource case-insensitively), a price per hour (≥ 0, at most 2 decimals) and a price mode "adds to resource price" or "replaces resource price". A resource SHALL have a flag "material required".
-
-#### Scenario: Add materials
-- **WHEN** "3D printer" is saved with materials "PLA" (0.50, adds) and "rPLA" (0.50, adds)
-- **THEN** both materials belong to "3D printer"
-
-#### Scenario: Duplicate material
-- **WHEN** "3D printer" is saved with materials "PLA" and "pla"
-- **THEN** the save is rejected with the message that the material name is used twice
-
-#### Scenario: Material required without materials
-- **WHEN** a resource is saved with "material required" and no material
-- **THEN** the save is rejected with a message at the materials
-
 ### Requirement: Price per hour of a booking
-For a resource and an optional material, the system SHALL return the price per hour: the resource price without material, resource price plus material price for mode "adds", or the material price for mode "replaces".
+For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour: the resource price, replaced by the price of a selected value with mode "replaces", plus the prices of all selected values with mode "adds".
+
+#### Scenario: No value
+- **GIVEN** "3D printer" with price 1.00
+- **WHEN** the price per hour without option values is requested
+- **THEN** it is 1.00
 
 #### Scenario: Material adds
 - **GIVEN** "3D printer" with price 1.00 and "PLA" 0.50 (adds)
@@ -175,19 +142,19 @@ For a resource and an optional material, the system SHALL return the price per h
 - **THEN** it is 1.50
 
 #### Scenario: Material replaces
-- **GIVEN** "3D printer" with price 1.00 and "Resin" 3.00 (replaces)
-- **WHEN** the price per hour with "Resin" is requested
-- **THEN** it is 3.00
+- **GIVEN** "3D printer" with price 1.00, "Resin" 3.00 (replaces) and "Support removal" 0.20 (adds)
+- **WHEN** the price per hour with "Resin" and "Support removal" is requested
+- **THEN** it is 3.20
 
 ### Requirement: Booking rule check
-For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, self-booking not allowed, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
+For the booking user, the user the booking is for, a resource, an interval (start inclusive, end exclusive) and the selected option values, the system SHALL report every violated rule: book for others, access, self-booking, slot boundary, minimum duration, opening hours, required option, option of this resource, one value per option, value access. An empty result SHALL mean the request satisfies the resource rules.
 
 #### Scenario: Unknown user
 - **WHEN** a booking for a user id that does not exist is checked
 - **THEN** only "user not found" is reported
 
 #### Scenario: All rules satisfied
-- **GIVEN** "Laser cutter" bookable by all with self-booking "everyone", slot length 30, minimum 60, "Lab" open Monday 12:00–20:00
+- **GIVEN** "Laser cutter" bookable by all, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00; the user holds "book resources"
 - **WHEN** Monday 13:00–14:00 is checked
 - **THEN** no violation is reported
 
@@ -197,17 +164,21 @@ For the booking user, the user the booking is for (same or other), a resource, a
 - **THEN** "not on a slot boundary" and "shorter than the minimum duration" are reported
 
 #### Scenario: Material required
-- **GIVEN** "3D printer" with "material required"
-- **WHEN** an interval without material is checked
-- **THEN** "material required" is reported
+- **GIVEN** "3D printer" with "Material" assigned as required
+- **WHEN** an interval without a "Material" value is checked
+- **THEN** "option required: Material" is reported
+
+#### Scenario: Two values of one option
+- **WHEN** a booking with "PLA" and "rPLA" is checked
+- **THEN** "more than one value of Material" is reported
 
 ### Requirement: Delete a resource
-An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, booking roles and role schedules.
+An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its option assignments, booking roles and role schedules. Options and their values SHALL remain.
 
 #### Scenario: Delete resource
-- **GIVEN** "Old printer" with two materials
+- **GIVEN** "Old printer" uses option "Material"
 - **WHEN** an authorized user deletes it and confirms
-- **THEN** "Old printer" and its materials no longer exist
+- **THEN** "Old printer" no longer exists and "Material" still exists
 
 ### Requirement: Log resource changes
 The system SHALL record an event in the event log with acting user and resource name when a resource is created, changed or deleted.
@@ -215,3 +186,39 @@ The system SHALL record an event in the event log with acting user and resource 
 #### Scenario: Log deletion
 - **WHEN** a user deletes "Old printer"
 - **THEN** the event log contains an entry naming the user and "Old printer"
+
+### Requirement: Self-booking permission
+The permission catalog SHALL contain "book resources". A user SHALL be allowed to book a resource for themselves if they hold it (through any role; `Administrator` holds it implicitly) and have booking access to the resource.
+
+#### Scenario: Prepayment phase
+- **GIVEN** "Laser cutter" restricted to "Laser"; "jdoe" holds "Laser" and no role with "book resources"
+- **WHEN** "jdoe" checks a booking for themselves
+- **THEN** "self-booking not allowed" is reported
+
+#### Scenario: Self-booking with permission
+- **GIVEN** the same resource; "anna" holds "Laser" and "Staff"; "Staff" holds "book resources"
+- **WHEN** "anna" checks a booking for themselves
+- **THEN** no access violation is reported
+
+#### Scenario: Self-booking requires access
+- **GIVEN** the same resource; "max" holds "Staff" and not "Laser"
+- **WHEN** "max" checks a booking for themselves
+- **THEN** "no permission for this resource" is reported
+
+### Requirement: Book without access
+The permission catalog SHALL contain "book without access". A user holding it and "book for others" (`Administrator` holds both implicitly) SHALL be allowed to book for another user who has no booking access to the resource or no permission for a selected option value. It SHALL NOT allow booking for oneself without access.
+
+#### Scenario: Override resource access
+- **GIVEN** "Laser cutter" restricted to "Laser"; "staff" holds "book for others" and "book without access"; "max" does not hold "Laser"
+- **WHEN** "staff" checks a booking for "max"
+- **THEN** no access violation is reported
+
+#### Scenario: Override value access
+- **GIVEN** "Resin" restricted to "Resin trained"; "max" does not hold it
+- **WHEN** "staff" checks a booking with "Resin" for "max"
+- **THEN** no access violation is reported
+
+#### Scenario: Without book for others
+- **GIVEN** "jdoe" holds "book without access" and not "book for others"
+- **WHEN** "jdoe" checks a booking for "max"
+- **THEN** "not allowed to book for others" is reported

@@ -28,4 +28,4 @@ Select the delete icon and confirm. An option used by a resource cannot be delet
 
 ## Rules
 
-[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-groups-and-options/specs/resource-options/spec.md).
+[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-options/spec.md).

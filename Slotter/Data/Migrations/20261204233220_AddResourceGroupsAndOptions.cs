@@ -161,7 +161,7 @@ namespace Slotter.Data.Migrations
                 onDelete: ReferentialAction.Restrict);
 
             // Materials become values of one option "Material". A name with different prices or modes on different
-            // resources gets the resource name as suffix to keep values unique.
+            // resources gets the resource name and id as suffix; the id keeps truncated names unique.
             migrationBuilder.Sql("""
                 INSERT INTO ResourceOptions (Name, NormalizedName, Description)
                 SELECT 'Material', 'MATERIAL', NULL WHERE EXISTS (SELECT 1 FROM ResourceMaterials);
@@ -174,7 +174,8 @@ namespace Slotter.Data.Migrations
                 HAVING COUNT(DISTINCT m.PricePerHour || '|' || m.PriceMode) = 1;
 
                 INSERT INTO ResourceOptionValues (OptionId, Name, NormalizedName, PricePerHour, PriceMode, UsableByAll)
-                SELECT o.Id, substr(m.Name || ' (' || r.Name || ')', 1, 100), substr(m.NormalizedName || ' (' || r.NormalizedName || ')', 1, 100),
+                SELECT o.Id, substr(m.Name, 1, 50) || ' (' || substr(r.Name, 1, 30) || ' #' || r.Id || ')',
+                       substr(m.NormalizedName, 1, 50) || ' (' || substr(r.NormalizedName, 1, 30) || ' #' || r.Id || ')',
                        m.PricePerHour, m.PriceMode, 1
                 FROM ResourceMaterials m
                 JOIN Resources r ON r.Id = m.ResourceId

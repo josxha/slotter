@@ -2,21 +2,21 @@
 
 - [x] 1.1 Add `ResourceGroup`, `ResourceOption`, `ResourceOptionValue`, `ResourceOptionValueRole`, `ResourceOptionAssignment`, `Resource.GroupId`; remove materials and self-booking fields (verified by `dotnet build`)
 - [x] 1.2 Migration `AddResourceGroupsAndOptions` with the data steps from design.md (verified by `DatabaseMigrationTests`: materials become values of "Material", name collision gets the resource suffix, `MaterialRequired` becomes `Required`)
-- [x] 1.3 `ResourceGroupRules` and `ResourceOptionRules` validation (verified by `ResourceGroupRulesTests`, `ResourceOptionRulesTests`: name length, uniqueness, at least one value, duplicate value, negative price, restricted without role)
+- [x] 1.3 `ResourceGroupRules` and `ResourceOptionRules` validation (verified by `CatalogRulesTests`: name length, uniqueness, at least one value, duplicate value, negative price, restricted without role)
 - [x] 1.4 `ResourceRules`: option assigned twice, two replacing options (verified by `ResourceRulesTests`)
 
 ## 2. Booking rules
 
 - [x] 2.1 Permissions `BookResources`, `BookWithoutAccess` with resx keys (verified by `PermissionTests` catalog test)
 - [x] 2.2 `BookingRules.Check`: self-booking by permission, book without access, option required, unknown option, two values, value access (verified by `BookingRulesTests`, one test per scenario in specs/resources and specs/resource-options)
-- [x] 2.3 `PriceCalculator.PerHour` with several values (verified by `PriceCalculatorTests`: no value, adds, replaces plus adds)
+- [x] 2.3 `PriceCalculator.PerHour` with several values (verified by `ResourceRulesTests.Price_per_hour_with_option_values`: no value, adds, replaces plus adds)
 - [x] 2.4 `ResourceService.CheckBookingAsync` passes value ids and the new permissions (verified by `ResourceServiceTests`)
 
 ## 3. Services
 
-- [x] 3.1 `ResourceGroupService` with in-use check and events (verified by `ResourceGroupServiceTests`)
-- [x] 3.2 `ResourceOptionService` with in-use check, replacing-option re-check and events (verified by `ResourceOptionServiceTests`)
-- [x] 3.3 `RoleService.DeleteAsync` rejects roles used by option values (verified by `RoleServiceTests`)
+- [x] 3.1 `ResourceGroupService` with in-use check and events (verified by `CatalogServiceTests`: group tests)
+- [x] 3.2 `ResourceOptionService` with in-use check, replacing-option re-check and events (verified by `CatalogServiceTests`: option tests, including swapping value names)
+- [x] 3.3 `RoleService.DeleteAsync` rejects roles used by option values (verified by `ResourceServiceTests.Role_used_by_resource_cannot_be_deleted`, value "Material: Resin")
 - [x] 3.4 `ResourceService` saves group and option assignments, delete keeps options (verified by `ResourceServiceTests`)
 
 ## 4. UI

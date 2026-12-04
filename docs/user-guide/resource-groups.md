@@ -16,4 +16,4 @@ Select the delete icon and confirm. A group with resources cannot be deleted; th
 
 ## Rules
 
-[resource-groups spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-groups-and-options/specs/resource-groups/spec.md).
+[resource-groups spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-groups/spec.md).

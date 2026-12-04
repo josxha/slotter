@@ -93,7 +93,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         var option = await ctx.ResourceOptions.Include(o => o.Values).SingleAsync();
         Assert.Equal("Material", option.Name);
         Assert.Equal(
-            [("PLA", 0.50m, Slotter.Bookables.PriceMode.Adds), ("Resin (Printer A)", 3m, Slotter.Bookables.PriceMode.Replaces), ("Resin (Printer B)", 4m, Slotter.Bookables.PriceMode.Replaces)],
+            [("PLA", 0.50m, Slotter.Bookables.PriceMode.Adds), ("Resin (Printer A #1)", 3m, Slotter.Bookables.PriceMode.Replaces), ("Resin (Printer B #2)", 4m, Slotter.Bookables.PriceMode.Replaces)],
             option.Values.OrderBy(v => v.Name).Select(v => (v.Name, v.PricePerHour, v.PriceMode)));
         Assert.All(option.Values, v => Assert.True(v.UsableByAll));
         Assert.Equal([(1, true), (2, false)],

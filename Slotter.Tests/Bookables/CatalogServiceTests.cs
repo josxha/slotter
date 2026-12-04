@@ -131,6 +131,21 @@ public sealed class CatalogServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Option_values_can_swap_names_in_one_save()
+    {
+        await InitAsync();
+        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "rPLA" });
+        var option = (await _options.GetAsync(id))!;
+        var ids = option.Values.Select(v => v.Id).ToList();
+        option.Values[0].Name = "rPLA";
+        option.Values[1].Name = "PLA";
+        Assert.True((await _options.SaveAsync(Admin, option)).Succeeded);
+
+        var reloaded = (await _options.GetAsync(id))!;
+        Assert.Equal([(ids[0], "rPLA", "RPLA"), (ids[1], "PLA", "PLA")], reloaded.Values.Select(v => (v.Id, v.Name, v.NormalizedName)));
+    }
+
+    [Fact]
     public async Task Option_rejects_duplicate_name_and_unknown_role()
     {
         await InitAsync();

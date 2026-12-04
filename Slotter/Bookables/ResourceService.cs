@@ -133,6 +133,9 @@ public sealed class ResourceService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        // Checks and the save run in one transaction; SQLite serializes writers.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
@@ -177,9 +180,11 @@ public sealed class ResourceService(
         try
         {
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {
+            await tx.RollbackAsync(ct);
             // A concurrent insert of the same name or a concurrent delete of a role, schedule, group or option hit a constraint.
             await using var check = await dbFactory.CreateDbContextAsync(ct);
             if (await check.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
