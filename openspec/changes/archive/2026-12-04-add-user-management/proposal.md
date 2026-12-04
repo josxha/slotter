@@ -35,4 +35,4 @@ Accounts are created only by self-registration, LDAP or (later) OIDC sign-in. Op
 - Depends on `add-email-sending` (PR #10): `IAccountEmailSender.SendInvitationAsync`, `App:PublicUrl`.
 - `ApplicationUser.IsDeactivated` (migration `AddUserDeactivation`); phone uses Identity's `PhoneNumber`.
 - `SlotterSignInManager`, `Login.razor`, `ExternalLogin.razor`, revalidation interval for sign-out of deactivated users.
-- Tests in `Slotter.Tests`; decision entry in `docs/decisions.md`.
+- Tests in `Slotter.Tests`; decision entry in `docs/development/decisions.md`.

@@ -5,6 +5,7 @@
 - Register a local account under **Register** and confirm it with the link in the confirmation email. This requires email to be set up on the instance (see [Email](../operations/email.md)).
 - If the instance uses LDAP, sign in with your directory user name and password. The account is created on the first sign-in.
 - Forgotten password: **Forgot your password?** on the sign-in page sends a reset link by email.
+- Invited by an administrator: open the link in the invitation email and set a password. The link is valid for one day.
 - Profile, email address, password and two-factor authentication are managed on the account page (your user name in the navigation).
 
 ## First administrator
@@ -19,6 +20,7 @@ Management pages are grouped under **Administration** in the navigation. Each en
 |---|---|
 | [Opening hours](opening-hours.md) | Manage opening hours |
 | [Roles](roles.md) | Manage roles |
+| [Users](users.md) | Manage users |
 | [Event log](event-log.md) | View event log |
 
 Members of `Administrator` hold every permission. Permission changes take effect without signing in again.

@@ -19,5 +19,5 @@
 
 ## 3. Integration
 
-- [x] 3.1 Decision entry in `docs/decisions.md`; update `AGENTS.md` if a new convention arises
+- [x] 3.1 Decision entry in `docs/development/decisions.md`; update `AGENTS.md` if a new convention arises
 - [x] 3.2 Run `dotnet test` and verify all tests pass
