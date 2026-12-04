@@ -1,0 +1,107 @@
+# Design
+
+## Context
+
+- Identity cookies are set up with `IdentityConstants.ExternalScheme` as default sign-in scheme. The Identity template pages `ExternalLogin.razor`, `ExternalLoginPicker.razor` and `Manage/ExternalLogins.razor` exist but no external scheme is registered.
+- `ExternalLogin.razor` currently asks for an email and sends a confirmation link. With `RequireConfirmedAccount = true`, a new external user could not sign in without email.
+- LDAP sign-in (`LdapUserSync`) creates or updates accounts by user name and refuses to take over local accounts. Its fields are overwritten on every sign-in, but the account pages still allow editing email and setting a password.
+- `SlotterUserManager.CreateAsync` makes the first account administrator and records `AccountCreated` with the login method.
+- `SlotterSignInManager.SignInWithClaimsAsync` records successful sign-ins; the method comes from `ClaimTypes.AuthenticationMethod` (Identity sets it to the external scheme name).
+- HTWG IdP: Shibboleth OIDC OP, discovery `https://idp.htwg-konstanz.de/.well-known/openid-configuration`, scopes `openid profile email phone`, claims `sub`, `email`, `given_name`, `family_name`, `preferred_username`, `phone_number`. `sub` is public or pairwise depending on IdP configuration. PKCE is not advertised. Which claims are released is decided by the computing center.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One generic OIDC provider, configured only through `appsettings.json` / environment variables.
+- Automatic account creation and profile sync, no registration step.
+- No account takeover through email or user name.
+- Provider-managed fields read-only for OIDC and LDAP accounts.
+
+**Non-Goals:**
+- Several OIDC providers at the same time.
+- Single logout at the provider (`end_session_endpoint`). Signing out ends only the Slotter session.
+- Roles or permissions from claims.
+- Custom attributes such as the student number (separate use case).
+- Linking an existing local account to OIDC through the UI.
+
+## Decisions
+
+### Configuration section `Oidc`
+
+```json
+"Oidc": {
+  "Enabled": false,
+  "DisplayName": "University account",
+  "Authority": "",
+  "ClientId": "",
+  "ClientSecret": "",
+  "Scopes": [ "openid", "profile", "email" ],
+  "UsePkce": true,
+  "GetClaimsFromUserInfoEndpoint": true,
+  "RequireHttpsMetadata": true,
+  "ClaimMapping": {
+    "UserName": "preferred_username",
+    "Email": "email",
+    "FirstName": "given_name",
+    "LastName": "family_name",
+    "PhoneNumber": "phone_number"
+  }
+}
+```
+
+- `OidcOptions` with `ValidateOnStart`: `Authority` and `ClientId` required when enabled, `Authority` an absolute URI, `Scopes` contains `openid`.
+- Secret through environment variable `Oidc__ClientSecret` or user secrets, not in the file.
+- `UsePkce` default true; providers that ignore the parameter still work. Can be turned off for providers that reject it.
+- Alternative considered: provider list (`Oidc:Providers[]`). Rejected for now: one provider covers HTWG and keeps configuration and tests simple. The scheme name `oidc` and option type allow extending later.
+
+### Authentication scheme
+
+- `AddOpenIdConnect("oidc", …)` only when enabled; `SignInScheme = IdentityConstants.ExternalScheme`, `ResponseType = code`, `CallbackPath = /signin-oidc`, `SaveTokens = false`, `MapInboundClaims = false` so claim names match the configured mapping.
+- `OnRemoteFailure`: redirect to `/account/login` with a localized error, record `SignInFailed` (method `Oidc`, reason `ProviderError`), `HandleResponse()`. The error text from the provider goes to `ILogger`, not to the page.
+- The existing `ExternalLoginPicker` shows the button because the scheme has a display name. `Manage/ExternalLogins.razor` is removed from the account menu for all users: linking accounts by hand is out of scope and would bypass the linking rule.
+
+### Account linking and sync (`OidcUserSync`)
+
+- New service in `Slotter/Authentication`, mirrors `LdapUserSync`. Input: `ExternalLoginInfo` (provider `oidc`, key = `sub`) and `OidcOptions.ClaimMapping`.
+- Lookup with `UserManager.FindByLoginAsync("oidc", sub)` (table `AspNetUserLogins`).
+- Not found: user name = mapped user name claim, else email claim, else reject (`MissingClaims`). Reject (`AccountConflict`) if `FindByNameAsync` or a case-insensitive email match returns any account. Otherwise create via `UserManager.CreateAsync` (first-admin rule, `AccountCreated` event) and `AddLoginAsync` in one transaction-free sequence; if `AddLoginAsync` fails, delete the new account.
+- Found: overwrite email, first name, last name, phone with non-empty claim values; if the new email or user name is used by another account, keep the old value and log a warning. `EmailConfirmed = true`.
+- Claim mapping logic in a pure helper (`OidcClaimMapper`) without EF Core, unit-tested.
+- Alternative considered: match existing accounts by email (Booked behavior, Ist-Spec UC07-R04). Rejected: a local account can claim any address, so matching by email lets the wrong person take over an account.
+
+### `ExternalLogin.razor`
+
+- Callback: if the provider is `oidc`, call `OidcUserSync`, then check lockout (`IsLockedOutAsync` → `/account/lockout`, record `LockedOut`), then `SignInManager.SignInAsync(user, isPersistent: false, "oidc")`. Sign-in through `SignInAsync` skips `RequireConfirmedAccount` issues because email is confirmed.
+- The email form stays only as fallback for other schemes; with `oidc` as the only scheme it is unreachable. Rejections redirect to `/account/login` with a status message.
+
+### Login method and read-only fields
+
+- `LoginMethod.Oidc` (stored as text; no migration).
+- `ApplicationUser.IsExternallyManaged => LoginMethod is Ldap or Oidc` (not mapped).
+- `Manage/Email.razor`: read-only email and note for externally managed accounts; POST handler refuses changes.
+- `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`: note instead of form; `ManageNavMenu` hides the password entry.
+- `ForgotPassword.razor`: no token for externally managed accounts; same confirmation page.
+- `Manage/Index.razor` shows first and last name read-only for these accounts (currently not shown).
+- User management (UC06, separate change) uses `IsExternallyManaged` to make name and email read-only. Whichever change merges second adds the check.
+
+### Events
+
+- `SignInMethods.Oidc = "Oidc"`; `SlotterSignInManager.MethodOf` maps authentication method `oidc` to it.
+- New `SignInFailureReasons`: `ProviderError`, `MissingClaims`, `AccountConflict`. Resx texts for failure reasons exist per reason; add the three (en, de).
+
+### Local testing
+
+- `compose.yaml`: service `oidc` with `ghcr.io/navikt/mock-oauth2-server` (pinned version) under profile `oidc`, port 8090, interactive login page that accepts any user name and lets the tester enter claims. `appsettings.Development.json` stays without OIDC; `docs/oidc.md` shows the settings for the mock and for HTWG.
+- Tests: unit tests for `OidcClaimMapper` and options validation; database tests for `OidcUserSync` (create, first admin, update, missing claim keeps value, conflict by name and email, lookup by subject after email change); test that the password reset is not sent for OIDC accounts.
+
+### Reverse proxy
+
+- Behind a TLS-terminating proxy the redirect URI must be `https`. Use the built-in `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`; documented in `docs/oidc.md`. No code change.
+
+## Risks / Trade-offs
+
+- Pairwise or changed `sub` at the IdP creates a new account for the same person → Linking only by `sub` is deliberate; an administrator can delete the duplicate. Ask the computing center for a stable `sub` (public or persistent pairwise).
+- A user who already has a local account with the same email cannot sign in through OIDC → Clear message; an administrator removes or renames the local account. No automatic merge.
+- Making email read-only for LDAP accounts changes current behavior → It was overwritten on the next LDAP sign-in anyway.
+- PKCE on by default may fail with providers that reject unknown parameters → `UsePkce` setting.
+- Claims not released by the IdP leave fields empty on first sign-in → Visible in the profile; request the claims from the computing center.

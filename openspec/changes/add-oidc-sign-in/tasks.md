@@ -1,0 +1,28 @@
+# Tasks
+
+## 1. Configuration and scheme
+
+- [ ] 1.1 Add package `Microsoft.AspNetCore.Authentication.OpenIdConnect`; add `OidcOptions` (section `Oidc`, claim mapping) with start validation in `ConfigurationExtensions` and `AppSettings`; add the `Oidc` section to `appsettings.json` (disabled); verify with tests: enabled without authority or client id fails validation, disabled passes
+- [ ] 1.2 Register scheme `oidc` in `Program.cs` when enabled (code flow, PKCE setting, `MapInboundClaims = false`, `SignInScheme` external, `OnRemoteFailure` redirect with status message); verify the login page shows the button with the mock provider and none when disabled
+
+## 2. Account linking and sync
+
+- [ ] 2.1 Add `LoginMethod.Oidc`, `ApplicationUser.IsExternallyManaged`, `SignInMethods.Oidc`, failure reasons `ProviderError`, `MissingClaims`, `AccountConflict` with resx texts (en, de); map method `oidc` in `SlotterSignInManager`; verify build and existing tests
+- [ ] 2.2 Implement `OidcClaimMapper` (claims → profile values, user name fallback to email); verify with unit tests for mapping, fallback and missing claims
+- [ ] 2.3 Implement `OidcUserSync` (lookup by subject, create with link, update non-empty fields, conflict checks); verify with database tests: create, first account is administrator, update, missing claim keeps value, conflict by user name and by email, lookup by subject after email change
+- [ ] 2.4 Rework `ExternalLogin.razor` callback for `oidc` (sync, lockout check, sign-in, failure events and messages); record `ProviderError` in `OnRemoteFailure`; verify manually with the mock provider: first sign-in, second sign-in with changed name, conflict message, provider error
+
+## 3. Provider-managed fields
+
+- [ ] 3.1 `Manage/Email.razor`, `Manage/ChangePassword.razor`, `Manage/SetPassword.razor`, `ManageNavMenu`, `Manage/Index.razor`: read-only or note for externally managed accounts; remove the external logins entry from the account menu; add resx strings (en, de); verify manually as OIDC and as local user
+- [ ] 3.2 `ForgotPassword.razor`: no reset email for externally managed accounts; verify with a test or manual check against the email sender
+
+## 4. Local testing and docs
+
+- [ ] 4.1 Add service `oidc` (mock-oauth2-server, pinned version, profile `oidc`) to `compose.yaml`; add `docs/oidc.md` with settings for the mock and for HTWG (discovery URL, redirect URI, scopes, claims, forwarded headers); verify sign-in against the mock
+- [ ] 4.2 Add decision entry to `docs/decisions.md` (OIDC linked by subject, no email matching, provider-managed fields read-only, one provider); update `AGENTS.md` header and conventions (OIDC, `IsExternallyManaged`); verify entries follow the file formats
+
+## 5. Integration
+
+- [ ] 5.1 Run `dotnet test` and verify all tests pass
+- [ ] 5.2 Take screenshots (login with button, profile read-only, password page note, conflict message, German texts)

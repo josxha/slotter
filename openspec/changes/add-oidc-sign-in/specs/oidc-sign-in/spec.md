@@ -1,0 +1,107 @@
+# Spec Delta
+
+## Purpose
+
+Sign-in through a configurable OpenID Connect provider, creation and update of the local account from the provider's claims, and protection of provider-managed profile data.
+
+## ADDED Requirements
+
+### Requirement: Configurable OIDC provider
+
+The system SHALL offer sign-in through one OpenID Connect provider when `Oidc:Enabled` is true. Authority, client id, client secret, scopes, display name and the claim names for user name, email, first name, last name and phone SHALL be read from the `Oidc` configuration section. The system SHALL use the authorization code flow. The system SHALL refuse to start when OIDC is enabled and authority or client id is missing.
+
+#### Scenario: OIDC disabled
+- **WHEN** `Oidc:Enabled` is false or missing
+- **THEN** the login page shows no OIDC button and the OIDC callback path is not handled
+
+#### Scenario: OIDC enabled
+- **WHEN** `Oidc:Enabled` is true and authority and client id are set
+- **THEN** the login page shows a button labeled with `Oidc:DisplayName` next to the local login form
+
+#### Scenario: Incomplete configuration
+- **WHEN** `Oidc:Enabled` is true and `Oidc:Authority` or `Oidc:ClientId` is empty
+- **THEN** the application fails at startup with a message naming the missing setting
+
+### Requirement: Account creation on first sign-in
+
+When a user signs in through OIDC and no account is linked to the provider's subject (`sub`), the system SHALL create an account with login method `Oidc`, link it to the subject, take user name, email, first name, last name and phone from the mapped claims, mark the email as confirmed, and sign the user in. The system SHALL NOT show a registration form. The first account created in the system SHALL become administrator, as for every other login method.
+
+#### Scenario: New user
+- **WHEN** a user without a Slotter account completes sign-in at the provider
+- **THEN** an account with login method `Oidc` and the mapped profile data exists, it is linked to the subject, and the user is signed in
+
+#### Scenario: First account of the installation
+- **WHEN** the database has no accounts and a user signs in through OIDC
+- **THEN** the new account is member of role `Administrator`
+
+#### Scenario: User name claim missing
+- **WHEN** the user name claim is missing in the provider's response
+- **THEN** the email claim is used as user name
+
+#### Scenario: Neither user name nor email
+- **WHEN** both the user name claim and the email claim are missing
+- **THEN** no account is created, the user sees a sign-in error and a failed sign-in with reason `MissingClaims` is recorded
+
+### Requirement: Linking by subject only
+
+The system SHALL find the account of an OIDC user only by provider and subject. It SHALL NOT link an OIDC sign-in to an existing account through user name or email. If the user name or email from the claims is already used by another account, the system SHALL reject the sign-in.
+
+#### Scenario: Returning user
+- **WHEN** a user signs in through OIDC whose subject is linked to an account
+- **THEN** that account is signed in, even if user name or email changed at the provider
+
+#### Scenario: Local account with the same user name
+- **WHEN** a user signs in through OIDC for the first time and a local or LDAP account has the same user name or email
+- **THEN** no account is created or changed, the user sees a message to contact an administrator, and a failed sign-in with reason `AccountConflict` is recorded
+
+### Requirement: Profile update on every sign-in
+
+On every OIDC sign-in, the system SHALL overwrite email, first name, last name and phone of the account with the mapped claims. A claim that is missing or empty SHALL leave the stored value unchanged. A changed user name or email that collides with another account SHALL leave that field unchanged and be logged as a warning.
+
+#### Scenario: Name changed at the provider
+- **WHEN** a linked user signs in and the provider returns a new last name
+- **THEN** the account's last name is the new value after sign-in
+
+#### Scenario: Claim not released
+- **WHEN** the provider does not return a phone claim
+- **THEN** the stored phone number stays unchanged
+
+### Requirement: Provider-managed profile fields
+
+For accounts with login method `Oidc` or `Ldap`, the system SHALL NOT allow users or administrators to edit first name, last name or email in Slotter. These accounts have no local password: the system SHALL NOT offer changing, setting or resetting a password for them.
+
+#### Scenario: Change email
+- **WHEN** an OIDC user opens the email page of their account settings
+- **THEN** the email is shown read-only with a note that it is managed by the provider
+
+#### Scenario: Password pages
+- **WHEN** an OIDC user opens the change password or set password page
+- **THEN** the page shows that the password is managed by the provider and offers no form, and the account menu shows no password entry
+
+#### Scenario: Forgot password
+- **WHEN** someone requests a password reset for the email of an OIDC account
+- **THEN** no reset email is sent and the page shows the same confirmation as for unknown addresses
+
+#### Scenario: Administrator edits user
+- **WHEN** an administrator edits an OIDC account in user management
+- **THEN** first name, last name and email are read-only
+
+### Requirement: Locked accounts
+
+An OIDC sign-in of a locked-out account SHALL NOT sign the user in.
+
+#### Scenario: Locked account
+- **WHEN** a user whose account is locked out completes sign-in at the provider
+- **THEN** the lockout page is shown, the profile is not updated, and a locked-out event with method `Oidc` is recorded
+
+### Requirement: Sign-in events
+
+The system SHALL record successful OIDC sign-ins and rejected OIDC sign-ins in the event log with method `Oidc`. A rejection by the provider (error response, cancelled sign-in) SHALL be recorded with reason `ProviderError` and show an error on the login page. Tokens and client secret SHALL NOT be recorded.
+
+#### Scenario: Successful sign-in
+- **WHEN** a user signs in through OIDC
+- **THEN** a sign-in succeeded event with method `Oidc` and the user exists
+
+#### Scenario: Provider returns an error
+- **WHEN** the provider redirects back with an error
+- **THEN** the login page shows an error and a failed sign-in with method `Oidc` and reason `ProviderError` is recorded
