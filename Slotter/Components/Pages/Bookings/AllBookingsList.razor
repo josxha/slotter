@@ -8,7 +8,7 @@
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
     <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["AllBookings_From"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
     <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["AllBookings_To"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
-    <MudSelect T="int?" Value="resourceId" ValueChanged="ResourceChanged" Label="@L["Booking_Field_Resources"]" Clearable="true" Style="min-width: 200px">
+    <MudSelect T="int?" Value="resourceId" ValueChanged="ResourceChanged" Label="@L["Book_Resource"]" Clearable="true" Style="min-width: 200px">
         @foreach (var resource in resources)
         {
             <MudSelectItem T="int?" Value="resource.Id">@resource.Name</MudSelectItem>

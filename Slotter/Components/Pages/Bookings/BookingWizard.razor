@@ -1,0 +1,346 @@
+@using System.Globalization
+@inject BookingService Service
+@inject LocalClock Clock
+@inject IOptionsMonitor<BookingsOptions> Options
+
+@* New booking in steps: resources, duration, day, start time, details. Each step shows once the previous one is complete. *@
+@if (loaded)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resources"]</MudText>
+            @if (bookable.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info">@L["Book_NoResources"]</MudAlert>
+            }
+            else
+            {
+                @if (groups.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2">@L["Book_Groups"]</MudText>
+                    <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="groupFilter" SelectedValuesChanged="GroupsChanged"
+                                CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" Class="mb-2" data-testid="group-chips">
+                        @foreach (var group in groups)
+                        {
+                            <MudChip T="int" Value="group.Id" Text="@group.Name"/>
+                        }
+                    </MudChipSet>
+                }
+                <MudText Typo="Typo.subtitle2">@L["Book_ResourceSelect"]</MudText>
+                <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="selected" SelectedValuesChanged="SelectionChangedAsync"
+                            CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-testid="resource-chips">
+                    @foreach (var resource in Listed())
+                    {
+                        <MudChip T="int" Value="resource.Id" Text="@resource.Name"/>
+                    }
+                </MudChipSet>
+            }
+        </MudPaper>
+
+        @if (items.Count > 0)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
+                <MudNumericField T="decimal?" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
+                                 Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
+                                 HelperText="@L["Book_DurationHelp", Grid, MinDuration]"
+                                 Error="@(DurationMinutes is null)" ErrorText="@L["Book_DurationInvalid", Grid, MinDuration]"/>
+            </MudPaper>
+        }
+
+        @if (items.Count > 0 && DurationMinutes is not null)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudGrid Spacing="4">
+                    <MudItem xs="12" md="6">
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Day"]</MudText>
+                        <MudDatePicker PickerVariant="PickerVariant.Static" Date="day" DateChanged="DayChanged" PickerMonth="month"
+                                       PickerMonthChanged="MonthChangedAsync" IsDateDisabledFunc="IsDayDisabled" MinDate="Clock.Now.Date"
+                                       ShowToolbar="false" Elevation="0"/>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["Book_StartTimes"]</MudText>
+                        @if (taken is not null)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@taken</MudAlert>
+                        }
+                        @if (day is not { } d)
+                        {
+                            <MudText Typo="Typo.body2">@L["Book_SelectDay"]</MudText>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">@d.ToString("D", CultureInfo.CurrentCulture)</MudText>
+                            <div class="d-flex flex-wrap gap-2" data-testid="start-times">
+                                @foreach (var s in free.GetValueOrDefault(d.Date) ?? [])
+                                {
+                                    var at = s;
+                                    <MudButton Variant="@(start == at ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Small"
+                                               OnClick="() => StartChangedAsync(at)">@SlotText(at)</MudButton>
+                                }
+                            </div>
+                        }
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+        }
+
+        @if (start is { } chosen && DurationMinutes is { } minutes)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
+                <MudText Typo="Typo.body1" Class="mb-2"><strong>@BookingFormat.Interval(chosen, chosen.AddMinutes(minutes))</strong></MudText>
+                <BookingOptionInputs Items="items" OnChanged="RefreshAsync"/>
+                <div class="mt-4">
+                    <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
+                                        OnChanged="RefreshAsync"/>
+                </div>
+                @foreach (var message in GeneralMessages())
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>
+                }
+                <BookingPriceTable Check="check" Duration="TimeSpan.FromMinutes(minutes)"/>
+                <MudStack Row="true" Class="mt-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || BlocksSave)">@L["Book_Save"]</MudButton>
+                    <MudButton Href="bookings">@L["Book_Back"]</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    /// <summary>Resource to preselect.</summary>
+    [Parameter] public int? PreselectResourceId { get; set; }
+
+    [Parameter] public EventCallback<int> OnSaved { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private bool loaded;
+    private List<BookableResource> bookable = [];
+    private List<NamedItem<int>> groups = [];
+    private IReadOnlyCollection<int> groupFilter = [];
+    private IReadOnlyCollection<int> selected = [];
+    private readonly List<BookingItemInput> items = [];
+    private decimal? hours;
+    private DateTime? month;
+    private DateTime? day;
+    private DateTime? start;
+
+    /// <summary>Local day → free start times of the loaded days.</summary>
+    private Dictionary<DateTime, List<DateTime>> free = [];
+
+    private string? taken;
+    private string? note;
+    private bool sendReminder = true;
+    private readonly Dictionary<string, string?> attributes = [];
+    private BookingCheck? check;
+    private bool submitted;
+    private bool saving;
+
+    private int Grid => BookingSlots.Grid(items.Select(i => i.Resource));
+
+    private int MinDuration => BookingSlots.MinDuration(items.Select(i => i.Resource).ToList());
+
+    /// <summary>The entered duration in minutes; null if it is not a multiple of the grid of at least the minimum.</summary>
+    private int? DurationMinutes =>
+        hours is { } h && h * 60 % 1 == 0 && (int)(h * 60) is var m && m >= MinDuration && m % Grid == 0 ? m : null;
+
+    private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        bookable = await Service.GetBookableResourcesAsync(user);
+        groups = bookable.Where(r => r.GroupId is not null).DistinctBy(r => r.GroupId)
+            .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
+        month = new DateTime(Clock.Now.Year, Clock.Now.Month, 1);
+        if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
+        {
+            await SelectionChangedAsync([id]);
+        }
+
+        loaded = true;
+    }
+
+    /// <summary>Resources of the selected groups (all without group selection); selected resources stay listed.</summary>
+    private IEnumerable<BookableResource> Listed() =>
+        bookable.Where(r => groupFilter.Count == 0 || (r.GroupId is { } g && groupFilter.Contains(g)) || selected.Contains(r.Id));
+
+    private void GroupsChanged(IReadOnlyCollection<int>? ids) => groupFilter = ids ?? [];
+
+    private async Task SelectionChangedAsync(IReadOnlyCollection<int>? ids)
+    {
+        selected = ids ?? [];
+        items.RemoveAll(i => !selected.Contains(i.Resource.Id));
+        var user = (await AuthState).User;
+        foreach (var id in selected.Where(id => items.All(i => i.Resource.Id != id)))
+        {
+            if (await Service.GetFormResourceAsync(user, id) is { } resource)
+            {
+                items.Add(new BookingItemInput(resource));
+            }
+        }
+
+        if (items.Count > 0 && DurationMinutes is null)
+        {
+            // Default: one hour, at least the minimum, on the grid.
+            var minutes = Math.Max(MinDuration, (int)Math.Ceiling(60.0 / Grid) * Grid);
+            hours = minutes / 60m;
+        }
+
+        await ReloadTimesAsync();
+    }
+
+    private async Task HoursChangedAsync(decimal? value)
+    {
+        hours = value;
+        await ReloadTimesAsync();
+    }
+
+    private async Task MonthChangedAsync(DateTime? value)
+    {
+        month = value;
+        await LoadMonthAsync(keep: true);
+    }
+
+    private async Task DayChanged(DateTime? value)
+    {
+        day = value?.Date;
+        start = null;
+        taken = null;
+        await RefreshAsync();
+    }
+
+    private async Task StartChangedAsync(DateTime value)
+    {
+        start = value;
+        taken = null;
+        await RefreshAsync();
+    }
+
+    /// <summary>After resources or duration changed: free times anew, keeping day and start if they are still free.</summary>
+    private async Task ReloadTimesAsync()
+    {
+        await LoadMonthAsync();
+        if (day is { } d && free.GetValueOrDefault(d)?.Count is null or 0)
+        {
+            day = null;
+        }
+
+        if (start is { } s && (day is null || free.GetValueOrDefault(day.Value)?.Contains(s) != true))
+        {
+            start = null;
+        }
+
+        await RefreshAsync();
+    }
+
+    /// <summary>Loads the free start times of the shown month; with <paramref name="keep"/> the days loaded before stay.</summary>
+    private async Task LoadMonthAsync(bool keep = false)
+    {
+        if (!keep)
+        {
+            free = [];
+        }
+
+        if (items.Count == 0 || DurationMinutes is not { } minutes || month is not { } m)
+        {
+            return;
+        }
+
+        var today = Clock.Now.Date;
+        var last = m.AddMonths(1).AddDays(-1);
+        if (last < today)
+        {
+            return;
+        }
+
+        var user = (await AuthState).User;
+        foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, items.Select(i => i.Resource.Id).ToList(), minutes, m < today ? today : m, last))
+        {
+            free[date] = starts;
+        }
+    }
+
+    /// <summary>Disabled: not loaded or without free start time.</summary>
+    private bool IsDayDisabled(DateTime date) => free.GetValueOrDefault(date.Date) is not { Count: > 0 };
+
+    private string SlotText(DateTime at)
+    {
+        var end = at.AddMinutes(DurationMinutes ?? 0);
+        var culture = CultureInfo.CurrentCulture;
+        var endText = end.Date == at.Date ? end.ToString("t", culture)
+            : end.TimeOfDay == TimeSpan.Zero && end.Date == at.Date.AddDays(1) ? "24:00"
+            : end.ToString("g", culture);
+        return $"{at.ToString("t", culture)}–{endText}";
+    }
+
+    private BookingRequest? BuildRequest(string userId) =>
+        start is { } s && DurationMinutes is { } minutes && items.Count > 0
+            ? new BookingRequest(userId, s, s.AddMinutes(minutes), items.Select(i => i.ToRequest()).ToList(), note, attributes,
+                Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder)
+            : null;
+
+    private async Task RefreshAsync()
+    {
+        var user = (await AuthState).User;
+        check = BuildRequest(UserId(user)) is { } request ? await Service.CheckAsync(user, request) : null;
+        await HandleTakenAsync(check?.Problems ?? []);
+    }
+
+    private async Task SaveAsync()
+    {
+        submitted = true;
+        saving = true;
+        try
+        {
+            var user = (await AuthState).User;
+            if (BuildRequest(UserId(user)) is not { } request)
+            {
+                return;
+            }
+
+            var result = await Service.CreateAsync(user, request);
+            if (result.Succeeded)
+            {
+                await OnSaved.InvokeAsync(result.Id!.Value);
+                return;
+            }
+
+            check = new BookingCheck(result.Problems, check?.Lines ?? []);
+            await HandleTakenAsync(result.Problems);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    /// <summary>
+    /// If the chosen time is no longer free (booked by someone else or started meanwhile), shows why and returns to the start times
+    /// of the day with fresh data.
+    /// </summary>
+    private async Task HandleTakenAsync(IReadOnlyList<BookingProblem> problems)
+    {
+        var timeProblems = problems.Where(p => p.Code is BookingProblemCode.Conflict or BookingProblemCode.StartInPast).ToList();
+        if (timeProblems.Count == 0)
+        {
+            return;
+        }
+
+        taken = string.Join(" ", timeProblems.Select(p => BookingProblemText.Format(L, p)));
+        start = null;
+        check = null;
+        await LoadMonthAsync();
+    }
+
+    private static string UserId(System.Security.Claims.ClaimsPrincipal user) =>
+        user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+
+    private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
+
+    private IEnumerable<string> GeneralMessages() =>
+        (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
+}

@@ -7,7 +7,7 @@
 The cal.com-like flow is feasible with the existing stack and no new dependency:
 - Chips: `MudChipSet` with `SelectionMode.MultiSelection` for resources and groups.
 - Calendar: `MudDatePicker` with `PickerVariant.Static` and `IsDateDisabledFunc`; month changes via `PickerMonthChanged` trigger loading availability for that month.
-- Free start times: computed in memory from data the service already loads. A month has at most 31 days × (1440 / grid) candidate starts × selected resources; with a 30-minute grid and 3 resources that is under 4,500 cheap checks per month view.
+- Free start times: computed in memory from data the service already loads. A month has at most 31 days × (1440 / grid) candidate starts × selected resources; with a 30-minute grid and 3 resources that is under 4,500 opening-hours and conflict checks per month view, a few milliseconds.
 - Effort: one pure function with tests, one service method, a new page; the edit form is reused unchanged.
 - Limits: a booking that starts on one day and ends on a later day is chosen by its start day only; a duration longer than the opening hours yields no start time for "within opening hours" resources, which the page explains.
 

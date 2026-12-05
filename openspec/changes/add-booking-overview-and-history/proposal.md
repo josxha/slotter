@@ -23,6 +23,6 @@ Staff find bookings of other users only through the tab "made for others" or a l
 ## Impact
 
 - `Permissions.ViewBookings` with resx; `BookingService` visibility rule, `GetAllAsync` with filters.
-- New table `BookingChanges`, migration `AddBookingChanges`; entries written by create, change, cancel and resource deletion; `BookingDeletionParticipant` clears the acting user.
+- New table `BookingChanges`, migration `AddBookingChanges`; entries written by create, change, cancel and resource deletion; the foreign key clears the acting user when the account is deleted.
 - Pages `MyBookings.razor`, `BookingDetailsPage.razor`; resx en/de.
 - Docs: user guide bookings and roles.

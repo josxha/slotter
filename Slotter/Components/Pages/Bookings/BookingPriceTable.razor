@@ -1,0 +1,38 @@
+@inject IOptions<AppOptions> App
+
+@* Price per resource and total of a checked booking. *@
+@if (Check is { Lines.Count: > 0 } check)
+{
+    <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
+        <thead>
+        <tr>
+            <th>@L["Book_Resource"]</th>
+            <th style="text-align:right">@L["Book_PricePerHour"]</th>
+            <th style="text-align:right">@L["Book_Price"]</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var line in check.Lines)
+        {
+            <tr>
+                <td>@line.ResourceName</td>
+                <td style="text-align:right">@Money(line.PricePerHour)</td>
+                <td style="text-align:right">@Money(line.Price)</td>
+            </tr>
+        }
+        <tr>
+            <td><strong>@L["Booking_Field_Total"]</strong> (@L["Book_Duration", (int)Duration.TotalHours, Duration.Minutes])</td>
+            <td></td>
+            <td style="text-align:right"><strong>@Money(check.Total)</strong></td>
+        </tr>
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter] public BookingCheck? Check { get; set; }
+
+    [Parameter] public TimeSpan Duration { get; set; }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+}

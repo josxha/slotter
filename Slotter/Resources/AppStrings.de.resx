@@ -2311,11 +2311,35 @@ deine Buchung wurde storniert.
   <data name="Book_GroupFilter" xml:space="preserve">
     <value>Gruppe</value>
   </data>
+  <data name="Book_Groups" xml:space="preserve">
+    <value>Gruppen</value>
+  </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Ressourcen</value>
   </data>
   <data name="Book_Time" xml:space="preserve">
     <value>Zeit</value>
+  </data>
+  <data name="Book_DurationStep" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="Book_DurationHours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="Book_DurationHelp" xml:space="preserve">
+    <value>In Schritten von {0} Minuten, mindestens {1} Minuten.</value>
+  </data>
+  <data name="Book_DurationInvalid" xml:space="preserve">
+    <value>Gib ein Vielfaches von {0} Minuten ein, mindestens {1} Minuten.</value>
+  </data>
+  <data name="Book_Day" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="Book_StartTimes" xml:space="preserve">
+    <value>Startzeit</value>
+  </data>
+  <data name="Book_SelectDay" xml:space="preserve">
+    <value>Wähle einen Tag im Kalender.</value>
   </data>
   <data name="Book_StartDate" xml:space="preserve">
     <value>Startdatum</value>
