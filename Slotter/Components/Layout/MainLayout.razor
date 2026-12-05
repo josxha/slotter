@@ -26,10 +26,12 @@
     </MudMainContent>
 </MudLayout>
 
-<div id="blazor-error-ui" data-nosnippet>
-    @L["Layout_UnhandledError"]
+@* Shown by blazor.web.js when the circuit fails. Plain elements only: the script binds "reload" and "dismiss", and component
+   event handlers would go to the failed circuit. Colors come from the theme palette (MainLayout.razor.css). *@
+<div id="blazor-error-ui" data-nosnippet role="alert">
+    <span>@L["Layout_UnhandledError"]</span>
     <a href="." class="reload">@L["Layout_Reload"]</a>
-    <span class="dismiss">🗙</span>
+    <button type="button" class="dismiss" aria-label="@L["Layout_Dismiss"]">&#x2715;</button>
 </div>
 
 @code {

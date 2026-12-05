@@ -25,12 +25,14 @@
                             @foreach (var field in entry.Fields)
                             {
                                 <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
-                                <div class="slotter-diff">
-                                    @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
-                                    {
-                                        <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
-                                    }
-                                </div>
+                                <MudPaper Outlined="true" Class="py-1">
+                                    <div class="diff">
+                                        @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
+                                        {
+                                            <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
+                                        }
+                                    </div>
+                                </MudPaper>
                             }
                         }
                     </ChildContent>
@@ -72,8 +74,8 @@
 
     private static string LineClass(DiffKind kind) => kind switch
     {
-        DiffKind.Removed => "slotter-diff-removed",
-        DiffKind.Added => "slotter-diff-added",
+        DiffKind.Removed => "removed",
+        DiffKind.Added => "added",
         _ => "",
     };
 

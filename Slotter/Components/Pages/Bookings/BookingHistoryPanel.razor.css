@@ -1,0 +1,18 @@
+/* Line diff: text in the primary text color for contrast; removed and added lines tinted from the theme palette. */
+.diff {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+}
+
+.diff > div {
+    padding: 0 8px;
+}
+
+.diff > .removed {
+    background-color: color-mix(in srgb, var(--mud-palette-error) 18%, transparent);
+}
+
+.diff > .added {
+    background-color: color-mix(in srgb, var(--mud-palette-success) 18%, transparent);
+}
