@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
@@ -17,6 +16,7 @@ using Slotter.Authentication;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
+using Slotter.Tests.Web;
 
 namespace Slotter.Tests.Authentication;
 
@@ -26,23 +26,20 @@ namespace Slotter.Tests.Authentication;
 /// back like the real callback, or reports a provider error.
 /// </summary>
 /// <param name="withProvider">False: no external scheme, as with <c>Oidc:Enabled</c> = false.</param>
-public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApplicationFactory<Program>
+public sealed class OidcSignInFactory(bool withProvider = true) : SlotterWebFactory(new Dictionary<string, string>
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"slotter-it-{Guid.NewGuid():N}");
-
+    ["App:PublicUrl"] = "https://slotter.example.org/",
+    ["Email:Enabled"] = "true",
+    ["Email:Host"] = "smtp.example.org",
+    ["Email:FromAddress"] = "slotter@example.org",
+})
+{
     public TestProvider Provider { get; } = new();
     public List<EmailMessage> Emails { get; } = [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        Directory.CreateDirectory(_dir);
-        builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:DefaultConnection", $"DataSource={Path.Combine(_dir, "app.db")};Pooling=false");
-        builder.UseSetting("Serilog:WriteTo:1:Args:path", Path.Combine(_dir, "logs", "slotter-.json"));
-        builder.UseSetting("App:PublicUrl", "https://slotter.example.org/");
-        builder.UseSetting("Email:Enabled", "true");
-        builder.UseSetting("Email:Host", "smtp.example.org");
-        builder.UseSetting("Email:FromAddress", "slotter@example.org");
+        base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton(Provider);
@@ -54,22 +51,6 @@ public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApp
             }
         });
     }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-            // Log file may still be open; the temp directory is cleaned up by the OS.
-        }
-    }
-
-    public HttpClient Client() =>
-        CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
 
     public async Task<T> WithUsersAsync<T>(Func<UserManager<ApplicationUser>, Task<T>> action)
     {
@@ -86,7 +67,7 @@ public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApp
     /// <summary>Starts the OIDC sign-in from the login page and follows redirects; returns the last response.</summary>
     public static async Task<HttpResponseMessage> SignInWithProviderAsync(HttpClient client, string returnUrl = "/")
     {
-        var token = await TokenAsync(client, "/account/login");
+        var token = await client.AntiforgeryTokenAsync("/account/login");
         var response = await client.PostAsync("/account/perform-external-login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["provider"] = OidcOptions.Scheme,
@@ -103,13 +84,8 @@ public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApp
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
-    public static async Task<HttpResponseMessage> PostFormAsync(HttpClient client, string path, string formName, Dictionary<string, string> fields)
-    {
-        var token = await TokenAsync(client, path);
-        fields["_handler"] = formName;
-        fields["__RequestVerificationToken"] = token;
-        return await client.PostAsync(path, new FormUrlEncodedContent(fields));
-    }
+    public static Task<HttpResponseMessage> PostFormAsync(HttpClient client, string path, string formName, Dictionary<string, string> fields) =>
+        client.PostFormAsync(path, formName, fields);
 
     public static async Task<HttpResponseMessage> FollowAsync(HttpClient client, HttpResponseMessage response)
     {
@@ -120,16 +96,6 @@ public sealed partial class OidcSignInFactory(bool withProvider = true) : WebApp
 
         return response;
     }
-
-    private static async Task<string> TokenAsync(HttpClient client, string path)
-    {
-        var html = await client.GetStringAsync(path);
-        return TokenPattern().Match(html) is { Success: true } m ? WebUtility.HtmlDecode(m.Groups[1].Value)
-            : throw new InvalidOperationException($"No antiforgery token on {path}.");
-    }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
-    private static partial Regex TokenPattern();
 
     public sealed class TestProvider
     {
