@@ -1285,7 +1285,7 @@
     <value>Book for others</value>
   </data>
   <data name="Permission_BookForOthers_Description" xml:space="preserve">
-    <value>Make bookings for other users. The other user needs booking access unless "Book without access" is also held.</value>
+    <value>Make bookings for other users and cancel or change bookings of others that you can see. The other user needs booking access unless "Book without access" is also held.</value>
   </data>
   <data name="EventCategory_Resources" xml:space="preserve">
     <value>Resources</value>
@@ -1616,6 +1616,12 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   </data>
   <data name="Permission_BookWithoutAccess_Description" xml:space="preserve">
     <value>Together with "Book for others": book for a user without access to the resource or option value.</value>
+  </data>
+  <data name="Permission_ViewBookings" xml:space="preserve">
+    <value>View bookings</value>
+  </data>
+  <data name="Permission_ViewBookings_Description" xml:space="preserve">
+    <value>List all bookings and open bookings of other users with all details.</value>
   </data>
   <data name="Event_Resources_GroupCreated" xml:space="preserve">
     <value>{Actor} created resource group {Subject}.</value>
@@ -2172,6 +2178,24 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   <data name="Booking_Field_Note" xml:space="preserve">
     <value>Note</value>
   </data>
+  <data name="Booking_Field_Attributes" xml:space="preserve">
+    <value>Booking fields</value>
+  </data>
+  <data name="Booking_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Booking_History_None" xml:space="preserve">
+    <value>No entries.</value>
+  </data>
+  <data name="Booking_History_Created" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Booking_History_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Booking_History_Changed" xml:space="preserve">
+    <value>Changed: {0}</value>
+  </data>
   <data name="Booking_Value_Yes" xml:space="preserve">
     <value>Yes</value>
   </data>
@@ -2287,11 +2311,41 @@ your booking was cancelled.
   <data name="Book_GroupFilter" xml:space="preserve">
     <value>Group</value>
   </data>
+  <data name="Book_Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Resources</value>
   </data>
   <data name="Book_Time" xml:space="preserve">
     <value>Time</value>
+  </data>
+  <data name="Book_DurationStep" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Book_DurationHours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Book_DurationHelp" xml:space="preserve">
+    <value>Steps of {0} minutes, at least {1} minutes.</value>
+  </data>
+  <data name="Book_DurationInvalid" xml:space="preserve">
+    <value>Enter a multiple of {0} minutes, at least {1} minutes.</value>
+  </data>
+  <data name="Book_Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Book_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Book_StartTimes" xml:space="preserve">
+    <value>Start time</value>
+  </data>
+  <data name="Book_SelectDay" xml:space="preserve">
+    <value>Select a day in the calendar.</value>
+  </data>
+  <data name="Book_NoFreeDay" xml:space="preserve">
+    <value>No free start time in this month. Try another month, a shorter duration or fewer resources.</value>
   </data>
   <data name="Book_StartDate" xml:space="preserve">
     <value>Start date</value>
@@ -2407,8 +2461,20 @@ your booking was cancelled.
   <data name="MyBookings_Mine" xml:space="preserve">
     <value>My bookings</value>
   </data>
-  <data name="MyBookings_MadeForOthers" xml:space="preserve">
-    <value>Made for others</value>
+  <data name="MyBookings_All" xml:space="preserve">
+    <value>All bookings</value>
+  </data>
+  <data name="AllBookings_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="AllBookings_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="AllBookings_Search" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="AllBookings_None" xml:space="preserve">
+    <value>No bookings match the filter.</value>
   </data>
   <data name="MyBookings_ShowCancelled" xml:space="preserve">
     <value>Show cancelled</value>

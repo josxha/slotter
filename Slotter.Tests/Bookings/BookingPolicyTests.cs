@@ -7,9 +7,9 @@ public class BookingPolicyTests
     // Booking of "jdoe" for Wednesday 13:00–14:00.
     private static readonly DateTime Start = new(2027, 1, 6, 13, 0, 0);
     private static readonly DateTime End = Start.AddHours(1);
-    private static readonly BookingActor Jdoe = new("jdoe", IsAdministrator: false, MayBookForOthers: false);
-    private static readonly BookingActor Assistant = new("assistant", IsAdministrator: false, MayBookForOthers: true);
-    private static readonly BookingActor Admin = new("admin", IsAdministrator: true, MayBookForOthers: true);
+    private static readonly BookingActor Jdoe = new("jdoe", IsAdministrator: false, MayBookForOthers: false, MayViewAll: false);
+    private static readonly BookingActor Assistant = new("assistant", IsAdministrator: false, MayBookForOthers: true, MayViewAll: true);
+    private static readonly BookingActor Admin = new("admin", IsAdministrator: true, MayBookForOthers: true, MayViewAll: true);
 
     private static BookingProblem? Cancel(BookingActor actor, DateTime now, params int?[] deadlines) =>
         BookingPolicy.CancelProblem(actor, "jdoe", Start, End, cancelled: false, deadlines, now);
@@ -61,7 +61,7 @@ public class BookingPolicyTests
     [Fact]
     public void Other_user_cannot_cancel_and_cancelled_booking_stays_cancelled()
     {
-        Assert.Equal(BookingProblemCode.NotAllowed, Cancel(new BookingActor("anna", false, false), Start.AddDays(-3), 1440)?.Code);
+        Assert.Equal(BookingProblemCode.NotAllowed, Cancel(new BookingActor("anna", false, false, false), Start.AddDays(-3), 1440)?.Code);
         Assert.Equal(BookingProblemCode.Cancelled,
             BookingPolicy.CancelProblem(Admin, "jdoe", Start, End, cancelled: true, [1440], Start.AddDays(-3))?.Code);
     }
@@ -79,6 +79,6 @@ public class BookingPolicyTests
         Assert.Null(BookingPolicy.ChangeProblem(Assistant, "jdoe", End, false, Start.AddMinutes(30)));
         Assert.Null(BookingPolicy.ChangeProblem(Admin, null, End, false, Start));
         Assert.Equal(BookingProblemCode.Ended, BookingPolicy.ChangeProblem(Assistant, "jdoe", End, false, End)?.Code);
-        Assert.Equal(BookingProblemCode.NotAllowed, BookingPolicy.ChangeProblem(new BookingActor("anna", false, false), "jdoe", End, false, Start)?.Code);
+        Assert.Equal(BookingProblemCode.NotAllowed, BookingPolicy.ChangeProblem(new BookingActor("anna", false, false, false), "jdoe", End, false, Start)?.Code);
     }
 }

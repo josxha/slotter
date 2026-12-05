@@ -15,47 +15,21 @@
     }
 </MudStack>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-    <MudTabs @bind-ActivePanelIndex="tab" @bind-ActivePanelIndex:after="LoadAsync" Elevation="0" Class="flex-grow-1">
-        <MudTabPanel Text="@L["MyBookings_Mine"]"/>
-        <MudTabPanel Text="@L["MyBookings_MadeForOthers"]"/>
+@if (canViewAll)
+{
+    <MudTabs @bind-ActivePanelIndex="tab" Elevation="0" Class="mb-2" KeepPanelsAlive="true">
+        <MudTabPanel Text="@L["MyBookings_Mine"]">
+            @Mine()
+        </MudTabPanel>
+        <MudTabPanel Text="@L["MyBookings_All"]">
+            <AllBookingsList/>
+        </MudTabPanel>
     </MudTabs>
-    <MudSwitch T="bool" @bind-Value="showCancelled" @bind-Value:after="LoadAsync" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
-</MudStack>
-
-<MudTable Items="bookings" Hover="true" Dense="true" OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))"
-          RowStyle="cursor:pointer" Loading="loading">
-    <HeaderContent>
-        <MudTh>@L["Booking_Field_Interval"]</MudTh>
-        <MudTh>@L["Booking_Field_Resources"]</MudTh>
-        @if (tab == 1)
-        {
-            <MudTh>@L["Booking_For"]</MudTh>
-        }
-        <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
-        <MudTh></MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="@L["Booking_Field_Interval"]">
-            <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
-        </MudTd>
-        <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
-        @if (tab == 1)
-        {
-            <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
-        }
-        <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
-        <MudTd>
-            @if (context.Cancelled)
-            {
-                <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["Booking_StatusCancelled"]</MudChip>
-            }
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText>@L["MyBookings_None"]</MudText>
-    </NoRecordsContent>
-</MudTable>
+}
+else
+{
+    @Mine()
+}
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
@@ -65,18 +39,52 @@
     private bool showCancelled;
     private bool loading = true;
     private bool canBook;
+    private bool canViewAll;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
         canBook = (await Authorization.AuthorizeAsync(user, Permissions.BookResources)).Succeeded;
+        canViewAll = (await Authorization.AuthorizeAsync(user, Permissions.ViewBookings)).Succeeded;
         await LoadAsync();
     }
 
     private async Task LoadAsync()
     {
         loading = true;
-        bookings = await Service.GetMineAsync((await AuthState).User, madeForOthers: tab == 1, includeCancelled: showCancelled);
+        bookings = await Service.GetMineAsync((await AuthState).User, includeCancelled: showCancelled);
         loading = false;
     }
+
+    private RenderFragment Mine() => __builder =>
+    {
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+            <MudSwitch T="bool" @bind-Value="showCancelled" @bind-Value:after="LoadAsync" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
+        </MudStack>
+        <MudTable Items="bookings" Hover="true" Dense="true" Loading="loading" RowStyle="cursor:pointer"
+                  OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
+            <HeaderContent>
+                <MudTh>@L["Booking_Field_Interval"]</MudTh>
+                <MudTh>@L["Booking_Field_Resources"]</MudTh>
+                <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["Booking_Field_Interval"]">
+                    <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+                </MudTd>
+                <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+                <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
+                <MudTd>
+                    @if (context.Cancelled)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["Booking_StatusCancelled"]</MudChip>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>@L["MyBookings_None"]</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    };
 }

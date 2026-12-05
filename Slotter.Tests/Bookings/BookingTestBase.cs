@@ -58,7 +58,7 @@ public abstract class BookingTestBase : IDisposable
         Assistant = await F.CreateUserAsync("assistant", "Sam", "Assistant", "assistant@example.org");
         var roles = F.Roles(Scope);
         MemberRole = (await roles.SaveAsync(Admin, null, "Member", [Permissions.BookResources])).Id!;
-        StaffRole = (await roles.SaveAsync(Admin, null, "Staff", [Permissions.BookResources, Permissions.BookForOthers])).Id!;
+        StaffRole = (await roles.SaveAsync(Admin, null, "Staff", [Permissions.BookResources, Permissions.BookForOthers, Permissions.ViewBookings])).Id!;
         foreach (var user in new[] { Jdoe, Anna, Ben })
         {
             Assert.True((await roles.AddMemberAsync(Admin, MemberRole, user.Id)).Succeeded);

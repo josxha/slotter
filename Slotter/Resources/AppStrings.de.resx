@@ -1285,7 +1285,7 @@
     <value>Für andere buchen</value>
   </data>
   <data name="Permission_BookForOthers_Description" xml:space="preserve">
-    <value>Buchungen für andere Nutzer anlegen. Der andere Nutzer braucht Buchungszugang, außer mit dem Recht „Ohne Zugang buchen“.</value>
+    <value>Buchungen für andere Nutzer anlegen sowie sichtbare Buchungen anderer stornieren und ändern. Der andere Nutzer braucht Buchungszugang, außer mit dem Recht „Ohne Zugang buchen“.</value>
   </data>
   <data name="EventCategory_Resources" xml:space="preserve">
     <value>Ressourcen</value>
@@ -1616,6 +1616,12 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   </data>
   <data name="Permission_BookWithoutAccess_Description" xml:space="preserve">
     <value>Zusammen mit „Für andere buchen“: für Nutzer ohne Zugang zur Ressource oder Ausprägung buchen.</value>
+  </data>
+  <data name="Permission_ViewBookings" xml:space="preserve">
+    <value>Buchungen ansehen</value>
+  </data>
+  <data name="Permission_ViewBookings_Description" xml:space="preserve">
+    <value>Alle Buchungen auflisten und Buchungen anderer Nutzer mit allen Details öffnen.</value>
   </data>
   <data name="Event_Resources_GroupCreated" xml:space="preserve">
     <value>{Actor} hat die Ressourcengruppe {Subject} angelegt.</value>
@@ -2172,6 +2178,24 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Booking_Field_Note" xml:space="preserve">
     <value>Notiz</value>
   </data>
+  <data name="Booking_Field_Attributes" xml:space="preserve">
+    <value>Buchungsfelder</value>
+  </data>
+  <data name="Booking_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Booking_History_None" xml:space="preserve">
+    <value>Keine Einträge.</value>
+  </data>
+  <data name="Booking_History_Created" xml:space="preserve">
+    <value>Gebucht</value>
+  </data>
+  <data name="Booking_History_Cancelled" xml:space="preserve">
+    <value>Storniert</value>
+  </data>
+  <data name="Booking_History_Changed" xml:space="preserve">
+    <value>Geändert: {0}</value>
+  </data>
   <data name="Booking_Value_Yes" xml:space="preserve">
     <value>Ja</value>
   </data>
@@ -2287,11 +2311,41 @@ deine Buchung wurde storniert.
   <data name="Book_GroupFilter" xml:space="preserve">
     <value>Gruppe</value>
   </data>
+  <data name="Book_Groups" xml:space="preserve">
+    <value>Gruppen</value>
+  </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Ressourcen</value>
   </data>
   <data name="Book_Time" xml:space="preserve">
     <value>Zeit</value>
+  </data>
+  <data name="Book_DurationStep" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="Book_DurationHours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="Book_DurationHelp" xml:space="preserve">
+    <value>In Schritten von {0} Minuten, mindestens {1} Minuten.</value>
+  </data>
+  <data name="Book_DurationInvalid" xml:space="preserve">
+    <value>Gib ein Vielfaches von {0} Minuten ein, mindestens {1} Minuten.</value>
+  </data>
+  <data name="Book_Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Book_Day" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="Book_StartTimes" xml:space="preserve">
+    <value>Startzeit</value>
+  </data>
+  <data name="Book_SelectDay" xml:space="preserve">
+    <value>Wähle einen Tag im Kalender.</value>
+  </data>
+  <data name="Book_NoFreeDay" xml:space="preserve">
+    <value>In diesem Monat gibt es keine freie Startzeit. Wähle einen anderen Monat, eine kürzere Dauer oder weniger Ressourcen.</value>
   </data>
   <data name="Book_StartDate" xml:space="preserve">
     <value>Startdatum</value>
@@ -2407,8 +2461,20 @@ deine Buchung wurde storniert.
   <data name="MyBookings_Mine" xml:space="preserve">
     <value>Meine Buchungen</value>
   </data>
-  <data name="MyBookings_MadeForOthers" xml:space="preserve">
-    <value>Für andere gebucht</value>
+  <data name="MyBookings_All" xml:space="preserve">
+    <value>Alle Buchungen</value>
+  </data>
+  <data name="AllBookings_From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="AllBookings_To" xml:space="preserve">
+    <value>Bis</value>
+  </data>
+  <data name="AllBookings_Search" xml:space="preserve">
+    <value>Nutzer</value>
+  </data>
+  <data name="AllBookings_None" xml:space="preserve">
+    <value>Keine Buchungen passen zum Filter.</value>
   </data>
   <data name="MyBookings_ShowCancelled" xml:space="preserve">
     <value>Stornierte anzeigen</value>

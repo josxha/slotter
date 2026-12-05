@@ -1,0 +1,100 @@
+@* All bookings with filters for holders of "view bookings"; the service returns null for others. *@
+@inject BookingService Service
+@inject ResourceService Resources
+@inject NavigationManager Navigation
+@inject IOptions<AppOptions> App
+@inject LocalClock Clock
+
+<MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["AllBookings_From"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
+    <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["AllBookings_To"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
+    <MudSelect T="int?" Value="resourceId" ValueChanged="ResourceChanged" Label="@L["Book_Resource"]" Clearable="true" Style="min-width: 200px">
+        @foreach (var resource in resources)
+        {
+            <MudSelectItem T="int?" Value="resource.Id">@resource.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudTextField T="string" Value="search" ValueChanged="SearchChanged" Label="@L["AllBookings_Search"]" Immediate="true" DebounceInterval="300"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="min-width: 220px"/>
+    <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
+</MudStack>
+
+<MudTable T="BookingSummary" @ref="table" ServerData="LoadAsync" Hover="true" Dense="true" RowsPerPage="PageSize" RowStyle="cursor:pointer"
+          OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
+    <HeaderContent>
+        <MudTh>@L["Booking_Field_Interval"]</MudTh>
+        <MudTh>@L["Booking_Field_Resources"]</MudTh>
+        <MudTh>@L["Booking_For"]</MudTh>
+        <MudTh>@L["Booking_BookedBy"]</MudTh>
+        <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Booking_Field_Interval"]">
+            <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+        </MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+        <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+        <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
+        <MudTd>
+            @if (context.Cancelled)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["Booking_StatusCancelled"]</MudChip>
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["AllBookings_None"]</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager HideRowsPerPage="true"/>
+    </PagerContent>
+</MudTable>
+
+@code {
+    private const int PageSize = 25;
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private MudTable<BookingSummary>? table;
+    private List<ResourceSummary> resources = [];
+    private DateTime? from;
+    private DateTime? to;
+    private int? resourceId;
+    private string? search;
+    private bool showCancelled;
+
+    protected override async Task OnInitializedAsync()
+    {
+        from = Clock.Now.Date;
+        resources = await Resources.GetAllAsync();
+    }
+
+    private async Task<TableData<BookingSummary>> LoadAsync(TableState state, CancellationToken ct)
+    {
+        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled),
+            state.Page * PageSize, PageSize, ct);
+        return new TableData<BookingSummary> { Items = page?.Items ?? [], TotalItems = page?.Total ?? 0 };
+    }
+
+    private Task FromChanged(DateTime? value) => ReloadAsync(() => from = value);
+
+    private Task ToChanged(DateTime? value) => ReloadAsync(() => to = value);
+
+    private Task ResourceChanged(int? value) => ReloadAsync(() => resourceId = value);
+
+    private Task SearchChanged(string? value) => ReloadAsync(() => search = value);
+
+    private Task CancelledChanged(bool value) => ReloadAsync(() => showCancelled = value);
+
+    private async Task ReloadAsync(Action set)
+    {
+        set();
+        if (table is not null)
+        {
+            table.NavigateTo(0);
+            await table.ReloadServerData();
+        }
+    }
+}

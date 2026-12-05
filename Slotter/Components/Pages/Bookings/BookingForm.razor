@@ -1,10 +1,7 @@
-@using System.Globalization
 @inject BookingService Service
-@inject LocalClock Clock
-@inject IOptions<AppOptions> App
 @inject IOptionsMonitor<BookingsOptions> Options
 
-@* Booking form for a new booking (Booking = null) or a change by staff. Every input change runs the server check. *@
+@* Form for staff to change a booking with exact times. Every input change runs the server check. *@
 @if (loaded)
 {
     <MudStack Spacing="4">
@@ -40,32 +37,7 @@
                 </MudGrid>
             }
 
-            @foreach (var item in items)
-            {
-                var options = item.Resource.Options.Where(a => a.Option is not null).ToList();
-                if (options.Count == 0)
-                {
-                    continue;
-                }
-
-                <MudText Typo="Typo.subtitle1" Class="mt-4">@item.Resource.Name</MudText>
-                <MudGrid Spacing="2">
-                    @foreach (var assignment in options)
-                    {
-                        var option = assignment.Option!;
-                        <MudItem xs="12" sm="6">
-                            <MudSelect T="int?" Value="item.Values.GetValueOrDefault(option.Id)" ValueChanged="v => ValueChangedAsync(item, option.Id, v)"
-                                       Label="@option.Name" Required="assignment.Required" Clearable="!assignment.Required"
-                                       ToStringFunc="id => option.Values.FirstOrDefault(v => v.Id == id)?.Name ?? string.Empty">
-                                @foreach (var value in option.Values)
-                                {
-                                    <MudSelectItem T="int?" Value="value.Id">@ValueLabel(value)</MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-                    }
-                </MudGrid>
-            }
+            <BookingOptionInputs Items="items" OnChanged="RefreshAsync"/>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
@@ -101,66 +73,8 @@
 
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
-            <MudStack Spacing="2">
-                <MudTextField T="string" Value="note" ValueChanged="NoteChangedAsync" Label="@L["Booking_Field_Note"]" Lines="3"
-                              MaxLength="Booking.NoteMaxLength" Counter="Booking.NoteMaxLength" Immediate="false"
-                              Error="@HasError(BookingFields.Note)" ErrorText="@ErrorText(BookingFields.Note)"/>
-                @foreach (var definition in Options.CurrentValue.Attributes)
-                {
-                    var key = definition.Key;
-                    var label = definition.LabelFor(CultureInfo.CurrentUICulture);
-                    var field = BookingFields.Attribute(key);
-                    @switch (definition.Type)
-                    {
-                        case BookingAttributeType.Checkbox:
-                            <div>
-                                <MudCheckBox T="bool" Value="@(attributes.GetValueOrDefault(key) == BookingAttributeRules.True)"
-                                             ValueChanged="v => AttributeChangedAsync(key, v ? BookingAttributeRules.True : BookingAttributeRules.False)"
-                                             Color="Color.Primary" Required="definition.Required">
-                                    @if (definition.Url is { Length: > 0 } url)
-                                    {
-                                        <MudLink Href="@url" Target="_blank" rel="noopener">@label</MudLink>
-                                    }
-                                    else
-                                    {
-                                        @label
-                                    }
-                                    @if (definition.Required)
-                                    {
-                                        <span> *</span>
-                                    }
-                                </MudCheckBox>
-                                @if (submitted && HasError(field))
-                                {
-                                    <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@ErrorText(field)</MudText>
-                                }
-                            </div>
-                            break;
-                        case BookingAttributeType.Select:
-                            <MudSelect T="string" Value="@attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
-                                       Label="@label" Required="definition.Required" Clearable="!definition.Required"
-                                       ToStringFunc="v => definition.Choices.FirstOrDefault(c => c.Value == v)?.LabelFor(CultureInfo.CurrentUICulture) ?? string.Empty"
-                                       Error="@(submitted && HasError(field))" ErrorText="@ErrorText(field)">
-                                @foreach (var choice in definition.Choices)
-                                {
-                                    <MudSelectItem T="string" Value="choice.Value">@choice.LabelFor(CultureInfo.CurrentUICulture)</MudSelectItem>
-                                }
-                            </MudSelect>
-                            <AttributeLink Definition="definition" Label="@label"/>
-                            break;
-                        default:
-                            <MudTextField T="string" Value="@attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
-                                          Label="@label" Required="definition.Required" MaxLength="definition.MaxLength" Immediate="false"
-                                          Error="@(submitted && HasError(field))" ErrorText="@ErrorText(field)"/>
-                            <AttributeLink Definition="definition" Label="@label"/>
-                            break;
-                    }
-                }
-                @if (Options.CurrentValue.ReminderLeadMinutes > 0)
-                {
-                    <MudCheckBox T="bool" @bind-Value="sendReminder" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
-                }
-            </MudStack>
+            <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
+                                OnChanged="RefreshAsync"/>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
@@ -171,33 +85,7 @@
                 {
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1">@message</MudAlert>
                 }
-                @if (check.Lines.Count > 0)
-                {
-                    <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
-                        <thead>
-                        <tr>
-                            <th>@L["Book_Resource"]</th>
-                            <th style="text-align:right">@L["Book_PricePerHour"]</th>
-                            <th style="text-align:right">@L["Book_Price"]</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var line in check.Lines)
-                        {
-                            <tr>
-                                <td>@line.ResourceName</td>
-                                <td style="text-align:right">@Money(line.PricePerHour)</td>
-                                <td style="text-align:right">@Money(line.Price)</td>
-                            </tr>
-                        }
-                        <tr>
-                            <td><strong>@L["Booking_Field_Total"]</strong> (@DurationText())</td>
-                            <td></td>
-                            <td style="text-align:right"><strong>@Money(check.Total)</strong></td>
-                        </tr>
-                        </tbody>
-                    </MudSimpleTable>
-                }
+                <BookingPriceTable Check="check" Duration="Duration()"/>
                 @if (!GeneralMessages().Any())
                 {
                     <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2">@L["Book_CheckOk"]</MudAlert>
@@ -207,7 +95,7 @@
 
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || BlocksSave)">
-                @(Booking is null ? L["Book_Save"] : L["Book_SaveChange"])
+                @L["Book_SaveChange"]
             </MudButton>
             <MudButton Href="@CancelHref">@L["Book_Back"]</MudButton>
         </MudStack>
@@ -215,30 +103,19 @@
 }
 
 @code {
-    /// <summary>The booking to change; null for a new booking.</summary>
-    [Parameter] public Booking? Booking { get; set; }
-
-    /// <summary>Resource to preselect for a new booking.</summary>
-    [Parameter] public int? PreselectResourceId { get; set; }
+    /// <summary>The booking to change.</summary>
+    [Parameter, EditorRequired] public Booking Booking { get; set; } = null!;
 
     [Parameter] public EventCallback<int> OnSaved { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
-
-    private sealed class ItemState(Resource resource)
-    {
-        public Resource Resource { get; } = resource;
-
-        /// <summary>Option id → selected value id.</summary>
-        public Dictionary<int, int?> Values { get; } = [];
-    }
 
     private bool loaded;
     private List<BookableResource> bookable = [];
     private List<NamedItem<int>> groups = [];
     private int? groupFilter;
     private IReadOnlyCollection<int> selected = [];
-    private readonly List<ItemState> items = [];
+    private readonly List<BookingItemInput> items = [];
     private DateTime? startDate;
     private DateTime? endDate;
     private int? startMinute;
@@ -250,10 +127,10 @@
     private bool submitted;
     private bool saving;
 
-    private string CancelHref => Booking is null ? "bookings" : $"bookings/{Booking.Id}";
+    private string CancelHref => $"bookings/{Booking.Id}";
 
     /// <summary>Common slot grid of the selected resources (least common multiple); 30 minutes without selection.</summary>
-    private int Grid => items.Count == 0 ? 30 : items.Select(i => i.Resource.SlotMinutes).Aggregate(Lcm);
+    private int Grid => BookingSlots.Grid(items.Select(i => i.Resource));
 
     /// <summary>One hour, rounded up to the grid.</summary>
     private int DefaultDuration => (int)Math.Ceiling(60.0 / Grid) * Grid;
@@ -263,70 +140,44 @@
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
-        bookable = await Service.GetBookableResourcesAsync(user, Booking?.UserId);
+        bookable = await Service.GetBookableResourcesAsync(user, Booking.UserId);
         groups = bookable.Where(r => r.GroupId is not null).DistinctBy(r => r.GroupId)
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).ToList();
 
-        if (Booking is { } booking)
+        var booking = Booking;
+        foreach (var item in booking.Items)
         {
-            foreach (var item in booking.Items)
+            if (await Service.GetFormResourceAsync(user, item.ResourceId, booking.UserId, keepIfBooked: true) is { } resource)
             {
-                if (await Service.GetFormResourceAsync(user, item.ResourceId, booking.UserId, keepIfBooked: true) is { } resource)
+                var state = new BookingItemInput(resource);
+                foreach (var value in item.Values.Where(v => v.ValueId is not null))
                 {
-                    var state = new ItemState(resource);
-                    foreach (var value in item.Values.Where(v => v.ValueId is not null))
+                    var optionId = resource.Options.Select(a => a.Option).FirstOrDefault(o => o?.Values.Any(v => v.Id == value.ValueId) == true)?.Id;
+                    if (optionId is not null)
                     {
-                        var optionId = resource.Options.Select(a => a.Option).FirstOrDefault(o => o?.Values.Any(v => v.Id == value.ValueId) == true)?.Id;
-                        if (optionId is not null)
-                        {
-                            state.Values[optionId.Value] = value.ValueId;
-                        }
+                        state.Values[optionId.Value] = value.ValueId;
                     }
-
-                    items.Add(state);
                 }
-            }
 
-            selected = items.Select(i => i.Resource.Id).ToList();
-
-            // Booked resources stay selectable even if the user lost access; the check reports it.
-            bookable.AddRange(items.Where(i => bookable.All(r => r.Id != i.Resource.Id))
-                .Select(i => new BookableResource(i.Resource.Id, i.Resource.Name, i.Resource.GroupId, i.Resource.Group?.Name, i.Resource.SlotMinutes)));
-            (startDate, startMinute) = (booking.Start.Date, (int)booking.Start.TimeOfDay.TotalMinutes);
-            (endDate, endMinute) = booking.End.TimeOfDay == TimeSpan.Zero && booking.End > booking.Start.Date
-                ? (booking.End.Date.AddDays(-1), 1440)
-                : (booking.End.Date, (int)booking.End.TimeOfDay.TotalMinutes);
-            note = booking.Note;
-            sendReminder = booking.SendReminder;
-            foreach (var attribute in booking.Attributes)
-            {
-                attributes[attribute.Key] = attribute.Value;
+                items.Add(state);
             }
         }
-        else
+
+        selected = items.Select(i => i.Resource.Id).ToList();
+
+        // Booked resources stay selectable even if the user lost access; the check reports it.
+        bookable.AddRange(items.Where(i => bookable.All(r => r.Id != i.Resource.Id))
+            .Select(i => new BookableResource(i.Resource.Id, i.Resource.Name, i.Resource.GroupId, i.Resource.Group?.Name, i.Resource.SlotMinutes)));
+        (startDate, startMinute) = (booking.Start.Date, (int)booking.Start.TimeOfDay.TotalMinutes);
+        (endDate, endMinute) = booking.End.TimeOfDay == TimeSpan.Zero && booking.End > booking.Start.Date
+            ? (booking.End.Date.AddDays(-1), 1440)
+            : (booking.End.Date, (int)booking.End.TimeOfDay.TotalMinutes);
+        note = booking.Note;
+        sendReminder = booking.SendReminder;
+        foreach (var attribute in booking.Attributes)
         {
-            if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id) && await Service.GetFormResourceAsync(user, id) is { } resource)
-            {
-                items.Add(new ItemState(resource));
-                selected = [id];
-            }
-
-            var now = Clock.Now;
-            var next = (int)Math.Ceiling(now.TimeOfDay.TotalMinutes / Grid) * Grid;
-            if (next + Grid > 1440)
-            {
-                (startDate, next) = (now.Date.AddDays(1), 0);
-            }
-            else
-            {
-                startDate = now.Date;
-            }
-
-            endDate = startDate;
-            startMinute = next;
-            endMinute = Math.Min(next + DefaultDuration, 1440);
+            attributes[attribute.Key] = attribute.Value;
         }
-
         await RefreshAsync();
         loaded = true;
     }
@@ -345,9 +196,9 @@
         var user = (await AuthState).User;
         foreach (var id in ids.Where(id => items.All(i => i.Resource.Id != id)))
         {
-            if (await Service.GetFormResourceAsync(user, id, Booking?.UserId, keepIfBooked: Booking?.Items.Any(i => i.ResourceId == id) == true) is { } resource)
+            if (await Service.GetFormResourceAsync(user, id, Booking.UserId, keepIfBooked: Booking.Items.Any(i => i.ResourceId == id)) is { } resource)
             {
-                items.Add(new ItemState(resource));
+                items.Add(new BookingItemInput(resource));
             }
         }
 
@@ -362,12 +213,6 @@
             endMinute = null;
         }
 
-        await RefreshAsync();
-    }
-
-    private async Task ValueChangedAsync(ItemState item, int optionId, int? valueId)
-    {
-        item.Values[optionId] = valueId;
         await RefreshAsync();
     }
 
@@ -407,18 +252,6 @@
         await RefreshAsync();
     }
 
-    private async Task NoteChangedAsync(string? value)
-    {
-        note = value;
-        await RefreshAsync();
-    }
-
-    private async Task AttributeChangedAsync(string key, string? value)
-    {
-        attributes[key] = value;
-        await RefreshAsync();
-    }
-
     private IEnumerable<int?> StartChoices()
     {
         for (var m = 0; m < 1440; m += Grid)
@@ -448,7 +281,7 @@
             userId,
             sd.Date.AddMinutes(sm),
             ed.Date.AddMinutes(em),
-            items.Select(i => new BookingRequestItem(i.Resource.Id, i.Values.Values.OfType<int>().ToList())).ToList(),
+            items.Select(i => i.ToRequest()).ToList(),
             note,
             attributes,
             Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder);
@@ -457,14 +290,14 @@
     private async Task RefreshAsync()
     {
         var user = (await AuthState).User;
-        var request = BuildRequest(UserId(user));
+        var request = BuildRequest(user.UserId());
         if (request is null)
         {
             check = null;
             return;
         }
 
-        check = Booking is null ? await Service.CheckAsync(user, request) : await Service.CheckChangeAsync(user, Booking.Id, request);
+        check = await Service.CheckChangeAsync(user, Booking.Id, request);
     }
 
     private async Task SaveAsync()
@@ -474,13 +307,13 @@
         try
         {
             var user = (await AuthState).User;
-            var request = BuildRequest(UserId(user));
+            var request = BuildRequest(user.UserId());
             if (request is null)
             {
                 return;
             }
 
-            var result = Booking is null ? await Service.CreateAsync(user, request) : await Service.ChangeAsync(user, Booking.Id, Booking.ChangedAt, request);
+            var result = await Service.ChangeAsync(user, Booking.Id, Booking.ChangedAt, request);
             if (result.Succeeded)
             {
                 await OnSaved.InvokeAsync(result.Id!.Value);
@@ -495,37 +328,10 @@
         }
     }
 
-    private static string UserId(System.Security.Claims.ClaimsPrincipal user) =>
-        user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
-
     private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
 
     private IEnumerable<string> GeneralMessages() =>
         (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
 
-    private bool HasError(string field) => check?.Problems.Any(p => p.Field == field) == true;
-
-    private string? ErrorText(string field) =>
-        string.Join(" ", (check?.Problems ?? []).Where(p => p.Field == field).Select(p => BookingProblemText.Format(L, p)));
-
-    private string ValueLabel(ResourceOptionValue value) =>
-        value.PricePerHour == 0 ? value.Name : $"{value.Name} ({(value.PriceMode == PriceMode.Adds ? "+" : "")}{Money(value.PricePerHour)}/h)";
-
-    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
-
-    private string DurationText()
-    {
-        var request = BuildRequest("");
-        if (request is null || request.End <= request.Start)
-        {
-            return "";
-        }
-
-        var duration = request.End - request.Start;
-        return L["Book_Duration", (int)duration.TotalHours, duration.Minutes];
-    }
-
-    private static int Lcm(int a, int b) => a / Gcd(a, b) * b;
-
-    private static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
+    private TimeSpan Duration() => BuildRequest("") is { } r && r.End > r.Start ? r.End - r.Start : TimeSpan.Zero;
 }

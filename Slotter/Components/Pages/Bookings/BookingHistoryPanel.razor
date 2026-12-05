@@ -1,0 +1,88 @@
+@* History of a booking, newest first. A change entry expands to a line diff per field. *@
+@inject LocalClock Clock
+
+<MudPaper Class="pa-4" Outlined="true">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_History"]</MudText>
+    @if (Entries.Count == 0)
+    {
+        <MudText>@L["Booking_History_None"]</MudText>
+    }
+    else
+    {
+        <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
+            @foreach (var entry in Entries)
+            {
+                var changed = entry.Kind == BookingChangeKind.Changed && entry.Fields.Count > 0;
+                <MudExpansionPanel Disabled="!changed" HideIcon="!changed" Dense="true">
+                    <TitleContent>
+                        <MudText Typo="Typo.body2">
+                            <strong>@Local(entry.At)</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
+                        </MudText>
+                    </TitleContent>
+                    <ChildContent>
+                        @if (changed)
+                        {
+                            @foreach (var field in entry.Fields)
+                            {
+                                <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
+                                <div class="slotter-diff">
+                                    @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
+                                    {
+                                        <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </ChildContent>
+                </MudExpansionPanel>
+            }
+        </MudExpansionPanels>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BookingHistoryEntry> Entries { get; set; } = [];
+
+    private string Summary(BookingHistoryEntry entry) => entry.Kind switch
+    {
+        BookingChangeKind.Created => L["Booking_History_Created"],
+        BookingChangeKind.Cancelled => L["Booking_History_Cancelled"],
+        _ => L["Booking_History_Changed", string.Join(", ", entry.Fields.Select(f => FieldLabel(f.Field)))],
+    };
+
+    private string FieldLabel(string field) => field switch
+    {
+        BookingFields.Interval => L["Booking_Field_Interval"],
+        BookingFields.Resources => L["Booking_Field_Resources"],
+        BookingFields.Note => L["Booking_Field_Note"],
+        BookingFields.Attributes => L["Booking_Field_Attributes"],
+        BookingFields.Reminder => L["Book_SendReminder"],
+        _ => field,
+    };
+
+    /// <summary>Stored lines as shown: the interval as one formatted line, the reminder as yes/no.</summary>
+    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
+    {
+        BookingFields.Interval when lines.Count == 2
+                                    && BookingHistory.ParseInterval(lines[0]) is { } start
+                                    && BookingHistory.ParseInterval(lines[1]) is { } end => [BookingFormat.Interval(start, end)],
+        BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
+        _ => lines,
+    };
+
+    private static string LineClass(DiffKind kind) => kind switch
+    {
+        DiffKind.Removed => "slotter-diff-removed",
+        DiffKind.Added => "slotter-diff-added",
+        _ => "",
+    };
+
+    private static string Prefix(DiffKind kind) => kind switch
+    {
+        DiffKind.Removed => "−",
+        DiffKind.Added => "+",
+        _ => " ",
+    };
+
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g");
+}

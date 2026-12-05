@@ -123,3 +123,34 @@ public static class BookingPrice
     public static decimal For(decimal pricePerHour, DateTime start, DateTime end) =>
         decimal.Round(pricePerHour * (decimal)(end - start).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 }
+
+public enum BookingChangeKind
+{
+    Created,
+    Changed,
+    Cancelled,
+}
+
+/// <summary>
+/// One entry of a booking's history. <see cref="Fields"/> holds the old and new lines of each changed field (only for
+/// <see cref="BookingChangeKind.Changed"/>); see <see cref="BookingHistory"/> for the line format.
+/// </summary>
+public class BookingChange
+{
+    public int Id { get; set; }
+
+    public int BookingId { get; set; }
+
+    /// <summary>UTC.</summary>
+    public DateTime At { get; set; }
+
+    /// <summary>The acting user. Null after that account was deleted.</summary>
+    public string? ActorId { get; set; }
+
+    public BookingChangeKind Kind { get; set; }
+
+    public List<BookingFieldChange> Fields { get; set; } = [];
+}
+
+/// <param name="Field">One of <see cref="BookingFields"/>.</param>
+public sealed record BookingFieldChange(string Field, IReadOnlyList<string> Before, IReadOnlyList<string> After);

@@ -1,0 +1,102 @@
+@using System.Globalization
+@inject IOptionsMonitor<BookingsOptions> Options
+
+@* Note, booking attributes and reminder of a booking. Errors show for the note at once, for attributes after the first save. *@
+<MudStack Spacing="2">
+    <MudTextField T="string" Value="Note" ValueChanged="NoteChangedAsync" Label="@L["Booking_Field_Note"]" Lines="3"
+                  MaxLength="Booking.NoteMaxLength" Counter="Booking.NoteMaxLength" Immediate="false"
+                  Error="@HasError(BookingFields.Note)" ErrorText="@ErrorText(BookingFields.Note)"/>
+    @foreach (var definition in Options.CurrentValue.Attributes)
+    {
+        var key = definition.Key;
+        var label = definition.LabelFor(CultureInfo.CurrentUICulture);
+        var field = BookingFields.Attribute(key);
+        @switch (definition.Type)
+        {
+            case BookingAttributeType.Checkbox:
+                <div>
+                    <MudCheckBox T="bool" Value="@(Attributes.GetValueOrDefault(key) == BookingAttributeRules.True)"
+                                 ValueChanged="v => AttributeChangedAsync(key, v ? BookingAttributeRules.True : BookingAttributeRules.False)"
+                                 Color="Color.Primary" Required="definition.Required">
+                        @if (definition.Url is { Length: > 0 } url)
+                        {
+                            <MudLink Href="@url" Target="_blank" rel="noopener">@label</MudLink>
+                        }
+                        else
+                        {
+                            @label
+                        }
+                        @if (definition.Required)
+                        {
+                            <span> *</span>
+                        }
+                    </MudCheckBox>
+                    @if (Submitted && HasError(field))
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@ErrorText(field)</MudText>
+                    }
+                </div>
+                break;
+            case BookingAttributeType.Select:
+                <MudSelect T="string" Value="@Attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
+                           Label="@label" Required="definition.Required" Clearable="!definition.Required"
+                           ToStringFunc="v => definition.Choices.FirstOrDefault(c => c.Value == v)?.LabelFor(CultureInfo.CurrentUICulture) ?? string.Empty"
+                           Error="@(Submitted && HasError(field))" ErrorText="@ErrorText(field)">
+                    @foreach (var choice in definition.Choices)
+                    {
+                        <MudSelectItem T="string" Value="choice.Value">@choice.LabelFor(CultureInfo.CurrentUICulture)</MudSelectItem>
+                    }
+                </MudSelect>
+                <AttributeLink Definition="definition" Label="@label"/>
+                break;
+            default:
+                <MudTextField T="string" Value="@Attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
+                              Label="@label" Required="definition.Required" MaxLength="definition.MaxLength" Immediate="false"
+                              Error="@(Submitted && HasError(field))" ErrorText="@ErrorText(field)"/>
+                <AttributeLink Definition="definition" Label="@label"/>
+                break;
+        }
+    }
+    @if (Options.CurrentValue.ReminderLeadMinutes > 0)
+    {
+        <MudCheckBox T="bool" Value="SendReminder" ValueChanged="SendReminderChanged" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+    }
+</MudStack>
+
+@code {
+    [Parameter] public string? Note { get; set; }
+
+    [Parameter] public EventCallback<string?> NoteChanged { get; set; }
+
+    /// <summary>Attribute key → raw value; changed in place.</summary>
+    [Parameter, EditorRequired] public Dictionary<string, string?> Attributes { get; set; } = [];
+
+    [Parameter] public bool SendReminder { get; set; }
+
+    [Parameter] public EventCallback<bool> SendReminderChanged { get; set; }
+
+    [Parameter] public BookingCheck? Check { get; set; }
+
+    /// <summary>True after the first save attempt: attribute errors are shown from then on.</summary>
+    [Parameter] public bool Submitted { get; set; }
+
+    /// <summary>Called after the note or an attribute changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task NoteChangedAsync(string? value)
+    {
+        await NoteChanged.InvokeAsync(value);
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task AttributeChangedAsync(string key, string? value)
+    {
+        Attributes[key] = value;
+        await OnChanged.InvokeAsync();
+    }
+
+    private bool HasError(string field) => Check?.Problems.Any(p => p.Field == field) == true;
+
+    private string? ErrorText(string field) =>
+        string.Join(" ", (Check?.Problems ?? []).Where(p => p.Field == field).Select(p => BookingProblemText.Format(L, p)));
+}

@@ -7,7 +7,7 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">@L["Book_Title"]</MudText>
 
-<BookingForm PreselectResourceId="Resource" OnSaved="Saved"/>
+<BookingWizard PreselectResourceId="Resource" OnSaved="Saved"/>
 
 @code {
     [SupplyParameterFromQuery] public int? Resource { get; set; }
