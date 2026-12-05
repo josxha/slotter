@@ -44,6 +44,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Interactive components use `IDbContextFactory<ApplicationDbContext>` (one context per operation), not a long-lived context.
 - Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.
 - Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
+- Migrations must not make EF rebuild a SQLite table (warnings `NonTransactionalMigrationOperationWarning`, `TableRebuildPendingWarning`): replace `DropColumn` and `AddForeignKey` on existing tables with native `ALTER TABLE` in `migrationBuilder.Sql` (see decision 015). `MigrationSafetyTests` checks this and that the migrated schema matches the model.
 - Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/` (current behavior). Write MODIFIED and REMOVED deltas against `openspec/specs/`; if a change builds on another open change, merge that one first. CI runs `openspec validate --all --strict` and `dotnet test`.
 - `.claude/skills/` holds copies of `.agents/skills/`, not symlinks (symlinks break on Windows without `core.symlinks`). After `openspec update`, replace any new symlinks with copies.
 - Keep this file up to date when rules or conventions change.

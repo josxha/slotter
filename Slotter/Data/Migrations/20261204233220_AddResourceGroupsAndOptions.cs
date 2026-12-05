@@ -10,12 +10,6 @@ namespace Slotter.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "GroupId",
-                table: "Resources",
-                type: "INTEGER",
-                nullable: true);
-
             migrationBuilder.CreateTable(
                 name: "ResourceGroups",
                 columns: table => new
@@ -119,6 +113,13 @@ namespace Slotter.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            // Column and foreign key in one native ALTER TABLE: AddForeignKey would rebuild the table, which runs
+            // partly outside the migration transaction (PRAGMA foreign_keys).
+            migrationBuilder.Sql("""
+                ALTER TABLE "Resources" ADD COLUMN "GroupId" INTEGER NULL
+                    CONSTRAINT "FK_Resources_ResourceGroups_GroupId" REFERENCES "ResourceGroups" ("Id") ON DELETE RESTRICT;
+                """);
+
             migrationBuilder.CreateIndex(
                 name: "IX_Resources_GroupId",
                 table: "Resources",
@@ -151,14 +152,6 @@ namespace Slotter.Data.Migrations
                 table: "ResourceOptionValues",
                 columns: new[] { "OptionId", "NormalizedName" },
                 unique: true);
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_Resources_ResourceGroups_GroupId",
-                table: "Resources",
-                column: "GroupId",
-                principalTable: "ResourceGroups",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
 
             // Materials become values of one option "Material". A name with different prices or modes on different
             // resources gets the resource name and id as suffix; the id keeps truncated names unique.
@@ -197,13 +190,10 @@ namespace Slotter.Data.Migrations
             migrationBuilder.DropTable(
                 name: "ResourceMaterials");
 
-            migrationBuilder.DropColumn(
-                name: "MaterialRequired",
-                table: "Resources");
-
-            migrationBuilder.DropColumn(
-                name: "SelfBookingEveryone",
-                table: "Resources");
+            migrationBuilder.Sql("""
+                ALTER TABLE "Resources" DROP COLUMN "MaterialRequired";
+                ALTER TABLE "Resources" DROP COLUMN "SelfBookingEveryone";
+                """);
         }
 
         /// <inheritdoc />

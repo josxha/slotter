@@ -13,13 +13,12 @@ namespace Slotter.Migrations
             // Phone numbers are no longer used; the Identity column stays.
             migrationBuilder.Sql("UPDATE AspNetUsers SET PhoneNumber = NULL;");
 
-            migrationBuilder.DropColumn(
-                name: "Office",
-                table: "AspNetUsers");
-
-            migrationBuilder.DropColumn(
-                name: "Title",
-                table: "AspNetUsers");
+            // Native DROP COLUMN (SQLite 3.35+) instead of DropColumn: EF would rebuild the table, which runs
+            // partly outside the migration transaction (PRAGMA foreign_keys).
+            migrationBuilder.Sql("""
+                ALTER TABLE "AspNetUsers" DROP COLUMN "Office";
+                ALTER TABLE "AspNetUsers" DROP COLUMN "Title";
+                """);
 
             migrationBuilder.CreateTable(
                 name: "UserAttributeValues",
