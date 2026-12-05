@@ -39,13 +39,26 @@ public class CatalogRulesTests
             ResourceOptionRules.NormalizeAndValidate(Material()).Select(i => (i.Code, i.Field)));
     }
 
+    [Theory]
+    [InlineData(-0.5, PriceMode.Adds, true)]
+    [InlineData(-9_999_999.99, PriceMode.Adds, true)]
+    [InlineData(-10_000_000, PriceMode.Adds, false)]
+    [InlineData(-0.005, PriceMode.Adds, false)]
+    [InlineData(-0.5, PriceMode.Replaces, false)]
+    [InlineData(0, PriceMode.Replaces, true)]
+    public void Adding_values_may_be_discounts(double price, PriceMode mode, bool valid)
+    {
+        var o = Material(new ResourceOptionValue { Name = "Member", PricePerHour = (decimal)price, PriceMode = mode });
+        Assert.Equal(valid, !ResourceOptionRules.NormalizeAndValidate(o).Any(i => i.Code == ResourceIssueCodes.ValuePriceInvalid));
+    }
+
     [Fact]
     public void Values_need_unique_names_and_valid_prices()
     {
         var o = Material(
             new ResourceOptionValue { Name = "PLA" },
             new ResourceOptionValue { Name = " pla " },
-            new ResourceOptionValue { Name = "", PricePerHour = -1m },
+            new ResourceOptionValue { Name = "", PricePerHour = -1m, PriceMode = PriceMode.Replaces },
             new ResourceOptionValue { Name = new string('x', ResourceOptionValue.NameMaxLength + 1), PricePerHour = 0.001m });
         Assert.Equal(
             [

@@ -13,6 +13,16 @@ public class AppOptionsTests
         Assert.Equal(expected, new AppOptions { PublicUrl = publicUrl }.Link(relative));
 
     [Theory]
+    [InlineData("Resources", "Slotter", "Resources | Slotter")]
+    [InlineData("Home", "Lab booking", "Home | Lab booking")]
+    [InlineData(null, "Slotter", "Slotter")]
+    public void Page_title_names_page_and_instance(string? title, string name, string expected) =>
+        Assert.Equal(expected, Slotter.Components.Layout.AppPageTitle.Format(title, name));
+
+    [Fact]
+    public void Instance_name_defaults_to_Slotter() => Assert.Equal("Slotter", new AppOptions().Name);
+
+    [Theory]
     [InlineData("")]
     [InlineData(" ")]
     public void Link_without_public_url_throws(string publicUrl)

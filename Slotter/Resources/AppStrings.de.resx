@@ -1717,7 +1717,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Die Ausprägung „{0}“ gibt es doppelt.</value>
   </data>
   <data name="Res_Err_ValuePriceInvalid" xml:space="preserve">
-    <value>Der Preis muss 0 oder größer sein, mit höchstens 2 Nachkommastellen.</value>
+    <value>Gib einen Preis mit höchstens 2 Nachkommastellen ein; nur zum Ressourcenpreis addierte Ausprägungen dürfen negativ sein.</value>
   </data>
   <data name="Res_Err_ValueRoleRequired" xml:space="preserve">
     <value>Mindestens eine Rolle auswählen.</value>
@@ -1795,7 +1795,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Alle mit Zugang zur Ressource</value>
   </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
-    <value>Eine Ausprägung für {0} auswählen.</value>
+    <value>{0} auswählen.</value>
   </data>
   <data name="Booking_Violation_OptionUnknown" xml:space="preserve">
     <value>Eine ausgewählte Ausprägung gehört nicht zu dieser Ressource.</value>
@@ -2691,5 +2691,26 @@ deine Buchung wurde storniert.
   </data>
   <data name="Book_BlockedInstances" xml:space="preserve">
     <value>{0} von {1} Instanzen gesperrt</value>
+  </data>
+  <data name="ResOpt_Form_DiscountHelp" xml:space="preserve">
+    <value>Negativ = Rabatt</value>
+  </data>
+  <data name="UserMenu_Open" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="UserMenu_Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="PermissionCategory_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="PermissionCategory_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="PermissionCategory_UsersAndRoles" xml:space="preserve">
+    <value>Nutzer und Rollen</value>
+  </data>
+  <data name="PermissionCategory_System" xml:space="preserve">
+    <value>System</value>
   </data>
 </root>

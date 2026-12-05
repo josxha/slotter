@@ -5,7 +5,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 
-<PageTitle>@Title</PageTitle>
+<AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudIconButton Href="opening-hours" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["OH_Form_Back"]"/>
@@ -76,10 +76,6 @@ else if (form is not null)
                         @foreach (var message in Messages(errors, field))
                         {
                             <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
-                        }
-                        @foreach (var message in Messages(hints, field))
-                        {
-                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">@message</MudAlert>
                         }
                     </MudItem>
                 </MudGrid>
@@ -152,7 +148,7 @@ else if (form is not null)
             }
             else
             {
-                <WeekPreview ScheduleId="form.Id" Version="savedVersion"/>
+                <WeekPreview ScheduleId="form.Id"/>
             }
         </MudPaper>
     </MudStack>
@@ -168,21 +164,13 @@ else if (form is not null)
     private ScheduleForm? form;
     private List<OpeningHoursSchedule> parentCandidates = [];
     private List<ScheduleIssue> errors = [];
-    private List<ScheduleIssue> hints = [];
     private bool notFound;
     private bool saving;
-    private int savedVersion;
 
     private string Title => Id is null ? L["OH_Form_TitleNew"] : L["OH_Form_TitleEdit"];
 
     protected override async Task OnParametersSetAsync()
     {
-        if (form is not null && Id is { } current && form.Id == current)
-        {
-            // Route changed from /new to the saved schedule; keep the form and the save hints.
-            return;
-        }
-
         var all = await Service.GetAllAsync();
         if (Id is { } id)
         {
@@ -197,7 +185,6 @@ else if (form is not null)
 
         parentCandidates = ScheduleGraph.ParentCandidates(all, form?.Id ?? 0);
         errors = [];
-        hints = [];
     }
 
     private async Task EditExceptionAsync(int? index)
@@ -230,7 +217,6 @@ else if (form is not null)
         saving = true;
         try
         {
-            hints = [];
             errors = form!.IncompleteWindows();
             if (errors.Count > 0)
             {
@@ -248,16 +234,14 @@ else if (form is not null)
                 return;
             }
 
-            hints = result.Hints.ToList();
             Snackbar.Add(L["OH_Form_Saved"], Severity.Success);
-            if (form.Id == 0)
+            // Hints do not block saving; the list has no fields to show them at, so they follow as warnings.
+            foreach (var hint in result.Hints)
             {
-                form.Id = result.Id!.Value;
-                Navigation.NavigateTo($"opening-hours/{form.Id}", replace: true);
+                Snackbar.Add(OpeningHoursText.Issue(hint, L), Severity.Warning);
             }
 
-            parentCandidates = ScheduleGraph.ParentCandidates(await Service.GetAllAsync(), form.Id);
-            savedVersion++;
+            Navigation.NavigateTo("opening-hours");
         }
         finally
         {

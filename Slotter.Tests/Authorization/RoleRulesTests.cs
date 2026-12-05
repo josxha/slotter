@@ -36,4 +36,8 @@ public class RoleRulesTests
     [Fact]
     public void Catalog_contains_initial_permissions() =>
         Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles, Permissions.ViewEventLog, Permissions.ManageUsers, Permissions.ManageResources, Permissions.BookResources, Permissions.BookForOthers, Permissions.BookWithoutAccess, Permissions.ViewBookings, Permissions.ManageBlockedTimes], Permissions.All);
+
+    [Fact]
+    public void Every_permission_in_exactly_one_category() =>
+        Assert.Equal(Permissions.All.Order(), Permissions.Categories.SelectMany(c => c.Permissions).Order());
 }

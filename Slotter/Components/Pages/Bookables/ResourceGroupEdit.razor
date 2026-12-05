@@ -4,7 +4,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 
-<PageTitle>@Title</PageTitle>
+<AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudIconButton Href="resource-groups" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
@@ -86,11 +86,7 @@ else if (group is not null)
             }
 
             Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
-            group!.Id = result.Id!.Value;
-            if (Id is null)
-            {
-                Navigation.NavigateTo($"resource-groups/{result.Id}", replace: true);
-            }
+            Navigation.NavigateTo("resource-groups");
         }
         finally
         {

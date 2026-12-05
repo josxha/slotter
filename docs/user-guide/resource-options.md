@@ -11,13 +11,13 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
     | Field | Meaning |
     |---|---|
     | Value | Unique within the option. |
-    | Price per hour | 0 or more, 2 decimals. Same on every resource. |
+    | Price per hour | 2 decimals. Same on every resource. Values that add to the resource price may be negative (a discount); replacing values are 0 or more. |
     | Price | **Added to resource price** or **Replaces resource price**. |
     | Access | Everyone with access to the resource, or holders of selected roles. |
 
 4. Save. Removing a value deletes it.
 
-Assign options to resources in the [resource form](resources.md). Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values.
+Assign options to resources in the [resource form](resources.md). Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values, at least 0.
 
 !!! note
     A resource may use only one option with replacing values. Saving an option is rejected if a replacing value would break this for a resource.

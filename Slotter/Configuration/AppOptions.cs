@@ -11,6 +11,9 @@ public sealed class AppOptions
     /// </summary>
     public string PublicUrl { get; set; } = "";
 
+    /// <summary>Name of this instance, shown in the app bar and the browser tab title.</summary>
+    public string Name { get; set; } = "Slotter";
+
     /// <summary>ISO 4217 code of the one currency all prices are in (e.g. <c>EUR</c>, <c>CHF</c>). No conversion.</summary>
     public string Currency { get; set; } = "EUR";
 

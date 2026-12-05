@@ -9,7 +9,7 @@ namespace Slotter.Tests;
 
 public class ResourceTests
 {
-    private static string ResourcePath(string file)
+    private static string AppPath(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Slotter.slnx")))
@@ -17,7 +17,25 @@ public class ResourceTests
             dir = dir.Parent;
         }
 
-        return Path.Combine(dir!.FullName, "Slotter", "Resources", file);
+        return Path.Combine([dir!.FullName, "Slotter", .. parts]);
+    }
+
+    private static string ResourcePath(string file) => AppPath("Resources", file);
+
+    [Fact]
+    public void Pages_use_the_app_page_title()
+    {
+        var direct = Directory.EnumerateFiles(AppPath("Components"), "*.razor", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f) != "AppPageTitle.razor" && File.ReadAllText(f).Contains("<PageTitle>"))
+            .Select(Path.GetFileName);
+        Assert.Empty(direct);
+    }
+
+    [Fact]
+    public void Every_permission_category_has_a_name()
+    {
+        var keys = Keys("AppStrings.resx");
+        Assert.All(Permissions.Categories, c => Assert.Contains($"PermissionCategory_{c.Key}", keys));
     }
 
     private static HashSet<string> Keys(string file) =>
