@@ -18,12 +18,13 @@ public interface IAccountEmailSender
 /// <summary>
 /// Account emails: Identity callbacks (confirmation, password reset) and invitations. Links are passed unencoded.
 /// Every link is rebased on <see cref="AppOptions.PublicUrl"/>: only path and query of the given link are kept,
-/// so a forged Host header cannot redirect a token to another host.
+/// so a forged Host header cannot redirect a token to another host. Renders nothing while email is disabled.
 /// </summary>
 public sealed class AccountEmailSender(
     IEmailService email,
     EmailTemplateRenderer renderer,
-    IOptionsMonitor<AppOptions> app) : IEmailSender<ApplicationUser>, IAccountEmailSender
+    IOptionsMonitor<AppOptions> app,
+    IOptionsMonitor<EmailOptions> emailOptions) : IEmailSender<ApplicationUser>, IAccountEmailSender
 {
     public Task SendConfirmationLinkAsync(ApplicationUser user, string email, string confirmationLink) =>
         SendAsync(user, email, EmailTypes.ConfirmEmail, confirmationLink);
@@ -43,6 +44,11 @@ public sealed class AccountEmailSender(
     private Task<bool> SendAsync(ApplicationUser user, string address, string type, string link,
         Dictionary<string, string>? extra = null, CancellationToken ct = default)
     {
+        if (!emailOptions.CurrentValue.Enabled)
+        {
+            return Task.FromResult(false);
+        }
+
         var recipient = EmailRecipient.For(user, address);
         var values = new Dictionary<string, string>(extra ?? [])
         {

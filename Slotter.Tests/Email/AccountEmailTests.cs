@@ -27,7 +27,7 @@ public sealed class AccountEmailTests : IDisposable
     private (AccountEmailSender Sender, List<EmailMessage> Sent) Sender()
     {
         var fake = new FakeEmailService();
-        return (new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "https://slotter.test" })), fake.Sent);
+        return (new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor<AppOptions>(new AppOptions { PublicUrl = "https://slotter.test" }), new StaticOptionsMonitor<EmailOptions>(new EmailOptions { Enabled = true })), fake.Sent);
     }
 
     private static ApplicationUser Ben => new() { UserName = "ben", FirstName = "Ben", LastName = "Meier", Email = "ben@example.com" };
@@ -125,15 +125,19 @@ public sealed class AccountEmailTests : IDisposable
     [InlineData("https://slotter.test/app/", "http://internal:8080/account/confirm-email?a=1&b=2", "https://slotter.test/app/account/confirm-email?a=1&b=2")]
     public void Rebase_keeps_path_and_query_only(string baseUrl, string link, string expected)
     {
-        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = baseUrl }));
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor<AppOptions>(new AppOptions { PublicUrl = baseUrl }), new StaticOptionsMonitor<EmailOptions>(new EmailOptions { Enabled = true }));
         Assert.Equal(expected, sender.Rebase(link));
     }
 
     [Fact]
-    public void Without_public_url_the_link_is_root_relative()
+    public async Task Email_disabled_renders_nothing_even_without_a_valid_public_url()
     {
-        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "" }));
-        Assert.Equal("/account/login?a=1", sender.Rebase("http://internal:8080/account/login?a=1"));
+        var fake = new FakeEmailService();
+        var sender = new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor<AppOptions>(new AppOptions { PublicUrl = "not a url" }),
+            new StaticOptionsMonitor<EmailOptions>(new EmailOptions { Enabled = false }));
+
+        Assert.False(await sender.SendInvitationAsync(new ApplicationUser { UserName = "jdoe" }, "jdoe@example.org", null));
+        Assert.Empty(fake.Sent);
     }
 
     [Theory]
@@ -141,7 +145,7 @@ public sealed class AccountEmailTests : IDisposable
     [InlineData("https://evil.example/account/login")]
     public void Rebased_link_never_leaves_the_base_host(string link)
     {
-        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "https://slotter.test/" }));
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor<AppOptions>(new AppOptions { PublicUrl = "https://slotter.test/" }), new StaticOptionsMonitor<EmailOptions>(new EmailOptions { Enabled = true }));
         Assert.Equal("slotter.test", new Uri(sender.Rebase(link)).Host);
     }
 
@@ -166,10 +170,10 @@ public sealed class AccountEmailTests : IDisposable
         }
     }
 
-    private sealed class StaticOptionsMonitor(AppOptions value) : IOptionsMonitor<AppOptions>
+    private sealed class StaticOptionsMonitor<T>(T value) : IOptionsMonitor<T>
     {
-        public AppOptions CurrentValue => value;
-        public AppOptions Get(string? name) => value;
-        public IDisposable? OnChange(Action<AppOptions, string?> listener) => null;
+        public T CurrentValue => value;
+        public T Get(string? name) => value;
+        public IDisposable? OnChange(Action<T, string?> listener) => null;
     }
 }

@@ -89,7 +89,8 @@ public sealed class BookingService(
     BookingEmailSender emails,
     IEventRecorder events,
     IStringLocalizer<AppStrings> localizer,
-    OpeningHoursService openingHours)
+    OpeningHoursService openingHours,
+    ILogger<BookingService> logger)
 {
     private sealed record PlannedItem(Resource Resource, List<ResourceOptionValue> Values);
 
@@ -809,6 +810,7 @@ public sealed class BookingService(
     }
 
     /// <summary>Sends <paramref name="type"/> to the user the booking is for; a failed send is recorded by the email service.</summary>
+    /// <summary>Emails the user the booking is for. Never throws except on cancellation; errors are logged.</summary>
     private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -825,7 +827,15 @@ public sealed class BookingService(
         }
 
         Sort(booking);
-        await emails.SendAsync(type, booking, recipient, actedBy, ct);
+        try
+        {
+            await emails.SendAsync(type, booking, recipient, actedBy, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The booking is already saved; a notification problem must not look like a failed operation.
+            logger.LogError(ex, "Could not send {Type} email for booking {BookingId}.", type, booking.Id);
+        }
     }
 
     private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct)

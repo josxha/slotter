@@ -18,12 +18,16 @@ public sealed class AppOptions
     public Uri PublicBaseUri() => new(PublicUrl.EndsWith('/') ? PublicUrl : PublicUrl + "/", UriKind.Absolute);
 
     /// <summary>
-    /// Absolute link to <paramref name="relative"/> (path and query) on <see cref="PublicUrl"/>. Without a public URL, which startup
-    /// allows only while email is disabled, the root-relative path; such links are never sent.
+    /// Absolute link to <paramref name="relative"/> (path and query) on <see cref="PublicUrl"/>, keeping its path base.
+    /// Throws <see cref="InvalidOperationException"/> if no public URL is configured (allowed only while email is disabled).
     /// </summary>
     public string Link(string relative)
     {
-        relative = relative.TrimStart('/');
-        return string.IsNullOrWhiteSpace(PublicUrl) ? "/" + relative : new Uri(PublicBaseUri(), relative).AbsoluteUri;
+        if (string.IsNullOrWhiteSpace(PublicUrl))
+        {
+            throw new InvalidOperationException("App:PublicUrl is not configured.");
+        }
+
+        return new Uri(PublicBaseUri(), relative.TrimStart('/')).AbsoluteUri;
     }
 }
