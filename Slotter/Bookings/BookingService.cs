@@ -167,8 +167,11 @@ public sealed class BookingService(
     /// <summary>
     /// Changes a booking of another user (staff only). Checked like a new booking with <paramref name="actor"/> as booking user,
     /// excluding the booking itself from conflicts; an unchanged start may lie in the past. Prices are recomputed.
+    /// <paramref name="changedAt"/> is <see cref="Booking.ChangedAt"/> of the version the form was opened with; if the booking was
+    /// changed since, nothing is saved (<see cref="BookingProblemCode.ChangedMeanwhile"/>).
     /// </summary>
-    public async Task<BookingResult> ChangeAsync(ClaimsPrincipal actor, int id, BookingRequest request, CancellationToken ct = default)
+    public async Task<BookingResult> ChangeAsync(ClaimsPrincipal actor, int id, DateTime? changedAt, BookingRequest request,
+        CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         var (current, problem) = await ChangeableAsync(actor, id, ct);
@@ -190,10 +193,15 @@ public sealed class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || loaded.IsCancelled || loaded.Start != current.Start || loaded.ChangedAt != current.ChangedAt)
+            if (loaded is null || loaded.IsCancelled || loaded.ChangedAt != changedAt)
             {
-                // Cancelled, deleted or changed since the check: the caller reloads.
-                return BookingResult.Fail(loaded is null ? BookingProblemCode.BookingNotFound : BookingProblemCode.Cancelled);
+                // Deleted, cancelled or changed since the form was opened: the caller reloads.
+                return BookingResult.Fail(loaded switch
+                {
+                    null => BookingProblemCode.BookingNotFound,
+                    { IsCancelled: true } => BookingProblemCode.Cancelled,
+                    _ => BookingProblemCode.ChangedMeanwhile,
+                });
             }
 
             booking = loaded;
@@ -244,6 +252,50 @@ public sealed class BookingService(
         await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
         await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
         return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>
+    /// Deletes a resource with <see cref="ResourceService.DeleteAsync"/>. Users of bookings that have not ended and are not cancelled
+    /// get the cancellation email if the booking had no other resource, otherwise the change email with the remaining resources;
+    /// each is recorded as cancelled or changed.
+    /// </summary>
+    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
+    {
+        List<Booking> affected;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            var now = clock.Now;
+            affected = await db.Bookings.AsNoTracking()
+                .Include(b => b.Items).ThenInclude(i => i.Values)
+                .Include(b => b.Attributes)
+                .AsSplitQuery()
+                .Where(b => b.CancelledAt == null && b.End > now && b.Items.Any(i => i.ResourceId == resourceId))
+                .ToListAsync(ct);
+        }
+
+        var result = await resources.DeleteAsync(actor, resourceId, ct);
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        var actorId = UserId(actor);
+        foreach (var booking in affected)
+        {
+            if (booking.Items.All(i => i.ResourceId == resourceId))
+            {
+                await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
+                await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
+            }
+            else
+            {
+                booking.Items.RemoveAll(i => i.ResourceId == resourceId);
+                await RecordAsync(actor, EventTypes.Bookings.Changed, booking, [BookingFields.Resources], ct);
+                await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -305,14 +357,15 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// Resources <paramref name="actor"/> may book for themselves (holders of "book resources" with booking access);
-    /// all resources for holders of "book for others" and administrators. Sorted by group (no group last), then name.
+    /// Resources <paramref name="actor"/> may book for <paramref name="forUserId"/> (default: the actor), by the same access rules as
+    /// <see cref="BookingRules.Check"/>: for oneself with "book resources" and booking access; for another user with "book for others"
+    /// and the user's booking access, or every resource with "book without access". Sorted by group (no group last), then name.
     /// </summary>
-    public async Task<List<BookableResource>> GetBookableResourcesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    public async Task<List<BookableResource>> GetBookableResourcesAsync(ClaimsPrincipal actor, string? forUserId = null,
+        CancellationToken ct = default)
     {
-        var party = await resources.GetPartyAsync(UserId(actor), ct);
-        var all = party.IsAdministrator || party.MayBookForOthers;
-        if (!all && !party.MayBookSelf)
+        var parties = await PartiesAsync(actor, forUserId, ct);
+        if (parties is null)
         {
             return [];
         }
@@ -320,7 +373,7 @@ public sealed class BookingService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var list = await db.Resources.AsNoTracking().Include(r => r.Roles).Include(r => r.Group).ToListAsync(ct);
         return list
-            .Where(r => all || BookingRules.HasAccess(r, party))
+            .Where(r => parties.OverrideAccess || BookingRules.HasAccess(r, parties.Target))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group?.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -328,22 +381,53 @@ public sealed class BookingService(
             .ToList();
     }
 
-    /// <summary>A resource for the booking form: its options with the values <paramref name="actor"/> may use. Null if missing.</summary>
-    public async Task<Resource?> GetFormResourceAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    /// <summary>
+    /// A resource for the booking form with the option values usable for <paramref name="forUserId"/> (default: the actor), by the
+    /// rules of <see cref="BookingRules.Check"/>. Null if it is missing or not listed by <see cref="GetBookableResourcesAsync"/>,
+    /// unless <paramref name="keepIfBooked"/> (a resource already on a booking being changed).
+    /// </summary>
+    public async Task<Resource?> GetFormResourceAsync(ClaimsPrincipal actor, int id, string? forUserId = null, bool keepIfBooked = false,
+        CancellationToken ct = default)
     {
+        var parties = await PartiesAsync(actor, forUserId, ct);
         var resource = await resources.GetAsync(id, ct);
-        if (resource is null)
+        if (resource is null || parties is null
+            || !(keepIfBooked || parties.OverrideAccess || BookingRules.HasAccess(resource, parties.Target)))
         {
             return null;
         }
 
-        var party = await resources.GetPartyAsync(UserId(actor), ct);
-        foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
+        if (!parties.OverrideAccess)
         {
-            option.Values.RemoveAll(v => !BookingRules.MayUse(v, party));
+            foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
+            {
+                option.Values.RemoveAll(v => !BookingRules.MayUse(v, parties.Target));
+            }
         }
 
         return resource;
+    }
+
+    /// <param name="Target">The user the booking is for.</param>
+    /// <param name="OverrideAccess">"Book without access" applies: booking access and value roles of the target are ignored.</param>
+    private sealed record FormParties(BookingParty Target, bool OverrideAccess);
+
+    /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
+    private async Task<FormParties?> PartiesAsync(ClaimsPrincipal actor, string? forUserId, CancellationToken ct)
+    {
+        var actorId = UserId(actor);
+        var booker = await resources.GetPartyAsync(actorId, ct);
+        if (forUserId is null || forUserId == actorId)
+        {
+            return booker.IsAdministrator || booker.MayBookSelf ? new(booker, false) : null;
+        }
+
+        if (!(booker.IsAdministrator || booker.MayBookForOthers))
+        {
+            return null;
+        }
+
+        return new(await resources.GetPartyAsync(forUserId, ct), booker.IsAdministrator || booker.MayBookWithoutAccess);
     }
 
     /// <summary>Booking <paramref name="id"/> if <paramref name="actor"/> may change it, otherwise the reason.</summary>
@@ -381,11 +465,6 @@ public sealed class BookingService(
         if (request.Note is { Length: > Booking.NoteMaxLength })
         {
             problems.Add(new(BookingProblemCode.NoteTooLong, Field: BookingFields.Note, Count: Booking.NoteMaxLength));
-        }
-
-        if (request.Start < clock.Now && request.Start != unchangedStart)
-        {
-            problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
         }
 
         problems.AddRange(BookingAttributeRules.Check(Attributes, request.Attributes ?? new Dictionary<string, string?>()));
@@ -427,8 +506,19 @@ public sealed class BookingService(
             problems.Add(new(BookingProblemCode.UserNotFound));
         }
 
+        if (request.Start != unchangedStart && StartsInPast(request.Start, items.Select(i => i.Resource.SlotMinutes).DefaultIfEmpty(0).Min()))
+        {
+            problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
+        }
+
         return new Plan(items, problems);
     }
+
+    /// <summary>
+    /// True if the slot that begins at <paramref name="start"/> has already ended. The running slot may still be booked, so a use that
+    /// has just begun can be recorded. <paramref name="slotMinutes"/>: the shortest slot of the selected resources, so the running slot of every resource counts.
+    /// </summary>
+    private bool StartsInPast(DateTime start, int slotMinutes) => start.AddMinutes(slotMinutes) <= clock.Now;
 
     /// <summary>One problem per resource whose instances are taken at some moment of the interval.</summary>
     private static async Task<List<BookingProblem>> ConflictsAsync(
@@ -498,7 +588,7 @@ public sealed class BookingService(
         var items = Items(plan);
         static string Key(IEnumerable<BookingItem> list) => string.Join(";", list
             .OrderBy(i => i.ResourceId)
-            .Select(i => $"{i.ResourceId}:{string.Join(",", i.Values.Select(v => v.ValueId).Order())}:{i.PricePerHour}"));
+            .Select(i => $"{i.ResourceId}:{string.Join(",", i.Values.Select(v => v.ValueId).Order())}"));
         if (Key(booking.Items) != Key(items))
         {
             fields.Add(BookingFields.Resources);
@@ -518,12 +608,12 @@ public sealed class BookingService(
             CultureInfo.GetCultureInfo(booking.Culture));
         if (SyncAttributes(booking, attributes))
         {
-            fields.Add("Attributes");
+            fields.Add(BookingFields.Attributes);
         }
 
         if (booking.SendReminder != request.SendReminder)
         {
-            fields.Add("Reminder");
+            fields.Add(BookingFields.Reminder);
             booking.SendReminder = request.SendReminder;
         }
 

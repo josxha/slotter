@@ -69,7 +69,7 @@
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
-        canBook = (await Authorization.AuthorizeAsync(user, Policies.CanBook)).Succeeded;
+        canBook = (await Authorization.AuthorizeAsync(user, Permissions.BookResources)).Succeeded;
         await LoadAsync();
     }
 

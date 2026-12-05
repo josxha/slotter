@@ -197,11 +197,19 @@ public sealed class AccessControlFixture : IDisposable
         public List<EmailMessage> Sent { get; } = [];
         public bool Succeed { get; set; } = true;
 
-        public Task<bool> SendAsync(EmailMessage message, CancellationToken ct = default)
+        /// <summary>Runs before a message is recorded, e.g. to change data while a send is in progress.</summary>
+        public Func<EmailMessage, Task>? OnSend { get; set; }
+
+        public async Task<bool> SendAsync(EmailMessage message, CancellationToken ct = default)
         {
             if (!options.Enabled || !Succeed)
             {
-                return Task.FromResult(false);
+                return false;
+            }
+
+            if (OnSend is { } onSend)
+            {
+                await onSend(message);
             }
 
             lock (Sent)
@@ -209,7 +217,7 @@ public sealed class AccessControlFixture : IDisposable
                 Sent.Add(message);
             }
 
-            return Task.FromResult(true);
+            return true;
         }
     }
 

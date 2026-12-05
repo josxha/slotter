@@ -107,4 +107,8 @@ public abstract class BookingTestBase : IDisposable
         return await db.Bookings.AsNoTracking().Include(b => b.Items).ThenInclude(i => i.Values).Include(b => b.Attributes)
             .FirstOrDefaultAsync(b => b.Id == id);
     }
+
+    /// <summary>Changes the booking as if the form was opened right before (current <see cref="Booking.ChangedAt"/>).</summary>
+    protected async Task<BookingResult> ChangeAsync(ApplicationUser by, int id, BookingRequest request) =>
+        await Bookings.ChangeAsync(P(by), id, (await LoadAsync(id))?.ChangedAt, request);
 }

@@ -2148,6 +2148,9 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   <data name="Booking_Problem_Cancelled" xml:space="preserve">
     <value>The booking is cancelled.</value>
   </data>
+  <data name="Booking_Problem_ChangedMeanwhile" xml:space="preserve">
+    <value>Someone else changed the booking in the meantime. Reload the page and enter your change again.</value>
+  </data>
   <data name="Booking_Problem_Ended" xml:space="preserve">
     <value>The booking has ended.</value>
   </data>
@@ -2267,7 +2270,7 @@ your booking was cancelled.
     <value>Users can cancel their own bookings until this many minutes before the start. Empty: users cannot cancel.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
-    <value>Delete "{0}"? {1} booking(s) with this resource will be deleted or lose this resource.</value>
+    <value>Delete "{0}"? {1} booking(s) with this resource will be deleted or lose this resource. Users of upcoming bookings are notified by email.</value>
   </data>
   <data name="Book_Title" xml:space="preserve">
     <value>Book</value>

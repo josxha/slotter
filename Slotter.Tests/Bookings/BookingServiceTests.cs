@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Data;
@@ -70,15 +71,20 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
-    public async Task Start_in_the_past()
+    public async Task Start_in_an_ended_slot_rejected_running_slot_allowed()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
-        F.Time.SetLocal(At(Monday, "13:10"));
+        var laser = await CreateResourceAsync("Laser cutter", r => r.SlotMinutes = 30);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.SlotMinutes = 60);
+        F.Time.SetLocal(At(Monday, "13:40"));
 
-        var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+        var ended = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+        var mixed = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser, printer));
+        var running = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:30"), At(Monday, "14:00"), laser));
 
-        Assert.Equal([BookingProblemCode.StartInPast], Codes(result));
+        Assert.Equal([BookingProblemCode.StartInPast], Codes(ended));
+        Assert.Equal([BookingProblemCode.StartInPast], Codes(mixed));
+        Assert.True(running.Succeeded, string.Join(", ", running.Problems));
     }
 
     [Fact]
@@ -177,6 +183,13 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Booking_waits_for_another_writer_and_sees_its_booking()
+    {
+        using var test = new ConcurrentBookingTest();
+        await test.RunWhileAnotherWriterHoldsTheLockAsync();
+    }
+
+    [Fact]
     public async Task Only_bookable_resources_are_listed()
     {
         await InitAsync();
@@ -189,9 +202,54 @@ public sealed class BookingServiceTests() : BookingTestBase
         });
         var max = await F.CreateUserAsync("max");
 
-        Assert.Equal(["Prusa MK4"], (await Bookings.GetBookableResourcesAsync(P(Jdoe))).Select(r => r.Name));
-        Assert.Equal(["Laser cutter", "Prusa MK4"], (await Bookings.GetBookableResourcesAsync(P(Assistant))).Select(r => r.Name));
+        var staffOnly = await F.CreateUserAsync("staff-only");
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, (await F.Roles(Scope).SaveAsync(Admin, null, "Desk", [Permissions.BookForOthers])).Id!,
+            staffOnly.Id)).Succeeded);
+        static List<string> Names(List<BookableResource> list) => list.Select(r => r.Name).ToList();
+
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Jdoe))));
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant))));
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant), Jdoe.Id)));
+        Assert.Equal(["Laser cutter", "Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(Admin, Jdoe.Id)));
+        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(staffOnly)));
+        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(Jdoe), Anna.Id));
         Assert.Empty(await Bookings.GetBookableResourcesAsync(P(max)));
+        var laser = (await Resources.GetAllAsync()).Single(r => r.Name == "Laser cutter").Id;
+        Assert.Null(await Bookings.GetFormResourceAsync(P(Jdoe), laser));
+        Assert.NotNull(await Bookings.GetFormResourceAsync(P(Assistant), laser, Jdoe.Id, keepIfBooked: true));
+    }
+
+    [Fact]
+    public async Task Form_values_follow_the_user_the_booking_is_for()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA" },
+            new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = MemberRole }] },
+            new ResourceOptionValue { Name = "Carbon", UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = StaffRole }] });
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id }));
+        async Task<List<string>> ValuesAsync(System.Security.Claims.ClaimsPrincipal actor, string? forUser) =>
+            (await Bookings.GetFormResourceAsync(actor, printer, forUser))!.Options.Single().Option!.Values.Select(v => v.Name).Order().ToList();
+
+        Assert.Equal(["PLA", "Resin"], await ValuesAsync(P(Assistant), Jdoe.Id));
+        Assert.Equal(["Carbon", "PLA"], await ValuesAsync(P(Assistant), null));
+        Assert.Equal(["Carbon", "PLA", "Resin"], await ValuesAsync(Admin, Jdoe.Id));
+    }
+
+    [Fact]
+    public async Task Change_after_a_change_by_someone_else_is_rejected()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var opened = (await LoadAsync(id))!.ChangedAt;
+
+        var first = await Bookings.ChangeAsync(Admin, id, opened, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser));
+        var second = await Bookings.ChangeAsync(P(Assistant), id, opened, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:30"), laser));
+
+        Assert.True(first.Succeeded);
+        Assert.Equal([BookingProblemCode.ChangedMeanwhile], Codes(second));
+        Assert.Equal(At(Monday, "15:00"), (await LoadAsync(id))!.End);
     }
 
     [Fact]
@@ -334,7 +392,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter");
         var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
 
-        var result = await Bookings.ChangeAsync(P(Jdoe), id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser));
+        var result = await ChangeAsync(Jdoe, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser));
 
         Assert.Equal([BookingProblemCode.OwnBookingCannotBeChanged], Codes(result));
         Assert.False((await Bookings.GetAsync(P(Jdoe), id))!.CanChange);
@@ -348,7 +406,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), printer);
         F.Time.SetLocal(At(Monday, "14:00"));
 
-        var result = await Bookings.ChangeAsync(P(Assistant), id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "16:00"), printer));
+        var result = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "16:00"), printer));
 
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
         var booking = (await LoadAsync(id))!;
@@ -365,8 +423,8 @@ public sealed class BookingServiceTests() : BookingTestBase
         var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
         await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), laser);
 
-        var result = await Bookings.ChangeAsync(P(Assistant), id, Request(Jdoe, At(Monday, "14:00"), At(Monday, "15:30"), laser));
-        var moved = await Bookings.ChangeAsync(P(Assistant), id, Request(Jdoe, At(Monday, "13:30"), At(Monday, "14:30"), laser));
+        var result = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "14:00"), At(Monday, "15:30"), laser));
+        var moved = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:30"), At(Monday, "14:30"), laser));
 
         Assert.Equal([new BookingProblem(BookingProblemCode.Conflict, "Laser cutter", Field: BookingFields.Interval,
             From: At(Monday, "15:00"), To: At(Monday, "16:00"))], result.Problems);
@@ -419,6 +477,37 @@ public sealed class BookingServiceTests() : BookingTestBase
 
             Assert.Single(results, r => r.Succeeded);
             Assert.Equal([BookingProblemCode.Conflict], results.Single(r => !r.Succeeded).Problems.Select(p => p.Code));
+        }
+
+        /// <summary>
+        /// Another writer holds the write lock with an uncommitted booking when the request starts. With a deferred transaction the
+        /// request would read before that commit and book the same instance; with BEGIN IMMEDIATE it waits and sees the booking.
+        /// </summary>
+        public async Task RunWhileAnotherWriterHoldsTheLockAsync()
+        {
+            await InitAsync();
+            var laser = await CreateResourceAsync("Laser cutter");
+            var factory = F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+            await using var other = await factory.CreateDbContextAsync();
+            await using var tx = await other.Database.BeginTransactionAsync();
+            other.Bookings.Add(new Booking
+            {
+                UserId = Anna.Id, BookedById = Anna.Id, Start = At(Monday, "13:00"), End = At(Monday, "14:00"), Culture = "en",
+                Items = [new BookingItem { ResourceId = laser, ResourceName = "Laser cutter" }],
+            });
+            await other.SaveChangesAsync();
+
+            var request = Task.Run(async () =>
+            {
+                using var scope = F.Services.CreateScope();
+                return await scope.ServiceProvider.GetRequiredService<BookingService>()
+                    .CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+            });
+            await Task.Delay(500);
+            Assert.False(request.IsCompleted, "The request must wait for the write lock.");
+            await tx.CommitAsync();
+
+            Assert.Equal([BookingProblemCode.Conflict], (await request).Problems.Select(p => p.Code));
         }
     }
 }

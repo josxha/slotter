@@ -3,20 +3,25 @@
 ## ADDED Requirements
 
 ### Requirement: Navigation entry and page access
-Users holding "book resources" or "book for others" SHALL see the navigation entry "Book" leading to `/book`. Other users SHALL NOT see the entry and SHALL get "access denied" on `/book`.
+Users holding "book resources" SHALL see the navigation entry "Book" leading to `/book`. Other users, also holders of only "book for others", SHALL NOT see the entry and SHALL get "access denied" on `/book`.
 
 #### Scenario: User without booking permission
-- **GIVEN** "max" holds neither "book resources" nor "book for others"
+- **GIVEN** "max" holds "book for others" but not "book resources"
 - **WHEN** "max" opens `/book`
 - **THEN** the access denied page is shown and the navigation has no "Book" entry
 
 ### Requirement: Resource selection
-The booking page SHALL let the user choose one or more resources, filterable by group. It SHALL list the resources the user may book for themselves; holders of "book for others" SHALL see all resources. `/book?resource={id}` SHALL preselect that resource.
+The booking page SHALL let the user choose one or more resources, filterable by group. It SHALL list the resources the user may book for themselves. When staff change a booking, the form SHALL list the resources and option values the booking's user may use, or all with "book without access"; resources already on the booking SHALL stay selectable. `/book?resource={id}` SHALL preselect that resource.
 
 #### Scenario: Only bookable resources
 - **GIVEN** "jdoe" holds "book resources" and has access to "Prusa MK4" but not to "Laser cutter"
 - **WHEN** "jdoe" opens `/book`
 - **THEN** "Prusa MK4" is listed and "Laser cutter" is not
+
+#### Scenario: Values of the booking's user
+- **GIVEN** value "Resin" is restricted to a role of "jdoe" that "assistant" does not have
+- **WHEN** "assistant" edits a booking of "jdoe" for "Prusa MK4"
+- **THEN** "Resin" is offered for "Material"
 
 #### Scenario: Preselected resource
 - **WHEN** the user opens `/book?resource=3`

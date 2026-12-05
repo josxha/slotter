@@ -26,15 +26,24 @@
 
 ## 4. UI
 
-- [x] 4.1 Policy `CanBook`, nav entry "Book" (verified by `PermissionTests` and manually with Playwright: user without permission)
+- [x] 4.1 `/book` and nav entry "Book" with policy `BookResources` (verified manually with Playwright: user without permission)
 - [x] 4.2 `/book`: resource selection with group filter and preselection, slot-grid times, options, note, reminder, attribute fields with link, live check, price (verified manually with Playwright, en and de, screenshots)
 - [x] 4.3 `/bookings/{id}` details page with success message (verified manually with Playwright)
 - [x] 4.4 Resource delete dialog names the number of bookings; cancellation deadline in the resource form (verified manually with Playwright)
-- [x] 4.6 `/bookings` with tabs and "show cancelled"; cancel dialog and `/bookings/{id}/edit` (verified manually with Playwright)
 - [x] 4.5 resx en/de for all new strings, events and violations (verified by build and manual check in en and de)
+- [x] 4.6 `/bookings` with tabs and "show cancelled"; cancel dialog and `/bookings/{id}/edit` (verified manually with Playwright)
 
 ## 5. Docs
 
 - [x] 5.1 `docs/user-guide/bookings.md` with spec links, entry in `zensical.toml` and user guide index (verified by `zensical build --strict`)
 - [x] 5.2 `docs/operations/configuration.md`: section `Bookings` with attribute examples (terms of use, paid via) (verified by review)
 - [x] 5.3 Decision log entry, README feature list (verified by review)
+
+## 6. Code review
+
+- [x] 6.1 Form resources and option values follow the user the booking is for (verified by `BookingServiceTests`: only bookable resources are listed, form values follow the user the booking is for)
+- [x] 6.2 Change rejected if the booking changed since the form was opened (verified by `BookingServiceTests.Change_after_a_change_by_someone_else_is_rejected`)
+- [x] 6.3 Reminder claimed before sending; lead time read per tick (verified by `BookingEmailTests`: change or cancel during a reminder send is not overwritten, lead time is read on every run)
+- [x] 6.4 Running slot bookable (verified by `BookingServiceTests.Start_in_an_ended_slot_rejected_running_slot_allowed`)
+- [x] 6.5 Resource deletion notifies users of upcoming bookings (verified by `BookingEmailTests.Deleting_a_resource_notifies_users_of_upcoming_bookings`)
+- [x] 6.6 `BEGIN IMMEDIATE` makes a request wait for another writer (verified by `BookingServiceTests.Booking_waits_for_another_writer_and_sees_its_booking`, fails with a deferred transaction)

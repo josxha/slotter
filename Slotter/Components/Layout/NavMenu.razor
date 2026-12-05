@@ -6,7 +6,7 @@
 <MudNavMenu>
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["Nav_Home"]</MudNavLink>
 
-    <AuthorizeView Policy="@Policies.CanBook">
+    <AuthorizeView Policy="@Permissions.BookResources">
         <MudNavLink Href="book" Icon="@Icons.Material.Filled.EventAvailable">@L["Nav_Book"]</MudNavLink>
     </AuthorizeView>
     <AuthorizeView>

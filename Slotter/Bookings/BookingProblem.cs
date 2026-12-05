@@ -24,6 +24,9 @@ public enum BookingProblemCode
     NotAllowed,
     OwnBookingCannotBeChanged,
     Cancelled,
+
+    /// <summary>Another user changed the booking after the form was opened.</summary>
+    ChangedMeanwhile,
     Ended,
 
     /// <summary>The self-cancellation deadline passed; <see cref="BookingProblem.From"/> is the last moment.</summary>
@@ -50,6 +53,8 @@ public static class BookingFields
     public const string Resources = "Resources";
     public const string Interval = "Interval";
     public const string Note = "Note";
+    public const string Attributes = "Attributes";
+    public const string Reminder = "Reminder";
     public const string AttributePrefix = "Attribute:";
 
     public static string Attribute(string key) => AttributePrefix + key;

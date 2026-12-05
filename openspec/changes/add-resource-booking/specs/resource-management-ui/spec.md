@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Delete a resource from the UI
-Deleting a resource SHALL require confirming a dialog that names the resource and the number of its bookings that will be deleted.
+Deleting a resource SHALL require confirming a dialog that names the resource, the number of its bookings that will be deleted or lose the resource, and that users of upcoming bookings are notified by email.
 
 #### Scenario: Cancel deletion
 - **WHEN** the user clicks delete on "Laser cutter" and cancels the dialog

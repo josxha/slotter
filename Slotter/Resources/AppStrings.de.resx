@@ -2148,6 +2148,9 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Booking_Problem_Cancelled" xml:space="preserve">
     <value>Die Buchung ist storniert.</value>
   </data>
+  <data name="Booking_Problem_ChangedMeanwhile" xml:space="preserve">
+    <value>Die Buchung wurde inzwischen von jemand anderem geändert. Laden Sie die Seite neu und geben Sie Ihre Änderung erneut ein.</value>
+  </data>
   <data name="Booking_Problem_Ended" xml:space="preserve">
     <value>Die Buchung ist beendet.</value>
   </data>
@@ -2267,7 +2270,7 @@ deine Buchung wurde storniert.
     <value>Nutzer können eigene Buchungen bis so viele Minuten vor Beginn stornieren. Leer: Nutzer können nicht stornieren.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
-    <value>„{0}“ löschen? {1} Buchung(en) mit dieser Ressource werden gelöscht oder verlieren diese Ressource.</value>
+    <value>„{0}“ löschen? {1} Buchung(en) mit dieser Ressource werden gelöscht oder verlieren diese Ressource. Nutzer anstehender Buchungen werden per E-Mail benachrichtigt.</value>
   </data>
   <data name="Book_Title" xml:space="preserve">
     <value>Buchen</value>

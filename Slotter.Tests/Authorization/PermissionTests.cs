@@ -121,21 +121,4 @@ public sealed class PermissionTests : IDisposable
             .AuthorizeAsync(new System.Security.Claims.ClaimsPrincipal(), Permissions.ManageRoles);
         Assert.False(result.Succeeded);
     }
-
-    [Fact]
-    public async Task Can_book_requires_book_resources_or_book_for_others()
-    {
-        await InitAsync();
-        var max = await _f.CreateUserAsync("max");
-        var jdoe = await _f.CreateUserAsync("jdoe");
-        var assistant = await _f.CreateUserAsync("assistant");
-        await AddAsync(await CreateRoleAsync("Member", Permissions.BookResources), jdoe);
-        await AddAsync(await CreateRoleAsync("Staff", Permissions.BookForOthers), assistant);
-
-        using var scope = _f.Services.CreateScope();
-        Assert.False(await AllowedAsync(scope, max, Policies.CanBook));
-        Assert.True(await AllowedAsync(scope, jdoe, Policies.CanBook));
-        Assert.True(await AllowedAsync(scope, assistant, Policies.CanBook));
-        Assert.True(await AllowedAsync(scope, _admin, Policies.CanBook));
-    }
 }

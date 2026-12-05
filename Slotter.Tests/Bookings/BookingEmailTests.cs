@@ -93,7 +93,7 @@ public sealed class BookingEmailTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter");
         var id = await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
 
-        Assert.True((await Bookings.ChangeAsync(P(Assistant), id, Request(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "15:00"), laser))).Succeeded);
+        Assert.True((await ChangeAsync(Assistant, id, Request(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "15:00"), laser))).Succeeded);
         Assert.True((await Bookings.CancelAsync(P(Assistant), id)).Succeeded);
 
         Assert.Equal([EmailTypes.BookingConfirmation, EmailTypes.BookingChanged, EmailTypes.BookingCancelled], F.Emails.Sent.Select(m => m.Type));
@@ -210,7 +210,7 @@ public sealed class BookingEmailTests() : BookingTestBase
 
         F.Time.SetLocal(At(Monday, "15:00"));
         var thursday = Monday.AddDays(3);
-        Assert.True((await Bookings.ChangeAsync(P(Assistant), id, Request(Jdoe, At(thursday, "13:00"), At(thursday, "14:00"), laser))).Succeeded);
+        Assert.True((await ChangeAsync(Assistant, id, Request(Jdoe, At(thursday, "13:00"), At(thursday, "14:00"), laser))).Succeeded);
 
         F.Time.SetLocal(At(thursday.AddDays(-1), "12:59"));
         Assert.Equal(0, await Reminders.SendDueAsync());
@@ -228,5 +228,71 @@ public sealed class BookingEmailTests() : BookingTestBase
 
         F.Time.SetLocal(At(Tuesday, "12:00"));
         Assert.Equal(0, await Reminders.SendDueAsync());
+    }
+
+    [Fact]
+    public async Task Change_or_cancel_during_a_reminder_send_is_not_overwritten()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 2);
+        var moved = await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
+        var cancelled = await BookAsync(Anna, At(Tuesday, "13:30"), At(Tuesday, "14:30"), laser);
+        F.Emails.Sent.Clear();
+        F.Time.SetLocal(At(Monday, "14:00"));
+        var thursday = Monday.AddDays(3);
+        F.Emails.OnSend = async _ =>
+        {
+            F.Emails.OnSend = null;
+            Assert.True((await ChangeAsync(Assistant, moved, Request(Jdoe, At(thursday, "13:00"), At(thursday, "14:00"), laser))).Succeeded);
+            Assert.True((await Bookings.CancelAsync(P(Assistant), cancelled)).Succeeded);
+        };
+
+        Assert.Equal(1, await Reminders.SendDueAsync());
+
+        Assert.Null((await LoadAsync(moved))!.ReminderSentAt);
+        Assert.Null((await LoadAsync(cancelled))!.ReminderSentAt);
+        Assert.Equal([EmailTypes.BookingChanged, EmailTypes.BookingCancelled, EmailTypes.BookingReminder], F.Emails.Sent.Select(m => m.Type));
+        F.Time.SetLocal(At(thursday.AddDays(-1), "13:00"));
+        Assert.Equal(1, await Reminders.SendDueAsync());
+    }
+
+    [Fact]
+    public async Task Lead_time_is_read_on_every_run()
+    {
+        await InitAsync();
+        F.Bookings.ReminderLeadMinutes = 0;
+        var laser = await CreateResourceAsync("Laser cutter");
+        await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
+        F.Time.SetLocal(At(Monday, "13:00"));
+        Assert.Equal(0, await Reminders.SendDueAsync());
+
+        F.Bookings.ReminderLeadMinutes = 1440;
+
+        Assert.Equal(1, await Reminders.SendDueAsync());
+    }
+
+    [Fact]
+    public async Task Deleting_a_resource_notifies_users_of_upcoming_bookings()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("Prusa MK4");
+        var ended = await BookAsync(Ben, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
+        var both = await BookAsync(Anna, At(Tuesday, "15:00"), At(Tuesday, "16:00"), laser, printer);
+        var cancelled = await BookAsync(Ben, At(Tuesday, "16:00"), At(Tuesday, "17:00"), laser);
+        Assert.True((await Bookings.CancelAsync(P(AdminUser), cancelled)).Succeeded);
+        F.Time.SetLocal(At(Monday, "15:00"));
+        F.Emails.Sent.Clear();
+
+        Assert.True((await Bookings.DeleteResourceAsync(Admin, laser)).Succeeded);
+
+        Assert.Equal([("jdoe@example.org", EmailTypes.BookingCancelled), ("anna@example.org", EmailTypes.BookingChanged)],
+            F.Emails.Sent.Select(m => (m.To.Address, m.Type)).OrderByDescending(t => t.Item1));
+        var changed = F.Emails.Sent.Single(m => m.Type == EmailTypes.BookingChanged).TextBody;
+        Assert.Contains("Prusa MK4", changed);
+        Assert.DoesNotContain("Laser cutter", changed);
+        Assert.Equal(["Prusa MK4"], (await LoadAsync(both))!.Items.Select(i => i.ResourceName));
+        Assert.Null(await LoadAsync(ended));
     }
 }

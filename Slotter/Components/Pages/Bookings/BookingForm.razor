@@ -263,7 +263,7 @@
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
-        bookable = await Service.GetBookableResourcesAsync(user);
+        bookable = await Service.GetBookableResourcesAsync(user, Booking?.UserId);
         groups = bookable.Where(r => r.GroupId is not null).DistinctBy(r => r.GroupId)
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).ToList();
 
@@ -271,7 +271,7 @@
         {
             foreach (var item in booking.Items)
             {
-                if (await Service.GetFormResourceAsync(user, item.ResourceId) is { } resource)
+                if (await Service.GetFormResourceAsync(user, item.ResourceId, booking.UserId, keepIfBooked: true) is { } resource)
                 {
                     var state = new ItemState(resource);
                     foreach (var value in item.Values.Where(v => v.ValueId is not null))
@@ -288,6 +288,10 @@
             }
 
             selected = items.Select(i => i.Resource.Id).ToList();
+
+            // Booked resources stay selectable even if the user lost access; the check reports it.
+            bookable.AddRange(items.Where(i => bookable.All(r => r.Id != i.Resource.Id))
+                .Select(i => new BookableResource(i.Resource.Id, i.Resource.Name, i.Resource.GroupId, i.Resource.Group?.Name, i.Resource.SlotMinutes)));
             (startDate, startMinute) = (booking.Start.Date, (int)booking.Start.TimeOfDay.TotalMinutes);
             (endDate, endMinute) = booking.End.TimeOfDay == TimeSpan.Zero && booking.End > booking.Start.Date
                 ? (booking.End.Date.AddDays(-1), 1440)
@@ -341,7 +345,7 @@
         var user = (await AuthState).User;
         foreach (var id in ids.Where(id => items.All(i => i.Resource.Id != id)))
         {
-            if (await Service.GetFormResourceAsync(user, id) is { } resource)
+            if (await Service.GetFormResourceAsync(user, id, Booking?.UserId, keepIfBooked: Booking?.Items.Any(i => i.ResourceId == id) == true) is { } resource)
             {
                 items.Add(new ItemState(resource));
             }
@@ -476,7 +480,7 @@
                 return;
             }
 
-            var result = Booking is null ? await Service.CreateAsync(user, request) : await Service.ChangeAsync(user, Booking.Id, request);
+            var result = Booking is null ? await Service.CreateAsync(user, request) : await Service.ChangeAsync(user, Booking.Id, Booking.ChangedAt, request);
             if (result.Succeeded)
             {
                 await OnSaved.InvokeAsync(result.Id!.Value);

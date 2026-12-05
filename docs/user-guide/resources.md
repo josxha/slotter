@@ -45,7 +45,7 @@ The list is sorted by group, resources without group last. Filter it with **Filt
 
 ## Delete a resource
 
-Select the delete icon in the list and confirm. The dialog names the number of bookings with this resource: bookings with only this resource are deleted, other bookings lose this resource. Options remain. Opening hours, roles, groups and options that a resource uses cannot be deleted; the error names the resources.
+Select the delete icon in the list and confirm. The dialog names the number of bookings with this resource: bookings with only this resource are deleted, other bookings lose this resource. Users of upcoming bookings receive a cancellation or change email. Options remain. Opening hours, roles, groups and options that a resource uses cannot be deleted; the error names the resources.
 
 ## Rules
 

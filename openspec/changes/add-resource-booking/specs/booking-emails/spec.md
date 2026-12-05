@@ -36,6 +36,11 @@ After a booking is saved, the system SHALL send a confirmation email to the user
 - **WHEN** its reminder time is reached
 - **THEN** no reminder is sent
 
+#### Scenario: Cancelled while reminders are sent
+- **GIVEN** two bookings are due for a reminder
+- **WHEN** staff cancel the second booking while the reminder for the first is sent
+- **THEN** no reminder is sent for the second booking
+
 #### Scenario: Server was down at the reminder time
 - **GIVEN** a booking for Tuesday 13:00 with lead time 1440 and the application stopped Monday 12:00–14:00
 - **WHEN** the application starts Monday 14:00

@@ -26,12 +26,17 @@ Creating a booking SHALL check every booked resource with the resource rule chec
 - **THEN** no booking is saved and "Laser cutter: no permission for this resource" is reported
 
 ### Requirement: Start not in the past
-A booking SHALL be rejected if its start lies before the current local time of the installation.
+A booking SHALL be rejected if the slot that begins at its start has already ended at the current local time of the installation. The running slot SHALL be bookable. With several resources, the shortest slot length SHALL apply.
 
-#### Scenario: Start in the past
-- **GIVEN** it is Monday 13:10
+#### Scenario: Start in an ended slot
+- **GIVEN** "Laser cutter" has 30-minute slots and it is Monday 13:40
 - **WHEN** "jdoe" books Monday 13:00–14:00
 - **THEN** the booking is rejected with "start is in the past"
+
+#### Scenario: Running slot
+- **GIVEN** "Laser cutter" has 30-minute slots and it is Monday 13:40
+- **WHEN** "jdoe" books Monday 13:30–14:00
+- **THEN** the booking is saved
 
 ### Requirement: Instances limit concurrent bookings
 At every moment of the interval, the number of bookings of a resource that overlap it, including the new one, SHALL NOT exceed the resource's number of instances. Two intervals SHALL overlap if each starts before the other ends; adjacent bookings SHALL NOT overlap. A violation SHALL name the resource and the time range of the conflicting bookings.
@@ -87,12 +92,17 @@ The system SHALL record event "booking created" in the event log with the bookin
 - **THEN** the event log contains an entry naming "jdoe", "Laser cutter" and the interval
 
 ### Requirement: Bookings of deleted resources and options
-Deleting a resource SHALL delete every booking item of that resource and every booking that has no item left. Deleting an option or value SHALL keep bookings with the stored value name and price.
+Deleting a resource SHALL delete every booking item of that resource and every booking that has no item left. For bookings that have not ended and are not cancelled, the user SHALL get the cancellation email if the booking was deleted, otherwise the change email, and the system SHALL record "booking cancelled" or "booking changed". Deleting an option or value SHALL keep bookings with the stored value name and price.
 
 #### Scenario: Resource of a two-resource booking deleted
-- **GIVEN** a booking with "Prusa MK4" and "Laser cutter"
+- **GIVEN** an upcoming booking of "anna" with "Prusa MK4" and "Laser cutter"
 - **WHEN** "Laser cutter" is deleted
-- **THEN** the booking still exists with "Prusa MK4" only
+- **THEN** the booking still exists with "Prusa MK4" only and "anna" gets the change email
+
+#### Scenario: Upcoming single-resource booking deleted
+- **GIVEN** an upcoming booking of "jdoe" with "Laser cutter" only
+- **WHEN** "Laser cutter" is deleted
+- **THEN** the booking no longer exists and "jdoe" gets the cancellation email
 
 #### Scenario: Value deleted
 - **GIVEN** a booking with "Material: PETG"
@@ -165,6 +175,14 @@ Holders of "book for others" (`Administrator` included) SHALL change bookings fo
 - **GIVEN** "Laser cutter" with 1 instance is also booked by "anna" Monday 15:00–16:00
 - **WHEN** "assistant" changes the booking of "jdoe" to Monday 14:00–15:30
 - **THEN** the change is rejected with "Laser cutter is already booked 15:00–16:00"
+
+### Requirement: Concurrent changes
+A change SHALL be saved only if the booking was not changed or cancelled since the changing user opened it. Otherwise it SHALL be rejected and the user SHALL reload the booking.
+
+#### Scenario: Two staff members edit the same booking
+- **GIVEN** "assistant" and an administrator open the booking of "jdoe"
+- **WHEN** the administrator saves a change and then "assistant" saves a change
+- **THEN** the change of "assistant" is rejected with "changed in the meantime" and the administrator's change remains
 
 ### Requirement: Change and cancel events
 The system SHALL record "booking changed" with the acting user and the changed fields, and "booking cancelled" with the acting user.

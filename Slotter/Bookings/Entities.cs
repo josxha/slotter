@@ -19,28 +19,34 @@ public class Booking
     /// <summary>The user who made the booking. Null after that account was deleted.</summary>
     public string? BookedById { get; set; }
 
+    /// <summary>Local wall-clock time, installation time zone.</summary>
     public DateTime Start { get; set; }
 
+    /// <summary>Local wall-clock time, installation time zone; exclusive.</summary>
     public DateTime End { get; set; }
 
     public string? Note { get; set; }
 
+    /// <summary>UTC.</summary>
     public DateTime CreatedAt { get; set; }
 
-    /// <summary>Local time at which <see cref="Start"/> was last set (creation or a change of the start). Decides whether a reminder is due.</summary>
+    /// <summary>Local wall-clock time at which <see cref="Start"/> was last set (creation or a change of the start). Decides whether a reminder is due.</summary>
     public DateTime ScheduledAt { get; set; }
 
     public bool SendReminder { get; set; } = true;
 
+    /// <summary>UTC. Null while the reminder for the current start is not sent.</summary>
     public DateTime? ReminderSentAt { get; set; }
 
     /// <summary>UI culture of the request that created the booking; emails are rendered in it.</summary>
     public string Culture { get; set; } = "en";
 
+    /// <summary>UTC. Null if not cancelled.</summary>
     public DateTime? CancelledAt { get; set; }
 
     public string? CancelledById { get; set; }
 
+    /// <summary>UTC of the last change by staff; null if never changed. Also the version a change is checked against.</summary>
     public DateTime? ChangedAt { get; set; }
 
     public string? ChangedById { get; set; }
