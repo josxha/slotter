@@ -10,7 +10,7 @@ cd slotter
 docker compose up
 ```
 
-`compose.yaml` starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the first account; it becomes administrator. Then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
+`compose.yaml` starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the [first account](../features/sign-in.md#first-administrator), then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
 
 ## Self-hosting with Docker
 

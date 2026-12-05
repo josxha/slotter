@@ -23,51 +23,51 @@ hide:
 
 <div class="grid cards" markdown>
 
--   **Book in a few steps**
+-   **Bookings**
 
     ---
 
-    Choose resources or any free resource of a group, the duration and a day. Slotter lists only start times that fit opening hours, bookings and blocked times.
+    Book one or more resources, or any free resource of a group, for a free start time.
 
     [Bookings](features/bookings.md)
 
--   **Opening hours that nest**
+-   **Opening hours**
 
     ---
 
-    Weekly time windows, holidays and other exceptions, validity periods, and parent schedules such as a lab inside a building.
+    Define when resources can be booked, with exceptions and parent schedules.
 
     [Opening hours](features/opening-hours.md)
 
--   **Resources, groups and options**
+-   **Resources**
 
     ---
 
-    Prices per hour, parallel instances, slot length, cancellation deadline, options such as materials with surcharges or discounts.
+    Describe what can be booked, grouped and with options such as materials.
 
     [Resources](features/resources.md)
 
--   **Roles and permissions**
+-   **Roles**
 
     ---
 
-    Grant management rights by role. Restrict who may book a resource or an option value.
+    Grant permissions and restrict access to resources by role.
 
     [Roles](features/roles.md)
 
--   **Sign-in your way**
+-   **Sign in**
 
     ---
 
-    Local accounts, LDAP or an OpenID Connect provider. The first account becomes administrator.
+    Use local accounts, LDAP or an OpenID Connect provider.
 
     [Accounts and sign-in](features/sign-in.md)
 
--   **One container, one file**
+-   **Deployment**
 
     ---
 
-    A single Docker image with SQLite. Migrations run at startup. English and German UI.
+    Run one Docker image with a SQLite database.
 
     [Get started](get-started/index.md)
 

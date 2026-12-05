@@ -47,7 +47,7 @@ cd slotter
 docker compose up
 ```
 
-[`compose.yaml`](compose.yaml) is for test operation. It starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the first account; it becomes administrator.
+Slotter runs at http://localhost:8080; sent email is visible in Mailpit at http://localhost:8025.
 
 Self-hosting, updates and configuration: [Get started](https://josxha.github.io/slotter/get-started/). Feature overview: [Features](https://josxha.github.io/slotter/features/).
 
