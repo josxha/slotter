@@ -20,8 +20,8 @@ The grid is a Razor component: one CSS grid row per lane, entries positioned by 
 ### D2 Data shape without personal data by default
 `BookingCalendarService.GetDayAsync(actor, date, groupIds)` returns `CalendarDay(Range, Rows)`; a row has the resource, `CanBook`, closed periods and lanes; an entry has start, end, kind (`Booking`, `OwnBooking`, `Blocked`), booking id only for own bookings or when `MayViewAll`, user name only when `MayViewAll`, reason for blocked times. Data for other users' bookings is never loaded into the entry, so the component cannot render it by mistake. Tested at service level.
 
-### D3 Lanes
-`CalendarLanes.Assign(instances, entries)`: entries sorted by start, then longer first; each goes to the first lane whose last entry ended at or before its start. A blocked time with k blocked instances is expanded to k entries. Lane count = max(instances, lanes needed); more lanes than instances happen only with bookings kept over a blocked time. Pure static code, unit-tested.
+### D3 Compact rows
+`CalendarLanes.Assign(entries)`: entries sorted by start, then longer first; each goes to the first row whose last entry ended at or before its start, else a new row. This greedy interval partitioning uses the minimum number of rows (= largest overlap). A blocked time with k blocked instances is expanded to k entries. For resources with more than one instance a free row follows; its count n = instances − rows (floored at 0) is the number of instances unused all day. Free-slot flags are per resource (capacity), not per row, so every row of a bookable resource accepts a selection. Pure static code, unit-tested.
 
 ### D4 Shown time range
 Range = earliest opening to latest closing on that date over the applicable schedules of the viewer for the shown resources, extended to cover bookings of that day, rounded to full hours. If no resource opens and no booking exists, the page shows "No resource is open on this day." Blocked times are clipped to the range. Closed periods per row are the gaps between the union of the viewer's applicable windows for that resource.
@@ -45,7 +45,7 @@ The URL uses local ISO times; `BookingWizard` reads `start`/`end`, sets duration
 - [Many resources] → one query for bookings and one for blocked times of the day across all shown resources; schedules come from the catalog cache.
 - [Narrow screens] → the grid scrolls horizontally with a sticky resource column.
 - [Selection on touch screens conflicts with scrolling] → selection starts only after a short press on touch; plain swipes scroll.
-- [Lane is not a physical instance] → lanes are a layout only; docs say so.
+- [Row is not a physical instance] → rows are a layout only; docs say so.
 
 ## Migration Plan
 

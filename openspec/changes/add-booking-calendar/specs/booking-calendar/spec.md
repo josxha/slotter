@@ -54,18 +54,38 @@ Each row SHALL show the uncancelled bookings and the blocked times of the resour
 - **WHEN** the user opens Monday
 - **THEN** the row "Laser cutter" shows "Blocked: Out of order"
 
-### Requirement: One lane per instance
-A row SHALL have one lane per instance of the resource. Overlapping bookings and blocked instances SHALL be placed in different lanes; adjacent ones MAY share a lane. If more entries overlap than the resource has instances, further lanes SHALL be added. Lanes SHALL NOT represent specific instances.
+### Requirement: Compact rows for instances
+Bookings and blocked instances of a resource SHALL be placed on as few rows as possible, so that overlapping entries use different rows and the number of rows equals the largest number of entries at one moment. A resource with one instance SHALL have one row. A resource with several instances SHALL get one more row without entries, labeled "{name} ({n}×)" where n is the number of instances not used by any entry that day, or "{name}" if n is 0. Rows SHALL NOT represent specific instances.
 
-#### Scenario: Two printers
-- **GIVEN** "Prusa MK4" with 2 instances is booked Monday 13:00–14:00 and 13:30–15:00
+#### Scenario: Four laser cutters, two bookings at once
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
 - **WHEN** the user opens Monday
-- **THEN** the row "Prusa MK4" has 2 lanes with one booking each
+- **THEN** "LS200" has 2 rows with one booking each and a free row "LS200 (2×)"
+
+#### Scenario: Adjacent bookings share a row
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 14:00–15:00
+- **WHEN** the user opens Monday
+- **THEN** both bookings are in one row and the free row is "LS200 (3×)"
+
+#### Scenario: No bookings
+- **GIVEN** "LS200" with 4 instances has no booking on Monday
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has only the free row "LS200 (4×)"
+
+#### Scenario: All instances used at one moment
+- **GIVEN** "Prusa MK4" with 2 instances is booked Monday 13:00–14:00 twice
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with one booking each and a free row "Prusa MK4" whose slots 13:00–14:00 are not free
 
 #### Scenario: Partial block
 - **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–18:00
 - **WHEN** the user opens Monday
-- **THEN** one lane shows the blocked time and the other lane is free
+- **THEN** one row shows the blocked time and the free row is "Prusa MK4 (1×)"
+
+#### Scenario: One instance
+- **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** "Laser cutter" has one row with the booking and free slots before and after it
 
 ### Requirement: Details only for viewers
 For users without "View bookings" who are not administrators, bookings of other users SHALL show only "Booked" with the interval: no user, note, attribute, option value or price, and SHALL NOT open. Their own bookings (bookings for them) SHALL show "My booking" and open the booking details page. Holders of "View bookings" and administrators SHALL see the name of the user each booking is for and open every booking.
@@ -94,7 +114,7 @@ The resource name SHALL link to `/book?resource={id}` when the viewer may book t
 - **THEN** "Laser cutter" is shown without link
 
 ### Requirement: Select a time in the grid
-In rows of resources the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within one row. The selection SHALL follow the resource's slot grid, last at least the minimum duration from the start slot and cover only free slots: open for the viewer, not ended, and with a free instance. Releasing SHALL open `/book?resource={id}&start={start}&end={end}`.
+In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, last at least the minimum duration from the start slot and cover only free slots: open for the viewer, not ended, and with a free instance of the resource, independent of the row. Releasing SHALL open `/book?resource={id}&start={start}&end={end}`.
 
 #### Scenario: Drag over free slots
 - **GIVEN** "Laser cutter" (slot 30) is free Monday 13:00–15:00 and "jdoe" may book it

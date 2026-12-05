@@ -7,7 +7,7 @@ Users cannot see how busy the resources are. The booking page shows free start t
 - New page `/calendar` "Calendar" for all signed-in users, with a navigation entry.
 - One day per view: resources as rows, the hours of the day as columns. Navigation to the previous and next day, today and a date picker.
 - Group filter chips above the grid, as on the booking page. Date and groups are kept in the URL.
-- A resource with several instances gets one lane per instance; overlapping bookings and blocked instances use different lanes.
+- Compact rows: bookings and blocked instances of a resource use as few rows as possible; resources with several instances get one free row "LS200 (2×)" with the number of instances unused that day, so free capacity is visible and there is always a row to select from.
 - Closed periods (outside the opening hours that apply to the viewer) and past time are shaded; blocked times show their reason.
 - Privacy: users without "View bookings" see other bookings only as "Booked", without user, note or other details. Their own bookings are marked and open the details page. Holders of "View bookings" and administrators see the name of the user each booking is for and open every booking.
 - The resource name links to the booking page with the resource preselected when the viewer may book it.
