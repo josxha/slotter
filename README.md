@@ -4,9 +4,11 @@
 
 Open source booking system for shared resources such as machines and rooms.
 
-Status: early development. Opening hours, roles and permissions, event log, email, and resources with groups and options are implemented. Bookings are in progress.
+Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, blocked times, event log and email are implemented.
 
 Documentation: https://josxha.github.io/slotter/
+
+![Booking a 3D printer](docs/images/screenshots/book.png)
 
 ## Features
 
@@ -33,7 +35,7 @@ Slotter is a new implementation for setups that use [Booked Scheduler](https://w
 | Access control | Groups and fixed admin types (application, group, resource, schedule admin) | Roles with a permission catalog |
 | Event log | Text files on the server | Filterable event log in the UI |
 | Specification | – | Behavior specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in `openspec/` |
-| Maturity | Feature-complete booking system | Early development, no bookings yet |
+| Maturity | Feature-complete booking system | Early development |
 
 ## Quick start
 
@@ -45,9 +47,9 @@ cd slotter
 docker compose up
 ```
 
-[`compose.yaml`](compose.yaml) is for test operation. It starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the first account; it becomes administrator.
+Slotter runs at http://localhost:8080; sent email is visible in Mailpit at http://localhost:8025.
 
-Production setup, updates and configuration: [Operations](https://josxha.github.io/slotter/operations/).
+Self-hosting, updates and configuration: [Get started](https://josxha.github.io/slotter/get-started/). Feature overview: [Features](https://josxha.github.io/slotter/features/).
 
 ## Contributing
 
