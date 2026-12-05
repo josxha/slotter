@@ -25,7 +25,7 @@
 ## Decisions
 
 ### D1 One booking with several resources
-`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, ScheduledAt, SendReminder, ReminderSentAt, Culture, CancelledAt, CancelledById, ChangedAt, ChangedById) with `BookingAttributeValue` (BookingId, Key, Label, Value), `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
+`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, ScheduledAt, SendReminder, ReminderSentAt, Culture, CancelledAt, CancelledById, ChangedAt, ChangedById) with `BookingAttributeValue` (BookingId, Key, Position, Label, Type, Value, ValueLabel), `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
 - Why: users book a machine and a second device for the same time; all or nothing keeps related resources together. Option values differ per resource, so they hang on the item.
 - `UserId` and `BookedById` nullable FK with `SetNull` (kept bookings of deleted accounts). `ResourceId` FK with cascade; the booking service deletes bookings without items in the same transaction. `ValueId` FK with `SetNull`; names and prices are snapshots.
 - Price per item = `PriceCalculator.PerHour` at booking time; total computed from duration, not stored.
@@ -68,9 +68,9 @@ The current local time comes from `TimeProvider` converted to `OpeningHours:Time
 - Alternative: outbox table for all emails. Deferred; confirmation stays synchronous.
 
 ### D9 Pages and permissions
-- `/book` with `[Authorize]` and a check for `BookResources` or `BookForOthers` (policy `CanBook` combining both); nav entry in `NavMenu` (not admin group).
+- `/book` with policy `CanBook` (`Policies.CanBook`: `BookResources` or `BookForOthers`, one `PermissionRequirement` with alternatives); nav entry in `NavMenu` (not admin group).
 - Live check: on each change of resource, date, times or values the page calls `BookingService.CheckAsync` (same code as save, without insert) and shows the issues per resource.
-- `/bookings/{id}` with `[Authorize]`; the service returns null unless the user is owner, booking user or administrator.
+- `/bookings/{id}` with `[Authorize]`; the service returns null unless the user is the user the booking is for, the booking user, a holder of `BookForOthers` or an administrator.
 - Resource list for the form: `BookingService.GetBookableResourcesAsync(user)` (self-booking rules, or all with `BookForOthers`).
 
 ### D10 Events and deletion

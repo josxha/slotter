@@ -4,6 +4,10 @@
 
 Local accounts, LDAP and organization accounts (OIDC), and who becomes the first administrator: see [Accounts and sign-in](sign-in.md).
 
+## Bookings
+
+**Book** and **My bookings** are in the main navigation: see [Bookings](bookings.md).
+
 ## Navigation and permissions
 
 Management pages are grouped under **Administration** in the navigation. Each entry is shown only if one of your roles grants its permission:

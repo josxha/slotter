@@ -91,6 +91,48 @@ Example as environment variables: `Users__Attributes__0__Key=student-number`, `U
 
 Removing an entry hides its stored values; adding it again shows them. Behavior: [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md), [decision 020](../development/decisions.md#020-configurable-user-attributes).
 
+## Bookings
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Bookings:ReminderLeadMinutes` | `1440` | Minutes before the start at which the reminder email is sent (0–525600). `0` turns reminders off. |
+| `Bookings:Attributes` | | Fields asked on every booking, see below. |
+
+Each entry of `Bookings:Attributes`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Key` | | Identifier, lowercase letters, digits and `-`, starting with a letter, at most 64 characters. Unique. |
+| `Label`, `Labels:<culture>` | | Field label, optionally per UI language. |
+| `Type` | `text` | `text`, `checkbox` or `select`. |
+| `Required` | `false` | Text and select need a value; a checkbox must be checked. |
+| `Url` | | Optional http(s) link; the label links to it (e.g. terms of use). |
+| `MaxLength` | `200` | Maximum length of a text value (1–2000). |
+| `Choices` | | For `select`, at least one: `Value` (stored), `Label`, `Labels:<culture>`. |
+
+Invalid entries stop the start with an error naming the attribute. Bookings store label and value, so changing or removing an entry does not change existing bookings.
+
+Example: terms of use and payment method as environment variables.
+
+```sh
+Bookings__Attributes__0__Key=terms
+Bookings__Attributes__0__Label="I accept the terms of use"
+Bookings__Attributes__0__Labels__de="Ich akzeptiere die Nutzungsbedingungen"
+Bookings__Attributes__0__Type=checkbox
+Bookings__Attributes__0__Required=true
+Bookings__Attributes__0__Url=https://example.org/lab-rules
+Bookings__Attributes__1__Key=paid-via
+Bookings__Attributes__1__Label="Paid via"
+Bookings__Attributes__1__Type=select
+Bookings__Attributes__1__Required=true
+Bookings__Attributes__1__Choices__0__Value=print-account
+Bookings__Attributes__1__Choices__0__Label="Print account"
+Bookings__Attributes__1__Choices__1__Value=cost-center
+Bookings__Attributes__1__Choices__1__Label="Cost center"
+```
+
+Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-emails/spec.md).
+
 ## Event log
 
 | Key | Default | Meaning |

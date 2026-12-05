@@ -2254,4 +2254,163 @@ your booking was cancelled.
   <data name="Event_Bookings_Cancelled" xml:space="preserve">
     <value>{Actor} cancelled the booking of {Subject} for {UserName} ({Interval}).</value>
   </data>
+  <data name="Nav_Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Nav_MyBookings" xml:space="preserve">
+    <value>My bookings</value>
+  </data>
+  <data name="Res_Form_CancellationDeadline" xml:space="preserve">
+    <value>Cancellation deadline (minutes)</value>
+  </data>
+  <data name="Res_Form_CancellationDeadlineHelp" xml:space="preserve">
+    <value>Users can cancel their own bookings until this many minutes before the start. Empty: users cannot cancel.</value>
+  </data>
+  <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
+    <value>Delete "{0}"? {1} booking(s) with this resource will be deleted or lose this resource.</value>
+  </data>
+  <data name="Book_Title" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Book_EditTitle" xml:space="preserve">
+    <value>Change booking</value>
+  </data>
+  <data name="Book_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Book_NoResources" xml:space="preserve">
+    <value>There are no resources you can book.</value>
+  </data>
+  <data name="Book_GroupFilter" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Book_ResourceSelect" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Book_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Book_StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="Book_StartTime" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Book_EndDate" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Book_EndTime" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Book_GridHelp" xml:space="preserve">
+    <value>Times follow the slot grid of the selected resources ({0} minutes).</value>
+  </data>
+  <data name="Book_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Book_SendReminder" xml:space="preserve">
+    <value>Send reminder</value>
+  </data>
+  <data name="Book_Check" xml:space="preserve">
+    <value>Check and price</value>
+  </data>
+  <data name="Book_CheckOk" xml:space="preserve">
+    <value>The booking is possible.</value>
+  </data>
+  <data name="Book_Resource" xml:space="preserve">
+    <value>Resource</value>
+  </data>
+  <data name="Book_PricePerHour" xml:space="preserve">
+    <value>Per hour</value>
+  </data>
+  <data name="Book_Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Book_Duration" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="Book_Save" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Book_SaveChange" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Book_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Book_Saved" xml:space="preserve">
+    <value>Booking saved.</value>
+  </data>
+  <data name="Book_Changed" xml:space="preserve">
+    <value>Booking changed.</value>
+  </data>
+  <data name="Book_CannotChange" xml:space="preserve">
+    <value>You cannot change this booking.</value>
+  </data>
+  <data name="Book_ForUser" xml:space="preserve">
+    <value>Booking for {0}</value>
+  </data>
+  <data name="Booking_Title" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Booking_For" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Booking_BookedBy" xml:space="preserve">
+    <value>Booked by</value>
+  </data>
+  <data name="Booking_ChangedBy" xml:space="preserve">
+    <value>Last changed by</value>
+  </data>
+  <data name="Booking_DeletedUser" xml:space="preserve">
+    <value>deleted user</value>
+  </data>
+  <data name="Booking_Cancellation" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="Booking_CancelUntil" xml:space="preserve">
+    <value>possible for the user until {0}</value>
+  </data>
+  <data name="Booking_NoSelfCancel" xml:space="preserve">
+    <value>not possible for the user</value>
+  </data>
+  <data name="Booking_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Booking_Cancel" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
+  <data name="Booking_CancelTitle" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
+  <data name="Booking_CancelConfirm" xml:space="preserve">
+    <value>Cancel this booking? The resources become free again.</value>
+  </data>
+  <data name="Booking_CancelConfirmOwn" xml:space="preserve">
+    <value>Cancel this booking? You can cancel it until {0}.</value>
+  </data>
+  <data name="Booking_Cancelled" xml:space="preserve">
+    <value>Booking cancelled.</value>
+  </data>
+  <data name="Booking_CancelledInfo" xml:space="preserve">
+    <value>Cancelled on {0} by {1}.</value>
+  </data>
+  <data name="Booking_StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="MyBookings_Title" xml:space="preserve">
+    <value>My bookings</value>
+  </data>
+  <data name="MyBookings_Mine" xml:space="preserve">
+    <value>My bookings</value>
+  </data>
+  <data name="MyBookings_MadeForOthers" xml:space="preserve">
+    <value>Made for others</value>
+  </data>
+  <data name="MyBookings_ShowCancelled" xml:space="preserve">
+    <value>Show cancelled</value>
+  </data>
+  <data name="MyBookings_None" xml:space="preserve">
+    <value>No upcoming bookings.</value>
+  </data>
 </root>

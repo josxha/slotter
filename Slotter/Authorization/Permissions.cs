@@ -15,10 +15,10 @@ public static class Permissions
     public const string ManageUsers = "ManageUsers";
     public const string ManageResources = "ManageResources";
 
-    /// <summary>Book resources for another user. Guards no page; used by the booking rule check.</summary>
+    /// <summary>Book resources for another user; cancel and change bookings of others. Part of <see cref="Policies.CanBook"/>.</summary>
     public const string BookForOthers = "BookForOthers";
 
-    /// <summary>Book resources for oneself (booking access still required). Guards no page.</summary>
+    /// <summary>Book resources for oneself (booking access still required). Part of <see cref="Policies.CanBook"/>.</summary>
     public const string BookResources = "BookResources";
 
     /// <summary>With <see cref="BookForOthers"/>: book for a user without access to the resource or option value. Guards no page.</summary>
@@ -37,6 +37,15 @@ public static class Permissions
             builder.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
         }
 
+        builder.AddPolicy(Policies.CanBook, policy => policy.RequireAuthenticatedUser()
+            .AddRequirements(new PermissionRequirement(BookResources, BookForOthers)));
         return builder;
     }
+}
+
+/// <summary>Policies that combine permissions. They are not permissions and cannot be granted to roles.</summary>
+public static class Policies
+{
+    /// <summary>Holds <see cref="Permissions.BookResources"/> or <see cref="Permissions.BookForOthers"/>: may open the booking pages.</summary>
+    public const string CanBook = "CanBook";
 }

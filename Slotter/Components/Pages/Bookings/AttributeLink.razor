@@ -1,0 +1,13 @@
+@* Link to the page an attribute refers to (e.g. terms of use), shown below text and select fields. *@
+@if (Definition.Url is { Length: > 0 } url)
+{
+    <MudLink Href="@url" Target="_blank" rel="noopener" Typo="Typo.caption">
+        @Label <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Style="vertical-align: middle"/>
+    </MudLink>
+}
+
+@code {
+    [Parameter, EditorRequired] public BookingAttributeDefinition Definition { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

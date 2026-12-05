@@ -81,8 +81,10 @@ else
 
     private async Task DeleteAsync(ResourceSummary resource)
     {
+        var bookings = await Service.CountBookingsAsync(resource.Id);
+        var message = bookings == 0 ? L["Res_Delete_Confirm", resource.Name] : L["Res_Delete_ConfirmBookings", resource.Name, bookings];
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["Res_Delete_Title"], L["Res_Delete_Confirm", resource.Name], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+            L["Res_Delete_Title"], message, yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
         if (confirmed != true)
         {
             return;

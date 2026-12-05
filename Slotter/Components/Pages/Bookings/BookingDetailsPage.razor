@@ -1,0 +1,154 @@
+@page "/bookings/{Id:int}"
+@attribute [Authorize]
+@inject BookingService Service
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IOptions<AppOptions> App
+
+<PageTitle>@L["Booking_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="bookings" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Booking_Title"]</MudText>
+    @if (details is not null)
+    {
+        @if (details.CanChange)
+        {
+            <MudButton Href="@($"bookings/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
+        }
+        @if (details.CanCancel)
+        {
+            <MudButton OnClick="CancelAsync" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy">
+                @L["Booking_Cancel"]
+            </MudButton>
+        }
+    }
+</MudStack>
+
+@if (details is null)
+{
+    @if (loaded)
+    {
+        <MudAlert Severity="Severity.Error">@L["Booking_Problem_BookingNotFound"]</MudAlert>
+    }
+}
+else
+{
+    var b = details.Booking;
+    <MudStack Spacing="4">
+        @if (b.IsCancelled)
+        {
+            <MudAlert Severity="Severity.Warning">
+                @L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]]
+            </MudAlert>
+        }
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudSimpleTable Dense="true" Elevation="0">
+                <tbody>
+                <tr><th style="width:30%">@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
+                <tr><th>@L["Booking_For"]</th><td>@(details.User?.Display ?? L["Booking_DeletedUser"])</td></tr>
+                <tr><th>@L["Booking_BookedBy"]</th><td>@(details.BookedBy?.Display ?? L["Booking_DeletedUser"]) · @Local(b.CreatedAt)</td></tr>
+                @if (b.ChangedAt is { } changed)
+                {
+                    <tr><th>@L["Booking_ChangedBy"]</th><td>@(details.ChangedBy?.Display ?? L["Booking_DeletedUser"]) · @Local(changed)</td></tr>
+                }
+                @if (!string.IsNullOrWhiteSpace(b.Note))
+                {
+                    <tr><th>@L["Booking_Field_Note"]</th><td style="white-space:pre-wrap">@b.Note</td></tr>
+                }
+                @foreach (var stored in b.Attributes)
+                {
+                    <tr><th>@stored.Label</th><td>@BookingFormat.Attribute(stored, L)</td></tr>
+                }
+                <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
+                <tr>
+                    <th>@L["Booking_Cancellation"]</th>
+                    <td>@(details.SelfCancelUntil is { } until ? L["Booking_CancelUntil", until.ToString("g")] : L["Booking_NoSelfCancel"])</td>
+                </tr>
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_Field_Resources"]</MudText>
+            <MudSimpleTable Dense="true" Elevation="0">
+                <thead>
+                <tr>
+                    <th>@L["Book_Resource"]</th>
+                    <th style="text-align:right">@L["Book_PricePerHour"]</th>
+                    <th style="text-align:right">@L["Book_Price"]</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in b.Items)
+                {
+                    <tr>
+                        <td>@BookingFormat.Item(item)</td>
+                        <td style="text-align:right">@Money(item.PricePerHour)</td>
+                        <td style="text-align:right">@Money(BookingPrice.For(item.PricePerHour, b.Start, b.End))</td>
+                    </tr>
+                }
+                <tr>
+                    <td><strong>@L["Booking_Field_Total"]</strong></td>
+                    <td></td>
+                    <td style="text-align:right"><strong>@Money(b.Total)</strong></td>
+                </tr>
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    [Inject] private IOptions<Slotter.OpeningHours.OpeningHoursOptions> OpeningHours { get; set; } = null!;
+
+    private BookingDetails? details;
+    private bool loaded;
+    private string userId = "";
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var user = (await AuthState).User;
+        userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+        details = await Service.GetAsync(user, Id);
+        loaded = true;
+    }
+
+    private async Task CancelAsync()
+    {
+        var own = details!.IsOwn(userId);
+        var message = own && details.SelfCancelUntil is { } until && details.CancelProblem is null
+            ? L["Booking_CancelConfirmOwn", until.ToString("g")]
+            : L["Booking_CancelConfirm"];
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Booking_CancelTitle"], message,
+            yesText: L["Booking_Cancel"], cancelText: L["Book_Back"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.CancelAsync((await AuthState).User, Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Booking_Cancelled"], Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))), Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    private string Local(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById(OpeningHours.Value.TimeZone)).ToString("g");
+}

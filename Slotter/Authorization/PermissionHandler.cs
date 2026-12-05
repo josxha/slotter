@@ -5,7 +5,11 @@ using Slotter.Data;
 
 namespace Slotter.Authorization;
 
-public sealed record PermissionRequirement(string Permission) : IAuthorizationRequirement;
+/// <summary>Met if the user holds <see cref="Permission"/> or one of <see cref="Alternatives"/>.</summary>
+public sealed record PermissionRequirement(string Permission, params string[] Alternatives) : IAuthorizationRequirement
+{
+    public IEnumerable<string> Any => Alternatives.Prepend(Permission);
+}
 
 /// <summary>Answers whether a user holds a permission, read from the database.</summary>
 public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory)
@@ -86,7 +90,7 @@ public sealed class PermissionCache(TimeProvider time)
     }
 }
 
-/// <summary>Grants <see cref="PermissionRequirement"/> if one of the user's roles holds the permission.</summary>
+/// <summary>Grants <see cref="PermissionRequirement"/> if one of the user's roles holds the permission or an alternative.</summary>
 public sealed class PermissionHandler(PermissionStore store, PermissionCache cache) : AuthorizationHandler<PermissionRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
@@ -97,15 +101,19 @@ public sealed class PermissionHandler(PermissionStore store, PermissionCache cac
             return;
         }
 
-        if (!cache.TryGet(userId, requirement.Permission, out var granted))
+        foreach (var permission in requirement.Any)
         {
-            granted = await store.HasPermissionAsync(userId, requirement.Permission);
-            cache.Set(userId, requirement.Permission, granted);
-        }
+            if (!cache.TryGet(userId, permission, out var granted))
+            {
+                granted = await store.HasPermissionAsync(userId, permission);
+                cache.Set(userId, permission, granted);
+            }
 
-        if (granted)
-        {
-            context.Succeed(requirement);
+            if (granted)
+            {
+                context.Succeed(requirement);
+                return;
+            }
         }
     }
 }
