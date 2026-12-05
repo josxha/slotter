@@ -8,6 +8,7 @@ using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Localization;
+using Slotter.OpeningHours;
 using Slotter.Resources;
 using Microsoft.Extensions.Localization;
 
@@ -87,7 +88,8 @@ public sealed class BookingService(
     IOptionsMonitor<BookingsOptions> options,
     BookingEmailSender emails,
     IEventRecorder events,
-    IStringLocalizer<AppStrings> localizer)
+    IStringLocalizer<AppStrings> localizer,
+    OpeningHoursService openingHours)
 {
     private sealed record PlannedItem(Resource Resource, List<ResourceOptionValue> Values);
 
@@ -510,6 +512,59 @@ public sealed class BookingService(
         }
 
         return new(await resources.GetPartyAsync(forUserId, ct), booker.IsAdministrator || booker.MayBookWithoutAccess);
+    }
+
+    /// <summary>
+    /// Free start times per local day from <paramref name="from"/> to <paramref name="to"/> (inclusive) for a booking of
+    /// <paramref name="resourceIds"/> by <paramref name="actor"/> for themselves with <paramref name="durationMinutes"/>
+    /// (see <see cref="BookingSlots"/>). Empty if a resource is missing or not bookable by the actor.
+    /// </summary>
+    public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> resourceIds,
+        int durationMinutes, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var result = new Dictionary<DateTime, List<DateTime>>();
+        var party = await resources.GetPartyAsync(UserId(actor), ct);
+        if (resourceIds.Count == 0 || !(party.IsAdministrator || party.MayBookSelf))
+        {
+            return result;
+        }
+
+        var rangeStart = from.Date;
+        var rangeEnd = to.Date.AddDays(1).AddMinutes(durationMinutes);
+        var slots = new List<SlotResource>();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        foreach (var id in resourceIds.Distinct())
+        {
+            if (await resources.GetAsync(id, ct) is not { } resource || !BookingRules.HasAccess(resource, party))
+            {
+                return result;
+            }
+
+            var schedules = new List<OpeningHoursSchedule>();
+            foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, party))
+            {
+                if (await openingHours.GetAsync(scheduleId, ct) is { } schedule)
+                {
+                    schedules.Add(schedule);
+                }
+            }
+
+            var booked = await db.BookingItems
+                .Where(i => i.ResourceId == id)
+                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+                .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
+                .Select(b => new BookedInterval(b.Start, b.End))
+                .ToListAsync(ct);
+            slots.Add(new SlotResource(resource, schedules, booked));
+        }
+
+        var now = clock.Now;
+        for (var day = rangeStart; day <= to.Date; day = day.AddDays(1))
+        {
+            result[day] = BookingSlots.FreeStarts(day, durationMinutes, slots, now);
+        }
+
+        return result;
     }
 
     /// <summary>Booking <paramref name="id"/> if <paramref name="actor"/> may change it, otherwise the reason.</summary>

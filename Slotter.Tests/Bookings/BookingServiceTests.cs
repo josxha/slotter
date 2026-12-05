@@ -538,6 +538,26 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Free_starts_per_day_use_the_users_schedules_and_bookings()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+        });
+        await BookAsync(Anna, At(Monday, "12:00"), At(Monday, "17:00"), laser);
+
+        var days = await Bookings.GetFreeStartsAsync(P(Jdoe), [laser], 60, Monday, Monday.AddDays(6));
+
+        Assert.Equal(7, days.Count);
+        Assert.Equal([At(Monday, "17:00")], days[Monday]);
+        Assert.Equal(11, days[Monday.AddDays(1)].Count);
+        Assert.Empty(days[Monday.AddDays(5)]);
+        Assert.Empty(await Bookings.GetFreeStartsAsync(P(Assistant), [laser], 60, Monday, Monday));
+    }
+
+    [Fact]
     public async Task New_resources_default_to_one_day_cancellation_deadline()
     {
         await InitAsync();
