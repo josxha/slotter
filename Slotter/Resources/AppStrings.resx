@@ -2317,6 +2317,9 @@ your booking was cancelled.
   <data name="Book_Groups" xml:space="preserve">
     <value>Groups</value>
   </data>
+  <data name="Book_Any" xml:space="preserve">
+    <value>any</value>
+  </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Resources</value>
   </data>
@@ -2343,6 +2346,9 @@ your booking was cancelled.
   </data>
   <data name="Book_StartTimes" xml:space="preserve">
     <value>Start time</value>
+  </data>
+  <data name="Book_ResourceChoice" xml:space="preserve">
+    <value>Resource</value>
   </data>
   <data name="Book_SelectDay" xml:space="preserve">
     <value>Select a day in the calendar.</value>
