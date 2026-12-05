@@ -324,6 +324,9 @@
   <data name="Layout_Reload" xml:space="preserve">
     <value>Neu laden</value>
   </data>
+  <data name="Layout_Dismiss" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
   <data name="Layout_UnhandledError" xml:space="preserve">
     <value>Ein unerwarteter Fehler ist aufgetreten.</value>
   </data>

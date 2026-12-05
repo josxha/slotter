@@ -25,12 +25,12 @@
                             @foreach (var field in entry.Fields)
                             {
                                 <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
-                                <div class="slotter-diff">
+                                <MudPaper Outlined="true" Class="py-1">
                                     @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
                                     {
-                                        <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
+                                        <MudText Typo="Typo.body2" Color="@LineColor(line.Kind)" Class="px-2" Style="@LineStyle(line.Kind)">@Prefix(line.Kind) @line.Text</MudText>
                                     }
-                                </div>
+                                </MudPaper>
                             }
                         }
                     </ChildContent>
@@ -70,12 +70,21 @@
         _ => lines,
     };
 
-    private static string LineClass(DiffKind kind) => kind switch
+    private static Color LineColor(DiffKind kind) => kind switch
     {
-        DiffKind.Removed => "slotter-diff-removed",
-        DiffKind.Added => "slotter-diff-added",
-        _ => "",
+        DiffKind.Removed => Color.Error,
+        DiffKind.Added => Color.Success,
+        _ => Color.Default,
     };
+
+    /// <summary>Monospace, kept line breaks, and a tinted background for removed and added lines from the theme palette.</summary>
+    private static string LineStyle(DiffKind kind) =>
+        "font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap;" + kind switch
+        {
+            DiffKind.Removed => " background-color: var(--mud-palette-error-hover);",
+            DiffKind.Added => " background-color: var(--mud-palette-success-hover);",
+            _ => "",
+        };
 
     private static string Prefix(DiffKind kind) => kind switch
     {
