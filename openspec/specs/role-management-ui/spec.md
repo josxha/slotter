@@ -15,11 +15,15 @@ Users with "manage roles" SHALL see a page listing all roles sorted by name, wit
 - **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "manage opening hours"
 
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and one checkbox per permission with its description. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
+An authorized user SHALL create and edit a role in one form: name and one checkbox per permission with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
 
 #### Scenario: Create a role
 - **WHEN** the user creates "Student assistant", checks "manage opening hours" and saves
-- **THEN** the role is saved, a success message is shown and the list contains it
+- **THEN** the role is saved and a success message is shown
+
+#### Scenario: Permissions by category
+- **WHEN** the user opens the role form
+- **THEN** "book for others" is listed under "Bookings" and "manage opening hours" under "Resources"
 
 #### Scenario: Duplicate name
 - **WHEN** the user saves a role with the name of an existing role

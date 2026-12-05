@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Browser tab title
-The browser tab title SHALL be "{page name} | {instance name}". The instance name SHALL come from the setting `App:Name` (default "Slotter") and SHALL also be shown in the app bar.
+The browser tab title SHALL be "{page name} | {instance name}". The instance name SHALL come from the setting `App:Name` (default "Slotter", not empty) and SHALL also be shown in the app bar.
 
 #### Scenario: Resource list
 - **GIVEN** `App:Name` is "Lab booking"
@@ -13,15 +13,15 @@ The browser tab title SHALL be "{page name} | {instance name}". The instance nam
 - **THEN** the tab title is "Home | Slotter"
 
 ### Requirement: User menu
-The app bar SHALL show a user menu at the right. For signed-in users it SHALL show the user name (an icon only on small screens) and offer "Profile" and "Sign out". For anonymous visitors it SHALL offer "Sign in" and "Register". The navigation drawer SHALL NOT contain these entries.
+The app bar SHALL show a user menu at the right. For signed-in users it SHALL show the user name (an icon only on small screens) and offer "Profile" and "Log out". For anonymous visitors it SHALL offer "Log in" and "Register". The navigation drawer SHALL NOT contain these entries.
 
 #### Scenario: Signed-in user
 - **WHEN** signed-in user "jdoe" opens the user menu
-- **THEN** it shows "Profile" and "Sign out" and the drawer has no profile or sign-out entry
+- **THEN** it shows "Profile" and "Log out" and the drawer has no profile or log-out entry
 
 #### Scenario: Anonymous visitor
 - **WHEN** an anonymous visitor opens the user menu
-- **THEN** it shows "Sign in" and "Register"
+- **THEN** it shows "Log in" and "Register"
 
 ### Requirement: Language selection
 The app bar SHALL show a dropdown left of the user menu that shows the current language and lists all supported languages. Choosing one SHALL reload the current page in that language.

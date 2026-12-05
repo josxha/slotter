@@ -9,21 +9,11 @@
         @if (RendererInfo.IsInteractive)
         {
             <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["UserMenu_Open"]">
-                <ActivatorContent Context="menu">
-                    <MudButton OnClick="@menu.ToggleAsync" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AccountCircle"
-                               EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["UserMenu_Open"]" Style="text-transform: none">
-                        <span class="d-none d-sm-inline">@auth.User.Identity?.Name</span>
-                    </MudButton>
-                </ActivatorContent>
+                <ActivatorContent Context="menu">@Activator((menu, auth.User.Identity?.Name))</ActivatorContent>
                 <ChildContent>
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.Identity?.Name</MudText>
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
-                    <form action="account/logout" method="post">
-                        <AntiforgeryToken/>
-                        <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
-                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" FullWidth="true" Class="justify-start px-4"
-                                   StartIcon="@Icons.Material.Filled.Logout" Style="text-transform: none">@L["Nav_Logout"]</MudButton>
-                    </form>
+                    @LogoutForm(true)
                 </ChildContent>
             </MudMenu>
         }
@@ -31,24 +21,14 @@
         {
             <MudIconButton Href="account/manage" Color="Color.Inherit" Icon="@Icons.Material.Filled.AccountCircle"
                            title="@L["UserMenu_Profile"]" aria-label="@L["UserMenu_Profile"]"/>
-            <form action="account/logout" method="post" class="d-inline">
-                <AntiforgeryToken/>
-                <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
-                <MudIconButton ButtonType="ButtonType.Submit" Color="Color.Inherit" Icon="@Icons.Material.Filled.Logout"
-                               title="@L["Nav_Logout"]" aria-label="@L["Nav_Logout"]"/>
-            </form>
+            @LogoutForm(false)
         }
     </Authorized>
     <NotAuthorized>
         @if (RendererInfo.IsInteractive)
         {
             <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["UserMenu_Open"]">
-                <ActivatorContent Context="menu">
-                    <MudButton OnClick="@menu.ToggleAsync" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AccountCircle"
-                               EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["UserMenu_Open"]" Style="text-transform: none">
-                        <span class="d-none d-sm-inline">@L["Nav_Login"]</span>
-                    </MudButton>
-                </ActivatorContent>
+                <ActivatorContent Context="menu">@Activator((menu, L["Nav_Login"].Value))</ActivatorContent>
                 <ChildContent>
                     <MudMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</MudMenuItem>
                     <MudMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudMenuItem>
@@ -67,6 +47,30 @@
 
 @code {
     private string? currentUrl;
+
+    /// <summary>Menu button: account icon, label from <c>sm</c> up.</summary>
+    private RenderFragment<(MenuContext Menu, string? Label)> Activator => a =>
+        @<MudButton OnClick="@a.Menu.ToggleAsync" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AccountCircle"
+                    EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["UserMenu_Open"]" Style="text-transform: none">
+            <span class="d-none d-sm-inline">@a.Label</span>
+        </MudButton>;
+
+    /// <summary>Sign-out form: a full-width menu entry or an icon button.</summary>
+    private RenderFragment<bool> LogoutForm => inMenu =>
+        @<form action="account/logout" method="post" class="@(inMenu ? null : "d-inline")">
+            <AntiforgeryToken/>
+            <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
+            @if (inMenu)
+            {
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" FullWidth="true" Class="justify-start px-4"
+                           StartIcon="@Icons.Material.Filled.Logout" Style="text-transform: none">@L["Nav_Logout"]</MudButton>
+            }
+            else
+            {
+                <MudIconButton ButtonType="ButtonType.Submit" Color="Color.Inherit" Icon="@Icons.Material.Filled.Logout"
+                               title="@L["Nav_Logout"]" aria-label="@L["Nav_Logout"]"/>
+            }
+        </form>;
 
     protected override void OnInitialized()
     {

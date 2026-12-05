@@ -10,13 +10,13 @@ All management edit pages (resources, resource groups, options, opening hours, r
 
 ### D2 Page title component
 
-`AppPageTitle` renders `<PageTitle>{Title} | {App:Name}</PageTitle>`. All pages use it instead of `<PageTitle>`. Without a title it renders the instance name alone. `App:Name` defaults to `Slotter` and replaces the hard-coded name in the app bar. Emails keep their current text; using the name there is out of scope.
+`AppPageTitle` renders `<PageTitle>{Title} | {App:Name}</PageTitle>`. All pages use it instead of `<PageTitle>`. Without a title it renders the instance name alone. `App:Name` defaults to `Slotter`, must not be empty (start-up validation) and replaces the hard-coded name in the app bar. Emails keep their current text; using the name there is out of scope.
 
 ### D3 User and language menu
 
-- Interactive pages: `MudMenu` for the language (current language code as label) and for the user (person icon, user name from `sm` up). The user menu holds "Profile" (`/account/manage`) and "Sign out" (form post to `account/logout`, as before).
+- Interactive pages: `MudMenu` for the language (current language code as label) and for the user (person icon, user name from `sm` up). The user menu holds "Profile" (`/account/manage`) and "Log out" (form post to `account/logout`, as before).
 - Static SSR pages (Identity account pages) cannot open a `MudMenu`. They render the same entries as plain links and a sign-out button in the app bar.
-- Anonymous visitors get "Sign in" and "Register" in the user menu instead of the navigation drawer.
+- Anonymous visitors get "Log in" and "Register" in the user menu instead of the navigation drawer.
 - The navigation drawer keeps only feature and administration entries.
 
 Alternative: keep account entries in the drawer on small screens. Rejected: the app bar has room for two icon buttons on every width, and one place is easier to find.
@@ -27,7 +27,7 @@ Alternative: keep account entries in the drawer on small screens. Rejected: the 
 
 ### D5 Discounts
 
-`IsValidPrice` stays for resource prices and replacing values. Adding values accept `-MaxPrice` to `MaxPrice`, 2 decimals. `PriceCalculator.PricePerHour` returns `max(0, base + adds)`. Booking items store the clamped price; stored value prices keep their sign so the price table shows the discount.
+`IsValidPrice` stays for resource prices and replacing values. Adding values accept `-MaxPrice` to `MaxPrice`, 2 decimals. `PriceCalculator.PerHour` returns `max(0, base + adds)`. Booking items store the clamped price; stored value prices keep their sign so the price table shows the discount. Selection lists show "+" only for positive surcharges (`OptionValueLabel`).
 
 ## Risks
 

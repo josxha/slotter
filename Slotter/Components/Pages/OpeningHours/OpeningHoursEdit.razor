@@ -236,9 +236,9 @@ else if (form is not null)
 
             Snackbar.Add(L["OH_Form_Saved"], Severity.Success);
             // Hints do not block saving; the list has no fields to show them at, so they follow as warnings.
-            foreach (var hint in result.Hints)
+            if (result.Hints.Count > 0)
             {
-                Snackbar.Add(OpeningHoursText.Issue(hint, L), Severity.Warning);
+                Snackbar.Add(string.Join(" ", result.Hints.Select(h => OpeningHoursText.Issue(h, L))), Severity.Warning);
             }
 
             Navigation.NavigateTo("opening-hours");

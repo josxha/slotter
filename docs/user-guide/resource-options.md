@@ -11,7 +11,7 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
     | Field | Meaning |
     |---|---|
     | Value | Unique within the option. |
-    | Price per hour | 2 decimals. Same on every resource. Values that add to the resource price may be negative (a discount); replacing values are 0 or more. |
+    | Price per hour | 2 decimals. Same on every resource. Values that add to the resource price may be negative (a discount); replacing values are 0 or more. A booking never costs less than 0 per hour, however large the discount. |
     | Price | **Added to resource price** or **Replaces resource price**. |
     | Access | Everyone with access to the resource, or holders of selected roles. |
 

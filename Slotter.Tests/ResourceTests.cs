@@ -32,6 +32,15 @@ public class ResourceTests
     }
 
     [Fact]
+    public void Missing_option_message_names_the_option()
+    {
+        string Value(string file) => XDocument.Load(ResourcePath(file)).Root!.Elements("data")
+            .Single(e => (string)e.Attribute("name")! == "Booking_Violation_OptionRequired").Element("value")!.Value;
+        Assert.Equal("Select Material.", string.Format(Value("AppStrings.resx"), "Material"));
+        Assert.Equal("Material auswählen.", string.Format(Value("AppStrings.de.resx"), "Material"));
+    }
+
+    [Fact]
     public void Every_permission_category_has_a_name()
     {
         var keys = Keys("AppStrings.resx");

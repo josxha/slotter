@@ -60,6 +60,7 @@ public static class ConfigurationExtensions
             .Bind(configuration.GetSection(AppOptions.SectionName))
             .Validate(o => o.PublicUrl.Length == 0 || IsHttpUrl(o.PublicUrl), "App:PublicUrl must be an absolute http or https URL.")
             .Validate(o => CurrencyFormat.IsKnown(o.Currency), "App:Currency must be a known ISO 4217 currency code, e.g. EUR.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Name), "App:Name must not be empty.")
             .ValidateOnStart();
 
         services.AddOptions<EmailOptions>()
