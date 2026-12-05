@@ -1,0 +1,94 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Slotter.Data;
+using Slotter.Email;
+
+namespace Slotter.Bookings;
+
+/// <summary>
+/// Sends due booking reminders every minute. A reminder is due when the lead time before the start is reached, the booking
+/// was scheduled before that moment, and no reminder was sent for the current start. Polling for "not yet sent" also sends
+/// reminders that fell into a downtime. Sends nothing while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
+/// on every tick.
+/// </summary>
+public sealed class BookingReminderService(
+    IServiceScopeFactory scopeFactory,
+    IOptionsMonitor<BookingsOptions> options,
+    IOptionsMonitor<EmailOptions> emailOptions,
+    TimeProvider time,
+    ILogger<BookingReminderService> logger) : BackgroundService
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval, time);
+        do
+        {
+            try
+            {
+                await SendDueAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Sending booking reminders failed.");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    /// <summary>
+    /// Handles every due reminder: claims it by setting <see cref="Booking.ReminderSentAt"/>, then sends. The claim only succeeds if
+    /// the booking is unchanged since it was loaded and not cancelled, so a change or cancellation during a slow send of another
+    /// reminder is not overwritten. A claimed reminder counts as sent also when the send failed (recorded by the email service) or
+    /// email is disabled. Returns the number of handled bookings.
+    /// </summary>
+    public async Task<int> SendDueAsync(CancellationToken ct = default)
+    {
+        var lead = options.CurrentValue.ReminderLeadMinutes;
+        if (lead == 0)
+        {
+            return 0;
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var clock = scope.ServiceProvider.GetRequiredService<LocalClock>();
+        var sender = scope.ServiceProvider.GetRequiredService<BookingEmailSender>();
+        var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        var now = clock.Now;
+        var horizon = now.AddMinutes(lead);
+        var candidates = await db.Bookings.AsNoTracking()
+            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Attributes)
+            .AsSplitQuery()
+            .Where(b => b.SendReminder && b.CancelledAt == null && b.ReminderSentAt == null && b.UserId != null
+                        && b.Start > now && b.Start <= horizon)
+            .ToListAsync(ct);
+        var due = candidates.Where(b => b.ScheduledAt < b.Start.AddMinutes(-lead)).OrderBy(b => b.Start).ToList();
+        var handled = 0;
+        foreach (var booking in due)
+        {
+            var sentAt = clock.UtcNow;
+            var claimed = await db.Bookings
+                .Where(b => b.Id == booking.Id && b.ReminderSentAt == null && b.CancelledAt == null && b.SendReminder
+                            && b.Start == booking.Start && b.ChangedAt == booking.ChangedAt)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.ReminderSentAt, sentAt), ct);
+            if (claimed == 0)
+            {
+                continue;
+            }
+
+            handled++;
+            if (emailOptions.CurrentValue.Enabled
+                && await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct) is { } user)
+            {
+                booking.Items.Sort((a, b) => a.Id.CompareTo(b.Id));
+                await sender.SendAsync(EmailTypes.BookingReminder, booking, user, actedBy: null, ct);
+            }
+        }
+
+        return handled;
+    }
+}

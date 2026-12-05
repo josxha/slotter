@@ -1,0 +1,71 @@
+using Slotter.Bookables;
+
+namespace Slotter.Bookings;
+
+/// <summary>Reason a booking request, change or cancellation is rejected. UI text from resx <c>Booking_Problem_{name}</c>.</summary>
+public enum BookingProblemCode
+{
+    NoResource,
+    ResourceNotFound,
+    ResourceTwice,
+
+    /// <summary>A resource rule is violated; see <see cref="BookingProblem.Issue"/>.</summary>
+    ResourceRule,
+    NoteTooLong,
+    StartInPast,
+    AttributeRequired,
+    AttributeInvalid,
+    AttributeTooLong,
+
+    /// <summary>No instance free; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting bookings.</summary>
+    Conflict,
+    UserNotFound,
+    BookingNotFound,
+    NotAllowed,
+    OwnBookingCannotBeChanged,
+    Cancelled,
+
+    /// <summary>Another user changed the booking after the form was opened.</summary>
+    ChangedMeanwhile,
+    Ended,
+
+    /// <summary>The self-cancellation deadline passed; <see cref="BookingProblem.From"/> is the last moment.</summary>
+    CancellationDeadlinePassed,
+    SelfCancellationDisabled,
+}
+
+/// <summary>
+/// One problem. <see cref="Resource"/> names the resource for resource problems, <see cref="Field"/> is one of <see cref="BookingFields"/>
+/// or empty for the whole booking.
+/// </summary>
+public sealed record BookingProblem(
+    BookingProblemCode Code,
+    string? Resource = null,
+    BookingIssue? Issue = null,
+    string Field = BookingFields.General,
+    DateTime? From = null,
+    DateTime? To = null,
+    int? Count = null);
+
+public static class BookingFields
+{
+    public const string General = "";
+    public const string Resources = "Resources";
+    public const string Interval = "Interval";
+    public const string Note = "Note";
+    public const string Attributes = "Attributes";
+    public const string Reminder = "Reminder";
+    public const string AttributePrefix = "Attribute:";
+
+    public static string Attribute(string key) => AttributePrefix + key;
+}
+
+/// <summary>Outcome of a create, change or cancel. Empty <see cref="Problems"/> = success.</summary>
+public sealed record BookingResult(IReadOnlyList<BookingProblem> Problems, int? Id = null)
+{
+    public bool Succeeded => Problems.Count == 0;
+
+    public static BookingResult Fail(BookingProblemCode code) => new([new BookingProblem(code)]);
+
+    public static BookingResult Fail(BookingProblem problem) => new([problem]);
+}

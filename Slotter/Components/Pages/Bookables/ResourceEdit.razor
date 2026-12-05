@@ -54,6 +54,12 @@ else if (resource is not null)
                                          HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
                                          Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
                     </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudNumericField T="int?" @bind-Value="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
+                                         HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true" Min="0"
+                                         Max="Resource.MaxCancellationDeadlineMinutes"
+                                         Error="@HasError(ResourceFields.CancellationDeadline)" ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
+                    </MudItem>
                 </MudGrid>
             </MudStack>
         </MudPaper>

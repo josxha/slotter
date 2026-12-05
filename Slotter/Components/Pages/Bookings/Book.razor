@@ -1,0 +1,20 @@
+@page "/book"
+@attribute [Authorize(Policy = Permissions.BookResources)]
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Book_Title"]</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Book_Title"]</MudText>
+
+<BookingForm PreselectResourceId="Resource" OnSaved="Saved"/>
+
+@code {
+    [SupplyParameterFromQuery] public int? Resource { get; set; }
+
+    private void Saved(int id)
+    {
+        Snackbar.Add(L["Book_Saved"], Severity.Success);
+        Navigation.NavigateTo($"bookings/{id}");
+    }
+}

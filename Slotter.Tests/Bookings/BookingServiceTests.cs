@@ -1,0 +1,513 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.Bookings;
+using Slotter.Data;
+using Slotter.EventLog;
+using Slotter.Users;
+
+namespace Slotter.Tests.Bookings;
+
+public sealed class BookingServiceTests() : BookingTestBase
+{
+    private static List<BookingProblemCode> Codes(BookingResult r) => r.Problems.Select(p => p.Code).ToList();
+
+    [Fact]
+    public async Task Two_resources_in_one_booking_with_option_value()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var printer = await CreateResourceAsync("Prusa MK4", r =>
+        {
+            r.PricePerHour = 1m;
+            r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
+        });
+        var laser = await CreateResourceAsync("Laser cutter");
+        var pla = material.Values.Single().Id;
+
+        var id = await BookAsync(Jdoe, new BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:30"),
+            [new BookingRequestItem(printer, [pla]), new BookingRequestItem(laser, [])], "First print"));
+
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((Jdoe.Id, Jdoe.Id, "First print", "en"), (booking.UserId, booking.BookedById, booking.Note, booking.Culture));
+        Assert.Equal(["Prusa MK4", "Laser cutter"], booking.Items.OrderBy(i => i.Id).Select(i => i.ResourceName));
+        var value = booking.Items.Single(i => i.ResourceId == printer).Values.Single();
+        Assert.Equal(("Material", "PLA", 0.5m, (int?)pla), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+        Assert.Empty(booking.Items.Single(i => i.ResourceId == laser).Values);
+    }
+
+    [Fact]
+    public async Task Same_resource_twice_and_note_too_long_are_rejected()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4");
+        var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer, printer) with { Note = new string('x', 2001) };
+
+        var result = await Bookings.CreateAsync(P(Jdoe), request);
+
+        Assert.Contains(new BookingProblem(BookingProblemCode.ResourceTwice, "Prusa MK4", Field: BookingFields.Resources), result.Problems);
+        Assert.Contains(new BookingProblem(BookingProblemCode.NoteTooLong, Field: BookingFields.Note, Count: 2000), result.Problems);
+        Assert.Empty(await CountBookingsAsync());
+    }
+
+    [Fact]
+    public async Task One_resource_violates_a_rule_nothing_is_saved()
+    {
+        await InitAsync();
+        var laserRole = (await F.Roles(Scope).SaveAsync(Admin, null, "Laser", [])).Id!;
+        var printer = await CreateResourceAsync("Prusa MK4");
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+        });
+
+        var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer, laser));
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((BookingProblemCode.ResourceRule, "Laser cutter", BookingViolation.NoAccess), (problem.Code, problem.Resource, problem.Issue!.Violation));
+        Assert.Empty(await CountBookingsAsync());
+    }
+
+    [Fact]
+    public async Task Start_in_an_ended_slot_rejected_running_slot_allowed()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.SlotMinutes = 30);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.SlotMinutes = 60);
+        F.Time.SetLocal(At(Monday, "13:40"));
+
+        var ended = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+        var mixed = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser, printer));
+        var running = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:30"), At(Monday, "14:00"), laser));
+
+        Assert.Equal([BookingProblemCode.StartInPast], Codes(ended));
+        Assert.Equal([BookingProblemCode.StartInPast], Codes(mixed));
+        Assert.True(running.Succeeded, string.Join(", ", running.Problems));
+    }
+
+    [Fact]
+    public async Task Resource_already_booked_adjacent_booking_saved()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        var check = await Bookings.CheckAsync(P(Anna), Request(Anna, At(Monday, "13:30"), At(Monday, "14:30"), laser));
+        var result = await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "13:30"), At(Monday, "14:30"), laser));
+
+        var expected = new BookingProblem(BookingProblemCode.Conflict, "Laser cutter", Field: BookingFields.Interval,
+            From: At(Monday, "13:00"), To: At(Monday, "14:00"));
+        Assert.Equal([expected], check.Problems);
+        Assert.Equal([expected], result.Problems);
+        await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), laser);
+    }
+
+    [Fact]
+    public async Task Second_instance_free()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+        await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+
+        var third = await Bookings.CreateAsync(P(Ben), Request(Ben, At(Monday, "13:30"), At(Monday, "14:00"), printer));
+        Assert.Equal([BookingProblemCode.Conflict], Codes(third));
+    }
+
+    [Fact]
+    public async Task Price_with_material_and_later_price_change()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var printer = await CreateResourceAsync("Prusa MK4", r =>
+        {
+            r.PricePerHour = 1m;
+            r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
+        });
+        var request = new BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:30"), [new BookingRequestItem(printer, [material.Values[0].Id])]);
+
+        var check = await Bookings.CheckAsync(P(Jdoe), request);
+        var id = await BookAsync(Jdoe, request);
+        material.Values[0].PricePerHour = 0.8m;
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, material)).Succeeded);
+
+        Assert.Equal((1.5m, 2.25m), (check.Lines.Single().PricePerHour, check.Total));
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((1.5m, 2.25m), (booking.Items.Single().PricePerHour, booking.Total));
+    }
+
+    [Fact]
+    public async Task Attributes_are_checked_and_stored_and_outlive_their_definition()
+    {
+        await InitAsync();
+        F.Bookings.Attributes = BookingAttributeRulesTests.Definitions();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        var missing = await Bookings.CreateAsync(P(Jdoe), request);
+        var id = await BookAsync(Jdoe, request with
+        {
+            Attributes = new Dictionary<string, string?> { ["terms"] = "true", ["paid-via"] = "cost-center" },
+        });
+        F.Bookings.Attributes = [];
+        var details = (await Bookings.GetAsync(P(Jdoe), id))!;
+
+        Assert.Equal(
+            [(BookingProblemCode.AttributeRequired, "Attribute:terms"), (BookingProblemCode.AttributeRequired, "Attribute:paid-via")],
+            missing.Problems.Select(p => (p.Code, p.Field)));
+        Assert.Equal([("I accept the terms of use", "true"), ("Paid via", "Cost center")],
+            details.Booking.Attributes.Select(a => (a.Label, a.ValueLabel ?? a.Value)));
+    }
+
+    [Fact]
+    public async Task Created_event_names_user_resources_and_interval()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Assistant, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+
+        var entry = (await F.EventsAsync()).Single(e => e.Category == EventCategory.Bookings);
+        Assert.Equal((EventTypes.Bookings.Created, "assistant", SubjectTypes.Booking, id.ToString(), "Laser cutter"),
+            (entry.Type, entry.ActorName, entry.SubjectType, entry.SubjectId, entry.SubjectName));
+        Assert.Equal("jdoe", entry.Details[EventDetailKeys.UserName]);
+        Assert.Equal("2027-01-04 13:00–14:00", entry.Details[EventDetailKeys.Interval]);
+    }
+
+    [Fact]
+    public async Task Concurrent_requests_for_the_last_instance()
+    {
+        using var test = new ConcurrentBookingTest();
+        await test.RunAsync();
+    }
+
+    [Fact]
+    public async Task Booking_waits_for_another_writer_and_sees_its_booking()
+    {
+        using var test = new ConcurrentBookingTest();
+        await test.RunWhileAnotherWriterHoldsTheLockAsync();
+    }
+
+    [Fact]
+    public async Task Only_bookable_resources_are_listed()
+    {
+        await InitAsync();
+        var laserRole = (await F.Roles(Scope).SaveAsync(Admin, null, "Laser", [])).Id!;
+        await CreateResourceAsync("Prusa MK4");
+        await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+        });
+        var max = await F.CreateUserAsync("max");
+
+        var staffOnly = await F.CreateUserAsync("staff-only");
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, (await F.Roles(Scope).SaveAsync(Admin, null, "Desk", [Permissions.BookForOthers])).Id!,
+            staffOnly.Id)).Succeeded);
+        static List<string> Names(List<BookableResource> list) => list.Select(r => r.Name).ToList();
+
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Jdoe))));
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant))));
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant), Jdoe.Id)));
+        Assert.Equal(["Laser cutter", "Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(Admin, Jdoe.Id)));
+        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(staffOnly)));
+        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(Jdoe), Anna.Id));
+        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(max)));
+        var laser = (await Resources.GetAllAsync()).Single(r => r.Name == "Laser cutter").Id;
+        Assert.Null(await Bookings.GetFormResourceAsync(P(Jdoe), laser));
+        Assert.NotNull(await Bookings.GetFormResourceAsync(P(Assistant), laser, Jdoe.Id, keepIfBooked: true));
+    }
+
+    [Fact]
+    public async Task Form_values_follow_the_user_the_booking_is_for()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA" },
+            new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = MemberRole }] },
+            new ResourceOptionValue { Name = "Carbon", UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = StaffRole }] });
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id }));
+        async Task<List<string>> ValuesAsync(System.Security.Claims.ClaimsPrincipal actor, string? forUser) =>
+            (await Bookings.GetFormResourceAsync(actor, printer, forUser))!.Options.Single().Option!.Values.Select(v => v.Name).Order().ToList();
+
+        Assert.Equal(["PLA", "Resin"], await ValuesAsync(P(Assistant), Jdoe.Id));
+        Assert.Equal(["Carbon", "PLA"], await ValuesAsync(P(Assistant), null));
+        Assert.Equal(["Carbon", "PLA", "Resin"], await ValuesAsync(Admin, Jdoe.Id));
+    }
+
+    [Fact]
+    public async Task Change_after_a_change_by_someone_else_is_rejected()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var opened = (await LoadAsync(id))!.ChangedAt;
+
+        var first = await Bookings.ChangeAsync(Admin, id, opened, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser));
+        var second = await Bookings.ChangeAsync(P(Assistant), id, opened, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:30"), laser));
+
+        Assert.True(first.Succeeded);
+        Assert.Equal([BookingProblemCode.ChangedMeanwhile], Codes(second));
+        Assert.Equal(At(Monday, "15:00"), (await LoadAsync(id))!.End);
+    }
+
+    [Fact]
+    public async Task Foreign_booking_is_not_found_but_visible_to_staff_and_booking_user()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Assistant, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+
+        Assert.Null(await Bookings.GetAsync(P(Anna), id));
+        Assert.NotNull(await Bookings.GetAsync(P(Jdoe), id));
+        Assert.NotNull(await Bookings.GetAsync(P(Assistant), id));
+        Assert.NotNull(await Bookings.GetAsync(Admin, id));
+        Assert.Equal([BookingProblemCode.BookingNotFound], Codes(await Bookings.CancelAsync(P(Anna), id)));
+    }
+
+    [Fact]
+    public async Task Resource_of_a_two_resource_booking_deleted()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4");
+        var laser = await CreateResourceAsync("Laser cutter");
+        var both = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer, laser);
+        var laserOnly = await BookAsync(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), laser);
+        await BookAsync(Anna, At(Monday, "16:00"), At(Monday, "17:00"), laser);
+
+        Assert.Equal(3, await Resources.CountBookingsAsync(laser));
+        Assert.True((await Resources.DeleteAsync(Admin, laser)).Succeeded);
+
+        Assert.Equal(["Prusa MK4"], (await LoadAsync(both))!.Items.Select(i => i.ResourceName));
+        Assert.Null(await LoadAsync(laserOnly));
+        Assert.Single(await CountBookingsAsync());
+    }
+
+    [Fact]
+    public async Task Value_deleted_keeps_the_snapshot()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "PETG", PricePerHour = 0.7m });
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id }));
+        var petg = material.Values.Single(v => v.Name == "PETG");
+        var id = await BookAsync(Jdoe, new BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), [new BookingRequestItem(printer, [petg.Id])]));
+
+        material.Values.Remove(petg);
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, material)).Succeeded);
+
+        var value = (await LoadAsync(id))!.Items.Single().Values.Single();
+        Assert.Equal(("PETG", 0.7m, (int?)null), (value.ValueName, value.PricePerHour, value.ValueId));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Bookings_of_deleted_accounts(bool deleteOwnedData)
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var own = await BookAsync(Ben, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var madeByStaff = await BookAsync(Assistant, Request(Ben, At(Monday, "15:00"), At(Monday, "16:00"), laser));
+        var madeForOther = await BookAsync(Assistant, Request(Anna, At(Monday, "16:00"), At(Monday, "17:00"), laser));
+        var users = Scope.ServiceProvider.GetRequiredService<UserAdminService>();
+
+        Assert.True((await users.DeleteAsync(Admin, Ben.Id, deleteOwnedData)).Succeeded);
+        Assert.True((await users.DeleteAsync(Admin, Assistant.Id, deleteOwnedData: false)).Succeeded);
+
+        if (deleteOwnedData)
+        {
+            Assert.Null(await LoadAsync(own));
+            Assert.Null(await LoadAsync(madeByStaff));
+        }
+        else
+        {
+            Assert.Null((await LoadAsync(own))!.UserId);
+            Assert.Equal([BookingProblemCode.Conflict],
+                Codes(await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser))));
+            var details = (await Bookings.GetAsync(Admin, own))!;
+            Assert.Null(details.User);
+        }
+
+        var kept = (await LoadAsync(madeForOther))!;
+        Assert.Equal((Anna.Id, (string?)null), (kept.UserId, kept.BookedById));
+    }
+
+    [Fact]
+    public async Task Cancelled_booking_frees_the_resource()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday.AddDays(2), "13:00"), At(Monday.AddDays(2), "14:00"), laser);
+
+        Assert.True((await Bookings.CancelAsync(P(Jdoe), id)).Succeeded);
+        await BookAsync(Anna, At(Monday.AddDays(2), "13:00"), At(Monday.AddDays(2), "14:00"), laser);
+
+        var booking = (await LoadAsync(id))!;
+        Assert.True(booking.IsCancelled);
+        Assert.Equal(Jdoe.Id, booking.CancelledById);
+        Assert.Equal([BookingProblemCode.Cancelled], Codes(await Bookings.CancelAsync(Admin, id)));
+        Assert.Empty(await Bookings.GetMineAsync(P(Jdoe), madeForOthers: false, includeCancelled: false));
+        Assert.Single(await Bookings.GetMineAsync(P(Jdoe), madeForOthers: false, includeCancelled: true));
+    }
+
+    [Fact]
+    public async Task Deadline_passed_and_self_cancellation_disabled()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.CancellationDeadlineMinutes = null);
+        var wednesday = Monday.AddDays(2);
+        var id = await BookAsync(Jdoe, At(wednesday, "13:00"), At(wednesday, "14:00"), laser);
+        var noCancel = await BookAsync(Jdoe, At(wednesday, "14:00"), At(wednesday, "15:00"), printer);
+        F.Time.SetLocal(At(Monday.AddDays(1), "14:00"));
+
+        var late = await Bookings.CancelAsync(P(Jdoe), id);
+        var disabled = await Bookings.CancelAsync(P(Jdoe), noCancel);
+
+        Assert.Equal([new BookingProblem(BookingProblemCode.CancellationDeadlinePassed, From: At(Monday.AddDays(1), "13:00"))], late.Problems);
+        Assert.Equal([BookingProblemCode.SelfCancellationDisabled], Codes(disabled));
+        Assert.True((await Bookings.CancelAsync(P(Assistant), noCancel)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Log_cancellation()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday.AddDays(2), "13:00"), At(Monday.AddDays(2), "14:00"), laser);
+
+        Assert.True((await Bookings.CancelAsync(P(Jdoe), id)).Succeeded);
+
+        var entry = (await F.EventsAsync()).Last();
+        Assert.Equal((EventCategory.Bookings, EventTypes.Bookings.Cancelled, "jdoe", "Laser cutter"),
+            (entry.Category, entry.Type, entry.ActorName, entry.SubjectName));
+    }
+
+    [Fact]
+    public async Task Own_booking_cannot_be_changed()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        var result = await ChangeAsync(Jdoe, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser));
+
+        Assert.Equal([BookingProblemCode.OwnBookingCannotBeChanged], Codes(result));
+        Assert.False((await Bookings.GetAsync(P(Jdoe), id))!.CanChange);
+    }
+
+    [Fact]
+    public async Task Staff_extends_a_running_booking_and_price_is_recomputed()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 1m);
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), printer);
+        F.Time.SetLocal(At(Monday, "14:00"));
+
+        var result = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "16:00"), printer));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((At(Monday, "16:00"), 3m, Assistant.Id, Jdoe.Id), (booking.End, booking.Total, booking.ChangedById, booking.BookedById));
+        var entry = (await F.EventsAsync()).Last();
+        Assert.Equal((EventTypes.Bookings.Changed, "Interval"), (entry.Type, entry.Details[EventDetailKeys.Fields]));
+    }
+
+    [Fact]
+    public async Task Change_into_a_conflict()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), laser);
+
+        var result = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "14:00"), At(Monday, "15:30"), laser));
+        var moved = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:30"), At(Monday, "14:30"), laser));
+
+        Assert.Equal([new BookingProblem(BookingProblemCode.Conflict, "Laser cutter", Field: BookingFields.Interval,
+            From: At(Monday, "15:00"), To: At(Monday, "16:00"))], result.Problems);
+        Assert.True(moved.Succeeded, "The booking itself does not count as conflict.");
+    }
+
+    [Fact]
+    public async Task My_bookings_upcoming_sorted_and_made_for_others()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 3);
+        var wednesday = await BookAsync(Jdoe, At(Monday.AddDays(2), "13:00"), At(Monday.AddDays(2), "14:00"), laser);
+        var monday = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var forJdoe = await BookAsync(Assistant, Request(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), laser));
+        F.Time.SetLocal(At(Monday, "14:30"));
+
+        Assert.Equal([forJdoe, wednesday], (await Bookings.GetMineAsync(P(Jdoe), false, false)).Select(b => b.Id));
+        Assert.DoesNotContain(monday, (await Bookings.GetMineAsync(P(Jdoe), false, true)).Select(b => b.Id));
+        var made = Assert.Single(await Bookings.GetMineAsync(P(Assistant), madeForOthers: true, includeCancelled: false));
+        Assert.Equal((forJdoe, "jdoe"), (made.Id, made.User!.UserName));
+    }
+
+    [Fact]
+    public async Task New_resources_default_to_one_day_cancellation_deadline()
+    {
+        await InitAsync();
+        var id = await CreateResourceAsync("Laser cutter");
+        Assert.Equal(1440, (await Resources.GetAsync(id))!.CancellationDeadlineMinutes);
+    }
+
+    private async Task<List<int>> CountBookingsAsync()
+    {
+        await using var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        return await db.Bookings.Select(b => b.Id).ToListAsync();
+    }
+
+    /// <summary>Two parallel requests on a file database, each with its own connection.</summary>
+    private sealed class ConcurrentBookingTest() : BookingTestBase(useFile: true)
+    {
+        public async Task RunAsync()
+        {
+            await InitAsync();
+            var laser = await CreateResourceAsync("Laser cutter");
+            var results = await Task.WhenAll(new[] { Jdoe, Anna }.Select(user => Task.Run(async () =>
+            {
+                using var scope = F.Services.CreateScope();
+                var service = scope.ServiceProvider.GetRequiredService<BookingService>();
+                return await service.CreateAsync(P(user), Request(user, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+            })));
+
+            Assert.Single(results, r => r.Succeeded);
+            Assert.Equal([BookingProblemCode.Conflict], results.Single(r => !r.Succeeded).Problems.Select(p => p.Code));
+        }
+
+        /// <summary>
+        /// Another writer holds the write lock with an uncommitted booking when the request starts. With a deferred transaction the
+        /// request would read before that commit and book the same instance; with BEGIN IMMEDIATE it waits and sees the booking.
+        /// </summary>
+        public async Task RunWhileAnotherWriterHoldsTheLockAsync()
+        {
+            await InitAsync();
+            var laser = await CreateResourceAsync("Laser cutter");
+            var factory = F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+            await using var other = await factory.CreateDbContextAsync();
+            await using var tx = await other.Database.BeginTransactionAsync();
+            other.Bookings.Add(new Booking
+            {
+                UserId = Anna.Id, BookedById = Anna.Id, Start = At(Monday, "13:00"), End = At(Monday, "14:00"), Culture = "en",
+                Items = [new BookingItem { ResourceId = laser, ResourceName = "Laser cutter" }],
+            });
+            await other.SaveChangesAsync();
+
+            var request = Task.Run(async () =>
+            {
+                using var scope = F.Services.CreateScope();
+                return await scope.ServiceProvider.GetRequiredService<BookingService>()
+                    .CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+            });
+            await Task.Delay(500);
+            Assert.False(request.IsCompleted, "The request must wait for the write lock.");
+            await tx.CommitAsync();
+
+            Assert.Equal([BookingProblemCode.Conflict], (await request).Problems.Select(p => p.Code));
+        }
+    }
+}

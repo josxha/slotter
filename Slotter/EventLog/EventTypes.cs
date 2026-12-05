@@ -49,6 +49,13 @@ public static class EventTypes
         public const string OptionDeleted = "OptionDeleted";
     }
 
+    public static class Bookings
+    {
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Cancelled = "Cancelled";
+    }
+
     public static class System
     {
         public const string UnhandledException = "UnhandledException";
@@ -78,6 +85,7 @@ public static class EventDetailKeys
     public const string Fields = "Fields";
     public const string OwnedData = "OwnedData";
     public const string EmailType = "EmailType";
+    public const string Interval = "Interval";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>

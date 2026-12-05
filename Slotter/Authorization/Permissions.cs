@@ -15,10 +15,10 @@ public static class Permissions
     public const string ManageUsers = "ManageUsers";
     public const string ManageResources = "ManageResources";
 
-    /// <summary>Book resources for another user. Guards no page; used by the booking rule check.</summary>
+    /// <summary>Book resources for another user; cancel and change bookings of others. Guards no page; checked by the booking service.</summary>
     public const string BookForOthers = "BookForOthers";
 
-    /// <summary>Book resources for oneself (booking access still required). Guards no page.</summary>
+    /// <summary>Book resources for oneself (booking access still required). Guards the booking page <c>/book</c>.</summary>
     public const string BookResources = "BookResources";
 
     /// <summary>With <see cref="BookForOthers"/>: book for a user without access to the resource or option value. Guards no page.</summary>

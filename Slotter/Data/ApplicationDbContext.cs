@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Slotter.Bookables;
+using Slotter.Bookings;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -35,6 +36,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<UserAttributeValue> UserAttributeValues => Set<UserAttributeValue>();
 
+    public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<BookingItem> BookingItems => Set<BookingItem>();
+
+    public DbSet<BookingItemValue> BookingItemValues => Set<BookingItemValue>();
+
+    public DbSet<BookingAttributeValue> BookingAttributeValues => Set<BookingAttributeValue>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -48,6 +57,56 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureEventLog(builder);
         ConfigureResources(builder);
         ConfigureUserAttributes(builder);
+        ConfigureBookings(builder);
+    }
+
+    private static void ConfigureBookings(ModelBuilder builder)
+    {
+        builder.Entity<Booking>(e =>
+        {
+            e.ToTable("Bookings");
+            e.Property(b => b.Note).HasMaxLength(Booking.NoteMaxLength);
+            e.Property(b => b.Culture).HasMaxLength(Booking.CultureMaxLength).IsRequired();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.BookedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CancelledById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.ChangedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(b => b.Items).WithOne().HasForeignKey(i => i.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => new { b.Start, b.End });
+            e.Ignore(b => b.IsCancelled);
+            e.Ignore(b => b.Total);
+        });
+
+        builder.Entity<BookingItem>(e =>
+        {
+            e.ToTable("BookingItems");
+            e.Property(i => i.ResourceName).HasMaxLength(Resource.NameMaxLength).IsRequired();
+            e.Property(i => i.PricePerHour).HasPrecision(9, 2);
+            e.HasOne<Resource>().WithMany().HasForeignKey(i => i.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(i => i.Values).WithOne().HasForeignKey(v => v.BookingItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<BookingItemValue>(e =>
+        {
+            e.ToTable("BookingItemValues");
+            e.Property(v => v.OptionName).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
+            e.Property(v => v.ValueName).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
+            e.Property(v => v.PricePerHour).HasPrecision(9, 2);
+            e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ResourceOptionValue>().WithMany().HasForeignKey(v => v.ValueId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<BookingAttributeValue>(e =>
+        {
+            e.ToTable("BookingAttributeValues");
+            e.HasKey(a => new { a.BookingId, a.Key });
+            e.Property(a => a.Key).HasMaxLength(UserAttributeRules.MaxKeyLength);
+            e.Property(a => a.Label).HasMaxLength(BookingAttributeDefinition.MaxMaxLength).IsRequired();
+            e.Property(a => a.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(a => a.Value).HasMaxLength(BookingAttributeDefinition.MaxMaxLength).IsRequired();
+            e.Property(a => a.ValueLabel).HasMaxLength(BookingAttributeDefinition.MaxMaxLength);
+        });
     }
 
     private static void ConfigureResources(ModelBuilder builder)
@@ -61,6 +120,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.Property(r => r.Description).HasMaxLength(Resource.DescriptionMaxLength);
             e.Property(r => r.PricePerHour).HasPrecision(9, 2);
             e.Property(r => r.EndRule).HasConversion<string>().HasMaxLength(32);
+            // Existing rows get the default through the migration; no model default, so null (no self-cancellation) is stored as null.
             e.HasOne(r => r.DefaultSchedule)
                 .WithMany()
                 .HasForeignKey(r => r.DefaultScheduleId)

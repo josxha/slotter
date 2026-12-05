@@ -36,6 +36,8 @@ public class Resource
     public const int MaxInstances = 100;
     public const int MinSlotMinutes = 5;
     public const int MaxSlotMinutes = 240;
+    public const int DefaultCancellationDeadlineMinutes = 1440;
+    public const int MaxCancellationDeadlineMinutes = 525_600;
 
     public int Id { get; set; }
 
@@ -61,6 +63,9 @@ public class Resource
     public OpeningHoursSchedule? DefaultSchedule { get; set; }
 
     public EndRule EndRule { get; set; }
+
+    /// <summary>Minutes before the start until which users may cancel their own bookings. Null = users cannot cancel.</summary>
+    public int? CancellationDeadlineMinutes { get; set; } = DefaultCancellationDeadlineMinutes;
 
     /// <summary>Group for ordering and filtering. Null = no group.</summary>
     public int? GroupId { get; set; }

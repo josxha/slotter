@@ -1,0 +1,82 @@
+namespace Slotter.Bookings;
+
+/// <summary>The acting user with the permissions that matter for cancelling and changing.</summary>
+/// <param name="MayBookForOthers">Holds "book for others".</param>
+public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayBookForOthers)
+{
+    /// <summary>Staff may cancel and change bookings of other users.</summary>
+    public bool IsStaff => IsAdministrator || MayBookForOthers;
+}
+
+/// <summary>Who may cancel or change a booking, and until when. Pure; times are local.</summary>
+public static class BookingPolicy
+{
+    /// <summary>
+    /// Last moment the user a booking is for may cancel it: start minus the longest deadline of its resources.
+    /// Null if a resource has no deadline (self-cancellation disabled) or the booking has no resources.
+    /// </summary>
+    public static DateTime? SelfCancelUntil(DateTime start, IReadOnlyCollection<int?> deadlineMinutes)
+    {
+        if (deadlineMinutes.Count == 0 || deadlineMinutes.Any(d => d is null))
+        {
+            return null;
+        }
+
+        return start.AddMinutes(-deadlineMinutes.Max(d => d!.Value));
+    }
+
+    /// <summary>Null if <paramref name="actor"/> may cancel the booking at <paramref name="now"/>, otherwise the reason.</summary>
+    public static BookingProblem? CancelProblem(
+        BookingActor actor, string? bookingUserId, DateTime start, DateTime end, bool cancelled, IReadOnlyCollection<int?> deadlineMinutes,
+        DateTime now)
+    {
+        if (cancelled)
+        {
+            return new(BookingProblemCode.Cancelled);
+        }
+
+        if (now >= end)
+        {
+            return new(BookingProblemCode.Ended);
+        }
+
+        var own = bookingUserId == actor.UserId;
+        if (actor.IsAdministrator || (actor.MayBookForOthers && !own))
+        {
+            return null;
+        }
+
+        if (!own)
+        {
+            return new(BookingProblemCode.NotAllowed);
+        }
+
+        return SelfCancelUntil(start, deadlineMinutes) switch
+        {
+            null => new(BookingProblemCode.SelfCancellationDisabled),
+            var until when now > until => new(BookingProblemCode.CancellationDeadlinePassed, From: until),
+            _ => null,
+        };
+    }
+
+    /// <summary>Null if <paramref name="actor"/> may change the booking at <paramref name="now"/>, otherwise the reason.</summary>
+    public static BookingProblem? ChangeProblem(BookingActor actor, string? bookingUserId, DateTime end, bool cancelled, DateTime now)
+    {
+        if (cancelled)
+        {
+            return new(BookingProblemCode.Cancelled);
+        }
+
+        if (now >= end)
+        {
+            return new(BookingProblemCode.Ended);
+        }
+
+        if (bookingUserId == actor.UserId)
+        {
+            return new(BookingProblemCode.OwnBookingCannotBeChanged);
+        }
+
+        return actor.IsStaff ? null : new(BookingProblemCode.NotAllowed);
+    }
+}

@@ -15,6 +15,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
     | Instances | Parallel bookings, 1–100. |
     | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
     | Minimum duration | Multiple of the slot length. Empty = one slot. |
+    | Cancellation deadline | Minutes before the start until which users can cancel their own bookings, 0–525600. Default 1440 (one day). Empty = users cannot cancel; staff can. |
 
 3. Select the default opening hours and the booking end rule:
     - **Within opening hours**: the whole booking lies in the opening hours.
@@ -44,7 +45,7 @@ The list is sorted by group, resources without group last. Filter it with **Filt
 
 ## Delete a resource
 
-Select the delete icon in the list and confirm. Options remain. Opening hours, roles, groups and options that a resource uses cannot be deleted; the error names the resources.
+Select the delete icon in the list and confirm. The dialog names the number of bookings with this resource: bookings with only this resource are deleted, other bookings lose this resource. Users of upcoming bookings receive a cancellation or change email. Options remain. Opening hours, roles, groups and options that a resource uses cannot be deleted; the error names the resources.
 
 ## Rules
 

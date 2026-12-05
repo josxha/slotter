@@ -39,11 +39,16 @@ The resource page SHALL list all resources sorted by group name (resources witho
 - **THEN** only resources of "3D printing" are listed
 
 ### Requirement: Delete a resource from the UI
-Deleting a resource SHALL require confirming a dialog that names the resource.
+Deleting a resource SHALL require confirming a dialog that names the resource, the number of its bookings that will be deleted or lose the resource, and that users of upcoming bookings are notified by email.
 
 #### Scenario: Cancel deletion
 - **WHEN** the user clicks delete on "Laser cutter" and cancels the dialog
 - **THEN** "Laser cutter" still exists
+
+#### Scenario: Dialog names bookings
+- **GIVEN** "Laser cutter" has 3 bookings
+- **WHEN** the user clicks delete on "Laser cutter"
+- **THEN** the dialog states that 3 bookings will be deleted
 
 ### Requirement: Localized resource pages
 All texts of the resource pages SHALL be available in English and German; prices SHALL be shown in the configured currency with the culture's number format.
@@ -59,7 +64,7 @@ All texts of the resource pages SHALL be available in English and German; prices
 - **THEN** 1.5 is shown as "1,50 CHF" and no amount is converted
 
 ### Requirement: Resource form
-An authorized user SHALL create and edit a resource in one form with all resource data, group, booking access (all or role selection), default schedule, role schedules, end rule and assigned options with their "required" flag. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a resource in one form with all resource data, group, booking access (all or role selection), default schedule, role schedules, end rule, cancellation deadline (empty = users cannot cancel) and assigned options with their "required" flag. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Edit a resource
 - **WHEN** the user changes the price of "Laser cutter" to 6.00 and saves
@@ -72,3 +77,7 @@ An authorized user SHALL create and edit a resource in one form with all resourc
 #### Scenario: Assign an option
 - **WHEN** the user assigns "Material" as required to "Prusa MK4" and saves
 - **THEN** "Prusa MK4" uses "Material" as required option
+
+#### Scenario: Disable self-cancellation
+- **WHEN** the user clears the cancellation deadline of "Laser cutter" and saves
+- **THEN** users can no longer cancel their own bookings of "Laser cutter"

@@ -15,6 +15,7 @@ Documentation: https://josxha.github.io/slotter/
 - User management: create accounts with a password or an email invitation, deactivate and delete accounts. Users can only pass on permissions they hold.
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Resources with prices, opening hours per role and booking access by role; resource groups and reusable options such as materials.
+- Bookings of one or more resources with live rule and conflict check, price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per resource and changes by staff.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.

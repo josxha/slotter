@@ -100,4 +100,25 @@ public sealed class DatabaseMigrationTests : IDisposable
             (await ctx.ResourceOptionAssignments.OrderBy(a => a.ResourceId).ToListAsync()).Select(a => (a.ResourceId, a.Required)));
         Assert.Equal([Slotter.Bookables.ResourceRoleKind.Access], await ctx.ResourceRoles.Select(r => r.Kind).ToListAsync());
     }
+
+    [Fact]
+    public async Task Existing_resources_get_the_default_cancellation_deadline()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.GetService<IMigrator>().MigrateAsync("AddResourceGroupsAndOptions");
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Name", "NormalizedName", "PricePerHour", "Instances", "SlotMinutes", "DefaultScheduleId", "EndRule", "BookableByAll")
+                VALUES ('Laser cutter', 'LASER CUTTER', 5, 1, 30, 1, 'WithinOpeningHours', 1);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using var check = _services.CreateAsyncScope();
+        var resource = await check.ServiceProvider.GetRequiredService<ApplicationDbContext>().Resources.SingleAsync();
+        Assert.Equal(1440, resource.CancellationDeadlineMinutes);
+    }
 }

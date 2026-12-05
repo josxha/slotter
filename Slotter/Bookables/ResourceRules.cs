@@ -13,6 +13,7 @@ public static class ResourceIssueCodes
     public const string InstancesOutOfRange = "InstancesOutOfRange";
     public const string SlotLengthInvalid = "SlotLengthInvalid";
     public const string MinDurationInvalid = "MinDurationInvalid";
+    public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
     public const string ScheduleRequired = "ScheduleRequired";
     public const string AccessRoleRequired = "AccessRoleRequired";
     public const string RoleScheduleIncomplete = "RoleScheduleIncomplete";
@@ -45,6 +46,7 @@ public static class ResourceFields
     public const string Instances = "Instances";
     public const string SlotMinutes = "SlotMinutes";
     public const string MinDuration = "MinDuration";
+    public const string CancellationDeadline = "CancellationDeadline";
     public const string Schedule = "Schedule";
     public const string Access = "Access";
     public const string Group = "Group";
@@ -117,6 +119,12 @@ public static class ResourceRules
         if (r.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % r.SlotMinutes != 0)))
         {
             issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, r.SlotMinutes));
+        }
+
+        if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
+        {
+            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline, 0,
+                Resource.MaxCancellationDeadlineMinutes));
         }
 
         if (r.DefaultScheduleId <= 0)
