@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Data;
 
@@ -61,5 +63,41 @@ public sealed class DatabaseMigrationTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<TimeoutException>(() => _services.MigrateDatabaseAsync(TimeSpan.FromSeconds(2)));
         Assert.Contains("__EFMigrationsLock", ex.Message);
+    }
+
+    [Fact]
+    public async Task Resource_materials_become_option_values()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.GetInfrastructure().GetRequiredService<IMigrator>().MigrateAsync("20261203182516_AddResources");
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO AspNetRoles (Id, Name, NormalizedName) VALUES ('r1', 'Laser', 'LASER');
+                INSERT INTO OpeningHoursSchedules (Id, Name, NormalizedName) VALUES (1, 'Lab', 'LAB');
+                INSERT INTO Resources (Id, Name, NormalizedName, PricePerHour, Instances, SlotMinutes, DefaultScheduleId, EndRule, BookableByAll, SelfBookingEveryone, MaterialRequired)
+                VALUES (1, 'Printer A', 'PRINTER A', '1.00', 1, 30, 1, 'WithinOpeningHours', 1, 0, 1),
+                       (2, 'Printer B', 'PRINTER B', '1.00', 1, 30, 1, 'WithinOpeningHours', 1, 0, 0),
+                       (3, 'Coffee', 'COFFEE', '0.00', 1, 30, 1, 'WithinOpeningHours', 1, 1, 0);
+                INSERT INTO ResourceMaterials (ResourceId, Name, NormalizedName, PricePerHour, PriceMode)
+                VALUES (1, 'PLA', 'PLA', '0.50', 'Adds'), (2, 'pla', 'PLA', '0.50', 'Adds'),
+                       (1, 'Resin', 'RESIN', '3.00', 'Replaces'), (2, 'Resin', 'RESIN', '4.00', 'Replaces');
+                INSERT INTO ResourceRoles (ResourceId, RoleId, Kind) VALUES (1, 'r1', 'Access'), (1, 'r1', 'SelfBooking');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using var check = _services.CreateAsyncScope();
+        var ctx = check.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var option = await ctx.ResourceOptions.Include(o => o.Values).SingleAsync();
+        Assert.Equal("Material", option.Name);
+        Assert.Equal(
+            [("PLA", 0.50m, Slotter.Bookables.PriceMode.Adds), ("Resin (Printer A #1)", 3m, Slotter.Bookables.PriceMode.Replaces), ("Resin (Printer B #2)", 4m, Slotter.Bookables.PriceMode.Replaces)],
+            option.Values.OrderBy(v => v.Name).Select(v => (v.Name, v.PricePerHour, v.PriceMode)));
+        Assert.All(option.Values, v => Assert.True(v.UsableByAll));
+        Assert.Equal([(1, true), (2, false)],
+            (await ctx.ResourceOptionAssignments.OrderBy(a => a.ResourceId).ToListAsync()).Select(a => (a.ResourceId, a.Required)));
+        Assert.Equal([Slotter.Bookables.ResourceRoleKind.Access], await ctx.ResourceRoles.Select(r => r.Kind).ToListAsync());
     }
 }

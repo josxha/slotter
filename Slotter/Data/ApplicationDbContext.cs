@@ -21,6 +21,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<ResourceRole> ResourceRoles => Set<ResourceRole>();
 
+    public DbSet<ResourceGroup> ResourceGroups => Set<ResourceGroup>();
+
+    public DbSet<ResourceOption> ResourceOptions => Set<ResourceOption>();
+
+    public DbSet<ResourceOptionValue> ResourceOptionValues => Set<ResourceOptionValue>();
+
+    public DbSet<ResourceOptionValueRole> ResourceOptionValueRoles => Set<ResourceOptionValueRole>();
+
+    public DbSet<ResourceOptionAssignment> ResourceOptionAssignments => Set<ResourceOptionAssignment>();
+
     public DbSet<ResourceRoleSchedule> ResourceRoleSchedules => Set<ResourceRoleSchedule>();
 
     public DbSet<UserAttributeValue> UserAttributeValues => Set<UserAttributeValue>();
@@ -55,19 +65,57 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany()
                 .HasForeignKey(r => r.DefaultScheduleId)
                 .OnDelete(DeleteBehavior.Restrict);
-            e.HasMany(r => r.Materials).WithOne().HasForeignKey(m => m.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(r => r.Group).WithMany().HasForeignKey(r => r.GroupId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(r => r.Options).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(r => r.Roles).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(r => r.RoleSchedules).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<ResourceMaterial>(e =>
+        builder.Entity<ResourceGroup>(e =>
         {
-            e.ToTable("ResourceMaterials");
-            e.Property(m => m.Name).HasMaxLength(ResourceMaterial.NameMaxLength).IsRequired();
-            e.Property(m => m.NormalizedName).HasMaxLength(ResourceMaterial.NameMaxLength).IsRequired();
-            e.Property(m => m.PricePerHour).HasPrecision(9, 2);
-            e.Property(m => m.PriceMode).HasConversion<string>().HasMaxLength(16);
-            e.HasIndex(m => new { m.ResourceId, m.NormalizedName }).IsUnique();
+            e.ToTable("ResourceGroups");
+            e.Property(g => g.Name).HasMaxLength(ResourceGroup.NameMaxLength).IsRequired();
+            e.Property(g => g.NormalizedName).HasMaxLength(ResourceGroup.NameMaxLength).IsRequired();
+            e.HasIndex(g => g.NormalizedName).IsUnique();
+            e.Property(g => g.Description).HasMaxLength(ResourceGroup.DescriptionMaxLength);
+        });
+
+        builder.Entity<ResourceOption>(e =>
+        {
+            e.ToTable("ResourceOptions");
+            e.Property(o => o.Name).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
+            e.Property(o => o.NormalizedName).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
+            e.HasIndex(o => o.NormalizedName).IsUnique();
+            e.Property(o => o.Description).HasMaxLength(ResourceOption.DescriptionMaxLength);
+            e.HasMany(o => o.Values).WithOne().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
+            e.Ignore(o => o.HasReplacingValue);
+        });
+
+        builder.Entity<ResourceOptionValue>(e =>
+        {
+            e.ToTable("ResourceOptionValues");
+            e.Property(v => v.Name).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
+            e.Property(v => v.NormalizedName).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
+            e.Property(v => v.PricePerHour).HasPrecision(9, 2);
+            e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(v => new { v.OptionId, v.NormalizedName }).IsUnique();
+            e.HasMany(v => v.Roles).WithOne().HasForeignKey(x => x.ValueId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ResourceOptionValueRole>(e =>
+        {
+            e.ToTable("ResourceOptionValueRoles");
+            e.HasKey(x => new { x.ValueId, x.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.RoleId);
+        });
+
+        builder.Entity<ResourceOptionAssignment>(e =>
+        {
+            e.ToTable("ResourceOptionAssignments");
+            e.HasKey(x => new { x.ResourceId, x.OptionId });
+            e.HasOne(x => x.Option).WithMany().HasForeignKey(x => x.OptionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.OptionId);
         });
 
         builder.Entity<ResourceRole>(e =>

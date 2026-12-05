@@ -23,9 +23,20 @@ else if (resources.Count == 0)
 }
 else
 {
-    <MudTable Items="resources" Hover="true" Dense="true">
+    @if (groups.Count > 0)
+    {
+        <MudSelect T="int?" @bind-Value="groupFilter" Label="@L["Res_List_FilterGroup"]" Clearable="true" ToStringFunc="GroupName"
+                   Class="mb-2" Style="max-width: 320px">
+            @foreach (var group in groups)
+            {
+                <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <MudTable Items="Filtered" Hover="true" Dense="true">
         <HeaderContent>
             <MudTh>@L["Res_Col_Name"]</MudTh>
+            <MudTh>@L["Res_Col_Group"]</MudTh>
             <MudTh>@L["Res_Col_Price"]</MudTh>
             <MudTh>@L["Res_Col_Instances"]</MudTh>
             <MudTh>@L["Res_Col_Schedule"]</MudTh>
@@ -36,6 +47,7 @@ else
             <MudTd DataLabel="@L["Res_Col_Name"]">
                 <MudLink Href="@($"resources/{context.Id}")">@context.Name</MudLink>
             </MudTd>
+            <MudTd DataLabel="@L["Res_Col_Group"]">@context.Group</MudTd>
             <MudTd DataLabel="@L["Res_Col_Price"]">@CurrencyFormat.Format(context.PricePerHour, App.Value.Currency)</MudTd>
             <MudTd DataLabel="@L["Res_Col_Instances"]">@context.Instances</MudTd>
             <MudTd DataLabel="@L["Res_Col_Schedule"]">@context.DefaultSchedule</MudTd>
@@ -53,8 +65,19 @@ else
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private List<ResourceSummary>? resources;
+    private List<NamedItem<int>> groups = [];
+    private int? groupFilter;
 
-    protected override async Task OnInitializedAsync() => resources = await Service.GetAllAsync();
+    private IEnumerable<ResourceSummary> Filtered =>
+        groupFilter is { } id ? resources!.Where(r => r.GroupId == id) : resources!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        groups = await Service.GetGroupsAsync();
+        resources = await Service.GetAllAsync();
+    }
+
+    private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
 
     private async Task DeleteAsync(ResourceSummary resource)
     {

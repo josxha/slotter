@@ -1,0 +1,190 @@
+using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.Data;
+using Slotter.EventLog;
+using Slotter.OpeningHours;
+using Slotter.Tests.Authorization;
+
+namespace Slotter.Tests.Bookables;
+
+public sealed class CatalogServiceTests : IDisposable
+{
+    private readonly AccessControlFixture _f = new();
+    private readonly IServiceScope _scope;
+    private readonly ResourceGroupService _groups;
+    private readonly ResourceOptionService _options;
+    private readonly ResourceService _resources;
+    private ApplicationUser _admin = null!;
+    private int _lab;
+
+    public CatalogServiceTests()
+    {
+        _scope = _f.Services.CreateScope();
+        _groups = _scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        _options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        _resources = _scope.ServiceProvider.GetRequiredService<ResourceService>();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _f.Dispose();
+    }
+
+    private ClaimsPrincipal Admin => AccessControlFixture.Principal(_admin);
+
+    private async Task InitAsync()
+    {
+        _admin = await _f.CreateUserAsync("admin");
+        var openingHours = _scope.ServiceProvider.GetRequiredService<OpeningHoursService>();
+        _lab = (await openingHours.SaveAsync(Admin, new OpeningHoursSchedule { Name = "Lab" })).Id!.Value;
+    }
+
+    private async Task<int> CreateResourceAsync(string name, int? groupId = null, params int[] optionIds)
+    {
+        var r = ResourceRulesTests.Valid(name);
+        r.DefaultScheduleId = _lab;
+        r.GroupId = groupId;
+        r.Options.AddRange(optionIds.Select(id => new ResourceOptionAssignment { OptionId = id }));
+        var result = await _resources.SaveAsync(Admin, r);
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return result.Id!.Value;
+    }
+
+    private async Task<int> CreateOptionAsync(string name, params ResourceOptionValue[] values)
+    {
+        var result = await _options.SaveAsync(Admin, new ResourceOption { Name = name, Values = values.ToList() });
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return result.Id!.Value;
+    }
+
+    [Fact]
+    public async Task Groups_list_with_counts_and_reject_duplicates()
+    {
+        await InitAsync();
+        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
+        var cutting = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutting" })).Id!.Value;
+        await CreateResourceAsync("Prusa MK4", printing);
+        await CreateResourceAsync("Bambu X1", printing);
+        await CreateResourceAsync("Laser cutter", cutting);
+
+        Assert.Equal([("3D printing", 2), ("Laser cutting", 1)], (await _groups.GetAllAsync()).Select(g => (g.Name, g.ResourceCount)));
+
+        var duplicate = await _groups.SaveAsync(Admin, new ResourceGroup { Name = " 3d PRINTING " });
+        Assert.Equal(ResourceIssueCodes.NameDuplicate, duplicate.Errors.Single().Code);
+
+        var group = (await _groups.GetAsync(cutting))!;
+        group.Description = "CO2 lasers";
+        Assert.True((await _groups.SaveAsync(Admin, group)).Succeeded);
+        Assert.Equal("CO2 lasers", (await _groups.GetAsync(cutting))!.Description);
+    }
+
+    [Fact]
+    public async Task Group_in_use_cannot_be_deleted()
+    {
+        await InitAsync();
+        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
+        var old = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "Old machines" })).Id!.Value;
+        await CreateResourceAsync("Prusa MK4", printing);
+
+        var result = await _groups.DeleteAsync(Admin, printing);
+        Assert.Equal(ResourceIssueCodes.GroupInUse, result.Errors.Single().Code);
+        Assert.Equal("Prusa MK4", result.Errors.Single().Args[1]);
+        Assert.True((await _groups.DeleteAsync(Admin, old)).Succeeded);
+        Assert.Equal(ResourceIssueCodes.GroupNotFound, (await _groups.DeleteAsync(Admin, old)).Errors.Single().Code);
+
+        var types = (await _f.EventsAsync()).Where(e => e.SubjectType == SubjectTypes.ResourceGroup).Select(e => e.Type).ToList();
+        Assert.Equal([EventTypes.Resources.GroupCreated, EventTypes.Resources.GroupCreated, EventTypes.Resources.GroupDeleted], types);
+    }
+
+    [Fact]
+    public async Task Option_values_keep_ids_and_roles_are_synced()
+    {
+        await InitAsync();
+        var roles = _f.Roles(_scope);
+        var resin = (await roles.SaveAsync(Admin, null, "Resin trained", [])).Id!;
+        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+
+        var option = (await _options.GetAsync(id))!;
+        var plaId = option.Values.Single().Id;
+        option.Values.Add(new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new() { RoleId = resin }] });
+        Assert.True((await _options.SaveAsync(Admin, option)).Succeeded);
+
+        var reloaded = (await _options.GetAsync(id))!;
+        Assert.Equal(plaId, reloaded.Values[0].Id);
+        Assert.Equal([resin], reloaded.Values[1].Roles.Select(r => r.RoleId));
+
+        reloaded.Values.RemoveAt(0);
+        reloaded.Values[0].UsableByAll = true;
+        Assert.True((await _options.SaveAsync(Admin, reloaded)).Succeeded);
+        var final = (await _options.GetAsync(id))!;
+        Assert.Equal("Resin", final.Values.Single().Name);
+        Assert.Empty(final.Values.Single().Roles);
+
+        var summary = (await _options.GetAllAsync()).Single();
+        Assert.Equal(("Material", 0), (summary.Name, summary.ResourceCount));
+
+        var types = (await _f.EventsAsync()).Where(e => e.SubjectType == SubjectTypes.ResourceOption).Select(e => e.Type).ToList();
+        Assert.Equal([EventTypes.Resources.OptionCreated, EventTypes.Resources.OptionChanged, EventTypes.Resources.OptionChanged], types);
+    }
+
+    [Fact]
+    public async Task Option_values_can_swap_names_in_one_save()
+    {
+        await InitAsync();
+        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "rPLA" });
+        var option = (await _options.GetAsync(id))!;
+        var ids = option.Values.Select(v => v.Id).ToList();
+        option.Values[0].Name = "rPLA";
+        option.Values[1].Name = "PLA";
+        Assert.True((await _options.SaveAsync(Admin, option)).Succeeded);
+
+        var reloaded = (await _options.GetAsync(id))!;
+        Assert.Equal([(ids[0], "rPLA", "RPLA"), (ids[1], "PLA", "PLA")], reloaded.Values.Select(v => (v.Id, v.Name, v.NormalizedName)));
+    }
+
+    [Fact]
+    public async Task Option_rejects_duplicate_name_and_unknown_role()
+    {
+        await InitAsync();
+        await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" });
+        Assert.Equal(ResourceIssueCodes.NameDuplicate,
+            (await _options.SaveAsync(Admin, new ResourceOption { Name = "material", Values = [new() { Name = "x" }] })).Errors.Single().Code);
+        Assert.Equal(ResourceIssueCodes.UnknownRole,
+            (await _options.SaveAsync(Admin, new ResourceOption
+            {
+                Name = "Finish",
+                Values = [new() { Name = "x", UsableByAll = false, Roles = [new() { RoleId = "missing" }] }],
+            })).Errors.Single().Code);
+    }
+
+    [Fact]
+    public async Task Option_in_use_cannot_be_deleted()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" });
+        await CreateResourceAsync("Prusa MK4", null, material);
+        await CreateResourceAsync("Bambu X1", null, material);
+
+        var result = await _options.DeleteAsync(Admin, material);
+        Assert.Equal(ResourceIssueCodes.OptionInUse, result.Errors.Single().Code);
+        Assert.Equal("Bambu X1, Prusa MK4", result.Errors.Single().Args[1]);
+        Assert.Equal(2, (await _options.GetAllAsync()).Single().ResourceCount);
+    }
+
+    [Fact]
+    public async Task Adding_a_replacing_value_is_rejected_when_a_resource_has_another_replacing_option()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Resin", PriceMode = PriceMode.Replaces });
+        var service = await CreateOptionAsync("Service level", new ResourceOptionValue { Name = "Normal" });
+        await CreateResourceAsync("Printer", null, material, service);
+
+        var option = (await _options.GetAsync(service))!;
+        option.Values.Add(new ResourceOptionValue { Name = "Express", PriceMode = PriceMode.Replaces });
+        var result = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.ReplacingOptionsConflict, "Printer"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
+    }
+}

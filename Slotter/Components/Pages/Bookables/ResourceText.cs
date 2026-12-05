@@ -13,8 +13,11 @@ public static class ResourceText
 
     public static string EndRuleHelp(EndRule rule, IStringLocalizer<AppStrings> l) => l[$"Res_EndRule_{rule}_Help"];
 
-    public static string PriceMode(MaterialPriceMode mode, IStringLocalizer<AppStrings> l) => l[$"Res_PriceMode_{mode}"];
+    public static string PriceMode(PriceMode mode, IStringLocalizer<AppStrings> l) => l[$"Res_PriceMode_{mode}"];
 
     public static string Access(ResourceSummary resource, IStringLocalizer<AppStrings> l) =>
         resource.BookableByAll ? l["Res_Access_All"] : string.Join(", ", resource.AccessRoles);
+
+    public static string Access(ResourceOptionValueSummary value, IStringLocalizer<AppStrings> l) =>
+        value.UsableByAll ? l["Res_Access_All"] : string.Join(", ", value.Roles);
 }

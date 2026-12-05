@@ -41,6 +41,12 @@ public static class EventTypes
         public const string Created = "Created";
         public const string Changed = "Changed";
         public const string Deleted = "Deleted";
+        public const string GroupCreated = "GroupCreated";
+        public const string GroupChanged = "GroupChanged";
+        public const string GroupDeleted = "GroupDeleted";
+        public const string OptionCreated = "OptionCreated";
+        public const string OptionChanged = "OptionChanged";
+        public const string OptionDeleted = "OptionDeleted";
     }
 
     public static class System

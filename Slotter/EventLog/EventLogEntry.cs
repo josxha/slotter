@@ -24,6 +24,8 @@ public static class SubjectTypes
     public const string Role = "Role";
     public const string OpeningHoursSchedule = "OpeningHoursSchedule";
     public const string Resource = "Resource";
+    public const string ResourceGroup = "ResourceGroup";
+    public const string ResourceOption = "ResourceOption";
     public const string EmailAddress = "EmailAddress";
 }
 

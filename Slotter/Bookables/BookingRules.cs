@@ -12,15 +12,28 @@ public enum BookingViolation
     NotOnSlotBoundary,
     ShorterThanMinimum,
     OutsideOpeningHours,
-    MaterialRequired,
-    MaterialUnknown,
+    OptionRequired,
+    OptionUnknown,
+    OptionValueTwice,
+    OptionValueNoPermission,
     UserNotFound,
 }
 
-/// <summary>A user taking part in a booking request.</summary>
+/// <summary>A violated rule. <see cref="Subject"/> names the option or value for option violations, otherwise null.</summary>
+public sealed record BookingIssue(BookingViolation Violation, string? Subject = null);
+
+/// <summary>A user taking part in a booking request. Permission flags are only evaluated for the booking user.</summary>
 /// <param name="RoleIds">Ids of all roles the user holds.</param>
-/// <param name="MayBookForOthers">Holds the permission "book for others" (implicit for administrators).</param>
-public sealed record BookingParty(string UserId, IReadOnlySet<string> RoleIds, bool IsAdministrator, bool MayBookForOthers);
+/// <param name="MayBookSelf">Holds "book resources".</param>
+/// <param name="MayBookForOthers">Holds "book for others".</param>
+/// <param name="MayBookWithoutAccess">Holds "book without access".</param>
+public sealed record BookingParty(
+    string UserId,
+    IReadOnlySet<string> RoleIds,
+    bool IsAdministrator,
+    bool MayBookSelf = false,
+    bool MayBookForOthers = false,
+    bool MayBookWithoutAccess = false);
 
 /// <summary>
 /// Checks a booking request against the rules of a resource. Pure: the caller supplies roles and schedules.
@@ -32,9 +45,9 @@ public static class BookingRules
     public static bool HasAccess(Resource resource, BookingParty user) =>
         resource.BookableByAll || user.IsAdministrator || resource.RoleIds(ResourceRoleKind.Access).Any(user.RoleIds.Contains);
 
-    /// <summary>True if <paramref name="user"/> may book the resource themselves (access is checked separately).</summary>
-    public static bool MayBookSelf(Resource resource, BookingParty user) =>
-        user.IsAdministrator || resource.SelfBookingEveryone || resource.RoleIds(ResourceRoleKind.SelfBooking).Any(user.RoleIds.Contains);
+    /// <summary>True if <paramref name="user"/> may use <paramref name="value"/> (access to the resource is checked separately).</summary>
+    public static bool MayUse(ResourceOptionValue value, BookingParty user) =>
+        value.UsableByAll || user.IsAdministrator || value.Roles.Any(r => user.RoleIds.Contains(r.RoleId));
 
     /// <summary>Ids of the schedules that apply to <paramref name="user"/>: default first, then role schedules.</summary>
     public static List<int> ApplicableScheduleIds(Resource resource, BookingParty user)
@@ -46,48 +59,52 @@ public static class BookingRules
 
     /// <summary>
     /// Every violated rule for a booking by <paramref name="booker"/> for <paramref name="target"/> (same user = self-booking).
+    /// <paramref name="resource"/> must have its options with values and value roles loaded;
     /// <paramref name="schedules"/> must contain the applicable schedules with their parent chains loaded.
     /// </summary>
-    public static List<BookingViolation> Check(
+    public static List<BookingIssue> Check(
         Resource resource,
         BookingParty booker,
         BookingParty target,
         DateTime start,
         DateTime end,
-        int? materialId,
+        IReadOnlyCollection<int> valueIds,
         IReadOnlyDictionary<int, OpeningHoursSchedule> schedules)
     {
-        var violations = new List<BookingViolation>();
+        var violations = new List<BookingIssue>();
 
         var forOther = booker.UserId != target.UserId;
-        if (forOther && !(booker.IsAdministrator || booker.MayBookForOthers))
+        var mayBookForOthers = booker.IsAdministrator || booker.MayBookForOthers;
+        if (forOther && !mayBookForOthers)
         {
-            violations.Add(BookingViolation.NotAllowedForOthers);
+            violations.Add(new(BookingViolation.NotAllowedForOthers));
         }
 
-        if (!HasAccess(resource, target))
+        // "Book without access" only applies together with "book for others" and never to oneself.
+        var overrideAccess = forOther && mayBookForOthers && (booker.IsAdministrator || booker.MayBookWithoutAccess);
+        if (!overrideAccess && !HasAccess(resource, target))
         {
-            violations.Add(BookingViolation.NoAccess);
+            violations.Add(new(BookingViolation.NoAccess));
         }
-        else if (!forOther && !MayBookSelf(resource, target))
+        else if (!forOther && !(target.IsAdministrator || target.MayBookSelf))
         {
-            violations.Add(BookingViolation.SelfBookingNotAllowed);
+            violations.Add(new(BookingViolation.SelfBookingNotAllowed));
         }
 
         if (end <= start)
         {
-            violations.Add(BookingViolation.InvalidInterval);
+            violations.Add(new(BookingViolation.InvalidInterval));
         }
         else
         {
             if (!IsOnSlotBoundary(start, resource.SlotMinutes) || !IsOnSlotBoundary(end, resource.SlotMinutes))
             {
-                violations.Add(BookingViolation.NotOnSlotBoundary);
+                violations.Add(new(BookingViolation.NotOnSlotBoundary));
             }
 
             if ((end - start).TotalMinutes < resource.EffectiveMinDurationMinutes)
             {
-                violations.Add(BookingViolation.ShorterThanMinimum);
+                violations.Add(new(BookingViolation.ShorterThanMinimum));
             }
 
             var applicable = ApplicableScheduleIds(resource, target)
@@ -95,23 +112,53 @@ public static class BookingRules
                 .OfType<OpeningHoursSchedule>();
             if (!applicable.Any(s => FitsOpeningHours(resource.EndRule, s, start, end)))
             {
-                violations.Add(BookingViolation.OutsideOpeningHours);
+                violations.Add(new(BookingViolation.OutsideOpeningHours));
             }
         }
 
-        if (materialId is { } id)
-        {
-            if (resource.Materials.All(m => m.Id != id))
-            {
-                violations.Add(BookingViolation.MaterialUnknown);
-            }
-        }
-        else if (resource.MaterialRequired)
-        {
-            violations.Add(BookingViolation.MaterialRequired);
-        }
-
+        CheckOptions(resource, target, valueIds, overrideAccess, violations);
         return violations;
+    }
+
+    /// <summary>The values of <paramref name="resource"/>'s options with the given ids; unknown ids are skipped.</summary>
+    public static List<ResourceOptionValue> SelectedValues(Resource resource, IEnumerable<int> valueIds)
+    {
+        var ids = valueIds.ToHashSet();
+        return resource.Options
+            .SelectMany(a => a.Option?.Values ?? [])
+            .Where(v => ids.Contains(v.Id))
+            .ToList();
+    }
+
+    private static void CheckOptions(
+        Resource resource, BookingParty target, IReadOnlyCollection<int> valueIds, bool overrideAccess, List<BookingIssue> violations)
+    {
+        var selected = SelectedValues(resource, valueIds);
+        if (selected.Count != valueIds.Distinct().Count())
+        {
+            violations.Add(new(BookingViolation.OptionUnknown));
+        }
+
+        foreach (var assignment in resource.Options.Where(a => a.Option is not null))
+        {
+            var option = assignment.Option!;
+            var count = selected.Count(v => v.OptionId == option.Id);
+            if (count > 1)
+            {
+                violations.Add(new(BookingViolation.OptionValueTwice, option.Name));
+            }
+            else if (count == 0 && assignment.Required)
+            {
+                violations.Add(new(BookingViolation.OptionRequired, option.Name));
+            }
+        }
+
+        if (!overrideAccess)
+        {
+            violations.AddRange(selected
+                .Where(v => !MayUse(v, target))
+                .Select(v => new BookingIssue(BookingViolation.OptionValueNoPermission, v.Name)));
+        }
     }
 
     /// <summary>True if [<paramref name="start"/>, <paramref name="end"/>) satisfies <paramref name="rule"/> for one schedule.</summary>

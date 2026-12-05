@@ -14,6 +14,8 @@ A role bundles permissions. Users get permissions only through the roles assigne
 2. Enter a unique name and check the permissions the role grants. Each permission shows a description.
 3. Save.
 
+Permissions that guard no page: "Book resources", "Book for others" and "Book without access" (see [Resources](resources.md#who-may-book)).
+
 ## Members
 
 In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation.

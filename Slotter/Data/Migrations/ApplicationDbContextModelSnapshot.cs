@@ -170,10 +170,10 @@ namespace Slotter.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Instances")
+                    b.Property<int?>("GroupId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("MaterialRequired")
+                    b.Property<int>("Instances")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("MinDurationMinutes")
@@ -193,9 +193,6 @@ namespace Slotter.Migrations
                         .HasPrecision(9, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("SelfBookingEveryone")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("SlotMinutes")
                         .HasColumnType("INTEGER");
 
@@ -203,13 +200,89 @@ namespace Slotter.Migrations
 
                     b.HasIndex("DefaultScheduleId");
 
+                    b.HasIndex("GroupId");
+
                     b.HasIndex("NormalizedName")
                         .IsUnique();
 
                     b.ToTable("Resources", (string)null);
                 });
 
-            modelBuilder.Entity("Slotter.Bookables.ResourceMaterial", b =>
+            modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("ResourceGroups", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("ResourceOptions", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionAssignment", b =>
+                {
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OptionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ResourceId", "OptionId");
+
+                    b.HasIndex("OptionId");
+
+                    b.ToTable("ResourceOptionAssignments", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionValue", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -225,6 +298,9 @@ namespace Slotter.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("OptionId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PriceMode")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -234,15 +310,30 @@ namespace Slotter.Migrations
                         .HasPrecision(9, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("ResourceId")
+                    b.Property<bool>("UsableByAll")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ResourceId", "NormalizedName")
+                    b.HasIndex("OptionId", "NormalizedName")
                         .IsUnique();
 
-                    b.ToTable("ResourceMaterials", (string)null);
+                    b.ToTable("ResourceOptionValues", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionValueRole", b =>
+                {
+                    b.Property<int>("ValueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ValueId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("ResourceOptionValueRoles", (string)null);
                 });
 
             modelBuilder.Entity("Slotter.Bookables.ResourceRole", b =>
@@ -618,14 +709,53 @@ namespace Slotter.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Slotter.Bookables.ResourceGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("DefaultSchedule");
+
+                    b.Navigation("Group");
                 });
 
-            modelBuilder.Entity("Slotter.Bookables.ResourceMaterial", b =>
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionAssignment", b =>
                 {
+                    b.HasOne("Slotter.Bookables.ResourceOption", "Option")
+                        .WithMany()
+                        .HasForeignKey("OptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Slotter.Bookables.Resource", null)
-                        .WithMany("Materials")
+                        .WithMany("Options")
                         .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Option");
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionValue", b =>
+                {
+                    b.HasOne("Slotter.Bookables.ResourceOption", null)
+                        .WithMany("Values")
+                        .HasForeignKey("OptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionValueRole", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Slotter.Bookables.ResourceOptionValue", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("ValueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -714,10 +844,20 @@ namespace Slotter.Migrations
 
             modelBuilder.Entity("Slotter.Bookables.Resource", b =>
                 {
-                    b.Navigation("Materials");
+                    b.Navigation("Options");
 
                     b.Navigation("RoleSchedules");
 
+                    b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
+                {
+                    b.Navigation("Values");
+                });
+
+            modelBuilder.Entity("Slotter.Bookables.ResourceOptionValue", b =>
+                {
                     b.Navigation("Roles");
                 });
 

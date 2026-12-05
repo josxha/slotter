@@ -1,0 +1,107 @@
+@page "/resource-groups/new"
+@page "/resource-groups/{Id:int}"
+@inject ResourceGroupService Service
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="resource-groups" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["ResGroup_Form_NotFound"]</MudAlert>
+}
+else if (group is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="group.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"
+                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
+                <MudTextField @bind-Value="group.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                              MaxLength="ResourceGroup.DescriptionMaxLength"
+                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+            </MudStack>
+        </MudPaper>
+
+        @foreach (var message in Messages(ResourceFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="resource-groups">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private ResourceGroup? group;
+    private List<ResourceIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["ResGroup_Form_TitleNew"] : L["ResGroup_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (group is not null && Id is { } current && group.Id == current)
+        {
+            return;
+        }
+
+        if (Id is { } id)
+        {
+            group = await Service.GetAsync(id);
+            notFound = group is null;
+        }
+        else
+        {
+            group = new ResourceGroup();
+        }
+
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, group!);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
+            group!.Id = result.Id!.Value;
+            if (Id is null)
+            {
+                Navigation.NavigateTo($"resource-groups/{result.Id}", replace: true);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
+}

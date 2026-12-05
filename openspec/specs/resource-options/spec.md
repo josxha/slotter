@@ -1,0 +1,83 @@
+# resource-options Specification
+
+## Purpose
+
+Defines reusable options with values (e.g. "Material" with "PLA"), their prices and role access, their assignment to resources, deletion, logging and management pages.
+
+## Requirements
+
+### Requirement: Option data
+An option SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters) and at least one value.
+
+#### Scenario: Create an option
+- **WHEN** an authorized user saves the option "Material" with values "PLA" and "rPLA"
+- **THEN** the option "Material" exists with both values
+
+#### Scenario: Option without values
+- **WHEN** an option is saved without a value
+- **THEN** the save is rejected with a message at the values
+
+### Requirement: Option value data
+A value SHALL have a name (required, at most 100 characters, unique within its option case-insensitively), a price per hour (≥ 0, at most 2 decimals, default 0) and a price mode "adds to resource price" (default) or "replaces resource price".
+
+#### Scenario: Duplicate value
+- **WHEN** "Material" is saved with values "PLA" and "pla"
+- **THEN** the save is rejected with the message that the value name is used twice
+
+#### Scenario: Negative price
+- **WHEN** a value is saved with price per hour -1
+- **THEN** the save is rejected with a message at the price
+
+### Requirement: Option value access
+A value SHALL be usable by all users with access to the resource, or only by holders of at least one selected role. Holders of `Administrator` SHALL always be allowed to use every value. Saving a value restricted to roles without any role SHALL be rejected.
+
+#### Scenario: Restricted value
+- **GIVEN** the value "Resin" of "Material" is restricted to role "Resin trained"
+- **WHEN** usage is checked for a user without "Resin trained"
+- **THEN** the result is "no permission for this option value"
+
+#### Scenario: Unrestricted value
+- **GIVEN** the value "PLA" is usable by all
+- **WHEN** usage is checked for a user with access to the resource
+- **THEN** the user may use "PLA"
+
+### Requirement: Assign options to resources
+A resource SHALL have zero or more assigned options, each at most once and each with a flag "required". An option SHALL be assignable to any number of resources. A value's price and access SHALL be the same on every resource.
+
+#### Scenario: Reuse an option
+- **WHEN** "Prusa MK4" and "Bambu X1" are both saved with option "Material"
+- **THEN** both offer the values of "Material" with the same prices
+
+#### Scenario: Option assigned twice
+- **WHEN** a resource is saved with "Material" assigned twice
+- **THEN** the save is rejected with the message that the option is used twice
+
+### Requirement: At most one option with replacing prices per resource
+A resource SHALL NOT be saved with two assigned options that both contain a value with price mode "replaces resource price".
+
+#### Scenario: Two replacing options
+- **GIVEN** options "Material" and "Service level" each contain a replacing value
+- **WHEN** a resource is saved with both
+- **THEN** the save is rejected with a message at the options
+
+### Requirement: Delete options and values
+An authorized user SHALL delete an option after confirmation. Deleting SHALL be rejected while a resource uses the option; the rejection SHALL name the resources. Removing a value from an option SHALL be allowed.
+
+#### Scenario: Option in use
+- **GIVEN** "Prusa MK4" uses "Material"
+- **WHEN** the user deletes "Material"
+- **THEN** the deletion is rejected with the message that "Prusa MK4" uses it
+
+### Requirement: Log option changes
+The system SHALL record an event in the event log with acting user and option name when an option is created, changed or deleted.
+
+#### Scenario: Log change
+- **WHEN** a user adds the value "PETG" to "Material"
+- **THEN** the event log contains an entry naming the user and "Material"
+
+### Requirement: Option pages
+Users with "manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price modes and access. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency.
+
+#### Scenario: Edit values
+- **WHEN** the user restricts "Resin" to role "Resin trained" and saves
+- **THEN** a success message is shown and the list shows "Resin" as restricted

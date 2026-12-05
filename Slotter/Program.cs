@@ -99,6 +99,8 @@ builder.Services.AddScoped<UserProfileService>();
 
 builder.Services.AddScoped<OpeningHoursService>();
 builder.Services.AddScoped<ResourceService>();
+builder.Services.AddScoped<ResourceGroupService>();
+builder.Services.AddScoped<ResourceOptionService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();

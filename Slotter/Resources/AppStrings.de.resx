@@ -1285,7 +1285,7 @@
     <value>Für andere buchen</value>
   </data>
   <data name="Permission_BookForOthers_Description" xml:space="preserve">
-    <value>Buchungen für andere Nutzer anlegen. Der andere Nutzer braucht Buchungszugang zur Ressource.</value>
+    <value>Buchungen für andere Nutzer anlegen. Der andere Nutzer braucht Buchungszugang, außer mit dem Recht „Ohne Zugang buchen“.</value>
   </data>
   <data name="EventCategory_Resources" xml:space="preserve">
     <value>Ressourcen</value>
@@ -1303,7 +1303,7 @@
     <value>„{0}“ kann nicht gelöscht werden, weil diese Ressourcen es verwenden: {1}.</value>
   </data>
   <data name="Role_Err_RoleUsedByResource" xml:space="preserve">
-    <value>Die Rolle kann nicht gelöscht werden, weil diese Ressourcen sie verwenden: {0}.</value>
+    <value>Die Rolle kann nicht gelöscht werden, weil diese Ressourcen oder Ausprägungen sie verwenden: {0}.</value>
   </data>
   <data name="Res_List_Title" xml:space="preserve">
     <value>Ressourcen</value>
@@ -1345,7 +1345,7 @@
     <value>Ressource löschen</value>
   </data>
   <data name="Res_Delete_Confirm" xml:space="preserve">
-    <value>„{0}“ mit Materialien und Rolleneinstellungen löschen?</value>
+    <value>„{0}“ löschen?</value>
   </data>
   <data name="Res_Deleted" xml:space="preserve">
     <value>„{0}“ gelöscht.</value>
@@ -1446,33 +1446,6 @@
   <data name="Res_Form_Roles" xml:space="preserve">
     <value>Rollen</value>
   </data>
-  <data name="Res_Form_SelfBooking" xml:space="preserve">
-    <value>Selbst buchen</value>
-  </data>
-  <data name="Res_Form_SelfBookingHelp" xml:space="preserve">
-    <value>Wer die Ressource selbst buchen darf. Für Nutzer ohne Selbstbuchung können nur andere buchen.</value>
-  </data>
-  <data name="Res_Form_SelfBookingEveryone" xml:space="preserve">
-    <value>Alle mit Buchungszugang</value>
-  </data>
-  <data name="Res_Form_SelfBookingRoles" xml:space="preserve">
-    <value>Inhaber ausgewählter Rollen</value>
-  </data>
-  <data name="Res_Form_SelfBookingNone" xml:space="preserve">
-    <value>Keine Rolle ausgewählt: niemand darf selbst buchen.</value>
-  </data>
-  <data name="Res_Form_Materials" xml:space="preserve">
-    <value>Materialien</value>
-  </data>
-  <data name="Res_Form_AddMaterial" xml:space="preserve">
-    <value>Material hinzufügen</value>
-  </data>
-  <data name="Res_Form_NoMaterials" xml:space="preserve">
-    <value>Keine Materialien.</value>
-  </data>
-  <data name="Res_Form_MaterialName" xml:space="preserve">
-    <value>Material</value>
-  </data>
   <data name="Res_Form_PriceMode" xml:space="preserve">
     <value>Preis</value>
   </data>
@@ -1482,14 +1455,11 @@
   <data name="Res_PriceMode_Replaces" xml:space="preserve">
     <value>Ersetzt den Ressourcenpreis</value>
   </data>
-  <data name="Res_Form_MaterialRequired" xml:space="preserve">
-    <value>Material für Buchung erforderlich</value>
-  </data>
   <data name="Res_Form_Save" xml:space="preserve">
     <value>Speichern</value>
   </data>
   <data name="Res_Form_Saved" xml:space="preserve">
-    <value>Ressource gespeichert.</value>
+    <value>Gespeichert.</value>
   </data>
   <data name="Res_Form_HasErrors" xml:space="preserve">
     <value>Nicht gespeichert. Markierte Fehler korrigieren.</value>
@@ -1501,7 +1471,7 @@
     <value>Höchstens {0} Zeichen.</value>
   </data>
   <data name="Res_Err_NameDuplicate" xml:space="preserve">
-    <value>Eine Ressource „{0}“ gibt es bereits.</value>
+    <value>Der Name „{0}“ ist bereits vergeben.</value>
   </data>
   <data name="Res_Err_DescriptionTooLong" xml:space="preserve">
     <value>Höchstens {0} Zeichen.</value>
@@ -1529,21 +1499,6 @@
   </data>
   <data name="Res_Err_RoleScheduleDuplicate" xml:space="preserve">
     <value>Diese Rolle hat bereits Öffnungszeiten.</value>
-  </data>
-  <data name="Res_Err_MaterialNameRequired" xml:space="preserve">
-    <value>Materialname ist erforderlich.</value>
-  </data>
-  <data name="Res_Err_MaterialNameTooLong" xml:space="preserve">
-    <value>Höchstens {0} Zeichen.</value>
-  </data>
-  <data name="Res_Err_MaterialNameDuplicate" xml:space="preserve">
-    <value>Das Material „{0}“ gibt es mehrfach.</value>
-  </data>
-  <data name="Res_Err_MaterialPriceInvalid" xml:space="preserve">
-    <value>Gib einen Preis ab 0 mit höchstens 2 Nachkommastellen ein.</value>
-  </data>
-  <data name="Res_Err_MaterialMissing" xml:space="preserve">
-    <value>Füge ein Material hinzu oder schalte „Material erforderlich“ aus.</value>
   </data>
   <data name="Res_Err_UnknownRole" xml:space="preserve">
     <value>Eine ausgewählte Rolle gibt es nicht mehr. Lade die Seite neu.</value>
@@ -1575,17 +1530,8 @@
   <data name="Booking_Violation_OutsideOpeningHours" xml:space="preserve">
     <value>Die Buchung liegt außerhalb der Öffnungszeiten.</value>
   </data>
-  <data name="Booking_Violation_MaterialRequired" xml:space="preserve">
-    <value>Wähle ein Material aus.</value>
-  </data>
-  <data name="Booking_Violation_MaterialUnknown" xml:space="preserve">
-    <value>Das Material gehört nicht zu dieser Ressource.</value>
-  </data>
   <data name="Booking_Violation_UserNotFound" xml:space="preserve">
     <value>Den Nutzer gibt es nicht.</value>
-  </data>
-  <data name="Res_Form_SelfBookingWithoutAccess" xml:space="preserve">
-    <value>Kein Buchungszugang, daher können diese Rollen nicht buchen: {0}. Nimm sie in den Buchungszugang auf.</value>
   </data>
   <data name="Email_ConfirmEmail_Subject" xml:space="preserve">
     <value>E-Mail-Adresse für {ProductName} bestätigen</value>
@@ -1652,6 +1598,204 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   </data>
   <data name="EventDetail_EmailType" xml:space="preserve">
     <value>E-Mail-Typ</value>
+  </data>
+  <data name="Nav_ResourceGroups" xml:space="preserve">
+    <value>Ressourcengruppen</value>
+  </data>
+  <data name="Nav_ResourceOptions" xml:space="preserve">
+    <value>Varianten</value>
+  </data>
+  <data name="Permission_BookResources" xml:space="preserve">
+    <value>Ressourcen buchen</value>
+  </data>
+  <data name="Permission_BookResources_Description" xml:space="preserve">
+    <value>Ressourcen für sich selbst buchen. Buchungszugang zur Ressource ist weiterhin nötig.</value>
+  </data>
+  <data name="Permission_BookWithoutAccess" xml:space="preserve">
+    <value>Ohne Zugang buchen</value>
+  </data>
+  <data name="Permission_BookWithoutAccess_Description" xml:space="preserve">
+    <value>Zusammen mit „Für andere buchen“: für Nutzer ohne Zugang zur Ressource oder Ausprägung buchen.</value>
+  </data>
+  <data name="Event_Resources_GroupCreated" xml:space="preserve">
+    <value>{Actor} hat die Ressourcengruppe {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_GroupChanged" xml:space="preserve">
+    <value>{Actor} hat die Ressourcengruppe {Subject} geändert.</value>
+  </data>
+  <data name="Event_Resources_GroupDeleted" xml:space="preserve">
+    <value>{Actor} hat die Ressourcengruppe {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Resources_OptionCreated" xml:space="preserve">
+    <value>{Actor} hat die Variante {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_OptionChanged" xml:space="preserve">
+    <value>{Actor} hat die Variante {Subject} geändert.</value>
+  </data>
+  <data name="Event_Resources_OptionDeleted" xml:space="preserve">
+    <value>{Actor} hat die Variante {Subject} gelöscht.</value>
+  </data>
+  <data name="Res_Col_Group" xml:space="preserve">
+    <value>Gruppe</value>
+  </data>
+  <data name="Res_List_FilterGroup" xml:space="preserve">
+    <value>Nach Gruppe filtern</value>
+  </data>
+  <data name="Res_Form_Group" xml:space="preserve">
+    <value>Gruppe</value>
+  </data>
+  <data name="Res_Form_GroupHelp" xml:space="preserve">
+    <value>Nur zum Ordnen und Filtern.</value>
+  </data>
+  <data name="Res_Form_AccessHelp" xml:space="preserve">
+    <value>Nutzer buchen selbst mit dem Recht „Ressourcen buchen“; Personal mit „Für andere buchen“ bucht für Nutzer mit Zugang.</value>
+  </data>
+  <data name="Res_Form_Options" xml:space="preserve">
+    <value>Varianten</value>
+  </data>
+  <data name="Res_Form_AddOption" xml:space="preserve">
+    <value>Variante hinzufügen</value>
+  </data>
+  <data name="Res_Form_NoOptions" xml:space="preserve">
+    <value>Keine Varianten. Beim Buchen ist keine Auswahl nötig.</value>
+  </data>
+  <data name="Res_Form_NoOptionsDefined" xml:space="preserve">
+    <value>Noch keine Varianten angelegt. Sie werden unter Varianten angelegt.</value>
+  </data>
+  <data name="Res_Form_Option" xml:space="preserve">
+    <value>Variante</value>
+  </data>
+  <data name="Res_Form_OptionRequired" xml:space="preserve">
+    <value>Pflicht</value>
+  </data>
+  <data name="Res_Err_OptionIncomplete" xml:space="preserve">
+    <value>Variante auswählen.</value>
+  </data>
+  <data name="Res_Err_OptionDuplicate" xml:space="preserve">
+    <value>Die Variante ist doppelt zugeordnet.</value>
+  </data>
+  <data name="Res_Err_ReplacingOptionsConflict" xml:space="preserve">
+    <value>Nur eine Variante darf den Ressourcenpreis ersetzen: {0}.</value>
+  </data>
+  <data name="Res_Err_UnknownOption" xml:space="preserve">
+    <value>Eine ausgewählte Variante gibt es nicht mehr. Seite neu laden.</value>
+  </data>
+  <data name="Res_Err_UnknownGroup" xml:space="preserve">
+    <value>Die ausgewählte Gruppe gibt es nicht mehr. Seite neu laden.</value>
+  </data>
+  <data name="Res_Err_GroupNotFound" xml:space="preserve">
+    <value>Ressourcengruppe nicht gefunden.</value>
+  </data>
+  <data name="Res_Err_GroupInUse" xml:space="preserve">
+    <value>„{0}“ kann nicht gelöscht werden, weil diese Ressourcen dazugehören: {1}.</value>
+  </data>
+  <data name="Res_Err_OptionNotFound" xml:space="preserve">
+    <value>Variante nicht gefunden.</value>
+  </data>
+  <data name="Res_Err_OptionInUse" xml:space="preserve">
+    <value>„{0}“ kann nicht gelöscht werden, weil diese Ressourcen sie verwenden: {1}.</value>
+  </data>
+  <data name="Res_Err_ValuesMissing" xml:space="preserve">
+    <value>Mindestens eine Ausprägung hinzufügen.</value>
+  </data>
+  <data name="Res_Err_ValueNameRequired" xml:space="preserve">
+    <value>Namen eingeben.</value>
+  </data>
+  <data name="Res_Err_ValueNameTooLong" xml:space="preserve">
+    <value>Höchstens {0} Zeichen.</value>
+  </data>
+  <data name="Res_Err_ValueNameDuplicate" xml:space="preserve">
+    <value>Die Ausprägung „{0}“ gibt es doppelt.</value>
+  </data>
+  <data name="Res_Err_ValuePriceInvalid" xml:space="preserve">
+    <value>Der Preis muss 0 oder größer sein, mit höchstens 2 Nachkommastellen.</value>
+  </data>
+  <data name="Res_Err_ValueRoleRequired" xml:space="preserve">
+    <value>Mindestens eine Rolle auswählen.</value>
+  </data>
+  <data name="ResGroup_List_Title" xml:space="preserve">
+    <value>Ressourcengruppen</value>
+  </data>
+  <data name="ResGroup_List_New" xml:space="preserve">
+    <value>Neue Gruppe</value>
+  </data>
+  <data name="ResGroup_List_Help" xml:space="preserve">
+    <value>Gruppen ordnen und filtern die Ressourcenliste. Sie vergeben keine Rechte.</value>
+  </data>
+  <data name="ResGroup_List_Empty" xml:space="preserve">
+    <value>Noch keine Ressourcengruppen.</value>
+  </data>
+  <data name="ResGroup_Col_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="ResGroup_Delete_Title" xml:space="preserve">
+    <value>Ressourcengruppe löschen</value>
+  </data>
+  <data name="ResGroup_Form_TitleNew" xml:space="preserve">
+    <value>Neue Ressourcengruppe</value>
+  </data>
+  <data name="ResGroup_Form_TitleEdit" xml:space="preserve">
+    <value>Ressourcengruppe bearbeiten</value>
+  </data>
+  <data name="ResGroup_Form_NotFound" xml:space="preserve">
+    <value>Ressourcengruppe nicht gefunden.</value>
+  </data>
+  <data name="ResOpt_List_Title" xml:space="preserve">
+    <value>Varianten</value>
+  </data>
+  <data name="ResOpt_List_New" xml:space="preserve">
+    <value>Neue Variante</value>
+  </data>
+  <data name="ResOpt_List_Help" xml:space="preserve">
+    <value>Varianten werden beim Buchen gewählt, z. B. „Material“ mit den Ausprägungen „PLA“ und „rPLA“. Zuordnung zu Ressourcen im Ressourcenformular.</value>
+  </data>
+  <data name="ResOpt_List_Empty" xml:space="preserve">
+    <value>Noch keine Varianten.</value>
+  </data>
+  <data name="ResOpt_Col_Values" xml:space="preserve">
+    <value>Ausprägungen</value>
+  </data>
+  <data name="ResOpt_RestrictedTo" xml:space="preserve">
+    <value>nur {0}</value>
+  </data>
+  <data name="ResOpt_Delete_Title" xml:space="preserve">
+    <value>Variante löschen</value>
+  </data>
+  <data name="ResOpt_Form_TitleNew" xml:space="preserve">
+    <value>Neue Variante</value>
+  </data>
+  <data name="ResOpt_Form_TitleEdit" xml:space="preserve">
+    <value>Variante bearbeiten</value>
+  </data>
+  <data name="ResOpt_Form_NotFound" xml:space="preserve">
+    <value>Variante nicht gefunden.</value>
+  </data>
+  <data name="ResOpt_Form_NameHelp" xml:space="preserve">
+    <value>Z. B. „Material“.</value>
+  </data>
+  <data name="ResOpt_Form_Values" xml:space="preserve">
+    <value>Ausprägungen</value>
+  </data>
+  <data name="ResOpt_Form_AddValue" xml:space="preserve">
+    <value>Ausprägung hinzufügen</value>
+  </data>
+  <data name="ResOpt_Form_ValueName" xml:space="preserve">
+    <value>Ausprägung</value>
+  </data>
+  <data name="ResOpt_Form_UsableByAll" xml:space="preserve">
+    <value>Alle mit Zugang zur Ressource</value>
+  </data>
+  <data name="Booking_Violation_OptionRequired" xml:space="preserve">
+    <value>Eine Ausprägung für {0} auswählen.</value>
+  </data>
+  <data name="Booking_Violation_OptionUnknown" xml:space="preserve">
+    <value>Eine ausgewählte Ausprägung gehört nicht zu dieser Ressource.</value>
+  </data>
+  <data name="Booking_Violation_OptionValueTwice" xml:space="preserve">
+    <value>Nur eine Ausprägung von {0} auswählen.</value>
+  </data>
+  <data name="Booking_Violation_OptionValueNoPermission" xml:space="preserve">
+    <value>Der Nutzer darf {0} nicht verwenden.</value>
   </data>
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>Sie können nur Rollen ändern, deren Berechtigungen Sie selbst haben.</value>

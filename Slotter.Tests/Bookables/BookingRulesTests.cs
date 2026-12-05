@@ -23,23 +23,57 @@ public class BookingRulesTests
         r.Id = 1;
         r.DefaultScheduleId = Lab.Id;
         r.BookableByAll = false;
-        r.SelfBookingEveryone = false;
         r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.SelfBooking });
         return r;
     }
 
-    private static BookingParty User(string id, params string[] roles) => new(id, roles.ToHashSet(), false, false);
+    /// <summary>"Material" (required) with PLA (all), Resin (role "resin", replaces); "Finish" with Sanding (adds).</summary>
+    private static Resource Printer()
+    {
+        var r = Laser();
+        var material = new ResourceOption
+        {
+            Id = 10,
+            Name = "Material",
+            Values =
+            [
+                new ResourceOptionValue { Id = 11, OptionId = 10, Name = "PLA", PricePerHour = 0.50m },
+                new ResourceOptionValue
+                {
+                    Id = 12, OptionId = 10, Name = "Resin", PricePerHour = 3m, PriceMode = PriceMode.Replaces, UsableByAll = false,
+                    Roles = [new ResourceOptionValueRole { ValueId = 12, RoleId = "resin" }],
+                },
+            ],
+        };
+        var finish = new ResourceOption
+        {
+            Id = 20,
+            Name = "Finish",
+            Values = [new ResourceOptionValue { Id = 21, OptionId = 20, Name = "Sanding", PricePerHour = 0.20m }],
+        };
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 10, Option = material, Required = true });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 20, Option = finish });
+        return r;
+    }
 
-    private static readonly BookingParty Admin = new("admin", new HashSet<string>(), true, true);
+    /// <summary>A user who may book themselves ("book resources").</summary>
+    private static BookingParty User(string id, params string[] roles) => new(id, roles.ToHashSet(), false, MayBookSelf: true);
+
+    private static BookingParty StaffUser(bool withoutAccess = false) =>
+        new("staff", new HashSet<string>(), false, MayBookForOthers: true, MayBookWithoutAccess: withoutAccess);
+
+    private static readonly BookingParty Admin = new("admin", new HashSet<string>(), true);
 
     private static DateTime At(string hhmm, int days = 0) => Monday.AddDays(days).AddMinutes(M(hhmm));
 
-    private static List<BookingViolation> Check(Resource r, BookingParty booker, BookingParty target, string start, string end, int? material = null) =>
-        BookingRules.Check(r, booker, target, At(start), At(end), material, Schedules);
+    private static List<BookingViolation> Check(Resource r, BookingParty booker, BookingParty target, string start, string end, params int[] values) =>
+        Issues(r, booker, target, start, end, values).Select(i => i.Violation).ToList();
+
+    private static List<BookingIssue> Issues(Resource r, BookingParty booker, BookingParty target, string start, string end, params int[] values) =>
+        BookingRules.Check(r, booker, target, At(start), At(end), values, Schedules);
 
     [Fact]
-    public void Role_holder_may_book()
+    public void Role_holder_with_book_resources_may_book()
     {
         var anna = User("anna", "laser");
         Assert.Empty(Check(Laser(), anna, anna, "13:00", "14:00"));
@@ -57,7 +91,6 @@ public class BookingRulesTests
     {
         var r = Laser();
         r.BookableByAll = true;
-        r.SelfBookingEveryone = true;
         var ben = User("ben");
         Assert.Empty(Check(r, ben, ben, "13:00", "14:00"));
     }
@@ -69,25 +102,18 @@ public class BookingRulesTests
     }
 
     [Fact]
-    public void Access_without_self_booking_needs_someone_else_to_book()
+    public void Self_booking_needs_book_resources()
     {
-        var r = Laser();
-        r.Roles.RemoveAll(x => x.Kind == ResourceRoleKind.SelfBooking);
-        var anna = User("anna", "laser");
-        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Check(r, anna, anna, "13:00", "14:00"));
-
-        var staff = new BookingParty("staff", new HashSet<string>(), false, true);
-        Assert.Empty(Check(r, staff, anna, "13:00", "14:00"));
+        var jdoe = new BookingParty("jdoe", new HashSet<string> { "laser" }, false);
+        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Check(Laser(), jdoe, jdoe, "13:00", "14:00"));
+        Assert.Empty(Check(Laser(), StaffUser(), jdoe, "13:00", "14:00"));
     }
 
     [Fact]
-    public void Self_booking_everyone_applies_to_all_with_access()
+    public void Self_booking_requires_access()
     {
-        var r = Laser();
-        r.Roles.RemoveAll(x => x.Kind == ResourceRoleKind.SelfBooking);
-        r.SelfBookingEveryone = true;
-        var anna = User("anna", "laser");
-        Assert.Empty(Check(r, anna, anna, "13:00", "14:00"));
+        var max = User("max", "staff");
+        Assert.Equal([BookingViolation.NoAccess], Check(Laser(), max, max, "13:00", "14:00"));
     }
 
     [Fact]
@@ -102,9 +128,31 @@ public class BookingRulesTests
     [Fact]
     public void Booking_for_others_needs_access_of_the_target()
     {
-        var staff = new BookingParty("staff", new HashSet<string>(), false, true);
         var ben = User("ben");
-        Assert.Equal([BookingViolation.NoAccess], Check(Laser(), staff, ben, "13:00", "14:00"));
+        Assert.Equal([BookingViolation.NoAccess], Check(Laser(), StaffUser(), ben, "13:00", "14:00"));
+    }
+
+    [Fact]
+    public void Book_without_access_overrides_resource_and_value_access()
+    {
+        var max = User("max");
+        Assert.Empty(Check(Printer(), StaffUser(withoutAccess: true), max, "13:00", "14:00", 12));
+        Assert.Empty(Check(Printer(), Admin, max, "13:00", "14:00", 12));
+    }
+
+    [Fact]
+    public void Book_without_access_needs_book_for_others()
+    {
+        var jdoe = new BookingParty("jdoe", new HashSet<string>(), false, MayBookSelf: true, MayBookWithoutAccess: true);
+        var max = User("max");
+        Assert.Equal([BookingViolation.NotAllowedForOthers, BookingViolation.NoAccess], Check(Laser(), jdoe, max, "13:00", "14:00"));
+    }
+
+    [Fact]
+    public void Book_without_access_does_not_apply_to_oneself()
+    {
+        var staff = new BookingParty("staff", new HashSet<string>(), false, true, true, true);
+        Assert.Equal([BookingViolation.NoAccess], Check(Laser(), staff, staff, "13:00", "14:00"));
     }
 
     [Fact]
@@ -138,8 +186,8 @@ public class BookingRulesTests
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "early", ScheduleId = morning.Id });
         var schedules = new Dictionary<int, OpeningHoursSchedule>(Schedules) { [3] = morning };
         var eve = User("eve", "laser", "early");
-        Assert.Equal([BookingViolation.OutsideOpeningHours],
-            BookingRules.Check(r, eve, eve, At("11:00"), At("13:00"), null, schedules));
+        Assert.Equal([new BookingIssue(BookingViolation.OutsideOpeningHours)],
+            BookingRules.Check(r, eve, eve, At("11:00"), At("13:00"), [], schedules));
     }
 
     [Fact]
@@ -147,7 +195,7 @@ public class BookingRulesTests
     {
         var r = Laser();
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = Staff.Id });
-        var staff = new BookingParty("staff-user", new HashSet<string> { "staff" }, false, true);
+        var staff = new BookingParty("staff-user", new HashSet<string> { "staff" }, false, MayBookForOthers: true);
         var anna = User("anna", "laser");
         Assert.Equal([BookingViolation.OutsideOpeningHours], Check(r, staff, anna, "09:00", "10:00"));
     }
@@ -171,26 +219,52 @@ public class BookingRulesTests
     }
 
     [Fact]
-    public void Material_rules()
+    public void Required_option_missing_names_the_option()
     {
-        var r = Laser();
-        r.Materials.Add(new ResourceMaterial { Id = 7, Name = "Acrylic" });
-        r.MaterialRequired = true;
         var anna = User("anna", "laser");
-        Assert.Equal([BookingViolation.MaterialRequired], Check(r, anna, anna, "13:00", "14:00"));
-        Assert.Equal([BookingViolation.MaterialUnknown], Check(r, anna, anna, "13:00", "14:00", 8));
-        Assert.Empty(Check(r, anna, anna, "13:00", "14:00", 7));
+        Assert.Equal([new BookingIssue(BookingViolation.OptionRequired, "Material")], Issues(Printer(), anna, anna, "13:00", "14:00"));
+        Assert.Empty(Check(Printer(), anna, anna, "13:00", "14:00", 11));
+        Assert.Empty(Check(Printer(), anna, anna, "13:00", "14:00", 11, 21));
+    }
+
+    [Fact]
+    public void Two_values_of_one_option()
+    {
+        var anna = User("anna", "laser", "resin");
+        Assert.Equal([new BookingIssue(BookingViolation.OptionValueTwice, "Material")], Issues(Printer(), anna, anna, "13:00", "14:00", 11, 12));
+    }
+
+    [Fact]
+    public void Value_not_of_this_resource()
+    {
+        var anna = User("anna", "laser");
+        Assert.Equal([BookingViolation.OptionUnknown], Check(Printer(), anna, anna, "13:00", "14:00", 11, 99));
+    }
+
+    [Fact]
+    public void Restricted_value_needs_the_role()
+    {
+        var anna = User("anna", "laser");
+        Assert.Equal([new BookingIssue(BookingViolation.OptionValueNoPermission, "Resin")], Issues(Printer(), anna, anna, "13:00", "14:00", 12));
+        var rita = User("rita", "laser", "resin");
+        Assert.Empty(Check(Printer(), rita, rita, "13:00", "14:00", 12));
+        Assert.Empty(Check(Printer(), Admin, Admin, "13:00", "14:00", 12));
+    }
+
+    [Fact]
+    public void Value_access_is_checked_for_the_target()
+    {
+        var anna = User("anna", "laser");
+        Assert.Equal([BookingViolation.OptionValueNoPermission], Check(Printer(), StaffUser(), anna, "13:00", "14:00", 12));
     }
 
     [Fact]
     public void Reports_all_violations()
     {
-        var r = Laser();
-        r.MaterialRequired = true;
         var ben = User("ben");
         var carl = User("carl");
         Assert.Equal(
-            [BookingViolation.NotAllowedForOthers, BookingViolation.NoAccess, BookingViolation.NotOnSlotBoundary, BookingViolation.OutsideOpeningHours, BookingViolation.MaterialRequired],
-            Check(r, carl, ben, "08:10", "09:10"));
+            [BookingViolation.NotAllowedForOthers, BookingViolation.NoAccess, BookingViolation.NotOnSlotBoundary, BookingViolation.OutsideOpeningHours, BookingViolation.OptionRequired],
+            Check(Printer(), carl, ben, "08:10", "09:10"));
     }
 }

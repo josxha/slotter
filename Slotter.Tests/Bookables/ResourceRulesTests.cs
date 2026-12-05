@@ -12,7 +12,6 @@ public class ResourceRulesTests
         SlotMinutes = 30,
         DefaultScheduleId = 1,
         BookableByAll = true,
-        SelfBookingEveryone = true,
     };
 
     private static List<string> Codes(Resource r) => ResourceRules.NormalizeAndValidate(r).Select(i => i.Code).ToList();
@@ -120,42 +119,18 @@ public class ResourceRulesTests
     }
 
     [Fact]
-    public void Roles_are_dropped_when_all_or_everyone_is_selected()
+    public void Access_roles_are_deduplicated_and_dropped_when_all_is_selected()
     {
         var r = Valid();
         r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
-        r.Roles.Add(new ResourceRole { RoleId = "staff", Kind = ResourceRoleKind.SelfBooking });
         Assert.Empty(Codes(r));
         Assert.Empty(r.Roles);
 
-        r.SelfBookingEveryone = false;
-        r.Roles.Add(new ResourceRole { RoleId = "staff", Kind = ResourceRoleKind.SelfBooking });
-        r.Roles.Add(new ResourceRole { RoleId = "staff", Kind = ResourceRoleKind.SelfBooking });
+        r.BookableByAll = false;
+        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
         Assert.Empty(Codes(r));
         Assert.Single(r.Roles);
-    }
-
-    [Fact]
-    public void Self_booking_roles_without_access_are_reported()
-    {
-        var r = Valid();
-        r.BookableByAll = false;
-        r.SelfBookingEveryone = false;
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.SelfBooking });
-        r.Roles.Add(new ResourceRole { RoleId = "team", Kind = ResourceRoleKind.SelfBooking });
-        Assert.Equal(["team"], ResourceRules.SelfBookingRolesWithoutAccess(r));
-        r.BookableByAll = true;
-        Assert.Empty(ResourceRules.SelfBookingRolesWithoutAccess(r));
-    }
-
-    [Fact]
-    public void Self_booking_without_roles_is_valid()
-    {
-        var r = Valid();
-        r.SelfBookingEveryone = false;
-        Assert.Empty(Codes(r));
     }
 
     [Fact]
@@ -172,42 +147,39 @@ public class ResourceRulesTests
     }
 
     [Fact]
-    public void Materials_need_unique_names_and_valid_prices()
+    public void Option_assigned_once_and_selected()
     {
         var r = Valid();
-        r.Materials.Add(new ResourceMaterial { Name = "Acrylic", PricePerHour = 2m });
-        r.Materials.Add(new ResourceMaterial { Name = " acrylic ", PricePerHour = 2m });
-        r.Materials.Add(new ResourceMaterial { Name = "", PricePerHour = -1m });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 1 });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 1, Required = true });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 0 });
         var issues = ResourceRules.NormalizeAndValidate(r);
         Assert.Equal(
-            [
-                (ResourceIssueCodes.MaterialNameDuplicate, ResourceFields.Material(1)),
-                (ResourceIssueCodes.MaterialNameRequired, ResourceFields.Material(2)),
-                (ResourceIssueCodes.MaterialPriceInvalid, ResourceFields.Material(2)),
-            ],
+            [(ResourceIssueCodes.OptionDuplicate, ResourceFields.Option(1)), (ResourceIssueCodes.OptionIncomplete, ResourceFields.Option(2))],
             issues.Select(i => (i.Code, i.Field)));
-        Assert.Equal("acrylic", r.Materials[1].Name);
     }
 
     [Fact]
-    public void Material_required_needs_a_material()
+    public void Only_one_assigned_option_may_replace_the_price()
     {
-        var r = Valid();
-        r.MaterialRequired = true;
-        Assert.Equal([ResourceIssueCodes.MaterialMissing], Codes(r));
-        r.Materials.Add(new ResourceMaterial { Name = "PLA" });
-        Assert.Empty(Codes(r));
+        static ResourceOption Option(string name, PriceMode mode) =>
+            new() { Name = name, Values = [new ResourceOptionValue { Name = "x", PriceMode = mode }] };
+
+        Assert.Empty(ResourceRules.ReplacingOptionsConflict([Option("Material", PriceMode.Replaces), Option("Finish", PriceMode.Adds)]));
+        Assert.Equal(["Material", "Service level"],
+            ResourceRules.ReplacingOptionsConflict([Option("Material", PriceMode.Replaces), Option("Service level", PriceMode.Replaces)]));
     }
 
     [Fact]
-    public void Price_per_hour_with_material()
+    public void Price_per_hour_with_option_values()
     {
         var r = Valid();
-        r.PricePerHour = 5m;
-        var adds = new ResourceMaterial { Name = "Acrylic", PricePerHour = 2m, PriceMode = MaterialPriceMode.Adds };
-        var replaces = new ResourceMaterial { Name = "Own material", PricePerHour = 3m, PriceMode = MaterialPriceMode.Replaces };
-        Assert.Equal(5m, PriceCalculator.PerHour(r, null));
-        Assert.Equal(7m, PriceCalculator.PerHour(r, adds));
-        Assert.Equal(3m, PriceCalculator.PerHour(r, replaces));
+        r.PricePerHour = 1m;
+        var pla = new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m, PriceMode = PriceMode.Adds };
+        var resin = new ResourceOptionValue { Name = "Resin", PricePerHour = 3m, PriceMode = PriceMode.Replaces };
+        var support = new ResourceOptionValue { Name = "Support removal", PricePerHour = 0.2m, PriceMode = PriceMode.Adds };
+        Assert.Equal(1m, PriceCalculator.PerHour(r, []));
+        Assert.Equal(1.5m, PriceCalculator.PerHour(r, [pla]));
+        Assert.Equal(3.2m, PriceCalculator.PerHour(r, [resin, support]));
     }
 }
