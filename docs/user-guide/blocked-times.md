@@ -42,4 +42,4 @@ Creating, changing and deleting a blocked time is recorded with resources, perio
 
 ## Rules
 
-[blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-blocked-times/specs/blocked-times/spec.md), [blocked time management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-blocked-times/specs/blocked-time-management-ui/spec.md).
+[blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md), [blocked time management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-time-management-ui/spec.md).

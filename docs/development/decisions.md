@@ -194,5 +194,5 @@ Format:
 - Date: 2026-12-05
 - Status: Accepted
 - Context: Booked Scheduler cut blackouts and bookings automatically; operators need to block resources, sometimes single instances and without known end.
-- Decision: Blocked instances enter the existing instance check as intervals; saving a blocked time asks keep or cancel per affected booking and saves both in one transaction. Rules: [blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-blocked-times/specs/blocked-times/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-blocked-times/design.md) (D2, D5).
+- Decision: Blocked instances enter the existing instance check as intervals; saving a blocked time asks keep or cancel per affected booking and saves both in one transaction. Rules: [blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-blocked-times/design.md) (D2, D5).
 - Consequences: Kept bookings can exceed the instances during a blocked time. No recurrence. Blocked times have no own history; the event log records changes.

@@ -1,0 +1,65 @@
+# blocked-time-management-ui Specification
+
+## Purpose
+
+Defines the page to list, create, change, end and delete blocked times, its permission and navigation entry.
+
+## Requirements
+
+### Requirement: Manage blocked times permission
+The permission catalog SHALL contain "Manage blocked times". Only signed-in users holding it SHALL access `/blocked-times` and its subpages. It SHALL be independent of "manage resources".
+
+#### Scenario: Without permission
+- **GIVEN** a signed-in user with "manage resources" but not "Manage blocked times"
+- **WHEN** the user opens `/blocked-times`
+- **THEN** the access denied page is shown
+
+### Requirement: Navigation entry
+The administration navigation SHALL show "Blocked times" to users with "Manage blocked times".
+
+#### Scenario: Entry shown
+- **GIVEN** a user whose only permission is "Manage blocked times"
+- **WHEN** the user opens any page
+- **THEN** the administration navigation shows "Blocked times" only
+
+### Requirement: Blocked time list
+`/blocked-times` SHALL list blocked times with resources, start, end ("until further notice" if none), blocked instances, reason and creator, sorted by start descending. Filters: resource, resource group and period "current and upcoming" (default), "past" or "all". Running blocked times SHALL be marked.
+
+#### Scenario: Default filter
+- **GIVEN** a blocked time that ended yesterday and one that starts tomorrow
+- **WHEN** an authorized user opens `/blocked-times`
+- **THEN** only the one that starts tomorrow is listed
+
+#### Scenario: Filter by group
+- **GIVEN** blocked times for "Prusa MK4" (group "3D printing") and "Laser cutter" (group "Laser")
+- **WHEN** the user filters by "3D printing"
+- **THEN** only the blocked time for "Prusa MK4" is listed
+
+### Requirement: Blocked time form
+`/blocked-times/new` and `/blocked-times/{id}` SHALL offer resources (multi-select, with selecting all resources of a group or all resources), start date and time, end date and time or "until further notice", blocked instances ("all" or a number) and reason. The start SHALL default to now on create. Validation messages SHALL appear at the fields.
+
+#### Scenario: Select a group
+- **WHEN** the user selects group "3D printing" in the resource selection
+- **THEN** all resources of "3D printing" are selected and can be deselected one by one
+
+### Requirement: Conflict dialog
+If saving finds conflicting bookings, the page SHALL show them with user, resources, interval and a choice "keep" or "cancel" per booking, preset to "keep", plus "cancel all". Confirming SHALL save; aborting SHALL save nothing.
+
+#### Scenario: Abort
+- **GIVEN** the dialog lists one booking
+- **WHEN** the user aborts
+- **THEN** neither the blocked time nor the booking changes
+
+### Requirement: End now and delete from the UI
+The list and the form SHALL offer "end now" for running blocked times and "delete" with confirmation for every blocked time.
+
+#### Scenario: Delete
+- **WHEN** the user deletes a blocked time and confirms
+- **THEN** it is no longer listed
+
+### Requirement: Localized blocked time pages
+All texts of the blocked time pages SHALL be available in English and German. Dates and times SHALL be local wall-clock times of the installation.
+
+#### Scenario: German page
+- **WHEN** a user with German UI opens `/blocked-times`
+- **THEN** all labels are German
