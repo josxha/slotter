@@ -20,4 +20,4 @@
 
 ## Workflow follow-up
 
-- [ ] AI code review, then archive the change and switch doc spec links to `openspec/specs/`.
+- [x] AI code review, then archive the change and switch doc spec links to `openspec/specs/`.

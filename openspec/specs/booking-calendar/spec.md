@@ -1,0 +1,191 @@
+# booking-calendar Specification
+
+## Purpose
+
+Day and week calendar of resources with bookings, blocked times and free capacity, and selection of a free time to book.
+
+## Requirements
+
+### Requirement: Calendar page
+Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar`. Users who are not signed in SHALL be sent to sign in. The page SHALL show one day, by default today, or one week, with all resources as rows sorted by group (no group last), then name, and the hours of the day as columns.
+
+#### Scenario: Open the calendar
+- **GIVEN** "jdoe" is signed in without any permission
+- **WHEN** "jdoe" opens `/calendar`
+- **THEN** today's calendar with all resources is shown
+
+#### Scenario: Not signed in
+- **WHEN** an anonymous visitor opens `/calendar`
+- **THEN** the sign-in page is shown
+
+### Requirement: Day navigation
+The page SHALL offer previous, next, today and a date picker; previous and next move by one day in the day view and by one week in the week view. The shown date, the view and the selected groups SHALL be part of the URL (`/calendar?date=2026-03-02&view=week&group=1`), so that opening the URL shows the same view.
+
+#### Scenario: Next day
+- **GIVEN** the calendar shows Monday 2 March 2026
+- **WHEN** the user selects next day
+- **THEN** Tuesday 3 March 2026 is shown and the URL contains `date=2026-03-03`
+
+### Requirement: Week view
+The page SHALL switch between "Day" and "Week". The week view SHALL show the week of the shown date, starting on the first day of the week of the UI language, as one grid per day below each other with the date as heading. It SHALL show only days on which a shown resource is open for any role or has a booking. All grids of the week SHALL use the same hours. Without such a day the page SHALL say "No resource is open in this week."
+
+#### Scenario: Week without weekend
+- **GIVEN** the shown resources open Monday to Friday for some role and no booking exists on the weekend
+- **WHEN** the user selects "Week" for Wednesday 4 March 2026 in English
+- **THEN** the grids for Monday 2 to Friday 6 March are shown and the URL contains `view=week`
+
+#### Scenario: Day open only for another role
+- **GIVEN** "Laser cutter" opens Saturday 10:00–14:00 only for role "Staff" and "jdoe" is not in "Staff"
+- **WHEN** "jdoe" opens the week view
+- **THEN** Saturday is shown and "Laser cutter" is shaded on Saturday
+
+#### Scenario: Next week
+- **GIVEN** the week view shows the week of Monday 2 March 2026
+- **WHEN** the user selects next
+- **THEN** the week of Monday 9 March 2026 is shown
+
+### Requirement: Group filter
+Above the grid the page SHALL show one chip per resource group that has resources. Selecting chips SHALL limit the rows to the resources of the selected groups; without selection all resources SHALL be shown.
+
+#### Scenario: Filter by group
+- **GIVEN** "Prusa MK4" in group "3D printing" and "Laser cutter" in group "Laser"
+- **WHEN** the user selects the chip "Laser"
+- **THEN** only the row "Laser cutter" is shown
+
+### Requirement: Shown time range
+The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role, extended to every booking on that day. Periods outside the opening hours that apply to the viewer SHALL be shaded per row, and on today time before now SHALL be shaded. Without opening hours and bookings the page SHALL say "No resource is open on this day."
+
+#### Scenario: Range from opening hours
+- **GIVEN** "Laser cutter" opens Monday 12:00–18:00 and "Prusa MK4" Monday 09:30–16:00
+- **WHEN** the user opens Monday
+- **THEN** the columns span 09:00–18:00 and "Laser cutter" is shaded 09:00–12:00
+
+#### Scenario: Closed day
+- **GIVEN** no resource opens on Sunday and no booking exists on Sunday
+- **WHEN** the user opens Sunday
+- **THEN** the page shows "No resource is open on this day."
+
+### Requirement: Bookings and blocked times in the grid
+Each row SHALL show the uncancelled bookings and the blocked times of the resource that overlap the day, each from start to end. Blocked times SHALL show "Blocked" and their reason. A booking with several resources SHALL appear in each of its rows.
+
+#### Scenario: Cancelled booking
+- **GIVEN** a cancelled booking of "Laser cutter" Monday 13:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** no booking is shown for "Laser cutter" 13:00–14:00
+
+#### Scenario: Blocked time
+- **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
+- **WHEN** the user opens Monday
+- **THEN** the row "Laser cutter" shows "Blocked: Out of order"
+
+### Requirement: Compact rows for instances
+Bookings and blocked instances of a resource SHALL be placed on as few rows as possible, so that overlapping entries use different rows and the number of rows equals the largest number of entries at one moment. A resource with one instance SHALL have one row. A resource with several instances SHALL get one more row without entries, labeled "{name} ({n}×)" where n is the number of instances not used by any entry that day, or "{name}" if n is 0. Rows SHALL NOT represent specific instances.
+
+#### Scenario: Four laser cutters, two bookings at once
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has 2 rows with one booking each and a free row "LS200 (2×)"
+
+#### Scenario: Adjacent bookings share a row
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 14:00–15:00
+- **WHEN** the user opens Monday
+- **THEN** both bookings are in one row and the free row is "LS200 (3×)"
+
+#### Scenario: No bookings
+- **GIVEN** "LS200" with 4 instances has no booking on Monday
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has only the free row "LS200 (4×)"
+
+#### Scenario: All instances used at one moment
+- **GIVEN** "Prusa MK4" with 2 instances is booked Monday 13:00–14:00 twice
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with one booking each and a free row "Prusa MK4" whose slots 13:00–14:00 are not free
+
+#### Scenario: Partial block
+- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–18:00
+- **WHEN** the user opens Monday
+- **THEN** one row shows the blocked time and the free row is "Prusa MK4 (1×)"
+
+#### Scenario: One instance
+- **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** "Laser cutter" has one row with the booking and free slots before and after it
+
+### Requirement: Details only for viewers
+For users without "View bookings" who are not administrators, bookings of other users SHALL show only "Booked" with the interval: no user, note, attribute, option value or price, and SHALL NOT open. Their own bookings (bookings for them) SHALL show "My booking" and open the booking details page. Holders of "View bookings" and administrators SHALL see the name of the user each booking is for and open every booking.
+
+#### Scenario: Booking of another user
+- **GIVEN** "anna" booked "Laser cutter" Monday 13:00–14:00 and "jdoe" does not hold "View bookings"
+- **WHEN** "jdoe" opens Monday
+- **THEN** "Booked 13:00–14:00" is shown without "anna" and without a link
+
+#### Scenario: Own booking
+- **GIVEN** "jdoe" booked "Laser cutter" Monday 13:00–14:00
+- **WHEN** "jdoe" selects the booking in the calendar
+- **THEN** the details page of the booking is shown
+
+#### Scenario: Viewer
+- **GIVEN** "desk" holds "View bookings" and "anna" booked "Laser cutter" Monday 13:00–14:00
+- **WHEN** "desk" opens Monday
+- **THEN** the booking shows "Anna Smith" and opens its details page
+
+### Requirement: Book from the calendar
+The resource name SHALL link to `/book?resource={id}` when the viewer may book the resource for themselves; otherwise it SHALL be plain text.
+
+#### Scenario: Resource without access
+- **GIVEN** "jdoe" has no booking access to "Laser cutter"
+- **WHEN** "jdoe" opens the calendar
+- **THEN** "Laser cutter" is shown without link
+
+### Requirement: Select a time in the grid
+In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, cover only free slots (open for the viewer, not ended, free instance of the resource) and last at least the minimum duration from the start slot.
+
+#### Scenario: Drag over free slots
+- **GIVEN** "Laser cutter" (slot 30) is free Monday 13:00–15:00 and "jdoe" may book it
+- **WHEN** "jdoe" drags from the slot 13:00 to the slot 14:30
+- **THEN** the booking page opens with "Laser cutter", Monday 13:00–15:00
+
+#### Scenario: Click uses the minimum duration
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:00–14:00
+- **WHEN** "jdoe" clicks the slot 13:00
+- **THEN** the booking page opens with "Laser cutter", Monday 13:00–14:00
+
+#### Scenario: Selection stops at a booking
+- **GIVEN** "Laser cutter" with 1 instance is booked Monday 14:00–15:00
+- **WHEN** "jdoe" drags from 13:00 to 15:30
+- **THEN** the selection ends at 14:00
+
+#### Scenario: Highlight shows the booked interval
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:00–14:00
+- **WHEN** "jdoe" presses the slot 13:00
+- **THEN** the slots 13:00 and 13:30 are highlighted
+
+#### Scenario: Minimum duration reaches a taken slot
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:30–14:00 and booked 14:00–15:00
+- **WHEN** "jdoe" clicks the slot 13:30
+- **THEN** nothing is selected
+
+#### Scenario: No selection without access
+- **GIVEN** "jdoe" has no booking access to "Laser cutter"
+- **WHEN** "jdoe" clicks a free slot of "Laser cutter"
+- **THEN** nothing is selected
+
+### Requirement: Check the selection on release
+Releasing a selection SHALL check the interval with the booking rules (opening hours with end rule, conflicts) and open `/book?resource={id}&start={start}&end={end}`. If the check fails, the calendar SHALL stay open and say that the time cannot be booked.
+
+#### Scenario: Valid selection opens the booking page
+- **GIVEN** "Laser cutter" is free Monday 13:00–15:00 for "jdoe"
+- **WHEN** "jdoe" selects 13:00–15:00 and releases
+- **THEN** `/book?resource={id}&start=…T13:00&end=…T15:00` opens
+
+#### Scenario: Interval rejected by the booking rules
+- **GIVEN** "jdoe" selects free slots that span windows of two different opening hours of "Laser cutter"
+- **WHEN** "jdoe" releases
+- **THEN** the calendar stays open and says that the time cannot be booked
+
+### Requirement: Localized calendar
+All texts of the calendar SHALL be available in English and German. Times SHALL be local wall-clock times of the installation in the format of the UI language.
+
+#### Scenario: German calendar
+- **WHEN** a user with German UI opens `/calendar`
+- **THEN** all labels are German
