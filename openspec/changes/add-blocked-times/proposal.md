@@ -1,10 +1,11 @@
 ## Why
 
-Resources are sometimes unusable for a period: a machine is broken, in maintenance or reserved for a training. Today staff can only book the resource themselves to block it. Such a booking needs a user, does not say why the resource is unavailable and does not deal with bookings that already exist in the period.
+Resources are sometimes unusable for a period: a machine is broken, in maintenance or used for an event for a few hours. Today staff can only book the resource themselves to block it. Such a booking needs a user, does not say why the resource is unavailable and does not deal with bookings that already exist in the period.
 
 ## What Changes
 
 - New entity "blocked time": one or more resources, start, optional end (open end = until further notice), number of blocked instances (all or fewer), public reason.
+- Blocked times are not bookings: no user, price, emails or usage.
 - Blocked instances count against the instances of a resource. Booking, changing a booking and the free start times treat them like bookings. Nobody can book over a blocked time.
 - Saving a blocked time lists the bookings it conflicts with. The user decides per booking to keep or cancel it. Nothing is shortened, split or cancelled automatically.
 - Cancelled bookings get the cancellation email with the reason.

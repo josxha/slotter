@@ -23,6 +23,14 @@ A blocked time SHALL have one or more resources, each at most once, a start, an 
 - **WHEN** a blocked time is saved with an empty reason
 - **THEN** the save is rejected with a message at the reason
 
+### Requirement: Blocked times are not bookings
+A blocked time SHALL NOT be a booking: it SHALL NOT appear in booking lists, have a price, a user it is for, booking emails or reminders, and SHALL NOT count as usage of a resource.
+
+#### Scenario: Event block
+- **GIVEN** "Laser cutter" is blocked Monday 14:00–17:00 with reason "Workshop"
+- **WHEN** an authorized user opens all bookings
+- **THEN** no booking for "Laser cutter" Monday 14:00–17:00 is listed
+
 ### Requirement: Blocked instances
 A blocked time with "all" SHALL block every instance of each of its resources. A number n SHALL block n instances of each resource, at most all of them. Blocked times SHALL NOT be bound to slots, opening hours or a minimum duration.
 
