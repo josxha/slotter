@@ -1,0 +1,58 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Booking confirmation
+After a booking is saved, the system SHALL send a confirmation email to the user the booking is for. It SHALL contain the resources with their option values, the interval, the total price, the note, the booking user if different from the recipient, and a link to the booking details page. It SHALL be sent whether or not a reminder is requested. A failed delivery SHALL NOT undo the booking.
+
+#### Scenario: Confirmation for oneself
+- **WHEN** "jdoe" books "Prusa MK4" with "PLA" Monday 13:00–14:30
+- **THEN** "jdoe" receives an email naming "Prusa MK4", "PLA", the interval, the price and a link to the booking
+
+#### Scenario: Booked by someone else
+- **WHEN** "assistant" books "Laser cutter" for "jdoe"
+- **THEN** the email to "jdoe" states that "assistant" made the booking
+
+#### Scenario: Delivery fails
+- **GIVEN** the SMTP server is not reachable
+- **WHEN** "jdoe" books "Laser cutter"
+- **THEN** the booking exists and an event "email could not be sent" with type "BookingConfirmation" is recorded
+
+### Requirement: Booking reminder
+`Bookings:ReminderLeadMinutes` (default 1440; 0 disables reminders) SHALL set how long before the start a reminder is sent. A booking SHALL have a flag "send reminder", default on, set by the booking user. The system SHALL send the reminder to the user the booking is for once the lead time is reached and before the start, at most once per booking. If the booking is created after its reminder time, no reminder SHALL be sent.
+
+#### Scenario: Reminder the day before
+- **GIVEN** lead time 1440 and a booking with reminder for Tuesday 13:00, created Monday 09:00
+- **WHEN** it is Monday 13:00
+- **THEN** the user receives a reminder for the booking, and no further reminder later
+
+#### Scenario: Booked shortly before the start
+- **GIVEN** lead time 1440
+- **WHEN** "jdoe" books Monday 15:00 at Monday 13:00
+- **THEN** no reminder is sent
+
+#### Scenario: Reminder switched off
+- **GIVEN** a booking with "send reminder" off
+- **WHEN** its reminder time is reached
+- **THEN** no reminder is sent
+
+#### Scenario: Server was down at the reminder time
+- **GIVEN** a booking for Tuesday 13:00 with lead time 1440 and the application stopped Monday 12:00–14:00
+- **WHEN** the application starts Monday 14:00
+- **THEN** the reminder is sent within one minute
+
+### Requirement: Booking email language and links
+Confirmation and reminder SHALL be rendered in the UI language of the request that created the booking, stored with the booking, falling back to English. Links SHALL use the instance URL `App:PublicUrl`. Values inserted into the HTML body SHALL be HTML-encoded.
+
+#### Scenario: German booking
+- **GIVEN** "jdoe" books with German UI
+- **WHEN** the confirmation and later the reminder are sent
+- **THEN** both are in German
+
+### Requirement: No booking emails while email is disabled
+With `Email:Enabled` false, no confirmation or reminder SHALL be sent, and reminders that became due while disabled SHALL NOT be sent after enabling email.
+
+#### Scenario: Email disabled
+- **GIVEN** `Email:Enabled` is false
+- **WHEN** "jdoe" books
+- **THEN** the booking is saved and no email is sent
