@@ -122,5 +122,10 @@ public sealed class CalendarLayoutTests
         Assert.Null(CalendarLayout.Selection(resource, 0, 2)); // taken slot in between
         Assert.Null(CalendarLayout.Selection(resource, 0, 9));
         Assert.Null(CalendarLayout.Selection(resource with { CanBook = false }, 0, 0));
+        Assert.Null(CalendarLayout.Selection(resource, 1, 1)); // minimum duration reaches the taken slot 14:00
+        Assert.Null(CalendarLayout.Selection(resource, 3, 3)); // minimum duration ends after the last slot
+        Assert.Equal(2, CalendarLayout.MinSlots(resource));
+        Assert.Equal(1, CalendarLayout.MinSlots(resource with { MinDurationMinutes = 0 }));
+        Assert.Equal(2, CalendarLayout.MinSlots(resource with { MinDurationMinutes = 45 }));
     }
 }

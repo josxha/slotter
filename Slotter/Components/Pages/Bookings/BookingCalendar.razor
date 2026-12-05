@@ -3,6 +3,8 @@
 @implements IAsyncDisposable
 @using System.Globalization
 @inject BookingCalendarService Service
+@inject BookingService Bookings
+@inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 @inject IJSRuntime JS
@@ -49,7 +51,7 @@ else
     }
 
     <div class="cal-scroll" @ref="root" data-testid="calendar">
-        <div class="cal" style="min-width: @(Px(180 + Hours * 64))">
+        <div class="cal" style="min-width: @(Px(180 + Hours * 64)); --hours: @Hours">
             <div class="cal-row cal-head">
                 <div class="cal-name">@L["Calendar_Resource"]</div>
                 <div class="cal-track">
@@ -89,6 +91,8 @@ else
     private IJSObjectReference? module;
     private DotNetObjectReference<BookingCalendar>? self;
     private bool attached;
+    private int loads;
+    private readonly string handle = Guid.NewGuid().ToString("N");
 
     private DateTime Shown =>
         DateTime.TryParseExact(DateParameter, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Clock.Now.Date;
@@ -101,8 +105,14 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        // Fast navigation can finish loads out of order; only the latest one is shown.
+        var load = ++loads;
         var user = (await AuthState).User;
-        day = await Service.GetDayAsync(user, Shown, SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList());
+        var loaded = await Service.GetDayAsync(user, Shown, SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList());
+        if (load == loads)
+        {
+            day = loaded;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -112,22 +122,32 @@ else
             attached = true;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
             self ??= DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("attach", root, self);
+            await module.InvokeVoidAsync("attach", handle, root, self);
         }
         else if (attached && day is not { IsEmpty: false })
         {
-            // The grid element is gone; attach again when it is rendered.
+            // The grid element is gone; remove its listeners and attach again when it is rendered.
             attached = false;
+            await module!.InvokeVoidAsync("detach", handle);
         }
     }
 
     /// <summary>Called by the script when a selection ends: slot indexes into the resource's slots.</summary>
     [JSInvokable]
-    public void Select(int resourceId, int first, int last)
+    public async Task Select(int resourceId, int first, int last)
     {
         if (day?.Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
             || CalendarLayout.Selection(resource, first, last) is not var (start, end))
         {
+            return;
+        }
+
+        // The slot flags only cover opening hours and free instances; the booking rules (end rule, one schedule for the whole
+        // interval, bookings made meanwhile) decide.
+        var user = (await AuthState).User;
+        if ((await Bookings.GetFreeResourcesAsync(user, [resourceId], start, end)).Count == 0)
+        {
+            Snackbar.Add(L["Calendar_NotBookable", Time(start, end)], Severity.Warning);
             return;
         }
 
@@ -205,7 +225,7 @@ else
                     }
                 }
             </div>
-            <div class="cal-track" data-resource="@resource.Id">
+            <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
                 @foreach (var (start, end) in resource.Closed)
                 {
                     <div class="cal-closed" style="left: @Pct(start); width: @Width(start, end)"></div>
@@ -227,11 +247,11 @@ else
                     @if (entry.BookingId is { } id)
                     {
                         <a class="@($"{EntryClass(entry)} cal-link")" href="@($"bookings/{id}")" style="@style" title="@Tooltip(entry)"
-                           data-testid="calendar-entry">@Label(entry)</a>
+                           data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.Start, entry.End)</span></a>
                     }
                     else
                     {
-                        <div class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" data-testid="calendar-entry">@Label(entry)</div>
+                        <div class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.Start, entry.End)</span></div>
                     }
                 }
             </div>
@@ -244,7 +264,7 @@ else
         {
             try
             {
-                await module.InvokeVoidAsync("detach", root);
+                await module.InvokeVoidAsync("detach", handle);
                 await module.DisposeAsync();
             }
             catch (JSDisconnectedException)

@@ -114,7 +114,7 @@ The resource name SHALL link to `/book?resource={id}` when the viewer may book t
 - **THEN** "Laser cutter" is shown without link
 
 ### Requirement: Select a time in the grid
-In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, last at least the minimum duration from the start slot and cover only free slots: open for the viewer, not ended, and with a free instance of the resource, independent of the row. Releasing SHALL open `/book?resource={id}&start={start}&end={end}`.
+In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, cover only free slots (open for the viewer, not ended, free instance of the resource) and last at least the minimum duration from the start slot.
 
 #### Scenario: Drag over free slots
 - **GIVEN** "Laser cutter" (slot 30) is free Monday 13:00–15:00 and "jdoe" may book it
@@ -131,10 +131,33 @@ In every row of a resource the viewer may book for themselves, the viewer SHALL 
 - **WHEN** "jdoe" drags from 13:00 to 15:30
 - **THEN** the selection ends at 14:00
 
+#### Scenario: Highlight shows the booked interval
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:00–14:00
+- **WHEN** "jdoe" presses the slot 13:00
+- **THEN** the slots 13:00 and 13:30 are highlighted
+
+#### Scenario: Minimum duration reaches a taken slot
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:30–14:00 and booked 14:00–15:00
+- **WHEN** "jdoe" clicks the slot 13:30
+- **THEN** nothing is selected
+
 #### Scenario: No selection without access
 - **GIVEN** "jdoe" has no booking access to "Laser cutter"
 - **WHEN** "jdoe" clicks a free slot of "Laser cutter"
 - **THEN** nothing is selected
+
+### Requirement: Check the selection on release
+Releasing a selection SHALL check the interval with the booking rules (opening hours with end rule, conflicts) and open `/book?resource={id}&start={start}&end={end}`. If the check fails, the calendar SHALL stay open and say that the time cannot be booked.
+
+#### Scenario: Valid selection opens the booking page
+- **GIVEN** "Laser cutter" is free Monday 13:00–15:00 for "jdoe"
+- **WHEN** "jdoe" selects 13:00–15:00 and releases
+- **THEN** `/book?resource={id}&start=…T13:00&end=…T15:00` opens
+
+#### Scenario: Interval rejected by the booking rules
+- **GIVEN** "jdoe" selects free slots that span windows of two different opening hours of "Laser cutter"
+- **WHEN** "jdoe" releases
+- **THEN** the calendar stays open and says that the time cannot be booked
 
 ### Requirement: Localized calendar
 All texts of the calendar SHALL be available in English and German. Times SHALL be local wall-clock times of the installation in the format of the UI language.

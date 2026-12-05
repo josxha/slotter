@@ -198,13 +198,19 @@ public static class CalendarLayout
 
     /// <summary>
     /// The interval booked by selecting the slots <paramref name="first"/> to <paramref name="last"/> (indexes into
-    /// <see cref="CalendarResource.Slots"/>, any order): from the earlier slot to the end of the later one, at least the minimum duration.
-    /// Null if an index is out of range or a slot in between is not free.
+    /// <see cref="CalendarResource.Slots"/>, any order): from the earlier slot to the end of the later one, extended to the minimum
+    /// duration. Null if an index is out of range or a covered slot, including the extension, is not free.
     /// </summary>
     public static (DateTime Start, DateTime End)? Selection(CalendarResource resource, int first, int last)
     {
         var (a, b) = first <= last ? (first, last) : (last, first);
         if (!resource.CanBook || a < 0 || b >= resource.Slots.Count)
+        {
+            return null;
+        }
+
+        b = Math.Max(b, a + MinSlots(resource) - 1);
+        if (b >= resource.Slots.Count)
         {
             return null;
         }
@@ -217,9 +223,10 @@ public static class CalendarLayout
             }
         }
 
-        var start = resource.Slots[a];
-        var end = resource.Slots[b].AddMinutes(resource.SlotMinutes);
-        var min = start.AddMinutes(resource.MinDurationMinutes);
-        return (start, end < min ? min : end);
+        return (resource.Slots[a], resource.Slots[b].AddMinutes(resource.SlotMinutes));
     }
+
+    /// <summary>Number of slots that cover the minimum duration (at least 1).</summary>
+    public static int MinSlots(CalendarResource resource) =>
+        Math.Max(1, (resource.MinDurationMinutes + resource.SlotMinutes - 1) / resource.SlotMinutes);
 }

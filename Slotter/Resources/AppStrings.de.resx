@@ -2761,4 +2761,7 @@ deine Buchung wurde storniert.
   <data name="Calendar_Hint" xml:space="preserve">
     <value>Zum Buchen einen freien Slot anklicken oder über freie Slots ziehen.</value>
   </data>
+  <data name="Calendar_NotBookable" xml:space="preserve">
+    <value>{0} kann nicht gebucht werden. Eine andere Zeit wählen oder die Buchungsseite über den Ressourcennamen öffnen.</value>
+  </data>
 </root>

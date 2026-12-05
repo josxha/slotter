@@ -2,45 +2,66 @@
 // selection starts after a long press so that swiping still scrolls. Only the final selection is sent to .NET.
 const LONG_PRESS_MS = 350;
 const MOVE_TOLERANCE_PX = 10;
-const handlers = new WeakMap();
+// Listener removal per component instance (handle), so a re-rendered grid does not leave listeners on window.
+const handlers = new Map();
 
-export function attach(root, dotnet) {
-    detach(root);
+export function attach(handle, root, dotnet) {
+    detach(handle);
     let state = null;
     let timer = null;
 
     const slotAt = (x, y) => {
-        const el = document.elementFromPoint(x, y);
-        return el && el.classList.contains("cal-slot") ? el : null;
+        // Entries lie above the slots and stay hit-testable for their tooltips.
+        return document.elementsFromPoint(x, y).find(e => e.classList.contains("cal-slot")) || null;
     };
 
     const clear = () => root.querySelectorAll(".cal-slot.selected").forEach(s => s.classList.remove("selected"));
 
-    // Contiguous free slots from the start slot towards the target slot, within one row.
+    // Contiguous free slots from the start slot towards the target slot, within one row, extended to the minimum duration.
+    // Without enough free slots for the minimum nothing is selected. The server checks the same rule again.
     const update = target => {
         if (!state || !target || target.parentElement !== state.track) {
             return;
         }
-        const slots = [...state.track.querySelectorAll(".cal-slot")];
+        const slots = state.slots;
+        const free = i => i >= 0 && i < slots.length && slots[i].classList.contains("free");
         const from = Number(state.start.dataset.i);
         const to = Number(target.dataset.i);
         const step = to >= from ? 1 : -1;
         let last = from;
         for (let i = from; i !== to + step; i += step) {
-            const slot = slots.find(s => Number(s.dataset.i) === i);
-            if (!slot || !slot.classList.contains("free")) {
+            if (!free(i)) {
                 break;
             }
             last = i;
         }
-        state.last = last;
+        let [a, b] = from <= last ? [from, last] : [last, from];
+        b = Math.max(b, a + state.min - 1);
+        for (let i = a; i <= b; i++) {
+            if (!free(i)) {
+                state.range = null;
+                clear();
+                return;
+            }
+        }
+        state.range = [a, b];
         clear();
-        const [a, b] = from <= last ? [from, last] : [last, from];
-        slots.filter(s => Number(s.dataset.i) >= a && Number(s.dataset.i) <= b).forEach(s => s.classList.add("selected"));
+        for (let i = a; i <= b; i++) {
+            slots[i].classList.add("selected");
+        }
+    };
+
+    const newState = (slot, active) => {
+        const track = slot.parentElement;
+        return {
+            track, start: slot, active, range: null,
+            slots: [...track.querySelectorAll(".cal-slot")],
+            min: Math.max(1, Number(track.dataset.min) || 1),
+        };
     };
 
     const begin = slot => {
-        state = { track: slot.parentElement, start: slot, last: Number(slot.dataset.i), active: true };
+        state = newState(slot, true);
         update(slot);
     };
 
@@ -50,7 +71,7 @@ export function attach(root, dotnet) {
             return;
         }
         if (e.pointerType === "touch") {
-            state = { track: slot.parentElement, start: slot, last: Number(slot.dataset.i), active: false, x: e.clientX, y: e.clientY };
+            state = { ...newState(slot, false), x: e.clientX, y: e.clientY };
             timer = setTimeout(() => { if (state) { state.active = true; update(slot); } }, LONG_PRESS_MS);
             return;
         }
@@ -73,15 +94,15 @@ export function attach(root, dotnet) {
 
     const onUp = () => {
         clearTimeout(timer);
-        if (state && state.active) {
+        if (state && state.active && state.range) {
             const resourceId = Number(state.track.dataset.resource);
-            const first = Number(state.start.dataset.i);
-            const last = state.last;
+            const [first, last] = state.range;
             state = null;
             dotnet.invokeMethodAsync("Select", resourceId, first, last).finally(clear);
             return;
         }
         state = null;
+        clear();
     };
 
     const cancel = () => {
@@ -102,7 +123,7 @@ export function attach(root, dotnet) {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", cancel);
     root.addEventListener("touchmove", onTouchMove, { passive: false });
-    handlers.set(root, () => {
+    handlers.set(handle, () => {
         root.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
@@ -111,10 +132,10 @@ export function attach(root, dotnet) {
     });
 }
 
-export function detach(root) {
-    const remove = root && handlers.get(root);
+export function detach(handle) {
+    const remove = handlers.get(handle);
     if (remove) {
         remove();
-        handlers.delete(root);
+        handlers.delete(handle);
     }
 }

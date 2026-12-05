@@ -221,6 +221,6 @@ Format:
 ## 030 – Booking calendar as own component without personal data in entries
 - Date: 2026-12-05
 - Status: Accepted
-- Context: Users need a day view of all resources to find free times. Calendar libraries for Blazor bring their own styling and event model and do not support merged rows for instances.
-- Decision: Own component: a CSS grid of resources × slots with a small JS module for click and drag. Rows of a resource with several instances are packed greedily into as few rows as needed, plus one free row. The server builds the entries per viewer; entries of other users' bookings carry no id or name unless the viewer holds "View bookings" or is an administrator. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/specs/booking-calendar/spec.md); details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/design.md) (D1, D2, D3).
-- Consequences: Only a day view; week or month views need further work. Rows do not map to physical instances. Selection in the grid is not covered by automated component tests.
+- Context: Users need a day view of all resources to find and select free times.
+- Decision: Own Razor component with a small JS module instead of a scheduler library; the server leaves the id and name of other users' bookings out of the entries unless the viewer may view bookings. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/specs/booking-calendar/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/design.md) (D1–D3).
+- Consequences: Day view only. Rows do not map to physical instances.

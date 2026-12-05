@@ -35,9 +35,9 @@
 .cal-track {
     position: relative;
     flex: 1 1 auto;
-    /* Hour lines: one per 64px column. */
+    /* Hour lines: one per hour column; --hours is set on .cal, the track starts at a full hour. */
     background-image: linear-gradient(to right, var(--mud-palette-lines-default) 1px, transparent 1px);
-    background-size: 64px 100%;
+    background-size: calc(100% / var(--hours, 1)) 100%;
     touch-action: pan-x pan-y;
     user-select: none;
 }
@@ -108,12 +108,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    pointer-events: none;
 }
 
 .cal-entry.cal-link {
-    pointer-events: auto;
     text-decoration: none;
+}
+
+.cal-time {
+    opacity: 0.8;
 }
 
 .cal-booked {

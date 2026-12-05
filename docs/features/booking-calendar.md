@@ -10,7 +10,7 @@ The booking calendar shows one day with resources as rows and hours as columns. 
 - **Groups**: select one or more resource groups to show only their resources. Without a selection all resources are shown.
 - Day and groups are part of the address, e.g. `/calendar?date=2027-01-04&group=2`, so the view can be bookmarked or shared.
 
-The hours shown span the opening hours of all shown resources on that day, in full hours. Times outside a resource's opening hours are hatched; past times are shaded.
+The hours shown span the opening hours of all shown resources on that day and every booking of that day, in full hours. Times outside a resource's opening hours are hatched; past times are shaded.
 
 ## Rows
 
@@ -20,18 +20,20 @@ Entries in the grid:
 
 | Entry | Shown text |
 |---|---|
-| Your own booking | **My booking**, links to the booking |
-| Booking of another user | **Booked**; holders of "View bookings" and administrators see the user's name and can open the booking |
+| Your own booking | **My booking** and its time, links to the booking |
+| Booking of another user | **Booked** and its time; holders of "View bookings" and administrators see the user's name and can open the booking |
 | Blocked time | **Blocked** with the public reason; a tooltip shows the blocked instances if not all are blocked |
 
 ## Book from the calendar
 
-On resources you may book, free times show a hover state:
+On resources you may book, free slots show a hover state. Slots follow the resource's slot length: with 30 minutes a slot starts at :00 or :30.
 
-- **Click** a free slot to select it with the resource's minimum duration.
+- **Click** a free slot to select it, extended to the resource's minimum duration. If the minimum duration would reach a taken slot, nothing is selected.
 - **Drag** from a start slot to an end slot to select a longer period. The selection stops at the first time that is not free. On touch screens, press and hold, then drag.
 
-Releasing opens [Book](bookings.md) with resource, day, duration and start time preselected, at the details step.
+Releasing checks the time with the booking rules and opens [Book](bookings.md) with resource, day, duration and start time preselected, at the details step. If the time cannot be booked (e.g. it spans two different opening hours or was booked meanwhile), a message says so and the calendar stays open. Slots after closing cannot be selected; a booking that may end after closing is made on [Book](bookings.md).
+
+Selecting a time needs a mouse, pen or touch. With the keyboard, open the resource name, which leads to [Book](bookings.md) with the resource preselected.
 
 ## Rules
 
