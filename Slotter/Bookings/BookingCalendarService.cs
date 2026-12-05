@@ -36,10 +36,29 @@ public sealed class BookingCalendarService(
     /// user name only if the actor holds "view bookings" or is an administrator.
     /// </summary>
     public async Task<CalendarDay> GetDayAsync(ClaimsPrincipal actor, DateTime date, IReadOnlyCollection<int> groupIds,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        (await GetDaysAsync(actor, [date.Date], groupIds, onlyOpenDays: false, ct))[0];
+
+    /// <summary>
+    /// The days of the week of <paramref name="date"/> (from <paramref name="firstDayOfWeek"/>) on which a shown resource is open for
+    /// any role or has a booking, with the same hours for all days. Rules as <see cref="GetDayAsync"/>.
+    /// </summary>
+    public Task<List<CalendarDay>> GetWeekAsync(ClaimsPrincipal actor, DateTime date, DayOfWeek firstDayOfWeek,
+        IReadOnlyCollection<int> groupIds, CancellationToken ct = default)
     {
-        var day = date.Date;
-        var dayEnd = day.AddDays(1);
+        var start = WeekStart(date, firstDayOfWeek);
+        return GetDaysAsync(actor, Enumerable.Range(0, 7).Select(i => start.AddDays(i)).ToList(), groupIds, onlyOpenDays: true, ct);
+    }
+
+    /// <summary>First day of the week of <paramref name="date"/>.</summary>
+    public static DateTime WeekStart(DateTime date, DayOfWeek firstDayOfWeek) =>
+        date.Date.AddDays(-(((int)date.DayOfWeek - (int)firstDayOfWeek + 7) % 7));
+
+    private async Task<List<CalendarDay>> GetDaysAsync(ClaimsPrincipal actor, IReadOnlyList<DateTime> days,
+        IReadOnlyCollection<int> groupIds, bool onlyOpenDays, CancellationToken ct)
+    {
+        var first = days[0];
+        var last = days[^1].AddDays(1);
         var userId = actor.UserId();
         var party = await resources.GetPartyAsync(userId, ct);
         var mayViewAll = party.IsAdministrator || await permissions.HasPermissionAsync(userId, Permissions.ViewBookings, ct);
@@ -61,22 +80,20 @@ public sealed class BookingCalendarService(
         var bookings = await db.BookingItems.AsNoTracking()
             .Where(i => ids.Contains(i.ResourceId))
             .Join(db.Bookings, i => i.BookingId, b => b.Id, (i, b) => new { i.ResourceId, Booking = b })
-            .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < dayEnd && day < x.Booking.End)
+            .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < last && first < x.Booking.End)
             .Select(x => new BookingRow(x.ResourceId, x.Booking.Id, x.Booking.Start, x.Booking.End, x.Booking.UserId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources)
-            .Where(b => b.Resources.Any(r => ids.Contains(r.ResourceId)) && b.Start < dayEnd && (b.End == null || day < b.End))
+            .Where(b => b.Resources.Any(r => ids.Contains(r.ResourceId)) && b.Start < last && (b.End == null || first < b.End))
             .ToListAsync(ct);
         var names = mayViewAll ? await NamesAsync(db, bookings.Select(b => b.UserId), ct) : [];
 
-        // Opening hours that apply to the viewer, per resource (union of the applicable schedules).
         var schedules = new Dictionary<int, OpeningHoursSchedule?>();
-        var open = new Dictionary<int, List<TimeWindow>>();
-        foreach (var resource in list)
+        async Task<List<TimeWindow>> WindowsAsync(IEnumerable<int> scheduleIds, DateTime day)
         {
             var windows = new List<TimeWindow>();
-            foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, party))
+            foreach (var scheduleId in scheduleIds)
             {
                 if (!schedules.TryGetValue(scheduleId, out var schedule))
                 {
@@ -89,58 +106,88 @@ public sealed class BookingCalendarService(
                 }
             }
 
-            open[resource.Id] = TimeWindow.Normalize(windows);
+            return TimeWindow.Normalize(windows);
         }
 
-        var (from, to) = CalendarLayout.Range(day, open.Values.SelectMany(w => w), bookings.Select(b => (b.Start, b.End)));
-        var now = clock.Now;
-        var result = new List<CalendarResource>();
-        foreach (var resource in list)
+        // Per day: opening hours for the viewer (free slots, shading) and for any role (shown days and hours).
+        var shown = new List<(DateTime Day, Dictionary<int, List<TimeWindow>> Open, DateTime From, DateTime To)>();
+        foreach (var day in days)
         {
-            var entries = new List<CalendarEntry>();
-            foreach (var b in bookings.Where(b => b.ResourceId == resource.Id))
+            var open = new Dictionary<int, List<TimeWindow>>();
+            var any = new List<TimeWindow>();
+            foreach (var resource in list)
             {
-                var own = b.UserId == userId;
-                entries.Add(new CalendarEntry(Clip(b.Start, from, to), Clip(b.End, from, to),
-                    own ? CalendarEntryKind.OwnBooking : CalendarEntryKind.Booking,
-                    BookingId: own || mayViewAll ? b.BookingId : null,
-                    UserName: mayViewAll && !own ? Name(names, b.UserId) : null));
+                open[resource.Id] = await WindowsAsync(BookingRules.ApplicableScheduleIds(resource, party), day);
+                any.AddRange(await WindowsAsync(resource.RoleSchedules.Select(rs => rs.ScheduleId).Prepend(resource.DefaultScheduleId).Distinct(), day));
             }
 
-            var resourceBlocked = blocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
-            foreach (var b in resourceBlocked)
+            var (from, to) = CalendarLayout.Range(day, any, bookings.Select(b => (b.Start, b.End)));
+            if (!onlyOpenDays || from < to)
             {
-                var count = BlockedTimeConflicts.Blocked(b.Instances, resource.Instances);
-                var start = Clip(b.Start, from, to);
-                var end = Clip(b.End ?? dayEnd, from, to);
-                if (start >= end)
-                {
-                    continue;
-                }
-
-                for (var i = 0; i < count; i++)
-                {
-                    entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked, Reason: b.Reason, Blocked: count,
-                        Instances: resource.Instances));
-                }
+                shown.Add((day, open, from, to));
             }
-
-            var (rows, freeCount) = CalendarLayout.Rows(resource.Instances, entries.Where(e => e.Start < e.End));
-            var canBook = mayBookSelf && BookingRules.HasAccess(resource, party);
-            var slots = canBook ? CalendarLayout.Slots(from, to, resource.SlotMinutes) : [];
-            var booked = bookings.Where(b => b.ResourceId == resource.Id).Select(b => new BookedInterval(b.Start, b.End)).ToList();
-            booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
-            var freeSlots = slots
-                .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now))
-                .ToList();
-
-            result.Add(new CalendarResource(resource.Id, resource.Name, resource.GroupId, resource.Group?.Name, resource.Instances,
-                resource.SlotMinutes, resource.EffectiveMinDurationMinutes, canBook,
-                rows.Select(r => (IReadOnlyList<CalendarEntry>)r).ToList(), freeCount,
-                from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots));
         }
 
-        return new CalendarDay(day, from, to, result);
+        // The same hours for all days, so that the grids of a week line up.
+        var ranges = shown.Where(d => d.From < d.To).ToList();
+        var fromOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Min(d => d.From - d.Day);
+        var toOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Max(d => d.To - d.Day);
+        var now = clock.Now;
+        return shown.Select(d => Day(d.Day, d.Day + fromOffset, d.Day + toOffset, d.Open)).ToList();
+
+        CalendarDay Day(DateTime day, DateTime from, DateTime to, Dictionary<int, List<TimeWindow>> open)
+        {
+            var dayEnd = day.AddDays(1);
+            var dayBookings = bookings.Where(b => b.Start < dayEnd && day < b.End).ToList();
+            var dayBlocked = blocked.Where(b => b.Start < dayEnd && (b.End == null || day < b.End)).ToList();
+            var result = new List<CalendarResource>();
+            foreach (var resource in list)
+            {
+                var entries = new List<CalendarEntry>();
+                foreach (var b in dayBookings.Where(b => b.ResourceId == resource.Id))
+                {
+                    var own = b.UserId == userId;
+                    entries.Add(new CalendarEntry(Clip(b.Start, from, to), Clip(b.End, from, to),
+                        own ? CalendarEntryKind.OwnBooking : CalendarEntryKind.Booking,
+                        BookingId: own || mayViewAll ? b.BookingId : null,
+                        UserName: mayViewAll && !own ? Name(names, b.UserId) : null));
+                }
+
+                var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
+                foreach (var b in resourceBlocked)
+                {
+                    var count = BlockedTimeConflicts.Blocked(b.Instances, resource.Instances);
+                    var start = Clip(b.Start, from, to);
+                    var end = Clip(b.End ?? dayEnd, from, to);
+                    if (start >= end)
+                    {
+                        continue;
+                    }
+
+                    for (var i = 0; i < count; i++)
+                    {
+                        entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked, Reason: b.Reason, Blocked: count,
+                            Instances: resource.Instances));
+                    }
+                }
+
+                var (rows, freeCount) = CalendarLayout.Rows(resource.Instances, entries.Where(e => e.Start < e.End));
+                var canBook = mayBookSelf && BookingRules.HasAccess(resource, party);
+                var slots = canBook ? CalendarLayout.Slots(from, to, resource.SlotMinutes) : [];
+                var booked = dayBookings.Where(b => b.ResourceId == resource.Id).Select(b => new BookedInterval(b.Start, b.End)).ToList();
+                booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
+                var freeSlots = slots
+                    .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now))
+                    .ToList();
+
+                result.Add(new CalendarResource(resource.Id, resource.Name, resource.GroupId, resource.Group?.Name, resource.Instances,
+                    resource.SlotMinutes, resource.EffectiveMinDurationMinutes, canBook,
+                    rows.Select(r => (IReadOnlyList<CalendarEntry>)r).ToList(), freeCount,
+                    from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots));
+            }
+
+            return new CalendarDay(day, from, to, result);
+        }
     }
 
     private static DateTime Clip(DateTime value, DateTime from, DateTime to) => value < from ? from : value > to ? to : value;

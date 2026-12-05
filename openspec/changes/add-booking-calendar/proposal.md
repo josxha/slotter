@@ -5,8 +5,8 @@ Users cannot see how busy the resources are. The booking page shows free start t
 ## What Changes
 
 - New page `/calendar` "Calendar" for all signed-in users, with a navigation entry.
-- One day per view: resources as rows, the hours of the day as columns. Navigation to the previous and next day, today and a date picker.
-- Group filter chips above the grid, as on the booking page. Date and groups are kept in the URL.
+- Day or week view: resources as rows, the hours of the day as columns; the week view stacks one grid per day on which a resource is open for any role. Navigation to the previous and next day or week, today and a date picker.
+- Group filter chips above the grid, as on the booking page. Date, view and groups are kept in the URL.
 - Compact rows: bookings and blocked instances of a resource use as few rows as possible; resources with several instances get one free row "LS200 (2×)" with the number of instances unused that day, so free capacity is visible and there is always a row to select from.
 - Closed periods (outside the opening hours that apply to the viewer) and past time are shaded; blocked times show their reason.
 - Privacy: users without "View bookings" see other bookings only as "Booked", without user, note or other details. Their own bookings are marked and open the details page. Holders of "View bookings" and administrators see the name of the user each booking is for and open every booking.
@@ -17,7 +17,7 @@ Users cannot see how busy the resources are. The booking page shows free start t
 
 ### New Capabilities
 
-- `booking-calendar`: day calendar of resources with bookings and blocked times, filter, navigation and what each user sees.
+- `booking-calendar`: day and week calendar of resources with bookings and blocked times, filter, navigation and what each user sees.
 
 ### Modified Capabilities
 
@@ -29,4 +29,4 @@ Users cannot see how busy the resources are. The booking page shows free start t
 - Decision log entry 030.
 - No schema change.
 - Docs: `docs/features/booking-calendar.md`, `docs/features/index.md`, `docs/index.md` cards, README feature list, `zensical.toml`.
-- Out of scope: week and month views, access without sign-in, calendar subscriptions (iCal), dashboard.
+- Out of scope: month view, days side by side, access without sign-in, calendar subscriptions (iCal), dashboard.

@@ -146,4 +146,26 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var l = day.Resources.Single(r => r.Id == laser);
         Assert.Equal((false, 0), (l.CanBook, l.Slots.Count));
     }
+
+    [Fact]
+    public async Task Week_shows_days_open_for_any_role_with_common_hours()
+    {
+        await InitAsync();
+        var hours = Scope.ServiceProvider.GetRequiredService<OpeningHoursService>();
+        var saturday = new OpeningHoursSchedule { Name = "Saturday" }.OpenWeekdays(DayOfWeek.Saturday, DayOfWeek.Saturday, "10:00", "14:00");
+        var saturdayId = (await hours.SaveAsync(Admin, saturday)).Id!.Value;
+        await CreateResourceAsync("Laser cutter",
+            r => r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = saturdayId }));
+
+        var week = await _calendar.GetWeekAsync(P(Jdoe), Monday.AddDays(2), DayOfWeek.Monday, []);
+
+        Assert.Equal(Enumerable.Range(0, 6).Select(i => Monday.AddDays(i)), week.Select(d => d.Date)); // no Sunday
+        Assert.All(week, d => Assert.Equal((d.Date.AddHours(10), d.Date.AddHours(18)), (d.From, d.To)));
+        var sat = week[5].Resources.Single();
+        Assert.Equal([(week[5].From, week[5].To)], sat.Closed); // open only for "Staff"
+        Assert.DoesNotContain(true, sat.FreeSlots);
+        Assert.Equal([(At(Monday, "10:00"), At(Monday, "12:00"))], week[0].Resources.Single().Closed);
+        Assert.Equal(Monday.AddDays(-1), BookingCalendarService.WeekStart(Monday.AddDays(2), DayOfWeek.Sunday));
+        Assert.Empty(await _calendar.GetWeekAsync(P(Jdoe), Monday.AddDays(2), DayOfWeek.Monday, [await GroupAsync("Empty")]));
+    }
 }

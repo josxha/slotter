@@ -10,6 +10,7 @@
 - [x] 2.1 Page `/calendar` with day navigation, date picker, group chips, URL state, grid with compact rows and free row, shading, tooltips, links; navigation entry (verified manually with Playwright, en and de, desktop and narrow width)
 - [x] 2.2 Click and drag selection (`BookingCalendar.razor.js`; selection rules verified by `CalendarLayoutTests`), minimum duration, stop at taken slots, opens `/book` with `start`/`end` (verified manually with Playwright, mouse and touch emulation)
 - [x] 2.3 Booking page reads `start`/`end`: details step if free, else start times of the day (verified manually with Playwright: drag opens the details step, a taken start shows the start times; no component test library, see decision 029)
+- [x] 2.5 Week view: day/week toggle, URL `view=week`, days open for any role, common hours, previous/next by week (verified by `BookingCalendarServiceTests` and manually with Playwright)
 - [x] 2.4 resx en/de for all new strings (verified by `ResourceTests`)
 
 ## 3. Docs

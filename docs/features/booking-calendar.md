@@ -1,16 +1,17 @@
 # Booking calendar
 
-The booking calendar shows one day with resources as rows and hours as columns. Use it to see when resources are free and to start a booking. Path: **Calendar** (`/calendar`). Every signed-in user sees it; no permission is needed.
+The booking calendar shows one day or one week with resources as rows and hours as columns. Use it to see when resources are free and to start a booking. Path: **Calendar** (`/calendar`). Every signed-in user sees it; no permission is needed.
 
 ![Booking calendar with groups, bookings, a blocked time and free rows](../images/screenshots/calendar.png){ .screenshot }
 
 ## Navigation
 
-- **Previous** and **Next** move by one day, **Today** returns to the current day, the date field selects any day.
+- **Day** and **Week** switch the view. The week view shows one grid per day below each other, only for days on which a shown resource is open for any role or has a booking, all with the same hours.
+- **Previous** and **Next** move by one day or one week, **Today** returns to the current day, the date field selects any day.
 - **Groups**: select one or more resource groups to show only their resources. Without a selection all resources are shown.
-- Day and groups are part of the address, e.g. `/calendar?date=2027-01-04&group=2`, so the view can be bookmarked or shared.
+- Day and groups are part of the address, e.g. `/calendar?date=2027-01-04&view=week&group=2`, so the view can be bookmarked or shared.
 
-The hours shown span the opening hours of all shown resources on that day and every booking of that day, in full hours. Times outside a resource's opening hours are hatched; past times are shaded.
+The hours shown span the opening hours of all shown resources on that day for any role and every booking of that day, in full hours. Times outside the opening hours that apply to you are hatched; past times are shaded.
 
 ## Rows
 

@@ -15,13 +15,18 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-2">
     <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["Calendar_Previous"]" title="@L["Calendar_Previous"]"
-                   OnClick="() => GoTo(Shown.AddDays(-1))" data-testid="calendar-previous"/>
+                   OnClick="() => GoTo(Shown.AddDays(-Step))" data-testid="calendar-previous"/>
     <MudButton Variant="Variant.Outlined" OnClick="() => GoTo(Clock.Now.Date)" data-testid="calendar-today">@L["Calendar_Today"]</MudButton>
     <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["Calendar_Next"]" title="@L["Calendar_Next"]"
-                   OnClick="() => GoTo(Shown.AddDays(1))" data-testid="calendar-next"/>
+                   OnClick="() => GoTo(Shown.AddDays(Step))" data-testid="calendar-next"/>
     <MudDatePicker Date="Shown" DateChanged="d => GoTo(d ?? Shown)" Label="@L["Calendar_Date"]" Editable="true"
                    Style="max-width: 14rem" data-testid="calendar-date"/>
-    <MudText Typo="Typo.h6" Class="ml-2">@Shown.ToString("D", CultureInfo.CurrentCulture)</MudText>
+    <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
+                    data-testid="calendar-view">
+        <MudToggleItem Value="false" Text="@L["Calendar_Day"]"/>
+        <MudToggleItem Value="true" Text="@L["Calendar_Week"]"/>
+    </MudToggleGroup>
+    <MudText Typo="Typo.h6" Class="ml-2">@Heading</MudText>
 </MudStack>
 
 @if (groups.Count > 0)
@@ -35,46 +40,56 @@
     </MudChipSet>
 }
 
-@if (day is null)
+@if (days is null)
 {
     <MudProgressLinear Indeterminate="true"/>
 }
-else if (day.IsEmpty)
+else if (days.All(d => d.IsEmpty))
 {
-    <MudAlert Severity="Severity.Info" data-testid="calendar-empty">@L["Calendar_Empty"]</MudAlert>
+    <MudAlert Severity="Severity.Info" data-testid="calendar-empty">@L[Week ? "Calendar_EmptyWeek" : "Calendar_Empty"]</MudAlert>
 }
 else
 {
-    @if (day.Resources.Any(r => r.CanBook))
+    @if (days.Any(d => d.Resources.Any(r => r.CanBook)))
     {
         <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@L["Calendar_Hint"]</MudText>
     }
 
-    <div class="cal-scroll" @ref="root" data-testid="calendar">
-        <div class="cal" style="min-width: @(Px(180 + Hours * 64)); --hours: @Hours">
-            <div class="cal-row cal-head">
-                <div class="cal-name">@L["Calendar_Resource"]</div>
-                <div class="cal-track">
-                    @for (var h = 0; h < Hours; h++)
+    <div @ref="root" data-testid="calendar">
+        @for (var d = 0; d < days.Count; d++)
+        {
+            var day = days[d];
+            @if (Week)
+            {
+                <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1" data-testid="calendar-day">@day.Date.ToString("D", CultureInfo.CurrentCulture)</MudText>
+            }
+            <div class="cal-scroll">
+                <div class="cal" style="min-width: @(Px(180 + Hours(day) * 64)); --hours: @Hours(day)">
+                    <div class="cal-row cal-head">
+                        <div class="cal-name">@L["Calendar_Resource"]</div>
+                        <div class="cal-track">
+                            @for (var h = 0; h < Hours(day); h++)
+                            {
+                                <span class="cal-hour" style="left: @Pct(day, day.From.AddHours(h))">@day.From.AddHours(h).ToString("t", CultureInfo.CurrentCulture)</span>
+                            }
+                        </div>
+                    </div>
+                    @foreach (var resource in day.Resources)
                     {
-                        <span class="cal-hour" style="left: @Pct(day.From.AddHours(h))">@day.From.AddHours(h).ToString("t", CultureInfo.CurrentCulture)</span>
+                        var first = true;
+                        @foreach (var row in resource.Rows)
+                        {
+                            @Row(d, day, resource, row, first ? resource.Name : null, true)
+                            first = false;
+                        }
+                        @if (resource.FreeRowCount is { } count)
+                        {
+                            @Row(d, day, resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
+                        }
                     }
                 </div>
             </div>
-            @foreach (var resource in day.Resources)
-            {
-                var first = true;
-                @foreach (var row in resource.Rows)
-                {
-                    @Row(resource, row, first ? resource.Name : null, true)
-                    first = false;
-                }
-                @if (resource.FreeRowCount is { } count)
-                {
-                    @Row(resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
-                }
-            }
-        </div>
+        }
     </div>
 }
 
@@ -85,8 +100,10 @@ else
 
     [SupplyParameterFromQuery(Name = "group")] public int[]? GroupParameter { get; set; }
 
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewParameter { get; set; }
+
     private List<NamedItem<int>> groups = [];
-    private CalendarDay? day;
+    private List<CalendarDay>? days;
     private ElementReference root;
     private IJSObjectReference? module;
     private DotNetObjectReference<BookingCalendar>? self;
@@ -99,7 +116,27 @@ else
 
     private IReadOnlyCollection<int> SelectedGroups => GroupParameter ?? [];
 
-    private int Hours => day is null ? 0 : (int)Math.Round(day.Minutes / 60);
+    private bool Week => ViewParameter == "week";
+
+    private int Step => Week ? 7 : 1;
+
+    private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+
+    private string Heading
+    {
+        get
+        {
+            if (!Week)
+            {
+                return Shown.ToString("D", CultureInfo.CurrentCulture);
+            }
+
+            var start = BookingCalendarService.WeekStart(Shown, FirstDayOfWeek);
+            return $"{start.ToString("d", CultureInfo.CurrentCulture)} – {start.AddDays(6).ToString("d", CultureInfo.CurrentCulture)}";
+        }
+    }
+
+    private static int Hours(CalendarDay day) => (int)Math.Round(day.Minutes / 60);
 
     protected override async Task OnInitializedAsync() => groups = await Service.GetGroupsAsync();
 
@@ -108,23 +145,27 @@ else
         // Fast navigation can finish loads out of order; only the latest one is shown.
         var load = ++loads;
         var user = (await AuthState).User;
-        var loaded = await Service.GetDayAsync(user, Shown, SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList());
+        var groupIds = SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList();
+        var loaded = Week
+            ? await Service.GetWeekAsync(user, Shown, FirstDayOfWeek, groupIds)
+            : [await Service.GetDayAsync(user, Shown, groupIds)];
         if (load == loads)
         {
-            day = loaded;
+            days = loaded;
         }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!attached && day is { IsEmpty: false })
+        var shown = days is not null && days.Any(d => !d.IsEmpty);
+        if (!attached && shown)
         {
             attached = true;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
             self ??= DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", handle, root, self);
         }
-        else if (attached && day is not { IsEmpty: false })
+        else if (attached && !shown)
         {
             // The grid element is gone; remove its listeners and attach again when it is rendered.
             attached = false;
@@ -132,11 +173,12 @@ else
         }
     }
 
-    /// <summary>Called by the script when a selection ends: slot indexes into the resource's slots.</summary>
+    /// <summary>Called by the script when a selection ends: index of the day, slot indexes into the resource's slots.</summary>
     [JSInvokable]
-    public async Task Select(int resourceId, int first, int last)
+    public async Task Select(int dayIndex, int resourceId, int first, int last)
     {
-        if (day?.Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
+        if (days is null || dayIndex < 0 || dayIndex >= days.Count
+            || days[dayIndex].Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
             || CalendarLayout.Selection(resource, first, last) is not var (start, end))
         {
             return;
@@ -155,25 +197,28 @@ else
             $"book?resource={resourceId}&start={start:yyyy-MM-ddTHH:mm}&end={end:yyyy-MM-ddTHH:mm}"));
     }
 
-    private void GoTo(DateTime date) => Navigate(date, SelectedGroups);
+    private void GoTo(DateTime date) => Navigate(date, Week, SelectedGroups);
 
-    private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, ids ?? []);
+    private void ViewChanged(bool week) => Navigate(Shown, week, SelectedGroups);
 
-    private void Navigate(DateTime date, IReadOnlyCollection<int> groupIds)
+    private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? []);
+
+    private void Navigate(DateTime date, bool week, IReadOnlyCollection<int> groupIds)
     {
         var query = new Dictionary<string, object?>
         {
             ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["view"] = week ? "week" : null,
             ["group"] = groupIds.Count == 0 ? null : groupIds.Select(g => g.ToString(CultureInfo.InvariantCulture)).ToArray(),
         };
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(query), replace: true);
     }
 
-    private string Pct(DateTime at) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp((at - day!.From).TotalMinutes / day.Minutes * 100, 0, 100):0.###}%");
+    private static string Pct(CalendarDay day, DateTime at) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp((at - day.From).TotalMinutes / day.Minutes * 100, 0, 100):0.###}%");
 
-    private string Width(DateTime start, DateTime end) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Max(0, (end - start).TotalMinutes / day!.Minutes * 100):0.###}%");
+    private static string Width(CalendarDay day, DateTime start, DateTime end) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Max(0, (end - start).TotalMinutes / day.Minutes * 100):0.###}%");
 
     private static string Px(int value) => string.Create(CultureInfo.InvariantCulture, $"{value}px");
 
@@ -208,7 +253,8 @@ else
         _ => "cal-entry cal-booked",
     };
 
-    private RenderFragment Row(CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name, bool firstOfResource) => __builder =>
+    private RenderFragment Row(int dayIndex, CalendarDay day, CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name,
+        bool firstOfResource) => __builder =>
     {
         var now = Clock.Now;
         <div class="@(firstOfResource ? "cal-row cal-first" : "cal-row")" data-testid="calendar-row" data-resource="@resource.Id">
@@ -225,25 +271,25 @@ else
                     }
                 }
             </div>
-            <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
+            <div class="cal-track" data-day="@dayIndex" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
                 @foreach (var (start, end) in resource.Closed)
                 {
-                    <div class="cal-closed" style="left: @Pct(start); width: @Width(start, end)"></div>
+                    <div class="cal-closed" style="left: @Pct(day, start); width: @Width(day, start, end)"></div>
                 }
-                @if (now > day!.From)
+                @if (now > day.From)
                 {
                     var until = now < day.To ? now : day.To;
-                    <div class="cal-past" style="left: 0; width: @Width(day.From, until)"></div>
+                    <div class="cal-past" style="left: 0; width: @Width(day, day.From, until)"></div>
                 }
                 @for (var i = 0; i < resource.Slots.Count; i++)
                 {
                     var slot = resource.Slots[i];
                     <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i"
-                         style="left: @Pct(slot); width: @Width(slot, slot.AddMinutes(resource.SlotMinutes))"></div>
+                         style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }
                 @foreach (var entry in entries)
                 {
-                    var style = $"left: {Pct(entry.Start)}; width: {Width(entry.Start, entry.End)}";
+                    var style = $"left: {Pct(day, entry.Start)}; width: {Width(day, entry.Start, entry.End)}";
                     @if (entry.BookingId is { } id)
                     {
                         <a class="@($"{EntryClass(entry)} cal-link")" href="@($"bookings/{id}")" style="@style" title="@Tooltip(entry)"

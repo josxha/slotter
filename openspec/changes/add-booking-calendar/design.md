@@ -50,3 +50,7 @@ The URL uses local ISO times; `BookingWizard` reads `start`/`end`, sets duration
 ## Migration Plan
 
 None (no schema change).
+
+### D9 Week view
+The week view stacks one day grid per shown day instead of putting days side by side, so rows, compact instances and selection work as in the day view and the page stays readable on narrow screens. Days and hours come from the opening hours of any role (default schedule and all role schedules of the shown resources), so members also see days and hours that only other roles may book, shaded as closed. All days of the week share the earliest start and latest end, so the grids line up. The week starts on the first day of the week of the UI language. `GetDayAsync` and `GetWeekAsync` share one loader that reads resources, bookings and blocked times once for all days.
+

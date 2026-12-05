@@ -2758,6 +2758,15 @@ your booking was cancelled.
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Resource</value>
   </data>
+  <data name="Calendar_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Calendar_Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Calendar_EmptyWeek" xml:space="preserve">
+    <value>No resource is open in this week.</value>
+  </data>
   <data name="Calendar_Hint" xml:space="preserve">
     <value>Click a free slot or drag across free slots to book.</value>
   </data>

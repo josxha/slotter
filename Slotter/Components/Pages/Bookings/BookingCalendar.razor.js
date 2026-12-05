@@ -95,10 +95,11 @@ export function attach(handle, root, dotnet) {
     const onUp = () => {
         clearTimeout(timer);
         if (state && state.active && state.range) {
+            const dayIndex = Number(state.track.dataset.day);
             const resourceId = Number(state.track.dataset.resource);
             const [first, last] = state.range;
             state = null;
-            dotnet.invokeMethodAsync("Select", resourceId, first, last).finally(clear);
+            dotnet.invokeMethodAsync("Select", dayIndex, resourceId, first, last).finally(clear);
             return;
         }
         state = null;

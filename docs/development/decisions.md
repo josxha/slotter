@@ -223,4 +223,4 @@ Format:
 - Status: Accepted
 - Context: Users need a day view of all resources to find and select free times.
 - Decision: Own Razor component with a small JS module instead of a scheduler library; the server leaves the id and name of other users' bookings out of the entries unless the viewer may view bookings. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/specs/booking-calendar/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/design.md) (D1–D3).
-- Consequences: Day view only. Rows do not map to physical instances.
+- Consequences: Day and week view (days stacked), no month view. Rows do not map to physical instances.

@@ -2758,6 +2758,15 @@ deine Buchung wurde storniert.
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Ressource</value>
   </data>
+  <data name="Calendar_Day" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="Calendar_Week" xml:space="preserve">
+    <value>Woche</value>
+  </data>
+  <data name="Calendar_EmptyWeek" xml:space="preserve">
+    <value>In dieser Woche ist keine Ressource geöffnet.</value>
+  </data>
   <data name="Calendar_Hint" xml:space="preserve">
     <value>Zum Buchen einen freien Slot anklicken oder über freie Slots ziehen.</value>
   </data>

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Calendar page
-Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar`. Users who are not signed in SHALL be sent to sign in. The page SHALL show one day, by default today, with all resources as rows sorted by group (no group last), then name, and the hours of the day as columns.
+Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar`. Users who are not signed in SHALL be sent to sign in. The page SHALL show one day, by default today, or one week, with all resources as rows sorted by group (no group last), then name, and the hours of the day as columns.
 
 #### Scenario: Open the calendar
 - **GIVEN** "jdoe" is signed in without any permission
@@ -13,12 +13,30 @@ Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar
 - **THEN** the sign-in page is shown
 
 ### Requirement: Day navigation
-The page SHALL offer previous day, next day, today and a date picker. The shown date and the selected groups SHALL be part of the URL (`/calendar?date=2026-03-02&group=1`), so that opening the URL shows the same view.
+The page SHALL offer previous, next, today and a date picker; previous and next move by one day in the day view and by one week in the week view. The shown date, the view and the selected groups SHALL be part of the URL (`/calendar?date=2026-03-02&view=week&group=1`), so that opening the URL shows the same view.
 
 #### Scenario: Next day
 - **GIVEN** the calendar shows Monday 2 March 2026
 - **WHEN** the user selects next day
 - **THEN** Tuesday 3 March 2026 is shown and the URL contains `date=2026-03-03`
+
+### Requirement: Week view
+The page SHALL switch between "Day" and "Week". The week view SHALL show the week of the shown date, starting on the first day of the week of the UI language, as one grid per day below each other with the date as heading. It SHALL show only days on which a shown resource is open for any role or has a booking. All grids of the week SHALL use the same hours. Without such a day the page SHALL say "No resource is open in this week."
+
+#### Scenario: Week without weekend
+- **GIVEN** the shown resources open Monday to Friday for some role and no booking exists on the weekend
+- **WHEN** the user selects "Week" for Wednesday 4 March 2026 in English
+- **THEN** the grids for Monday 2 to Friday 6 March are shown and the URL contains `view=week`
+
+#### Scenario: Day open only for another role
+- **GIVEN** "Laser cutter" opens Saturday 10:00–14:00 only for role "Staff" and "jdoe" is not in "Staff"
+- **WHEN** "jdoe" opens the week view
+- **THEN** Saturday is shown and "Laser cutter" is shaded on Saturday
+
+#### Scenario: Next week
+- **GIVEN** the week view shows the week of Monday 2 March 2026
+- **WHEN** the user selects next
+- **THEN** the week of Monday 9 March 2026 is shown
 
 ### Requirement: Group filter
 Above the grid the page SHALL show one chip per resource group that has resources. Selecting chips SHALL limit the rows to the resources of the selected groups; without selection all resources SHALL be shown.
@@ -29,7 +47,7 @@ Above the grid the page SHALL show one chip per resource group that has resource
 - **THEN** only the row "Laser cutter" is shown
 
 ### Requirement: Shown time range
-The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours that apply to the viewer, extended to every booking on that day. Periods outside these opening hours SHALL be shaded per row, and on today time before now SHALL be shaded. Without opening hours and bookings the page SHALL say "No resource is open on this day."
+The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role, extended to every booking on that day. Periods outside the opening hours that apply to the viewer SHALL be shaded per row, and on today time before now SHALL be shaded. Without opening hours and bookings the page SHALL say "No resource is open on this day."
 
 #### Scenario: Range from opening hours
 - **GIVEN** "Laser cutter" opens Monday 12:00–18:00 and "Prusa MK4" Monday 09:30–16:00
