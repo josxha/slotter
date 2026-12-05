@@ -11,6 +11,7 @@ Users cannot see how busy the resources are. The booking page shows free start t
 - Closed periods (outside the opening hours that apply to the viewer) and past time are shaded; blocked times show their reason.
 - Privacy: users without "View bookings" see other bookings only as "Booked", without user, note or other details. Their own bookings are marked and open the details page. Holders of "View bookings" and administrators see the name of the user each booking is for and open every booking.
 - The resource name links to the booking page with the resource preselected when the viewer may book it.
+- Click a free slot or drag from a start slot to an end slot in a row the viewer may book: the booking page opens with resource, day, start and duration preselected at the details step. Taken in the meantime: the start times of that day are shown.
 
 ## Capabilities
 
@@ -20,11 +21,11 @@ Users cannot see how busy the resources are. The booking page shows free start t
 
 ### Modified Capabilities
 
-None.
+- `booking-ui`: the booking page accepts a preselected interval (`start`, `end`).
 
 ## Impact
 
-- New `Slotter/Bookings/BookingCalendarService` and `CalendarLanes` (lane assignment, no EF Core), page `Components/Pages/Bookings/BookingCalendar.razor`, `NavMenu`, resx en/de.
+- New `Slotter/Bookings/BookingCalendarService` and `CalendarLanes` (lane assignment, no EF Core), page `Components/Pages/Bookings/BookingCalendar.razor`, `NavMenu`, resx en/de, query parameters in `Book.razor`/`BookingWizard.razor`, small JS module for pointer drag.
 - No schema change.
 - Docs: `docs/features/booking-calendar.md`, `docs/features/index.md`, `docs/index.md` cards, README feature list, `zensical.toml`.
-- Out of scope: week and month views, access without sign-in, booking by clicking a free cell, calendar subscriptions (iCal), dashboard.
+- Out of scope: week and month views, access without sign-in, calendar subscriptions (iCal), dashboard.

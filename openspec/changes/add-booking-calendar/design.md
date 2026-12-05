@@ -9,7 +9,7 @@ Bookings (`Booking`, `BookingItem`) and blocked times (`BlockedTime`, `BlockedTi
 - Reuse the existing visibility and opening-hours logic.
 
 **Non-Goals:**
-- Week or month views, drag and drop, booking from a grid cell, anonymous access.
+- Week or month views, moving bookings by drag and drop, anonymous access, booking for others from the grid.
 
 ## Decisions
 
@@ -35,10 +35,16 @@ All resources, sorted by group (no group last) then name, including resources th
 ### D7 Labels
 Own booking: "My booking". Other booking without "View bookings": "Booked". With "View bookings": full name of the user the booking is for, else user name, "Deleted user" when the account is gone. Blocked: "Blocked: {reason}", "1 of 2 instances" for partial blocks in the tooltip. Times in the tooltip use `BookingFormat`.
 
+### D8 Selecting a time
+Each bookable row gets per slot a free flag (open for the viewer, not ended, fewer overlapping entries than instances), computed in `GetDayAsync` on the resource's slot grid with the existing `BookingConflicts` and opening-hours logic. Pointer events (mouse, touch, pen) are handled in a small JS module `booking-calendar.js` that highlights cells and calls back to .NET only on release with the start and end slot; the selection grows from the start slot over contiguous free slots and is at least the minimum duration. Blazor events alone would send one round trip per pointer move.
+The URL uses local ISO times; `BookingWizard` reads `start`/`end`, sets duration, day and start, and runs the same free-start check as a manual choice, so a stale link falls back to the day's start times.
+- Alternative: open a dialog in the calendar. Rejected: the wizard already holds option, attribute and price steps.
+
 ## Risks / Trade-offs
 
 - [Many resources] → one query for bookings and one for blocked times of the day across all shown resources; schedules come from the catalog cache.
 - [Narrow screens] → the grid scrolls horizontally with a sticky resource column.
+- [Selection on touch screens conflicts with scrolling] → selection starts only after a short press on touch; plain swipes scroll.
 - [Lane is not a physical instance] → lanes are a layout only; docs say so.
 
 ## Migration Plan

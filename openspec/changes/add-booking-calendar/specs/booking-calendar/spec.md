@@ -93,6 +93,29 @@ The resource name SHALL link to `/book?resource={id}` when the viewer may book t
 - **WHEN** "jdoe" opens the calendar
 - **THEN** "Laser cutter" is shown without link
 
+### Requirement: Select a time in the grid
+In rows of resources the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within one row. The selection SHALL follow the resource's slot grid, last at least the minimum duration from the start slot and cover only free slots: open for the viewer, not ended, and with a free instance. Releasing SHALL open `/book?resource={id}&start={start}&end={end}`.
+
+#### Scenario: Drag over free slots
+- **GIVEN** "Laser cutter" (slot 30) is free Monday 13:00–15:00 and "jdoe" may book it
+- **WHEN** "jdoe" drags from the slot 13:00 to the slot 14:30
+- **THEN** the booking page opens with "Laser cutter", Monday 13:00–15:00
+
+#### Scenario: Click uses the minimum duration
+- **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:00–14:00
+- **WHEN** "jdoe" clicks the slot 13:00
+- **THEN** the booking page opens with "Laser cutter", Monday 13:00–14:00
+
+#### Scenario: Selection stops at a booking
+- **GIVEN** "Laser cutter" with 1 instance is booked Monday 14:00–15:00
+- **WHEN** "jdoe" drags from 13:00 to 15:30
+- **THEN** the selection ends at 14:00
+
+#### Scenario: No selection without access
+- **GIVEN** "jdoe" has no booking access to "Laser cutter"
+- **WHEN** "jdoe" clicks a free slot of "Laser cutter"
+- **THEN** nothing is selected
+
 ### Requirement: Localized calendar
 All texts of the calendar SHALL be available in English and German. Times SHALL be local wall-clock times of the installation in the format of the UI language.
 
