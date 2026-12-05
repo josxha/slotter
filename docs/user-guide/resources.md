@@ -49,4 +49,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md); deletion and cancellation deadline: [resources delta](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/resources/spec.md), [resource management UI delta](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/resource-management-ui/spec.md).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).

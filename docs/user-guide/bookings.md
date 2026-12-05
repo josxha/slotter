@@ -51,4 +51,4 @@ Emails are sent to the user the booking is for, in the language of the request t
 
 ## Rules
 
-[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-ui/spec.md).
+[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).

@@ -131,7 +131,7 @@ Bookings__Attributes__1__Choices__1__Value=cost-center
 Bookings__Attributes__1__Choices__1__Label="Cost center"
 ```
 
-Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-booking/specs/booking-emails/spec.md).
+Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
 
 ## Event log
 
