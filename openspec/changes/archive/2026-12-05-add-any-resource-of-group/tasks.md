@@ -5,10 +5,10 @@
 
 ## 2. UI
 
-- [x] 2.1 "Any of <group>" chip with mutual exclusion against single resources of the group in `BookingSelection` (verified by `BookingSelectionTests` and manually with Playwright)
+- [x] 2.1 "any" of a group chip with mutual exclusion against single resources of the group in `BookingSelection` (verified by `BookingSelectionTests` and manually with Playwright)
 - [x] 2.2 Resource choice step with preselection and price, then options and details for the chosen resource; no free resource left returns to the start times (verified by `BookingSelectionTests` and manually with Playwright, en and de)
 - [x] 2.3 resx en/de
 
 ## 3. Docs
 
-- [x] 3.1 `docs/user-guide/bookings.md`: "Any of <group>" and resource choice (verified by `zensical build --strict`)
+- [x] 3.1 `docs/user-guide/bookings.md`: "any" of a group and resource choice (verified by `zensical build --strict`)

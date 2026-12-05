@@ -199,21 +199,29 @@
     }
 
     /// <summary>
-    /// Chips of the selected groups (all without group selection): "any of group" for groups with at least two resources, then the
-    /// resources. Selected chips stay listed.
+    /// Chips of the selected groups (all without group selection), selected chips stay listed. Per group "any" (for groups with at
+    /// least two resources) directly before its resources, then the remaining resources.
     /// </summary>
     private IEnumerable<NamedItem<ChipKey>> Chips()
     {
+        var shown = bookable.Where(r =>
+            groupFilter.Count == 0 || (r.GroupId is { } g && groupFilter.Contains(g)) || selection.SingleResources.Contains(r.Id)).ToList();
+        var done = new HashSet<int>();
         foreach (var group in groups.Where(g => groupFilter.Contains(g.Id) || selection.AnyGroups.Contains(g.Id)))
         {
             if (selection.OffersAny(group.Id))
             {
-                yield return new NamedItem<ChipKey>(ChipKey.AnyOf(group.Id), L["Book_AnyOf", group.Name]);
+                yield return new NamedItem<ChipKey>(ChipKey.AnyOf(group.Id), L["Book_Any"]);
+            }
+
+            foreach (var resource in shown.Where(r => r.GroupId == group.Id))
+            {
+                done.Add(resource.Id);
+                yield return new NamedItem<ChipKey>(ChipKey.Resource(resource.Id), resource.Name);
             }
         }
 
-        foreach (var resource in bookable.Where(r =>
-                     groupFilter.Count == 0 || (r.GroupId is { } g && groupFilter.Contains(g)) || selection.SingleResources.Contains(r.Id)))
+        foreach (var resource in shown.Where(r => !done.Contains(r.Id)))
         {
             yield return new NamedItem<ChipKey>(ChipKey.Resource(resource.Id), resource.Name);
         }

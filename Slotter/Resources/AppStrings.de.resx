@@ -2314,8 +2314,8 @@ deine Buchung wurde storniert.
   <data name="Book_Groups" xml:space="preserve">
     <value>Gruppen</value>
   </data>
-  <data name="Book_AnyOf" xml:space="preserve">
-    <value>Beliebig aus {0}</value>
+  <data name="Book_Any" xml:space="preserve">
+    <value>beliebig</value>
   </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Ressourcen</value>

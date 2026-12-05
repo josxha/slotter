@@ -2314,8 +2314,8 @@ your booking was cancelled.
   <data name="Book_Groups" xml:space="preserve">
     <value>Groups</value>
   </data>
-  <data name="Book_AnyOf" xml:space="preserve">
-    <value>Any of {0}</value>
+  <data name="Book_Any" xml:space="preserve">
+    <value>any</value>
   </data>
   <data name="Book_ResourceSelect" xml:space="preserve">
     <value>Resources</value>
