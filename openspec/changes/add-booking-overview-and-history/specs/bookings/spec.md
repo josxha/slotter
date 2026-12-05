@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: View bookings permission
-The system SHALL define the permission "View bookings". Holders and holders of `Administrator` SHALL list all bookings and open every booking. Other users SHALL open only bookings that are for them or that they made; for other bookings they SHALL get "not found". "Book for others" SHALL NOT grant viewing.
+The system SHALL define the permission "View bookings". Holders and holders of `Administrator` SHALL list all bookings and open every booking. Other users SHALL open only bookings that are for them; for other bookings, also bookings they made for others, they SHALL get "not found". "Book for others" SHALL NOT grant viewing.
 
 #### Scenario: Staff without view permission
 - **GIVEN** "assistant" holds "book for others" but not "View bookings", and "anna" booked for herself
@@ -11,7 +11,7 @@ The system SHALL define the permission "View bookings". Holders and holders of `
 #### Scenario: Booking made for another user
 - **GIVEN** "assistant" holds "book for others" and booked for "jdoe"
 - **WHEN** "assistant" opens that booking
-- **THEN** the details are shown
+- **THEN** "not found" is shown
 
 #### Scenario: Viewer
 - **GIVEN** "desk" holds "View bookings"

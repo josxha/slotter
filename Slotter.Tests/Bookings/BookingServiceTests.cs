@@ -5,6 +5,8 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.EventLog;
+using Slotter.OpeningHours;
+using Slotter.Tests.OpeningHours;
 using Slotter.Users;
 
 namespace Slotter.Tests.Bookings;
@@ -461,7 +463,7 @@ public sealed class BookingServiceTests() : BookingTestBase
 
         Assert.Null(await Bookings.GetAsync(P(helper), annas));
         Assert.Equal([BookingProblemCode.BookingNotFound], Codes(await Bookings.CancelAsync(P(helper), annas)));
-        Assert.NotNull(await Bookings.GetAsync(P(helper), madeByHelper));
+        Assert.Null(await Bookings.GetAsync(P(helper), madeByHelper));
         Assert.NotNull(await Bookings.GetAsync(P(desk), annas));
         Assert.False((await Bookings.GetAsync(P(desk), annas))!.CanCancel);
         Assert.Null(await Bookings.GetAllAsync(P(helper), new BookingFilter(), 0, 10));
@@ -555,6 +557,32 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal(11, days[Monday.AddDays(1)].Count);
         Assert.Empty(days[Monday.AddDays(5)]);
         Assert.Empty(await Bookings.GetFreeStartsAsync(P(Assistant), [laser], 60, Monday, Monday));
+    }
+
+    [Theory]
+    [InlineData(EndRule.WithinOpeningHours)]
+    [InlineData(EndRule.EndMayExceed)]
+    [InlineData(EndRule.EndInLaterOpening)]
+    public async Task Offered_start_times_and_the_save_check_agree(EndRule rule)
+    {
+        await InitAsync();
+        var evening = new OpeningHoursSchedule { Name = "Evening" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "19:00", "22:00");
+        var eveningId = (await Scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(Admin, evening)).Id!.Value;
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.EndRule = rule;
+            r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
+        });
+        await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        var offered = (await Bookings.GetFreeStartsAsync(P(Jdoe), [laser], 120, Monday, Monday))[Monday];
+
+        Assert.NotEmpty(offered);
+        for (var start = Monday; start < Monday.AddDays(1); start = start.AddMinutes(30))
+        {
+            var check = await Bookings.CheckAsync(P(Jdoe), Request(Jdoe, start, start.AddMinutes(120), laser));
+            Assert.True(offered.Contains(start) == check.Succeeded, $"{rule} {start:HH:mm}: offered {offered.Contains(start)}, check {check.Succeeded}");
+        }
     }
 
     [Fact]

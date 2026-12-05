@@ -170,7 +170,7 @@ public static class BookingRules
         _ => false,
     };
 
-    private static bool IsOnSlotBoundary(DateTime time, int slotMinutes) =>
+    public static bool IsOnSlotBoundary(DateTime time, int slotMinutes) =>
         time.Ticks % TimeSpan.TicksPerMinute == 0
         && (int)time.TimeOfDay.TotalMinutes % slotMinutes == 0;
 

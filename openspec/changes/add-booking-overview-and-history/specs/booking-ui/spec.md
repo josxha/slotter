@@ -24,7 +24,7 @@
 ## ADDED Requirements
 
 ### Requirement: All bookings
-The tab "All bookings" SHALL list bookings of all users with interval, resources, user the booking is for, booking user, total and status. Filters: period (default: from today, open end), resource, text search on user name and full name, and "show cancelled". The list SHALL be sorted by start and paged.
+The tab "All bookings" SHALL list bookings of all users with interval, resources, user the booking is for, booking user, total and status. Filters: period (default: from today, open end), resource, text search on username, email and full name, and "show cancelled". The list SHALL be sorted by start and paged.
 
 #### Scenario: Filter by resource
 - **GIVEN** "desk" holds "View bookings"; bookings exist for "Laser cutter" and "Prusa MK4"

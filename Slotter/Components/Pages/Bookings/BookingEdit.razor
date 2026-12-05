@@ -42,7 +42,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         var user = (await AuthState).User;
-        userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+        userId = user.UserId();
         details = await Service.GetAsync(user, Id);
         loaded = true;
     }

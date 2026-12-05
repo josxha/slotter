@@ -3,7 +3,7 @@ namespace Slotter.Bookings;
 /// <summary>The acting user with the permissions that matter for cancelling and changing.</summary>
 /// <param name="MayBookForOthers">Holds "book for others".</param>
 /// <param name="MayViewAll">Holds "view bookings" or is an administrator: sees every booking.</param>
-public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayBookForOthers, bool MayViewAll = false)
+public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayBookForOthers, bool MayViewAll)
 {
     /// <summary>Staff may cancel and change bookings of other users.</summary>
     public bool IsStaff => IsAdministrator || MayBookForOthers;

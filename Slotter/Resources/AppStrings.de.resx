@@ -2332,6 +2332,9 @@ deine Buchung wurde storniert.
   <data name="Book_DurationInvalid" xml:space="preserve">
     <value>Gib ein Vielfaches von {0} Minuten ein, mindestens {1} Minuten.</value>
   </data>
+  <data name="Book_Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
   <data name="Book_Day" xml:space="preserve">
     <value>Tag</value>
   </data>
@@ -2340,6 +2343,9 @@ deine Buchung wurde storniert.
   </data>
   <data name="Book_SelectDay" xml:space="preserve">
     <value>Wähle einen Tag im Kalender.</value>
+  </data>
+  <data name="Book_NoFreeDay" xml:space="preserve">
+    <value>In diesem Monat gibt es keine freie Startzeit. Wähle einen anderen Monat, eine kürzere Dauer oder weniger Ressourcen.</value>
   </data>
   <data name="Book_StartDate" xml:space="preserve">
     <value>Startdatum</value>

@@ -55,7 +55,9 @@ public static class BookingSlots
     }
 
     private static bool Fits(SlotResource slot, DateTime start, DateTime end) =>
-        slot.Schedules.Any(s => BookingRules.FitsOpeningHours(slot.Resource.EndRule, s, start, end))
+        // The end can miss the slot grid after midnight if the grid does not divide a day (e.g. 50 minutes).
+        BookingRules.IsOnSlotBoundary(end, slot.Resource.SlotMinutes)
+        && slot.Schedules.Any(s => BookingRules.FitsOpeningHours(slot.Resource.EndRule, s, start, end))
         && BookingConflicts.Check(slot.Resource.Instances, start, end, slot.Booked).Count == 0;
 
     private static int Lcm(int a, int b) => a / Gcd(a, b) * b;

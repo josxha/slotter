@@ -45,6 +45,14 @@
                                  Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
                                  HelperText="@L["Book_DurationHelp", Grid, MinDuration]"
                                  Error="@(DurationMinutes is null)" ErrorText="@L["Book_DurationInvalid", Grid, MinDuration]"/>
+                <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
+                            SelectedValueChanged="m => HoursChangedAsync(m / 60m)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
+                            Class="mt-2" data-testid="duration-chips">
+                    @foreach (var m in QuickDurations())
+                    {
+                        <MudChip T="int" Value="m" Text="@L["Book_Hours", m / 60]"/>
+                    }
+                </MudChipSet>
             </MudPaper>
         }
 
@@ -60,19 +68,19 @@
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudText Typo="Typo.h6" Class="mb-2">@L["Book_StartTimes"]</MudText>
-                        @if (taken is not null)
+                        @if (!MonthHasFreeDay)
                         {
-                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@taken</MudAlert>
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Book_NoFreeDay"]</MudAlert>
                         }
-                        @if (day is not { } d)
+                        else if (day is not { } d)
                         {
                             <MudText Typo="Typo.body2">@L["Book_SelectDay"]</MudText>
                         }
                         else
                         {
-                            <MudText Typo="Typo.subtitle2" Class="mb-2">@d.ToString("D", CultureInfo.CurrentCulture)</MudText>
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">@day.Value.ToString("D", CultureInfo.CurrentCulture)</MudText>
                             <div class="d-flex flex-wrap gap-2" data-testid="start-times">
-                                @foreach (var s in free.GetValueOrDefault(d.Date) ?? [])
+                                @foreach (var s in free.GetValueOrDefault(day.Value) ?? [])
                                 {
                                     var at = s;
                                     <MudButton Variant="@(start == at ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Small"
@@ -131,7 +139,6 @@
     /// <summary>Local day → free start times of the loaded days.</summary>
     private Dictionary<DateTime, List<DateTime>> free = [];
 
-    private string? taken;
     private string? note;
     private bool sendReminder = true;
     private readonly Dictionary<string, string?> attributes = [];
@@ -202,28 +209,29 @@
     private async Task MonthChangedAsync(DateTime? value)
     {
         month = value;
-        await LoadMonthAsync(keep: true);
+        if (month is { } m)
+        {
+            await LoadMonthAsync(m);
+        }
     }
 
     private async Task DayChanged(DateTime? value)
     {
         day = value?.Date;
         start = null;
-        taken = null;
         await RefreshAsync();
     }
 
     private async Task StartChangedAsync(DateTime value)
     {
         start = value;
-        taken = null;
         await RefreshAsync();
     }
 
     /// <summary>After resources or duration changed: free times anew, keeping day and start if they are still free.</summary>
     private async Task ReloadTimesAsync()
     {
-        await LoadMonthAsync();
+        await ReloadFreeAsync();
         if (day is { } d && free.GetValueOrDefault(d)?.Count is null or 0)
         {
             day = null;
@@ -237,32 +245,51 @@
         await RefreshAsync();
     }
 
-    /// <summary>Loads the free start times of the shown month; with <paramref name="keep"/> the days loaded before stay.</summary>
-    private async Task LoadMonthAsync(bool keep = false)
+    /// <summary>Free start times anew for the shown month and the month of the selected day.</summary>
+    private async Task ReloadFreeAsync()
     {
-        if (!keep)
+        free = [];
+        if (month is { } m)
         {
-            free = [];
+            await LoadMonthAsync(m);
         }
 
-        if (items.Count == 0 || DurationMinutes is not { } minutes || month is not { } m)
+        if (day is { } d && new DateTime(d.Year, d.Month, 1) != month)
+        {
+            await LoadMonthAsync(new DateTime(d.Year, d.Month, 1));
+        }
+    }
+
+    /// <summary>Adds the free start times of the month starting at <paramref name="first"/>, from today on.</summary>
+    private async Task LoadMonthAsync(DateTime first)
+    {
+        if (items.Count == 0 || DurationMinutes is not { } minutes)
         {
             return;
         }
 
         var today = Clock.Now.Date;
-        var last = m.AddMonths(1).AddDays(-1);
+        var last = first.AddMonths(1).AddDays(-1);
         if (last < today)
         {
             return;
         }
 
         var user = (await AuthState).User;
-        foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, items.Select(i => i.Resource.Id).ToList(), minutes, m < today ? today : m, last))
+        foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, items.Select(i => i.Resource.Id).ToList(), minutes,
+                     first < today ? today : first, last))
         {
             free[date] = starts;
         }
     }
+
+    /// <summary>The shown month has a day with a free start time.</summary>
+    private bool MonthHasFreeDay =>
+        month is not { } m || free.Any(f => f.Value.Count > 0 && f.Key.Year == m.Year && f.Key.Month == m.Month);
+
+    /// <summary>1 to 4 hours, as far as they fit the grid and the minimum duration.</summary>
+    private IEnumerable<int> QuickDurations() =>
+        new[] { 60, 120, 180, 240 }.Where(m => m >= MinDuration && m % Grid == 0);
 
     /// <summary>Disabled: not loaded or without free start time.</summary>
     private bool IsDayDisabled(DateTime date) => free.GetValueOrDefault(date.Date) is not { Count: > 0 };
@@ -286,7 +313,7 @@
     private async Task RefreshAsync()
     {
         var user = (await AuthState).User;
-        check = BuildRequest(UserId(user)) is { } request ? await Service.CheckAsync(user, request) : null;
+        check = BuildRequest(user.UserId()) is { } request ? await Service.CheckAsync(user, request) : null;
         await HandleTakenAsync(check?.Problems ?? []);
     }
 
@@ -297,7 +324,7 @@
         try
         {
             var user = (await AuthState).User;
-            if (BuildRequest(UserId(user)) is not { } request)
+            if (BuildRequest(user.UserId()) is not { } request)
             {
                 return;
             }
@@ -319,25 +346,20 @@
     }
 
     /// <summary>
-    /// If the chosen time is no longer free (booked by someone else or started meanwhile), shows why and returns to the start times
-    /// of the day with fresh data.
+    /// If the chosen time is no longer free (booked by someone else or started meanwhile), returns to the start times of the day
+    /// with fresh data; the time is then no longer offered.
     /// </summary>
     private async Task HandleTakenAsync(IReadOnlyList<BookingProblem> problems)
     {
-        var timeProblems = problems.Where(p => p.Code is BookingProblemCode.Conflict or BookingProblemCode.StartInPast).ToList();
-        if (timeProblems.Count == 0)
+        if (!problems.Any(p => p.Code is BookingProblemCode.Conflict or BookingProblemCode.StartInPast))
         {
             return;
         }
 
-        taken = string.Join(" ", timeProblems.Select(p => BookingProblemText.Format(L, p)));
         start = null;
         check = null;
-        await LoadMonthAsync();
+        await ReloadFreeAsync();
     }
-
-    private static string UserId(System.Security.Claims.ClaimsPrincipal user) =>
-        user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
 
     private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
 

@@ -206,9 +206,11 @@ public sealed class ResourceService(
 
     /// <summary>
     /// Deletes a resource with its option assignments, role assignments, role schedules and booking items, and every booking
-    /// that has no other resource. Options remain.
+    /// that has no other resource. Options remain. <paramref name="beforeDelete"/> runs in the same transaction before anything
+    /// is deleted; changes it tracks on the context are saved with the deletion.
     /// </summary>
-    public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, Func<ApplicationDbContext, Task>? beforeDelete = null,
+        CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -216,6 +218,11 @@ public sealed class ResourceService(
         if (resource is null)
         {
             return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
+        }
+
+        if (beforeDelete is not null)
+        {
+            await beforeDelete(db);
         }
 
         await db.Bookings

@@ -93,6 +93,7 @@
         set();
         if (table is not null)
         {
+            table.NavigateTo(0);
             await table.ReloadServerData();
         }
     }

@@ -1,5 +1,5 @@
 @* History of a booking, newest first. A change entry expands to a line diff per field. *@
-@inject IOptions<Slotter.OpeningHours.OpeningHoursOptions> OpeningHours
+@inject LocalClock Clock
 
 <MudPaper Class="pa-4" Outlined="true">
     <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_History"]</MudText>
@@ -84,7 +84,5 @@
         _ => " ",
     };
 
-    private string Local(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
-            TimeZoneInfo.FindSystemTimeZoneById(OpeningHours.Value.TimeZone)).ToString("g");
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g");
 }

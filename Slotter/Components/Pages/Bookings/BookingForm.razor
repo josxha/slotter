@@ -130,7 +130,7 @@
     private string CancelHref => $"bookings/{Booking.Id}";
 
     /// <summary>Common slot grid of the selected resources (least common multiple); 30 minutes without selection.</summary>
-    private int Grid => items.Count == 0 ? 30 : items.Select(i => i.Resource.SlotMinutes).Aggregate(Lcm);
+    private int Grid => BookingSlots.Grid(items.Select(i => i.Resource));
 
     /// <summary>One hour, rounded up to the grid.</summary>
     private int DefaultDuration => (int)Math.Ceiling(60.0 / Grid) * Grid;
@@ -290,7 +290,7 @@
     private async Task RefreshAsync()
     {
         var user = (await AuthState).User;
-        var request = BuildRequest(UserId(user));
+        var request = BuildRequest(user.UserId());
         if (request is null)
         {
             check = null;
@@ -307,7 +307,7 @@
         try
         {
             var user = (await AuthState).User;
-            var request = BuildRequest(UserId(user));
+            var request = BuildRequest(user.UserId());
             if (request is null)
             {
                 return;
@@ -328,17 +328,10 @@
         }
     }
 
-    private static string UserId(System.Security.Claims.ClaimsPrincipal user) =>
-        user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
-
     private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
 
     private IEnumerable<string> GeneralMessages() =>
         (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
 
     private TimeSpan Duration() => BuildRequest("") is { } r && r.End > r.Start ? r.End - r.Start : TimeSpan.Zero;
-
-    private static int Lcm(int a, int b) => a / Gcd(a, b) * b;
-
-    private static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
 }

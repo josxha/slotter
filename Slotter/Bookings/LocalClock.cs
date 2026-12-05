@@ -11,4 +11,7 @@ public sealed class LocalClock(TimeProvider time, IOptions<OpeningHoursOptions> 
     public DateTime UtcNow => time.GetUtcNow().UtcDateTime;
 
     public DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(UtcNow, _zone);
+
+    /// <summary>A UTC time in the configured time zone.</summary>
+    public DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _zone);
 }

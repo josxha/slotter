@@ -1,7 +1,7 @@
 ## 1. Permission and visibility
 
 - [x] 1.1 `Permissions.ViewBookings` with resx en/de (verified by `RoleRulesTests`: catalog lists it; `PermissionTests`: administrator holds it)
-- [x] 1.2 Visibility rule without `BookForOthers` (verified by `BookingServiceTests`: staff without view permission, booking made for another user, viewer)
+- [x] 1.2 Visibility rule without `BookForOthers` (verified by `BookingServiceTests`: staff without view permission, booking made for another user not visible, viewer)
 - [x] 1.3 `GetAllAsync` with filters and paging (verified by `BookingServiceTests`: filter by resource, user search, period, cancelled, no permission)
 
 ## 2. History

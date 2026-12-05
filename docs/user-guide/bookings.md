@@ -9,12 +9,12 @@ Path: **Book** (`/book`). Shown to holders of "Book resources"; you always book 
 The page shows one step after the other:
 
 1. **Resources**: select one or more resources. The list shows the resources you have booking access to. Select **Groups** to show only their resources; selected resources stay shown.
-2. **Duration**: enter the hours. The duration follows the common slot grid of the selected resources (e.g. 15 and 30 minutes → steps of 30 minutes) and is at least the longest minimum duration.
-3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected.
+2. **Duration**: enter the hours or select 1 to 4 hours. The duration follows the common slot grid of the selected resources (e.g. 15 and 30 minutes → steps of 30 minutes) and is at least the longest minimum duration.
+3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none.
 4. **Start time**: every free start of the day as "start–end". A start is free if all selected resources are open for the whole time and not booked out, and the start lies in the running slot or later.
 5. **Details**: select a value for each option of a selected resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed. The price per resource and the total are shown. **Book** is enabled when the booking is possible.
 
-If someone else booked the time in the meantime, saving shows the conflict and the start times of the day again.
+If someone else booked the time in the meantime, saving returns to the start times of the day; the taken time is no longer offered.
 
 All selected resources are booked together or not at all. After saving, the booking page opens and a confirmation email is sent to the user the booking is for.
 
@@ -24,11 +24,11 @@ Path: **My bookings** (`/bookings`). Lists your bookings that have not ended, by
 
 ## All bookings
 
-Holders of "View bookings" and administrators see the tabs **Mine** and **All bookings** on **My bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (name, username or email) and **Show cancelled**.
+Holders of "View bookings" and administrators see the tabs **Mine** and **All bookings** on **My bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
 
 ## Booking page
 
-`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, resources with option values and prices. Open to the user the booking is for, the booking user, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users.
+`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, resources with option values and prices. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
 
 **History** lists the creation, every change and the cancellation with time and the user who made it, newest first. Open an entry to see the changed fields: removed lines in red with `−`, added lines in green with `+`. Changes made before the history existed are not listed.
 

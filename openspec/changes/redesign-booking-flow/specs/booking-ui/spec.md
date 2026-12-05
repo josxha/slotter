@@ -41,7 +41,7 @@ After resources, the page SHALL ask for the duration in hours in steps of the co
 - **THEN** only multiples of 30 minutes are accepted
 
 ### Requirement: Live check and price
-The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of each resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL show the conflict and return to the start times.
+The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of each resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
 
 #### Scenario: Conflict shown before saving
 - **GIVEN** "Laser cutter" is booked Monday 13:00–14:00
@@ -51,12 +51,12 @@ The edit form SHALL show the result of the rule and conflict check for the curre
 #### Scenario: Taken in the meantime
 - **GIVEN** the user selected "Laser cutter" Monday 13:00–14:00
 - **WHEN** another user books it first and the user saves
-- **THEN** "Laser cutter is already booked 13:00–14:00" is shown and Monday's start times are shown again without 13:00
+- **THEN** Monday's start times are shown again without 13:00 and no error message is shown
 
 ## ADDED Requirements
 
 ### Requirement: Day selection
-After the duration, the page SHALL show a month calendar starting with the current month. Days with at least one free start time SHALL be selectable; past days and days without free start time SHALL be disabled. The user SHALL move between months.
+After the duration, the page SHALL show a month calendar starting with the current month. Days with at least one free start time SHALL be selectable; past days and days without free start time SHALL be disabled. The user SHALL move between months. If the shown month has no free start time, the page SHALL say so.
 
 #### Scenario: Fully booked day
 - **GIVEN** "Laser cutter" with 1 instance is booked Monday 12:00–18:00 and opening hours are Monday 12:00–18:00

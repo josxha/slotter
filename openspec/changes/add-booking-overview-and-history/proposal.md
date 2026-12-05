@@ -6,7 +6,7 @@ Staff find bookings of other users only through the tab "made for others" or a l
 
 ## What Changes
 
-- **New permission "View bookings"**: list all bookings and open their details. Without it, a user sees only bookings that are for them or that they made. Bookings without personal data will be visible to everyone in the resource calendar of a later change.
+- **New permission "View bookings"**: list all bookings and open their details. Without it, a user sees only bookings that are for them, also not bookings they made for others. Bookings without personal data will be visible to everyone in the resource calendar of a later change.
 - **BREAKING** "Book for others" no longer grants viewing bookings of others. Staff roles need both permissions to find and change bookings.
 - **My bookings** loses the tab "made for others". Holders of "View bookings" get a tab "All bookings" with filters for period, resource, user and cancelled bookings.
 - **Booking history**: every booking keeps a list of changes (created, changed, cancelled, resource deleted) with time, acting user and the changed fields. The details page lists it; selecting an entry shows the old and new values as a line diff (removed in red, added in green).

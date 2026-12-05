@@ -231,11 +231,13 @@ public sealed class BookingService(
             var before = BookingHistory.Snapshot(booking, localizer);
             Apply(booking, request, plan, actorId);
             fields = BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer));
-            if (fields.Count > 0)
+            if (fields.Count == 0)
             {
-                db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
+                // Nothing changed: no save, no event, no email.
+                return new BookingResult([], booking.Id);
             }
 
+            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -286,9 +288,11 @@ public sealed class BookingService(
     /// </summary>
     public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
     {
-        List<Booking> affected;
-        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        var actorId = UserId(actor);
+        List<Booking> affected = [];
+        var result = await resources.DeleteAsync(actor, resourceId, async db =>
         {
+            // Read and write in the deletion transaction, so the history matches what is deleted.
             var now = clock.Now;
             affected = await db.Bookings.AsNoTracking()
                 .Include(b => b.Items).ThenInclude(i => i.Values)
@@ -296,15 +300,19 @@ public sealed class BookingService(
                 .AsSplitQuery()
                 .Where(b => b.CancelledAt == null && b.End > now && b.Items.Any(i => i.ResourceId == resourceId))
                 .ToListAsync(ct);
-        }
-
-        var result = await resources.DeleteAsync(actor, resourceId, ct);
+            foreach (var booking in affected.Where(b => b.Items.Any(i => i.ResourceId != resourceId)))
+            {
+                var before = BookingHistory.Snapshot(booking, localizer);
+                booking.Items.RemoveAll(i => i.ResourceId == resourceId);
+                db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed,
+                    BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer))));
+            }
+        }, ct);
         if (!result.Succeeded)
         {
             return result;
         }
 
-        var actorId = UserId(actor);
         foreach (var booking in affected)
         {
             if (booking.Items.All(i => i.ResourceId == resourceId))
@@ -314,15 +322,6 @@ public sealed class BookingService(
             }
             else
             {
-                var before = BookingHistory.Snapshot(booking, localizer);
-                booking.Items.RemoveAll(i => i.ResourceId == resourceId);
-                await using (var db = await dbFactory.CreateDbContextAsync(ct))
-                {
-                    db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed,
-                        BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer))));
-                    await db.SaveChangesAsync(ct);
-                }
-
                 await RecordAsync(actor, EventTypes.Bookings.Changed, booking, [BookingFields.Resources], ct);
                 await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
             }
@@ -793,7 +792,7 @@ public sealed class BookingService(
 
     /// <summary>The user the booking is for, the booking user, holders of "view bookings" and administrators.</summary>
     private static bool MaySee(BookingActor actor, Booking booking) =>
-        actor.MayViewAll || booking.UserId == actor.UserId || booking.BookedById == actor.UserId;
+        actor.MayViewAll || booking.UserId == actor.UserId;
 
     private BookingChange Entry(int bookingId, string actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
         new() { BookingId = bookingId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields ?? [] };

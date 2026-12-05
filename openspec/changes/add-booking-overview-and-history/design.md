@@ -16,11 +16,13 @@ New constant in `Permissions.All` with resx `Permission_ViewBookings` ("View boo
 - Alternative: `BookForOthers` implies viewing. Rejected because it couples two tasks; roles combine permissions instead.
 
 ### D2 All bookings list
-`BookingService.GetAllAsync(actor, BookingFilter, skip, take)` returns a page and the total count; null result if the actor lacks `ViewBookings`. `MudTable` with `ServerData`. User search matches user name, first and last name (case-insensitive, like the user list).
+`BookingService.GetAllAsync(actor, BookingFilter, skip, take)` returns a page and the total count; null result if the actor lacks `ViewBookings`. `MudTable` with `ServerData`. User search matches username, email and full name (case-insensitive, like the user list).
 
 ### D3 History table
 `BookingChanges`: `Id`, `BookingId` (cascade delete), `At` (UTC), `ActorId` (nullable, foreign key to the user with `ON DELETE SET NULL`), `Kind` (`Created`, `Changed`, `Cancelled`), `Fields` (JSON: list of `{ Field, Before: string[], After: string[] }`). Written in the same transaction as the booking change. Resource deletion writes `Changed` with field `Resources` and the deleting user as actor; bookings deleted with the resource lose their history with them.
 - Field values are stored as lines: interval as two invariant ISO timestamps (formatted on display in the viewer's culture), resources as one line per resource `Name (Option: Value, …)`, note split at line breaks, attributes as `Label: Value` in the booking culture, reminder `true`/`false` (localized on display).
+- A change without any changed field saves nothing, writes no entry and sends no email.
+- Resources are compared by their current name with option values. If a resource was renamed after booking, the next change of the booking also lists "Resources" with the old and the new name.
 - Why JSON in one column: entries are only read per booking and displayed as a whole; no queries on single fields.
 - Why separate from the event log: the event log has retention and serves operators; the history belongs to the booking and lives as long as it. The event log keeps its field names.
 
