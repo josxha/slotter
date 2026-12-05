@@ -16,6 +16,9 @@ public sealed class AppSettings
     /// <summary>The "Ldap" section.</summary>
     public LdapOptions Ldap { get; set; } = new();
 
+    /// <summary>The "Oidc" section.</summary>
+    public OidcOptions Oidc { get; set; } = new();
+
     /// <summary>The "App" section.</summary>
     public AppOptions App { get; set; } = new();
 

@@ -15,7 +15,7 @@ Documentation: https://josxha.github.io/slotter/
 - User management: create accounts with a password or an email invitation, deactivate and delete accounts. Users can only pass on permissions they hold.
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
-- Sign-in with local accounts or LDAP.
+- Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.
 - English and German UI.
 

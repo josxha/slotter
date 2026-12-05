@@ -46,6 +46,13 @@ else
             return;
         }
 
+        if (user.HasExternalProfile)
+        {
+            // Sign-in through LDAP or OIDC never asks for a second factor; MFA is the provider's job.
+            RedirectManager.RedirectToWithStatus("account/manage", L["Manage_ExternalProfileTwoFactor"], HttpContext);
+            return;
+        }
+
         var isTwoFactorEnabled = await UserManager.GetTwoFactorEnabledAsync(user);
         if (!isTwoFactorEnabled)
         {
