@@ -17,7 +17,7 @@ None.
 
 ### Modified Capabilities
 
-- `booking-ui`: resource selection with "Any of <group>", start times with candidates, new step "Resource choice".
+- `booking-ui`: new "Any of a group" chip, start times with candidates, new step "Resource choice".
 
 ## Impact
 
