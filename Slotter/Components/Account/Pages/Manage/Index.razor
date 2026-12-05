@@ -102,6 +102,7 @@
 
     private sealed class InputModel
     {
+        /// <summary>Form mapping may set null; read it only after <see cref="AttributeForm.EnsureCount"/>.</summary>
         public List<AttributeFormValue> Values { get; set; } = [];
     }
 }
