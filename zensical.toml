@@ -9,26 +9,27 @@ repo_name = "josxha/slotter"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 copyright = "Slotter contributors"
+extra_css = ["stylesheets/extra.css"]
 
 nav = [
   { "Home" = "index.md" },
-  { "User guide" = [
-    "user-guide/index.md",
-    "user-guide/sign-in.md",
-    "user-guide/opening-hours.md",
-    "user-guide/roles.md",
-    "user-guide/resources.md",
-    "user-guide/resource-groups.md",
-    "user-guide/resource-options.md",
-    "user-guide/bookings.md",
-    "user-guide/blocked-times.md",
-    "user-guide/users.md",
-    "user-guide/event-log.md",
+  { "Get started" = [
+    "get-started/index.md",
+    "get-started/configuration.md",
+    "get-started/email.md",
   ] },
-  { "Operations" = [
-    "operations/index.md",
-    "operations/configuration.md",
-    "operations/email.md",
+  { "Features" = [
+    "features/index.md",
+    "features/sign-in.md",
+    "features/opening-hours.md",
+    "features/resources.md",
+    "features/resource-groups.md",
+    "features/resource-options.md",
+    "features/roles.md",
+    "features/bookings.md",
+    "features/blocked-times.md",
+    "features/users.md",
+    "features/event-log.md",
   ] },
   { "Development" = [
     "development/index.md",

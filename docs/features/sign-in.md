@@ -10,7 +10,7 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 
 ## Local account
 
-- Register under **Register** and confirm the address with the link in the confirmation email. This requires email on the instance (see [Email](../operations/email.md)).
+- Register under **Register** and confirm the address with the link in the confirmation email. This requires email on the instance (see [Email](../get-started/email.md)).
 - **Forgot your password?** on the sign-in page sends a reset link by email.
 - Invited by an administrator: open the link in the invitation email and set a password. The link is valid for one day.
 - Profile, email address, password and two-factor authentication are managed on the account page (**Profile** in the account menu at the top right).

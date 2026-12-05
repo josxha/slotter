@@ -57,7 +57,7 @@ Holders of "Book for others" and "View bookings" change bookings of other users 
 | Reminder | The configured lead time before the start (`Bookings:ReminderLeadMinutes`, default one day), if **Send reminder** is on and the booking was made before that time. |
 | Changed, cancelled | After a change or cancellation. A cancellation for a blocked time names its period and reason. |
 
-Emails are sent to the user the booking is for, in the language of the request that created the booking. Settings: [Configuration](../operations/configuration.md#bookings).
+Emails are sent to the user the booking is for, in the language of the request that created the booking. Settings: [Configuration](../get-started/configuration.md#bookings).
 
 ## Rules
 

@@ -18,7 +18,7 @@ Slotter sends email over SMTP ([decision 018](../development/decisions.md#018-em
 
 Links in emails use the instance URL `App:PublicUrl` (e.g. `https://slotter.example.org/`), never the request host. It is required when email is enabled.
 
-Failed deliveries appear in the [event log](../user-guide/event-log.md) (category Email).
+Failed deliveries appear in the [event log](../features/event-log.md) (category Email).
 
 ## Development with Mailpit
 

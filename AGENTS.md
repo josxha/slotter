@@ -23,10 +23,11 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 ## Documentation
 
 - Site built with Zensical from `docs/` and `zensical.toml`, deployed to GitHub Pages by `.github/workflows/docs.yml`. Pull requests build it in strict mode.
-- `docs/user-guide/`: how to work with Slotter in the browser, one page per feature. Link the feature's spec for exact rules.
+- `docs/features/`: what each feature does and how to use it in the browser, one page per feature, generic examples. `index.md` gives the overview. Link the feature's spec for exact rules.
 - Spec links point to `openspec/changes/<change>/specs/` until the change is archived. Archiving a change includes updating these links to `openspec/specs/`.
-- `docs/operations/`: installation, update, configuration. One table per configuration section.
+- `docs/get-started/`: trying Slotter, self-hosting, update, configuration. One table per configuration section.
 - `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
+- `docs/index.md`: home page with screenshots from `docs/images/screenshots/` (generic demo data, 1280×800 at 2× scale). Replace a screenshot when its page changes visibly.
 - Adding pages and local preview: see `docs/development/index.md`.
 - `README.md`: overview, feature list, quick start. Update the feature list when a feature is added; link to the docs site for details.
 

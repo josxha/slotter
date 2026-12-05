@@ -1,6 +1,18 @@
-# Operations
+# Get started
 
-## Run with Docker
+## Try it locally
+
+Requires Docker.
+
+```sh
+git clone https://github.com/josxha/slotter.git
+cd slotter
+docker compose up
+```
+
+`compose.yaml` starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the first account; it becomes administrator. Then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
+
+## Self-hosting with Docker
 
 Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `v1.2.3`) for releases.
 
@@ -12,8 +24,7 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 
 - `/app/Data` holds the SQLite database (`app.db`) and the technical log (`logs/`). Mount a volume there.
 - Settings are passed as environment variables, `:` becomes `__` (e.g. `Email__Host`). See [Configuration](configuration.md).
-- `compose.yaml` in the repository is for test operation: it starts Slotter with Mailpit as mail server.
-- After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../user-guide/sign-in.md#first-administrator)).
+- After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../features/sign-in.md#first-administrator)).
 
 ## Update
 
@@ -28,5 +39,10 @@ If a start was interrupted during a migration, later starts fail with a timeout.
 
 ## Logs
 
-- Business events (sign-ins, changes, delivery failures, errors) are in the [event log](../user-guide/event-log.md).
+- Business events (sign-ins, changes, delivery failures, errors) are in the [event log](../features/event-log.md).
 - The technical log is written as JSON lines to the console and to `Data/logs/slotter-<date>.json`.
+
+## Next steps
+
+- [Configuration](configuration.md): instance URL, time zone, currency, sign-in methods, user and booking fields.
+- [Email](email.md): SMTP settings for confirmation, invitation and booking emails.
