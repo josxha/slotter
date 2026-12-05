@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Booking data
-A booking SHALL have the user it is for, the booking user, a start and an end (local wall-clock times, start inclusive, end exclusive), an optional note (at most 2000 characters), the time of creation and one or more booked resources, each at most once. Each booked resource SHALL have the selected option values. All booked resources SHALL share the interval.
+A booking SHALL have the user it is for, the booking user, a start and an end (local wall-clock times, start inclusive, end exclusive), an optional note (at most 2000 characters), the values of the booking attributes (see booking-attributes), the time of creation and one or more booked resources, each at most once. Each booked resource SHALL have the selected option values. All booked resources SHALL share the interval.
 
 #### Scenario: Two resources in one booking
 - **WHEN** "jdoe" books "Prusa MK4" with "Material: PLA" and "Laser cutter" for Monday 13:00–14:00
@@ -65,19 +65,6 @@ At every moment of the interval, the number of bookings of a resource that overl
 - **GIVEN** "Laser cutter" with 1 instance is free Monday 13:00–14:00
 - **WHEN** "jdoe" and "anna" save a booking for that interval at the same time
 - **THEN** exactly one booking is saved and the other request reports the conflict
-
-### Requirement: Terms of use
-If `Bookings:TermsUrl` is set, a booking SHALL be rejected unless the booking user accepted the terms of use for this booking; the time of acceptance SHALL be stored with the booking. If it is not set, no acceptance SHALL be asked for.
-
-#### Scenario: Terms not accepted
-- **GIVEN** `Bookings:TermsUrl` is `https://example.org/lab-rules`
-- **WHEN** "jdoe" books without accepting the terms
-- **THEN** the booking is rejected with a message at the terms
-
-#### Scenario: No terms configured
-- **GIVEN** `Bookings:TermsUrl` is empty
-- **WHEN** "jdoe" books
-- **THEN** the booking is saved without an acceptance time
 
 ### Requirement: Price of a booking
 For each booked resource the system SHALL store the price per hour (resource rules: resource price and selected values) and the name and price of each selected value at the time of booking. The price of a booked resource SHALL be its price per hour times the duration in hours, rounded to 2 decimals; the total SHALL be the sum. Later price changes SHALL NOT change stored bookings.

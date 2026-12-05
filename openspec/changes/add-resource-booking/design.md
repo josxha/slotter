@@ -24,7 +24,7 @@
 ## Decisions
 
 ### D1 One booking with several resources
-`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, TermsAcceptedAt, SendReminder, ReminderSentAt, Culture) with `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
+`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, SendReminder, ReminderSentAt, Culture) with `BookingAttributeValue` (BookingId, Key, Label, Value), `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
 - Why: users book a machine and a second device for the same time; all or nothing keeps related resources together. Option values differ per resource, so they hang on the item.
 - `UserId` and `BookedById` nullable FK with `SetNull` (kept bookings of deleted accounts). `ResourceId` FK with cascade; the booking service deletes bookings without items in the same transaction. `ValueId` FK with `SetNull`; names and prices are snapshots.
 - Price per item = `PriceCalculator.PerHour` at booking time; total computed from duration, not stored.
@@ -44,14 +44,15 @@
 The current local time comes from `TimeProvider` converted to `OpeningHours:TimeZone`. No exception for administrators.
 - Why: keeps the rule simple; staff who need to record a past use can book from the current slot. Open for the later change of bookings.
 
-### D5 Terms of use
-`Bookings:TermsUrl` (optional absolute URL). Acceptance is a checkbox per booking; `TermsAcceptedAt` is stored. No terms text in Slotter.
-- Why: terms of use usually live on an external page and change there. Acceptance per booking documents it for each use.
+### D5 Booking attributes from configuration
+`Bookings:Attributes`: list of `{ Key, Label, Labels: { de: ... }, Type: Text|Checkbox|Select, Required, Url, MaxLength (Text, default 200), Choices: [ { Value, Labels } ] (Select) }`, bound to `BookingAttributeOptions` and validated on start like `Users:Attributes`. Values are stored in `BookingAttributeValues` with the label resolved in the booking's culture; checkbox values are `true`/`false`; select values store the choice value and its label.
+- Why: same pattern as user attributes (decision 020): instance-specific, no admin page, no migration per field. Terms of use become a required checkbox with a link, so no separate terms setting is needed.
+- Attributes apply to every booking, not per resource. Per-resource fields stay with options.
+- Alternative: attributes managed on a page and assigned to resources. Rejected for now: needs a management UI, permissions and a migration path; configuration covers the known fields.
 
-### D6 Payment information as option
-No separate booking attributes. An operator models "Paid via" as an option with values (e.g. "Print account", "Cost center") with price 0 and assigns it as required.
-- Why: options already offer required choice, role restriction and are shown and stored per booking. A second mechanism would duplicate this.
-- Consequence: the choice is per booked resource, not per booking.
+### D6 Payment information
+"Paid via" is a required `select` booking attribute, so it is asked once per booking. Options stay for choices that change the price or need role access per resource (e.g. material).
+- Why: payment applies to the whole booking, not to one resource; an option with price 0 would ask it per resource.
 
 ### D7 Emails
 - Types `BookingConfirmation` and `BookingReminder` in `EmailTypes`; resx keys `Email_BookingConfirmation_*`, `Email_BookingReminder_*`. Body placeholders: `{UserName}`, `{Interval}`, `{Resources}` (one line per resource with values), `{Total}`, `{Note}`, `{BookedBy}` (separate paragraph key `Email_BookingConfirmation_BookedBy`, only if booked by someone else). Action link: `/bookings/{id}` rebased on `App:PublicUrl`.
@@ -81,7 +82,7 @@ No separate booking attributes. An operator models "Paid via" as an option with 
 - [`BEGIN IMMEDIATE` serializes all booking writes] → Writes are short; fine for one lab.
 - [Synchronous confirmation delays the response up to `Email:TimeoutSeconds`] → Same as account emails; the outbox can replace it later.
 - [Reminder language follows the booking user, e.g. staff booking for a student] → Acceptable until users have a language preference.
-- [Payment choice per resource instead of per booking (D6)] → Operators assign it to the main machine only.
+- [Booking attributes apply to all resources (D5)] → Attributes that only concern some resources are optional or modelled as options.
 - [No list of own bookings in this change] → Emails link to the details page; the change for viewing bookings adds lists and calendar.
 
 ## Migration Plan

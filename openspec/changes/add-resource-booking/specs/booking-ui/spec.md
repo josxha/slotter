@@ -35,13 +35,13 @@ The form SHALL have a date, a start and an end on the slot grid of the selected 
 - **WHEN** the user opens the start time selection
 - **THEN** only times on both grids (every 30 minutes) are offered
 
-### Requirement: Terms of use in the form
-If `Bookings:TermsUrl` is set, the form SHALL show the checkbox "I accept the terms of use", unchecked, with a link to the configured URL.
+### Requirement: Booking attribute fields
+The form SHALL show one field per booking attribute in configuration order: a text field, a checkbox (unchecked by default) or a selection without preselected choice. Required fields SHALL be marked.
 
-#### Scenario: Terms link
-- **GIVEN** `Bookings:TermsUrl` is set
+#### Scenario: Terms checkbox
+- **GIVEN** attribute "terms" of type `checkbox`, required, with a link
 - **WHEN** the user opens the page
-- **THEN** a checkbox "I accept the terms of use" links to the configured URL
+- **THEN** an unchecked, required checkbox "I accept the terms of use" with the link is shown
 
 ### Requirement: Live check and price
 While the user edits the form, the page SHALL show the result of the rule and conflict check for the current input, the duration, the price per hour of each resource and the total price in the configured currency. Saving SHALL check again on the server.
@@ -59,7 +59,7 @@ After a successful save the user SHALL be taken to the booking details page with
 - **THEN** the details page of the new booking is shown with "Booking saved"
 
 ### Requirement: Booking details page
-`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resources with option values and prices, the total, the note, the reminder flag and the terms acceptance time. Only the user the booking is for, the booking user and holders of `Administrator` SHALL open it; others SHALL get "not found".
+`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resources with option values and prices, the total, the note, the booking attribute values and the reminder flag. Only the user the booking is for, the booking user and holders of `Administrator` SHALL open it; others SHALL get "not found".
 
 #### Scenario: Foreign booking
 - **GIVEN** a booking of "jdoe"

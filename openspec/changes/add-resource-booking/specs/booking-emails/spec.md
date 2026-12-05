@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Booking confirmation
-After a booking is saved, the system SHALL send a confirmation email to the user the booking is for. It SHALL contain the resources with their option values, the interval, the total price, the note, the booking user if different from the recipient, and a link to the booking details page. It SHALL be sent whether or not a reminder is requested. A failed delivery SHALL NOT undo the booking.
+After a booking is saved, the system SHALL send a confirmation email to the user the booking is for. It SHALL contain the resources with their option values, the interval, the total price, the note, the booking attribute values, the booking user if different from the recipient, and a link to the booking details page. It SHALL be sent whether or not a reminder is requested. A failed delivery SHALL NOT undo the booking.
 
 #### Scenario: Confirmation for oneself
 - **WHEN** "jdoe" books "Prusa MK4" with "PLA" Monday 13:00–14:30
