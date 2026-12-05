@@ -1,0 +1,51 @@
+## Context
+
+Blocked times (`BlockedTime`, `BlockedTimeResource`) already block instances of resources: `BookingService` adds them to the instance check and to free start times, the booking page lists them with their reason, and `BlockedTimeService` finds conflicting bookings (`BlockedTimeConflicts.Find`) and cancels the chosen ones (`BookingService.CancelForBlockedTimeAsync`, `NotifyBlockedTimeCancellationsAsync`). The booking calendar (separate change) shows blocked times with their reason. An event needs the same occupation plus its own data, and later registrations.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Events with free start and end times that occupy resources exactly like blocked times, without a second conflict path.
+- Data that a later registration change can build on (places, status, description).
+
+**Non-Goals:**
+- Registration, participant list, attendance, role after attendance, registration questions, reminders and emails to participants.
+- Recurring events, templates, a public event list or dashboard.
+
+## Decisions
+
+### D1 Events occupy resources through blocked times
+`Event` owns one `BlockedTime` per resource (`BlockedTime.EventId`, nullable FK, cascade delete) with the event period, the occupied instances and the event name as reason. Saving an event replaces its blocked times in the same transaction; cancelling deletes them. Booking checks, free start times, the booking page note and the booking calendar work unchanged.
+- Alternative: a separate occupation table added to every conflict query. Rejected: duplicates the blocked-time logic in `BookingService` and in the booking calendar.
+- One blocked time per resource instead of one per event, because blocked times have a single instance count and events need one per resource.
+
+### D2 Availability check before conflicts
+For each resource, the blocked instances of all other blocked times (excluding the event's own) plus the event's instances are checked with `BookingConflicts.Check` against the resource's instances. A violation returns a problem naming the blocking blocked times or events; bookings are ignored here and handled in D3. Blocked times stay free to overlap each other; the check applies only when an event is saved.
+
+### D3 Conflicting bookings reuse the blocked-time flow
+`BlockedTimeService.ConflictsAsync` and `ConflictingAsync` become internal helpers usable per resource with an instance count and an excluded set of blocked-time ids (the event's own blocked times when changing). `EventService.SaveAsync` follows `BlockedTimeService.SaveAsync`: validate, availability (D2), conflicts, choices, save under the write lock, cancel chosen bookings with `BlockedTimeCause` carrying the event name as reason. The conflict dialog becomes a shared component `BookingConflictDialog` used by both forms.
+
+### D4 Status and version
+`Event.Status` (`Scheduled`, `Cancelled`), `CancelledAt`, `CancelledById`, `CancellationReason`. Optimistic check with `ChangedAt` as for blocked times. Changes after the end are rejected; ended events and cancelled events open read-only.
+
+### D5 Naming
+Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under `Components/Pages/Events`, permission `ManageEvents`. Event log types `EventTypes.Events.EventCreated/Changed/Cancelled/Deleted` (category "Events"). The business event log keeps its name; code comments say "event log entry" for those.
+
+### D6 Responsible user and emails
+`ResponsibleUserId` and `CreatedById` are nullable FKs with `SetNull`, so deleted accounts keep the event. Validation requires an active account on save. Email types `EventAssigned` and `EventCancelled` go through `IEmailService` in the UI culture of the acting request (no per-user language exists), only when the recipient is not the acting user.
+
+### D7 Copy
+`/events/new?copy={id}` loads the event into the form model; the save path is the normal create.
+
+### D8 Resource deletion
+`ResourceDeletion` already deletes blocked-time rows of the resource. The event's `BlockedTime` for that resource is deleted by the same cascade; `EventService` records "event changed" for affected events. Events without resources remain.
+
+## Risks / Trade-offs
+
+- [Blocked time edited directly] → `BlockedTimeService` rejects save, end now and delete for blocked times with `EventId`, and the list shows them read-only.
+- [Event name changes] → reason of its blocked times is updated on save; existing cancellation emails keep the old name.
+- [Booking calendar branch also touches navigation] → only `AdminNavGroup` gets a line here; no shared migration.
+
+## Migration Plan
+
+EF Core migration `AddEvents`: table `Events`, nullable column `BlockedTimes.EventId` with index and cascade delete. Existing blocked times keep `EventId` null.
