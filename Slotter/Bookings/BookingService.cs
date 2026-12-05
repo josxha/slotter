@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Slotter.Authorization;
+using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Data;
 using Slotter.Email;
@@ -74,6 +75,9 @@ public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, i
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
+/// <summary>A blocked time of one resource as shown on the booking page.</summary>
+public sealed record BlockedTimeNotice(string Resource, DateTime Start, DateTime? End, string Reason);
+
 public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
 
 /// <summary>
@@ -112,7 +116,7 @@ public sealed class BookingService(
     {
         var plan = await PlanAsync(UserId(actor), request, unchangedStart: null, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, ct));
+        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct));
         return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
     }
 
@@ -128,7 +132,7 @@ public sealed class BookingService(
         request = request with { UserId = booking!.UserId! };
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, ct));
+        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
         return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
     }
 
@@ -164,7 +168,7 @@ public sealed class BookingService(
             // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default): the write lock is taken before the conflict query,
             // so a concurrent request waits and then sees this booking.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, ct);
+            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct);
             if (conflicts.Count > 0)
             {
                 return new BookingResult(conflicts);
@@ -223,7 +227,7 @@ public sealed class BookingService(
             }
 
             booking = loaded;
-            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, id, ct);
+            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(loaded, request), ct);
             if (conflicts.Count > 0)
             {
                 return new BookingResult(conflicts);
@@ -280,6 +284,66 @@ public sealed class BookingService(
         await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
         await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
         return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>
+    /// Cancels <paramref name="ids"/> for a blocked time in the caller's transaction, without deadline or permission checks, and adds
+    /// history entries. The caller saves, commits and then calls <see cref="NotifyBlockedTimeCancellationsAsync"/>.
+    /// </summary>
+    internal async Task<List<Booking>> CancelForBlockedTimeAsync(ApplicationDbContext db, IReadOnlyCollection<int> ids, string actorId,
+        CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var bookings = await db.Bookings
+            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Attributes)
+            .AsSplitQuery()
+            .Where(b => ids.Contains(b.Id))
+            .ToListAsync(ct);
+        foreach (var booking in bookings)
+        {
+            booking.CancelledAt = clock.UtcNow;
+            booking.CancelledById = actorId;
+            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Cancelled));
+        }
+
+        return bookings;
+    }
+
+    /// <summary>Records and emails the cancellations of <see cref="CancelForBlockedTimeAsync"/> after the commit.</summary>
+    internal async Task NotifyBlockedTimeCancellationsAsync(ClaimsPrincipal actor, IEnumerable<Booking> bookings, BlockedTimeCause cause,
+        CancellationToken ct)
+    {
+        var actorId = UserId(actor);
+        foreach (var booking in bookings)
+        {
+            await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
+            await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct, cause);
+        }
+    }
+
+    /// <summary>
+    /// Blocked times of <paramref name="resourceIds"/> that overlap [<paramref name="from"/>, <paramref name="to"/>), one entry per
+    /// resource, by resource name and start. Shown on the booking page.
+    /// </summary>
+    public async Task<List<BlockedTimeNotice>> GetBlockedTimesAsync(IReadOnlyCollection<int> resourceIds, DateTime from, DateTime to,
+        CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var ids = resourceIds.Distinct().ToList();
+        var rows = await db.BlockedTimeResources.AsNoTracking()
+            .Where(r => ids.Contains(r.ResourceId))
+            .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id, (r, b) => new { r.Resource!.Name, b.Start, b.End, b.Reason })
+            .Where(x => x.Start < to && (x.End == null || from < x.End))
+            .ToListAsync(ct);
+        return rows
+            .Select(x => new BlockedTimeNotice(x.Name, x.Start, x.End, x.Reason))
+            .OrderBy(n => n.Resource, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Start)
+            .ToList();
     }
 
     /// <summary>
@@ -610,6 +674,8 @@ public sealed class BookingService(
             .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
             .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
+        booked.AddRange(BlockedTimeQueries.Intervals(
+            await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), resource.Instances));
         return new SlotResource(resource, schedules, booked);
     }
 
@@ -618,7 +684,7 @@ public sealed class BookingService(
     {
         var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
+        var booking = await db.Bookings.AsNoTracking().Include(b => b.Items).FirstOrDefaultAsync(b => b.Id == id, ct);
         if (booking is null || !MaySee(who, booking))
         {
             return (null, new(BookingProblemCode.BookingNotFound));
@@ -703,9 +769,13 @@ public sealed class BookingService(
     /// </summary>
     private bool StartsInPast(DateTime start, int slotMinutes) => start.AddMinutes(slotMinutes) <= clock.Now;
 
-    /// <summary>One problem per resource whose instances are taken at some moment of the interval.</summary>
-    private static async Task<List<BookingProblem>> ConflictsAsync(
-        ApplicationDbContext db, Plan plan, DateTime start, DateTime end, int? excludeId, CancellationToken ct)
+    /// <summary>
+    /// One problem per resource whose instances are taken at some moment of the interval by bookings and blocked times.
+    /// Resources in <paramref name="unblocked"/> are checked against bookings only. A blocked time among the conflicting
+    /// intervals gives <see cref="BookingProblemCode.Blocked"/> with its period and reason.
+    /// </summary>
+    private static async Task<List<BookingProblem>> ConflictsAsync(ApplicationDbContext db, Plan plan, DateTime start, DateTime end,
+        int? excludeId, IReadOnlySet<int>? unblocked, CancellationToken ct)
     {
         var problems = new List<BookingProblem>();
         if (end <= start)
@@ -722,8 +792,18 @@ public sealed class BookingService(
                 .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
                 .Select(b => new BookedInterval(b.Start, b.End))
                 .ToListAsync(ct);
+            var blocked = unblocked?.Contains(resourceId) == true
+                ? []
+                : await BlockedTimeQueries.OverlappingAsync(db, resourceId, start, end, excludeId: null, ct);
+            existing.AddRange(BlockedTimeQueries.Intervals(blocked, item.Resource.Instances));
             var conflicting = BookingConflicts.Check(item.Resource.Instances, start, end, existing);
-            if (conflicting.Count > 0)
+            if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
+            {
+                var block = blocked.First(b => b.Id == blockedId);
+                problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, item.Resource.Name,
+                    Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
+            }
+            else if (conflicting.Count > 0)
             {
                 problems.Add(new(BookingProblemCode.Conflict, item.Resource.Name, Field: BookingFields.Interval,
                     From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
@@ -732,6 +812,13 @@ public sealed class BookingService(
 
         return problems;
     }
+
+    /// <summary>
+    /// Resources of <paramref name="current"/> not checked against blocked times: a kept booking inside a blocked time stays
+    /// changeable as long as its interval and the resource stay the same. Null if the interval changes.
+    /// </summary>
+    private static HashSet<int>? Unblocked(Booking current, BookingRequest request) =>
+        current.Start == request.Start && current.End == request.End ? current.Items.Select(i => i.ResourceId).ToHashSet() : null;
 
     private static List<BookingItem> Items(Plan plan) => plan.Items
         .Select(i => new BookingItem
@@ -857,7 +944,7 @@ public sealed class BookingService(
 
     /// <summary>Sends <paramref name="type"/> to the user the booking is for; a failed send is recorded by the email service.</summary>
     /// <summary>Emails the user the booking is for. Never throws except on cancellation; errors are logged.</summary>
-    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct)
+    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct, BlockedTimeCause? blockedTime = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var recipient = booking.UserId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct);
@@ -875,7 +962,7 @@ public sealed class BookingService(
         Sort(booking);
         try
         {
-            await emails.SendAsync(type, booking, recipient, actedBy, ct);
+            await emails.SendAsync(type, booking, recipient, actedBy, blockedTime, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

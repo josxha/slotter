@@ -15,6 +15,13 @@ public static class BookingFormat
             : $"{start.ToString("g", culture)} – {end.ToString("g", culture)}";
     }
 
+    /// <summary>"Mon 1/4/2027 8:00 AM": abbreviated weekday and general date and time. ("ddd g" would read "g" as the era.)</summary>
+    public static string DayTime(DateTime value)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        return $"{value.ToString("ddd", culture)} {value.ToString("g", culture)}";
+    }
+
     /// <summary>Culture-independent interval for the event log, e.g. "2027-01-04 13:00–14:00".</summary>
     public static string InvariantInterval(DateTime start, DateTime end) =>
         start.Date == end.Date

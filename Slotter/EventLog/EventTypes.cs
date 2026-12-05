@@ -47,6 +47,9 @@ public static class EventTypes
         public const string OptionCreated = "OptionCreated";
         public const string OptionChanged = "OptionChanged";
         public const string OptionDeleted = "OptionDeleted";
+        public const string BlockedTimeCreated = "BlockedTimeCreated";
+        public const string BlockedTimeChanged = "BlockedTimeChanged";
+        public const string BlockedTimeDeleted = "BlockedTimeDeleted";
     }
 
     public static class Bookings
@@ -86,6 +89,12 @@ public static class EventDetailKeys
     public const string OwnedData = "OwnedData";
     public const string EmailType = "EmailType";
     public const string Interval = "Interval";
+
+    /// <summary>Free-text reason of a blocked time (not a code like <see cref="Reason"/>).</summary>
+    public const string BlockReason = "BlockReason";
+
+    /// <summary>"Field: old → new" entries separated by "; ".</summary>
+    public const string Changes = "Changes";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>

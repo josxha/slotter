@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.EventLog;
@@ -46,6 +47,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<BookingAttributeValue> BookingAttributeValues => Set<BookingAttributeValue>();
 
+    public DbSet<BlockedTime> BlockedTimes => Set<BlockedTime>();
+
+    public DbSet<BlockedTimeResource> BlockedTimeResources => Set<BlockedTimeResource>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -60,6 +65,27 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureResources(builder);
         ConfigureUserAttributes(builder);
         ConfigureBookings(builder);
+        ConfigureBlockedTimes(builder);
+    }
+
+    private static void ConfigureBlockedTimes(ModelBuilder builder)
+    {
+        builder.Entity<BlockedTime>(e =>
+        {
+            e.ToTable("BlockedTimes");
+            e.Property(b => b.Reason).HasMaxLength(BlockedTime.ReasonMaxLength).IsRequired();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(b => b.Resources).WithOne().HasForeignKey(r => r.BlockedTimeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => new { b.Start, b.End });
+        });
+
+        builder.Entity<BlockedTimeResource>(e =>
+        {
+            e.ToTable("BlockedTimeResources");
+            e.HasKey(r => new { r.BlockedTimeId, r.ResourceId });
+            e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.ResourceId);
+        });
     }
 
     private static void ConfigureBookings(ModelBuilder builder)

@@ -60,6 +60,17 @@
         @if (HasSelection && DurationMinutes is not null)
         {
             <MudPaper Class="pa-4" Outlined="true">
+                @if (blocked.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="blocked-notes">
+                        @foreach (var b in blocked)
+                        {
+                            <div>@(b.End is null
+                                     ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
+                                     : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])</div>
+                        }
+                    </MudAlert>
+                }
                 <MudGrid Spacing="4">
                     <MudItem xs="12" md="6">
                         <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Day"]</MudText>
@@ -156,6 +167,9 @@
     private DateTime? month;
     private DateTime? day;
     private DateTime? start;
+
+    /// <summary>Blocked times of the selected resources in the shown month.</summary>
+    private List<BlockedTimeNotice> blocked = [];
 
     /// <summary>Local day → free start times of the loaded days.</summary>
     private Dictionary<DateTime, List<DateTime>> free = [];
@@ -265,8 +279,12 @@
         if (month is { } m)
         {
             await LoadMonthAsync(m);
+            await LoadBlockedAsync(m);
         }
     }
+
+    private async Task LoadBlockedAsync(DateTime first) =>
+        blocked = HasSelection ? await Service.GetBlockedTimesAsync(SlotItems().SelectMany(i => i).ToList(), first, first.AddMonths(1)) : [];
 
     private async Task DayChanged(DateTime? value)
     {
@@ -329,9 +347,11 @@
     private async Task ReloadFreeAsync()
     {
         free = [];
+        blocked = [];
         if (month is { } m)
         {
             await LoadMonthAsync(m);
+            await LoadBlockedAsync(m);
         }
 
         if (day is { } d && new DateTime(d.Year, d.Month, 1) != month)

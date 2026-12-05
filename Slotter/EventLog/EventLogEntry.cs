@@ -29,6 +29,7 @@ public static class SubjectTypes
     public const string ResourceOption = "ResourceOption";
     public const string EmailAddress = "EmailAddress";
     public const string Booking = "Booking";
+    public const string BlockedTime = "BlockedTime";
 }
 
 /// <summary>

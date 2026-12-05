@@ -149,6 +149,59 @@ namespace Slotter.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("End")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Instances")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("Start", "End");
+
+                    b.ToTable("BlockedTimes", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeResource", b =>
+                {
+                    b.Property<int>("BlockedTimeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("BlockedTimeId", "ResourceId");
+
+                    b.HasIndex("ResourceId");
+
+                    b.ToTable("BlockedTimeResources", (string)null);
+                });
+
             modelBuilder.Entity("Slotter.Bookables.Resource", b =>
                 {
                     b.Property<int>("Id")
@@ -909,6 +962,31 @@ namespace Slotter.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
+                {
+                    b.HasOne("Slotter.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeResource", b =>
+                {
+                    b.HasOne("Slotter.BlockedTimes.BlockedTime", null)
+                        .WithMany("Resources")
+                        .HasForeignKey("BlockedTimeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Slotter.Bookables.Resource", "Resource")
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Resource");
+                });
+
             modelBuilder.Entity("Slotter.Bookables.Resource", b =>
                 {
                     b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
@@ -1123,6 +1201,11 @@ namespace Slotter.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
+                {
+                    b.Navigation("Resources");
                 });
 
             modelBuilder.Entity("Slotter.Bookables.Resource", b =>

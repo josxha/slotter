@@ -1,0 +1,304 @@
+@page "/blocked-times/new"
+@page "/blocked-times/{Id:int}"
+@inject BlockedTimeService Service
+@inject ResourceService Resources
+@inject ResourceGroupService Groups
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<PageTitle>@Title</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="blocked-times" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["BlockedTime_Problem_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="3">
+                <div>
+                    <MudSelect T="int" @bind-SelectedValues="selected" MultiSelection="true" SelectAll="true" SelectAllText="@L["Blocked_AllResources"]"
+                               Label="@L["Booking_Field_Resources"]" Disabled="conflicts is not null" ToStringFunc="ResourceName"
+                               Error="@HasError(BlockedTimeFields.Resources)" ErrorText="@ErrorText(BlockedTimeFields.Resources)" data-testid="resources">
+                        @foreach (var resource in resources)
+                        {
+                            <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (groups.Count > 0 && conflicts is null)
+                    {
+                        <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                            <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
+                            @foreach (var group in groups)
+                            {
+                                var g = group;
+                                <MudChip T="int" Text="@g.Name" Variant="Variant.Outlined" OnClick="() => SelectGroup(g.Id)"/>
+                            }
+                        </MudStack>
+                    }
+                </div>
+
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                    <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="conflicts is not null" Style="max-width: 180px"/>
+                    <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="conflicts is not null"
+                                   Style="max-width: 140px"/>
+                </MudStack>
+
+                <MudSwitch T="bool" @bind-Value="openEnd" Color="Color.Primary" Label="@L["Blocked_OpenEnd"]" Disabled="conflicts is not null"/>
+                @if (!openEnd)
+                {
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                        <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="conflicts is not null" Style="max-width: 180px"
+                                       Error="@HasError(BlockedTimeFields.End)" ErrorText="@ErrorText(BlockedTimeFields.End)"/>
+                        <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="conflicts is not null"
+                                       Style="max-width: 140px"/>
+                    </MudStack>
+                }
+
+                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]" Disabled="conflicts is not null"/>
+                @if (!allInstances)
+                {
+                    <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="BlockedTime.MaxInstances"
+                                     HelperText="@L["Blocked_InstancesHelp"]" Disabled="conflicts is not null" Style="max-width: 14rem"
+                                     Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
+                }
+
+                <MudTextField @bind-Value="reason" Label="@L["Blocked_Field_Reason"]" Required="true" MaxLength="BlockedTime.ReasonMaxLength"
+                              HelperText="@L["Blocked_ReasonHelp"]" Disabled="conflicts is not null"
+                              Error="@HasError(BlockedTimeFields.Reason)" ErrorText="@ErrorText(BlockedTimeFields.Reason)"/>
+            </MudStack>
+        </MudPaper>
+
+        @foreach (var message in Messages(BlockedTimeFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        @if (conflicts is not null)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="conflicts">
+                <MudText Typo="Typo.h6">@L["Blocked_Conflicts_Title"]</MudText>
+                <MudText Class="mb-2">@L["Blocked_Conflicts_Help"]</MudText>
+                <MudTable Items="conflicts" Dense="true">
+                    <HeaderContent>
+                        <MudTh>@L["Booking_For"]</MudTh>
+                        <MudTh>@L["Booking_Field_Resources"]</MudTh>
+                        <MudTh>@L["Booking_Field_Interval"]</MudTh>
+                        <MudTh>@L["Blocked_Conflicts_Choice"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+                        <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+                        <MudTd DataLabel="@L["Booking_Field_Interval"]">
+                            <MudLink Href="@($"bookings/{context.BookingId}")" Target="_blank">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+                        </MudTd>
+                        <MudTd DataLabel="@L["Blocked_Conflicts_Choice"]">
+                            <MudRadioGroup T="bool" Value="@choices[context.BookingId]" ValueChanged="v => choices[context.BookingId] = v"
+                                           data-testid="@($"choice-{context.BookingId}")">
+                                <MudRadio T="bool" Value="false" Color="Color.Primary" Dense="true">@L["Blocked_Keep"]</MudRadio>
+                                <MudRadio T="bool" Value="true" Color="Color.Error" Dense="true">@L["Blocked_Cancel"]</MudRadio>
+                            </MudRadioGroup>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <MudStack Row="true" Class="mt-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Blocked_Conflicts_Confirm"]</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="CancelAll">@L["Blocked_Conflicts_CancelAll"]</MudButton>
+                    <MudButton OnClick="Abort">@L["Blocked_Conflicts_Abort"]</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+        else
+        {
+            <MudStack Row="true">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+                @if (current is { IsRunning: true })
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.StopCircle" OnClick="EndNowAsync">@L["Blocked_EndNow"]</MudButton>
+                }
+                @if (current is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@L["Res_Delete"]</MudButton>
+                }
+                <MudButton Href="blocked-times">@L["Res_Form_Back"]</MudButton>
+            </MudStack>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceSummary> resources = [];
+    private List<ResourceGroupSummary> groups = [];
+    private BlockedTimeSummary? current;
+    private IReadOnlyCollection<int> selected = new HashSet<int>();
+    private DateTime? startDate;
+    private TimeSpan? startTime;
+    private bool openEnd;
+    private DateTime? endDate;
+    private TimeSpan? endTime;
+    private bool allInstances = true;
+    private int instances = 1;
+    private string? reason;
+    private List<BlockedTimeProblem> problems = [];
+    private List<BlockedTimeConflict>? conflicts;
+    private Dictionary<int, bool> choices = [];
+    private bool loaded;
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Blocked_Form_TitleNew"] : L["Blocked_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loaded && current?.Id == Id)
+        {
+            return;
+        }
+
+        resources = await Resources.GetAllAsync();
+        groups = await Groups.GetAllAsync();
+        if (Id is { } id)
+        {
+            current = await Service.GetAsync((await AuthState).User, id);
+            notFound = current is null;
+            if (current is not null)
+            {
+                Fill(current);
+            }
+        }
+        else
+        {
+            var now = Clock.Now;
+            startDate = now.Date;
+            startTime = new TimeSpan(now.Hour, now.Minute, 0);
+            openEnd = true;
+        }
+
+        loaded = true;
+    }
+
+    private void Fill(BlockedTimeSummary item)
+    {
+        selected = item.ResourceIds.ToHashSet();
+        (startDate, startTime) = (item.Start.Date, item.Start.TimeOfDay);
+        openEnd = item.End is null;
+        (endDate, endTime) = (item.End?.Date, item.End?.TimeOfDay);
+        allInstances = item.Instances is null;
+        instances = item.Instances ?? 1;
+        reason = item.Reason;
+    }
+
+    private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+
+    private void SelectGroup(int groupId) =>
+        selected = selected.Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)).ToHashSet();
+
+    private BlockedTimeInput Input()
+    {
+        var start = (startDate ?? Clock.Now.Date) + (startTime ?? TimeSpan.Zero);
+        DateTime? end = openEnd ? null : (endDate ?? startDate ?? Clock.Now.Date) + (endTime ?? TimeSpan.Zero);
+        return new BlockedTimeInput(selected.ToList(), start, end, allInstances ? null : instances, reason);
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, Id, current?.ChangedAt, Input(), conflicts is null ? null : choices);
+            problems = result.Problems.ToList();
+            if (problems.Count > 0)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            if (result.Conflicts.Count > 0)
+            {
+                // First listing, or the bookings changed since: show the (new) list, keep earlier choices, default keep.
+                choices = result.Conflicts.ToDictionary(c => c.BookingId, c => choices.GetValueOrDefault(c.BookingId));
+                if (conflicts is not null)
+                {
+                    Snackbar.Add(L["Blocked_Conflicts_Changed"], Severity.Warning);
+                }
+
+                conflicts = result.Conflicts.ToList();
+                return;
+            }
+
+            var cancelled = choices.Count(c => c.Value);
+            Snackbar.Add(cancelled > 0 ? L["Blocked_SavedCancelled", cancelled] : L["Blocked_Saved"], Severity.Success);
+            Navigation.NavigateTo("blocked-times");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void CancelAll()
+    {
+        foreach (var id in choices.Keys.ToList())
+        {
+            choices[id] = true;
+        }
+    }
+
+    private void Abort()
+    {
+        conflicts = null;
+        choices = [];
+    }
+
+    private async Task EndNowAsync()
+    {
+        var result = await Service.EndNowAsync((await AuthState).User, current!.Id);
+        if (Report(result, L["Blocked_Ended"]))
+        {
+            current = await Service.GetAsync((await AuthState).User, current.Id);
+            Fill(current!);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Blocked_Delete_Title"],
+            L["Blocked_Delete_Confirm", string.Join(", ", current!.Resources), BlockedTimeFormat.Period(current.Start, current.End, L)],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed == true && Report(await Service.DeleteAsync((await AuthState).User, current.Id), L["Blocked_Deleted"]))
+        {
+            Navigation.NavigateTo("blocked-times");
+        }
+    }
+
+    private bool Report(BlockedTimeResult result, string success)
+    {
+        if (result.Succeeded)
+        {
+            Snackbar.Add(success, Severity.Success);
+            return true;
+        }
+
+        problems = result.Problems.ToList();
+        return false;
+    }
+
+    private bool HasError(string field) => problems.Any(p => p.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        problems.Where(p => p.Field == field).Select(p => BlockedTimeFormat.Problem(p, L));
+}

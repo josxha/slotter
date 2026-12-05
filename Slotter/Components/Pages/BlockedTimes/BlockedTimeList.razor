@@ -1,0 +1,160 @@
+@page "/blocked-times"
+@inject BlockedTimeService Service
+@inject ResourceService Resources
+@inject ResourceGroupService Groups
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["Blocked_List_Title"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Blocked_List_Title"]</MudText>
+    <MudButton Href="blocked-times/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Blocked_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["Blocked_List_Help"]</MudText>
+
+<MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudSelect T="BlockedTimePeriod" Value="period" ValueChanged="PeriodChanged" Label="@L["Blocked_Filter_Period"]" Style="min-width: 220px"
+               data-testid="period-filter">
+        @foreach (var p in Enum.GetValues<BlockedTimePeriod>())
+        {
+            <MudSelectItem T="BlockedTimePeriod" Value="p">@L[$"Blocked_Period_{p}"]</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="int?" Value="resourceId" ValueChanged="ResourceChanged" Label="@L["Book_Resource"]" Clearable="true" Style="min-width: 200px">
+        @foreach (var resource in resources)
+        {
+            <MudSelectItem T="int?" Value="resource.Id">@resource.Name</MudSelectItem>
+        }
+    </MudSelect>
+    @if (groups.Count > 0)
+    {
+        <MudSelect T="int?" Value="groupId" ValueChanged="GroupChanged" Label="@L["Blocked_Filter_Group"]" Clearable="true" Style="min-width: 200px">
+            @foreach (var group in groups)
+            {
+                <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
+            }
+        </MudSelect>
+    }
+</MudStack>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText>@L["Blocked_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="items" Hover="true" Dense="true" data-testid="blocked-times">
+        <HeaderContent>
+            <MudTh>@L["Blocked_Field_Period"]</MudTh>
+            <MudTh>@L["Booking_Field_Resources"]</MudTh>
+            <MudTh>@L["Blocked_Field_Instances"]</MudTh>
+            <MudTh>@L["Blocked_Field_Reason"]</MudTh>
+            <MudTh>@L["Blocked_Field_CreatedBy"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Blocked_Field_Period"]">
+                <MudLink Href="@($"blocked-times/{context.Id}")">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudLink>
+                @if (context.IsRunning)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+            <MudTd DataLabel="@L["Blocked_Field_Instances"]">@InstancesText(context.Instances)</MudTd>
+            <MudTd DataLabel="@L["Blocked_Field_Reason"]">@context.Reason</MudTd>
+            <MudTd DataLabel="@L["Blocked_Field_CreatedBy"]">@(context.CreatedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                @if (context.IsRunning)
+                {
+                    <MudIconButton OnClick="() => EndNowAsync(context)" Icon="@Icons.Material.Filled.StopCircle" aria-label="@L["Blocked_EndNow"]"
+                                   title="@L["Blocked_EndNow"]" Size="Size.Small"/>
+                }
+                <MudIconButton Href="@($"blocked-times/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<BlockedTimeSummary>? items;
+    private List<ResourceSummary> resources = [];
+    private List<ResourceGroupSummary> groups = [];
+    private BlockedTimePeriod period = BlockedTimePeriod.CurrentAndUpcoming;
+    private int? resourceId;
+    private int? groupId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        resources = await Resources.GetAllAsync();
+        groups = await Groups.GetAllAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() =>
+        items = await Service.GetAllAsync((await AuthState).User, new BlockedTimeFilter(resourceId, groupId, period)) ?? [];
+
+    private async Task PeriodChanged(BlockedTimePeriod value)
+    {
+        period = value;
+        await LoadAsync();
+    }
+
+    private async Task ResourceChanged(int? value)
+    {
+        resourceId = value;
+        await LoadAsync();
+    }
+
+    private async Task GroupChanged(int? value)
+    {
+        groupId = value;
+        await LoadAsync();
+    }
+
+    private string InstancesText(int? instances) => instances?.ToString() ?? L["Blocked_AllInstances"];
+
+    private async Task EndNowAsync(BlockedTimeSummary item)
+    {
+        var result = await Service.EndNowAsync((await AuthState).User, item.Id);
+        Report(result, L["Blocked_Ended"]);
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(BlockedTimeSummary item)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Blocked_Delete_Title"],
+            L["Blocked_Delete_Confirm", string.Join(", ", item.Resources), BlockedTimeFormat.Period(item.Start, item.End, L)],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        Report(await Service.DeleteAsync((await AuthState).User, item.Id), L["Blocked_Deleted"]);
+        await LoadAsync();
+    }
+
+    private void Report(BlockedTimeResult result, string success)
+    {
+        if (result.Succeeded)
+        {
+            Snackbar.Add(success, Severity.Success);
+        }
+        else
+        {
+            result.Problems.ToList().ForEach(p => Snackbar.Add(BlockedTimeFormat.Problem(p, L), Severity.Error));
+        }
+    }
+}
