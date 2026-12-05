@@ -61,11 +61,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor));
+builder.Services.AddQueryCache(builder.Configuration);
+builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseQueryCache(services));
 // Short-lived contexts for interactive components and services (one context per operation).
-builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor), ServiceLifetime.Scoped);
+builder.Services.AddDbContextFactory<ApplicationDbContext>((services, options) =>
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseQueryCache(services), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>

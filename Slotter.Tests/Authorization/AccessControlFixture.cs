@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +14,7 @@ using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Users;
+using Slotter.Tests.Data;
 
 namespace Slotter.Tests.Authorization;
 
@@ -53,10 +55,14 @@ public sealed class AccessControlFixture : IDisposable
 
     public static readonly IReadOnlySet<string> LdapAttributeKeys = new HashSet<string> { "employee-id" };
 
+    /// <summary>Hits and stores of the query cache.</summary>
+    public QueryCacheProbe Cache { get; } = new();
+
     /// <param name="useFile">
     /// True: temporary database file, each context opens its own connection (for concurrency tests).
     /// False: one shared in-memory connection.
     /// </param>
+
     public AccessControlFixture(bool useFile = false)
     {
         Emails = new FakeEmailService(Email);
@@ -67,7 +73,9 @@ public sealed class AccessControlFixture : IDisposable
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
         services.AddLocalization();
-        void Configure(DbContextOptionsBuilder o)
+        // Every database test runs with the query cache, so its invalidation is tested by the whole suite.
+        services.AddQueryCache(new ConfigurationBuilder().Build(), Cache.Record);
+        void Configure(IServiceProvider sp, DbContextOptionsBuilder o)
         {
             if (_file is null)
             {
@@ -77,6 +85,8 @@ public sealed class AccessControlFixture : IDisposable
             {
                 o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
             }
+
+            o.UseQueryCache(sp);
         }
 
         services.AddDbContext<ApplicationDbContext>(Configure);
@@ -132,12 +142,20 @@ public sealed class AccessControlFixture : IDisposable
 
     public void Dispose()
     {
+        AssertOnlyCatalogCached();
         Services.Dispose();
         _connection.Dispose();
         if (_file is not null)
         {
             File.Delete(_file);
         }
+    }
+
+    /// <summary>Fails the test if any cached query result read a table outside <see cref="QueryCache.CachedTypes"/>.</summary>
+    private void AssertOnlyCatalogCached()
+    {
+        using var scope = Services.CreateScope();
+        Cache.AssertOnlyCatalogCached(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model);
     }
 
     public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();
