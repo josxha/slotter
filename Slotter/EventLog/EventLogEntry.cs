@@ -12,6 +12,7 @@ public enum EventCategory
     Authentication,
     Roles,
     OpeningHours,
+    Resources,
     System,
     Email,
 }
@@ -22,6 +23,7 @@ public static class SubjectTypes
     public const string User = "User";
     public const string Role = "Role";
     public const string OpeningHoursSchedule = "OpeningHoursSchedule";
+    public const string Resource = "Resource";
     public const string EmailAddress = "EmailAddress";
 }
 

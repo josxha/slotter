@@ -1,0 +1,6 @@
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Microsoft.Extensions.Options
+@using Slotter.Bookables
+@using Slotter.Configuration
+@attribute [Authorize(Policy = Permissions.ManageResources)]

@@ -91,6 +91,8 @@ public sealed class AccessControlFixture : IDisposable
         services.AddSingleton<IAccountEmailSender>(Invitations);
         services.AddScoped<IEventRecorder, EventRecorder>();
         services.Configure<Slotter.OpeningHours.OpeningHoursOptions>(_ => { });
+        services.AddScoped<Slotter.OpeningHours.OpeningHoursService>();
+        services.AddScoped<Slotter.Bookables.ResourceService>();
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();
         services.AddSingleton<EventLogRetentionService>();

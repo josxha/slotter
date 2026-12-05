@@ -1,0 +1,217 @@
+# Spec Delta
+
+## Purpose
+
+Defines bookable resources, their materials and prices, which roles may book them, who may book for others, which opening hours apply, and the rule check that later booking use cases call.
+
+## ADDED Requirements
+
+### Requirement: Resource data
+A resource SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters), a price per hour (≥ 0, at most 2 decimals, default 0), a number of instances (1–100, default 1), a slot length and an optional minimum booking duration.
+
+#### Scenario: Create a resource
+- **WHEN** an authorized user saves "Laser cutter" with price 5.00, 1 instance, slot length 30 minutes and default schedule "Lab"
+- **THEN** the resource "Laser cutter" exists with these values
+
+#### Scenario: Duplicate name
+- **GIVEN** a resource "Laser cutter"
+- **WHEN** a resource " laser CUTTER " is saved
+- **THEN** the save is rejected with the message that the name is already used
+
+#### Scenario: Negative price
+- **WHEN** a resource is saved with price per hour -1
+- **THEN** the save is rejected with a message at the price
+
+### Requirement: Slot length and minimum duration
+The slot length SHALL be between 5 and 240 minutes and divide 1440 without remainder. The minimum booking duration SHALL be empty (one slot) or a multiple of the slot length.
+
+#### Scenario: Invalid slot length
+- **WHEN** a resource is saved with slot length 25 minutes
+- **THEN** the save is rejected because 25 does not divide 1440
+
+#### Scenario: Minimum duration not a multiple
+- **WHEN** a resource with slot length 30 minutes is saved with minimum duration 45 minutes
+- **THEN** the save is rejected with a message at the minimum duration
+
+### Requirement: Default schedule
+Every resource SHALL reference exactly one opening hours schedule as its default schedule.
+
+#### Scenario: Missing schedule
+- **WHEN** a resource is saved without a default schedule
+- **THEN** the save is rejected with a message at the schedule
+
+### Requirement: Role schedules
+A resource SHALL have zero or more role schedules, each a pair of a role and a schedule, at most one per role. For a user, the applicable schedules of a resource SHALL be its default schedule plus the role schedules of all roles the user holds.
+
+#### Scenario: Role schedule applies to holders
+- **GIVEN** "Laser cutter" with default schedule "Lab" and role schedule "Staff" → "Building"
+- **WHEN** the applicable schedules for a holder of "Staff" are determined
+- **THEN** they are "Lab" and "Building"
+
+#### Scenario: Role schedule does not apply to others
+- **GIVEN** the same resource
+- **WHEN** the applicable schedules for a user without "Staff" are determined
+- **THEN** it is only "Lab"
+
+#### Scenario: Same role twice
+- **WHEN** a resource is saved with two role schedules for "Staff"
+- **THEN** the save is rejected with the message that the role is used twice
+
+### Requirement: Booking access
+A resource SHALL be either bookable by all signed-in users or only by holders of at least one selected role. Holders of `Administrator` SHALL always have booking access. Saving a resource restricted to roles without any role SHALL be rejected.
+
+#### Scenario: Bookable by all
+- **GIVEN** "Coffee machine" is bookable by all
+- **WHEN** access is checked for any signed-in user
+- **THEN** the user may book it
+
+#### Scenario: Restricted to a role
+- **GIVEN** "Laser cutter" is restricted to role "Laser"
+- **WHEN** access is checked for a user without "Laser"
+- **THEN** the result is "no permission for this resource"
+
+#### Scenario: Role granted
+- **GIVEN** the same resource
+- **WHEN** "jdoe" is added to role "Laser" and access is checked again
+- **THEN** "jdoe" may book it without signing in again
+
+#### Scenario: Restricted without role
+- **WHEN** a resource restricted to roles is saved without a role
+- **THEN** the save is rejected with a message at the access setting
+
+### Requirement: Self-booking
+Booking access SHALL mean that a booking may be made for the user. Whether the user may also book the resource themselves SHALL be set per resource: everyone, or holders of selected roles; no selected role means nobody (default). Self-booking SHALL additionally require booking access. Holders of `Administrator` SHALL always be allowed to book themselves.
+
+#### Scenario: Prepayment phase
+- **GIVEN** "Laser cutter" restricted to "Laser" with self-booking for selected roles and no role selected; "jdoe" holds "Laser"
+- **WHEN** "jdoe" checks a booking for themselves
+- **THEN** "self-booking not allowed" is reported
+
+#### Scenario: Booked for by a student assistant
+- **GIVEN** the same resource; "assistant" holds a role with "book for others"
+- **WHEN** "assistant" checks a booking for "jdoe"
+- **THEN** no access violation is reported
+
+#### Scenario: Self-booking for a role
+- **GIVEN** "Laser cutter" restricted to "Laser" and "Staff" with self-booking only for "Staff"; "anna" holds "Staff"
+- **WHEN** "anna" checks a booking for themselves
+- **THEN** no access violation is reported
+
+#### Scenario: Self-booking requires access
+- **GIVEN** "Laser cutter" restricted to "Laser" with self-booking "everyone"; "max" holds no role
+- **WHEN** "max" checks a booking for themselves
+- **THEN** "no permission for this resource" is reported
+
+### Requirement: Booking for others
+The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource; the booking user SHALL NOT.
+
+#### Scenario: Student assistant books for a student
+- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
+- **WHEN** "assistant" checks a booking for "jdoe"
+- **THEN** no access violation is reported
+
+#### Scenario: Other user lacks access
+- **GIVEN** the same resource and "max" without "Laser"
+- **WHEN** "assistant" checks a booking for "max"
+- **THEN** "no permission for this resource" is reported for "max"
+
+#### Scenario: Not allowed to book for others
+- **GIVEN** "jdoe" holds "Laser" and no role with "book for others"
+- **WHEN** "jdoe" checks a booking for "max"
+- **THEN** "not allowed to book for others" is reported
+
+### Requirement: Booking end relative to opening hours
+Each resource SHALL have one end rule: "within opening hours" (default; the whole interval lies inside one applicable schedule), "end may exceed opening hours" (only the start lies in an open window), or "end in a later opening window" (start and end lie in open windows of the same applicable schedule; closed time between is allowed).
+
+#### Scenario: 3D printer runs past closing
+- **GIVEN** "3D printer" with rule "end may exceed opening hours" and schedule "Lab" open Monday 12:00–20:00
+- **WHEN** the interval Monday 18:00 to Tuesday 08:00 is checked
+- **THEN** the interval fits the opening hours
+
+#### Scenario: Loan over the weekend
+- **GIVEN** "Camera" with rule "end in a later opening window" and "Lab" open Friday and Monday 12:00–20:00
+- **WHEN** the interval Friday 18:00 to Monday 13:00 is checked
+- **THEN** the interval fits the opening hours
+
+#### Scenario: Loan ending while closed
+- **GIVEN** the same "Camera"
+- **WHEN** the interval Friday 18:00 to Sunday 10:00 is checked
+- **THEN** the result is "outside opening hours"
+
+#### Scenario: Default rule
+- **GIVEN** "Laser cutter" with rule "within opening hours" and "Lab" open Monday 12:00–20:00
+- **WHEN** the interval Monday 19:00–21:00 is checked
+- **THEN** the result is "outside opening hours"
+
+### Requirement: Any applicable schedule suffices
+An interval SHALL fit the opening hours if it satisfies the end rule for at least one applicable schedule of the user the booking is for. Windows of different schedules SHALL NOT be combined.
+
+#### Scenario: Role holder books during building hours
+- **GIVEN** "Laser cutter" with default "Lab" (Monday 12:00–20:00) and role schedule "Staff" → "Building" (Monday 07:00–22:00)
+- **WHEN** a holder of "Staff" checks Monday 08:00–09:00
+- **THEN** the interval fits the opening hours
+
+### Requirement: Materials
+A resource SHALL have zero or more materials, each with a name (required, at most 100 characters, unique per resource case-insensitively), a price per hour (≥ 0, at most 2 decimals) and a price mode "adds to resource price" or "replaces resource price". A resource SHALL have a flag "material required".
+
+#### Scenario: Add materials
+- **WHEN** "3D printer" is saved with materials "PLA" (0.50, adds) and "rPLA" (0.50, adds)
+- **THEN** both materials belong to "3D printer"
+
+#### Scenario: Duplicate material
+- **WHEN** "3D printer" is saved with materials "PLA" and "pla"
+- **THEN** the save is rejected with the message that the material name is used twice
+
+#### Scenario: Material required without materials
+- **WHEN** a resource is saved with "material required" and no material
+- **THEN** the save is rejected with a message at the materials
+
+### Requirement: Price per hour of a booking
+For a resource and an optional material, the system SHALL return the price per hour: the resource price without material, resource price plus material price for mode "adds", or the material price for mode "replaces".
+
+#### Scenario: Material adds
+- **GIVEN** "3D printer" with price 1.00 and "PLA" 0.50 (adds)
+- **WHEN** the price per hour with "PLA" is requested
+- **THEN** it is 1.50
+
+#### Scenario: Material replaces
+- **GIVEN** "3D printer" with price 1.00 and "Resin" 3.00 (replaces)
+- **WHEN** the price per hour with "Resin" is requested
+- **THEN** it is 3.00
+
+### Requirement: Booking rule check
+For the booking user, the user the booking is for (same or other), a resource, an interval (start inclusive, end exclusive) and an optional material, the system SHALL report every violated rule: not allowed to book for others, no permission, self-booking not allowed, start or end not on a slot boundary, duration shorter than the minimum, outside opening hours, material missing although required, material not of this resource. An empty result SHALL mean the request satisfies the resource rules.
+
+#### Scenario: Unknown user
+- **WHEN** a booking for a user id that does not exist is checked
+- **THEN** only "user not found" is reported
+
+#### Scenario: All rules satisfied
+- **GIVEN** "Laser cutter" bookable by all with self-booking "everyone", slot length 30, minimum 60, "Lab" open Monday 12:00–20:00
+- **WHEN** Monday 13:00–14:00 is checked
+- **THEN** no violation is reported
+
+#### Scenario: Several violations
+- **GIVEN** the same resource
+- **WHEN** Monday 13:10–13:40 is checked
+- **THEN** "not on a slot boundary" and "shorter than the minimum duration" are reported
+
+#### Scenario: Material required
+- **GIVEN** "3D printer" with "material required"
+- **WHEN** an interval without material is checked
+- **THEN** "material required" is reported
+
+### Requirement: Delete a resource
+An authorized user SHALL delete a resource after confirmation. Deleting SHALL remove its materials, booking roles and role schedules.
+
+#### Scenario: Delete resource
+- **GIVEN** "Old printer" with two materials
+- **WHEN** an authorized user deletes it and confirms
+- **THEN** "Old printer" and its materials no longer exist
+
+### Requirement: Log resource changes
+The system SHALL record an event in the event log with acting user and resource name when a resource is created, changed or deleted.
+
+#### Scenario: Log deletion
+- **WHEN** a user deletes "Old printer"
+- **THEN** the event log contains an entry naming the user and "Old printer"

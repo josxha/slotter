@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Slotter.Bookables;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -14,6 +16,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
 
     public DbSet<EventLogEntry> EventLogEntries => Set<EventLogEntry>();
+
+    public DbSet<Resource> Resources => Set<Resource>();
+
+    public DbSet<ResourceRole> ResourceRoles => Set<ResourceRole>();
+
+    public DbSet<ResourceRoleSchedule> ResourceRoleSchedules => Set<ResourceRoleSchedule>();
 
     public DbSet<UserAttributeValue> UserAttributeValues => Set<UserAttributeValue>();
 
@@ -28,7 +36,57 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         ConfigureOpeningHours(builder);
         ConfigureEventLog(builder);
+        ConfigureResources(builder);
         ConfigureUserAttributes(builder);
+    }
+
+    private static void ConfigureResources(ModelBuilder builder)
+    {
+        builder.Entity<Resource>(e =>
+        {
+            e.ToTable("Resources");
+            e.Property(r => r.Name).HasMaxLength(Resource.NameMaxLength).IsRequired();
+            e.Property(r => r.NormalizedName).HasMaxLength(Resource.NameMaxLength).IsRequired();
+            e.HasIndex(r => r.NormalizedName).IsUnique();
+            e.Property(r => r.Description).HasMaxLength(Resource.DescriptionMaxLength);
+            e.Property(r => r.PricePerHour).HasPrecision(9, 2);
+            e.Property(r => r.EndRule).HasConversion<string>().HasMaxLength(32);
+            e.HasOne(r => r.DefaultSchedule)
+                .WithMany()
+                .HasForeignKey(r => r.DefaultScheduleId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(r => r.Materials).WithOne().HasForeignKey(m => m.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.Roles).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.RoleSchedules).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ResourceMaterial>(e =>
+        {
+            e.ToTable("ResourceMaterials");
+            e.Property(m => m.Name).HasMaxLength(ResourceMaterial.NameMaxLength).IsRequired();
+            e.Property(m => m.NormalizedName).HasMaxLength(ResourceMaterial.NameMaxLength).IsRequired();
+            e.Property(m => m.PricePerHour).HasPrecision(9, 2);
+            e.Property(m => m.PriceMode).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(m => new { m.ResourceId, m.NormalizedName }).IsUnique();
+        });
+
+        builder.Entity<ResourceRole>(e =>
+        {
+            e.ToTable("ResourceRoles");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.HasKey(x => new { x.ResourceId, x.RoleId, x.Kind });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.RoleId);
+        });
+
+        builder.Entity<ResourceRoleSchedule>(e =>
+        {
+            e.ToTable("ResourceRoleSchedules");
+            e.HasKey(x => new { x.ResourceId, x.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.RoleId);
+        });
     }
 
     private static void ConfigureUserAttributes(ModelBuilder builder)

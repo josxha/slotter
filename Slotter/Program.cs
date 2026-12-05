@@ -7,6 +7,7 @@ using MudBlazor.Translations;
 using Serilog;
 using Slotter.Authentication;
 using Slotter.Authorization;
+using Slotter.Bookables;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
@@ -97,6 +98,7 @@ builder.Services.AddScoped<UserAdminService>();
 builder.Services.AddScoped<UserProfileService>();
 
 builder.Services.AddScoped<OpeningHoursService>();
+builder.Services.AddScoped<ResourceService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();

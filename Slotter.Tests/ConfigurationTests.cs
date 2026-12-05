@@ -96,6 +96,48 @@ public class ConfigurationTests
         Assert.Contains("App:PublicUrl", ex.Message);
     }
 
+    [Theory]
+    [InlineData("XYZ")]
+    [InlineData("€")]
+    [InlineData("")]
+    public void Currency_must_be_known_iso_code(string code)
+    {
+        using var sp = Build(new() { ["App:Currency"] = code });
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<AppOptions>>().Value);
+        Assert.Contains("App:Currency", ex.Message);
+    }
+
+    [Fact]
+    public void Currency_defaults_to_eur_and_can_be_overridden()
+    {
+        using (var sp = Build([]))
+        {
+            Assert.Equal("EUR", sp.GetRequiredService<IOptions<AppOptions>>().Value.Currency);
+        }
+
+        using var chf = Build(new() { ["App:Currency"] = "CHF" });
+        Assert.Equal("CHF", chf.GetRequiredService<IOptions<AppOptions>>().Value.Currency);
+    }
+
+    [Theory]
+    [InlineData("de", "EUR", "1,50 €")]
+    [InlineData("en", "EUR", "€1.50")]
+    [InlineData("de", "USD", "1,50 $")]
+    [InlineData("de", "CHF", "1,50 CHF")]
+    public void Currency_format_uses_configured_symbol_and_culture_number_format(string culture, string code, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+        try
+        {
+            Assert.Equal(expected, CurrencyFormat.Format(1.5m, code).Replace('\u00A0', ' '));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     [Fact]
     public void Oidc_is_disabled_by_default_and_passes_without_settings()
     {

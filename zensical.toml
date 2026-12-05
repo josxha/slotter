@@ -17,6 +17,7 @@ nav = [
     "user-guide/sign-in.md",
     "user-guide/opening-hours.md",
     "user-guide/roles.md",
+    "user-guide/resources.md",
     "user-guide/users.md",
     "user-guide/event-log.md",
   ] },

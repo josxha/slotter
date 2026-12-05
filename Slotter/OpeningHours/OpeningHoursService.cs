@@ -16,6 +16,7 @@ public static class DeleteIssueCodes
 {
     public const string ScheduleInUse = "ScheduleInUse";
     public const string ScheduleNotFound = "ScheduleNotFound";
+    public const string ScheduleUsedByResource = "ScheduleUsedByResource";
 }
 
 /// <summary>Loads, validates, saves and deletes opening hours schedules. Changes are recorded in the event log.</summary>
@@ -160,7 +161,7 @@ public sealed class OpeningHoursService(
         return new OpeningHoursResult([], validation.Hints, entity.Id);
     }
 
-    /// <summary>Deletes a schedule with windows and exceptions unless another schedule uses it as parent.</summary>
+    /// <summary>Deletes a schedule with windows and exceptions unless another schedule uses it as parent or a resource uses it.</summary>
     public async Task<OpeningHoursResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -181,6 +182,12 @@ public sealed class OpeningHoursService(
             return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", dependents))], []);
         }
 
+        var resources = await ResourcesUsingAsync(db, id, ct);
+        if (resources.Count > 0)
+        {
+            return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleUsedByResource, "", schedule.Name, string.Join(", ", resources))], []);
+        }
+
         db.OpeningHoursSchedules.Remove(schedule);
         try
         {
@@ -192,12 +199,18 @@ public sealed class OpeningHoursService(
             // A parent assignment committed between the check and the delete hits the restricting foreign key.
             db.ChangeTracker.Clear();
             var names = await db.OpeningHoursSchedules.Where(s => s.ParentScheduleId == id).OrderBy(s => s.Name).Select(s => s.Name).ToListAsync(ct);
-            if (names.Count == 0)
+            if (names.Count > 0)
             {
-                throw;
+                return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", names))], []);
             }
 
-            return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleInUse, "", schedule.Name, string.Join(", ", names))], []);
+            var usingResources = await ResourcesUsingAsync(db, id, ct);
+            if (usingResources.Count > 0)
+            {
+                return new OpeningHoursResult([new ScheduleIssue(DeleteIssueCodes.ScheduleUsedByResource, "", schedule.Name, string.Join(", ", usingResources))], []);
+            }
+
+            throw;
         }
 
         await RecordAsync(actor, EventTypes.OpeningHours.ScheduleDeleted, schedule);
@@ -207,6 +220,14 @@ public sealed class OpeningHoursService(
     private Task RecordAsync(ClaimsPrincipal actor, string type, OpeningHoursSchedule schedule) =>
         events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.OpeningHours, type, EventActor.From(actor),
             new EventSubject(SubjectTypes.OpeningHoursSchedule, schedule.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), schedule.Name)));
+
+    /// <summary>Names of resources that use the schedule as default or role schedule.</summary>
+    private static async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, int scheduleId, CancellationToken ct) =>
+        await db.Resources
+            .Where(r => r.DefaultScheduleId == scheduleId || r.RoleSchedules.Any(rs => rs.ScheduleId == scheduleId))
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name)
+            .ToListAsync(ct);
 
     private static async Task<OpeningHoursSchedule?> LoadOneAsync(ApplicationDbContext db, int id, CancellationToken ct)
     {

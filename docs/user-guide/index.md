@@ -11,6 +11,7 @@ Management pages are grouped under **Administration** in the navigation. Each en
 | Page | Permission |
 |---|---|
 | [Opening hours](opening-hours.md) | Manage opening hours |
+| [Resources](resources.md) | Manage resources |
 | [Roles](roles.md) | Manage roles |
 | [Event log](event-log.md) | View event log |
 
