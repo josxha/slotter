@@ -38,7 +38,7 @@ Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under 
 `/events/new?copy={id}` loads the event into the form model; the save path is the normal create.
 
 ### D8 Resource deletion
-`ResourceDeletion` already deletes blocked-time rows of the resource. The event's `BlockedTime` for that resource is deleted by the same cascade; `EventService` records "event changed" for affected events. Events without resources remain.
+`ResourceService` already removes the resource from blocked times on deletion. The event's `BlockedTime` for that resource is deleted by the same cascade; `EventService` records "event changed" for affected events. Events without resources remain.
 
 ## Risks / Trade-offs
 
