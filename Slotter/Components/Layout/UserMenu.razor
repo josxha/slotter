@@ -1,0 +1,92 @@
+@implements IDisposable
+
+@inject NavigationManager NavigationManager
+
+@* Account entries at the right of the app bar. Interactive pages use a menu; static SSR pages (account pages)
+   cannot open one and show the entries as icon buttons. Sign-out is a form post, as Identity requires. *@
+<AuthorizeView Context="auth">
+    <Authorized>
+        @if (RendererInfo.IsInteractive)
+        {
+            <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["UserMenu_Open"]">
+                <ActivatorContent Context="menu">@Activator((menu, auth.User.Identity?.Name))</ActivatorContent>
+                <ChildContent>
+                    <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.Identity?.Name</MudText>
+                    <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
+                    @LogoutForm(true)
+                </ChildContent>
+            </MudMenu>
+        }
+        else
+        {
+            <MudIconButton Href="account/manage" Color="Color.Inherit" Icon="@Icons.Material.Filled.AccountCircle"
+                           title="@L["UserMenu_Profile"]" aria-label="@L["UserMenu_Profile"]"/>
+            @LogoutForm(false)
+        }
+    </Authorized>
+    <NotAuthorized>
+        @if (RendererInfo.IsInteractive)
+        {
+            <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["UserMenu_Open"]">
+                <ActivatorContent Context="menu">@Activator((menu, L["Nav_Login"].Value))</ActivatorContent>
+                <ChildContent>
+                    <MudMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</MudMenuItem>
+                    <MudMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudMenuItem>
+                </ChildContent>
+            </MudMenu>
+        }
+        else
+        {
+            <MudIconButton Href="account/login" Color="Color.Inherit" Icon="@Icons.Material.Filled.Login"
+                           title="@L["Nav_Login"]" aria-label="@L["Nav_Login"]"/>
+            <MudIconButton Href="account/register" Color="Color.Inherit" Icon="@Icons.Material.Filled.PersonAdd"
+                           title="@L["Nav_Register"]" aria-label="@L["Nav_Register"]"/>
+        }
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private string? currentUrl;
+
+    /// <summary>Menu button: account icon, label from <c>sm</c> up.</summary>
+    private RenderFragment<(MenuContext Menu, string? Label)> Activator => a =>
+        @<MudButton OnClick="@a.Menu.ToggleAsync" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AccountCircle"
+                    EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["UserMenu_Open"]" Style="text-transform: none">
+            <span class="d-none d-sm-inline">@a.Label</span>
+        </MudButton>;
+
+    /// <summary>Sign-out form: a full-width menu entry or an icon button.</summary>
+    private RenderFragment<bool> LogoutForm => inMenu =>
+        @<form action="account/logout" method="post" class="@(inMenu ? null : "d-inline")">
+            <AntiforgeryToken/>
+            <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
+            @if (inMenu)
+            {
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" FullWidth="true" Class="justify-start px-4"
+                           StartIcon="@Icons.Material.Filled.Logout" Style="text-transform: none">@L["Nav_Logout"]</MudButton>
+            }
+            else
+            {
+                <MudIconButton ButtonType="ButtonType.Submit" Color="Color.Inherit" Icon="@Icons.Material.Filled.Logout"
+                               title="@L["Nav_Logout"]" aria-label="@L["Nav_Logout"]"/>
+            }
+        </form>;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+}

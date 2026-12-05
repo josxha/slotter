@@ -1,15 +1,92 @@
-# Slotter
+---
+hide:
+  - navigation
+  - toc
+---
 
-Slotter is an open source booking system for shared resources such as machines and rooms.
+# Slotter { style="display: none" }
 
-![Slotter](images/logo_with_name.png){ width="240" }
+<div align="center" markdown>
 
-## Documentation
+![Slotter](images/logo_with_name.png){ width="280" }
 
-- [User guide](user-guide/index.md): how to work with Slotter in the browser.
-- [Operations](operations/index.md): how to run, configure and update an instance.
-- [Development](development/index.md): architecture, technical decisions and the contribution workflow.
+**Open source booking system for shared resources such as machines, rooms and equipment.**
+
+[Get started](get-started/index.md){ .md-button .md-button--primary }
+[Features](features/index.md){ .md-button }
+
+</div>
+
+![Booking a 3D printer: resource, duration, day and free start times](images/screenshots/book.png){ .screenshot }
+
+## What Slotter does
+
+<div class="grid cards" markdown>
+
+-   **Bookings**
+
+    ---
+
+    Book one or more resources, or any free resource of a group, for a free start time.
+
+    [Bookings](features/bookings.md)
+
+-   **Opening hours**
+
+    ---
+
+    Define when resources can be booked, with exceptions and parent schedules.
+
+    [Opening hours](features/opening-hours.md)
+
+-   **Resources**
+
+    ---
+
+    Describe what can be booked, grouped and with options such as materials.
+
+    [Resources](features/resources.md)
+
+-   **Roles**
+
+    ---
+
+    Grant permissions and restrict access to resources by role.
+
+    [Roles](features/roles.md)
+
+-   **Sign in**
+
+    ---
+
+    Use local accounts, LDAP or an OpenID Connect provider.
+
+    [Accounts and sign-in](features/sign-in.md)
+
+-   **Deployment**
+
+    ---
+
+    Run one Docker image with a SQLite database.
+
+    [Get started](get-started/index.md)
+
+</div>
+
+## Screenshots
+
+<div class="grid screenshots" markdown>
+
+![Resource list with groups, prices and opening hours](images/screenshots/resources.png){ .screenshot }
+
+![Opening hours with weekly time windows](images/screenshots/opening-hours.png){ .screenshot }
+
+![Option with values that add to or replace the resource price](images/screenshots/options.png){ .screenshot }
+
+![All bookings with filters](images/screenshots/all-bookings.png){ .screenshot }
+
+</div>
 
 ## Where behavior is specified
 
-Slotter is built spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specifications in [`openspec/`](https://github.com/josxha/slotter/tree/main/openspec) define the exact behavior. These pages explain how to use and run Slotter and link to the specifications instead of repeating them.
+Slotter is built spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specifications in [`openspec/specs/`](https://github.com/josxha/slotter/tree/main/openspec/specs) define the exact behavior. These pages explain how to use and run Slotter and link to the specifications instead of repeating them. How to contribute: [Development](development/index.md).

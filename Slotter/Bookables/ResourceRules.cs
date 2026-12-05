@@ -72,6 +72,10 @@ public static class ResourceRules
 
     public static bool IsValidPrice(decimal price) => price >= 0 && price <= MaxPrice && decimal.Round(price, 2) == price;
 
+    /// <summary>Price of an option value: adding values may be negative (a discount), replacing values follow <see cref="IsValidPrice"/>.</summary>
+    public static bool IsValidValuePrice(decimal price, PriceMode mode) =>
+        mode == PriceMode.Adds ? IsValidPrice(Math.Abs(price)) : IsValidPrice(price);
+
     public static bool IsValidSlotLength(int minutes) =>
         minutes is >= Resource.MinSlotMinutes and <= Resource.MaxSlotMinutes && 1440 % minutes == 0;
 
@@ -189,12 +193,13 @@ public static class PriceCalculator
 {
     /// <summary>
     /// Price per hour with the selected option values: the resource price, replaced by a replacing value's price,
-    /// plus all adding values. At most one assigned option has replacing values (see <see cref="ResourceRules"/>).
+    /// plus all adding values, at least 0 (adding values may be discounts). At most one assigned option has replacing
+    /// values (see <see cref="ResourceRules"/>).
     /// </summary>
     public static decimal PerHour(Resource resource, IEnumerable<ResourceOptionValue> values)
     {
         var list = values.ToList();
         var basePrice = list.FirstOrDefault(v => v.PriceMode == PriceMode.Replaces)?.PricePerHour ?? resource.PricePerHour;
-        return basePrice + list.Where(v => v.PriceMode == PriceMode.Adds).Sum(v => v.PricePerHour);
+        return Math.Max(0, basePrice + list.Where(v => v.PriceMode == PriceMode.Adds).Sum(v => v.PricePerHour));
     }
 }

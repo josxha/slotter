@@ -1,0 +1,13 @@
+@using Microsoft.Extensions.Options
+@using Slotter.Configuration
+@inject IOptions<AppOptions> App
+
+@* Browser tab title "{Title} | {App:Name}". Pages use this instead of <PageTitle>. *@
+<PageTitle>@Format(Title, App.Value.Name)</PageTitle>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+
+    public static string Format(string? title, string name) =>
+        string.IsNullOrWhiteSpace(title) ? name : $"{title} | {name}";
+}

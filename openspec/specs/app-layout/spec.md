@@ -1,0 +1,52 @@
+# app-layout Specification
+
+## Purpose
+
+Defines the app bar (instance name, language selection, account menu), the browser tab title and what happens after saving a management form.
+
+## Requirements
+
+### Requirement: Browser tab title
+The browser tab title SHALL be "{page name} | {instance name}". The instance name SHALL come from the setting `App:Name` (default "Slotter", not empty) and SHALL also be shown in the app bar.
+
+#### Scenario: Resource list
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** a user opens the resource list
+- **THEN** the tab title is "Resources | Lab booking"
+
+#### Scenario: Default name
+- **WHEN** `App:Name` is not set and a user opens the home page
+- **THEN** the tab title is "Home | Slotter"
+
+### Requirement: User menu
+The app bar SHALL show a user menu at the right. For signed-in users it SHALL show the user name (an icon only on small screens) and offer "Profile" and "Log out". For anonymous visitors it SHALL offer "Log in" and "Register". The navigation drawer SHALL NOT contain these entries.
+
+#### Scenario: Signed-in user
+- **WHEN** signed-in user "jdoe" opens the user menu
+- **THEN** it shows "Profile" and "Log out" and the drawer has no profile or log-out entry
+
+#### Scenario: Anonymous visitor
+- **WHEN** an anonymous visitor opens the user menu
+- **THEN** it shows "Log in" and "Register"
+
+### Requirement: Language selection
+The app bar SHALL show a dropdown left of the user menu that shows the current language and lists all supported languages. Choosing one SHALL reload the current page in that language.
+
+#### Scenario: Switch to German
+- **WHEN** a user on `/resources` chooses "Deutsch"
+- **THEN** `/resources` is shown in German
+
+### Requirement: Return to the list after saving
+After a successful save, the forms for resources, resource groups, options, opening hours, users and blocked times SHALL show the list of their kind together with the success message. Creating a role SHALL open the new role's page so members can be added; saving an existing role SHALL show the role list. A save with errors SHALL keep the form.
+
+#### Scenario: Save a resource group
+- **WHEN** a user saves the resource group "3D printers"
+- **THEN** the resource group list is shown with a success message
+
+#### Scenario: Create a role
+- **WHEN** a user creates the role "Student assistant"
+- **THEN** the page of "Student assistant" is shown with a success message
+
+#### Scenario: Errors keep the form
+- **WHEN** a user saves a resource without name
+- **THEN** the form stays open with an error at the name

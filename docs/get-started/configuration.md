@@ -6,6 +6,7 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 
 | Key | Default | Meaning |
 |---|---|---|
+| `App:Name` | `Slotter` | Instance name in the app bar and the browser tab title ("Resources \| Slotter"). |
 | `App:PublicUrl` | | Public URL of the instance, e.g. `https://slotter.example.org/`. Used for links in emails. Required when email is enabled; may stay empty while email is disabled. |
 | `App:Currency` | `EUR` | ISO 4217 code of the one currency for all prices, e.g. `CHF`. Shown with its symbol and the number format of the UI language. Changing it does not convert stored prices. An unknown code stops the start. |
 | `OpeningHours:TimeZone` | `Europe/Berlin` | Time zone of opening hours and of times shown in the event log. |

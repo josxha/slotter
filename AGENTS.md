@@ -16,19 +16,20 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Conventional Commits for commit messages and pull request titles, e.g. `feat: add resource management`, `fix(roles): ...`, `docs: ...`.
 - Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
-- Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (user guide, operations, development).
+- Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development).
 - Pull requests stay in draft until an AI code review is done and the OpenSpec change is complete (tasks checked, specs validated, change archived). Then mark them ready for human review and merge.
 - OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
 
 ## Documentation
 
 - Site built with Zensical from `docs/` and `zensical.toml`, deployed to GitHub Pages by `.github/workflows/docs.yml`. Pull requests build it in strict mode.
-- `docs/user-guide/`: how to work with Slotter in the browser, one page per feature. Link the feature's spec for exact rules.
+- `docs/features/`: what each feature does and how to use it in the browser, one page per feature, generic examples. `index.md` gives the overview. Link the feature's spec for exact rules.
 - Spec links point to `openspec/changes/<change>/specs/` until the change is archived. Archiving a change includes updating these links to `openspec/specs/`.
-- `docs/operations/`: installation, update, configuration. One table per configuration section.
+- `docs/get-started/`: trying Slotter, self-hosting, update, configuration. One table per configuration section.
 - `docs/development/`: architecture (`architecture.md`, arc42), decision log (`decisions.md`, append-only, format defined there), contribution workflow.
+- `docs/index.md`: home page with screenshots from `docs/images/screenshots/` (generic demo data, 1280 px wide at 2× scale). Replace a screenshot when its page changes visibly.
 - Adding pages and local preview: see `docs/development/index.md`.
-- `README.md`: overview, feature list, quick start. Update the feature list when a feature is added; link to the docs site for details.
+- `README.md`: overview, feature list, quick start. When a feature is added, update the README feature list, the cards on `docs/index.md` and the table in `docs/features/index.md`; each keeps one sentence per feature and links to the feature page for details.
 
 ## Conventions
 

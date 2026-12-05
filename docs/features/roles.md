@@ -11,7 +11,7 @@ A role bundles permissions. Users get permissions only through the roles assigne
 ## Create or edit a role
 
 1. Open **Roles** and select **New role** or an existing role.
-2. Enter a unique name and check the permissions the role grants. Each permission shows a description.
+2. Enter a unique name and check the permissions the role grants. Permissions are grouped into Bookings, Resources, Users and roles, and System; each shows a description.
 3. Save.
 
 Permissions that guard no page: "Book resources", "Book for others", "Book without access" and "View bookings" (see [Resources](resources.md#who-may-book)). "Manage blocked times" guards [Blocked times](blocked-times.md) and is independent of "Manage resources".

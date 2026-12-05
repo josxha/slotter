@@ -1717,7 +1717,7 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
     <value>The value "{0}" exists twice.</value>
   </data>
   <data name="Res_Err_ValuePriceInvalid" xml:space="preserve">
-    <value>The price must be 0 or more with at most 2 decimals.</value>
+    <value>Enter a price with at most 2 decimals; only values that add to the resource price may be negative.</value>
   </data>
   <data name="Res_Err_ValueRoleRequired" xml:space="preserve">
     <value>Select at least one role.</value>
@@ -1795,7 +1795,7 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
     <value>Everyone with access to the resource</value>
   </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
-    <value>Select a value for {0}.</value>
+    <value>Select {0}.</value>
   </data>
   <data name="Booking_Violation_OptionUnknown" xml:space="preserve">
     <value>A selected value does not belong to this resource.</value>
@@ -2691,5 +2691,26 @@ your booking was cancelled.
   </data>
   <data name="Book_BlockedInstances" xml:space="preserve">
     <value>{0} of {1} instances blocked</value>
+  </data>
+  <data name="ResOpt_Form_DiscountHelp" xml:space="preserve">
+    <value>Negative = discount</value>
+  </data>
+  <data name="UserMenu_Open" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="UserMenu_Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="PermissionCategory_Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="PermissionCategory_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="PermissionCategory_UsersAndRoles" xml:space="preserve">
+    <value>Users and roles</value>
+  </data>
+  <data name="PermissionCategory_System" xml:space="preserve">
+    <value>System</value>
   </data>
 </root>

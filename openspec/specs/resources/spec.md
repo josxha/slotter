@@ -129,7 +129,7 @@ An interval SHALL fit the opening hours if it satisfies the end rule for at leas
 - **THEN** the interval fits the opening hours
 
 ### Requirement: Price per hour of a booking
-For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour: the resource price, replaced by the price of a selected value with mode "replaces", plus the prices of all selected values with mode "adds".
+For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour: the resource price, replaced by the price of a selected value with mode "replaces", plus the prices of all selected values with mode "adds", and 0 if this sum is negative.
 
 #### Scenario: No value
 - **GIVEN** "3D printer" with price 1.00
@@ -145,6 +145,16 @@ For a resource and the selected option values (at most one per assigned option),
 - **GIVEN** "3D printer" with price 1.00, "Resin" 3.00 (replaces) and "Support removal" 0.20 (adds)
 - **WHEN** the price per hour with "Resin" and "Support removal" is requested
 - **THEN** it is 3.20
+
+#### Scenario: Discount
+- **GIVEN** "3D printer" with price 1.00 and "Member" -0.30 (adds)
+- **WHEN** the price per hour with "Member" is requested
+- **THEN** it is 0.70
+
+#### Scenario: Discount larger than the price
+- **GIVEN** "3D printer" with price 1.00 and "Free" -2.00 (adds)
+- **WHEN** the price per hour with "Free" is requested
+- **THEN** it is 0.00
 
 ### Requirement: Booking rule check
 For the booking user, the user the booking is for, a resource, an interval (start inclusive, end exclusive) and the selected option values, the system SHALL report every violated rule: book for others, access, self-booking, slot boundary, minimum duration, opening hours, required option, option of this resource, one value per option, value access. An empty result SHALL mean the request satisfies the resource rules.

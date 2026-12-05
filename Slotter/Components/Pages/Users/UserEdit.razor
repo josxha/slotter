@@ -8,7 +8,7 @@
 @inject UserAttributeCatalog Attributes
 @using System.Globalization
 
-<PageTitle>@Title</PageTitle>
+<AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudIconButton Href="users" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["User_Form_Back"]"/>
@@ -279,7 +279,7 @@ else if (loaded)
                 Snackbar.Add(L["User_Form_Created", input.UserName], Severity.Success);
                 ShowEmailResult(result.EmailSent, input.Email);
                 result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
-                Navigation.NavigateTo($"users/{result.Id}");
+                Navigation.NavigateTo("users");
             }
             else
             {
@@ -291,7 +291,7 @@ else if (loaded)
                 }
 
                 Snackbar.Add(L["User_Form_Saved", input.UserName], Severity.Success);
-                await LoadAsync();
+                Navigation.NavigateTo("users");
             }
         }
         finally

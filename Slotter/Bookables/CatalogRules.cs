@@ -75,7 +75,7 @@ public static class ResourceOptionRules
                 issues.Add(new(ResourceIssueCodes.ValueNameDuplicate, ResourceFields.Value(i), v.Name));
             }
 
-            if (!ResourceRules.IsValidPrice(v.PricePerHour))
+            if (!ResourceRules.IsValidValuePrice(v.PricePerHour, v.PriceMode))
             {
                 issues.Add(new(ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(i)));
             }

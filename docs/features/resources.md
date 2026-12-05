@@ -11,7 +11,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
     |---|---|
     | Name | Unique, at most 100 characters. |
     | Group | Optional [resource group](resource-groups.md) for ordering and filtering. |
-    | Price per hour | 0 or more, 2 decimals, in the instance currency (see [Configuration](../operations/configuration.md)). |
+    | Price per hour | 0 or more, 2 decimals, in the instance currency (see [Configuration](../get-started/configuration.md)). |
     | Instances | Parallel bookings, 1–100. |
     | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
     | Minimum duration | Multiple of the slot length. Empty = one slot. |

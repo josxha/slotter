@@ -5,7 +5,7 @@
 @inject NavigationManager Navigation
 @inject IOptions<AppOptions> App
 
-<PageTitle>@Title</PageTitle>
+<AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudIconButton Href="resources" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
@@ -266,18 +266,7 @@ else if (resource is not null)
             }
 
             Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
-
-            // Reload to get the saved state with sorted options.
-            var saved = await Service.GetAsync(result.Id!.Value);
-            if (saved is not null)
-            {
-                resource = saved;
-            }
-
-            if (Id is null)
-            {
-                Navigation.NavigateTo($"resources/{result.Id}", replace: true);
-            }
+            Navigation.NavigateTo("resources");
         }
         finally
         {
