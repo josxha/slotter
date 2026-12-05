@@ -16,4 +16,14 @@ public sealed class AppOptions
 
     /// <summary>The public URL with a trailing slash; throws if <see cref="PublicUrl"/> is not an absolute URL.</summary>
     public Uri PublicBaseUri() => new(PublicUrl.EndsWith('/') ? PublicUrl : PublicUrl + "/", UriKind.Absolute);
+
+    /// <summary>
+    /// Absolute link to <paramref name="relative"/> (path and query) on <see cref="PublicUrl"/>. Without a public URL, which startup
+    /// allows only while email is disabled, the root-relative path; such links are never sent.
+    /// </summary>
+    public string Link(string relative)
+    {
+        relative = relative.TrimStart('/');
+        return string.IsNullOrWhiteSpace(PublicUrl) ? "/" + relative : new Uri(PublicBaseUri(), relative).AbsoluteUri;
+    }
 }

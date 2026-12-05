@@ -33,6 +33,8 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Email settings read on every access; enabled by default.</summary>
     public EmailOptions Email { get; } = new() { Enabled = true };
 
+    public AppOptions App { get; } = new() { PublicUrl = "https://slotter.example.org/" };
+
     public FakeEmailService Emails { get; }
 
     /// <summary>
@@ -109,7 +111,8 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Bookables.ResourceOptionService>();
         services.AddSingleton<IOptionsMonitor<BookingsOptions>>(new StaticOptionsMonitor<BookingsOptions>(Bookings));
         services.AddSingleton<IOptionsMonitor<EmailOptions>>(new StaticOptionsMonitor<EmailOptions>(Email));
-        services.Configure<AppOptions>(o => o.PublicUrl = "https://slotter.example.org/");
+        services.AddSingleton<IOptionsMonitor<AppOptions>>(new StaticOptionsMonitor<AppOptions>(App));
+        services.AddSingleton<IOptions<AppOptions>>(Options.Create(App));
         services.AddSingleton<IEmailService>(Emails);
         services.AddScoped<EmailTemplateRenderer>();
         services.AddSingleton<LocalClock>();

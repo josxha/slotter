@@ -87,6 +87,20 @@ public sealed class BookingEmailTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Email_disabled_without_public_url_booking_exists()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        F.Email.Enabled = false;
+        F.App.PublicUrl = "";
+
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        Assert.NotNull(await LoadAsync(id));
+        Assert.Empty(F.Emails.Sent);
+    }
+
+    [Fact]
     public async Task Cancelled_and_changed_by_staff()
     {
         await InitAsync();

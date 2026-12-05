@@ -55,10 +55,9 @@ public sealed class AccountEmailSender(
     /// <summary>Path and query of <paramref name="link"/> (absolute or relative) on top of the configured base URL.</summary>
     public string Rebase(string link)
     {
-        var root = app.CurrentValue.PublicBaseUri();
         var relative = Uri.TryCreate(link, UriKind.Absolute, out var absolute)
             ? absolute.PathAndQuery
             : link;
-        return new Uri(root, relative.TrimStart('/')).AbsoluteUri;
+        return app.CurrentValue.Link(relative);
     }
 }

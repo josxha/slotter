@@ -129,6 +129,13 @@ public sealed class AccountEmailTests : IDisposable
         Assert.Equal(expected, sender.Rebase(link));
     }
 
+    [Fact]
+    public void Without_public_url_the_link_is_root_relative()
+    {
+        var sender = new AccountEmailSender(new FakeEmailService(), Renderer(), new StaticOptionsMonitor(new AppOptions { PublicUrl = "" }));
+        Assert.Equal("/account/login?a=1", sender.Rebase("http://internal:8080/account/login?a=1"));
+    }
+
     [Theory]
     [InlineData("//evil.example/x")]
     [InlineData("https://evil.example/account/login")]

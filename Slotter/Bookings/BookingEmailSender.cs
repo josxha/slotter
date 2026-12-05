@@ -40,7 +40,7 @@ public sealed class BookingEmailSender(
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
                 ["Details"] = Details(type, booking, actedBy),
             };
-            var link = new Uri(app.CurrentValue.PublicBaseUri(), $"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}").AbsoluteUri;
+            var link = app.CurrentValue.Link($"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}");
             message = renderer.Render(to, type, values, link);
         }
         finally
