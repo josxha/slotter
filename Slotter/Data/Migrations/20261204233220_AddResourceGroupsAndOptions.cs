@@ -190,6 +190,7 @@ namespace Slotter.Data.Migrations
             migrationBuilder.DropTable(
                 name: "ResourceMaterials");
 
+            // Native DROP COLUMN instead of DropColumn, see above.
             migrationBuilder.Sql("""
                 ALTER TABLE "Resources" DROP COLUMN "MaterialRequired";
                 ALTER TABLE "Resources" DROP COLUMN "SelfBookingEveryone";
