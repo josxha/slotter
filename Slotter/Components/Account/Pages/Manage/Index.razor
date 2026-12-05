@@ -71,7 +71,7 @@
 
         attributes = await Profile.GetOwnAttributesAsync(user);
         editable = attributes.Where(a => a.Editable).Select(a => a.Definition).ToList();
-        AttributeForm.EnsureCount(Input.Values, editable.Count);
+        Input.Values = AttributeForm.EnsureCount(Input.Values, editable.Count);
         if (!HttpMethods.IsPost(HttpContext.Request.Method))
         {
             var stored = attributes.Where(a => a.Editable).Select(a => a.Value).ToList();
@@ -102,6 +102,7 @@
 
     private sealed class InputModel
     {
+        /// <summary>Form mapping may set null; read it only after <see cref="AttributeForm.EnsureCount"/>.</summary>
         public List<AttributeFormValue> Values { get; set; } = [];
     }
 }
