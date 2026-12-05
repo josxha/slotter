@@ -15,16 +15,17 @@
 - Book one or more resources for one interval, with option values, price snapshot and note.
 - No overbooking, also under concurrent requests.
 - Confirmation and reminder emails.
+- Cancel by the user until a per-resource deadline; change by staff.
 
 **Non-Goals:**
-- Calendar view of bookings, list of own bookings, change and cancel.
+- Calendar view of bookings.
 - User selection for booking for others in the UI (the service takes a target user id; the separate change for booking for others adds the selection).
 - Recurring bookings, participants, end reminders, ICS attachments, waiting lists, blocked periods.
 
 ## Decisions
 
 ### D1 One booking with several resources
-`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, SendReminder, ReminderSentAt, Culture) with `BookingAttributeValue` (BookingId, Key, Label, Value), `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
+`Booking` (Id, UserId, BookedById, Start, End, Note, CreatedAt, ScheduledAt, SendReminder, ReminderSentAt, Culture, CancelledAt, CancelledById, ChangedAt, ChangedById) with `BookingAttributeValue` (BookingId, Key, Label, Value), `BookingItem` (Id, BookingId, ResourceId, ResourceName, PricePerHour) and `BookingItemValue` (BookingItemId, ValueId nullable, OptionName, ValueName, PricePerHour, PriceMode).
 - Why: users book a machine and a second device for the same time; all or nothing keeps related resources together. Option values differ per resource, so they hang on the item.
 - `UserId` and `BookedById` nullable FK with `SetNull` (kept bookings of deleted accounts). `ResourceId` FK with cascade; the booking service deletes bookings without items in the same transaction. `ValueId` FK with `SetNull`; names and prices are snapshots.
 - Price per item = `PriceCalculator.PerHour` at booking time; total computed from duration, not stored.
@@ -61,7 +62,7 @@ The current local time comes from `TimeProvider` converted to `OpeningHours:Time
 - Why: there is no per-user language preference yet (decision 018). The booking user's language is a reasonable proxy and the same for confirmation and reminder.
 
 ### D8 Reminder service
-`BookingReminderService` (`BackgroundService`, `PeriodicTimer` 1 min) selects bookings with `SendReminder`, `ReminderSentAt` null, `Start > now`, `Start - lead <= now` and `CreatedAt < Start - lead`, sends each and sets `ReminderSentAt` after the send attempt, also on failure. With email disabled it sets `ReminderSentAt` without sending, so due reminders are not sent after email is enabled. With lead 0 the service does not start.
+`BookingReminderService` (`BackgroundService`, `PeriodicTimer` 1 min) selects bookings with `SendReminder`, `CancelledAt` null, `ReminderSentAt` null, `Start > now`, `Start - lead <= now` and `ScheduledAt < Start - lead` (`ScheduledAt` = time the start was last set: creation, or a change of the start, which also resets `ReminderSentAt`), sends each and sets `ReminderSentAt` after the send attempt, also on failure. With email disabled it sets `ReminderSentAt` without sending, so due reminders are not sent after email is enabled. With lead 0 the service does not start.
 - Why: polling with "not yet sent" survives downtime; an exact-minute match would skip reminders. Marking failed sends avoids repeating a mail every minute; the failure is in the event log.
 - Lead time per instance, not per booking. Users can only switch the reminder off.
 - Alternative: outbox table for all emails. Deferred; confirmation stays synchronous.
@@ -77,17 +78,32 @@ The current local time comes from `TimeProvider` converted to `OpeningHours:Time
 - `BookingDeletionParticipant`: delete bookings of the user, or set `UserId`/`BookedById` to null.
 - `ResourceService.DeleteAsync` deletes bookings that would have no item left in the same transaction; the cascade removes the items.
 
+### D11 Cancel instead of delete
+Cancelling sets `CancelledAt` and `CancelledById`; queries for conflicts, reminders and "My bookings" filter `CancelledAt IS NULL`.
+- Why: the booking stays for questions about fees and for the event log; deletion only happens with the resource or the account.
+- Deadline per resource: `Resource.CancellationDeadlineMinutes` (nullable int, 0–525600, default 1440 for new and migrated resources). For a booking: self-cancel allowed if every resource has a deadline and `now <= Start - max(deadlines)`.
+- Why optional instead of a very large value: "users cannot cancel" is a state, not a long deadline; the UI can say so and hide the button.
+- Who: user the booking is for (deadline); holders of `BookForOthers` for bookings of other users and administrators for all, until `End`. `BookingPolicy` (pure) decides `CanCancel`/`CanChange` for the UI and the service.
+
+### D12 Change only by staff
+`BookingService.ChangeAsync(actor, id, input)` is allowed if the actor holds `BookForOthers` (administrators implicitly) and `Booking.UserId != actor`. It runs `CheckAsync` with the actor as booking user, excludes the booking from conflicts, skips "start in the past" if the start is unchanged, replaces items, values and attributes and recomputes prices in one `BEGIN IMMEDIATE` transaction. `BookedById` stays; `ChangedAt`/`ChangedById` are set.
+- Why: users cancel and rebook within the deadline; changing would let them move a booking past the deadline.
+
+### D13 Change and cancel emails
+Types `BookingChanged` and `BookingCancelled`, same placeholders as the confirmation plus `{ActedBy}` (paragraph only if acting user ≠ recipient). Rendered in `Booking.Culture`.
+
 ## Risks / Trade-offs
 
 - [`BEGIN IMMEDIATE` serializes all booking writes] → Writes are short; fine for one lab.
 - [Synchronous confirmation delays the response up to `Email:TimeoutSeconds`] → Same as account emails; the outbox can replace it later.
 - [Reminder language follows the booking user, e.g. staff booking for a student] → Acceptable until users have a language preference.
 - [Booking attributes apply to all resources (D5)] → Attributes that only concern some resources are optional or modelled as options.
-- [No list of own bookings in this change] → Emails link to the details page; the change for viewing bookings adds lists and calendar.
+- [Staff find bookings of others only through "made by me" or a link] → The change for viewing bookings adds the calendar.
+- [A change by staff keeps `BookedById`] → `ChangedById` and the event log show who changed it.
 
 ## Migration Plan
 
-Migration `AddBookings` creates the three tables with indexes on `BookingItems(ResourceId)`, `Bookings(Start, End)` and `Bookings(UserId)`. No data migration.
+Migration `AddBookings` adds `Resources.CancellationDeadlineMinutes` (existing rows 1440) and creates the four tables with indexes on `BookingItems(ResourceId)`, `Bookings(Start, End)` and `Bookings(UserId)`. No data migration.
 
 ## Open Questions
 

@@ -59,7 +59,7 @@ After a successful save the user SHALL be taken to the booking details page with
 - **THEN** the details page of the new booking is shown with "Booking saved"
 
 ### Requirement: Booking details page
-`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resources with option values and prices, the total, the note, the booking attribute values and the reminder flag. Only the user the booking is for, the booking user and holders of `Administrator` SHALL open it; others SHALL get "not found".
+`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resources with option values and prices, the total, the note, the booking attribute values and the reminder flag. Only the user the booking is for, the booking user, holders of "book for others" and holders of `Administrator` SHALL open it; others SHALL get "not found".
 
 #### Scenario: Foreign booking
 - **GIVEN** a booking of "jdoe"
@@ -72,3 +72,18 @@ All texts of the booking pages SHALL be available in English and German. Dates a
 #### Scenario: German page
 - **WHEN** a user with German UI opens `/book`
 - **THEN** all labels are German
+
+### Requirement: My bookings
+`/bookings` SHALL list the current user's bookings that have not ended, sorted by start, with a second tab for bookings the user made for others. Cancelled bookings SHALL be shown only with the filter "show cancelled". The navigation SHALL have the entry "My bookings" for signed-in users.
+
+#### Scenario: Upcoming bookings
+- **GIVEN** "jdoe" has bookings on Monday and Wednesday and one that ended yesterday
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the Monday and Wednesday bookings are listed in this order
+
+### Requirement: Cancel and edit from the details page
+The details page SHALL show "Cancel" with a confirmation dialog (stating the deadline for own bookings) and "Edit", opening the booking form at `/bookings/{id}/edit`, only when the user may cancel or change the booking.
+
+#### Scenario: Own booking
+- **GIVEN** "jdoe" opens the details of an own booking within the cancellation deadline
+- **THEN** "Cancel" is shown and "Edit" is not

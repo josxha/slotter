@@ -111,3 +111,64 @@ When an account is deleted with "delete owned data", the system SHALL delete all
 - **GIVEN** the same booking
 - **WHEN** an administrator deletes "ben" and deletes owned data
 - **THEN** the booking no longer exists
+
+### Requirement: Cancel a booking
+Cancelling SHALL mark a booking as cancelled with time and acting user; it SHALL NOT delete it. A cancelled booking SHALL NOT count as a conflict, SHALL get no reminder and SHALL NOT be changed again. A booking SHALL be cancellable only before its end.
+
+#### Scenario: Cancelled booking frees the resource
+- **GIVEN** "Laser cutter" with 1 instance is booked by "jdoe" Monday 13:00–14:00
+- **WHEN** the booking is cancelled and "anna" books Monday 13:00–14:00
+- **THEN** the booking of "anna" is saved and the booking of "jdoe" shows "cancelled"
+
+### Requirement: Who may cancel
+The user a booking is for SHALL cancel it until the cancellation deadline of its resources (see resources) before the start; if a resource has no deadline, the user SHALL NOT cancel. Holders of "book for others" SHALL cancel bookings for other users until their end. Holders of `Administrator` SHALL cancel any booking until its end.
+
+#### Scenario: Within the deadline
+- **GIVEN** "Laser cutter" with cancellation deadline 1440 minutes and a booking of "jdoe" for Wednesday 13:00
+- **WHEN** "jdoe" cancels it Monday 12:00
+- **THEN** the booking is cancelled
+
+#### Scenario: Deadline passed
+- **GIVEN** the same booking
+- **WHEN** "jdoe" cancels it Tuesday 14:00
+- **THEN** the cancellation is rejected with "cancellation was possible until Tuesday 13:00"
+
+#### Scenario: Self-cancellation disabled
+- **GIVEN** "Laser cutter" has no cancellation deadline
+- **WHEN** "jdoe" cancels a booking of it
+- **THEN** the cancellation is rejected with "this booking cannot be cancelled by you"
+
+#### Scenario: Several resources
+- **GIVEN** a booking of "Prusa MK4" (deadline 60) and "Laser cutter" (deadline 1440)
+- **WHEN** "jdoe" cancels 120 minutes before the start
+- **THEN** the cancellation is rejected, because the longest deadline applies
+
+#### Scenario: Staff cancels after the deadline
+- **GIVEN** "assistant" holds "book for others" and "jdoe" has a booking starting in 30 minutes
+- **WHEN** "assistant" cancels it
+- **THEN** the booking is cancelled
+
+### Requirement: Change a booking
+Holders of "book for others" (`Administrator` included) SHALL change bookings for other users until their end: interval, resources, option values, note, attribute values and "send reminder". Nobody SHALL change a booking for themselves. A change SHALL be checked like a new booking for the booking's user with the changing user as booking user, excluding the booking itself from conflicts; an unchanged start in the past SHALL be allowed. Prices SHALL be recomputed.
+
+#### Scenario: Own booking
+- **GIVEN** "jdoe" holds "book resources" and has a booking
+- **WHEN** "jdoe" tries to change it
+- **THEN** the change is rejected with "own bookings cannot be changed; cancel and book again"
+
+#### Scenario: Staff extends a running booking
+- **GIVEN** "assistant" holds "book for others"; "jdoe" has "Prusa MK4" Monday 13:00–15:00 and it is Monday 14:00
+- **WHEN** "assistant" changes the end to 16:00 and "Prusa MK4" is free until 16:00
+- **THEN** the booking ends at 16:00 and the price is recomputed
+
+#### Scenario: Change into a conflict
+- **GIVEN** "Laser cutter" with 1 instance is also booked by "anna" Monday 15:00–16:00
+- **WHEN** "assistant" changes the booking of "jdoe" to Monday 14:00–15:30
+- **THEN** the change is rejected with "Laser cutter is already booked 15:00–16:00"
+
+### Requirement: Change and cancel events
+The system SHALL record "booking changed" with the acting user and the changed fields, and "booking cancelled" with the acting user.
+
+#### Scenario: Log cancellation
+- **WHEN** "jdoe" cancels a booking of "Laser cutter"
+- **THEN** the event log contains "booking cancelled" naming "jdoe" and "Laser cutter"

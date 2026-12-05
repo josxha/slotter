@@ -13,18 +13,24 @@
 - [ ] 2.4 Resource deletion removes bookings without items; value deletion keeps snapshots (verified by `BookingServiceTests`: resource of a two-resource booking deleted, delete a booked resource, value deleted)
 - [ ] 2.5 `BookingDeletionParticipant` (verified by `UserAdminServiceTests`: keep bookings, delete bookings)
 
+- [ ] 2.6 `BookingPolicy` (pure) for cancel and change (verified by `BookingPolicyTests`: within the deadline, deadline passed, self-cancellation disabled, several resources, staff cancels after the deadline, own booking cannot be changed)
+- [ ] 2.7 `BookingService.CancelAsync` and `ChangeAsync` with events (verified by `BookingServiceTests`: cancelled booking frees the resource, staff extends a running booking, change into a conflict, log cancellation)
+- [ ] 2.8 `Resource.CancellationDeadlineMinutes` with validation and default (verified by `ResourceRulesTests`: deadline out of range; `ResourceServiceTests`: default for new resources)
+
 ## 3. Emails
 
 - [ ] 3.1 Email types and resx templates en/de for confirmation and reminder (verified by `BookingEmailTests`: German booking, booked by someone else, HTML encoding of the note)
 - [ ] 3.2 Confirmation after commit, failure does not undo (verified by `BookingEmailTests`: confirmation for oneself, delivery fails, email disabled)
-- [ ] 3.3 `BookingReminderService` with `TimeProvider` (verified by `BookingReminderTests`: reminder the day before, booked shortly before the start, reminder switched off, server was down, email disabled)
+- [ ] 3.3 Change and cancellation emails (verified by `BookingEmailTests`: cancelled by staff)
+- [ ] 3.4 `BookingReminderService` with `TimeProvider` (verified by `BookingReminderTests`: reminder the day before, booked shortly before the start, reminder switched off, server was down, email disabled, start moved, cancelled booking)
 
 ## 4. UI
 
 - [ ] 4.1 Policy `CanBook`, nav entry "Book" (verified by `PermissionTests` and manually with Playwright: user without permission)
 - [ ] 4.2 `/book`: resource selection with group filter and preselection, slot-grid times, options, note, reminder, attribute fields with link, live check, price (verified manually with Playwright, en and de, screenshots)
 - [ ] 4.3 `/bookings/{id}` details page with success message (verified manually with Playwright)
-- [ ] 4.4 Resource delete dialog names the number of bookings (verified manually with Playwright)
+- [ ] 4.4 Resource delete dialog names the number of bookings; cancellation deadline in the resource form (verified manually with Playwright)
+- [ ] 4.6 `/bookings` with tabs and "show cancelled"; cancel dialog and `/bookings/{id}/edit` (verified manually with Playwright)
 - [ ] 4.5 resx en/de for all new strings, events and violations (verified by build and manual check in en and de)
 
 ## 5. Docs
