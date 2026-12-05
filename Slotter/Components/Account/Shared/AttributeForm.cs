@@ -18,12 +18,19 @@ public sealed class AttributeFormValue
 /// </summary>
 public static class AttributeForm
 {
-    public static void EnsureCount(List<AttributeFormValue> values, int count)
+    /// <summary>
+    /// <paramref name="values"/> padded to <paramref name="count"/> entries. Form mapping sets the list to null when a post has no
+    /// attribute fields (e.g. no attributes are configured), so a new list is returned in that case.
+    /// </summary>
+    public static List<AttributeFormValue> EnsureCount(List<AttributeFormValue>? values, int count)
     {
+        values ??= [];
         while (values.Count < count)
         {
             values.Add(new AttributeFormValue());
         }
+
+        return values;
     }
 
     public static Dictionary<string, string?> ToDictionary(IReadOnlyList<UserAttributeDefinition> definitions, List<AttributeFormValue> values) =>

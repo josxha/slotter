@@ -78,7 +78,7 @@
         editContext = new EditContext(Input);
         messages = new ValidationMessageStore(editContext);
         attributes = Profile.RegistrationAttributes;
-        AttributeForm.EnsureCount(Input.Values, attributes.Count);
+        Input.Values = AttributeForm.EnsureCount(Input.Values, attributes.Count);
     }
 
     public async Task RegisterUser(EditContext context)
