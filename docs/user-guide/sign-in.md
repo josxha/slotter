@@ -1,0 +1,37 @@
+# Accounts and sign-in
+
+An instance offers up to three ways to sign in. The sign-in page shows only the ones the operator has set up.
+
+| Method | Account created | Profile and password managed in |
+|---|---|---|
+| Local account | Under **Register**, confirmed with the link in the confirmation email | Slotter |
+| LDAP | On the first sign-in with directory user name and password | The directory |
+| Organization account (OIDC) | On the first sign-in through the provider button | The sign-in provider |
+
+## Local account
+
+- Register under **Register** and confirm the address with the link in the confirmation email. This requires email on the instance (see [Email](../operations/email.md)).
+- **Forgot your password?** on the sign-in page sends a reset link by email.
+- Invited by an administrator: open the link in the invitation email and set a password. The link is valid for one day.
+- Profile, email address, password and two-factor authentication are managed on the account page (your user name in the navigation).
+
+## Organization account (OIDC)
+
+1. Click the provider button next to the local sign-in form. Its label is set by the operator.
+2. Sign in at the provider.
+3. You are back in Slotter and signed in. On the first sign-in, Slotter creates your account from the data the provider sends.
+
+- User name, first name, last name, email address and attributes the operator maps (e.g. a student number) come from the provider and are updated on every sign-in. You cannot change them in Slotter.
+- There is no password in Slotter. Change your password at the provider. **Forgot your password?** sends no email for these accounts.
+- Two-factor authentication is set up at the provider, not in Slotter.
+- If the sign-in page says that your user name or email address is already used by another account, an administrator has to remove or rename that account. Slotter does not merge accounts.
+
+Exact rules: [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).
+
+## LDAP
+
+Sign in with your directory user name and password in the local sign-in form. Name and email address come from the directory and are updated on every sign-in; you cannot change them, set a password or set up two-factor authentication in Slotter.
+
+## First administrator
+
+On a new installation, the first account created (local registration, first LDAP or first OIDC sign-in) becomes member of the built-in role `Administrator`. Later accounts get no role. Create the first account yourself before others can register.

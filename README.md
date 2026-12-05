@@ -16,7 +16,7 @@ Documentation: https://josxha.github.io/slotter/
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Resources with prices, opening hours per role and booking access by role; resource groups and reusable options such as materials.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
-- Sign-in with local accounts or LDAP.
+- Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.
 - English and German UI.
 

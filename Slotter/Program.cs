@@ -48,6 +48,7 @@ builder.Services.AddAuthentication(options =>
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
     .AddIdentityCookies();
+builder.Services.AddOidcSignIn(builder.Configuration);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -82,7 +83,9 @@ builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInter
 
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
+builder.Services.AddScoped<OidcUserSync>();
 builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
+builder.Services.AddSingleton<IUserAttributeSource, OidcAttributeSource>();
 
 builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
 builder.Services.AddSingleton(TimeProvider.System);

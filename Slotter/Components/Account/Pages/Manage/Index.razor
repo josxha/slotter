@@ -19,6 +19,10 @@
     <MudTextField T="string" Value="@user?.UserName" Label="@L["Field_Username"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
     <MudTextField T="string" Value="@UserSearch.FullName(user?.FirstName, user?.LastName)" Label="@L["Profile_Name"]" Disabled="true"
                   Variant="Variant.Outlined" Class="mb-3"/>
+    @if (user?.HasExternalProfile == true)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3">@L["Manage_ExternalProfileName"]</MudAlert>
+    }
     @foreach (var own in attributes)
     {
         var label = own.Definition.LabelFor(CultureInfo.CurrentUICulture);

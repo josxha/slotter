@@ -7,5 +7,8 @@ public enum LoginMethod
     Password,
 
     /// <summary>Directory account; the password is checked against LDAP and the profile is synced on each sign-in.</summary>
-    Ldap
+    Ldap,
+
+    /// <summary>OpenID Connect account; linked by the provider's subject, profile synced from claims on each sign-in.</summary>
+    Oidc
 }

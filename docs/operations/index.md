@@ -13,7 +13,7 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 - `/app/Data` holds the SQLite database (`app.db`) and the technical log (`logs/`). Mount a volume there.
 - Settings are passed as environment variables, `:` becomes `__` (e.g. `Email__Host`). See [Configuration](configuration.md).
 - `compose.yaml` in the repository is for test operation: it starts Slotter with Mailpit as mail server.
-- After the first start, create the first account. It becomes administrator (see [User guide](../user-guide/index.md#first-administrator)).
+- After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../user-guide/sign-in.md#first-administrator)).
 
 ## Update
 
