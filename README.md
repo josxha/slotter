@@ -4,7 +4,7 @@
 
 Open source booking system for shared resources such as machines and rooms.
 
-Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, blocked times, event log and email are implemented.
+Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, booking calendar, blocked times, event log and email are implemented.
 
 Documentation: https://josxha.github.io/slotter/
 
@@ -18,6 +18,7 @@ Documentation: https://josxha.github.io/slotter/
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Resources with prices, opening hours per role and booking access by role; resource groups and reusable options such as materials.
 - Bookings of one or more resources in steps (resources or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per resource, changes by staff, list of all bookings and change history per booking.
+- Booking calendar: one day of all resources with bookings, blocked times and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
 - Blocked times: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Sign-in with local accounts, LDAP or an OpenID Connect provider.

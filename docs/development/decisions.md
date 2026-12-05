@@ -217,3 +217,10 @@ Format:
 - Context: Check which packages reduce own code or risk.
 - Decision: Adopted `EFCoreSecondLevelCacheInterceptor` (decision 027). Pinned `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 above the version EF Core 10.0.1 brings (advisory GHSA-2m69-gcr7-jv3q). Not adopted now: `HybridCache` alone (would need explicit cache keys and invalidation per service), Redis/Valkey providers (see 027), `FluentValidation` (domain rules are plain static classes with issue codes and tests). Candidates for later work: `bUnit` for component tests instead of manual browser checks, `Ical.Net` for calendar attachments in booking emails.
 - Consequences: Remove the SQLitePCLRaw pin after an EF Core update that references a fixed version.
+
+## 030 – Booking calendar as own component without personal data in entries
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Users need a day view of all resources to find free times. Calendar libraries for Blazor bring their own styling and event model and do not support merged rows for instances.
+- Decision: Own component: a CSS grid of resources × slots with a small JS module for click and drag. Rows of a resource with several instances are packed greedily into as few rows as needed, plus one free row. The server builds the entries per viewer; entries of other users' bookings carry no id or name unless the viewer holds "View bookings" or is an administrator. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/specs/booking-calendar/spec.md); details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-calendar/design.md) (D1, D2, D3).
+- Consequences: Only a day view; week or month views need further work. Rows do not map to physical instances. Selection in the grid is not covered by automated component tests.

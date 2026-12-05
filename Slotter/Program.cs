@@ -106,6 +106,7 @@ builder.Services.AddScoped<ResourceGroupService>();
 builder.Services.AddScoped<ResourceOptionService>();
 builder.Services.AddSingleton<LocalClock>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<BookingCalendarService>();
 builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();

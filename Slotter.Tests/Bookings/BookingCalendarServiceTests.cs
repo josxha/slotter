@@ -1,0 +1,149 @@
+using Microsoft.Extensions.DependencyInjection;
+using Slotter.Bookables;
+using Slotter.BlockedTimes;
+using Slotter.Bookings;
+using Slotter.OpeningHours;
+using Slotter.Tests.OpeningHours;
+
+namespace Slotter.Tests.Bookings;
+
+/// <summary>Clock: Monday 09:00; "Lab" open Monday–Friday 12:00–18:00 (see <see cref="BookingTestBase"/>).</summary>
+public sealed class BookingCalendarServiceTests : BookingTestBase
+{
+    private readonly BookingCalendarService _calendar;
+
+    public BookingCalendarServiceTests() => _calendar = Scope.ServiceProvider.GetRequiredService<BookingCalendarService>();
+
+    private Task<CalendarDay> DayAsync(Slotter.Data.ApplicationUser user, DateTime date, params int[] groups) =>
+        _calendar.GetDayAsync(P(user), date, groups);
+
+    private async Task<int> GroupAsync(string name) =>
+        (await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(Admin, new ResourceGroup { Name = name })).Id!.Value;
+
+    [Fact]
+    public async Task Rows_sorted_by_group_then_name_and_filtered_by_group()
+    {
+        await InitAsync();
+        var printing = await GroupAsync("3D printing");
+        var laserGroup = await GroupAsync("Laser");
+        await CreateResourceAsync("Zeta");
+        await CreateResourceAsync("Prusa MK4", r => r.GroupId = printing);
+        await CreateResourceAsync("Laser cutter", r => r.GroupId = laserGroup);
+        await CreateResourceAsync("Bambu X1", r => r.GroupId = printing);
+
+        var all = await DayAsync(Jdoe, Monday);
+        var laser = await DayAsync(Jdoe, Monday, laserGroup);
+
+        Assert.Equal(["Bambu X1", "Prusa MK4", "Laser cutter", "Zeta"], all.Resources.Select(r => r.Name));
+        Assert.Equal(["Laser cutter"], laser.Resources.Select(r => r.Name));
+        Assert.Equal(["3D printing", "Laser"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
+    }
+
+    [Fact]
+    public async Task Range_closed_periods_and_closed_day()
+    {
+        await InitAsync();
+        var morning = new OpeningHoursSchedule { Name = "Morning" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "09:30", "16:00");
+        var morningId = (await Scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(Admin, morning)).Id!.Value;
+        await CreateResourceAsync("Laser cutter");
+        await CreateResourceAsync("Prusa MK4", r => r.DefaultScheduleId = morningId);
+
+        var day = await DayAsync(Jdoe, Monday);
+        var sunday = await DayAsync(Jdoe, Monday.AddDays(-1));
+
+        Assert.Equal((At(Monday, "09:00"), At(Monday, "18:00")), (day.From, day.To));
+        Assert.Equal([(At(Monday, "09:00"), At(Monday, "12:00"))], day.Resources.Single(r => r.Name == "Laser cutter").Closed);
+        Assert.True(sunday.IsEmpty);
+    }
+
+    [Fact]
+    public async Task Compact_rows_free_row_and_partial_block()
+    {
+        await InitAsync();
+        var ls = await CreateResourceAsync("LS200", r => r.Instances = 4);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), ls);
+        await BookAsync(Anna, At(Monday, "13:30"), At(Monday, "15:00"), ls);
+        var blocked = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>().SaveAsync(Admin, null, null,
+            new BlockedTimeInput([printer], At(Monday, "08:00"), At(Monday, "18:00"), 1, "Maintenance"), null);
+        Assert.True(blocked.Succeeded);
+
+        var day = await DayAsync(Jdoe, Monday);
+
+        var lsRow = day.Resources.Single(r => r.Id == ls);
+        Assert.Equal((2, (int?)2), (lsRow.Rows.Count, lsRow.FreeRowCount));
+        var printerRow = day.Resources.Single(r => r.Id == printer);
+        var entry = Assert.Single(Assert.Single(printerRow.Rows));
+        Assert.Equal((CalendarEntryKind.Blocked, "Maintenance", 1, 2), (entry.Kind, entry.Reason, entry.Blocked, entry.Instances));
+        Assert.Equal((At(Monday, "12:00"), At(Monday, "18:00")), (entry.Start, entry.End)); // clipped to the shown range
+        Assert.Equal(1, printerRow.FreeRowCount);
+    }
+
+    [Fact]
+    public async Task Cancelled_bookings_are_not_shown()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        Assert.True((await Bookings.CancelAsync(Admin, id)).Succeeded);
+
+        var day = await DayAsync(Jdoe, Monday);
+
+        Assert.Empty(Assert.Single(day.Resources.Single().Rows));
+    }
+
+    [Fact]
+    public async Task Other_bookings_without_details_own_bookings_with_id()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 2);
+        var annas = await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var own = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        var entries = (await DayAsync(Jdoe, Monday)).Resources.Single().Rows.SelectMany(r => r).ToList();
+
+        var other = entries.Single(e => e.Kind == CalendarEntryKind.Booking);
+        Assert.Equal((null, null), (other.BookingId, other.UserName));
+        var mine = entries.Single(e => e.Kind == CalendarEntryKind.OwnBooking);
+        Assert.Equal((own, (string?)null), (mine.BookingId, mine.UserName));
+        Assert.NotEqual(annas, own);
+    }
+
+    [Fact]
+    public async Task Viewers_and_administrators_see_names_and_ids()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var annas = await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        foreach (var viewer in new[] { Assistant, AdminUser })
+        {
+            var entry = (await DayAsync(viewer, Monday)).Resources.Single().Rows.Single().Single();
+            Assert.Equal((CalendarEntryKind.Booking, (int?)annas, "Anna Berg"), (entry.Kind, entry.BookingId, entry.UserName));
+        }
+    }
+
+    [Fact]
+    public async Task Free_slots_only_for_bookable_resources()
+    {
+        await InitAsync();
+        F.Time.SetLocal(At(Monday, "13:10"));
+        var laserRole = (await F.Roles(Scope).SaveAsync(Admin, null, "Laser", [])).Id!;
+        var printer = await CreateResourceAsync("Prusa MK4");
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+        });
+        await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), printer);
+
+        var day = await DayAsync(Jdoe, Monday);
+
+        var p = day.Resources.Single(r => r.Id == printer);
+        Assert.True(p.CanBook);
+        var free = p.Slots.Zip(p.FreeSlots).Where(x => x.Second).Select(x => x.First.ToString("HH:mm")).ToList();
+        Assert.Equal(["13:00", "13:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"], free);
+        var l = day.Resources.Single(r => r.Id == laser);
+        Assert.Equal((false, 0), (l.CanBook, l.Slots.Count));
+    }
+}

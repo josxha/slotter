@@ -1,0 +1,126 @@
+using Slotter.Bookings;
+using Slotter.OpeningHours;
+
+namespace Slotter.Tests.Bookings;
+
+public sealed class CalendarLayoutTests
+{
+    private static readonly DateTime Monday = new(2027, 1, 4);
+
+    private static DateTime At(string time) => Monday + TimeSpan.Parse(time);
+
+    private static CalendarEntry E(string start, string end, CalendarEntryKind kind = CalendarEntryKind.Booking) => new(At(start), At(end), kind);
+
+    private static TimeWindow W(string start, string end) =>
+        new((int)TimeSpan.Parse(start).TotalMinutes, end == "24:00" ? 1440 : (int)TimeSpan.Parse(end).TotalMinutes);
+
+    [Fact]
+    public void Overlapping_entries_use_as_few_rows_as_needed()
+    {
+        var (rows, free) = CalendarLayout.Rows(4, [E("13:00", "14:00"), E("13:30", "15:00")]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(2, free);
+    }
+
+    [Fact]
+    public void Adjacent_entries_share_a_row()
+    {
+        var (rows, free) = CalendarLayout.Rows(4, [E("14:00", "15:00"), E("13:00", "14:00")]);
+
+        var row = Assert.Single(rows);
+        Assert.Equal([At("13:00"), At("14:00")], row.Select(e => e.Start));
+        Assert.Equal(3, free);
+    }
+
+    [Fact]
+    public void No_entries_gives_only_the_free_row()
+    {
+        var (rows, free) = CalendarLayout.Rows(4, []);
+
+        Assert.Empty(rows);
+        Assert.Equal(4, free);
+    }
+
+    [Fact]
+    public void All_instances_used_gives_free_row_without_count()
+    {
+        var (rows, free) = CalendarLayout.Rows(2, [E("13:00", "14:00"), E("13:00", "14:00")]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(0, free);
+    }
+
+    [Fact]
+    public void Kept_bookings_over_a_block_add_rows()
+    {
+        var blocked = E("08:00", "18:00", CalendarEntryKind.Blocked);
+        var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked, E("13:00", "14:00")]);
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(0, free);
+    }
+
+    [Fact]
+    public void One_instance_has_one_row_and_no_free_row()
+    {
+        Assert.Equal((1, (int?)null), Count(CalendarLayout.Rows(1, [])));
+        Assert.Equal((1, (int?)null), Count(CalendarLayout.Rows(1, [E("13:00", "14:00")])));
+
+        static (int, int?) Count((List<List<CalendarEntry>> Rows, int? Free) r) => (r.Rows.Count, r.Free);
+    }
+
+    [Fact]
+    public void Range_spans_full_hours_of_the_opening_hours_and_bookings()
+    {
+        Assert.Equal((At("09:00"), At("18:00")), CalendarLayout.Range(Monday, [W("12:00", "18:00"), W("09:30", "16:00")], []));
+        Assert.Equal((At("09:00"), At("20:00")),
+            CalendarLayout.Range(Monday, [W("12:00", "18:00"), W("09:30", "16:00")], [(At("18:30"), At("19:15"))]));
+        Assert.Equal((Monday, Monday.AddDays(1)), CalendarLayout.Range(Monday, [], [(Monday.AddHours(-2), Monday.AddDays(2))]));
+        Assert.Equal((Monday, Monday), CalendarLayout.Range(Monday, [], [(Monday.AddDays(-1), Monday)]));
+    }
+
+    [Fact]
+    public void Closed_periods_are_the_gaps()
+    {
+        var closed = CalendarLayout.Closed(At("09:00"), At("18:00"), [W("10:00", "12:00"), W("13:00", "16:00")]);
+
+        Assert.Equal([(At("09:00"), At("10:00")), (At("12:00"), At("13:00")), (At("16:00"), At("18:00"))], closed);
+        Assert.Equal([(At("09:00"), At("18:00"))], CalendarLayout.Closed(At("09:00"), At("18:00"), []));
+    }
+
+    [Fact]
+    public void Slots_follow_the_grid_inside_the_range()
+    {
+        Assert.Equal([At("09:00"), At("09:30"), At("10:00"), At("10:30")], CalendarLayout.Slots(At("09:00"), At("11:00"), 30));
+        Assert.Equal([At("10:30"), At("12:00")], CalendarLayout.Slots(At("10:00"), At("14:00"), 90));
+    }
+
+    [Fact]
+    public void Free_slot_needs_opening_hours_time_and_a_free_instance()
+    {
+        IReadOnlyList<TimeWindow> open = [W("12:00", "18:00")];
+        IReadOnlyList<BookedInterval> booked = [new(At("14:00"), At("15:00"))];
+        var now = At("13:10");
+
+        Assert.False(CalendarLayout.IsFree(At("11:30"), 30, 1, open, booked, now)); // closed and ended
+        Assert.False(CalendarLayout.IsFree(At("12:30"), 30, 1, open, booked, now)); // ended
+        Assert.True(CalendarLayout.IsFree(At("13:00"), 30, 1, open, booked, now)); // running
+        Assert.False(CalendarLayout.IsFree(At("14:00"), 30, 1, open, booked, now)); // booked
+        Assert.True(CalendarLayout.IsFree(At("14:00"), 30, 2, open, booked, now)); // second instance
+        Assert.False(CalendarLayout.IsFree(At("18:00"), 30, 1, open, booked, now)); // closed
+    }
+
+    [Fact]
+    public void Selection_spans_slots_with_minimum_duration_and_free_slots_only()
+    {
+        var resource = new CalendarResource(1, "Laser cutter", null, null, 1, 30, 60, true, [], null, [],
+            [At("13:00"), At("13:30"), At("14:00"), At("14:30")], [true, true, false, true]);
+
+        Assert.Equal((At("13:00"), At("14:00")), CalendarLayout.Selection(resource, 0, 0)); // minimum duration
+        Assert.Equal((At("13:00"), At("14:00")), CalendarLayout.Selection(resource, 1, 0));
+        Assert.Null(CalendarLayout.Selection(resource, 0, 2)); // taken slot in between
+        Assert.Null(CalendarLayout.Selection(resource, 0, 9));
+        Assert.Null(CalendarLayout.Selection(resource with { CanBook = false }, 0, 0));
+    }
+}

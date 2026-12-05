@@ -154,6 +154,11 @@
     /// <summary>Resource to preselect.</summary>
     [Parameter] public int? PreselectResourceId { get; set; }
 
+    /// <summary>Interval to preselect with <see cref="PreselectResourceId"/>: duration, day and start (see <see cref="PreselectIntervalAsync"/>).</summary>
+    [Parameter] public DateTime? PreselectStart { get; set; }
+
+    [Parameter] public DateTime? PreselectEnd { get; set; }
+
     [Parameter] public EventCallback<int> OnSaved { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
@@ -208,9 +213,40 @@
         if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
         {
             await SelectionChangedAsync([ChipKey.Resource(id)]);
+            await PreselectIntervalAsync();
         }
 
         loaded = true;
+    }
+
+    /// <summary>
+    /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the hours; a day from today
+    /// on shows that month and day; a free start opens the details step. Otherwise the start times of the day stay, without message.
+    /// </summary>
+    private async Task PreselectIntervalAsync()
+    {
+        if (PreselectStart is not { } s || PreselectEnd is not { } e || e <= s || s.Date < Clock.Now.Date)
+        {
+            return;
+        }
+
+        var previous = hours;
+        hours = (decimal)(e - s).TotalMinutes / 60m;
+        if (DurationMinutes is null)
+        {
+            hours = previous;
+            return;
+        }
+
+        month = new DateTime(s.Year, s.Month, 1);
+        await ReloadFreeAsync();
+        if (free.GetValueOrDefault(s.Date) is not { Count: > 0 } starts)
+        {
+            return;
+        }
+
+        day = s.Date;
+        await SetStartAsync(starts.Contains(s) ? s : null);
     }
 
     /// <summary>

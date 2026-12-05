@@ -25,7 +25,8 @@ Users cannot see how busy the resources are. The booking page shows free start t
 
 ## Impact
 
-- New `Slotter/Bookings/BookingCalendarService` and `CalendarLanes` (lane assignment, no EF Core), page `Components/Pages/Bookings/BookingCalendar.razor`, `NavMenu`, resx en/de, query parameters in `Book.razor`/`BookingWizard.razor`, small JS module for pointer drag.
+- New `Slotter/Bookings/BookingCalendarService` and `CalendarLayout` (rows, range, slots, selection; no EF Core), page `Components/Pages/Bookings/BookingCalendar.razor`, `NavMenu`, resx en/de, query parameters in `Book.razor`/`BookingWizard.razor`, small JS module for pointer drag.
+- Decision log entry 030.
 - No schema change.
 - Docs: `docs/features/booking-calendar.md`, `docs/features/index.md`, `docs/index.md` cards, README feature list, `zensical.toml`.
 - Out of scope: week and month views, access without sign-in, calendar subscriptions (iCal), dashboard.

@@ -1,0 +1,258 @@
+@page "/calendar"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@using System.Globalization
+@inject BookingCalendarService Service
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+@inject IJSRuntime JS
+
+<AppPageTitle Title="@L["Calendar_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Calendar_Title"]</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-2">
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["Calendar_Previous"]" title="@L["Calendar_Previous"]"
+                   OnClick="() => GoTo(Shown.AddDays(-1))" data-testid="calendar-previous"/>
+    <MudButton Variant="Variant.Outlined" OnClick="() => GoTo(Clock.Now.Date)" data-testid="calendar-today">@L["Calendar_Today"]</MudButton>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["Calendar_Next"]" title="@L["Calendar_Next"]"
+                   OnClick="() => GoTo(Shown.AddDays(1))" data-testid="calendar-next"/>
+    <MudDatePicker Date="Shown" DateChanged="d => GoTo(d ?? Shown)" Label="@L["Calendar_Date"]" Editable="true"
+                   Style="max-width: 14rem" data-testid="calendar-date"/>
+    <MudText Typo="Typo.h6" Class="ml-2">@Shown.ToString("D", CultureInfo.CurrentCulture)</MudText>
+</MudStack>
+
+@if (groups.Count > 0)
+{
+    <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="SelectedGroups" SelectedValuesChanged="GroupsChanged"
+                CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" Class="mb-2" data-testid="calendar-groups">
+        @foreach (var group in groups)
+        {
+            <MudChip T="int" Value="group.Id" Text="@group.Name"/>
+        }
+    </MudChipSet>
+}
+
+@if (day is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (day.IsEmpty)
+{
+    <MudAlert Severity="Severity.Info" data-testid="calendar-empty">@L["Calendar_Empty"]</MudAlert>
+}
+else
+{
+    @if (day.Resources.Any(r => r.CanBook))
+    {
+        <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@L["Calendar_Hint"]</MudText>
+    }
+
+    <div class="cal-scroll" @ref="root" data-testid="calendar">
+        <div class="cal" style="min-width: @(Px(180 + Hours * 64))">
+            <div class="cal-row cal-head">
+                <div class="cal-name">@L["Calendar_Resource"]</div>
+                <div class="cal-track">
+                    @for (var h = 0; h < Hours; h++)
+                    {
+                        <span class="cal-hour" style="left: @Pct(day.From.AddHours(h))">@day.From.AddHours(h).ToString("t", CultureInfo.CurrentCulture)</span>
+                    }
+                </div>
+            </div>
+            @foreach (var resource in day.Resources)
+            {
+                var first = true;
+                @foreach (var row in resource.Rows)
+                {
+                    @Row(resource, row, first ? resource.Name : null, true)
+                    first = false;
+                }
+                @if (resource.FreeRowCount is { } count)
+                {
+                    @Row(resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    [SupplyParameterFromQuery(Name = "date")] public string? DateParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "group")] public int[]? GroupParameter { get; set; }
+
+    private List<NamedItem<int>> groups = [];
+    private CalendarDay? day;
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<BookingCalendar>? self;
+    private bool attached;
+
+    private DateTime Shown =>
+        DateTime.TryParseExact(DateParameter, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Clock.Now.Date;
+
+    private IReadOnlyCollection<int> SelectedGroups => GroupParameter ?? [];
+
+    private int Hours => day is null ? 0 : (int)Math.Round(day.Minutes / 60);
+
+    protected override async Task OnInitializedAsync() => groups = await Service.GetGroupsAsync();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        day = await Service.GetDayAsync(user, Shown, SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList());
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!attached && day is { IsEmpty: false })
+        {
+            attached = true;
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
+            self ??= DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("attach", root, self);
+        }
+        else if (attached && day is not { IsEmpty: false })
+        {
+            // The grid element is gone; attach again when it is rendered.
+            attached = false;
+        }
+    }
+
+    /// <summary>Called by the script when a selection ends: slot indexes into the resource's slots.</summary>
+    [JSInvokable]
+    public void Select(int resourceId, int first, int last)
+    {
+        if (day?.Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
+            || CalendarLayout.Selection(resource, first, last) is not var (start, end))
+        {
+            return;
+        }
+
+        Navigation.NavigateTo(string.Create(CultureInfo.InvariantCulture,
+            $"book?resource={resourceId}&start={start:yyyy-MM-ddTHH:mm}&end={end:yyyy-MM-ddTHH:mm}"));
+    }
+
+    private void GoTo(DateTime date) => Navigate(date, SelectedGroups);
+
+    private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, ids ?? []);
+
+    private void Navigate(DateTime date, IReadOnlyCollection<int> groupIds)
+    {
+        var query = new Dictionary<string, object?>
+        {
+            ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["group"] = groupIds.Count == 0 ? null : groupIds.Select(g => g.ToString(CultureInfo.InvariantCulture)).ToArray(),
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(query), replace: true);
+    }
+
+    private string Pct(DateTime at) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp((at - day!.From).TotalMinutes / day.Minutes * 100, 0, 100):0.###}%");
+
+    private string Width(DateTime start, DateTime end) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Max(0, (end - start).TotalMinutes / day!.Minutes * 100):0.###}%");
+
+    private static string Px(int value) => string.Create(CultureInfo.InvariantCulture, $"{value}px");
+
+    private string Time(DateTime start, DateTime end)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var endText = end.TimeOfDay == TimeSpan.Zero && end.Date > start.Date ? "24:00" : end.ToString("t", culture);
+        return $"{start.ToString("t", culture)}–{endText}";
+    }
+
+    private string Label(CalendarEntry entry) => entry.Kind switch
+    {
+        CalendarEntryKind.OwnBooking => L["Calendar_MyBooking"],
+        CalendarEntryKind.Blocked => L["Calendar_Blocked", entry.Reason ?? ""],
+        _ when entry.UserName is null => L["Calendar_Booked"],
+        _ when entry.UserName.Length == 0 => L["Calendar_DeletedUser"],
+        _ => entry.UserName,
+    };
+
+    private string Tooltip(CalendarEntry entry)
+    {
+        var text = $"{Label(entry)}, {Time(entry.Start, entry.End)}";
+        return entry.Kind == CalendarEntryKind.Blocked && entry.Blocked < entry.Instances
+            ? $"{text} ({L["Calendar_BlockedInstances", entry.Blocked, entry.Instances]})"
+            : text;
+    }
+
+    private static string EntryClass(CalendarEntry entry) => entry.Kind switch
+    {
+        CalendarEntryKind.OwnBooking => "cal-entry cal-own",
+        CalendarEntryKind.Blocked => "cal-entry cal-blocked",
+        _ => "cal-entry cal-booked",
+    };
+
+    private RenderFragment Row(CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name, bool firstOfResource) => __builder =>
+    {
+        var now = Clock.Now;
+        <div class="@(firstOfResource ? "cal-row cal-first" : "cal-row")" data-testid="calendar-row" data-resource="@resource.Id">
+            <div class="cal-name">
+                @if (name is not null)
+                {
+                    @if (resource.CanBook)
+                    {
+                        <MudLink Href="@($"book?resource={resource.Id}")">@name</MudLink>
+                    }
+                    else
+                    {
+                        <span>@name</span>
+                    }
+                }
+            </div>
+            <div class="cal-track" data-resource="@resource.Id">
+                @foreach (var (start, end) in resource.Closed)
+                {
+                    <div class="cal-closed" style="left: @Pct(start); width: @Width(start, end)"></div>
+                }
+                @if (now > day!.From)
+                {
+                    var until = now < day.To ? now : day.To;
+                    <div class="cal-past" style="left: 0; width: @Width(day.From, until)"></div>
+                }
+                @for (var i = 0; i < resource.Slots.Count; i++)
+                {
+                    var slot = resource.Slots[i];
+                    <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i"
+                         style="left: @Pct(slot); width: @Width(slot, slot.AddMinutes(resource.SlotMinutes))"></div>
+                }
+                @foreach (var entry in entries)
+                {
+                    var style = $"left: {Pct(entry.Start)}; width: {Width(entry.Start, entry.End)}";
+                    @if (entry.BookingId is { } id)
+                    {
+                        <a class="@($"{EntryClass(entry)} cal-link")" href="@($"bookings/{id}")" style="@style" title="@Tooltip(entry)"
+                           data-testid="calendar-entry">@Label(entry)</a>
+                    }
+                    else
+                    {
+                        <div class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" data-testid="calendar-entry">@Label(entry)</div>
+                    }
+                }
+            </div>
+        </div>
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("detach", root);
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to clean up in the browser.
+            }
+        }
+
+        self?.Dispose();
+    }
+}

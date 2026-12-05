@@ -7,10 +7,19 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">@L["Book_Title"]</MudText>
 
-<BookingWizard PreselectResourceId="Resource" OnSaved="Saved"/>
+<BookingWizard PreselectResourceId="Resource" PreselectStart="Parse(Start)" PreselectEnd="Parse(End)" OnSaved="Saved"/>
 
 @code {
     [SupplyParameterFromQuery] public int? Resource { get; set; }
+
+    /// <summary>Preselected start and end, local time as yyyy-MM-ddTHH:mm (from the calendar).</summary>
+    [SupplyParameterFromQuery] public string? Start { get; set; }
+
+    [SupplyParameterFromQuery] public string? End { get; set; }
+
+    private static DateTime? Parse(string? value) =>
+        DateTime.TryParseExact(value, "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d) ? d : null;
 
     private void Saved(int id)
     {
