@@ -108,6 +108,16 @@ public class ConfigurationTests
         Assert.Contains("App:Currency", ex.Message);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Name_must_not_be_empty(string name)
+    {
+        using var sp = Build(new() { ["App:Name"] = name });
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<AppOptions>>().Value);
+        Assert.Contains("App:Name", ex.Message);
+    }
+
     [Fact]
     public void Currency_defaults_to_eur_and_can_be_overridden()
     {

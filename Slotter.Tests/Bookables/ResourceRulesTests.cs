@@ -183,6 +183,17 @@ public class ResourceRulesTests
         Assert.Equal(3.2m, PriceCalculator.PerHour(r, [resin, support]));
     }
 
+    [Fact]
+    public void Discounts_reduce_the_price_per_hour_down_to_zero()
+    {
+        var r = Valid();
+        r.PricePerHour = 1m;
+        var member = new ResourceOptionValue { Name = "Member", PricePerHour = -0.3m, PriceMode = PriceMode.Adds };
+        var free = new ResourceOptionValue { Name = "Free", PricePerHour = -2m, PriceMode = PriceMode.Adds };
+        Assert.Equal(0.7m, PriceCalculator.PerHour(r, [member]));
+        Assert.Equal(0m, PriceCalculator.PerHour(r, [free]));
+    }
+
     [Theory]
     [InlineData(-5)]
     [InlineData(525_601)]

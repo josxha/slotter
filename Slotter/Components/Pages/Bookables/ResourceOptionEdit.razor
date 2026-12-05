@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 @inject IOptions<AppOptions> App
 
-<PageTitle>@Title</PageTitle>
+<AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudIconButton Href="resource-options" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
@@ -46,7 +46,9 @@ else if (option is not null)
                             <MudTextField @bind-Value="row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
                         </MudItem>
                         <MudItem xs="6" sm="3">
-                            <MudNumericField T="decimal" @bind-Value="row.Value.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
+                            <MudNumericField T="decimal" @bind-Value="row.Value.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2"
+                                             Min="@(row.Value.PriceMode == PriceMode.Adds ? -ResourceRules.MaxPrice : 0m)"
+                                             HelperText="@(row.Value.PriceMode == PriceMode.Adds ? L["ResOpt_Form_DiscountHelp"].Value : null)"
                                              Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"/>
                         </MudItem>
                         <MudItem xs="4" sm="4">
@@ -168,18 +170,7 @@ else if (option is not null)
             }
 
             Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
-
-            // Reload to pick up value ids, so later saves keep them.
-            if (await Service.GetAsync(result.Id!.Value) is { } saved)
-            {
-                option = saved;
-                rows = saved.Values.Select(v => new ValueRow(v)).ToList();
-            }
-
-            if (Id is null)
-            {
-                Navigation.NavigateTo($"resource-options/{result.Id}", replace: true);
-            }
+            Navigation.NavigateTo("resource-options");
         }
         finally
         {

@@ -35,6 +35,15 @@ public static class Permissions
 
     public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes];
 
+    /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
+    public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
+    [
+        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings]),
+        ("Resources", [ManageResources, ManageBlockedTimes, ManageOpeningHours]),
+        ("UsersAndRoles", [ManageUsers, ManageRoles]),
+        ("System", [ViewEventLog]),
+    ];
+
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
     public static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)
     {

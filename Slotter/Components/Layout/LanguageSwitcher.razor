@@ -6,26 +6,38 @@
 @inject NavigationManager NavigationManager
 
 @* Switching culture needs a full page load so the circuit restarts with the new culture.
-   Interactive: navigate with forceLoad. Static SSR: plain link with enhanced navigation disabled. *@
-<MudButtonGroup Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" aria-label="@L["Language_Switch"]">
-    @foreach (var culture in LocalizationExtensions.SupportedCultures)
-    {
-        var isCurrent = culture == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        var label = culture.ToUpperInvariant();
-        var title = L[$"Language_{culture}"];
-        if (RendererInfo.IsInteractive)
+   Interactive: dropdown, navigate with forceLoad. Static SSR (account pages) cannot open a menu: plain links with
+   enhanced navigation disabled. *@
+@if (RendererInfo.IsInteractive)
+{
+    <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["Language_Switch"]">
+        <ActivatorContent Context="menu">
+            <MudButton OnClick="@menu.ToggleAsync" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Translate"
+                       EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["Language_Switch"]">@Current.ToUpperInvariant()</MudButton>
+        </ActivatorContent>
+        <ChildContent>
+            @foreach (var culture in LocalizationExtensions.SupportedCultures)
+            {
+                <MudMenuItem Disabled="@(culture == Current)" OnClick="() => SwitchTo(culture)">@L[$"Language_{culture}"]</MudMenuItem>
+            }
+        </ChildContent>
+    </MudMenu>
+}
+else
+{
+    <MudButtonGroup Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" aria-label="@L["Language_Switch"]">
+        @foreach (var culture in LocalizationExtensions.SupportedCultures)
         {
-            <MudButton Disabled="isCurrent" title="@title" OnClick="() => SwitchTo(culture)">@label</MudButton>
+            <MudButton Disabled="@(culture == Current)" title="@L[$"Language_{culture}"]" Href="@SwitchUrl(culture)"
+                       data-enhance-nav="false">@culture.ToUpperInvariant()</MudButton>
         }
-        else
-        {
-            <MudButton Disabled="isCurrent" title="@title" Href="@SwitchUrl(culture)" data-enhance-nav="false">@label</MudButton>
-        }
-    }
-</MudButtonGroup>
+    </MudButtonGroup>
+}
 
 @code {
     private string currentPath = "/";
+
+    private static string Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
     protected override void OnInitialized()
     {

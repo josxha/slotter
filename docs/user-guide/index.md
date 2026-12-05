@@ -24,6 +24,12 @@ Management pages are grouped under **Administration** in the navigation. Each en
 
 Members of `Administrator` hold every permission. Permission changes take effect without signing in again.
 
-## Language
+## Top bar
 
-Switch between English and German with **EN** / **DE** in the top bar. Dates and times follow the selected language; times use 24-hour format.
+- **Language** (left of the account menu): switch between English and German. Dates and times follow the selected language; times use 24-hour format.
+- **Account menu** (your user name; an icon on small screens): **Profile** and **Log out**. Visitors who are not signed in find **Log in** and **Register** there.
+- The browser tab shows the page name and the instance name, e.g. "Resources | Slotter" ([configuration](../operations/configuration.md)).
+
+## Forms
+
+Saving a form returns to its list and shows a confirmation. Errors keep the form open. A new role opens its page so you can add members.

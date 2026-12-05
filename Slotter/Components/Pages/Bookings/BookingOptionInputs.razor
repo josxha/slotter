@@ -40,8 +40,5 @@
         await OnChanged.InvokeAsync();
     }
 
-    private string ValueLabel(ResourceOptionValue value) =>
-        value.PricePerHour == 0
-            ? value.Name
-            : $"{value.Name} ({(value.PriceMode == PriceMode.Adds ? "+" : "")}{CurrencyFormat.Format(value.PricePerHour, App.Value.Currency)}/h)";
+    private string ValueLabel(ResourceOptionValue value) => OptionValueLabel.Format(value, App.Value.Currency);
 }

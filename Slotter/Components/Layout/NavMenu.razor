@@ -1,7 +1,4 @@
 ﻿@using Slotter.Authorization
-@implements IDisposable
-
-@inject NavigationManager NavigationManager
 
 <MudNavMenu>
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["Nav_Home"]</MudNavLink>
@@ -14,44 +11,4 @@
     </AuthorizeView>
 
     <AdminNavGroup/>
-
-    <AuthorizeView>
-        <Authorized>
-            <MudNavLink Href="account/manage" Icon="@Icons.Material.Filled.Person">@context.User.Identity?.Name</MudNavLink>
-            <form action="account/logout" method="post">
-                <AntiforgeryToken/>
-                <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
-                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" FullWidth="true"
-                           StartIcon="@Icons.Material.Filled.Logout" Class="justify-start px-4 py-2" Style="text-transform: none">
-                    @L["Nav_Logout"]
-                </MudButton>
-            </form>
-        </Authorized>
-        <NotAuthorized>
-            <MudNavLink Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudNavLink>
-            <MudNavLink Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</MudNavLink>
-        </NotAuthorized>
-    </AuthorizeView>
 </MudNavMenu>
-
-@code {
-    private string? currentUrl;
-
-    protected override void OnInitialized()
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        NavigationManager.LocationChanged += OnLocationChanged;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
-    }
-
-    public void Dispose()
-    {
-        NavigationManager.LocationChanged -= OnLocationChanged;
-    }
-
-}
