@@ -53,8 +53,18 @@ public sealed class MigrationSafetyTests : IDisposable
             await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreatedAsync();
         }
 
-        Assert.Equal(await SchemaAsync(_created), await SchemaAsync(_migrated));
+        var model = await SchemaAsync(_created);
+        var migrated = await SchemaAsync(_migrated);
+        Assert.Empty(model.Except(migrated));
+        Assert.Empty(migrated.Except(model));
     }
+
+    /// <summary>
+    /// Columns whose default differs between a migrated database and the model. <c>AddColumn(defaultValue: ...)</c>
+    /// adds a default that SQLite cannot drop without a table rebuild. EF writes every column on insert, so the default
+    /// is never used.
+    /// </summary>
+    private static readonly HashSet<string> MigrationOnlyDefaults = ["AspNetUsers.IsDeactivated", "AspNetUsers.LoginMethod"];
 
     /// <summary>Columns, foreign keys and indexes of all application tables, independent of column order.</summary>
     private static async Task<List<string>> SchemaAsync(string file)
@@ -68,19 +78,22 @@ public sealed class MigrationSafetyTests : IDisposable
 
         foreach (var table in tables)
         {
-            schema.AddRange(await QueryAsync(connection, $"SELECT name, type, \"notnull\", pk FROM pragma_table_info('{table}')",
-                r => $"{table} column {r.GetString(0)} {r.GetString(1)} notnull={r.GetInt32(2)} pk={r.GetInt32(3)}"));
-            schema.AddRange(await QueryAsync(connection, $"SELECT \"from\", \"table\", \"to\", on_delete FROM pragma_foreign_key_list('{table}')",
-                r => $"{table} fk {r.GetString(0)} -> {r.GetString(1)}.{r.GetString(2)} {r.GetString(3)}"));
+            schema.AddRange(await QueryAsync(connection, $"SELECT name, type, \"notnull\", pk, dflt_value FROM pragma_table_info('{table}')",
+                r => $"{table} column {r.GetString(0)} {r.GetString(1)} notnull={r.GetInt32(2)} pk={r.GetInt32(3)} default={Default(table, r)}"));
+            schema.AddRange(await QueryAsync(connection, $"SELECT id, seq, \"from\", \"table\", \"to\", on_update, on_delete FROM pragma_foreign_key_list('{table}')",
+                r => $"{table} fk {r.GetInt32(1)} {r.GetString(2)} -> {r.GetString(3)}.{r.GetString(4)} update={r.GetString(5)} delete={r.GetString(6)}"));
             schema.AddRange(await QueryAsync(connection,
-                $"SELECT l.name, l.\"unique\", group_concat(i.name) FROM pragma_index_list('{table}') l, pragma_index_info(l.name) i " +
-                "WHERE l.origin = 'c' GROUP BY l.name",
+                $"SELECT l.name, l.\"unique\", (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info(l.name) ORDER BY seqno)) " +
+                $"FROM pragma_index_list('{table}') l WHERE l.origin = 'c'",
                 r => $"{table} index {r.GetString(0)} unique={r.GetInt32(1)} ({r.GetString(2)})"));
         }
 
         schema.Sort(StringComparer.Ordinal);
         return schema;
     }
+
+    private static string Default(string table, SqliteDataReader column) =>
+        column.IsDBNull(4) || MigrationOnlyDefaults.Contains($"{table}.{column.GetString(0)}") ? "" : column.GetString(4);
 
     private static async Task<List<T>> QueryAsync<T>(SqliteConnection connection, string sql, Func<SqliteDataReader, T> map)
     {
