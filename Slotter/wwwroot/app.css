@@ -33,3 +33,27 @@ h1:focus {
     padding: 1rem;
     color: white;
 }
+
+/* Line diff in the booking history. */
+.slotter-diff {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    padding: 4px 0;
+}
+
+.slotter-diff > div {
+    padding: 0 8px;
+}
+
+.slotter-diff-removed {
+    background-color: #ffebe9;
+    color: #82071e;
+}
+
+.slotter-diff-added {
+    background-color: #e6ffec;
+    color: #116329;
+}

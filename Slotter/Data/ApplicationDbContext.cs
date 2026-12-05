@@ -1,6 +1,6 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Slotter.Bookables;
@@ -37,6 +37,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<UserAttributeValue> UserAttributeValues => Set<UserAttributeValue>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<BookingChange> BookingChanges => Set<BookingChange>();
 
     public DbSet<BookingItem> BookingItems => Set<BookingItem>();
 
@@ -95,6 +97,24 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.Property(v => v.PricePerHour).HasPrecision(9, 2);
             e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
             e.HasOne<ResourceOptionValue>().WithMany().HasForeignKey(v => v.ValueId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<BookingChange>(e =>
+        {
+            e.ToTable("BookingChanges");
+            e.HasOne<Booking>().WithMany().HasForeignKey(c => c.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(c => c.Fields)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<BookingFieldChange>>(v, (JsonSerializerOptions?)null) ?? new List<BookingFieldChange>(),
+                    new ValueComparer<List<BookingFieldChange>>(
+                        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+                        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+                        v => JsonSerializer.Deserialize<List<BookingFieldChange>>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null)!))
+                .IsRequired();
+            e.HasIndex(c => c.BookingId);
         });
 
         builder.Entity<BookingAttributeValue>(e =>
