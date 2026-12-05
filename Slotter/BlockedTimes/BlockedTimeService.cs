@@ -151,12 +151,13 @@ public sealed class BlockedTimeService(
         var reason = input.Reason!.Trim();
         var resourceIds = input.ResourceIds.Distinct().ToList();
         BlockedTime entity;
-        Snapshot? before = null;
+        BlockedTimeSnapshot? before = null;
+        List<Resource> resources;
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var resources = await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id)).ToListAsync(ct);
+            resources = await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id)).ToListAsync(ct);
             if (resources.Count != resourceIds.Count)
             {
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.ResourceNotFound, BlockedTimeFields.Resources);
@@ -177,14 +178,14 @@ public sealed class BlockedTimeService(
                 }
 
                 entity = loaded;
-                before = Snapshot.Of(loaded, loaded.Resources.Select(r => r.Resource!.Name));
+                before = BlockedTimeSnapshot.Of(loaded);
             }
             else
             {
                 entity = new BlockedTime { CreatedById = actorId, CreatedAt = clock.UtcNow };
             }
 
-            var conflicts = await ConflictsAsync(db, id, resources, input.Start, input.End, input.Instances, ct);
+            var conflicts = await ConflictsAsync(db, id == null ? null : entity, resources, input, ct);
             if (cancel is null ? conflicts.Count > 0 : !conflicts.Select(c => c.BookingId).ToHashSet().SetEquals(cancel.Keys))
             {
                 return new BlockedTimeResult([], conflicts);
@@ -209,13 +210,12 @@ public sealed class BlockedTimeService(
             await tx.CommitAsync(ct);
         }
 
-        var after = new Snapshot(Names(resourceIds, await ResourceNamesAsync(resourceIds, ct)), entity.Start, entity.End,
-            entity.Instances, entity.Reason);
+        var after = BlockedTimeSnapshot.Of(entity, resources.Select(r => r.Name));
         if (before is null)
         {
             await RecordAsync(actor, EventTypes.Resources.BlockedTimeCreated, entity.Id, after, null, ct);
         }
-        else if (Snapshot.Changes(before, after) is { Count: > 0 } changes)
+        else if (BlockedTimeSnapshot.Changes(before, after) is { Count: > 0 } changes)
         {
             await RecordAsync(actor, EventTypes.Resources.BlockedTimeChanged, entity.Id, after, changes, ct);
         }
@@ -224,7 +224,10 @@ public sealed class BlockedTimeService(
         return new BlockedTimeResult([], [], entity.Id);
     }
 
-    /// <summary>Sets the end of a running blocked time to now. Ending never adds conflicts, so no booking is checked.</summary>
+    /// <summary>
+    /// Sets the end of a running blocked time to now. Ending never adds conflicts, so no booking is checked. A blocked time that starts
+    /// now or later is not running (its end would not be after its start).
+    /// </summary>
     public async Task<BlockedTimeResult> EndNowAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         if (!await MayManageAsync(actor, ct))
@@ -234,7 +237,7 @@ public sealed class BlockedTimeService(
 
         var now = clock.Now;
         BlockedTime entity;
-        Snapshot before;
+        BlockedTimeSnapshot before;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -244,13 +247,13 @@ public sealed class BlockedTimeService(
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
             }
 
-            if (loaded.Start > now || loaded.End <= now)
+            if (loaded.Start >= now || loaded.End <= now)
             {
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotRunning);
             }
 
             entity = loaded;
-            before = Snapshot.Of(loaded, loaded.Resources.Select(r => r.Resource!.Name));
+            before = BlockedTimeSnapshot.Of(loaded);
             entity.End = now;
             entity.ChangedAt = clock.UtcNow;
             await db.SaveChangesAsync(ct);
@@ -258,7 +261,7 @@ public sealed class BlockedTimeService(
         }
 
         var after = before with { End = now };
-        await RecordAsync(actor, EventTypes.Resources.BlockedTimeChanged, id, after, Snapshot.Changes(before, after), ct);
+        await RecordAsync(actor, EventTypes.Resources.BlockedTimeChanged, id, after, BlockedTimeSnapshot.Changes(before, after), ct);
         return new BlockedTimeResult([], [], id);
     }
 
@@ -269,7 +272,7 @@ public sealed class BlockedTimeService(
             return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotAllowed);
         }
 
-        Snapshot snapshot;
+        BlockedTimeSnapshot snapshot;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             var loaded = await db.BlockedTimes.Include(b => b.Resources).ThenInclude(r => r.Resource).FirstOrDefaultAsync(b => b.Id == id, ct);
@@ -278,7 +281,7 @@ public sealed class BlockedTimeService(
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
             }
 
-            snapshot = Snapshot.Of(loaded, loaded.Resources.Select(r => r.Resource!.Name));
+            snapshot = BlockedTimeSnapshot.Of(loaded);
             db.BlockedTimes.Remove(loaded);
             await db.SaveChangesAsync(ct);
         }
@@ -319,26 +322,30 @@ public sealed class BlockedTimeService(
         return problems;
     }
 
-    /// <summary>Bookings that have not ended, are not cancelled and exceed the instances together with the blocked time.</summary>
-    private async Task<List<BlockedTimeConflict>> ConflictsAsync(ApplicationDbContext db, int? id, List<Resource> resources,
-        DateTime start, DateTime? end, int? instances, CancellationToken ct)
+    /// <summary>
+    /// Bookings that have not ended, are not cancelled and exceed the instances together with the blocked time as in
+    /// <paramref name="input"/>, without those that already exceed them without this change: with the other blocked times alone, or with
+    /// the stored version of <paramref name="stored"/>. So kept bookings are not listed again.
+    /// </summary>
+    private async Task<List<BlockedTimeConflict>> ConflictsAsync(ApplicationDbContext db, BlockedTime? stored, List<Resource> resources,
+        BlockedTimeInput input, CancellationToken ct)
     {
-        var now = clock.Now;
-        var until = end ?? DateTime.MaxValue;
         var ids = new HashSet<int>();
         foreach (var resource in resources)
         {
-            var blocked = BlockedTimeQueries.Intervals(
-                await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), resource.Instances);
-            blocked.AddRange(BlockedTimeConflicts.Intervals(id ?? 0, start, end, instances, resource.Instances));
-            var resourceId = resource.Id;
-            var booked = await db.BookingItems
-                .Where(i => i.ResourceId == resourceId)
-                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-                .Where(b => b.CancelledAt == null && b.End > now && b.Start < until && start < b.End)
-                .Select(b => new BookingSpan(b.Id, b.Start, b.End))
-                .ToListAsync(ct);
-            ids.UnionWith(BlockedTimeConflicts.Find(resource.Instances, start, end, blocked, booked));
+            var conflicting = await ConflictingAsync(db, stored?.Id, resource, input.Start, input.End, input.Instances, ct);
+            if (conflicting.Count == 0)
+            {
+                continue;
+            }
+
+            conflicting.ExceptWith(await ConflictingAsync(db, stored?.Id, resource, input.Start, input.End, blocked: 0, ct));
+            if (stored is not null && stored.Resources.Any(r => r.ResourceId == resource.Id))
+            {
+                conflicting.ExceptWith(await ConflictingAsync(db, stored.Id, resource, stored.Start, stored.End, stored.Instances, ct));
+            }
+
+            ids.UnionWith(conflicting);
         }
 
         if (ids.Count == 0)
@@ -351,6 +358,28 @@ public sealed class BlockedTimeService(
         var people = await PeopleAsync(db, list.Select(b => b.UserId), ct);
         return list.Select(b => new BlockedTimeConflict(b.Id, people.GetValueOrDefault(b.UserId ?? ""),
             b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(), b.Start, b.End)).ToList();
+    }
+
+    /// <summary>
+    /// Ids of bookings of <paramref name="resource"/> that exceed its instances in [<paramref name="start"/>, <paramref name="end"/>)
+    /// together with all other blocked times and <paramref name="blocked"/> instances (null = all) of the blocked time <paramref name="id"/>.
+    /// </summary>
+    private async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, Resource resource, DateTime start, DateTime? end,
+        int? blocked, CancellationToken ct)
+    {
+        var now = clock.Now;
+        var until = end ?? DateTime.MaxValue;
+        var intervals = BlockedTimeQueries.Intervals(
+            await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), resource.Instances);
+        intervals.AddRange(BlockedTimeConflicts.Intervals(id ?? 0, start, end, blocked, resource.Instances));
+        var resourceId = resource.Id;
+        var booked = await db.BookingItems
+            .Where(i => i.ResourceId == resourceId)
+            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+            .Where(b => b.CancelledAt == null && b.End > now && b.Start < until && start < b.End)
+            .Select(b => new BookingSpan(b.Id, b.Start, b.End))
+            .ToListAsync(ct);
+        return BlockedTimeConflicts.Find(resource.Instances, start, end, intervals, booked).ToHashSet();
     }
 
     private async Task<List<BlockedTimeSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<BlockedTime> query, CancellationToken ct)
@@ -375,67 +404,14 @@ public sealed class BlockedTimeService(
             .ToDictionaryAsync(u => u.Id, u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), ct);
     }
 
-    private async Task<Dictionary<int, string>> ResourceNamesAsync(List<int> ids, CancellationToken ct)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.Resources.AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Name, ct);
-    }
-
-    private static List<string> Names(List<int> ids, Dictionary<int, string> names) =>
-        ids.Select(i => names.GetValueOrDefault(i, "")).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
-
     private async Task<bool> MayManageAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && await permissions.HasPermissionAsync(userId, Permissions.ManageBlockedTimes, ct);
 
-    private Task RecordAsync(ClaimsPrincipal actor, string type, int id, Snapshot snapshot, List<string>? changes, CancellationToken ct)
-    {
-        var details = new Dictionary<string, string>
-        {
-            [EventDetailKeys.Interval] = BlockedTimeFormat.InvariantPeriod(snapshot.Start, snapshot.End),
-            [EventDetailKeys.BlockReason] = snapshot.Reason,
-        };
-        if (changes is not null)
-        {
-            details[EventDetailKeys.Changes] = string.Join("; ", changes);
-        }
-
-        return events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, type, EventActor.From(actor),
-            new EventSubject(SubjectTypes.BlockedTime, id.ToString(CultureInfo.InvariantCulture), string.Join(", ", snapshot.Resources)),
-            details), ct);
-    }
+    private Task RecordAsync(ClaimsPrincipal actor, string type, int id, BlockedTimeSnapshot snapshot, List<string>? changes,
+        CancellationToken ct) =>
+        BlockedTimeEvents.RecordAsync(events, actor, type, id, snapshot, changes, ct);
 
     private static string UserId(ClaimsPrincipal actor) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("The actor has no user id.");
-
-    /// <summary>Field values for the change list of the event log; culture-independent.</summary>
-    private sealed record Snapshot(IReadOnlyList<string> Resources, DateTime Start, DateTime? End, int? Instances, string Reason)
-    {
-        public static Snapshot Of(BlockedTime b, IEnumerable<string> resources) =>
-            new(resources.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList(), b.Start, b.End, b.Instances, b.Reason);
-
-        /// <summary>"Field: old → new" for each changed field; field names are the <see cref="BlockedTimeFields"/> codes.</summary>
-        public static List<string> Changes(Snapshot before, Snapshot after)
-        {
-            var changes = new List<string>();
-            void Add(string field, string old, string @new)
-            {
-                if (old != @new)
-                {
-                    changes.Add($"{field}: {old} → {@new}");
-                }
-            }
-
-            Add("Resources", string.Join(", ", before.Resources), string.Join(", ", after.Resources));
-            Add("Start", Time(before.Start), Time(after.Start));
-            Add("End", before.End is { } be ? Time(be) : "–", after.End is { } ae ? Time(ae) : "–");
-            Add("Instances", Count(before.Instances), Count(after.Instances));
-            Add("Reason", before.Reason, after.Reason);
-            return changes;
-
-            static string Count(int? n) => n?.ToString(CultureInfo.InvariantCulture) ?? "all";
-        }
-
-        private static string Time(DateTime t) => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-    }
 }

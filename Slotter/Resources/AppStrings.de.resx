@@ -2689,4 +2689,7 @@ deine Buchung wurde storniert.
   <data name="Book_BlockedOpen" xml:space="preserve">
     <value>{0} ist ab {1} bis auf Weiteres gesperrt: {2}</value>
   </data>
+  <data name="Book_BlockedInstances" xml:space="preserve">
+    <value>{0} von {1} Instanzen gesperrt</value>
+  </data>
 </root>

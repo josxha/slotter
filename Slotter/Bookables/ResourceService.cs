@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
+using Slotter.BlockedTimes;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
@@ -228,6 +229,10 @@ public sealed class ResourceService(
         await db.Bookings
             .Where(b => b.Items.Any(i => i.ResourceId == id) && b.Items.All(i => i.ResourceId == id))
             .ExecuteDeleteAsync(ct);
+        var blocked = await db.BlockedTimes.AsNoTracking()
+            .Include(b => b.Resources).ThenInclude(r => r.Resource)
+            .Where(b => b.Resources.Any(r => r.ResourceId == id))
+            .ToListAsync(ct);
         db.Resources.Remove(resource);
         await db.SaveChangesAsync(ct);
 
@@ -235,6 +240,16 @@ public sealed class ResourceService(
         await db.BlockedTimes.Where(b => !b.Resources.Any()).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);
         await RecordAsync(actor, EventTypes.Resources.Deleted, resource);
+        foreach (var blockedTime in blocked)
+        {
+            var before = BlockedTimeSnapshot.Of(blockedTime);
+            var after = BlockedTimeSnapshot.Of(blockedTime, blockedTime.Resources.Where(r => r.ResourceId != id).Select(r => r.Resource!.Name));
+            await (after.Resources.Count == 0
+                ? BlockedTimeEvents.RecordAsync(events, actor, EventTypes.Resources.BlockedTimeDeleted, blockedTime.Id, before, null, ct)
+                : BlockedTimeEvents.RecordAsync(events, actor, EventTypes.Resources.BlockedTimeChanged, blockedTime.Id, after,
+                    BlockedTimeSnapshot.Changes(before, after), ct));
+        }
+
         return new ResourceResult([]);
     }
 

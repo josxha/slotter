@@ -70,6 +70,14 @@ When a blocked time is created or changed, the system SHALL determine the bookin
 - **WHEN** the blocked time is saved
 - **THEN** the blocked time and the booking keep their intervals
 
+### Requirement: Only new conflicts are listed
+The conflicting bookings SHALL be only those that conflict because of the blocked time or its change. A booking that already exceeds the instances with the other blocked times alone, or with the stored version of a changed blocked time, SHALL NOT be listed again.
+
+#### Scenario: Kept booking not listed again
+- **GIVEN** the booking of "jdoe" was kept for a blocked time
+- **WHEN** an authorized user changes only the reason of that blocked time, or saves another blocked time over the same booking
+- **THEN** no booking is listed and the change is saved
+
 ### Requirement: Cancel conflicting bookings
 Bookings chosen for cancellation SHALL be cancelled by the acting user when the blocked time is saved, regardless of cancellation deadlines, with the same effects as any cancellation (history, event, email). Saving the blocked time and cancelling SHALL succeed or fail together. If the conflicting bookings changed since they were listed, nothing SHALL be saved and the list SHALL be shown again.
 
@@ -109,7 +117,7 @@ Creating or changing a booking SHALL be rejected if a resource has no free insta
 - **THEN** the booking is rejected
 
 ### Requirement: Change, end and delete a blocked time
-An authorized user SHALL change every field of a blocked time; a change SHALL check conflicting bookings again. "End now" SHALL set the end of a running blocked time to the current local time. Deleting SHALL remove the blocked time after confirmation. Ended blocked times SHALL remain until deleted.
+An authorized user SHALL change every field of a blocked time; a change SHALL list the bookings that conflict because of it (see "Conflicting bookings"). "End now" SHALL set the end of a running blocked time to the current local time; a blocked time that starts at or after the current time is not running. Deleting SHALL remove the blocked time after confirmation. Ended blocked times SHALL remain until deleted.
 
 #### Scenario: Machine repaired
 - **GIVEN** "Prusa MK4" is blocked since Monday 08:00 without end
@@ -129,7 +137,7 @@ The system SHALL record "blocked time created", "blocked time changed" and "bloc
 - **THEN** the event log contains "blocked time created" naming "assistant", "Laser cutter" and "Out of order"
 
 ### Requirement: Blocked times of deleted resources and accounts
-Deleting a resource SHALL remove it from all blocked times and delete blocked times without resources left. Deleting an account SHALL keep its blocked times; they SHALL show "deleted user" as creator.
+Deleting a resource SHALL remove it from all blocked times and delete blocked times without resources left, recorded as "blocked time changed" or "blocked time deleted". Deleting an account SHALL keep its blocked times; they SHALL show "deleted user" as creator.
 
 #### Scenario: Last resource deleted
 - **GIVEN** a blocked time for "Old printer" only

@@ -67,7 +67,8 @@
                         {
                             <div>@(b.End is null
                                      ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
-                                     : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])</div>
+                                     : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])@(b.IsPartial
+                                     ? $" ({L["Book_BlockedInstances", b.Blocked, b.Instances]})" : "")</div>
                         }
                     </MudAlert>
                 }

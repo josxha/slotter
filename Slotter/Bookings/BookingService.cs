@@ -75,8 +75,13 @@ public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, i
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
-/// <summary>A blocked time of one resource as shown on the booking page.</summary>
-public sealed record BlockedTimeNotice(string Resource, DateTime Start, DateTime? End, string Reason);
+/// <summary>
+/// A blocked time of one resource as shown on the booking page. <see cref="Blocked"/> of <see cref="Instances"/> instances are blocked.
+/// </summary>
+public sealed record BlockedTimeNotice(string Resource, DateTime Start, DateTime? End, string Reason, int Blocked, int Instances)
+{
+    public bool IsPartial => Blocked < Instances;
+}
 
 public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
 
@@ -322,7 +327,7 @@ public sealed class BookingService(
         foreach (var booking in bookings)
         {
             await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
-            await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct, cause);
+            await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, cause, ct);
         }
     }
 
@@ -337,11 +342,11 @@ public sealed class BookingService(
         var ids = resourceIds.Distinct().ToList();
         var rows = await db.BlockedTimeResources.AsNoTracking()
             .Where(r => ids.Contains(r.ResourceId))
-            .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id, (r, b) => new { r.Resource!.Name, b.Start, b.End, b.Reason })
+            .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id, (r, b) => new { r.Resource!.Name, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason })
             .Where(x => x.Start < to && (x.End == null || from < x.End))
             .ToListAsync(ct);
         return rows
-            .Select(x => new BlockedTimeNotice(x.Name, x.Start, x.End, x.Reason))
+            .Select(x => new BlockedTimeNotice(x.Name, x.Start, x.End, x.Reason, BlockedTimeConflicts.Blocked(x.Blocked, x.Instances), x.Instances))
             .OrderBy(n => n.Resource, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Start)
             .ToList();
     }
@@ -942,9 +947,14 @@ public sealed class BookingService(
         booking.Attributes.Sort((a, b) => a.Position.CompareTo(b.Position));
     }
 
-    /// <summary>Sends <paramref name="type"/> to the user the booking is for; a failed send is recorded by the email service.</summary>
-    /// <summary>Emails the user the booking is for. Never throws except on cancellation; errors are logged.</summary>
-    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct, BlockedTimeCause? blockedTime = null)
+    /// <summary>
+    /// Emails <paramref name="type"/> to the user the booking is for. Never throws except on cancellation; errors are logged, a failed send
+    /// is recorded by the email service.
+    /// </summary>
+    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct) =>
+        await NotifyAsync(type, booking, actorId, blockedTime: null, ct);
+
+    private async Task NotifyAsync(string type, Booking booking, string actorId, BlockedTimeCause? blockedTime, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var recipient = booking.UserId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct);

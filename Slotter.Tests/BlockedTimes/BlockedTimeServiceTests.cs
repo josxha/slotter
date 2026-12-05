@@ -257,6 +257,51 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Change_lists_only_bookings_that_conflict_because_of_the_change()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var kept = await BookAsync(Jdoe, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "14:00"), laser);
+        var later = await BookAsync(Anna, At(Monday.AddDays(3), "13:00"), At(Monday.AddDays(3), "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Out of order", laser),
+            new Dictionary<int, bool> { [kept] = false });
+
+        var reasonOnly = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Broken laser tube", laser));
+        var extended = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Broken laser tube", laser));
+        var other = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "10:00"), At(Monday.AddDays(1), "18:00"), "Workshop", laser), null);
+
+        Assert.True(reasonOnly.Succeeded);
+        Assert.Equal([later], extended.Conflicts.Select(c => c.BookingId));
+        Assert.True(other.Succeeded, "A booking kept for another blocked time is not listed again.");
+    }
+
+    private async Task<BlockedTimeResult> SaveAgainAsync(int id, BlockedTimeInput input) =>
+        await _service.SaveAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, input, null);
+
+    [Fact]
+    public async Task End_now_at_the_start_is_rejected()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BlockAsync(Input(At(Monday, "09:00"), null, "Broken", laser));
+
+        Assert.Equal(BlockedTimeProblemCode.NotRunning, (await _service.EndNowAsync(Admin, id)).Problems.Single().Code);
+        Assert.Null((await _service.GetAsync(Admin, id))!.End);
+    }
+
+    [Fact]
+    public async Task Booking_page_notice_for_a_partial_block()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Maintenance", printer) with { Instances = 1 });
+
+        var notice = Assert.Single(await Bookings.GetBlockedTimesAsync([printer], Monday, Monday.AddDays(7)));
+
+        Assert.Equal((1, 2, true), (notice.Blocked, notice.Instances, notice.IsPartial));
+    }
+
+    [Fact]
     public async Task Concurrent_edit_is_rejected()
     {
         await InitAsync();
@@ -356,6 +401,11 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         Assert.Equal(["Laser cutter"], (await _service.GetAsync(Admin, shared))!.Resources);
         Assert.Null(await _service.GetAsync(Admin, single));
+        var events = (await F.EventsAsync()).Where(e => e.SubjectType == SubjectTypes.BlockedTime && e.Type != EventTypes.Resources.BlockedTimeCreated)
+            .ToDictionary(e => e.SubjectId!);
+        Assert.Equal(EventTypes.Resources.BlockedTimeChanged, events[shared.ToString()].Type);
+        Assert.Equal("Resources: Laser cutter, Old printer → Laser cutter", events[shared.ToString()].Details[EventDetailKeys.Changes]);
+        Assert.Equal((EventTypes.Resources.BlockedTimeDeleted, "Old printer"), (events[single.ToString()].Type, events[single.ToString()].SubjectName));
     }
 
     [Fact]
@@ -385,7 +435,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         var notices = await Bookings.GetBlockedTimesAsync([laser], new DateTime(2027, 1, 1), new DateTime(2027, 2, 1));
 
-        Assert.Equal([new BlockedTimeNotice("Laser cutter", At(Monday, "08:00"), null, "Out of order")], notices);
+        Assert.Equal([new BlockedTimeNotice("Laser cutter", At(Monday, "08:00"), null, "Out of order", 1, 1)], notices);
     }
 
     private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();

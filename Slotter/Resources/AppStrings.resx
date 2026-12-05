@@ -2689,4 +2689,7 @@ your booking was cancelled.
   <data name="Book_BlockedOpen" xml:space="preserve">
     <value>{0} is blocked from {1} until further notice: {2}</value>
   </data>
+  <data name="Book_BlockedInstances" xml:space="preserve">
+    <value>{0} of {1} instances blocked</value>
+  </data>
 </root>

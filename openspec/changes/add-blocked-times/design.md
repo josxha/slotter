@@ -29,6 +29,8 @@ For a resource, each blocked time contributes min(n, instances) copies of `Booke
 ### D4 Conflicting bookings for a blocked time
 Pure function `BlockedTimeConflicts.Find(instances, blocked, bookings)` in `Slotter/BlockedTimes`: at the start of each blocked interval and each booking start inside it, count active blocked instances plus active bookings; if the sum exceeds the instances, all bookings active at that point conflict. Only bookings not cancelled and with End > now.
 
+Conflicts of a change exclude bookings that already conflict with the stored version or with the other blocked times alone, so kept bookings are not listed again (`BlockedTimeService.ConflictsAsync` runs `Find` up to three times and subtracts).
+
 ### D5 Save with choices
 `BlockedTimeService.SaveAsync(request, decisions)` where `decisions` maps listed booking ids to keep/cancel. Inside one `BEGIN IMMEDIATE` transaction: recompute conflicts; if the set of ids differs from `decisions.Keys`, return the new list and save nothing; otherwise save the blocked time, cancel the chosen bookings with `BookingService.CancelForBlockedTimeAsync` in the same transaction (skips deadline and permission checks, writes history), commit, then record events and send cancellation emails that name the blocked time.
 - Alternative: cancel in a second request. Rejected: a crash between the two leaves cancelled bookings without blocked time.
