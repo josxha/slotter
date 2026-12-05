@@ -139,6 +139,15 @@ Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/
 |---|---|---|
 | `EventLog:RetentionDays` | `90` | Events older than this are deleted at startup and daily (1–3650). |
 
+## Query cache
+
+Results of queries that read only resources, groups, options, opening hours and role names are cached in memory. Queries with user data (accounts, bookings, attributes, event log) are never cached. Any change to the cached data clears the cache. Reasons: [decision 027](../development/decisions.md#027-second-level-cache-for-catalog-queries-only).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `QueryCache:Enabled` | `true` | `false` turns the cache off. |
+| `QueryCache:ExpirationMinutes` | `10` | Lifetime of a cached result. |
+
 ## Technical log
 
 Section `Serilog`. Log levels are set only in `Serilog:MinimumLevel`. The file sink keeps 30 daily files and rolls over at 100 MB.

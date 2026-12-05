@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -57,6 +58,9 @@ public sealed class AccessControlFixture : IDisposable
     /// True: temporary database file, each context opens its own connection (for concurrency tests).
     /// False: one shared in-memory connection.
     /// </param>
+    /// <summary>Hits and stores of the query cache.</summary>
+    public List<EFCoreSecondLevelCacheInterceptor.EFCacheableLogEvent> CacheEvents { get; } = [];
+
     public AccessControlFixture(bool useFile = false)
     {
         Emails = new FakeEmailService(Email);
@@ -67,7 +71,15 @@ public sealed class AccessControlFixture : IDisposable
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
         services.AddLocalization();
-        void Configure(DbContextOptionsBuilder o)
+        // Every database test runs with the query cache, so its invalidation is tested by the whole suite.
+        services.AddQueryCache(new ConfigurationBuilder().Build(), e =>
+        {
+            lock (CacheEvents)
+            {
+                CacheEvents.Add(e);
+            }
+        });
+        void Configure(IServiceProvider sp, DbContextOptionsBuilder o)
         {
             if (_file is null)
             {
@@ -77,6 +89,8 @@ public sealed class AccessControlFixture : IDisposable
             {
                 o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
             }
+
+            o.UseQueryCache(sp);
         }
 
         services.AddDbContext<ApplicationDbContext>(Configure);
@@ -132,12 +146,31 @@ public sealed class AccessControlFixture : IDisposable
 
     public void Dispose()
     {
+        AssertOnlyCatalogCached();
         Services.Dispose();
         _connection.Dispose();
         if (_file is not null)
         {
             File.Delete(_file);
         }
+    }
+
+    /// <summary>Fails the test if any cached query result read a table outside <see cref="QueryCache.CachedTypes"/>.</summary>
+    private void AssertOnlyCatalogCached()
+    {
+        using var scope = Services.CreateScope();
+        var model = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model;
+        var cached = QueryCache.CachedTypes.Select(t => model.FindEntityType(t)!.GetTableName()!).ToHashSet();
+        var others = model.GetEntityTypes().Select(t => t.GetTableName()).OfType<string>().Where(t => !cached.Contains(t)).Distinct().ToList();
+        List<string> stored;
+        lock (CacheEvents)
+        {
+            stored = CacheEvents.Where(e => e.EventId == EFCoreSecondLevelCacheInterceptor.CacheableLogEventId.QueryResultCached)
+                .Select(e => e.CommandText ?? "").ToList();
+        }
+
+        var leaked = stored.FirstOrDefault(sql => others.Any(t => sql.Contains($"\"{t}\"", StringComparison.Ordinal)));
+        Assert.True(leaked is null, $"Query outside the catalog was cached: {leaked}");
     }
 
     public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();

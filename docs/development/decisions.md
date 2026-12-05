@@ -196,3 +196,24 @@ Format:
 - Context: Booked Scheduler cut blackouts and bookings automatically; operators need to block resources, sometimes single instances and without known end.
 - Decision: Blocked instances enter the existing instance check as intervals; saving a blocked time asks keep or cancel per affected booking and saves both in one transaction. Rules: [blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-blocked-times/design.md) (D2, D5).
 - Consequences: Kept bookings can exceed the instances during a blocked time. No recurrence. Blocked times have no own history; the event log records changes.
+
+## 027 – Second-level cache for catalog queries only
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Pages read the same resources, options and opening hours on every render. A shared result cache must never hand one user's data to another and must not serve stale data to the booking checks.
+- Decision: `EFCoreSecondLevelCacheInterceptor` with the in-memory provider (`Slotter/Data/QueryCache.cs`). A query is cached only if every table it reads belongs to `QueryCache.CachedTypes` (resources, groups, options, opening hours, role names); these tables hold no user data, which a test asserts. Every database test fails if a query reading any other table was cached. Queries inside explicit transactions (booking, blocked time and catalog writes) bypass the cache. `QueryCacheInvalidator` clears the whole cache after any write to a cached table, on commit when inside a transaction; this also covers cascade deletes and `ExecuteDelete`, which the library's own per-table invalidation does not see. Entries expire after `QueryCache:ExpirationMinutes`. No Redis or Valkey provider: Slotter runs as one process on one SQLite file, so a shared cache would add a service without benefit.
+- Consequences: A reader that started before a write commits can store the old result after the clear; the expiry bounds this to minutes and the booking checks are unaffected. Queries joining user tables (permissions, bookings) are not cached; permission checks keep their short per-circuit cache. Raw SQL writes outside EF Core leave the cache stale until expiry.
+
+## 028 – Keep integer keys for domain entities and string GUIDs for Identity
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Domain entities use auto-increment `int` keys (event log `long`); accounts and roles use the string GUIDs of ASP.NET Core Identity. The question was whether to unify them.
+- Decision: Keep both. `int` keys are SQLite row ids: compact, ordered and readable in URLs and logs. Identity keys stay as Identity creates them; changing them needs a custom Identity key type and a migration of every account reference without user-visible gain. Sequential ids in URLs reveal counts but grant no access: every page and service checks permissions before loading by id.
+- Consequences: Ids of accounts and roles are strings in code and URLs, others are numbers. A public, unauthenticated page that exposes ids would need a separate, non-guessable identifier.
+
+## 029 – NuGet packages evaluated
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Check which packages reduce own code or risk.
+- Decision: Adopted `EFCoreSecondLevelCacheInterceptor` (decision 027). Pinned `SQLitePCLRaw.lib.e_sqlite3` 2.1.14 above the version EF Core 10.0.1 brings (advisory GHSA-2m69-gcr7-jv3q). Not adopted now: `HybridCache` alone (would need explicit cache keys and invalidation per service), Redis/Valkey providers (see 027), `FluentValidation` (domain rules are plain static classes with issue codes and tests). Candidates for later work: `bUnit` for component tests instead of manual browser checks, `Ical.Net` for calendar attachments in booking emails.
+- Consequences: Remove the SQLitePCLRaw pin after an EF Core update that references a fixed version.
