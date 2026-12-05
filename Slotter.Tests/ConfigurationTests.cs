@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Slotter.Authentication;
+using Slotter.Bookings;
 using Slotter.Configuration;
 using Slotter.Email;
 using Slotter.OpeningHours;
@@ -198,5 +199,71 @@ public class ConfigurationTests
 
         var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<OidcOptions>>().Value);
         Assert.Contains("Oidc:ClaimMapping:Attributes", ex.Message);
+    }
+
+    [Fact]
+    public void Booking_attributes_bind_with_lower_case_types()
+    {
+        using var sp = Build(new()
+        {
+            ["Bookings:ReminderLeadMinutes"] = "60",
+            ["Bookings:Attributes:0:Key"] = "terms",
+            ["Bookings:Attributes:0:Label"] = "I accept the terms of use",
+            ["Bookings:Attributes:0:Labels:de"] = "Ich akzeptiere die Nutzungsbedingungen",
+            ["Bookings:Attributes:0:Type"] = "checkbox",
+            ["Bookings:Attributes:0:Required"] = "true",
+            ["Bookings:Attributes:0:Url"] = "https://example.org/lab-rules",
+            ["Bookings:Attributes:1:Key"] = "paid-via",
+            ["Bookings:Attributes:1:Label"] = "Paid via",
+            ["Bookings:Attributes:1:Type"] = "select",
+            ["Bookings:Attributes:1:Choices:0:Value"] = "print-account",
+            ["Bookings:Attributes:1:Choices:0:Label"] = "Print account",
+        });
+        var o = sp.GetRequiredService<IOptions<BookingsOptions>>().Value;
+        Assert.Equal(60, o.ReminderLeadMinutes);
+        Assert.Equal([BookingAttributeType.Checkbox, BookingAttributeType.Select], o.Attributes.Select(a => a.Type));
+        Assert.Equal("Ich akzeptiere die Nutzungsbedingungen", o.Attributes[0].LabelFor(new System.Globalization.CultureInfo("de-DE")));
+        Assert.Equal("Print account", o.Attributes[1].Choices.Single().LabelFor(new System.Globalization.CultureInfo("de")));
+    }
+
+    [Theory]
+    [InlineData("Key", "Paid via", "\"Paid via\" must match")]
+    [InlineData("Url", "ftp://example.org", "Url of \"paid-via\"")]
+    [InlineData("Choices:0:Value", "", "every choice of \"paid-via\"")]
+    [InlineData("Type", "select", "select \"paid-via\" needs at least one choice")]
+    public void Invalid_booking_attributes_fail_naming_the_attribute(string key, string value, string expected)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["Bookings:Attributes:0:Key"] = "paid-via",
+            ["Bookings:Attributes:0:Label"] = "Paid via",
+            ["Bookings:Attributes:0:Type"] = "select",
+            ["Bookings:Attributes:0:Choices:0:Value"] = "cost-center",
+        };
+        if (expected.Contains("needs at least one choice"))
+        {
+            values.Remove("Bookings:Attributes:0:Choices:0:Value");
+        }
+
+        values[$"Bookings:Attributes:0:{key}"] = value;
+        using var sp = Build(values);
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<BookingsOptions>>().Value);
+        Assert.Contains(expected, ex.Message);
+    }
+
+    [Fact]
+    public void Duplicate_booking_attribute_key_and_negative_lead_time_fail()
+    {
+        using var sp = Build(new()
+        {
+            ["Bookings:ReminderLeadMinutes"] = "-1",
+            ["Bookings:Attributes:0:Key"] = "terms",
+            ["Bookings:Attributes:0:Label"] = "Terms",
+            ["Bookings:Attributes:1:Key"] = "terms",
+            ["Bookings:Attributes:1:Label"] = "Terms again",
+        });
+        var ex = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<BookingsOptions>>().Value);
+        Assert.Contains("Bookings:ReminderLeadMinutes", ex.Message);
+        Assert.Contains("\"terms\" is defined more than once", ex.Message);
     }
 }

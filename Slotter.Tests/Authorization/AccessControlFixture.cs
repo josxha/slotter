@@ -5,6 +5,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Slotter.Bookings;
+using Slotter.Configuration;
 using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.Email;
@@ -23,6 +26,14 @@ public sealed class AccessControlFixture : IDisposable
     public ManualTimeProvider Time { get; } = new();
     public List<string> Logs { get; } = [];
     public FakeAccountEmailSender Invitations { get; } = new();
+
+    /// <summary>Booking settings read on every access, so tests can change them. No attributes by default.</summary>
+    public BookingsOptions Bookings { get; } = new();
+
+    /// <summary>Email settings read on every access; enabled by default.</summary>
+    public EmailOptions Email { get; } = new() { Enabled = true };
+
+    public FakeEmailService Emails { get; }
 
     /// <summary>
     /// Attribute definitions read on every access, so tests can change them: "student-number" (max 10, German label),
@@ -46,6 +57,7 @@ public sealed class AccessControlFixture : IDisposable
     /// </param>
     public AccessControlFixture(bool useFile = false)
     {
+        Emails = new FakeEmailService(Email);
         _file = useFile ? Path.Combine(Path.GetTempPath(), $"slotter-test-{Guid.NewGuid():N}.db") : null;
         _connection = new SqliteConnection(_file is null ? "DataSource=:memory:" : $"DataSource={_file};Pooling=false");
         _connection.Open();
@@ -95,6 +107,16 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Bookables.ResourceService>();
         services.AddScoped<Slotter.Bookables.ResourceGroupService>();
         services.AddScoped<Slotter.Bookables.ResourceOptionService>();
+        services.AddSingleton<IOptionsMonitor<BookingsOptions>>(new StaticOptionsMonitor<BookingsOptions>(Bookings));
+        services.AddSingleton<IOptionsMonitor<EmailOptions>>(new StaticOptionsMonitor<EmailOptions>(Email));
+        services.Configure<AppOptions>(o => o.PublicUrl = "https://slotter.example.org/");
+        services.AddSingleton<IEmailService>(Emails);
+        services.AddScoped<EmailTemplateRenderer>();
+        services.AddSingleton<LocalClock>();
+        services.AddScoped<BookingService>();
+        services.AddScoped<BookingEmailSender>();
+        services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
+        services.AddSingleton<BookingReminderService>();
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();
         services.AddSingleton<EventLogRetentionService>();
@@ -169,6 +191,35 @@ public sealed class AccessControlFixture : IDisposable
         }
     }
 
+    /// <summary>Records sent emails. Like the real service, sends nothing while email is disabled; <see cref="Succeed"/> = false simulates a failure.</summary>
+    public sealed class FakeEmailService(EmailOptions options) : IEmailService
+    {
+        public List<EmailMessage> Sent { get; } = [];
+        public bool Succeed { get; set; } = true;
+
+        public Task<bool> SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            if (!options.Enabled || !Succeed)
+            {
+                return Task.FromResult(false);
+            }
+
+            lock (Sent)
+            {
+                Sent.Add(message);
+            }
+
+            return Task.FromResult(true);
+        }
+    }
+
+    public sealed class StaticOptionsMonitor<T>(T value) : IOptionsMonitor<T>
+    {
+        public T CurrentValue => value;
+        public T Get(string? name) => value;
+        public IDisposable? OnChange(Action<T, string?> listener) => null;
+    }
+
     public sealed class ManualTimeProvider : TimeProvider
     {
         private DateTimeOffset _now = new(2027, 1, 4, 8, 0, 0, TimeSpan.Zero);
@@ -176,6 +227,10 @@ public sealed class AccessControlFixture : IDisposable
         public override DateTimeOffset GetUtcNow() => _now;
 
         public void Advance(TimeSpan by) => _now += by;
+
+        /// <summary>Sets the time to a wall-clock time in Europe/Berlin (the default installation time zone).</summary>
+        public void SetLocal(DateTime local) =>
+            _now = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")), TimeSpan.Zero);
     }
 
     private sealed class ListLoggerProvider(List<string> logs) : ILoggerProvider

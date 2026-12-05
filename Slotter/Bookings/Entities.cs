@@ -1,0 +1,119 @@
+using Slotter.Bookables;
+
+namespace Slotter.Bookings;
+
+/// <summary>
+/// A booking of one or more resources for one interval. <see cref="Start"/> and <see cref="End"/> are local wall-clock times
+/// of the installation time zone (end exclusive); other timestamps are UTC unless noted.
+/// </summary>
+public class Booking
+{
+    public const int NoteMaxLength = 2000;
+    public const int CultureMaxLength = 16;
+
+    public int Id { get; set; }
+
+    /// <summary>The user the booking is for. Null after the account was deleted with "keep owned data".</summary>
+    public string? UserId { get; set; }
+
+    /// <summary>The user who made the booking. Null after that account was deleted.</summary>
+    public string? BookedById { get; set; }
+
+    public DateTime Start { get; set; }
+
+    public DateTime End { get; set; }
+
+    public string? Note { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>Local time at which <see cref="Start"/> was last set (creation or a change of the start). Decides whether a reminder is due.</summary>
+    public DateTime ScheduledAt { get; set; }
+
+    public bool SendReminder { get; set; } = true;
+
+    public DateTime? ReminderSentAt { get; set; }
+
+    /// <summary>UI culture of the request that created the booking; emails are rendered in it.</summary>
+    public string Culture { get; set; } = "en";
+
+    public DateTime? CancelledAt { get; set; }
+
+    public string? CancelledById { get; set; }
+
+    public DateTime? ChangedAt { get; set; }
+
+    public string? ChangedById { get; set; }
+
+    public List<BookingItem> Items { get; set; } = [];
+
+    public List<BookingAttributeValue> Attributes { get; set; } = [];
+
+    public bool IsCancelled => CancelledAt is not null;
+
+    /// <summary>Sum of the item prices.</summary>
+    public decimal Total => Items.Sum(i => BookingPrice.For(i.PricePerHour, Start, End));
+}
+
+/// <summary>One booked resource with snapshots of its name and price per hour at booking time.</summary>
+public class BookingItem
+{
+    public int Id { get; set; }
+
+    public int BookingId { get; set; }
+
+    public int ResourceId { get; set; }
+
+    public string ResourceName { get; set; } = "";
+
+    public decimal PricePerHour { get; set; }
+
+    public List<BookingItemValue> Values { get; set; } = [];
+}
+
+/// <summary>A selected option value with snapshots of names and price. <see cref="ValueId"/> is null after the value was deleted.</summary>
+public class BookingItemValue
+{
+    public int Id { get; set; }
+
+    public int BookingItemId { get; set; }
+
+    public int? ValueId { get; set; }
+
+    public string OptionName { get; set; } = "";
+
+    public string ValueName { get; set; } = "";
+
+    public decimal PricePerHour { get; set; }
+
+    public PriceMode PriceMode { get; set; }
+}
+
+/// <summary>
+/// Value of a booking attribute with the label in the booking's culture. <see cref="Value"/> is the entered text,
+/// <c>true</c>/<c>false</c> for checkboxes or the choice value; <see cref="ValueLabel"/> is the choice label for selects.
+/// </summary>
+public class BookingAttributeValue
+{
+    public int BookingId { get; set; }
+
+    public string Key { get; set; } = "";
+
+    /// <summary>Position of the definition in configuration at booking time; sort order for display.</summary>
+    public int Position { get; set; }
+
+    public string Label { get; set; } = "";
+
+    public BookingAttributeType Type { get; set; }
+
+    public string Value { get; set; } = "";
+
+    public string? ValueLabel { get; set; }
+}
+
+public static class BookingPrice
+{
+    /// <summary>Price per hour times the duration in hours, rounded to 2 decimals.</summary>
+    public static decimal For(decimal pricePerHour, DateTime start, DateTime end) =>
+        decimal.Round(pricePerHour * (decimal)(end - start).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
+}

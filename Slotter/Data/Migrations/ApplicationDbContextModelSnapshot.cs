@@ -158,6 +158,9 @@ namespace Slotter.Migrations
                     b.Property<bool>("BookableByAll")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CancellationDeadlineMinutes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("DefaultScheduleId")
                         .HasColumnType("INTEGER");
 
@@ -373,6 +376,178 @@ namespace Slotter.Migrations
                     b.HasIndex("ScheduleId");
 
                     b.ToTable("ResourceRoleSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.Booking", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BookedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CancelledById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Culture")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("End")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ScheduledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("SendReminder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookedById");
+
+                    b.HasIndex("CancelledById");
+
+                    b.HasIndex("ChangedById");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Start", "End");
+
+                    b.ToTable("Bookings", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingAttributeValue", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueLabel")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("BookingId", "Key");
+
+                    b.ToTable("BookingAttributeValues", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("PricePerHour")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ResourceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("ResourceId");
+
+                    b.ToTable("BookingItems", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingItemValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OptionName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PriceMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PricePerHour")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ValueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ValueName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingItemId");
+
+                    b.HasIndex("ValueId");
+
+                    b.ToTable("BookingItemValues", (string)null);
                 });
 
             modelBuilder.Entity("Slotter.Data.ApplicationUser", b =>
@@ -796,6 +971,67 @@ namespace Slotter.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Slotter.Bookings.Booking", b =>
+                {
+                    b.HasOne("Slotter.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BookedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Slotter.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Slotter.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Slotter.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingAttributeValue", b =>
+                {
+                    b.HasOne("Slotter.Bookings.Booking", null)
+                        .WithMany("Attributes")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
+                {
+                    b.HasOne("Slotter.Bookings.Booking", null)
+                        .WithMany("Items")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Slotter.Bookables.Resource", null)
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingItemValue", b =>
+                {
+                    b.HasOne("Slotter.Bookings.BookingItem", null)
+                        .WithMany("Values")
+                        .HasForeignKey("BookingItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Slotter.Bookables.ResourceOptionValue", null)
+                        .WithMany()
+                        .HasForeignKey("ValueId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
                 {
                     b.HasOne("Slotter.OpeningHours.OpeningHoursException", null)
@@ -859,6 +1095,18 @@ namespace Slotter.Migrations
             modelBuilder.Entity("Slotter.Bookables.ResourceOptionValue", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.Booking", b =>
+                {
+                    b.Navigation("Attributes");
+
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
+                {
+                    b.Navigation("Values");
                 });
 
             modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>

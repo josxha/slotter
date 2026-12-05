@@ -23,4 +23,8 @@ public static class EmailTypes
     public const string PasswordResetCode = "PasswordResetCode";
     public const string Invitation = "Invitation";
     public const string InvitationWithPassword = "InvitationWithPassword";
+    public const string BookingConfirmation = "BookingConfirmation";
+    public const string BookingReminder = "BookingReminder";
+    public const string BookingChanged = "BookingChanged";
+    public const string BookingCancelled = "BookingCancelled";
 }

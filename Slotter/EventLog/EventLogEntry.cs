@@ -15,6 +15,7 @@ public enum EventCategory
     Resources,
     System,
     Email,
+    Bookings,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>
@@ -27,6 +28,7 @@ public static class SubjectTypes
     public const string ResourceGroup = "ResourceGroup";
     public const string ResourceOption = "ResourceOption";
     public const string EmailAddress = "EmailAddress";
+    public const string Booking = "Booking";
 }
 
 /// <summary>

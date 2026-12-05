@@ -204,20 +204,35 @@ public sealed class ResourceService(
         return new ResourceResult([], entity.Id);
     }
 
-    /// <summary>Deletes a resource with its option assignments, role assignments and role schedules. Options remain.</summary>
+    /// <summary>
+    /// Deletes a resource with its option assignments, role assignments, role schedules and booking items, and every booking
+    /// that has no other resource. Options remain.
+    /// </summary>
     public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var resource = await db.Resources.FirstOrDefaultAsync(r => r.Id == id, ct);
         if (resource is null)
         {
             return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
         }
 
+        await db.Bookings
+            .Where(b => b.Items.Any(i => i.ResourceId == id) && b.Items.All(i => i.ResourceId == id))
+            .ExecuteDeleteAsync(ct);
         db.Resources.Remove(resource);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await RecordAsync(actor, EventTypes.Resources.Deleted, resource);
         return new ResourceResult([]);
+    }
+
+    /// <summary>Number of bookings (any state) that contain the resource.</summary>
+    public async Task<int> CountBookingsAsync(int id, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.Bookings.CountAsync(b => b.Items.Any(i => i.ResourceId == id), ct);
     }
 
     /// <summary>
@@ -256,6 +271,13 @@ public sealed class ResourceService(
         }
 
         return BookingRules.Check(resource, booker, target, start, end, valueIds, schedules);
+    }
+
+    /// <summary>Roles, administrator flag and booking permissions of a user.</summary>
+    public async Task<BookingParty> GetPartyAsync(string userId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await PartyAsync(db, userId, includePermissions: true, ct);
     }
 
     /// <summary>Roles and flags of a user. Booking permissions are only queried for the booking user.</summary>
@@ -317,6 +339,7 @@ public sealed class ResourceService(
         to.MinDurationMinutes = from.MinDurationMinutes;
         to.DefaultScheduleId = from.DefaultScheduleId;
         to.EndRule = from.EndRule;
+        to.CancellationDeadlineMinutes = from.CancellationDeadlineMinutes;
         to.BookableByAll = from.BookableByAll;
         to.GroupId = from.GroupId;
 

@@ -1,0 +1,648 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.Data;
+using Slotter.Email;
+using Slotter.EventLog;
+using Slotter.Localization;
+
+namespace Slotter.Bookings;
+
+public sealed record BookingRequestItem(int ResourceId, IReadOnlyList<int> ValueIds);
+
+/// <summary>Input of a new or changed booking. Times are local; <see cref="Attributes"/> maps attribute keys to raw values.</summary>
+/// <param name="UserId">The user the booking is for. Ignored on change: the booking keeps its user.</param>
+public sealed record BookingRequest(
+    string UserId,
+    DateTime Start,
+    DateTime End,
+    IReadOnlyList<BookingRequestItem> Items,
+    string? Note = null,
+    IReadOnlyDictionary<string, string?>? Attributes = null,
+    bool SendReminder = true);
+
+public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
+
+/// <summary>Result of a check without saving: problems and the prices of the resources that exist.</summary>
+public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadOnlyList<BookingPriceLine> Lines)
+{
+    public bool Succeeded => Problems.Count == 0;
+
+    public decimal Total => Lines.Sum(l => l.Price);
+}
+
+/// <summary>A user named on a booking. Null on the booking means the account was deleted.</summary>
+public sealed record BookingPerson(string Id, string UserName, string? FullName)
+{
+    public string Display => FullName is null ? UserName : $"{FullName} ({UserName})";
+}
+
+/// <param name="Booking">With items, values and attributes; not tracked.</param>
+/// <param name="CancelProblem">Why the current user cannot cancel; null if they can.</param>
+/// <param name="SelfCancelUntil">Last moment the user the booking is for may cancel it; null if they cannot.</param>
+public sealed record BookingDetails(
+    Booking Booking,
+    BookingPerson? User,
+    BookingPerson? BookedBy,
+    BookingPerson? CancelledBy,
+    BookingPerson? ChangedBy,
+    BookingProblem? CancelProblem,
+    bool CanChange,
+    DateTime? SelfCancelUntil)
+{
+    public bool CanCancel => CancelProblem is null;
+
+    public bool IsOwn(string userId) => Booking.UserId == userId;
+}
+
+public sealed record BookingSummary(int Id, DateTime Start, DateTime End, IReadOnlyList<string> Resources, BookingPerson? User, bool Cancelled,
+    decimal Total);
+
+public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
+
+/// <summary>
+/// Creates, changes and cancels bookings. Resource rules come from <see cref="ResourceService.CheckBookingAsync"/>,
+/// the instance limit from <see cref="BookingConflicts"/>, cancel and change rights from <see cref="BookingPolicy"/>.
+/// </summary>
+public sealed class BookingService(
+    IDbContextFactory<ApplicationDbContext> dbFactory,
+    ResourceService resources,
+    PermissionStore permissions,
+    LocalClock clock,
+    IOptionsMonitor<BookingsOptions> options,
+    BookingEmailSender emails,
+    IEventRecorder events)
+{
+    private sealed record PlannedItem(Resource Resource, List<ResourceOptionValue> Values);
+
+    private sealed record Plan(List<PlannedItem> Items, List<BookingProblem> Problems)
+    {
+        public List<BookingPriceLine> Lines(DateTime start, DateTime end) => Items
+            .Select(i =>
+            {
+                var perHour = PriceCalculator.PerHour(i.Resource, i.Values);
+                return new BookingPriceLine(i.Resource.Id, i.Resource.Name, perHour, end > start ? BookingPrice.For(perHour, start, end) : 0m);
+            })
+            .ToList();
+    }
+
+    public IReadOnlyList<BookingAttributeDefinition> Attributes => options.CurrentValue.Attributes;
+
+    /// <summary>Checks a new booking by <paramref name="actor"/> for <see cref="BookingRequest.UserId"/> without saving it.</summary>
+    public async Task<BookingCheck> CheckAsync(ClaimsPrincipal actor, BookingRequest request, CancellationToken ct = default)
+    {
+        var plan = await PlanAsync(UserId(actor), request, unchangedStart: null, ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, ct));
+        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+    }
+
+    /// <summary>Checks a change of booking <paramref name="id"/> without saving it.</summary>
+    public async Task<BookingCheck> CheckChangeAsync(ClaimsPrincipal actor, int id, BookingRequest request, CancellationToken ct = default)
+    {
+        var (booking, problem) = await ChangeableAsync(actor, id, ct);
+        if (problem is not null)
+        {
+            return new BookingCheck([problem], []);
+        }
+
+        request = request with { UserId = booking!.UserId! };
+        var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, ct));
+        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+    }
+
+    /// <summary>Saves a new booking by <paramref name="actor"/> after all checks, records it and sends the confirmation.</summary>
+    public async Task<BookingResult> CreateAsync(ClaimsPrincipal actor, BookingRequest request, CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var plan = await PlanAsync(actorId, request, unchangedStart: null, ct);
+        if (plan.Problems.Count > 0)
+        {
+            return new BookingResult(plan.Problems);
+        }
+
+        var culture = CultureInfo.CurrentUICulture.Name;
+        var booking = new Booking
+        {
+            UserId = request.UserId,
+            BookedById = actorId,
+            Start = request.Start,
+            End = request.End,
+            Note = BookingAttributeRules.Clean(request.Note),
+            CreatedAt = clock.UtcNow,
+            ScheduledAt = clock.Now,
+            SendReminder = request.SendReminder,
+            Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
+            Items = Items(plan),
+            Attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
+                CultureInfo.CurrentUICulture),
+        };
+
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default): the write lock is taken before the conflict query,
+            // so a concurrent request waits and then sees this booking.
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, ct);
+            if (conflicts.Count > 0)
+            {
+                return new BookingResult(conflicts);
+            }
+
+            db.Bookings.Add(booking);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordAsync(actor, EventTypes.Bookings.Created, booking, null, ct);
+        await NotifyAsync(EmailTypes.BookingConfirmation, booking, actorId, ct);
+        return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>
+    /// Changes a booking of another user (staff only). Checked like a new booking with <paramref name="actor"/> as booking user,
+    /// excluding the booking itself from conflicts; an unchanged start may lie in the past. Prices are recomputed.
+    /// </summary>
+    public async Task<BookingResult> ChangeAsync(ClaimsPrincipal actor, int id, BookingRequest request, CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var (current, problem) = await ChangeableAsync(actor, id, ct);
+        if (problem is not null)
+        {
+            return BookingResult.Fail(problem);
+        }
+
+        request = request with { UserId = current!.UserId! };
+        var plan = await PlanAsync(actorId, request, current.Start, ct);
+        if (plan.Problems.Count > 0)
+        {
+            return new BookingResult(plan.Problems);
+        }
+
+        Booking booking;
+        List<string> fields;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var loaded = await LoadAsync(db, id, ct);
+            if (loaded is null || loaded.IsCancelled || loaded.Start != current.Start || loaded.ChangedAt != current.ChangedAt)
+            {
+                // Cancelled, deleted or changed since the check: the caller reloads.
+                return BookingResult.Fail(loaded is null ? BookingProblemCode.BookingNotFound : BookingProblemCode.Cancelled);
+            }
+
+            booking = loaded;
+            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, id, ct);
+            if (conflicts.Count > 0)
+            {
+                return new BookingResult(conflicts);
+            }
+
+            fields = Apply(booking, request, plan, actorId);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordAsync(actor, EventTypes.Bookings.Changed, booking, fields, ct);
+        await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
+        return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>Marks a booking as cancelled if <see cref="BookingPolicy.CancelProblem"/> allows it.</summary>
+    public async Task<BookingResult> CancelAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var who = await ActorAsync(actorId, ct);
+        Booking booking;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var loaded = await LoadAsync(db, id, ct);
+            if (loaded is null || !MaySee(who, loaded))
+            {
+                return BookingResult.Fail(BookingProblemCode.BookingNotFound);
+            }
+
+            booking = loaded;
+            var deadlines = await DeadlinesAsync(db, booking, ct);
+            if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, clock.Now) is { } problem)
+            {
+                return BookingResult.Fail(problem);
+            }
+
+            booking.CancelledAt = clock.UtcNow;
+            booking.CancelledById = actorId;
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
+        await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
+        return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>
+    /// Details of a booking, or null unless <paramref name="actor"/> is the user it is for, the booking user,
+    /// holds "book for others" or is an administrator.
+    /// </summary>
+    public async Task<BookingDetails?> GetAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        var who = await ActorAsync(UserId(actor), ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var booking = await db.Bookings.AsNoTracking()
+            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Attributes)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(b => b.Id == id, ct);
+        if (booking is null || !MaySee(who, booking))
+        {
+            return null;
+        }
+
+        Sort(booking);
+        var deadlines = await DeadlinesAsync(db, booking, ct);
+        var people = await PeopleAsync(db, [booking.UserId, booking.BookedById, booking.CancelledById, booking.ChangedById], ct);
+        var now = clock.Now;
+        return new BookingDetails(
+            booking,
+            people.GetValueOrDefault(booking.UserId ?? ""),
+            people.GetValueOrDefault(booking.BookedById ?? ""),
+            people.GetValueOrDefault(booking.CancelledById ?? ""),
+            people.GetValueOrDefault(booking.ChangedById ?? ""),
+            BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, now),
+            BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null && booking.UserId is not null,
+            BookingPolicy.SelfCancelUntil(booking.Start, deadlines));
+    }
+
+    /// <summary>
+    /// Bookings of <paramref name="actor"/> that have not ended, by start. <paramref name="madeForOthers"/>: bookings the actor made for
+    /// other users instead.
+    /// </summary>
+    public async Task<List<BookingSummary>> GetMineAsync(ClaimsPrincipal actor, bool madeForOthers, bool includeCancelled,
+        CancellationToken ct = default)
+    {
+        var me = UserId(actor);
+        var now = clock.Now;
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var query = db.Bookings.AsNoTracking().Include(b => b.Items).Where(b => b.End > now);
+        query = madeForOthers ? query.Where(b => b.BookedById == me && b.UserId != me) : query.Where(b => b.UserId == me);
+        if (!includeCancelled)
+        {
+            query = query.Where(b => b.CancelledAt == null);
+        }
+
+        var bookings = await query.OrderBy(b => b.Start).ThenBy(b => b.Id).ToListAsync(ct);
+        var people = await PeopleAsync(db, bookings.Select(b => b.UserId), ct);
+        return bookings
+            .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(),
+                people.GetValueOrDefault(b.UserId ?? ""), b.IsCancelled, b.Total))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Resources <paramref name="actor"/> may book for themselves (holders of "book resources" with booking access);
+    /// all resources for holders of "book for others" and administrators. Sorted by group (no group last), then name.
+    /// </summary>
+    public async Task<List<BookableResource>> GetBookableResourcesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    {
+        var party = await resources.GetPartyAsync(UserId(actor), ct);
+        var all = party.IsAdministrator || party.MayBookForOthers;
+        if (!all && !party.MayBookSelf)
+        {
+            return [];
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var list = await db.Resources.AsNoTracking().Include(r => r.Roles).Include(r => r.Group).ToListAsync(ct);
+        return list
+            .Where(r => all || BookingRules.HasAccess(r, party))
+            .OrderBy(r => r.Group is null)
+            .ThenBy(r => r.Group?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(r => new BookableResource(r.Id, r.Name, r.GroupId, r.Group?.Name, r.SlotMinutes))
+            .ToList();
+    }
+
+    /// <summary>A resource for the booking form: its options with the values <paramref name="actor"/> may use. Null if missing.</summary>
+    public async Task<Resource?> GetFormResourceAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        var resource = await resources.GetAsync(id, ct);
+        if (resource is null)
+        {
+            return null;
+        }
+
+        var party = await resources.GetPartyAsync(UserId(actor), ct);
+        foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
+        {
+            option.Values.RemoveAll(v => !BookingRules.MayUse(v, party));
+        }
+
+        return resource;
+    }
+
+    /// <summary>Booking <paramref name="id"/> if <paramref name="actor"/> may change it, otherwise the reason.</summary>
+    private async Task<(Booking? Booking, BookingProblem? Problem)> ChangeableAsync(ClaimsPrincipal actor, int id, CancellationToken ct)
+    {
+        var who = await ActorAsync(UserId(actor), ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
+        if (booking is null || !MaySee(who, booking))
+        {
+            return (null, new(BookingProblemCode.BookingNotFound));
+        }
+
+        if (BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now) is { } problem)
+        {
+            return (null, problem);
+        }
+
+        return booking.UserId is null ? (null, new(BookingProblemCode.UserNotFound)) : (booking, null);
+    }
+
+    /// <summary>
+    /// Every check except conflicts: resources, note, start, attributes and resource rules per resource.
+    /// <paramref name="unchangedStart"/>: the stored start of a changed booking, which may lie in the past.
+    /// </summary>
+    private async Task<Plan> PlanAsync(string actorId, BookingRequest request, DateTime? unchangedStart, CancellationToken ct)
+    {
+        var problems = new List<BookingProblem>();
+        var items = new List<PlannedItem>();
+        if (request.Items.Count == 0)
+        {
+            problems.Add(new(BookingProblemCode.NoResource, Field: BookingFields.Resources));
+        }
+
+        if (request.Note is { Length: > Booking.NoteMaxLength })
+        {
+            problems.Add(new(BookingProblemCode.NoteTooLong, Field: BookingFields.Note, Count: Booking.NoteMaxLength));
+        }
+
+        if (request.Start < clock.Now && request.Start != unchangedStart)
+        {
+            problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
+        }
+
+        problems.AddRange(BookingAttributeRules.Check(Attributes, request.Attributes ?? new Dictionary<string, string?>()));
+
+        var userMissing = false;
+        foreach (var group in request.Items.GroupBy(i => i.ResourceId))
+        {
+            var item = group.First();
+            var resource = await resources.GetAsync(item.ResourceId, ct);
+            if (resource is null)
+            {
+                problems.Add(new(BookingProblemCode.ResourceNotFound, Field: BookingFields.Resources));
+                continue;
+            }
+
+            if (group.Count() > 1)
+            {
+                problems.Add(new(BookingProblemCode.ResourceTwice, resource.Name, Field: BookingFields.Resources));
+            }
+
+            var issues = await resources.CheckBookingAsync(actorId, request.UserId, resource.Id, request.Start, request.End, item.ValueIds, ct);
+            foreach (var issue in issues ?? [])
+            {
+                if (issue.Violation == BookingViolation.UserNotFound)
+                {
+                    userMissing = true;
+                }
+                else
+                {
+                    problems.Add(new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resources));
+                }
+            }
+
+            items.Add(new PlannedItem(resource, BookingRules.SelectedValues(resource, item.ValueIds)));
+        }
+
+        if (userMissing)
+        {
+            problems.Add(new(BookingProblemCode.UserNotFound));
+        }
+
+        return new Plan(items, problems);
+    }
+
+    /// <summary>One problem per resource whose instances are taken at some moment of the interval.</summary>
+    private static async Task<List<BookingProblem>> ConflictsAsync(
+        ApplicationDbContext db, Plan plan, DateTime start, DateTime end, int? excludeId, CancellationToken ct)
+    {
+        var problems = new List<BookingProblem>();
+        if (end <= start)
+        {
+            return problems;
+        }
+
+        foreach (var item in plan.Items)
+        {
+            var resourceId = item.Resource.Id;
+            var existing = await db.BookingItems
+                .Where(i => i.ResourceId == resourceId)
+                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+                .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
+                .Select(b => new BookedInterval(b.Start, b.End))
+                .ToListAsync(ct);
+            var conflicting = BookingConflicts.Check(item.Resource.Instances, start, end, existing);
+            if (conflicting.Count > 0)
+            {
+                problems.Add(new(BookingProblemCode.Conflict, item.Resource.Name, Field: BookingFields.Interval,
+                    From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
+            }
+        }
+
+        return problems;
+    }
+
+    private static List<BookingItem> Items(Plan plan) => plan.Items
+        .Select(i => new BookingItem
+        {
+            ResourceId = i.Resource.Id,
+            ResourceName = i.Resource.Name,
+            PricePerHour = PriceCalculator.PerHour(i.Resource, i.Values),
+            Values = i.Values.Select(v => new BookingItemValue
+            {
+                ValueId = v.Id,
+                OptionName = i.Resource.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
+                ValueName = v.Name,
+                PricePerHour = v.PricePerHour,
+                PriceMode = v.PriceMode,
+            }).ToList(),
+        })
+        .ToList();
+
+    /// <summary>Applies a checked change to a tracked booking; returns the names of the changed fields.</summary>
+    private List<string> Apply(Booking booking, BookingRequest request, Plan plan, string actorId)
+    {
+        var fields = new List<string>();
+        if (booking.Start != request.Start || booking.End != request.End)
+        {
+            fields.Add(BookingFields.Interval);
+            if (booking.Start != request.Start)
+            {
+                // The reminder is due again for the new start, under the same rules as for a new booking.
+                booking.ScheduledAt = clock.Now;
+                booking.ReminderSentAt = null;
+            }
+
+            booking.Start = request.Start;
+            booking.End = request.End;
+        }
+
+        var items = Items(plan);
+        static string Key(IEnumerable<BookingItem> list) => string.Join(";", list
+            .OrderBy(i => i.ResourceId)
+            .Select(i => $"{i.ResourceId}:{string.Join(",", i.Values.Select(v => v.ValueId).Order())}:{i.PricePerHour}"));
+        if (Key(booking.Items) != Key(items))
+        {
+            fields.Add(BookingFields.Resources);
+        }
+
+        booking.Items.Clear();
+        booking.Items.AddRange(items);
+
+        var note = BookingAttributeRules.Clean(request.Note);
+        if (booking.Note != note)
+        {
+            fields.Add(BookingFields.Note);
+            booking.Note = note;
+        }
+
+        var attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
+            CultureInfo.GetCultureInfo(booking.Culture));
+        if (SyncAttributes(booking, attributes))
+        {
+            fields.Add("Attributes");
+        }
+
+        if (booking.SendReminder != request.SendReminder)
+        {
+            fields.Add("Reminder");
+            booking.SendReminder = request.SendReminder;
+        }
+
+        booking.ChangedAt = clock.UtcNow;
+        booking.ChangedById = actorId;
+        return fields;
+    }
+
+    /// <summary>Updates rows in place (composite key); true if a value changed.</summary>
+    private static bool SyncAttributes(Booking booking, List<BookingAttributeValue> values)
+    {
+        var changed = false;
+        foreach (var stale in booking.Attributes.Where(a => values.All(v => v.Key != a.Key)).ToList())
+        {
+            booking.Attributes.Remove(stale);
+            changed = true;
+        }
+
+        foreach (var value in values)
+        {
+            var existing = booking.Attributes.FirstOrDefault(a => a.Key == value.Key);
+            if (existing is null)
+            {
+                booking.Attributes.Add(value);
+                changed = true;
+            }
+            else if (existing.Value != value.Value)
+            {
+                (existing.Label, existing.Type, existing.Value, existing.ValueLabel) = (value.Label, value.Type, value.Value, value.ValueLabel);
+                changed = true;
+            }
+
+            existing?.Position = value.Position;
+        }
+
+        return changed;
+    }
+
+    private static Task<Booking?> LoadAsync(ApplicationDbContext db, int id, CancellationToken ct) =>
+        db.Bookings
+            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Attributes)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(b => b.Id == id, ct);
+
+    private static async Task<List<int?>> DeadlinesAsync(ApplicationDbContext db, Booking booking, CancellationToken ct)
+    {
+        var ids = booking.Items.Select(i => i.ResourceId).ToList();
+        return await db.Resources.Where(r => ids.Contains(r.Id)).Select(r => r.CancellationDeadlineMinutes).ToListAsync(ct);
+    }
+
+    private static async Task<Dictionary<string, BookingPerson>> PeopleAsync(ApplicationDbContext db, IEnumerable<string?> ids,
+        CancellationToken ct)
+    {
+        var list = ids.OfType<string>().Distinct().ToList();
+        return await db.Users.AsNoTracking()
+            .Where(u => list.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), ct);
+    }
+
+    private async Task<BookingActor> ActorAsync(string userId, CancellationToken ct)
+    {
+        var admin = await permissions.IsAdministratorAsync(userId, ct);
+        return new BookingActor(userId, admin, admin || await permissions.HasPermissionAsync(userId, Permissions.BookForOthers, ct));
+    }
+
+    private static bool MaySee(BookingActor actor, Booking booking) =>
+        actor.IsStaff || booking.UserId == actor.UserId || booking.BookedById == actor.UserId;
+
+    private void Sort(Booking booking)
+    {
+        booking.Items.Sort((a, b) => a.Id.CompareTo(b.Id));
+        foreach (var item in booking.Items)
+        {
+            item.Values.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.OptionName, b.OptionName));
+        }
+
+        booking.Attributes.Sort((a, b) => a.Position.CompareTo(b.Position));
+    }
+
+    /// <summary>Sends <paramref name="type"/> to the user the booking is for; a failed send is recorded by the email service.</summary>
+    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var recipient = booking.UserId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct);
+        if (recipient is null)
+        {
+            return;
+        }
+
+        string? actedBy = null;
+        if (actorId != recipient.Id)
+        {
+            actedBy = (await PeopleAsync(db, [actorId], ct)).GetValueOrDefault(actorId)?.Display;
+        }
+
+        Sort(booking);
+        await emails.SendAsync(type, booking, recipient, actedBy, ct);
+    }
+
+    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var user = booking.UserId is null ? null : (await PeopleAsync(db, [booking.UserId], ct)).GetValueOrDefault(booking.UserId);
+        var details = new Dictionary<string, string>
+        {
+            [EventDetailKeys.UserName] = user?.UserName ?? "",
+            [EventDetailKeys.Interval] = BookingFormat.InvariantInterval(booking.Start, booking.End),
+        };
+        if (fields is not null)
+        {
+            details[EventDetailKeys.Fields] = string.Join(", ", fields);
+        }
+
+        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Bookings, type, EventActor.From(actor),
+            new EventSubject(SubjectTypes.Booking, booking.Id.ToString(CultureInfo.InvariantCulture), BookingFormat.Resources(booking)),
+            details), ct);
+    }
+
+    private static string UserId(ClaimsPrincipal actor) =>
+        actor.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("The actor has no user id.");
+}

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 using Slotter.Authentication;
+using Slotter.Bookings;
 using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
@@ -44,6 +45,11 @@ public static class ConfigurationExtensions
             .Bind(configuration.GetSection(UserAttributeOptions.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<UserAttributeOptions>, UserAttributeOptionsValidator>(); // names each invalid attribute
+
+        services.AddOptions<BookingsOptions>()
+            .Bind(configuration.GetSection(BookingsOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BookingsOptions>, BookingsOptionsValidator>(); // names each invalid attribute
 
         services.AddOptions<OpeningHoursOptions>()
             .Bind(configuration.GetSection(OpeningHoursOptions.SectionName))

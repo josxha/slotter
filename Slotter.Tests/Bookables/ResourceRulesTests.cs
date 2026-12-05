@@ -182,4 +182,24 @@ public class ResourceRulesTests
         Assert.Equal(1.5m, PriceCalculator.PerHour(r, [pla]));
         Assert.Equal(3.2m, PriceCalculator.PerHour(r, [resin, support]));
     }
+
+    [Theory]
+    [InlineData(-5)]
+    [InlineData(525_601)]
+    public void Cancellation_deadline_out_of_range(int minutes)
+    {
+        var r = Valid();
+        r.CancellationDeadlineMinutes = minutes;
+        Assert.Equal([(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline)],
+            ResourceRules.NormalizeAndValidate(r).Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void Cancellation_deadline_defaults_to_one_day_and_may_be_empty()
+    {
+        var r = Valid();
+        Assert.Equal(1440, r.CancellationDeadlineMinutes);
+        r.CancellationDeadlineMinutes = null;
+        Assert.Empty(ResourceRules.NormalizeAndValidate(r));
+    }
 }

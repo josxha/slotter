@@ -2100,4 +2100,158 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Profile_Name" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
+    <value>Gib Minuten von {0} bis {1} ein oder lass das Feld leer.</value>
+  </data>
+  <data name="Booking_Problem_NoResource" xml:space="preserve">
+    <value>Wähle mindestens eine Ressource aus.</value>
+  </data>
+  <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
+    <value>Eine ausgewählte Ressource gibt es nicht mehr.</value>
+  </data>
+  <data name="Booking_Problem_ResourceTwice" xml:space="preserve">
+    <value>{Resource} ist doppelt ausgewählt.</value>
+  </data>
+  <data name="Booking_Problem_ResourceRule" xml:space="preserve">
+    <value>{Resource}: {Issue}</value>
+  </data>
+  <data name="Booking_Problem_NoteTooLong" xml:space="preserve">
+    <value>Die Notiz darf höchstens {Count} Zeichen haben.</value>
+  </data>
+  <data name="Booking_Problem_StartInPast" xml:space="preserve">
+    <value>Der Beginn liegt in der Vergangenheit.</value>
+  </data>
+  <data name="Booking_Problem_AttributeRequired" xml:space="preserve">
+    <value>Dieses Feld ist erforderlich.</value>
+  </data>
+  <data name="Booking_Problem_AttributeInvalid" xml:space="preserve">
+    <value>Wähle einen der Einträge aus.</value>
+  </data>
+  <data name="Booking_Problem_AttributeTooLong" xml:space="preserve">
+    <value>Höchstens {Count} Zeichen.</value>
+  </data>
+  <data name="Booking_Problem_Conflict" xml:space="preserve">
+    <value>{Resource} ist bereits gebucht: {From}–{To}.</value>
+  </data>
+  <data name="Booking_Problem_UserNotFound" xml:space="preserve">
+    <value>Den Nutzer dieser Buchung gibt es nicht mehr.</value>
+  </data>
+  <data name="Booking_Problem_BookingNotFound" xml:space="preserve">
+    <value>Buchung nicht gefunden.</value>
+  </data>
+  <data name="Booking_Problem_NotAllowed" xml:space="preserve">
+    <value>Dazu bist du nicht berechtigt.</value>
+  </data>
+  <data name="Booking_Problem_OwnBookingCannotBeChanged" xml:space="preserve">
+    <value>Eigene Buchungen können nicht geändert werden. Storniere sie und buche neu.</value>
+  </data>
+  <data name="Booking_Problem_Cancelled" xml:space="preserve">
+    <value>Die Buchung ist storniert.</value>
+  </data>
+  <data name="Booking_Problem_Ended" xml:space="preserve">
+    <value>Die Buchung ist beendet.</value>
+  </data>
+  <data name="Booking_Problem_CancellationDeadlinePassed" xml:space="preserve">
+    <value>Stornieren war bis {From} möglich.</value>
+  </data>
+  <data name="Booking_Problem_SelfCancellationDisabled" xml:space="preserve">
+    <value>Du kannst diese Buchung nicht stornieren.</value>
+  </data>
+  <data name="Booking_Field_Interval" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Booking_Field_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="Booking_Field_Total" xml:space="preserve">
+    <value>Gesamt</value>
+  </data>
+  <data name="Booking_Field_Note" xml:space="preserve">
+    <value>Notiz</value>
+  </data>
+  <data name="Booking_Value_Yes" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="Booking_Value_No" xml:space="preserve">
+    <value>Nein</value>
+  </data>
+  <data name="Email_BookingConfirmation_Subject" xml:space="preserve">
+    <value>Buchung bestätigt: {Interval}</value>
+  </data>
+  <data name="Email_BookingConfirmation_Body" xml:space="preserve">
+    <value>Hallo {UserName},
+
+deine Buchung ist bestätigt.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingConfirmation_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="Email_BookingConfirmation_ActedBy" xml:space="preserve">
+    <value>Gebucht von</value>
+  </data>
+  <data name="Email_BookingReminder_Subject" xml:space="preserve">
+    <value>Erinnerung: Buchung {Interval}</value>
+  </data>
+  <data name="Email_BookingReminder_Body" xml:space="preserve">
+    <value>Hallo {UserName},
+
+wir erinnern dich an deine Buchung.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingReminder_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="Email_BookingReminder_ActedBy" xml:space="preserve">
+    <value>Gebucht von</value>
+  </data>
+  <data name="Email_BookingChanged_Subject" xml:space="preserve">
+    <value>Buchung geändert: {Interval}</value>
+  </data>
+  <data name="Email_BookingChanged_Body" xml:space="preserve">
+    <value>Hallo {UserName},
+
+deine Buchung wurde geändert. Sie lautet jetzt:
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingChanged_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="Email_BookingChanged_ActedBy" xml:space="preserve">
+    <value>Geändert von</value>
+  </data>
+  <data name="Email_BookingCancelled_Subject" xml:space="preserve">
+    <value>Buchung storniert: {Interval}</value>
+  </data>
+  <data name="Email_BookingCancelled_Body" xml:space="preserve">
+    <value>Hallo {UserName},
+
+deine Buchung wurde storniert.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingCancelled_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="Email_BookingCancelled_ActedBy" xml:space="preserve">
+    <value>Storniert von</value>
+  </data>
+  <data name="EventCategory_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="EventDetail_Interval" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Event_Bookings_Created" xml:space="preserve">
+    <value>{Actor} hat {Subject} für {UserName} gebucht ({Interval}).</value>
+  </data>
+  <data name="Event_Bookings_Changed" xml:space="preserve">
+    <value>{Actor} hat die Buchung von {Subject} für {UserName} geändert ({Interval}): {Fields}.</value>
+  </data>
+  <data name="Event_Bookings_Cancelled" xml:space="preserve">
+    <value>{Actor} hat die Buchung von {Subject} für {UserName} storniert ({Interval}).</value>
+  </data>
 </root>
