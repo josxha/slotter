@@ -21,7 +21,7 @@ public sealed class BookingSlotsTests
             [Lab], booked.Select(b => new BookedInterval(At(b.Start), At(b.End))).ToList());
 
     private static List<string> Starts(int duration, DateTime now, params SlotResource[] resources) =>
-        BookingSlots.FreeStarts(Monday, duration, resources, now).Select(s => s.ToString("HH:mm")).ToList();
+        BookingSlots.FreeStarts(Monday, duration, resources.Select(r => new SlotItem([r])).ToList(), now).Select(s => s.ToString("HH:mm")).ToList();
 
     [Fact]
     public void Start_times_around_a_booking() =>
@@ -54,12 +54,12 @@ public sealed class BookingSlotsTests
     {
         Assert.Empty(Starts(45, EarlyMonday, Slot("Laser cutter")));
         Assert.Empty(Starts(60, EarlyMonday, Slot("Laser cutter", minDuration: 90)));
-        Assert.Equal(90, BookingSlots.MinDuration([new Resource { SlotMinutes = 30, MinDurationMinutes = 75 }]));
+        Assert.Equal(90, BookingSlots.MinDuration([[new Resource { SlotMinutes = 30, MinDurationMinutes = 75 }]]));
     }
 
     [Fact]
     public void Closed_day_has_no_start() =>
-        Assert.Empty(BookingSlots.FreeStarts(Monday.AddDays(5), 60, [Slot("Laser cutter")], EarlyMonday));
+        Assert.Empty(BookingSlots.FreeStarts(Monday.AddDays(5), 60, [new SlotItem([Slot("Laser cutter")])], EarlyMonday));
 
     private static List<string> AnyStarts(int duration, params SlotItem[] items) =>
         BookingSlots.FreeStarts(Monday, duration, items, EarlyMonday).Select(s => s.ToString("HH:mm")).ToList();

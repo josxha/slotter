@@ -8,7 +8,7 @@ After a day is selected, the page SHALL show every free start time of that day o
 - **WHEN** the user selects 1 hour and Monday
 - **THEN** the start times are 12:00, 12:30, 13:00, 15:00, 15:30, 16:00, 16:30 and 17:00
 
-#### Scenario: Any of a group
+#### Scenario: One free resource of a group is enough
 - **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free all day; both in "3D printing", slot 30, open 12:00–18:00
 - **WHEN** the user selects "Any of 3D printing", 1 hour and Monday
 - **THEN** 14:00 is offered
@@ -18,7 +18,7 @@ After a day is selected, the page SHALL show every free start time of that day o
 ### Requirement: Any of a group
 For each selected group with at least two resources the user may book for themselves, the booking page SHALL offer a chip "Any of <group>" before the group's resources. Selecting it SHALL deselect single resources of that group, and selecting a single resource of the group SHALL deselect it. It can be combined with resources of other groups.
 
-#### Scenario: Any of a group
+#### Scenario: Any chip for a selected group
 - **GIVEN** "Prusa MK4", "Prusa XL" and "Bambu X1" in group "3D printing"; "jdoe" has access to "Prusa MK4" and "Prusa XL" only
 - **WHEN** "jdoe" selects the group chip "3D printing"
 - **THEN** the chip "Any of 3D printing" is shown before "Prusa MK4" and "Prusa XL"
@@ -28,14 +28,18 @@ For each selected group with at least two resources the user may book for themse
 - **WHEN** the user selects "Any of 3D printing"
 - **THEN** "Prusa MK4" is no longer selected
 
+#### Scenario: Single resource deselects any
+- **GIVEN** "Any of 3D printing" is selected
+- **WHEN** the user selects "Prusa MK4"
+- **THEN** "Any of 3D printing" is no longer selected
+
 #### Scenario: No any with one resource
 - **GIVEN** "jdoe" may book only one resource of group "Laser"
 - **WHEN** "jdoe" selects the group chip "Laser"
 - **THEN** no chip "Any of Laser" is shown
 
-
 ### Requirement: Resource choice
-For each "Any of <group>", the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resources. The booking SHALL contain the chosen resource.
+For each "Any of <group>", the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resources. The booking SHALL contain the chosen resource. If no resource of a group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
 
 #### Scenario: Only free resources
 - **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free
@@ -46,3 +50,8 @@ For each "Any of <group>", the page SHALL show after the start time the resource
 - **GIVEN** "Prusa MK4" and "Prusa XL" are free Monday 12:00–13:00
 - **WHEN** the user with "Any of 3D printing" chooses "Prusa XL" and saves
 - **THEN** the booking contains "Prusa XL"
+
+#### Scenario: Taken meanwhile
+- **GIVEN** 14:00 is offered for "Any of 3D printing", then both printers are booked 14:00–15:00 by others
+- **WHEN** the user selects 14:00
+- **THEN** no resource choice is shown and 14:00 is no longer offered

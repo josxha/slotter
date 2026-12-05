@@ -18,7 +18,8 @@ Each item has candidates: a single resource is its own candidate; "any of G" has
 - `GetFreeStartsAsync(actor, items, duration, from, to)` with `items` as lists of resource ids; it loads each resource once.
 
 ### D3 Resource choice step
-After a start is chosen, the page shows per "any" item the free candidates as chips, sorted by name, first preselected, with price per hour. `BookingService.GetFreeResourcesAsync(actor, candidateIds, start, end)` returns the free candidates with the same checks. Then options and details load for the chosen resources and the request is built from them. A conflict on save returns to the start times (no message), as today.
+After a start is chosen, the page shows per "any" item the free candidates as chips, sorted by name, first preselected, with price per hour. `BookingService.GetFreeResourcesAsync(actor, candidateIds, start, end)` returns the free candidates with the same checks. Then options and details load for the chosen resources and the request is built from them. A conflict on save returns to the start times (no message), as today; so does a group without a free resource when the start is selected (booked after the month was loaded).
+- The selection state (chips as `ChipKey(ResourceId, GroupId)`, mutual exclusion, loaded resources, choices, chosen resources, request items) lives in `BookingSelection`, a plain class with unit tests. Deselecting drops the option values of resources no longer needed.
 - Why preselect: users who do not care need no extra click; users who do care see the choice.
 
 ### D4 Preselection

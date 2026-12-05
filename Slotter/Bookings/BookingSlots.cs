@@ -21,10 +21,6 @@ public static class BookingSlots
     public static int Grid(IEnumerable<Resource> resources) =>
         resources.Select(r => r.SlotMinutes).DefaultIfEmpty(30).Aggregate(Lcm);
 
-    /// <summary>Shortest allowed duration of single resources: the longest effective minimum, rounded up to the grid.</summary>
-    public static int MinDuration(IReadOnlyCollection<Resource> resources) =>
-        MinDuration(resources.Select(r => (IReadOnlyCollection<Resource>)[r]).ToList());
-
     /// <summary>
     /// Shortest allowed duration of items with candidates: per item the smallest effective minimum of its candidates, of these the
     /// longest, rounded up to the grid of all candidates.
@@ -35,10 +31,6 @@ public static class BookingSlots
         var min = items.Where(i => i.Count > 0).Select(i => i.Min(r => r.EffectiveMinDurationMinutes)).DefaultIfEmpty(grid).Max();
         return (int)Math.Ceiling((double)min / grid) * grid;
     }
-
-    /// <summary>Starts for single resources, each its own item.</summary>
-    public static List<DateTime> FreeStarts(DateTime day, int durationMinutes, IReadOnlyList<SlotResource> resources, DateTime now) =>
-        FreeStarts(day, durationMinutes, resources.Select(r => new SlotItem([r])).ToList(), now);
 
     /// <summary>
     /// Starts on <paramref name="day"/> (local date) on the grid of all candidates at which every item has at least one candidate that
