@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -18,13 +19,15 @@ public sealed class QueryCacheOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>Absolute lifetime of a cached result. Bounds how long a result read during a concurrent write can stay stale.</summary>
+    [Range(1, 1440, ErrorMessage = "QueryCache:ExpirationMinutes must be between 1 and 1440.")]
     public int ExpirationMinutes { get; set; } = 10;
 }
 
 /// <summary>
 /// Second-level cache for catalog queries (EFCoreSecondLevelCacheInterceptor, in-memory).
 /// Only queries that read nothing but <see cref="CachedTypes"/> are cached. These types hold no user data, so a cached
-/// result never depends on who asks. Queries inside explicit transactions (booking and blocked-time writes) are not cached.
+/// result never depends on who asks. Queries inside explicit transactions (booking and blocked-time writes) are not cached;
+/// reads before such a transaction, e.g. the access and opening-hours checks of a booking, are.
 /// </summary>
 public static partial class QueryCache
 {
@@ -41,14 +44,16 @@ public static partial class QueryCache
     public static IServiceCollection AddQueryCache(this IServiceCollection services, IConfiguration configuration,
         Action<EFCacheableLogEvent>? onEvent = null)
     {
-        var options = configuration.GetSection(QueryCacheOptions.SectionName).Get<QueryCacheOptions>() ?? new QueryCacheOptions();
-        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(options));
+        var section = configuration.GetSection(QueryCacheOptions.SectionName);
+        services.AddOptions<QueryCacheOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
+        var options = section.Get<QueryCacheOptions>() ?? new QueryCacheOptions();
         if (!options.Enabled)
         {
             return services;
         }
 
-        var lifetime = TimeSpan.FromMinutes(options.ExpirationMinutes);
+        // An invalid value fails at startup (ValidateOnStart); clamp so registration itself does not throw before that.
+        var lifetime = TimeSpan.FromMinutes(Math.Max(1, options.ExpirationMinutes));
         services.AddEFSecondLevelCache(o =>
         {
             o.UseMemoryCacheProvider(CacheExpirationMode.Absolute, lifetime)
@@ -79,7 +84,8 @@ public static partial class QueryCache
 /// Clears the whole query cache after a write to a cached table. Clearing everything covers rows the
 /// database deletes by cascade, which the interceptor's per-table invalidation cannot see, and bulk updates
 /// (<c>ExecuteDelete</c>), which it does not intercept. Catalog writes are rare administrative actions.
-/// A write inside a transaction clears on commit, so no concurrent reader caches the old rows after the clear.
+/// A write inside a transaction clears on commit, so readers inside the transaction window do not keep old rows;
+/// a reader that finishes after the clear can still store them until expiry.
 /// </summary>
 public sealed class QueryCacheInvalidator(IEFCacheServiceProvider cache) : DbCommandInterceptor, IDbTransactionInterceptor
 {

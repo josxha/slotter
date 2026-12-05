@@ -14,6 +14,7 @@ using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Users;
+using Slotter.Tests.Data;
 
 namespace Slotter.Tests.Authorization;
 
@@ -54,12 +55,13 @@ public sealed class AccessControlFixture : IDisposable
 
     public static readonly IReadOnlySet<string> LdapAttributeKeys = new HashSet<string> { "employee-id" };
 
+    /// <summary>Hits and stores of the query cache.</summary>
+    public QueryCacheProbe Cache { get; } = new();
+
     /// <param name="useFile">
     /// True: temporary database file, each context opens its own connection (for concurrency tests).
     /// False: one shared in-memory connection.
     /// </param>
-    /// <summary>Hits and stores of the query cache.</summary>
-    public List<EFCoreSecondLevelCacheInterceptor.EFCacheableLogEvent> CacheEvents { get; } = [];
 
     public AccessControlFixture(bool useFile = false)
     {
@@ -72,13 +74,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
         services.AddLocalization();
         // Every database test runs with the query cache, so its invalidation is tested by the whole suite.
-        services.AddQueryCache(new ConfigurationBuilder().Build(), e =>
-        {
-            lock (CacheEvents)
-            {
-                CacheEvents.Add(e);
-            }
-        });
+        services.AddQueryCache(new ConfigurationBuilder().Build(), Cache.Record);
         void Configure(IServiceProvider sp, DbContextOptionsBuilder o)
         {
             if (_file is null)
@@ -159,18 +155,7 @@ public sealed class AccessControlFixture : IDisposable
     private void AssertOnlyCatalogCached()
     {
         using var scope = Services.CreateScope();
-        var model = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model;
-        var cached = QueryCache.CachedTypes.Select(t => model.FindEntityType(t)!.GetTableName()!).ToHashSet();
-        var others = model.GetEntityTypes().Select(t => t.GetTableName()).OfType<string>().Where(t => !cached.Contains(t)).Distinct().ToList();
-        List<string> stored;
-        lock (CacheEvents)
-        {
-            stored = CacheEvents.Where(e => e.EventId == EFCoreSecondLevelCacheInterceptor.CacheableLogEventId.QueryResultCached)
-                .Select(e => e.CommandText ?? "").ToList();
-        }
-
-        var leaked = stored.FirstOrDefault(sql => others.Any(t => sql.Contains($"\"{t}\"", StringComparison.Ordinal)));
-        Assert.True(leaked is null, $"Query outside the catalog was cached: {leaked}");
+        Cache.AssertOnlyCatalogCached(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model);
     }
 
     public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();

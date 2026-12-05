@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Security.Claims;
 using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Slotter.Bookables;
 using Slotter.Data;
 using Slotter.OpeningHours;
@@ -45,16 +49,24 @@ public sealed class QueryCacheTests : IDisposable
         return result.Id!.Value;
     }
 
-    private int Hits(string table) => _f.CacheEvents.Count(e =>
+    private int Hits(string table) => _f.Cache.Events.Count(e =>
         e.EventId == CacheableLogEventId.CacheHit && e.CommandText?.Contains($"\"{table}\"", StringComparison.Ordinal) == true);
 
     [Fact]
-    public void Cached_types_hold_no_user_data()
+    public void Cached_types_reference_only_cached_types()
     {
-        foreach (var type in QueryCache.CachedTypes)
+        // Closed under foreign keys: no cached table can reference an account or a user-owned row, whatever the column is called.
+        using var scope = _f.Services.CreateScope();
+        var model = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model;
+        var cached = QueryCache.CachedTypes.Select(t => model.FindEntityType(t)!).ToHashSet();
+        foreach (var type in cached)
         {
-            Assert.DoesNotContain(type.GetProperties(), p =>
-                p.PropertyType == typeof(ApplicationUser) || p.Name.Contains("User", StringComparison.OrdinalIgnoreCase));
+            foreach (var fk in type.GetForeignKeys())
+            {
+                Assert.True(cached.Contains(fk.PrincipalEntityType), $"{type.DisplayName()} references {fk.PrincipalEntityType.DisplayName()}");
+            }
+
+            Assert.DoesNotContain(type.ClrType.GetProperties(), p => p.PropertyType == typeof(ApplicationUser));
         }
     }
 
@@ -85,8 +97,8 @@ public sealed class QueryCacheTests : IDisposable
                 .ToListAsync();
         }
 
-        // AccessControlFixture.Dispose fails the test if one of these queries was cached.
-        Assert.DoesNotContain(_f.CacheEvents, e => e.EventId == CacheableLogEventId.QueryResultCached);
+        // AccessControlFixture.Dispose also fails the test if any query outside the catalog was cached.
+        Assert.DoesNotContain(_f.Cache.Stored, sql => new[] { "\"AspNetUsers\"", "\"Bookings\"", "\"AspNetUserRoles\"" }.Any(t => sql.Contains(t, StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -132,5 +144,27 @@ public sealed class QueryCacheTests : IDisposable
         }
 
         Assert.Empty(await resources.GetAllAsync());
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1440, true)]
+    [InlineData(0, false)]
+    [InlineData(-5, false)]
+    public async Task Expiration_is_validated_at_startup(int minutes, bool valid)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["QueryCache:ExpirationMinutes"] = minutes.ToString(CultureInfo.InvariantCulture) })
+            .Build();
+        await using var provider = new ServiceCollection().AddQueryCache(configuration).BuildServiceProvider();
+        var validate = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync();
+        if (valid)
+        {
+            await validate();
+        }
+        else
+        {
+            Assert.Contains("QueryCache:ExpirationMinutes", (await Assert.ThrowsAsync<OptionsValidationException>(validate)).Message);
+        }
     }
 }

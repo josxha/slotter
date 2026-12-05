@@ -146,7 +146,7 @@ Results of queries that read only resources, groups, options, opening hours and 
 | Key | Default | Meaning |
 |---|---|---|
 | `QueryCache:Enabled` | `true` | `false` turns the cache off. |
-| `QueryCache:ExpirationMinutes` | `10` | Lifetime of a cached result. |
+| `QueryCache:ExpirationMinutes` | `10` | Lifetime of a cached result (1–1440). Also the longest time a change made during a concurrent read can stay invisible. |
 
 ## Technical log
 
