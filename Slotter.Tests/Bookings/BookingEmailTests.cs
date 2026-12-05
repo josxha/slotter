@@ -87,6 +87,33 @@ public sealed class BookingEmailTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Email_disabled_renders_nothing_even_without_a_valid_public_url()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        F.Email.Enabled = false;
+        F.App.PublicUrl = "not a url";
+
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        Assert.NotNull(await LoadAsync(id));
+        Assert.Empty(F.Emails.Sent);
+    }
+
+    [Fact]
+    public async Task Error_while_rendering_the_email_does_not_fail_the_booking()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        F.App.PublicUrl = "not a url";
+
+        var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+
+        Assert.NotNull(await LoadAsync(id));
+        Assert.Empty(F.Emails.Sent);
+    }
+
+    [Fact]
     public async Task Cancelled_and_changed_by_staff()
     {
         await InitAsync();

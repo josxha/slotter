@@ -11,19 +11,21 @@ namespace Slotter.Bookings;
 
 /// <summary>
 /// Confirmation, change, cancellation and reminder emails to the user a booking is for. Rendered in <see cref="Booking.Culture"/>;
-/// the link to the details page is based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
+/// the link to the details page is based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent; renders nothing
+/// while email is disabled.
 /// </summary>
 public sealed class BookingEmailSender(
     IEmailService email,
     EmailTemplateRenderer renderer,
     IStringLocalizer<AppStrings> localizer,
-    IOptionsMonitor<AppOptions> app)
+    IOptionsMonitor<AppOptions> app,
+    IOptionsMonitor<EmailOptions> emailOptions)
 {
     /// <param name="booking">With items, values and attributes.</param>
     /// <param name="actedBy">Display name of the user who booked, changed or cancelled, if not the recipient.</param>
     public async Task<bool> SendAsync(string type, Booking booking, ApplicationUser recipient, string? actedBy, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(recipient.Email))
+        if (!emailOptions.CurrentValue.Enabled || string.IsNullOrWhiteSpace(recipient.Email))
         {
             return false;
         }
@@ -40,7 +42,7 @@ public sealed class BookingEmailSender(
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
                 ["Details"] = Details(type, booking, actedBy),
             };
-            var link = new Uri(app.CurrentValue.PublicBaseUri(), $"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}").AbsoluteUri;
+            var link = app.CurrentValue.Link($"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}");
             message = renderer.Render(to, type, values, link);
         }
         finally
