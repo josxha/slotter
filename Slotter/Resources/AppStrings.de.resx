@@ -2491,4 +2491,205 @@ deine Buchung wurde storniert.
   <data name="MyBookings_None" xml:space="preserve">
     <value>Keine anstehenden Buchungen.</value>
   </data>
+  <data name="Booking_Problem_Blocked" xml:space="preserve">
+    <value>{Resource} ist gesperrt {From}–{To}: {Reason}</value>
+  </data>
+  <data name="Booking_Problem_BlockedOpenEnd" xml:space="preserve">
+    <value>{Resource} ist ab {From} bis auf Weiteres gesperrt: {Reason}</value>
+  </data>
+  <data name="BlockedTime_OpenPeriod" xml:space="preserve">
+    <value>ab {0} bis auf Weiteres</value>
+  </data>
+  <data name="Email_BlockedTime" xml:space="preserve">
+    <value>Storniert wegen der Sperrzeit</value>
+  </data>
+  <data name="Permission_ManageBlockedTimes" xml:space="preserve">
+    <value>Sperrzeiten verwalten</value>
+  </data>
+  <data name="Permission_ManageBlockedTimes_Description" xml:space="preserve">
+    <value>Ressourcen für einen Zeitraum sperren und betroffene Buchungen behalten oder stornieren.</value>
+  </data>
+  <data name="Nav_BlockedTimes" xml:space="preserve">
+    <value>Sperrzeiten</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeCreated" xml:space="preserve">
+    <value>{Actor} hat {Subject} gesperrt ({Interval}): {BlockReason}</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeChanged" xml:space="preserve">
+    <value>{Actor} hat die Sperrzeit von {Subject} geändert ({Interval}): {Changes}</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeDeleted" xml:space="preserve">
+    <value>{Actor} hat die Sperrzeit von {Subject} gelöscht ({Interval}): {BlockReason}</value>
+  </data>
+  <data name="EventDetail_BlockReason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="EventDetail_Changes" xml:space="preserve">
+    <value>Änderungen</value>
+  </data>
+  <data name="BlockedTime_Problem_NotAllowed" xml:space="preserve">
+    <value>Sie dürfen keine Sperrzeiten verwalten.</value>
+  </data>
+  <data name="BlockedTime_Problem_NotFound" xml:space="preserve">
+    <value>Sperrzeit nicht gefunden.</value>
+  </data>
+  <data name="BlockedTime_Problem_ChangedMeanwhile" xml:space="preserve">
+    <value>Jemand anderes hat diese Sperrzeit geändert. Laden Sie die Seite neu.</value>
+  </data>
+  <data name="BlockedTime_Problem_NoResource" xml:space="preserve">
+    <value>Wählen Sie mindestens eine Ressource.</value>
+  </data>
+  <data name="BlockedTime_Problem_ResourceNotFound" xml:space="preserve">
+    <value>Eine gewählte Ressource gibt es nicht mehr.</value>
+  </data>
+  <data name="BlockedTime_Problem_EndBeforeStart" xml:space="preserve">
+    <value>Das Ende muss nach dem Beginn liegen.</value>
+  </data>
+  <data name="BlockedTime_Problem_ReasonRequired" xml:space="preserve">
+    <value>Geben Sie einen Grund an.</value>
+  </data>
+  <data name="BlockedTime_Problem_ReasonTooLong" xml:space="preserve">
+    <value>Höchstens {0} Zeichen.</value>
+  </data>
+  <data name="BlockedTime_Problem_InstancesOutOfRange" xml:space="preserve">
+    <value>Geben Sie eine Zahl von 1 bis {1} ein.</value>
+  </data>
+  <data name="BlockedTime_Problem_NotRunning" xml:space="preserve">
+    <value>Nur eine laufende Sperrzeit kann beendet werden.</value>
+  </data>
+  <data name="Blocked_List_Title" xml:space="preserve">
+    <value>Sperrzeiten</value>
+  </data>
+  <data name="Blocked_List_New" xml:space="preserve">
+    <value>Neue Sperrzeit</value>
+  </data>
+  <data name="Blocked_List_Help" xml:space="preserve">
+    <value>Gesperrte Ressourcen können im Zeitraum nicht gebucht werden, zum Beispiel solange eine Maschine defekt ist oder während einer Veranstaltung. Sperrzeiten sind keine Buchungen und zählen nicht als Nutzung.</value>
+  </data>
+  <data name="Blocked_List_Empty" xml:space="preserve">
+    <value>Keine Sperrzeiten.</value>
+  </data>
+  <data name="Blocked_Filter_Period" xml:space="preserve">
+    <value>Zeitraum</value>
+  </data>
+  <data name="Blocked_Filter_Group" xml:space="preserve">
+    <value>Gruppe</value>
+  </data>
+  <data name="Blocked_Period_CurrentAndUpcoming" xml:space="preserve">
+    <value>Aktuelle und kommende</value>
+  </data>
+  <data name="Blocked_Period_Past" xml:space="preserve">
+    <value>Vergangene</value>
+  </data>
+  <data name="Blocked_Period_All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Blocked_Field_Period" xml:space="preserve">
+    <value>Zeitraum</value>
+  </data>
+  <data name="Blocked_Field_Instances" xml:space="preserve">
+    <value>Gesperrte Instanzen</value>
+  </data>
+  <data name="Blocked_Field_Reason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="Blocked_Field_CreatedBy" xml:space="preserve">
+    <value>Angelegt von</value>
+  </data>
+  <data name="Blocked_Running" xml:space="preserve">
+    <value>Läuft</value>
+  </data>
+  <data name="Blocked_EndNow" xml:space="preserve">
+    <value>Jetzt beenden</value>
+  </data>
+  <data name="Blocked_Ended" xml:space="preserve">
+    <value>Sperrzeit beendet.</value>
+  </data>
+  <data name="Blocked_Delete_Title" xml:space="preserve">
+    <value>Sperrzeit löschen</value>
+  </data>
+  <data name="Blocked_Delete_Confirm" xml:space="preserve">
+    <value>Sperrzeit von {0} ({1}) löschen?</value>
+  </data>
+  <data name="Blocked_Deleted" xml:space="preserve">
+    <value>Sperrzeit gelöscht.</value>
+  </data>
+  <data name="Blocked_AllInstances" xml:space="preserve">
+    <value>Alle Instanzen</value>
+  </data>
+  <data name="Blocked_AllResources" xml:space="preserve">
+    <value>Alle Ressourcen</value>
+  </data>
+  <data name="Blocked_SelectGroup" xml:space="preserve">
+    <value>Gruppe hinzufügen:</value>
+  </data>
+  <data name="Blocked_StartDate" xml:space="preserve">
+    <value>Startdatum</value>
+  </data>
+  <data name="Blocked_StartTime" xml:space="preserve">
+    <value>Startzeit</value>
+  </data>
+  <data name="Blocked_EndDate" xml:space="preserve">
+    <value>Enddatum</value>
+  </data>
+  <data name="Blocked_EndTime" xml:space="preserve">
+    <value>Endzeit</value>
+  </data>
+  <data name="Blocked_OpenEnd" xml:space="preserve">
+    <value>Bis auf Weiteres</value>
+  </data>
+  <data name="Blocked_InstancesHelp" xml:space="preserve">
+    <value>Je Ressource gesperrt; mehr als vorhanden sperrt alle.</value>
+  </data>
+  <data name="Blocked_ReasonHelp" xml:space="preserve">
+    <value>Wird Nutzern auf der Buchungsseite angezeigt.</value>
+  </data>
+  <data name="Blocked_Form_TitleNew" xml:space="preserve">
+    <value>Neue Sperrzeit</value>
+  </data>
+  <data name="Blocked_Form_TitleEdit" xml:space="preserve">
+    <value>Sperrzeit bearbeiten</value>
+  </data>
+  <data name="Blocked_Conflicts_Title" xml:space="preserve">
+    <value>Betroffene Buchungen</value>
+  </data>
+  <data name="Blocked_Conflicts_Help" xml:space="preserve">
+    <value>Diese Buchungen überschreiten während der Sperrzeit die freien Instanzen. Wählen Sie je Buchung, ob sie bleibt oder storniert wird. Vor der Bestätigung wird nichts gespeichert.</value>
+  </data>
+  <data name="Blocked_Conflicts_Choice" xml:space="preserve">
+    <value>Buchung</value>
+  </data>
+  <data name="Blocked_Keep" xml:space="preserve">
+    <value>Behalten</value>
+  </data>
+  <data name="Blocked_Cancel" xml:space="preserve">
+    <value>Stornieren</value>
+  </data>
+  <data name="Blocked_Conflicts_Confirm" xml:space="preserve">
+    <value>Bestätigen und speichern</value>
+  </data>
+  <data name="Blocked_Conflicts_CancelAll" xml:space="preserve">
+    <value>Alle stornieren</value>
+  </data>
+  <data name="Blocked_Conflicts_Abort" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Blocked_Conflicts_Changed" xml:space="preserve">
+    <value>Die betroffenen Buchungen haben sich geändert. Prüfen Sie die Liste erneut.</value>
+  </data>
+  <data name="Blocked_Saved" xml:space="preserve">
+    <value>Sperrzeit gespeichert.</value>
+  </data>
+  <data name="Blocked_SavedCancelled" xml:space="preserve">
+    <value>Sperrzeit gespeichert, {0} Buchung(en) storniert.</value>
+  </data>
+  <data name="Book_Blocked" xml:space="preserve">
+    <value>{0} ist gesperrt {1}: {2}</value>
+  </data>
+  <data name="Book_BlockedOpen" xml:space="preserve">
+    <value>{0} ist ab {1} bis auf Weiteres gesperrt: {2}</value>
+  </data>
+  <data name="Book_BlockedInstances" xml:space="preserve">
+    <value>{0} von {1} Instanzen gesperrt</value>
+  </data>
 </root>

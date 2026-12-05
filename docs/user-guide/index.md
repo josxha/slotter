@@ -18,6 +18,7 @@ Management pages are grouped under **Administration** in the navigation. Each en
 | [Resources](resources.md) | Manage resources |
 | [Resource groups](resource-groups.md) | Manage resources |
 | [Options](resource-options.md) | Manage resources |
+| [Blocked times](blocked-times.md) | Manage blocked times |
 | [Roles](roles.md) | Manage roles |
 | [Event log](event-log.md) | View event log |
 

@@ -2491,4 +2491,205 @@ your booking was cancelled.
   <data name="MyBookings_None" xml:space="preserve">
     <value>No upcoming bookings.</value>
   </data>
+  <data name="Booking_Problem_Blocked" xml:space="preserve">
+    <value>{Resource} is blocked {From}–{To}: {Reason}</value>
+  </data>
+  <data name="Booking_Problem_BlockedOpenEnd" xml:space="preserve">
+    <value>{Resource} is blocked from {From} until further notice: {Reason}</value>
+  </data>
+  <data name="BlockedTime_OpenPeriod" xml:space="preserve">
+    <value>from {0} until further notice</value>
+  </data>
+  <data name="Email_BlockedTime" xml:space="preserve">
+    <value>Cancelled because of the blocked time</value>
+  </data>
+  <data name="Permission_ManageBlockedTimes" xml:space="preserve">
+    <value>Manage blocked times</value>
+  </data>
+  <data name="Permission_ManageBlockedTimes_Description" xml:space="preserve">
+    <value>Block resources for a period and keep or cancel the affected bookings.</value>
+  </data>
+  <data name="Nav_BlockedTimes" xml:space="preserve">
+    <value>Blocked times</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeCreated" xml:space="preserve">
+    <value>{Actor} blocked {Subject} ({Interval}): {BlockReason}</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeChanged" xml:space="preserve">
+    <value>{Actor} changed the blocked time of {Subject} ({Interval}): {Changes}</value>
+  </data>
+  <data name="Event_Resources_BlockedTimeDeleted" xml:space="preserve">
+    <value>{Actor} deleted the blocked time of {Subject} ({Interval}): {BlockReason}</value>
+  </data>
+  <data name="EventDetail_BlockReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="EventDetail_Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="BlockedTime_Problem_NotAllowed" xml:space="preserve">
+    <value>You may not manage blocked times.</value>
+  </data>
+  <data name="BlockedTime_Problem_NotFound" xml:space="preserve">
+    <value>Blocked time not found.</value>
+  </data>
+  <data name="BlockedTime_Problem_ChangedMeanwhile" xml:space="preserve">
+    <value>Someone else changed this blocked time. Reload the page.</value>
+  </data>
+  <data name="BlockedTime_Problem_NoResource" xml:space="preserve">
+    <value>Select at least one resource.</value>
+  </data>
+  <data name="BlockedTime_Problem_ResourceNotFound" xml:space="preserve">
+    <value>A selected resource no longer exists.</value>
+  </data>
+  <data name="BlockedTime_Problem_EndBeforeStart" xml:space="preserve">
+    <value>The end must be after the start.</value>
+  </data>
+  <data name="BlockedTime_Problem_ReasonRequired" xml:space="preserve">
+    <value>Enter a reason.</value>
+  </data>
+  <data name="BlockedTime_Problem_ReasonTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="BlockedTime_Problem_InstancesOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {1}.</value>
+  </data>
+  <data name="BlockedTime_Problem_NotRunning" xml:space="preserve">
+    <value>Only a running blocked time can be ended.</value>
+  </data>
+  <data name="Blocked_List_Title" xml:space="preserve">
+    <value>Blocked times</value>
+  </data>
+  <data name="Blocked_List_New" xml:space="preserve">
+    <value>New blocked time</value>
+  </data>
+  <data name="Blocked_List_Help" xml:space="preserve">
+    <value>Blocked resources cannot be booked during the period, for example while a machine is broken or during an event. Blocked times are not bookings and do not count as usage.</value>
+  </data>
+  <data name="Blocked_List_Empty" xml:space="preserve">
+    <value>No blocked times.</value>
+  </data>
+  <data name="Blocked_Filter_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Blocked_Filter_Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Blocked_Period_CurrentAndUpcoming" xml:space="preserve">
+    <value>Current and upcoming</value>
+  </data>
+  <data name="Blocked_Period_Past" xml:space="preserve">
+    <value>Past</value>
+  </data>
+  <data name="Blocked_Period_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Blocked_Field_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Blocked_Field_Instances" xml:space="preserve">
+    <value>Blocked instances</value>
+  </data>
+  <data name="Blocked_Field_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Blocked_Field_CreatedBy" xml:space="preserve">
+    <value>Created by</value>
+  </data>
+  <data name="Blocked_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Blocked_EndNow" xml:space="preserve">
+    <value>End now</value>
+  </data>
+  <data name="Blocked_Ended" xml:space="preserve">
+    <value>Blocked time ended.</value>
+  </data>
+  <data name="Blocked_Delete_Title" xml:space="preserve">
+    <value>Delete blocked time</value>
+  </data>
+  <data name="Blocked_Delete_Confirm" xml:space="preserve">
+    <value>Delete the blocked time of {0} ({1})?</value>
+  </data>
+  <data name="Blocked_Deleted" xml:space="preserve">
+    <value>Blocked time deleted.</value>
+  </data>
+  <data name="Blocked_AllInstances" xml:space="preserve">
+    <value>All instances</value>
+  </data>
+  <data name="Blocked_AllResources" xml:space="preserve">
+    <value>All resources</value>
+  </data>
+  <data name="Blocked_SelectGroup" xml:space="preserve">
+    <value>Add group:</value>
+  </data>
+  <data name="Blocked_StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="Blocked_StartTime" xml:space="preserve">
+    <value>Start time</value>
+  </data>
+  <data name="Blocked_EndDate" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Blocked_EndTime" xml:space="preserve">
+    <value>End time</value>
+  </data>
+  <data name="Blocked_OpenEnd" xml:space="preserve">
+    <value>Until further notice</value>
+  </data>
+  <data name="Blocked_InstancesHelp" xml:space="preserve">
+    <value>Blocked per resource; more than a resource has blocks all of them.</value>
+  </data>
+  <data name="Blocked_ReasonHelp" xml:space="preserve">
+    <value>Shown to users on the booking page.</value>
+  </data>
+  <data name="Blocked_Form_TitleNew" xml:space="preserve">
+    <value>New blocked time</value>
+  </data>
+  <data name="Blocked_Form_TitleEdit" xml:space="preserve">
+    <value>Edit blocked time</value>
+  </data>
+  <data name="Blocked_Conflicts_Title" xml:space="preserve">
+    <value>Affected bookings</value>
+  </data>
+  <data name="Blocked_Conflicts_Help" xml:space="preserve">
+    <value>These bookings exceed the free instances during the blocked time. Choose for each booking whether to keep or cancel it. Nothing is saved before you confirm.</value>
+  </data>
+  <data name="Blocked_Conflicts_Choice" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Blocked_Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Blocked_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Blocked_Conflicts_Confirm" xml:space="preserve">
+    <value>Confirm and save</value>
+  </data>
+  <data name="Blocked_Conflicts_CancelAll" xml:space="preserve">
+    <value>Cancel all</value>
+  </data>
+  <data name="Blocked_Conflicts_Abort" xml:space="preserve">
+    <value>Abort</value>
+  </data>
+  <data name="Blocked_Conflicts_Changed" xml:space="preserve">
+    <value>The affected bookings changed. Check the list again.</value>
+  </data>
+  <data name="Blocked_Saved" xml:space="preserve">
+    <value>Blocked time saved.</value>
+  </data>
+  <data name="Blocked_SavedCancelled" xml:space="preserve">
+    <value>Blocked time saved, {0} booking(s) cancelled.</value>
+  </data>
+  <data name="Book_Blocked" xml:space="preserve">
+    <value>{0} is blocked {1}: {2}</value>
+  </data>
+  <data name="Book_BlockedOpen" xml:space="preserve">
+    <value>{0} is blocked from {1} until further notice: {2}</value>
+  </data>
+  <data name="Book_BlockedInstances" xml:space="preserve">
+    <value>{0} of {1} instances blocked</value>
+  </data>
 </root>

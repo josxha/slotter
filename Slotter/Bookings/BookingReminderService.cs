@@ -85,7 +85,7 @@ public sealed class BookingReminderService(
                 && await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct) is { } user)
             {
                 booking.Items.Sort((a, b) => a.Id.CompareTo(b.Id));
-                await sender.SendAsync(EmailTypes.BookingReminder, booking, user, actedBy: null, ct);
+                await sender.SendAsync(EmailTypes.BookingReminder, booking, user, actedBy: null, ct: ct);
             }
         }
 

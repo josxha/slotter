@@ -21,6 +21,7 @@ nav = [
     "user-guide/resource-groups.md",
     "user-guide/resource-options.md",
     "user-guide/bookings.md",
+    "user-guide/blocked-times.md",
     "user-guide/users.md",
     "user-guide/event-log.md",
   ] },

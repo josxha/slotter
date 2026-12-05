@@ -10,12 +10,16 @@ public static class BookingProblemText
     {
         var culture = CultureInfo.CurrentCulture;
         var sameDay = problem is { From: { } f, To: { } t } && f.Date == t.Date;
+        var blocked = problem.Code is BookingProblemCode.Blocked or BookingProblemCode.BlockedOpenEnd;
         var values = new Dictionary<string, string>
         {
             ["Resource"] = problem.Resource ?? "",
             ["Count"] = problem.Count?.ToString(culture) ?? "",
-            ["From"] = problem.From is { } from ? (problem.To is null ? from.ToString("ddd g", culture) : from.ToString(sameDay ? "t" : "g", culture)) : "",
-            ["To"] = problem.To is { } to ? to.ToString(sameDay ? "t" : "g", culture) : "",
+            ["From"] = problem.From is { } from
+                ? blocked || problem.To is null ? BookingFormat.DayTime(from) : from.ToString(sameDay ? "t" : "g", culture)
+                : "",
+            ["To"] = problem.To is { } to ? sameDay ? to.ToString("t", culture) : blocked ? BookingFormat.DayTime(to) : to.ToString("g", culture) : "",
+            ["Reason"] = problem.Reason ?? "",
             ["Issue"] = problem.Issue is { } issue ? localizer[$"Booking_Violation_{issue.Violation}", issue.Subject ?? ""] : "",
         };
         var template = localizer[$"Booking_Problem_{problem.Code}"].Value;

@@ -43,7 +43,7 @@ A booking SHALL be rejected if the slot that begins at its start has already end
 - **THEN** the booking is saved
 
 ### Requirement: Instances limit concurrent bookings
-At every moment of the interval, the number of bookings of a resource that overlap it, including the new one, SHALL NOT exceed the resource's number of instances. Two intervals SHALL overlap if each starts before the other ends; adjacent bookings SHALL NOT overlap. A violation SHALL name the resource and the time range of the conflicting bookings.
+At every moment of the interval, the number of bookings of a resource that overlap it, including the new one, plus the instances blocked by blocked times (see blocked-times) SHALL NOT exceed the resource's number of instances. Two intervals SHALL overlap if each starts before the other ends; adjacent bookings SHALL NOT overlap. A violation SHALL name the resource and the time range of the conflicting bookings, or the period and reason of the blocked time.
 
 #### Scenario: Resource already booked
 - **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
@@ -69,6 +69,11 @@ At every moment of the interval, the number of bookings of a resource that overl
 - **GIVEN** "Prusa MK4" with 2 instances is booked 13:00–14:00 and 14:00–15:00
 - **WHEN** "anna" books it 13:30–14:30
 - **THEN** the booking is saved
+
+#### Scenario: Booking and blocked instance
+- **GIVEN** "Prusa MK4" with 2 instances is booked 13:00–14:00 and 1 instance is blocked Monday 08:00–18:00 with reason "Maintenance"
+- **WHEN** "anna" books it 13:30–14:30
+- **THEN** the booking is rejected with "Prusa MK4 is blocked Monday 08:00–18:00: Maintenance"
 
 #### Scenario: Concurrent requests for the last instance
 - **GIVEN** "Laser cutter" with 1 instance is free Monday 13:00–14:00

@@ -189,3 +189,10 @@ Format:
 - Context: Some resources of a group are interchangeable (e.g. 3D printers). Users want a free time first and do not care which machine they get; others want a specific machine.
 - Decision: The booking flow stays one flow. A requested item is a single resource or "any of group" with the bookable resources of the group as candidates. `BookingSlots.FreeStarts` offers a start if every item has one candidate that fits; grid = least common multiple of all candidates, minimum = largest of the smallest minimum per item. After the start, the user picks one of the free candidates (first preselected); the booking stores that resource. The system never assigns a resource on its own. Rules: [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md); details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-any-resource-of-group/design.md).
 - Consequences: The grid of all candidates can hide starts that one candidate alone would allow. No URL for "any of group" yet.
+
+## 026 – Blocked times as blocked instances in the conflict check, save with explicit choices
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Booked Scheduler cut blackouts and bookings automatically; operators need to block resources, sometimes single instances and without known end.
+- Decision: Blocked instances enter the existing instance check as intervals; saving a blocked time asks keep or cancel per affected booking and saves both in one transaction. Rules: [blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-blocked-times/design.md) (D2, D5).
+- Consequences: Kept bookings can exceed the instances during a blocked time. No recurrence. Blocked times have no own history; the event log records changes.

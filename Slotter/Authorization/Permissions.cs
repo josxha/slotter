@@ -27,10 +27,13 @@ public static class Permissions
     /// <summary>List all bookings and open bookings of other users. Guards the tab "All bookings"; checked by the booking service.</summary>
     public const string ViewBookings = "ViewBookings";
 
+    /// <summary>Create, change and delete blocked times. Guards <c>/blocked-times</c>; checked by the blocked time service.</summary>
+    public const string ManageBlockedTimes = "ManageBlockedTimes";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
     public static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)

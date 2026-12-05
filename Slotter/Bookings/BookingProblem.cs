@@ -19,6 +19,15 @@ public enum BookingProblemCode
 
     /// <summary>No instance free; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting bookings.</summary>
     Conflict,
+
+    /// <summary>
+    /// A blocked time takes the last instance; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> is its period,
+    /// <see cref="BookingProblem.Reason"/> its reason.
+    /// </summary>
+    Blocked,
+
+    /// <summary>Like <see cref="Blocked"/> for a blocked time without end (<see cref="BookingProblem.To"/> is null).</summary>
+    BlockedOpenEnd,
     UserNotFound,
     BookingNotFound,
     NotAllowed,
@@ -45,7 +54,8 @@ public sealed record BookingProblem(
     string Field = BookingFields.General,
     DateTime? From = null,
     DateTime? To = null,
-    int? Count = null);
+    int? Count = null,
+    string? Reason = null);
 
 public static class BookingFields
 {

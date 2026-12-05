@@ -7,6 +7,7 @@ using MudBlazor.Translations;
 using Serilog;
 using Slotter.Authentication;
 using Slotter.Authorization;
+using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Components;
@@ -105,6 +106,7 @@ builder.Services.AddScoped<ResourceOptionService>();
 builder.Services.AddSingleton<LocalClock>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<BookingEmailSender>();
+builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddHostedService<BookingReminderService>();
 
