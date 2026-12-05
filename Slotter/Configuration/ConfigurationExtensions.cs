@@ -28,6 +28,18 @@ public static class ConfigurationExtensions
                 "Ldap:AttributeMapping:Attributes may only map attributes defined in Users:Attributes.")
             .ValidateOnStart();
 
+        services.AddOptions<OidcOptions>()
+            .Bind(configuration.GetSection(OidcOptions.SectionName))
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Authority), "Oidc:Authority is required when Oidc:Enabled is true.")
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.ClientId), "Oidc:ClientId is required when Oidc:Enabled is true.")
+            .Validate(o => !o.Enabled || o.Authority.Length == 0 || IsHttpUrl(o.Authority), "Oidc:Authority must be an absolute http or https URL.")
+            .Validate(o => !o.Enabled || o.EffectiveScopes.Contains("openid"), "Oidc:Scopes must contain openid.")
+            .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.ClaimMapping.UserName) || !string.IsNullOrWhiteSpace(o.ClaimMapping.Email),
+                "Oidc:ClaimMapping:UserName or Oidc:ClaimMapping:Email is required when Oidc:Enabled is true.")
+            .Validate<IOptions<UserAttributeOptions>>(
+                (o, users) => UserAttributeRules.UnknownKeys(o.ClaimMapping.Attributes.Keys, users.Value.Attributes).Count == 0,
+                "Oidc:ClaimMapping:Attributes may only map attributes defined in Users:Attributes.")
+            .ValidateOnStart();
         services.AddOptions<UserAttributeOptions>()
             .Bind(configuration.GetSection(UserAttributeOptions.SectionName))
             .ValidateOnStart();

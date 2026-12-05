@@ -1,214 +1,76 @@
 ﻿@page "/account/external-login"
 
-@using System.ComponentModel.DataAnnotations
-@using System.Security.Claims
-@using System.Text
+@using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.AspNetCore.WebUtilities
+@using Slotter.Authentication
 @using Slotter.Data
+@using Slotter.EventLog
 
-@inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
-@inject IUserStore<ApplicationUser> UserStore
-@inject IEmailSender<ApplicationUser> EmailSender
-@inject NavigationManager NavigationManager
+@inject SlotterSignInManager SignInManager
+@inject OidcUserSync OidcUserSync
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<ExternalLogin> Logger
 
-<PageTitle>@L["Register_Title"]</PageTitle>
-
-<StatusMessage Message="@message"/>
-<MudText Typo="Typo.h4" GutterBottom="true">@L["Register_Title"]</MudText>
-<MudText Typo="Typo.h6" GutterBottom="true">@L["ExternalLogin_Associate", ProviderDisplayName ?? ""]</MudText>
-
-<MudAlert Severity="Severity.Info" Class="mb-4">@L["ExternalLogin_Authenticated", ProviderDisplayName ?? ""]</MudAlert>
-
-<MudGrid>
-    <MudItem xs="12" md="6">
-        <MudPaper Elevation="1" Class="pa-6">
-            <EditForm Model="Input" OnValidSubmit="OnValidSubmitAsync" FormName="confirmation" method="post">
-                <DataAnnotationsValidator/>
-                <MudStaticTextField @bind-Value="Input.Email" For="() => Input.Email" Label="@L["Field_Email"]"
-                                    Variant="Variant.Outlined" Class="mb-3" autocomplete="email"/>
-                <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true">
-                    @L["Register_Submit"]
-                </MudStaticButton>
-            </EditForm>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+@* Callback after sign-in at the external provider. Never renders content: every path redirects. *@
 
 @code {
     public const string LoginCallbackAction = "LoginCallback";
 
-    private string? message;
-    private ExternalLoginInfo? externalLoginInfo;
-
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
-
-    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
-
-    [SupplyParameterFromQuery] private string? RemoteError { get; set; }
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
 
     [SupplyParameterFromQuery] private string? Action { get; set; }
 
-    private string? ProviderDisplayName => externalLoginInfo?.ProviderDisplayName;
-
     protected override async Task OnInitializedAsync()
     {
-        Input ??= new();
-
-        if (RemoteError is not null)
+        var info = Action == LoginCallbackAction ? await SignInManager.GetExternalLoginInfoAsync() : null;
+        if (info is null || info.LoginProvider != OidcOptions.Scheme)
         {
-            RedirectManager.RedirectToWithStatus("account/login", L["ExternalLogin_ProviderError", RemoteError], HttpContext);
+            RedirectToLogin(Login.ErrorLoadFailed);
             return;
         }
 
-        var info = await SignInManager.GetExternalLoginInfoAsync();
-        if (info is null)
+        var sync = await OidcUserSync.CreateOrUpdateAsync(info.ProviderKey, info.Principal);
+        if (sync.User is null)
         {
-            RedirectManager.RedirectToWithStatus("account/login", L["ExternalLogin_LoadError"], HttpContext);
+            await SignInManager.RecordSignInFailedAsync(sync.UserName, SignInMethods.Oidc, sync.FailureReason!);
+            RedirectToLogin(sync.FailureReason!);
             return;
         }
 
-        externalLoginInfo = info;
-
-        if (HttpMethods.IsGet(HttpContext.Request.Method))
-        {
-            if (Action == LoginCallbackAction)
-            {
-                await OnLoginCallbackAsync();
-                return;
-            }
-
-            // We should only reach this page via the login callback, so redirect back to
-            // the login page if we get here some other way.
-            RedirectManager.RedirectTo("account/login");
-        }
-    }
-
-    private async Task OnLoginCallbackAsync()
-    {
-        if (externalLoginInfo is null)
-        {
-            RedirectManager.RedirectToWithStatus("account/login", L["ExternalLogin_LoadError"], HttpContext);
-            return;
-        }
-
-        // Sign in the user with this external login provider if the user already has a login.
-        var result = await SignInManager.ExternalLoginSignInAsync(
-            externalLoginInfo.LoginProvider,
-            externalLoginInfo.ProviderKey,
-            isPersistent: false,
-            bypassTwoFactor: true);
-
+        // Runs the lockout and CanSignIn checks; the provider key is the subject the account was linked with.
+        var result = await SignInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         if (result.Succeeded)
         {
-            Logger.LogInformation(
-                "{Name} logged in with {LoginProvider} provider.",
-                externalLoginInfo.Principal.Identity?.Name,
-                externalLoginInfo.LoginProvider);
+            Logger.LogInformation("User {UserName} logged in via OIDC.", sync.User.UserName);
             RedirectManager.RedirectTo(ReturnUrl);
-            return;
         }
         else if (result.IsLockedOut)
         {
             RedirectManager.RedirectTo("account/lockout");
-            return;
         }
-        else if (result.IsNotAllowed
-                 && await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey) is { IsDeactivated: true })
+        else if (sync.User.IsDeactivated)
         {
-            RedirectManager.RedirectToWithStatus("account/login", L["Login_Deactivated"], HttpContext);
-            return;
-        }
-
-        // If the user does not have an account, then ask the user to create an account.
-        if (externalLoginInfo.Principal.HasClaim(c => c.Type == ClaimTypes.Email))
-        {
-            Input.Email = externalLoginInfo.Principal.FindFirstValue(ClaimTypes.Email) ?? "";
-        }
-    }
-
-    private async Task OnValidSubmitAsync()
-    {
-        if (externalLoginInfo is null)
-        {
-            RedirectManager.RedirectToWithStatus("account/login", L["ExternalLogin_LoadError"], HttpContext);
-            return;
-        }
-
-        var emailStore = GetEmailStore();
-        var user = CreateUser();
-
-        await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-
-        var result = await UserManager.CreateAsync(user);
-        if (result.Succeeded)
-        {
-            result = await UserManager.AddLoginAsync(user, externalLoginInfo);
-            if (result.Succeeded)
-            {
-                Logger.LogInformation("User created an account using {Name} provider.", externalLoginInfo.LoginProvider);
-
-                var userId = await UserManager.GetUserIdAsync(user);
-                var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-                code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-
-                var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-                    NavigationManager.ToAbsoluteUri("account/confirm-email").AbsoluteUri,
-                    new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
-                await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
-
-                // If account confirmation is required, we need to show the link if we don't have a real email sender
-                if (UserManager.Options.SignIn.RequireConfirmedAccount)
-                {
-                    RedirectManager.RedirectTo("account/register-confirmation", new() { ["email"] = Input.Email });
-                }
-                else
-                {
-                    await SignInManager.SignInAsync(user, isPersistent: false, externalLoginInfo.LoginProvider);
-                    RedirectManager.RedirectTo(ReturnUrl);
-                }
-            }
+            // Recorded with reason Deactivated by SlotterSignInManager.ExternalLoginSignInAsync.
+            RedirectToLogin(SignInFailureReasons.Deactivated);
         }
         else
         {
-            message = L["Error_WithDetails", string.Join(", ", result.Errors.Select(error => error.Description))];
+            await SignInManager.RecordSignInFailedAsync(sync.User.UserName, SignInMethods.Oidc, SignInFailureReasons.NotAllowed);
+            RedirectToLogin(SignInFailureReasons.NotAllowed);
         }
     }
 
-    private ApplicationUser CreateUser()
+    private void RedirectToLogin(string error)
     {
-        try
+        var query = new Dictionary<string, object?> { [Login.ErrorParameter] = error };
+        if (!string.IsNullOrEmpty(ReturnUrl))
         {
-            return Activator.CreateInstance<ApplicationUser>();
-        }
-        catch
-        {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                                                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor");
-        }
-    }
-
-    private IUserEmailStore<ApplicationUser> GetEmailStore()
-    {
-        if (!UserManager.SupportsUserEmail)
-        {
-            throw new NotSupportedException("The default UI requires a user store with email support.");
+            query["ReturnUrl"] = ReturnUrl;
         }
 
-        return (IUserEmailStore<ApplicationUser>)UserStore;
+        RedirectManager.RedirectTo("account/login", query);
     }
-
-    private sealed class InputModel
-    {
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.Required))]
-        [EmailAddress(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EmailAddress))]
-        public string Email { get; set; } = "";
-    }
-
 }

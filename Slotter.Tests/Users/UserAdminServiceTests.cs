@@ -188,15 +188,17 @@ public sealed class UserAdminServiceTests : IDisposable
         Assert.Equal("LastName", changed.Details[EventDetailKeys.Fields]);
     }
 
-    [Fact]
-    public async Task External_profile_cannot_be_changed_or_get_a_password()
+    [Theory]
+    [InlineData(LoginMethod.Ldap)]
+    [InlineData(LoginMethod.Oidc)]
+    public async Task External_profile_cannot_be_changed_or_get_a_password(LoginMethod method)
     {
         await InitAsync();
         using (var scope = _f.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             Assert.True((await users.CreateAsync(new ApplicationUser
-                { UserName = "jdoe", Email = "jdoe@example.org", LoginMethod = LoginMethod.Ldap })).Succeeded);
+                { UserName = "jdoe", Email = "jdoe@example.org", LoginMethod = method })).Succeeded);
         }
 
         var details = (await _service.ListAsync(Admin, "jdoe", UserStatusFilter.All, 0)).Items.Single();

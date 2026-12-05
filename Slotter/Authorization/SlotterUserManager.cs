@@ -32,13 +32,21 @@ public sealed class SlotterUserManager(
     IEventRecorder events)
     : UserManager<ApplicationUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators, keyNormalizer, errors, services, logger)
 {
-    public override async Task<IdentityResult> CreateAsync(ApplicationUser user)
+    public override Task<IdentityResult> CreateAsync(ApplicationUser user) => CreateAsync(user, null);
+
+    /// <summary>
+    /// Creates the account and links the external login in one transaction, so a failed link leaves no account behind.
+    /// </summary>
+    public Task<IdentityResult> CreateWithLoginAsync(ApplicationUser user, UserLoginInfo login) =>
+        CreateAsync(user, () => AddLoginAsync(user, login));
+
+    private async Task<IdentityResult> CreateAsync(ApplicationUser user, Func<Task<IdentityResult>>? thenAsync)
     {
         if (db.Database.CurrentTransaction is not null)
         {
             // The caller owns the transaction. Not recorded: the recorder's own connection would wait on its write lock.
             // Such a caller must record AccountCreated after its commit; the warning makes a missing event visible.
-            var created = await CreateAndPromoteAsync(user);
+            var created = await CreateAndPromoteAsync(user, thenAsync);
             if (created.Succeeded)
             {
                 Logger.LogWarning("Account {UserName} was created inside a caller transaction; event {Type} is not recorded here.",
@@ -51,9 +59,16 @@ public sealed class SlotterUserManager(
         IdentityResult result;
         await using (var tx = await db.Database.BeginTransactionAsync(CancellationToken))
         {
-            result = await CreateAndPromoteAsync(user);
+            result = await CreateAndPromoteAsync(user, thenAsync);
             if (!result.Succeeded)
             {
+                if (thenAsync is not null)
+                {
+                    // The account may already be inserted; undo it together with the failed second step.
+                    await tx.RollbackAsync(CancellationToken);
+                    db.ChangeTracker.Clear();
+                }
+
                 return result;
             }
 
@@ -64,9 +79,14 @@ public sealed class SlotterUserManager(
         return result;
     }
 
-    private async Task<IdentityResult> CreateAndPromoteAsync(ApplicationUser user)
+    private async Task<IdentityResult> CreateAndPromoteAsync(ApplicationUser user, Func<Task<IdentityResult>>? thenAsync)
     {
         var result = await base.CreateAsync(user);
+        if (result.Succeeded && thenAsync is not null)
+        {
+            result = await thenAsync();
+        }
+
         if (!result.Succeeded || await db.Users.CountAsync(CancellationToken) != 1)
         {
             return result;

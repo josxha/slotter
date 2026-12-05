@@ -124,11 +124,16 @@ A user SHALL create a role, change a role's permissions, delete a role, add a me
 - **THEN** the deletion is rejected
 
 ### Requirement: First account becomes administrator
-When a user account is created (local registration or first sign-in through LDAP) and no other user account exists, the system SHALL assign `Administrator` to it. Later accounts SHALL get no role.
+When a user account is created (local registration or first sign-in through LDAP or OIDC) and no other user account exists, the system SHALL assign `Administrator` to it. Later accounts SHALL get no role.
 
 #### Scenario: First account
 - **GIVEN** no user account exists
 - **WHEN** "jdoe" signs in through LDAP for the first time
+- **THEN** the account "jdoe" is created and holds `Administrator`
+
+#### Scenario: First account through OIDC
+- **GIVEN** no user account exists
+- **WHEN** "jdoe" signs in through OIDC for the first time
 - **THEN** the account "jdoe" is created and holds `Administrator`
 
 #### Scenario: Concurrent first accounts

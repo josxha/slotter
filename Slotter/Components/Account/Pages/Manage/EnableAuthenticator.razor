@@ -79,12 +79,19 @@ else
             return;
         }
 
+        if (user.HasExternalProfile)
+        {
+            // Sign-in through LDAP or OIDC never asks for a second factor; MFA is the provider's job.
+            RedirectManager.RedirectToWithStatus("account/manage", L["Manage_ExternalProfileTwoFactor"], HttpContext);
+            return;
+        }
+
         await LoadSharedKeyAndQrCodeUriAsync(user);
     }
 
     private async Task OnValidSubmitAsync()
     {
-        if (user is null)
+        if (user is null || user.HasExternalProfile)
         {
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
             return;

@@ -43,16 +43,37 @@
             </EditForm>
         </MudPaper>
     </MudItem>
-    <MudItem xs="12" md="6">
-        <MudPaper Elevation="1" Class="pa-6">
-            <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_ExternalService"]</MudText>
-            <ExternalLoginPicker/>
-        </MudPaper>
-    </MudItem>
+    @if (hasExternalLogins)
+    {
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-6">
+                <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_ExternalService"]</MudText>
+                <ExternalLoginPicker/>
+            </MudPaper>
+        </MudItem>
+    }
 </MudGrid>
 
 @code {
+    /// <summary>Query parameter with the reason why an external sign-in was rejected.</summary>
+    public const string ErrorParameter = "error";
+
+    /// <summary>Error code when the external sign-in information could not be read.</summary>
+    public const string ErrorLoadFailed = "LoadFailed";
+
+    /// <summary>Error codes and their resx keys; other values are ignored.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ErrorCodes = new Dictionary<string, string>
+    {
+        [ErrorLoadFailed] = "Login_Error_LoadFailed",
+        [SignInFailureReasons.ProviderError] = "Login_Error_ProviderError",
+        [SignInFailureReasons.MissingClaims] = "Login_Error_MissingClaims",
+        [SignInFailureReasons.AccountConflict] = "Login_Error_AccountConflict",
+        [SignInFailureReasons.NotAllowed] = "Login_Error_NotAllowed",
+        [SignInFailureReasons.Deactivated] = "Login_Deactivated",
+    };
+
     private string? errorMessage;
+    private bool hasExternalLogins;
 
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
@@ -60,9 +81,16 @@
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = ErrorParameter)] private string? Error { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
+        hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+        if (Error is not null && ErrorCodes.TryGetValue(Error, out var errorKey))
+        {
+            errorMessage = L[errorKey];
+        }
 
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {

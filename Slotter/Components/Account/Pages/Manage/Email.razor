@@ -1,4 +1,4 @@
-﻿@page "/account/manage/email"
+@page "/account/manage/email"
 
 @using System.ComponentModel.DataAnnotations
 @using System.Text
@@ -16,29 +16,37 @@
 <MudText Typo="Typo.h5" GutterBottom="true">@L["Email_Title"]</MudText>
 
 <StatusMessage Message="@message"/>
-<form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
-    <AntiforgeryToken/>
-</form>
-<EditForm Model="Input" FormName="change-email" OnValidSubmit="OnValidSubmitAsync" method="post">
-    <DataAnnotationsValidator/>
-    @if (isEmailConfirmed)
-    {
-        <MudTextField T="string" Value="@email" Label="@L["Field_Email"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"
-                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CheckCircle" AdornmentColor="Color.Success"/>
-    }
-    else
-    {
-        <MudTextField T="string" Value="@email" Label="@L["Field_Email"]" Disabled="true" Variant="Variant.Outlined" Class="mb-1"/>
-        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Color="Color.Primary" Class="mb-3" form="send-verification-form">
-            @L["Email_SendVerification"]
-        </MudButton>
-    }
-    <MudStaticTextField @bind-Value="Input.NewEmail" For="() => Input.NewEmail" Label="@L["Field_NewEmail"]"
-                        Variant="Variant.Outlined" Class="mb-3" autocomplete="email" aria-required="true"/>
-    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">
-        @L["Email_Submit"]
-    </MudStaticButton>
-</EditForm>
+@if (user?.HasExternalProfile == true)
+{
+    <MudTextField T="string" Value="@email" Label="@L["Field_Email"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"/>
+    <MudAlert Severity="Severity.Info">@L["Manage_ExternalProfileEmail"]</MudAlert>
+}
+else
+{
+    <form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
+        <AntiforgeryToken/>
+    </form>
+    <EditForm Model="Input" FormName="change-email" OnValidSubmit="OnValidSubmitAsync" method="post">
+        <DataAnnotationsValidator/>
+        @if (isEmailConfirmed)
+        {
+            <MudTextField T="string" Value="@email" Label="@L["Field_Email"]" Disabled="true" Variant="Variant.Outlined" Class="mb-3"
+                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CheckCircle" AdornmentColor="Color.Success"/>
+        }
+        else
+        {
+            <MudTextField T="string" Value="@email" Label="@L["Field_Email"]" Disabled="true" Variant="Variant.Outlined" Class="mb-1"/>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Color="Color.Primary" Class="mb-3" form="send-verification-form">
+                @L["Email_SendVerification"]
+            </MudButton>
+        }
+        <MudStaticTextField @bind-Value="Input.NewEmail" For="() => Input.NewEmail" Label="@L["Field_NewEmail"]"
+                            Variant="Variant.Outlined" Class="mb-3" autocomplete="email" aria-required="true"/>
+        <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">
+            @L["Email_Submit"]
+        </MudStaticButton>
+    </EditForm>
+}
 
 @code {
     private string? message;
@@ -70,6 +78,11 @@
 
     private async Task OnValidSubmitAsync()
     {
+        if (user?.HasExternalProfile == true)
+        {
+            return;
+        }
+
         if (Input.NewEmail is null || Input.NewEmail == email)
         {
             message = L["Email_Unchanged"];
@@ -96,7 +109,7 @@
 
     private async Task OnSendEmailVerificationAsync()
     {
-        if (email is null)
+        if (email is null || user?.HasExternalProfile == true)
         {
             return;
         }
