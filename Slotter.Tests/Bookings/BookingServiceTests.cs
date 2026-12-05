@@ -550,13 +550,13 @@ public sealed class BookingServiceTests() : BookingTestBase
         });
         await BookAsync(Anna, At(Monday, "12:00"), At(Monday, "17:00"), laser);
 
-        var days = await Bookings.GetFreeStartsAsync(P(Jdoe), [laser], 60, Monday, Monday.AddDays(6));
+        var days = await Bookings.GetFreeStartsAsync(P(Jdoe), [[laser]], 60, Monday, Monday.AddDays(6));
 
         Assert.Equal(7, days.Count);
         Assert.Equal([At(Monday, "17:00")], days[Monday]);
         Assert.Equal(11, days[Monday.AddDays(1)].Count);
         Assert.Empty(days[Monday.AddDays(5)]);
-        Assert.Empty(await Bookings.GetFreeStartsAsync(P(Assistant), [laser], 60, Monday, Monday));
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
     }
 
     [Theory]
@@ -575,7 +575,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         });
         await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
 
-        var offered = (await Bookings.GetFreeStartsAsync(P(Jdoe), [laser], 120, Monday, Monday))[Monday];
+        var offered = (await Bookings.GetFreeStartsAsync(P(Jdoe), [[laser]], 120, Monday, Monday))[Monday];
 
         Assert.NotEmpty(offered);
         for (var start = Monday; start < Monday.AddDays(1); start = start.AddMinutes(30))
@@ -583,6 +583,39 @@ public sealed class BookingServiceTests() : BookingTestBase
             var check = await Bookings.CheckAsync(P(Jdoe), Request(Jdoe, start, start.AddMinutes(120), laser));
             Assert.True(offered.Contains(start) == check.Succeeded, $"{rule} {start:HH:mm}: offered {offered.Contains(start)}, check {check.Succeeded}");
         }
+    }
+
+    [Fact]
+    public async Task Any_of_a_group_uses_only_candidates_with_access_and_agrees_with_the_check()
+    {
+        await InitAsync();
+        var mk4 = await CreateResourceAsync("Prusa MK4");
+        var xl = await CreateResourceAsync("Prusa XL");
+        var bambu = await CreateResourceAsync("Bambu X1", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = StaffRole, Kind = ResourceRoleKind.Access });
+        });
+        await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), mk4);
+        await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), xl);
+
+        var starts = (await Bookings.GetFreeStartsAsync(P(Jdoe), [[mk4, xl, bambu]], 60, Monday, Monday))[Monday];
+
+        Assert.Contains(At(Monday, "14:00"), starts);
+        Assert.Contains(At(Monday, "15:00"), starts);
+        Assert.DoesNotContain(At(Monday, "14:30"), starts);
+        foreach (var start in starts)
+        {
+            var free = await Bookings.GetFreeResourcesAsync(P(Jdoe), [mk4, xl, bambu], start, start.AddHours(1));
+            Assert.NotEmpty(free);
+            Assert.DoesNotContain(free, r => r.Id == bambu);
+            foreach (var resource in free)
+            {
+                Assert.True((await Bookings.CheckAsync(P(Jdoe), Request(Jdoe, start, start.AddHours(1), resource.Id))).Succeeded);
+            }
+        }
+
+        Assert.Equal(["Prusa XL"], (await Bookings.GetFreeResourcesAsync(P(Jdoe), [mk4, xl], At(Monday, "14:00"), At(Monday, "15:00"))).Select(r => r.Name));
     }
 
     [Fact]

@@ -514,56 +514,102 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// Free start times per local day from <paramref name="from"/> to <paramref name="to"/> (inclusive) for a booking of
-    /// <paramref name="resourceIds"/> by <paramref name="actor"/> for themselves with <paramref name="durationMinutes"/>
-    /// (see <see cref="BookingSlots"/>). Empty if a resource is missing or not bookable by the actor.
+    /// Free start times per local day from <paramref name="from"/> to <paramref name="to"/> (inclusive) for a booking by
+    /// <paramref name="actor"/> for themselves with <paramref name="durationMinutes"/> (see <see cref="BookingSlots"/>).
+    /// Each item lists candidate resource ids: one id for a single resource, several for "any of a group". Candidates the actor
+    /// may not book are dropped; an item without candidates gives no start.
     /// </summary>
-    public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> resourceIds,
-        int durationMinutes, DateTime from, DateTime to, CancellationToken ct = default)
+    public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor,
+        IReadOnlyList<IReadOnlyCollection<int>> items, int durationMinutes, DateTime from, DateTime to, CancellationToken ct = default)
     {
-        var result = new Dictionary<DateTime, List<DateTime>>();
-        var party = await resources.GetPartyAsync(UserId(actor), ct);
-        if (resourceIds.Count == 0 || !(party.IsAdministrator || party.MayBookSelf))
-        {
-            return result;
-        }
-
         var rangeStart = from.Date;
-        var rangeEnd = to.Date.AddDays(1).AddMinutes(durationMinutes);
-        var slots = new List<SlotResource>();
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        foreach (var id in resourceIds.Distinct())
-        {
-            if (await resources.GetAsync(id, ct) is not { } resource || !BookingRules.HasAccess(resource, party))
-            {
-                return result;
-            }
-
-            var schedules = new List<OpeningHoursSchedule>();
-            foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, party))
-            {
-                if (await openingHours.GetAsync(scheduleId, ct) is { } schedule)
-                {
-                    schedules.Add(schedule);
-                }
-            }
-
-            var booked = await db.BookingItems
-                .Where(i => i.ResourceId == id)
-                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-                .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
-                .Select(b => new BookedInterval(b.Start, b.End))
-                .ToListAsync(ct);
-            slots.Add(new SlotResource(resource, schedules, booked));
-        }
-
+        var slots = await SlotItemsAsync(actor, items, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
+        var result = new Dictionary<DateTime, List<DateTime>>();
         var now = clock.Now;
         for (var day = rangeStart; day <= to.Date; day = day.AddDays(1))
         {
-            result[day] = BookingSlots.FreeStarts(day, durationMinutes, slots, now);
+            result[day] = slots is null ? [] : BookingSlots.FreeStarts(day, durationMinutes, slots, now);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The resources among <paramref name="candidateIds"/> that <paramref name="actor"/> can book for themselves from
+    /// <paramref name="start"/> to <paramref name="end"/>, sorted by name.
+    /// </summary>
+    public async Task<List<Resource>> GetFreeResourcesAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> candidateIds, DateTime start,
+        DateTime end, CancellationToken ct = default)
+    {
+        var slots = await SlotItemsAsync(actor, [candidateIds], start.Date, end, ct);
+        return slots is null
+            ? []
+            : BookingSlots.FreeCandidates(slots[0], start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// Candidates with the actor's schedules and the bookings from <paramref name="rangeStart"/> to <paramref name="rangeEnd"/>;
+    /// null if the actor may not book for themselves or there are no items.
+    /// </summary>
+    private async Task<List<SlotItem>?> SlotItemsAsync(ClaimsPrincipal actor, IReadOnlyList<IReadOnlyCollection<int>> items,
+        DateTime rangeStart, DateTime rangeEnd, CancellationToken ct)
+    {
+        var party = await resources.GetPartyAsync(UserId(actor), ct);
+        if (items.Count == 0 || !(party.IsAdministrator || party.MayBookSelf))
+        {
+            return null;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var loaded = new Dictionary<int, SlotResource?>();
+        var result = new List<SlotItem>();
+        foreach (var item in items)
+        {
+            var candidates = new List<SlotResource>();
+            foreach (var id in item.Distinct())
+            {
+                if (!loaded.TryGetValue(id, out var slot))
+                {
+                    loaded[id] = slot = await SlotResourceAsync(db, party, id, rangeStart, rangeEnd, ct);
+                }
+
+                if (slot is not null)
+                {
+                    candidates.Add(slot);
+                }
+            }
+
+            result.Add(new SlotItem(candidates));
+        }
+
+        return result;
+    }
+
+    /// <summary>The resource with schedules and bookings, or null if it is missing or the party has no access.</summary>
+    private async Task<SlotResource?> SlotResourceAsync(ApplicationDbContext db, BookingParty party, int id, DateTime rangeStart,
+        DateTime rangeEnd, CancellationToken ct)
+    {
+        if (await resources.GetAsync(id, ct) is not { } resource || !BookingRules.HasAccess(resource, party))
+        {
+            return null;
+        }
+
+        var schedules = new List<OpeningHoursSchedule>();
+        foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, party))
+        {
+            if (await openingHours.GetAsync(scheduleId, ct) is { } schedule)
+            {
+                schedules.Add(schedule);
+            }
+        }
+
+        var booked = await db.BookingItems
+            .Where(i => i.ResourceId == id)
+            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+            .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
+            .Select(b => new BookedInterval(b.Start, b.End))
+            .ToListAsync(ct);
+        return new SlotResource(resource, schedules, booked);
     }
 
     /// <summary>Booking <paramref name="id"/> if <paramref name="actor"/> may change it, otherwise the reason.</summary>
