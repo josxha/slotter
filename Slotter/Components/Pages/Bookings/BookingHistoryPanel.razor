@@ -26,10 +26,12 @@
                             {
                                 <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
                                 <MudPaper Outlined="true" Class="py-1">
-                                    @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
-                                    {
-                                        <MudText Typo="Typo.body2" Color="@LineColor(line.Kind)" Class="px-2" Style="@LineStyle(line.Kind)">@Prefix(line.Kind) @line.Text</MudText>
-                                    }
+                                    <div class="diff">
+                                        @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
+                                        {
+                                            <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
+                                        }
+                                    </div>
                                 </MudPaper>
                             }
                         }
@@ -70,21 +72,12 @@
         _ => lines,
     };
 
-    private static Color LineColor(DiffKind kind) => kind switch
+    private static string LineClass(DiffKind kind) => kind switch
     {
-        DiffKind.Removed => Color.Error,
-        DiffKind.Added => Color.Success,
-        _ => Color.Default,
+        DiffKind.Removed => "removed",
+        DiffKind.Added => "added",
+        _ => "",
     };
-
-    /// <summary>Monospace, kept line breaks, and a tinted background for removed and added lines from the theme palette.</summary>
-    private static string LineStyle(DiffKind kind) =>
-        "font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap;" + kind switch
-        {
-            DiffKind.Removed => " background-color: var(--mud-palette-error-hover);",
-            DiffKind.Added => " background-color: var(--mud-palette-success-hover);",
-            _ => "",
-        };
 
     private static string Prefix(DiffKind kind) => kind switch
     {

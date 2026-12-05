@@ -1,0 +1,32 @@
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 2000;
+    box-sizing: border-box;
+    padding: 12px 48px 12px 16px;
+    background-color: var(--mud-palette-error);
+    color: var(--mud-palette-error-text);
+    font-family: var(--mud-typography-body1-family);
+    box-shadow: var(--mud-elevation-4);
+}
+
+#blazor-error-ui .reload {
+    color: inherit;
+    margin-left: 8px;
+    text-decoration: underline;
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+}

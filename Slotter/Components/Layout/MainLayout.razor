@@ -26,16 +26,12 @@
     </MudMainContent>
 </MudLayout>
 
-@* Shown by the Blazor script when the circuit fails, so it must work without interactivity: the script handles "reload" and "dismiss". *@
-<div id="blazor-error-ui" data-nosnippet style="display: none; position: fixed; bottom: 0; left: 0; width: 100%; z-index: 2000">
-    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Square="true" Class="align-center">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-            <span>@L["Layout_UnhandledError"]</span>
-            <MudLink Href="." Class="reload" Color="Color.Inherit" Underline="Underline.Always">@L["Layout_Reload"]</MudLink>
-            <MudSpacer/>
-            <MudIconButton Class="dismiss" Icon="@Icons.Material.Filled.Close" Color="Color.Inherit" Size="Size.Small" aria-label="@L["Layout_Dismiss"]"/>
-        </MudStack>
-    </MudAlert>
+@* Shown by blazor.web.js when the circuit fails. Plain elements only: the script binds "reload" and "dismiss", and component
+   event handlers would go to the failed circuit. Colors come from the theme palette (MainLayout.razor.css). *@
+<div id="blazor-error-ui" data-nosnippet role="alert">
+    <span>@L["Layout_UnhandledError"]</span>
+    <a href="." class="reload">@L["Layout_Reload"]</a>
+    <button type="button" class="dismiss" aria-label="@L["Layout_Dismiss"]">&#x2715;</button>
 </div>
 
 @code {
