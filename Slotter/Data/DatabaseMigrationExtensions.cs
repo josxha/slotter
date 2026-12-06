@@ -9,8 +9,7 @@ public static class DatabaseMigrationExtensions
 
     /// <summary>
     /// Applies pending EF Core migrations. Logs the pending migrations and any failure.
-    /// Throws <see cref="TimeoutException"/> after <paramref name="timeout"/>, e.g. when an interrupted run left
-    /// its row in <c>__EFMigrationsLock</c> (SQLite waits for that row indefinitely).
+    /// Throws <see cref="TimeoutException"/> after <paramref name="timeout"/>, e.g. while another instance holds the migration lock.
     /// </summary>
     public static async Task MigrateDatabaseAsync(this IServiceProvider services, TimeSpan timeout)
     {
@@ -34,9 +33,8 @@ public static class DatabaseMigrationExtensions
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            var message = $"Applying migrations did not finish within {timeout}. If no other instance is migrating, " +
-                          "a previous run was interrupted and left the migration lock: run " +
-                          "DELETE FROM \"__EFMigrationsLock\"; on the database and restart.";
+            var message = $"Applying migrations did not finish within {timeout}. Check whether another instance is migrating " +
+                          "or the database is unreachable.";
             logger.LogCritical("{Message}", message);
             throw new TimeoutException(message);
         }

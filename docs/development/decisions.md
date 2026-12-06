@@ -31,7 +31,7 @@ Format:
 
 ## 003 – EF Core with SQLite
 - Date: 2026-10-14
-- Status: Accepted
+- Status: Superseded by 035
 - Context: Need persistence with zero infrastructure for development.
 - Decision: EF Core with SQLite (`Data/app.db`), schema managed by migrations.
 - Consequences: Single-file database; revisit before multi-instance deployment.
@@ -252,3 +252,10 @@ Format:
 - Context: Personal data must not be kept longer than needed, but bookings and registrations feed usage statistics. Deleting an account with "keep bookings" left notes, booking fields and history behind and deleted all registrations.
 - Decision: Kept data is anonymized: users, free text (note, booking fields, answers, cancellation reasons) and booking history are removed; resources, options, period, price, status, fee and completion stay and show "deleted user". Account deletion and the manual data cleanup (`Slotter/DataCleanup`) share the same anonymizers. Accounts store creation and last activity time for the inactive-account cleanup. Rules: [data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-add-data-cleanup/design.md).
 - Consequences: Booking history of anonymized bookings is gone. Upcoming bookings of deleted accounts are deleted, since they hold no usage yet. The event log and event history refer to accounts by id (new `UserId` detail, responsible user as id), so names can be removed after a rename; entries written earlier are matched by the current name. Cleaning up accounts or the event log also needs "Manage users" or "View event log". A scheduled cleanup can call the internal `DataCleanupService.RunAsSystemAsync`; it is not configured yet.
+
+## 035 – PostgreSQL instead of SQLite
+- Date: 2026-12-06
+- Status: Accepted
+- Context: SQLite lacks features EF Core offers on PostgreSQL (JSON columns, row and advisory locks, concurrent writers, case-insensitive Unicode functions without custom functions). The installation has no data worth keeping.
+- Decision: PostgreSQL only, through `Npgsql.EntityFrameworkCore.PostgreSQL`. All earlier migrations are replaced by one `InitialCreate`; no data migration from SQLite. `DateTime` columns are `timestamp without time zone` with kind Unspecified (local wall-clock times as before). JSON values (event log details, change lists) are `jsonb`. The built-in role `Administrator` is seed data of the model. Every transaction first takes a transaction-scoped advisory lock (`WriteLock`, 30 s lock timeout), which keeps the check-then-save semantics SQLite's `BEGIN IMMEDIATE` gave (supersedes the SQLite parts of 014, 015, 023, 027, 028, 029 and 033). Tests run against PostgreSQL via Testcontainers; a migrated template database is cloned per test. Alternatives: supporting both providers (two migration sets, tests against both); serializable isolation with retries (every service would need retry handling).
+- Consequences: Operators run a PostgreSQL server (`compose.yaml` includes one). Tests need Docker or `SLOTTER_TEST_POSTGRES`. Writes stay serialized, which is enough for the expected load. EF's migration lock on PostgreSQL is an advisory lock, so an interrupted migration no longer leaves a lock row behind. Contexts must be created with the Identity schema option (`DatabaseOptions.IdentitySchema`), otherwise Identity builds a different model.

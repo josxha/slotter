@@ -10,11 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Slotter.Tests"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <None Update="Data\app.db" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+        <InternalsVisibleTo Include="Slotter.Tests" />
     </ItemGroup>
 
     <ItemGroup>
@@ -25,13 +21,11 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.1" />
         <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.1" />
         <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.1" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.1" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.1" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
         <PackageReference Include="MudBlazor" Version="9.11.0" />
         <PackageReference Include="MudBlazor.Translations" Version="3.6.0" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
         <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
-        <!-- Pinned above the version EF Core brings (2.1.11, advisory GHSA-2m69-gcr7-jv3q). Remove once EF Core references a fixed version. -->
-        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
         <PackageReference Include="System.DirectoryServices.Protocols" Version="10.0.1" />
     </ItemGroup>
 

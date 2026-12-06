@@ -1,6 +1,6 @@
 # Slotter – Agent Instructions
 
-Open source booking system for shared resources such as machines and rooms. .NET 10 Blazor Web App (Interactive Server), MudBlazor, EF Core with SQLite, ASP.NET Core Identity with optional LDAP and OpenID Connect.
+Open source booking system for shared resources such as machines and rooms. .NET 10 Blazor Web App (Interactive Server), MudBlazor, EF Core with PostgreSQL, ASP.NET Core Identity with optional LDAP and OpenID Connect.
 
 ## Writing style
 
@@ -43,7 +43,9 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Features that own per-user data register an `IUserDeletionParticipant` (`Slotter/Users`) that deletes or keeps the data when an account is deleted.
 - Domain rules (e.g. `Slotter/OpeningHours`) stay free of EF Core and UI code so they can be unit-tested.
 - Interactive components use `IDbContextFactory<ApplicationDbContext>` (one context per operation), not a long-lived context.
-- Tests live in `Slotter.Tests` (xUnit); database tests use SQLite in-memory with migrations applied. Run `dotnet test` before committing.
+- Tests live in `Slotter.Tests` (xUnit); database tests get their own PostgreSQL database cloned from a migrated template (`TestDatabase`, Testcontainers or `SLOTTER_TEST_POSTGRES`). Run `dotnet test` before committing.
+- Every service provider that creates `ApplicationDbContext` sets `IdentityOptions.Stores.SchemaVersion = DatabaseOptions.IdentitySchema`; Identity builds its part of the model from it. In tests use `TestDatabase.Services` or `AccessControlFixture`.
+- Writing transactions are serialized by `WriteLock` (advisory lock taken when a transaction starts). Run checks and the save in one transaction. Components rendered together must not share the scoped `DbContext` (or `UserManager`); use `IDbContextFactory`.
 - Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
 - Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/` (current behavior). Write MODIFIED and REMOVED deltas against `openspec/specs/`; if a change builds on another open change, merge that one first. CI runs `openspec validate --all --strict` and `dotnet test`.
 - `.claude/skills/` holds copies of `.agents/skills/`, not symlinks (symlinks break on Windows without `core.symlinks`). After `openspec update`, replace any new symlinks with copies.

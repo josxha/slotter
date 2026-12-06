@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -18,11 +17,10 @@ using Slotter.Tests.Data;
 
 namespace Slotter.Tests.Authorization;
 
-/// <summary>Identity, permission policies and <see cref="RoleService"/> on a migrated SQLite in-memory database.</summary>
+/// <summary>Identity, permission policies and <see cref="RoleService"/> on a migrated PostgreSQL test database (see <see cref="TestDatabase"/>).</summary>
 public sealed class AccessControlFixture : IDisposable
 {
-    private readonly SqliteConnection _connection;
-    private readonly string? _file;
+    private readonly TestDatabase _database = TestDatabase.Create();
 
     public ServiceProvider Services { get; }
     public ManualTimeProvider Time { get; } = new();
@@ -58,18 +56,9 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Hits and stores of the query cache.</summary>
     public QueryCacheProbe Cache { get; } = new();
 
-    /// <param name="useFile">
-    /// True: temporary database file, each context opens its own connection (for concurrency tests).
-    /// False: one shared in-memory connection.
-    /// </param>
-
-    public AccessControlFixture(bool useFile = false)
+    public AccessControlFixture()
     {
         Emails = new FakeEmailService(Email);
-        _file = useFile ? Path.Combine(Path.GetTempPath(), $"slotter-test-{Guid.NewGuid():N}.db") : null;
-        _connection = new SqliteConnection(_file is null ? "DataSource=:memory:" : $"DataSource={_file};Pooling=false");
-        _connection.Open();
-        SqliteFunctions.Register(_connection);
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(new ListLoggerProvider(Logs)));
         services.AddLocalization();
@@ -77,21 +66,12 @@ public sealed class AccessControlFixture : IDisposable
         services.AddQueryCache(new ConfigurationBuilder().Build(), Cache.Record);
         void Configure(IServiceProvider sp, DbContextOptionsBuilder o)
         {
-            if (_file is null)
-            {
-                o.UseSqlite(_connection);
-            }
-            else
-            {
-                o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
-            }
-
-            o.UseQueryCache(sp);
+            o.UseSlotterDatabase(_database.ConnectionString).UseQueryCache(sp);
         }
 
         services.AddDbContext<ApplicationDbContext>(Configure);
         services.AddDbContextFactory<ApplicationDbContext>(Configure, ServiceLifetime.Scoped);
-        services.AddIdentityCore<ApplicationUser>()
+        services.AddIdentityCore<ApplicationUser>(o => o.Stores.SchemaVersion = DatabaseOptions.IdentitySchema)
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
             .AddSignInManager<Slotter.Authentication.SlotterSignInManager>()
@@ -146,20 +126,13 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<EventLogQueryService>();
         services.AddSingleton<EventLogRetentionService>();
         Services = services.BuildServiceProvider();
-
-        using var scope = Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
     }
 
     public void Dispose()
     {
         AssertOnlyCatalogCached();
         Services.Dispose();
-        _connection.Dispose();
-        if (_file is not null)
-        {
-            File.Delete(_file);
-        }
+        _database.Dispose();
     }
 
     /// <summary>Fails the test if any cached query result read a table outside <see cref="QueryCache.CachedTypes"/>.</summary>

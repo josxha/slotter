@@ -1,7 +1,7 @@
 ﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 # libldap is required by System.DirectoryServices.Protocols for the optional LDAP sign-in
 RUN apt-get update && apt-get install -y --no-install-recommends libldap2 && rm -rf /var/lib/apt/lists/*
-# Default location of app.db (connection string DataSource=Data/app.db); mount a volume here to keep data.
+# Technical log (Data/logs); mount a volume here to keep it.
 RUN mkdir -p /app/Data && chown $APP_UID /app/Data
 USER $APP_UID
 WORKDIR /app

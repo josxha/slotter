@@ -10,32 +10,34 @@ cd slotter
 docker compose up
 ```
 
-`compose.yaml` starts Slotter at http://localhost:8080 and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the [first account](../features/sign-in.md#first-administrator), then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
+`compose.yaml` starts Slotter at http://localhost:8080, PostgreSQL and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the [first account](../features/sign-in.md#first-administrator), then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
 
 ## Self-hosting with Docker
 
 Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `v1.2.3`) for releases.
 
+Slotter needs a PostgreSQL database (version 14 or later). Create an empty database and a user that owns it; Slotter creates the tables at startup.
+
 ```sh
 docker run -d -p 8080:8080 -v slotter-data:/app/Data \
+  -e ConnectionStrings__DefaultConnection="Host=db.example.org;Database=slotter;Username=slotter;Password=..." \
   -e App__PublicUrl=https://slotter.example.org/ \
   ghcr.io/josxha/slotter:dev
 ```
 
-- `/app/Data` holds the SQLite database (`app.db`) and the technical log (`logs/`). Mount a volume there.
+- `compose.yaml` shows a setup with PostgreSQL in a container next to Slotter.
+- `/app/Data` holds the technical log (`logs/`). Mount a volume there to keep it.
 - Settings are passed as environment variables, `:` becomes `__` (e.g. `Email__Host`). See [Configuration](configuration.md).
 - After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../features/sign-in.md#first-administrator)).
 
 ## Update
 
-1. Back up `app.db`. Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
+1. Back up the database (e.g. `pg_dump`). Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
 2. Pull the new image and restart the container.
 
 Version notes:
 
-- Resource groups and options: materials become values of the option "Material". The per-resource self-booking setting is removed; after the update nobody can book themselves until a role holds "Book resources".
-
-If a start was interrupted during a migration, later starts fail with a timeout. Run `DELETE FROM "__EFMigrationsLock";` on the database, then restart. Details: [decision 015](../development/decisions.md#015-apply-migrations-at-startup).
+- PostgreSQL: Slotter no longer supports SQLite. Data of earlier SQLite installations is not migrated; start with an empty PostgreSQL database ([decision 035](../development/decisions.md#035-postgresql-instead-of-sqlite)).
 
 ## Logs
 

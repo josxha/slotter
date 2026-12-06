@@ -71,7 +71,7 @@ public sealed class FirstAccountTests : IDisposable
     [Fact]
     public async Task Concurrent_first_accounts_yield_exactly_one_administrator()
     {
-        using var f = new AccessControlFixture(useFile: true);
+        using var f = new AccessControlFixture();
         var users = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => f.CreateUserAsync($"user{i}"))));
 
         var admins = 0;
@@ -86,7 +86,7 @@ public sealed class FirstAccountTests : IDisposable
     [Fact]
     public async Task Concurrent_deletion_of_two_administrators_keeps_one()
     {
-        using var f = new AccessControlFixture(useFile: true);
+        using var f = new AccessControlFixture();
         var first = await f.CreateUserAsync("jdoe");
         var second = await f.CreateUserAsync("anna");
         using (var scope = f.Services.CreateScope())

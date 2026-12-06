@@ -174,7 +174,7 @@ public sealed class BookingService(
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
-            // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default): the write lock is taken before the conflict query,
+            // The transaction takes the write lock (WriteLock) before the conflict query,
             // so a concurrent request waits and then sees this booking.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct);

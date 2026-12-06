@@ -21,7 +21,7 @@ using Slotter.Tests.Web;
 namespace Slotter.Tests.Authentication;
 
 /// <summary>
-/// The application with a SQLite file database, a recording email service and a test scheme <c>oidc</c> that stands in
+/// The application with its own test database, a recording email service and a test scheme <c>oidc</c> that stands in
 /// for the provider: a challenge signs in to the external cookie with <see cref="TestProvider.Claims"/> and redirects
 /// back like the real callback, or reports a provider error.
 /// </summary>

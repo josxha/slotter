@@ -65,9 +65,29 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
 
+    /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
+    public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
+
+    /// <summary>
+    /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
+    /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone").HaveConversion<UnspecifiedDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<IdentityRole>().HasData(new IdentityRole
+        {
+            Id = AdministratorRoleId,
+            Name = Authorization.Roles.Administrator,
+            NormalizedName = Authorization.Roles.NormalizedAdministrator,
+            ConcurrencyStamp = AdministratorRoleId,
+        });
 
         builder.Entity<ApplicationUser>()
             .Property(u => u.LoginMethod)
@@ -115,7 +135,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne<Event>().WithMany().HasForeignKey(c => c.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
             e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
-            e.Property(c => c.Fields).HasConversion(JsonListConverter<EventFieldChange>(), JsonListComparer<EventFieldChange>()).IsRequired();
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<EventFieldChange>(), JsonListComparer<EventFieldChange>()).HasColumnType("jsonb").IsRequired();
             e.HasIndex(c => c.EventId);
         });
 
@@ -230,7 +250,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne<Booking>().WithMany().HasForeignKey(c => c.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
             e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
-            e.Property(c => c.Fields).HasConversion(JsonListConverter<BookingFieldChange>(), JsonListComparer<BookingFieldChange>()).IsRequired();
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<BookingFieldChange>(), JsonListComparer<BookingFieldChange>()).HasColumnType("jsonb").IsRequired();
             e.HasIndex(c => c.BookingId);
         });
 
@@ -368,6 +388,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                         (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
                         d => d.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
                         d => new Dictionary<string, string>(d)))
+                .HasColumnType("jsonb")
                 .IsRequired();
             e.HasIndex(x => x.OccurredAt);
             e.HasIndex(x => new { x.ActorUserId, x.OccurredAt });
@@ -432,3 +453,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
         v => JsonSerializer.Deserialize<List<T>>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null)!);
 }
+
+/// <summary>Drops the kind of a <see cref="DateTime"/>, so that UTC and local values can be written to <c>timestamp without time zone</c>.</summary>
+public sealed class UnspecifiedDateTimeConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime>(
+    v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
+    v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified));

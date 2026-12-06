@@ -135,7 +135,7 @@ public sealed class ResourceService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        // Checks and the save run in one transaction; SQLite serializes writers.
+        // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
         {

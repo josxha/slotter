@@ -1,4 +1,4 @@
-# Test operation: Slotter with Mailpit as mail server (web UI http://localhost:8025).
+# Test operation: Slotter with PostgreSQL and Mailpit as mail server (web UI http://localhost:8025).
 # Optional OIDC test provider: `docker compose --profile oidc up oidc`, see docs/operations/configuration.md.
 services:
   slotter:
@@ -11,6 +11,7 @@ services:
     volumes:
       - slotter-data:/app/Data
     environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=slotter;Username=slotter;Password=slotter
       App__PublicUrl: http://localhost:8080/
       Email__Enabled: "true"
       Email__Host: mailpit
@@ -18,7 +19,25 @@ services:
       Email__Security: None
       Email__FromAddress: slotter@localhost
     depends_on:
-      - mailpit
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: slotter
+      POSTGRES_USER: slotter
+      POSTGRES_PASSWORD: slotter
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U slotter -d slotter" ]
+      interval: 2s
+      retries: 30
 
   mailpit:
     image: axllent/mailpit:v1.34
@@ -37,3 +56,4 @@ services:
 
 volumes:
   slotter-data:
+  postgres-data:
