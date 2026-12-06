@@ -77,6 +77,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
     .AddRoles<IdentityRole>()
+    .AddClaimsPrincipalFactory<SlotterClaimsPrincipalFactory>()
     .AddUserManager<SlotterUserManager>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<SlotterSignInManager>()

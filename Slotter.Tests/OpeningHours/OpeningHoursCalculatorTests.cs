@@ -61,6 +61,17 @@ public class OpeningHoursCalculatorTests
     }
 
     [Fact]
+    public void Open_exceptions_on_the_same_date_add_up()
+    {
+        var lab = Schedule("Lab").Open(DayOfWeek.Wednesday, "12:00", "18:00")
+            .Special("Late session", D("2026-12-09"), D("2026-12-09"), ("23:00", "24:00"))
+            .Special("Team event", D("2026-12-09"), D("2026-12-09"), ("00:00", "00:03"));
+        var day = OpeningHoursCalculator.GetDay(lab, D("2026-12-09"));
+        Assert.Equal([W("00:00", "00:03"), W("23:00", "24:00")], day.Windows);
+        Assert.Equal("Team event, Late session", day.ExceptionReason);
+    }
+
+    [Fact]
     public void Exception_over_date_range()
     {
         var lab = Schedule("Lab").OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "12:30", "18:30").Closed("Christmas break", D("2027-12-23"), D("2028-01-06"));

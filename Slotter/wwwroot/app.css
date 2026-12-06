@@ -2,3 +2,9 @@
 h1:focus {
     outline: none;
 }
+
+/* Pickers pass their Style (e.g. max-width of a narrow field) to the popover paper; the popover keeps its own width. */
+.mud-picker-popover-paper,
+.mud-picker-popover-paper .mud-picker-toolbar {
+    max-width: none !important;
+}

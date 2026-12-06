@@ -146,6 +146,9 @@ public sealed class ExceptionForm
 
     public List<WindowForm> Windows { get; } = [];
 
+    /// <summary>The dialog requires a reason that is not only whitespace.</summary>
+    public bool HasReason => !string.IsNullOrWhiteSpace(Reason);
+
     public static ExceptionForm From(OpeningHoursException x)
     {
         var form = new ExceptionForm

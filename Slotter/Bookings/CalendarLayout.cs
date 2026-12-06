@@ -80,10 +80,26 @@ public static class CalendarLayout
     /// <summary>
     /// Rows of a resource and the count of its free row: with one instance a single row (also without entries) and no free row;
     /// with several instances the rows with entries and a free row counting the instances not needed by any entry (at least 0).
+    /// Bookings are placed first (<see cref="Assign"/>). A blocked instance goes to the first row that is free during it, else to a
+    /// new row while there are fewer rows than instances, else on top of the first row (a booking kept despite the blocked time).
+    /// Within a row blocked entries come first, so that bookings are drawn over them.
     /// </summary>
     public static (List<List<CalendarEntry>> Rows, int? FreeRowCount) Rows(int instances, IEnumerable<CalendarEntry> entries)
     {
-        var rows = Assign(entries);
+        var list = entries.ToList();
+        var rows = Assign(list.Where(e => e.Kind != CalendarEntryKind.Blocked));
+        foreach (var blocked in list.Where(e => e.Kind == CalendarEntryKind.Blocked).OrderBy(e => e.Start).ThenByDescending(e => e.End))
+        {
+            var row = rows.FirstOrDefault(r => r.All(e => e.End <= blocked.Start || blocked.End <= e.Start));
+            if (row is null && rows.Count < Math.Max(1, instances))
+            {
+                rows.Add(row = []);
+            }
+
+            (row ?? rows[0]).Add(blocked);
+        }
+
+        rows = rows.Select(r => r.OrderBy(e => e.Kind == CalendarEntryKind.Blocked ? 0 : 1).ThenBy(e => e.Start).ToList()).ToList();
         if (instances <= 1)
         {
             if (rows.Count == 0)

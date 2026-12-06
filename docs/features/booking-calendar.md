@@ -17,7 +17,7 @@ The hours shown span the opening hours of all shown resources on that day for an
 
 ## Rows
 
-Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row, e.g. "Prusa MK4 (2×)" for two instances without any booking that day. The rows do not stand for physical instances; they show how much capacity is still free.
+Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row, e.g. "Prusa MK4 (2×)" for two instances without any booking that day. The rows do not stand for physical instances; they show how much capacity is still free. Blocked times never add rows beyond the number of instances: a booking kept during a blocked time is shown on top of the blocked bar.
 
 Entries in the grid:
 
