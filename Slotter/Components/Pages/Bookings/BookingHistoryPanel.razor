@@ -1,4 +1,5 @@
 @* History of a booking, newest first. A change entry expands to a line diff per field. *@
+@using Slotter.History
 @inject LocalClock Clock
 
 <MudPaper Class="pa-4" Outlined="true">
@@ -58,9 +59,7 @@
     /// <summary>Stored lines as shown: the interval as one formatted line, the reminder as yes/no.</summary>
     private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
     {
-        BookingFields.Interval when lines.Count == 2
-                                    && BookingHistory.ParseInterval(lines[0]) is { } start
-                                    && BookingHistory.ParseInterval(lines[1]) is { } end => [BookingFormat.Interval(start, end)],
+        BookingFields.Interval when FieldHistory.ParseInterval(lines) is var (start, end) => [BookingFormat.Interval(start, end)],
         BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
         _ => lines,
     };

@@ -1,9 +1,13 @@
 using System.Globalization;
+using Microsoft.Extensions.Localization;
+using Slotter.Bookings;
+using Slotter.Configuration;
+using Slotter.History;
 
 namespace Slotter.Events;
 
 /// <summary>
-/// Field values of an event as culture-independent lines for the history. Interval: start and end as <c>yyyy-MM-ddTHH:mm</c>;
+/// Field values of an event as culture-independent lines for the history (see <see cref="FieldHistory"/>). Interval: two lines;
 /// places and fee: one line or none if not set; responsible: the user name; resources: <see cref="ResourceLine"/> per resource,
 /// sorted by name; description and reason: one entry per line.
 /// </summary>
@@ -18,33 +22,36 @@ public static class EventHistory
     public const string Description = EventFields.Description;
     public const string Reason = EventFields.Reason;
 
-    public const string IntervalFormat = "yyyy-MM-dd'T'HH:mm";
-
     /// <summary>Fields compared on change, in display order. <see cref="Reason"/> only appears in cancelled entries.</summary>
     public static readonly IReadOnlyList<string> Fields = [Name, Interval, Places, Fee, Responsible, Resources, Description];
 
     /// <param name="ev">With resources and their resource loaded.</param>
-    /// <param name="resources">The resources to list; default all of <paramref name="ev"/>.</param>
     /// <param name="responsible">User name of the responsible user; empty if unknown.</param>
-    public static Dictionary<string, List<string>> Snapshot(Event ev, string responsible, IEnumerable<EventResource>? resources = null) => new()
+    public static Dictionary<string, List<string>> Snapshot(Event ev, string responsible) => new()
     {
         [Name] = [ev.Name],
-        [Interval] = [ev.Start.ToString(IntervalFormat, CultureInfo.InvariantCulture), ev.End.ToString(IntervalFormat, CultureInfo.InvariantCulture)],
+        [Interval] = FieldHistory.Interval(ev.Start, ev.End),
         [Places] = ev.Places is { } places ? [places.ToString(CultureInfo.InvariantCulture)] : [],
         [Fee] = ev.Fee is { } fee ? [fee.ToString("0.00", CultureInfo.InvariantCulture)] : [],
         [Responsible] = responsible.Length > 0 ? [responsible] : [],
-        [Resources] = (resources ?? ev.Resources).OrderBy(r => r.Resource!.Name, StringComparer.Ordinal).Select(ResourceLine).ToList(),
-        [Description] = Lines(ev.Description),
+        [Resources] = ResourceLines(ev.Resources),
+        [Description] = FieldHistory.Lines(ev.Description),
     };
 
     /// <summary>The fields whose lines differ, in <see cref="Fields"/> order.</summary>
     public static List<EventFieldChange> Compare(Dictionary<string, List<string>> before, Dictionary<string, List<string>> after) =>
-        Fields.Where(f => !before[f].SequenceEqual(after[f]))
-            .Select(f => new EventFieldChange(f, before[f], after[f]))
-            .ToList();
+        FieldHistory.Compare(Fields, before, after, (f, b, a) => new EventFieldChange(f, b, a));
+
+    /// <summary>The change of a resource deletion: <paramref name="resourceId"/> leaves the resources of <paramref name="ev"/>.</summary>
+    public static List<EventFieldChange> ResourceRemoved(Event ev, int resourceId) =>
+        [new(Resources, ResourceLines(ev.Resources), ResourceLines(ev.Resources.Where(r => r.ResourceId != resourceId)))];
 
     /// <summary>The reason of a cancelled entry.</summary>
-    public static List<EventFieldChange> Cancellation(string reason) => [new(Reason, [], Lines(reason))];
+    public static List<EventFieldChange> Cancellation(string reason) => [new(Reason, [], FieldHistory.Lines(reason))];
+
+    /// <summary>Sorted by name, case-insensitive and culture-independent.</summary>
+    public static List<string> ResourceLines(IEnumerable<EventResource> resources) =>
+        resources.OrderBy(r => r.Resource!.Name, StringComparer.OrdinalIgnoreCase).Select(ResourceLine).ToList();
 
     /// <summary><c>use:all:Laser cutter</c>, <c>block:2:Prusa MK4</c>.</summary>
     public static string ResourceLine(EventResource r) =>
@@ -59,14 +66,41 @@ public static class EventHistory
             return null;
         }
 
-        int? instances = parts[1] == "all" ? null : int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : -1;
-        return instances == -1 ? null : (parts[0] == "use" ? EventResourceMode.Use : EventResourceMode.Block, instances, parts[2]);
+        var mode = parts[0] == "use" ? EventResourceMode.Use : EventResourceMode.Block;
+        if (parts[1] == "all")
+        {
+            return (mode, null, parts[2]);
+        }
+
+        return int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? (mode, n, parts[2]) : null;
     }
 
-    /// <summary>Parses an interval line; null if it is not in <see cref="IntervalFormat"/>.</summary>
-    public static DateTime? ParseInterval(string line) =>
-        DateTime.TryParseExact(line, IntervalFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
+    /// <summary>
+    /// "Field: old → new" per changed field for the event log; lines joined with ", ", "–" if none. The description is named only.
+    /// </summary>
+    public static List<string> LogChanges(IEnumerable<EventFieldChange> fields) =>
+        fields.Select(f => f.Field == Description ? Description : $"{f.Field}: {LogValue(f.Field, f.Before)} → {LogValue(f.Field, f.After)}").ToList();
 
-    private static List<string> Lines(string? text) =>
-        string.IsNullOrEmpty(text) ? [] : text.ReplaceLineEndings("\n").Split('\n').ToList();
+    /// <summary>Lines of <paramref name="field"/> for display in the current culture.</summary>
+    public static IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines, IStringLocalizer localizer, string currency) => field switch
+    {
+        Interval when FieldHistory.ParseInterval(lines) is var (start, end) => [BookingFormat.Interval(start, end)],
+        Fee => lines.Select(l => decimal.TryParse(l, NumberStyles.Number, CultureInfo.InvariantCulture, out var fee)
+            ? CurrencyFormat.Format(fee, currency) : l).ToList(),
+        Resources => lines.Select(l => ParseResourceLine(l) is var (mode, instances, name)
+            ? instances is { } n
+                ? localizer["Event_History_ResourceInstances", localizer[$"Event_Mode_{mode}"], name, n].Value
+                : localizer["Event_History_Resource", localizer[$"Event_Mode_{mode}"], name].Value
+            : l).ToList(),
+        _ => lines,
+    };
+
+    private static string LogValue(string field, IReadOnlyList<string> lines) => lines.Count == 0 ? "–" : field switch
+    {
+        Interval when FieldHistory.ParseInterval(lines) is var (start, end) => BookingFormat.InvariantInterval(start, end),
+        Resources => string.Join(", ", lines.Select(l => ParseResourceLine(l) is var (mode, n, name)
+            ? $"{name} ({(mode == EventResourceMode.Use ? "uses" : "blocks")} {n?.ToString(CultureInfo.InvariantCulture) ?? "all"})"
+            : l)),
+        _ => string.Join(", ", lines),
+    };
 }

@@ -217,8 +217,8 @@ public sealed class EventService(
         }
 
         Event entity;
-        EventSnapshot? before = null;
         Dictionary<string, List<string>>? historyBefore = null;
+        List<EventFieldChange> changedFields = [];
         string? previousResponsible = null;
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
@@ -270,9 +270,7 @@ public sealed class EventService(
 
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
-                var previousName = await UserNameAsync(db, loaded.ResponsibleUserId, ct);
-                before = EventSnapshot.Of(loaded, responsible: previousName);
-                historyBefore = EventHistory.Snapshot(loaded, previousName);
+                historyBefore = EventHistory.Snapshot(loaded, await UserNameAsync(db, loaded.ResponsibleUserId, ct));
             }
             else
             {
@@ -342,26 +340,24 @@ public sealed class EventService(
             {
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Created, []));
             }
-            else if (EventHistory.Compare(historyBefore, historyAfter) is { Count: > 0 } fields)
+            else if ((changedFields = EventHistory.Compare(historyBefore, historyAfter)).Count > 0)
             {
-                db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Changed, fields));
+                db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Changed, changedFields));
             }
 
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
 
-        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        // The log's changes come from the history entry, so both name the same fields.
+        if (historyBefore is null)
         {
-            var after = EventSnapshot.Of(entity, responsible: await UserNameAsync(db, responsibleId, ct));
-            if (before is null)
-            {
-                await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCreated, entity.Id, after, null, ct);
-            }
-            else if (EventSnapshot.Changes(before, after) is { Count: > 0 } changes)
-            {
-                await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, entity.Id, after, changes, ct);
-            }
+            await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCreated, entity.Id, EventSnapshot.Of(entity), null, ct);
+        }
+        else if (changedFields.Count > 0)
+        {
+            await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, entity.Id, EventSnapshot.Of(entity),
+                EventHistory.LogChanges(changedFields), ct);
         }
 
         await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name), ct);
@@ -530,12 +526,13 @@ public sealed class EventService(
 
     /// <summary>
     /// Deletes a resource through <see cref="BookingService.DeleteResourceAsync"/>. Its events stay without it: their version changes in
-    /// the deletion transaction and each is recorded as changed. Bookings and blocked times of events go with the resource.
+    /// the deletion transaction and each, also cancelled and ended ones, gets a changed history entry and event log entry, since its
+    /// resource list changes. Bookings and blocked times of events go with the resource.
     /// </summary>
     public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
     {
-        var actorId = actor.FindFirstValue(ClaimTypes.NameIdentifier);
-        List<(int Id, EventSnapshot Before, EventSnapshot After)> changed = [];
+        var actorId = UserId(actor);
+        List<(int Id, EventSnapshot After, List<EventFieldChange> Fields)> changed = [];
         var result = await bookings.DeleteResourceAsync(actor, resourceId, async db =>
         {
             var affected = await db.Events.Include(e => e.Resources).ThenInclude(r => r.Resource)
@@ -543,18 +540,16 @@ public sealed class EventService(
             foreach (var ev in affected)
             {
                 ev.ChangedAt = clock.UtcNow;
-                changed.Add((ev.Id, EventSnapshot.Of(ev), EventSnapshot.Of(ev, ev.Resources.Where(r => r.ResourceId != resourceId))));
-                var responsible = await UserNameAsync(db, ev.ResponsibleUserId, ct);
-                db.EventChanges.Add(HistoryEntry(ev.Id, actorId, EventChangeKind.Changed, EventHistory.Compare(
-                    EventHistory.Snapshot(ev, responsible), EventHistory.Snapshot(ev, responsible, ev.Resources.Where(r => r.ResourceId != resourceId)))));
+                var fields = EventHistory.ResourceRemoved(ev, resourceId);
+                changed.Add((ev.Id, EventSnapshot.Of(ev, ev.Resources.Where(r => r.ResourceId != resourceId)), fields));
+                db.EventChanges.Add(HistoryEntry(ev.Id, actorId, EventChangeKind.Changed, fields));
             }
         }, ct);
         if (result.Succeeded)
         {
-            foreach (var (id, before, after) in changed)
+            foreach (var (id, after, fields) in changed)
             {
-                await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, id, after,
-                    EventSnapshot.Changes(before, after), ct);
+                await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, id, after, EventHistory.LogChanges(fields), ct);
             }
         }
 

@@ -1,5 +1,4 @@
 @* History of an event, newest first. A change entry expands to a line diff per field, a cancelled entry to its reason. *@
-@using System.Globalization
 @inject LocalClock Clock
 @inject IOptions<AppOptions> App
 
@@ -64,22 +63,6 @@
         _ => field,
     };
 
-    /// <summary>Stored lines as shown: interval as one formatted line, fee in the currency, resources with mode and instances.</summary>
-    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
-    {
-        EventHistory.Interval when lines.Count == 2
-                                   && EventHistory.ParseInterval(lines[0]) is { } start
-                                   && EventHistory.ParseInterval(lines[1]) is { } end => [BookingFormat.Interval(start, end)],
-        EventHistory.Fee => lines.Select(l => decimal.TryParse(l, NumberStyles.Number, CultureInfo.InvariantCulture, out var fee)
-            ? CurrencyFormat.Format(fee, App.Value.Currency) : l).ToList(),
-        EventHistory.Resources => lines.Select(ResourceLine).ToList(),
-        _ => lines,
-    };
-
-    /// <summary>"Uses: Laser cutter", "Blocks: Prusa MK4 (2 instances)".</summary>
-    private string ResourceLine(string line) => EventHistory.ParseResourceLine(line) is var (mode, instances, name)
-        ? instances is { } n
-            ? L["Event_History_ResourceInstances", L[$"Event_Mode_{mode}"], name, n]
-            : L["Event_History_Resource", L[$"Event_Mode_{mode}"], name]
-        : line;
+    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) =>
+        EventHistory.Display(field, lines, L, App.Value.Currency);
 }

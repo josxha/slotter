@@ -1,6 +1,6 @@
-using Slotter.Bookings;
+using Slotter.History;
 
-namespace Slotter.Tests.Bookings;
+namespace Slotter.Tests.History;
 
 public sealed class LineDiffTests
 {

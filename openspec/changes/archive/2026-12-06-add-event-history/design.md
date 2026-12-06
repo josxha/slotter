@@ -19,7 +19,7 @@ Bookings store their history in `BookingChanges` (kind, time, actor, changed fie
 | Places | the number; none if not set |
 | Fee | `0.00` invariant; none if free |
 | Responsible | user name at the time of the change |
-| Resources | `use:<n>:<name>` or `block:<n>:<name>` per resource, `<n>` = count or `all`, sorted by name |
+| Resources | `use:<n>:<name>` or `block:<n>:<name>` per resource, `<n>` = count or `all`, sorted by name (ordinal, ignoring case) |
 | Description | one per line |
 | Reason | cancellation reason, one per line (only in cancelled entries) |
 
@@ -27,11 +27,15 @@ Storing the user name instead of the id keeps the entry readable after the accou
 
 ### D3 Written in the change transaction
 
-Entries are added in the same transaction as the save, cancellation or resource deletion, so a history entry exists exactly when the change was committed. A save without changed fields writes no entry. A resource deletion writes a changed entry per affected event with the deleting user as actor.
+Entries are added in the same transaction as the save, cancellation or resource deletion, so a history entry exists exactly when the change was committed. A save without changed fields writes no entry. A resource deletion writes a changed entry with only the resources field per affected event, cancelled and ended ones included (their resource list changes too), with the deleting user as actor.
 
-### D4 Shared diff component
+### D4 Shared history code
 
-The line diff markup and styles move from `BookingHistoryPanel` into `Components/Shared/LineDiffView.razor`, used by both panels.
+`Slotter.History` holds what both histories share: `LineDiff`, the interval and line helpers and the field comparison (`FieldHistory`). The diff markup and styles move from `BookingHistoryPanel` into `Components/Shared/LineDiffView.razor`. `EventHistory.Display` formats stored lines for the panel and is unit-tested.
+
+### D5 Event log changes derived from the history
+
+The `Changes` detail of `EventChanged` log entries is built from the history entry's fields (`EventHistory.LogChanges`), so log and history name the same fields and the responsible user is read once per save. `EventSnapshot` keeps only name, period and resources for the log details.
 
 ## Risks / Trade-offs
 

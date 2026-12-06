@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,8 +9,10 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.Email;
+using Slotter.Configuration;
 using Slotter.EventLog;
 using Slotter.Events;
+using Slotter.History;
 using Slotter.Resources;
 using Slotter.Tests.Bookings;
 using Slotter.Users;
@@ -594,6 +597,45 @@ public sealed class EventServiceTests : BookingTestBase
     [InlineData("use:x:y")]
     [InlineData("use")]
     public void Invalid_resource_lines(string line) => Assert.Null(EventHistory.ParseResourceLine(line));
+
+    [Fact]
+    public void Display_formats_stored_lines()
+    {
+        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            Assert.Equal(["Nutzt: Laser cutter", "Blockiert: 3D printer (2 Instanzen)", "odd"],
+                EventHistory.Display(EventHistory.Resources, ["use:all:Laser cutter", "block:2:3D printer", "odd"], L, "EUR"));
+            Assert.Equal([CurrencyFormat.Format(15m, "EUR")], EventHistory.Display(EventHistory.Fee, ["15.00"], L, "EUR"));
+            Assert.Equal([BookingFormat.Interval(At(Monday, "09:45"), At(Monday, "11:15"))],
+                EventHistory.Display(EventHistory.Interval, FieldHistory.Interval(At(Monday, "09:45"), At(Monday, "11:15")), L, "EUR"));
+            Assert.Equal(["2026-x"], EventHistory.Display(EventHistory.Interval, ["2026-x"], L, "EUR"));
+            Assert.Equal(["a", "b"], EventHistory.Display(EventHistory.Description, ["a", "b"], L, "EUR"));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        }
+    }
+
+    [Fact]
+    public void Log_changes_from_history_fields() =>
+        Assert.Equal(
+            [
+                "Interval: 2027-01-04 09:00–10:00 → 2027-01-04 09:45–11:15",
+                "Places: – → 5",
+                "Resources: Laser cutter (uses all), Printer (blocks 2) → Laser cutter (uses all)",
+                "Description",
+            ],
+            EventHistory.LogChanges(
+            [
+                new(EventHistory.Interval, FieldHistory.Interval(new(2027, 1, 4, 9, 0, 0), new(2027, 1, 4, 10, 0, 0)),
+                    FieldHistory.Interval(new(2027, 1, 4, 9, 45, 0), new(2027, 1, 4, 11, 15, 0))),
+                new(EventHistory.Places, [], ["5"]),
+                new(EventHistory.Resources, ["use:all:Laser cutter", "block:2:Printer"], ["use:all:Laser cutter"]),
+                new(EventHistory.Description, ["a"], ["b"]),
+            ]));
 
     private sealed class FieldComparer : IEqualityComparer<EventFieldChange>
     {

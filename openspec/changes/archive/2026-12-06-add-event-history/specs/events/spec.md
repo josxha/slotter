@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Event history
-Each event SHALL keep an entry per event: created, changed, cancelled and resource removed by deleting a resource. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, interval, places, fee, responsible user, resources with mode and instances, description). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
+Each event SHALL keep an entry per event: created, changed or cancelled. Deleting a resource SHALL add a changed entry with field resources to every event that lists it, also cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, interval, places, fee, responsible user, resources with mode and instances, description). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
 
 #### Scenario: Event moved
 - **GIVEN** the event "Laser cutter introduction" Monday 09:45–11:15 created by "assistant"
