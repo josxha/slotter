@@ -63,4 +63,4 @@ Creating, changing, cancelling and deleting an event is recorded with name, peri
 
 ## Rules
 
-[events spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-events/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-events/specs/event-management-ui/spec.md).
+[events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md).

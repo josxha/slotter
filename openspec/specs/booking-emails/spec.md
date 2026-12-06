@@ -81,3 +81,10 @@ After a booking is changed or cancelled, the system SHALL send an email to the u
 - **GIVEN** a booking for Tuesday 13:00 whose reminder was sent Monday 13:00
 - **WHEN** "assistant" moves it Monday 15:00 to Thursday 13:00
 - **THEN** a reminder is sent Wednesday 13:00
+
+### Requirement: No booking emails for event bookings
+Bookings of events SHALL get no confirmation, reminder, change or cancellation email. The responsible user is informed by the event emails (see events).
+
+#### Scenario: Event saved
+- **WHEN** "admin" saves an event using "Laser cutter" with responsible "assistant"
+- **THEN** "assistant" receives the event email and no booking confirmation
