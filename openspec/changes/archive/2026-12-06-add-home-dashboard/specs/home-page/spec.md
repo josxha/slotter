@@ -13,7 +13,7 @@ The home page SHALL show buttons to the main tasks. Signed-in users SHALL see "B
 - **THEN** "Book a resource" is not shown
 
 ### Requirement: Agenda of the next 4 weeks
-For signed-in users the home page SHALL list, grouped by day from today for 28 days, their uncancelled bookings, the events they are registered for and the events open to them that have not started, sorted by start. Registered events SHALL be highlighted. Open events without free places SHALL be shown as fully booked. An event the user holds a booking for as responsible SHALL be listed once, as that booking. Bookings of other users SHALL NOT be listed, including bookings the user made for them. Items that started before today and have not ended SHALL be listed under today. Each item SHALL link to its booking or event. Without items the page SHALL say so.
+For signed-in users the home page SHALL list, grouped by day from today for 28 days, their uncancelled bookings, the events they are registered for and the events open to them that have not started, sorted by start. Registered events SHALL be highlighted. Items that started before today and have not ended SHALL be listed under today. Each item SHALL link to its booking or event. Without items the page SHALL say so.
 
 #### Scenario: Own items
 - **GIVEN** "jdoe" has a booking of "Laser cutter" tomorrow 10:00–11:00, is registered for "Laser introduction" in 3 days and may register for "Resin workshop" in 10 days
@@ -30,6 +30,9 @@ For signed-in users the home page SHALL list, grouped by day from today for 28 d
 - **WHEN** "jdoe" opens the home page
 - **THEN** "Laser introduction" is not listed
 
+### Requirement: Events in the agenda
+Open events without free places SHALL be listed as fully booked. An event the user holds a booking for as responsible SHALL be listed once, as that booking.
+
 #### Scenario: Running or full event
 - **GIVEN** "Running workshop" has started and "Full workshop" next week has no free places, "jdoe" is registered for neither
 - **WHEN** "jdoe" opens the home page
@@ -39,6 +42,9 @@ For signed-in users the home page SHALL list, grouped by day from today for 28 d
 - **GIVEN** "assistant" is responsible for "Laser introduction", which uses "Laser cutter"
 - **WHEN** "assistant" opens the home page
 - **THEN** "Laser introduction" is listed once, as a booking of "Laser cutter"
+
+### Requirement: Only own bookings in the agenda
+The agenda SHALL NOT list bookings of other users, including bookings the user made for them.
 
 #### Scenario: Booking made for another user
 - **GIVEN** "assistant" booked "Laser cutter" for "jdoe" tomorrow
