@@ -62,12 +62,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
                        throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDataChanges();
 builder.Services.AddQueryCache(builder.Configuration);
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseQueryCache(services));
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseDataChanges(services).UseQueryCache(services));
 // Short-lived contexts for interactive components and services (one context per operation).
 builder.Services.AddDbContextFactory<ApplicationDbContext>((services, options) =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseQueryCache(services), ServiceLifetime.Scoped);
+    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseDataChanges(services).UseQueryCache(services), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -107,6 +108,7 @@ builder.Services.AddScoped<ResourceGroupService>();
 builder.Services.AddScoped<ResourceOptionService>();
 builder.Services.AddSingleton<LocalClock>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<BookingCalendarService>();
 builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<EventEmailSender>();

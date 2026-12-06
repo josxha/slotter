@@ -218,7 +218,21 @@ Format:
 - Decision: Adopted `EFCoreSecondLevelCacheInterceptor` (decision 027). Pinned `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 above the version EF Core 10.0.1 brings (advisory GHSA-2m69-gcr7-jv3q). Not adopted now: `HybridCache` alone (would need explicit cache keys and invalidation per service), Redis/Valkey providers (see 027), `FluentValidation` (domain rules are plain static classes with issue codes and tests). Candidates for later work: `bUnit` for component tests instead of manual browser checks, `Ical.Net` for calendar attachments in booking emails.
 - Consequences: Remove the SQLitePCLRaw pin after an EF Core update that references a fixed version.
 
-## 031 – Events as owners of bookings and blocked times
+## 030 – Booking calendar as own component without personal data in entries
+- Date: 2026-12-05
+- Status: Accepted
+- Context: Users need a day view of all resources to find and select free times.
+- Decision: Own Razor component with a small JS module instead of a scheduler library; the server leaves the id and name of other users' bookings out of the entries unless the viewer may view bookings. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-calendar/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-booking-calendar/design.md) (D1–D3).
+- Consequences: Day and week view (days stacked), no month view. Rows do not map to physical instances.
+
+## 031 – Live calendar updates over the Blazor circuit
+- Date: 2026-12-06
+- Status: Accepted
+- Context: Open calendars showed old data until reload. Options were polling from each page or pushing changes to open pages.
+- Decision: A singleton `DataChanges` reports the entity types written by committed EF Core commands (`Slotter/Data/DataChanges.cs`). The calendar subscribes and re-renders over its existing Blazor Server circuit; a one-minute timer covers the passing time. The query cache invalidation (027) uses the same source. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-update-booking-calendar-live/design.md).
+- Consequences: Only writes of the own process are pushed; others appear with the minute timer. Each open calendar reloads after relevant writes, debounced by 500 ms and at most 5 s late. A failing page handler is only logged; the cache invalidation still fails the write.
+
+## 032 – Events as owners of bookings and blocked times
 - Date: 2026-12-06
 - Status: Accepted
 - Context: Introductions and workshops occupy resources: some are used (count as usage), others only blocked. Booked Scheduler modelled them as separate resources and manual blackouts.

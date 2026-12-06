@@ -31,6 +31,14 @@ hide:
 
     [Bookings](features/bookings.md)
 
+-   **Booking calendar**
+
+    ---
+
+    See one day of all resources and drag over free times to book.
+
+    [Booking calendar](features/booking-calendar.md)
+
 -   **Opening hours**
 
     ---

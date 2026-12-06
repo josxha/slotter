@@ -25,7 +25,7 @@
 ## 4. Docs
 
 - [x] 4.1 `docs/features/events.md`, `blocked-times.md`, `bookings.md`, `roles.md` (permission), `docs/features/index.md`, `docs/index.md` card, README feature list, `zensical.toml` nav (verified by `zensical build --strict` in CI)
-- [x] 4.2 Decision log entry 031 in `docs/development/decisions.md`
+- [x] 4.2 Decision log entry 032 in `docs/development/decisions.md`
 
 ## Workflow follow-up
 
