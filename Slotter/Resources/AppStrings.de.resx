@@ -3442,4 +3442,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Book_SendReminder_Help" xml:space="preserve">
     <value>E-Mail {0} vor Beginn.</value>
   </data>
+  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
+    <value>Der Abschluss vergibt die Rolle dieser Veranstaltung, aber du hast nicht alle ihre Rechte.</value>
+  </data>
 </root>

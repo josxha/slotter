@@ -3442,4 +3442,7 @@ this is a reminder of an event you registered for.
   <data name="Book_SendReminder_Help" xml:space="preserve">
     <value>Email {0} before the start.</value>
   </data>
+  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
+    <value>Completing adds the role of this event, but you do not hold all of its permissions.</value>
+  </data>
 </root>

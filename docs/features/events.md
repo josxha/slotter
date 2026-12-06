@@ -71,7 +71,7 @@ Ended and cancelled events open read-only.
 On the event page, holders of "Manage events" see all registrations with time, answers, fee and status:
 
 - **Paid**: mark the fee as paid (only for a fee above 0).
-- **Completed**: available from the start of the event. Marking adds the completion role of the event, if any; removing the mark keeps the role.
+- **Completed**: available from the start of the event. Marking adds the completion role of the event, if any; you need every permission the role has at that moment. Removing the mark keeps the role.
 - **Remove**: cancels a registration until the end of the event, with an optional reason. The participant gets an email.
 
 Cancelled registrations stay in the list with time, user and reason.

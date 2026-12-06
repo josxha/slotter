@@ -28,12 +28,17 @@ An event SHALL have zero to 10 registration questions, each with a label (at mos
 - **THEN** the registration is rejected with a message at the question
 
 ### Requirement: Who may register
-A signed-in user SHALL register for an event if it is scheduled, has registration on, has not started, has a place left, the user is not registered for it and the user has registration access (holds a selected role, or access is "all signed-in users"; `Administrator` always has access). The permission "book resources" SHALL NOT be required. Otherwise the registration SHALL be rejected with the reason.
+A signed-in user SHALL register for an event if it is scheduled, has registration on, has not started, has a place left, the user is not registered for it and the user has registration access (holds a selected role, or access is "all signed-in users"; `Administrator` always has access). The permission "book resources" SHALL NOT be required. Otherwise the registration SHALL be rejected with the reason; users who may not view the event (see "Viewing an event") SHALL get "not found".
 
 #### Scenario: Missing prerequisite role
 - **GIVEN** "Advanced 3D printing" is restricted to "3D printing basics" and "jdoe" does not hold it
 - **WHEN** "jdoe" tries to register
-- **THEN** the registration is rejected with "no permission for this event"
+- **THEN** the registration is rejected with "not found"
+
+#### Scenario: Manager without the role
+- **GIVEN** the same event and "assistant" holds "Manage events" but not "3D printing basics"
+- **WHEN** "assistant" opens the event
+- **THEN** the page shows "no permission for this event" instead of "Register"
 
 #### Scenario: New user without permissions
 - **GIVEN** "Laser cutter introduction" with access "all signed-in users" and "max" holds no role
@@ -60,6 +65,14 @@ A registration SHALL store the event, the user, the time, the answers with the q
 - **GIVEN** "jdoe" registered for a workshop with fee 20.00
 - **WHEN** an authorized user changes the fee to 25.00
 - **THEN** the registration of "jdoe" still shows 20.00
+
+### Requirement: Registering again
+Registering again after a cancellation SHALL replace answers, fee, language, reminder flag and the paid and completed marks of the earlier registration. The event log SHALL keep the earlier registration and cancellation.
+
+#### Scenario: Paid, cancelled and registered again
+- **GIVEN** "jdoe" was marked as paid and then cancelled the registration
+- **WHEN** "jdoe" registers again
+- **THEN** the registration of "jdoe" is not marked as paid
 
 ### Requirement: Cancel own registration
 A participant SHALL cancel their registration before the start of the event. The place SHALL become free. The participant SHALL be able to register again while the conditions of "Who may register" hold.
@@ -93,12 +106,17 @@ Cancelling an event SHALL cancel all its registrations. Deleting an event SHALL 
 - **THEN** both registrations are cancelled and both participants receive an email with "Trainer ill"
 
 ### Requirement: Completion
-After the start of an event a user with "Manage events" SHALL mark registered participants as completed, with time and acting user. If the event has a completion role, the participant SHALL be added to it unless they already hold it. Removing the mark SHALL NOT remove the role. Cancelled registrations SHALL NOT be marked.
+After the start of an event a user with "Manage events" SHALL mark registered participants as completed, with time and acting user. If the event has a completion role, the participant SHALL be added to it unless they already hold it; the acting user SHALL hold every permission the role has at that moment, otherwise the mark SHALL be rejected with "you do not hold all permissions of the completion role". Removing the mark SHALL NOT remove the role. Cancelled registrations SHALL NOT be marked.
 
 #### Scenario: Introduction completed
 - **GIVEN** "Laser cutter introduction" with completion role "Laser" has started and "jdoe" is registered
 - **WHEN** "assistant" marks "jdoe" as completed
 - **THEN** "jdoe" holds "Laser" and may book "Laser cutter" restricted to "Laser"
+
+#### Scenario: Completion role with permissions the organizer lacks
+- **GIVEN** "Staff training" with completion role "Staff" (holds "Manage users") has started, "assistant" holds "Manage events" but not "Manage users" and is registered
+- **WHEN** "assistant" marks their own registration as completed
+- **THEN** the change is rejected and "assistant" does not hold "Staff"
 
 #### Scenario: Before the start
 - **WHEN** "assistant" tries to mark a participant of an event that has not started
@@ -113,7 +131,7 @@ For registrations with a fee above 0, a user with "Manage events" SHALL mark the
 - **THEN** the participant list shows "jdoe" as paid
 
 ### Requirement: Viewing an event
-A signed-in user SHALL view an event if they hold "Manage events", are or were registered for it, or may register for it apart from places and start. Registered participants SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".
+A signed-in user SHALL view an event if they hold "Manage events", are or were registered for it, or may register for it apart from places and start. Everyone who may view the event SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".
 
 #### Scenario: Not allowed to register
 - **GIVEN** "Advanced 3D printing" is restricted to "3D printing basics" and "jdoe" neither holds it nor is registered

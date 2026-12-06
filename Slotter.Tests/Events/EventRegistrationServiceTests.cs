@@ -264,6 +264,12 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         Assert.Equal([RegistrationProblemCode.NoFee],
             (await _service.SetPaidAsync(Admin, (await ParticipantAsync(free, Jdoe)).RegistrationId, true)).Problems.Select(p => p.Code));
         Assert.Equal([RegistrationProblemCode.NotAllowed], (await _service.SetPaidAsync(P(Jdoe), registration, true)).Problems.Select(p => p.Code));
+
+        // Registering again replaces the paid mark.
+        Assert.True((await _service.SetPaidAsync(Admin, registration, true)).Succeeded);
+        Assert.True((await _service.CancelOwnAsync(P(Jdoe), paid)).Succeeded);
+        await RegisterAsync(Jdoe, paid);
+        Assert.Null((await ParticipantAsync(paid, Jdoe)).PaidAt);
     }
 
     [Fact]
@@ -293,6 +299,41 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
 
         F.Time.SetLocal(At(Tuesday, "16:00").AddDays(14));
         Assert.True((await _service.SetCompletedAsync(Admin, registration, false)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Completing_needs_the_current_permissions_of_the_completion_role()
+    {
+        await InitAsync();
+        var organizers = await CreateRoleAsync("Organizers", Permissions.ManageEvents, Permissions.BookResources);
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Ben.Id)).Succeeded);
+        var laser = await CreateRoleAsync("Laser", Permissions.BookResources);
+        var staffTraining = await CreateAsync(Input("Staff training", registration: new EventRegistrationInput(true, CompletionRoleId: StaffRole)));
+        var introduction = await CreateAsync(Input(registration: new EventRegistrationInput(true, CompletionRoleId: laser)));
+        await RegisterAsync(Ben, staffTraining);
+        await RegisterAsync(Jdoe, introduction);
+        await RegisterAsync(Anna, introduction);
+        F.Time.SetLocal(At(Tuesday, "13:30"));
+
+        // Self-completion does not grant a role with permissions the organizer lacks.
+        var own = (await ParticipantAsync(staffTraining, Ben)).RegistrationId;
+        Assert.Equal([RegistrationProblemCode.CompletionRoleMissingPermissions],
+            (await _service.SetCompletedAsync(P(Ben), own, true)).Problems.Select(p => p.Code));
+        Assert.Null((await ParticipantAsync(staffTraining, Ben)).CompletedAt);
+        Assert.False(await F.IsInRoleAsync(Ben, "Staff"));
+
+        // The check uses the role's permissions at completion time.
+        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, true)).Succeeded);
+        Assert.True((await F.Roles(Scope).SaveAsync(Admin, laser, "Laser", [Permissions.BookResources, Permissions.ManageRoles])).Succeeded);
+        Assert.Equal([RegistrationProblemCode.CompletionRoleMissingPermissions],
+            (await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Anna)).RegistrationId, true)).Problems.Select(p => p.Code));
+        Assert.False(await F.IsInRoleAsync(Anna, "Laser"));
+
+        // Participants who already hold the role, and administrators, are not affected.
+        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, false)).Succeeded);
+        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, true)).Succeeded);
+        Assert.True((await _service.SetCompletedAsync(Admin, (await ParticipantAsync(introduction, Anna)).RegistrationId, true)).Succeeded);
+        Assert.True(await F.IsInRoleAsync(Anna, "Laser"));
     }
 
     [Fact]

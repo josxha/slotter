@@ -229,9 +229,9 @@ public sealed class RoleService(
         int members;
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
-            if (await ResourcesUsingAsync(db, id, ct) is { Count: > 0 } resources)
+            if (await UsagesAsync(db, id, ct) is { Count: > 0 } usages)
             {
-                return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", resources));
+                return RoleResult.Fail(RoleIssueCodes.RoleUsedByResource, string.Join(", ", usages));
             }
 
             try
@@ -246,7 +246,7 @@ public sealed class RoleService(
                 // ExecuteDelete reports constraint errors as DbException, not DbUpdateException.
                 // A resource started using the role between the check and the delete; the restricting foreign key fired.
                 await tx.RollbackAsync(ct);
-                if (await ResourcesUsingAsync(db, id, ct) is not { Count: > 0 } used)
+                if (await UsagesAsync(db, id, ct) is not { Count: > 0 } used)
                 {
                     throw;
                 }
@@ -264,7 +264,7 @@ public sealed class RoleService(
     /// Names of resources (booking access, role schedule), option values ("Option: Value") and events that have not ended (registration
     /// access, completion role) that use the role.
     /// </summary>
-    private async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
+    private async Task<List<string>> UsagesAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
     {
         var resources = await db.Resources
             .Where(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId))

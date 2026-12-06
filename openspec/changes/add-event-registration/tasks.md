@@ -13,6 +13,7 @@
 - [x] 2.5 Registration reminders in `BookingReminderService` (D7) (verified by `EventRegistrationServiceTests.Registration_reminder_in_the_registration_language`, `Event_moved_notifies_participants_and_schedules_the_reminder_again`)
 - [x] 2.6 Event log types and resx templates for registration created, cancelled, completed (verified by `EventRegistrationServiceTests`)
 - [x] 2.7 Role deletion check for events (D10) and account deletion through foreign keys (D11) (verified by `EventRegistrationServiceTests.Role_used_by_an_upcoming_event_cannot_be_deleted`, `Deleting_the_participant_account_deletes_the_registration`)
+- [x] 2.8 Completion re-checks the completion role's current permissions (verified by `EventRegistrationServiceTests.Completing_needs_the_current_permissions_of_the_completion_role`)
 
 ## 3. UI
 

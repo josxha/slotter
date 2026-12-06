@@ -22,6 +22,9 @@ public enum RegistrationProblemCode
     NoFee,
     ReasonTooLong,
 
+    /// <summary>Completing would add the completion role, but the acting user does not hold all of its permissions.</summary>
+    CompletionRoleMissingPermissions,
+
     /// <summary>An answer is missing or invalid; <see cref="RegistrationProblem.Field"/> names the question.</summary>
     Answer,
 }

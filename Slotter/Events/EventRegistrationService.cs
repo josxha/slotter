@@ -397,16 +397,25 @@ public sealed class EventRegistrationService(
                 (registration.CompletedAt, registration.CompletedById) = completed ? ((DateTime?)clock.UtcNow, (string?)actorId) : (null, null);
                 return null;
             },
-            null, null, ct, async (db, registration) =>
+            null, null, ct, async (db, registration, actorId) =>
             {
                 if (!completed || registration.Event!.CompletionRoleId is not { } roleId
                     || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == registration.UserId, ct))
                 {
-                    return;
+                    return null;
+                }
+
+                // Adding the role is adding a member: the actor must hold every current permission of the role, as in RoleService.
+                var rolePermissions = RoleRules.FilterPermissions(await db.RoleClaims
+                    .Where(c => c.RoleId == roleId && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
+                if (!RoleRules.CanPassOn(await permissions.GetPermissionsAsync(actorId, ct), rolePermissions))
+                {
+                    return RegistrationProblemCode.CompletionRoleMissingPermissions;
                 }
 
                 db.UserRoles.Add(new IdentityUserRole<string> { RoleId = roleId, UserId = registration.UserId });
                 addedRole = await db.Roles.Where(r => r.Id == roleId).Select(r => r.Name).FirstOrDefaultAsync(ct) ?? roleId;
+                return null;
             });
         if (result.Succeeded && addedRole is not null)
         {
@@ -483,7 +492,7 @@ public sealed class EventRegistrationService(
     /// </summary>
     private async Task<RegistrationResult> ManageAsync(ClaimsPrincipal actor, int registrationId, string? logType,
         Func<EventRegistration, string, RegistrationProblemCode?> change, Func<EventRegistration, string, Task>? after, string? reason,
-        CancellationToken ct, Func<ApplicationDbContext, EventRegistration, Task>? extra = null)
+        CancellationToken ct, Func<ApplicationDbContext, EventRegistration, string, Task<RegistrationProblemCode?>>? extra = null)
     {
         if (UserIdOf(actor) is not { } actorId || !await permissions.HasPermissionAsync(actorId, Permissions.ManageEvents, ct))
         {
@@ -505,9 +514,9 @@ public sealed class EventRegistrationService(
                 return RegistrationResult.Fail(problem);
             }
 
-            if (extra is not null)
+            if (extra is not null && await extra(db, loaded, actorId) is { } extraProblem)
             {
-                await extra(db, loaded);
+                return RegistrationResult.Fail(extraProblem);
             }
 
             await db.SaveChangesAsync(ct);
@@ -566,10 +575,11 @@ public sealed class EventRegistrationService(
     private async Task<RegistrationUserState> UserStateAsync(ApplicationDbContext db, string userId, EventRegistrationStatus? registration,
         CancellationToken ct)
     {
-        var roles = await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId).ToListAsync(ct);
-        var isAdmin = await db.Roles.AnyAsync(r => roles.Contains(r.Id) && r.NormalizedName == Roles.NormalizedAdministrator, ct);
+        var roles = await db.UserRoles.Where(ur => ur.UserId == userId)
+            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { r.Id, r.NormalizedName }).ToListAsync(ct);
+        var isAdmin = roles.Any(r => r.NormalizedName == Roles.NormalizedAdministrator);
         var canManage = isAdmin || await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
-        return new RegistrationUserState(roles.ToHashSet(), isAdmin, canManage, registration);
+        return new RegistrationUserState(roles.Select(r => r.Id).ToHashSet(), isAdmin, canManage, registration);
     }
 
     private static RegistrationEventState State(Event ev, int active) =>
