@@ -2,7 +2,7 @@ using Slotter.OpeningHours;
 
 namespace Slotter.Components.Pages.OpeningHours;
 
-/// <summary>Editable state of the schedule form. Times are TimeSpan for the time pickers; end 00:00 = 24:00.</summary>
+/// <summary>Editable state of the schedule form. Times are TimeSpan for the time pickers; end 00:00 = end of day.</summary>
 public sealed class ScheduleForm
 {
     public int Id { get; set; }
@@ -154,6 +154,9 @@ public sealed class ExceptionForm
     public bool IsClosed { get; set; } = true;
 
     public List<WindowForm> Windows { get; } = [];
+
+    /// <summary>The dialog requires a reason that is not only whitespace.</summary>
+    public bool HasReason => !string.IsNullOrWhiteSpace(Reason);
 
     public static ExceptionForm From(OpeningHoursException x)
     {

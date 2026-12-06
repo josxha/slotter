@@ -385,8 +385,7 @@ else
     private string Time(DateTime start, DateTime end)
     {
         var culture = CultureInfo.CurrentCulture;
-        var endText = end.TimeOfDay == TimeSpan.Zero && end.Date > start.Date ? "24:00" : end.ToString("t", culture);
-        return $"{start.ToString("t", culture)}–{endText}";
+        return $"{start.ToString("t", culture)}–{end.ToString("t", culture)}";
     }
 
     private string Label(CalendarEntry entry) => entry.Kind switch

@@ -1,18 +1,20 @@
 using System.Security.Claims;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.OpeningHours;
+using Slotter.Tests.Data;
 using static Slotter.Tests.OpeningHours.ScheduleBuilder;
 
 namespace Slotter.Tests.OpeningHours;
 
 public sealed class OpeningHoursServiceTests : IDisposable
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly TestDatabase _database = TestDatabase.Create();
+    private readonly ServiceProvider _services;
     private readonly OpeningHoursService _service;
     private readonly Factory _factory;
 
@@ -21,23 +23,23 @@ public sealed class OpeningHoursServiceTests : IDisposable
 
     public OpeningHoursServiceTests()
     {
-        _connection.Open();
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options;
-        using (var db = new ApplicationDbContext(options))
-        {
-            db.Database.Migrate();
-        }
-
-        _factory = new Factory(options);
+        _services = TestDatabase.Services(_database.ConnectionString);
+        _factory = new Factory(_services);
         _service = new OpeningHoursService(_factory, Options.Create(new OpeningHoursOptions()),
             new EventRecorder(_factory, TimeProvider.System, NullLogger<EventRecorder>.Instance));
     }
 
-    public void Dispose() => _connection.Dispose();
-
-    private sealed class Factory(DbContextOptions<ApplicationDbContext> options) : IDbContextFactory<ApplicationDbContext>
+    public void Dispose()
     {
-        public ApplicationDbContext CreateDbContext() => new(options);
+        _services.Dispose();
+        _database.Dispose();
+    }
+
+    /// <summary>A new context per call from the test services (they carry the Identity schema the model needs).</summary>
+    private sealed class Factory(IServiceProvider services) : IDbContextFactory<ApplicationDbContext>
+    {
+        public ApplicationDbContext CreateDbContext() =>
+            new(services.GetRequiredService<DbContextOptions<ApplicationDbContext>>());
     }
 
     private static OpeningHoursSchedule New(string name) => new() { Name = name };
@@ -168,8 +170,7 @@ public sealed class OpeningHoursServiceTests : IDisposable
         Assert.True((await _service.DeleteAsync(Actor, id)).Succeeded);
 
         Assert.Null(await _service.GetAsync(id));
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options;
-        await using var db = new ApplicationDbContext(options);
+        await using var db = _factory.CreateDbContext();
         Assert.Equal(0, await db.Set<WeeklyTimeWindow>().CountAsync());
         Assert.Equal(0, await db.Set<OpeningHoursException>().CountAsync());
         Assert.Equal(0, await db.Set<ExceptionTimeWindow>().CountAsync());

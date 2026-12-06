@@ -2,7 +2,7 @@ namespace Slotter.OpeningHours;
 
 /// <summary>Effective opening hours of one date.</summary>
 /// <param name="Windows">Open windows, ordered, adjacent windows merged. Empty = closed.</param>
-/// <param name="ExceptionReason">Reason of the exception that applies to this schedule or one of its parents, if any.</param>
+/// <param name="ExceptionReason">Reasons (comma-separated) of the exceptions that apply to this schedule or one of its parents, if any.</param>
 public sealed record DayOpeningHours(DateOnly Date, IReadOnlyList<TimeWindow> Windows, string? ExceptionReason)
 {
     public bool IsClosed => Windows.Count == 0;
@@ -33,10 +33,10 @@ public static class OpeningHoursCalculator
         {
             own = [];
         }
-        else if (schedule.ExceptionOn(date) is { } exception)
+        else if (schedule.ExceptionsOn(date) is { Count: > 0 } exceptions)
         {
-            reason = exception.Reason;
-            own = exception.IsClosed ? [] : TimeWindow.Normalize(exception.Windows.Select(w => w.Window));
+            reason = string.Join(", ", exceptions.Select(e => e.Reason).Distinct());
+            own = exceptions.Any(e => e.IsClosed) ? [] : TimeWindow.Normalize(exceptions.SelectMany(e => e.Windows).Select(w => w.Window));
         }
         else
         {

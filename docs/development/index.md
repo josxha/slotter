@@ -2,12 +2,17 @@
 
 ## Build and test
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK and Docker.
 
 ```sh
+docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
-dotnet test
+dotnet test                     # starts its own PostgreSQL container (Testcontainers)
 ```
+
+- Tests clone a migrated template database per test class instance, so each test starts with an empty database.
+- Without Docker, set `SLOTTER_TEST_POSTGRES` to the connection string of a PostgreSQL user that may create databases; the tests then use that server. Each run creates a `slotter_test_template_<process id>` database and one `slotter_test_<guid>` database per test, and drops them; an aborted run may leave some behind.
+- After changing the model: `dotnet ef migrations add <Name>` in `Slotter/`.
 
 ## Workflow
 

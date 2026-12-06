@@ -123,7 +123,7 @@ public static class EventQuestions
 }
 
 /// <summary>
-/// Registrations of signed-in users for events. Registering runs under the SQLite write lock (<c>BEGIN IMMEDIATE</c>), so the count
+/// Registrations of signed-in users for events. Registering runs under the database write lock (<see cref="Slotter.Data.WriteLock"/>), so the count
 /// of registrations and the insert cannot interleave with another registration or an event change. Rules: <see cref="EventRegistrationRules"/>.
 /// </summary>
 public sealed class EventRegistrationService(

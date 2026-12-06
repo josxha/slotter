@@ -91,7 +91,7 @@ hide:
 
     ---
 
-    Run one Docker image with a SQLite database.
+    Run one Docker image with a PostgreSQL database.
 
     [Get started](get-started/index.md)
 
