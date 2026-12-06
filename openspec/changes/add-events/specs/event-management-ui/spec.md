@@ -21,7 +21,7 @@ The administration navigation SHALL show "Events" to users with "Manage events".
 - **THEN** the administration navigation shows "Events" only
 
 ### Requirement: Event list
-`/events` SHALL list events with name, start, end, used and blocked resources with instances if not all, places, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
+`/events` SHALL list events with name, start, end, used and blocked resources with instances if not all, places, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
 
 #### Scenario: Default filter
 - **GIVEN** an event that ended yesterday, a cancelled event tomorrow and a scheduled event tomorrow
@@ -34,7 +34,7 @@ The administration navigation SHALL show "Events" to users with "Manage events".
 - **THEN** both events tomorrow are listed and the cancelled one shows its reason
 
 ### Requirement: Event form
-`/events/new` and `/events/{id}` SHALL offer name, description, start date and time, end date and time (to the minute), places, responsible user (search by name, user name or email) and two resource selections "Uses" and "Blocks" (multi-select, with selecting all resources of a group, each resource in at most one of them) with instances per resource ("all" or a number). Validation messages SHALL appear at the fields.
+`/events/new` and `/events/{id}` SHALL offer name, description, start date and time, end date and time (to the minute), places, fee per participant, responsible user (search by name, user name or email) and two resource selections "Uses" and "Blocks" (multi-select, with selecting all resources of a group, each resource in at most one of them) with instances per resource ("all" or a number). Validation messages SHALL appear at the fields.
 
 #### Scenario: Odd end time
 - **WHEN** the user enters start 09:45 and end 11:15

@@ -18,7 +18,7 @@ Blocked times (`BlockedTime`, `BlockedTimeResource`) already block instances of 
 `EventResource(EventId, ResourceId, Mode Use|Block, Instances?)` stores the selection. A used resource becomes n single-item `Booking`s (`Booking.EventId`, nullable FK) for the responsible user; a blocked resource becomes one `BlockedTime` (`BlockedTime.EventId`, nullable FK, cascade delete) with the event name as reason. Saving an event reconciles both in the same transaction: existing bookings get the new interval and user (history "changed"), surplus ones are cancelled, missing ones added. Cancelling the event cancels its bookings and deletes its blocked times. Booking checks, free start times, booking page notes, booking lists and the booking calendar work unchanged.
 - Alternative: one occupation table read by every conflict query. Rejected: duplicates the booking and blocked-time logic in `BookingService` and in the booking calendar, and used resources would not appear as usage.
 - One booking per instance and resource: a booking item stands for one instance, and single-item bookings keep resource deletion and history simple.
-- Price 0: the responsible user does not pay for an event; fees of participants belong to registration.
+- Price 0: the responsible user does not pay for an event. `Event.Fee` (decimal?, currency `App:Currency`) is stored and shown now and charged to participants by the registration change.
 
 ### D2 Availability check before conflicts
 For each resource, the blocked instances of all other blocked times and the bookings of other events (excluding the event's own) plus the event's instances are checked with `BookingConflicts.Check` against the resource's instances. A violation returns a problem naming the blocking blocked times or events; other bookings are ignored here and handled in D3. Blocked times stay free to overlap each other; the check applies only when an event is saved.
@@ -36,7 +36,7 @@ Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under 
 `ResponsibleUserId` and `CreatedById` are nullable FKs with `SetNull`, so deleted accounts keep the event. Validation requires an active account on save. Email types `EventAssigned` and `EventCancelled` go through `IEmailService` in the UI culture of the acting request (no per-user language exists), only when the recipient is not the acting user.
 
 ### D6a Event bookings in BookingService
-`CreateForEventAsync`-style internal methods skip `BookingPolicy` except the instance limit, set price 0, `SendReminder = false`, and do not send emails or record booking events. Public `CancelAsync`/`ChangeAsync` reject bookings with `EventId`. `BookingDeletionParticipant` keeps event bookings on account deletion (user set to null). Resource deletion deletes event bookings without the cancellation email.
+`CreateForEventAsync`-style internal methods run `BookingPolicy` for the responsible user as booking user and user the booking is for, keeping only access, self-booking and opening-hours violations (slot boundary, minimum duration and option rules are dropped), plus the instance limit; they set price 0, `SendReminder = false`, and do not send emails or record booking events. Public `CancelAsync`/`ChangeAsync` reject bookings with `EventId`. `BookingDeletionParticipant` keeps event bookings on account deletion (user set to null). Resource deletion deletes event bookings without the cancellation email.
 
 ### D7 Copy
 `/events/new?copy={id}` loads the event into the form model; the save path is the normal create.

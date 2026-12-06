@@ -5,7 +5,7 @@ Events such as introductions to a machine or workshops: their data, how they occ
 ## ADDED Requirements
 
 ### Requirement: Event data
-An event SHALL have a name (required, at most 200 characters after trimming), an optional description (at most 4000 characters), a start and an end (local wall-clock times, start inclusive, end exclusive, end after start), an optional number of places (1–999), a responsible user, zero or more resources, each at most once, a status "scheduled" or "cancelled", the creating user and the time of creation.
+An event SHALL have a name (required, at most 200 characters after trimming), an optional description (at most 4000 characters), a start and an end (local wall-clock times, start inclusive, end exclusive, end after start), an optional number of places (1–999), an optional fee per participant (≥ 0, at most 2 decimals; empty = free), a responsible user, zero or more resources, each at most once, a status "scheduled" or "cancelled", the creating user and the time of creation.
 
 #### Scenario: Create an introduction
 - **WHEN** an authorized user saves "Laser cutter introduction" Monday 09:45–11:15 with 5 places, responsible "assistant" and using "Laser cutter"
@@ -20,10 +20,10 @@ An event SHALL have a name (required, at most 200 characters after trimming), an
 - **THEN** the save is rejected with a message at the name
 
 ### Requirement: Times are free to the minute
-Start and end of an event SHALL be any minute. They SHALL NOT be bound to the slots, opening hours or minimum durations of its resources.
+Start and end of an event SHALL be any minute. They SHALL NOT be bound to the slots or minimum durations of its resources.
 
 #### Scenario: Odd times
-- **GIVEN** "Laser cutter" has 30-minute slots and opens at 12:00
+- **GIVEN** "Laser cutter" has 30-minute slots and is open Monday 08:00–20:00 for the responsible user
 - **WHEN** an authorized user saves an event using "Laser cutter" Monday 09:45–11:15
 - **THEN** the event is saved with Monday 09:45–11:15
 
@@ -48,7 +48,7 @@ Each resource of an event SHALL be either used (the event works with it) or bloc
 - **THEN** the booking is rejected with the conflict naming the event
 
 ### Requirement: Used resources are bookings
-For each used instance the system SHALL keep a booking of that resource for the responsible user, made by the acting user, with the event period (see bookings, "Bookings of events"). Used resources SHALL count as usage like other bookings.
+For each used instance the system SHALL keep a booking of that resource for the responsible user, made by the acting user, with the event period (see bookings, "Bookings of events"). Used resources SHALL count as usage like other bookings. Saving SHALL be rejected if the responsible user may not book a used resource for the event period (see bookings, "Bookings of events").
 
 #### Scenario: Two of four printers used
 - **GIVEN** "Prusa MK4" with 4 instances

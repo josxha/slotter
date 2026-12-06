@@ -4,9 +4,9 @@ Events such as introductions to a machine or workshops have a date, a descriptio
 
 ## What Changes
 
-- New entity "event": name, description, start, end, optional number of places, responsible user, used and blocked resources with a number of instances (all or n), status (scheduled or cancelled).
-- Start and end are free to the minute; events are not bound to slots, opening hours or minimum durations.
-- Used resources become bookings for the responsible user (one per instance, price 0, linked to the event, no access or slot checks, no booking emails, changed and cancelled only through the event). They count as usage.
+- New entity "event": name, description, start, end, optional number of places, optional fee per participant (charged with registration later), responsible user, used and blocked resources with a number of instances (all or n), status (scheduled or cancelled).
+- Start and end are free to the minute; events are not bound to slots or minimum durations.
+- Used resources become bookings for the responsible user (one per instance, price 0, linked to the event; the responsible user needs access, self-booking and open hours, but not slots or minimum duration; no booking emails; changed and cancelled only through the event). They count as usage.
 - Blocked resources become blocked times with the event name as reason. They do not count as usage.
 - Conflicting bookings are listed to keep or cancel when the event is saved, as for blocked times.
 - Saving an event is rejected if its resources do not have enough instances left because of blocked times or other events.
@@ -27,7 +27,7 @@ Events such as introductions to a machine or workshops have a date, a descriptio
 
 - `blocked-times`: blocked times of events are changed and deleted only through their event.
 - `blocked-time-management-ui`: the list shows blocked times of events read-only; end now and delete are not offered for them.
-- `bookings`: bookings of events (one resource, price 0, only the instance limit, managed through the event).
+- `bookings`: bookings of events (one resource, price 0, checked for instances, access, self-booking and opening hours of the responsible user, managed through the event).
 - `booking-emails`: no booking emails for bookings of events.
 - `booking-ui`: booking lists and details show the event and offer no cancel or edit for its bookings.
 
