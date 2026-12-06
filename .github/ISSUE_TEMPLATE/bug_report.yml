@@ -45,6 +45,11 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs and screenshots
-      description: Relevant log lines or screenshots. Remove personal data, host names and secrets.
+      label: Logs
+      description: Relevant log lines. Remove personal data, host names and secrets.
       render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here. Remove personal data.
