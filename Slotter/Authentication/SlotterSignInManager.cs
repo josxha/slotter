@@ -10,7 +10,7 @@ namespace Slotter.Authentication;
 /// <summary>
 /// Sign-in manager that records sign-in events. Every successful sign-in (password, two-factor, LDAP, external provider)
 /// ends in <see cref="SignInWithClaimsAsync"/>; failures and lockouts of password and two-factor sign-in are recorded
-/// from the results. Passwords and codes are never recorded.
+/// from the results. Passwords and codes are never recorded. Successful sign-ins set the account's last activity.
 /// </summary>
 public sealed class SlotterSignInManager(
     UserManager<ApplicationUser> userManager,
@@ -20,7 +20,8 @@ public sealed class SlotterSignInManager(
     ILogger<SignInManager<ApplicationUser>> logger,
     IAuthenticationSchemeProvider schemes,
     IUserConfirmation<ApplicationUser> confirmation,
-    IEventRecorder events)
+    IEventRecorder events,
+    Slotter.Users.AccountActivity activity)
     : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
     /// <summary>Authentication method passed by <c>Login.razor</c> for LDAP sign-ins.</summary>
@@ -35,6 +36,7 @@ public sealed class SlotterSignInManager(
         if (!_refreshing)
         {
             await RecordAsync(EventLevel.Information, EventTypes.Authentication.SignInSucceeded, user, user.UserName, MethodOf(claims));
+            await activity.SignedInAsync(user.Id);
         }
     }
 

@@ -69,6 +69,7 @@ public static class EventTypes
     public static class System
     {
         public const string UnhandledException = "UnhandledException";
+        public const string DataCleanedUp = "DataCleanedUp";
     }
 
     public static class Email
@@ -108,6 +109,12 @@ public static class EventDetailKeys
 
     /// <summary>Free-text reason of an event cancellation.</summary>
     public const string CancellationReason = "CancellationReason";
+
+    /// <summary>Data cleanup: section, mode (codes with <c>EventValue_</c> resx keys), cutoff date (yyyy-MM-dd) and affected records.</summary>
+    public const string Section = "Section";
+    public const string Mode = "Mode";
+    public const string Cutoff = "Cutoff";
+    public const string Count = "Count";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>

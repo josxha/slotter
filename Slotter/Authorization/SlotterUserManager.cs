@@ -29,7 +29,8 @@ public sealed class SlotterUserManager(
     ILogger<UserManager<ApplicationUser>> logger,
     ApplicationDbContext db,
     IStringLocalizer<AppStrings> localizer,
-    IEventRecorder events)
+    IEventRecorder events,
+    TimeProvider time)
     : UserManager<ApplicationUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators, keyNormalizer, errors, services, logger)
 {
     public override Task<IdentityResult> CreateAsync(ApplicationUser user) => CreateAsync(user, null);
@@ -81,6 +82,7 @@ public sealed class SlotterUserManager(
 
     private async Task<IdentityResult> CreateAndPromoteAsync(ApplicationUser user, Func<Task<IdentityResult>>? thenAsync)
     {
+        user.CreatedAt = time.GetUtcNow().UtcDateTime;
         var result = await base.CreateAsync(user);
         if (result.Succeeded && thenAsync is not null)
         {
@@ -124,7 +126,7 @@ public sealed class SlotterUserManager(
             var deleted = await base.DeleteAsync(user);
             if (deleted.Succeeded)
             {
-                await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
+                await RecordAsync(EventTypes.Authentication.AccountDeleted, user, EventSubject.DeletedUser(user));
             }
 
             return deleted;
@@ -145,7 +147,7 @@ public sealed class SlotterUserManager(
         }
 
         await tx.CommitAsync(CancellationToken);
-        await RecordAsync(EventTypes.Authentication.AccountDeleted, user);
+        await RecordAsync(EventTypes.Authentication.AccountDeleted, user, EventSubject.DeletedUser(user));
         return result;
     }
 
@@ -155,7 +157,7 @@ public sealed class SlotterUserManager(
         Description = localizer[$"Role_Err_{RoleIssueCodes.LastAdministrator}"],
     });
 
-    private Task RecordAsync(string type, ApplicationUser user) =>
-        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Authentication, type, Subject: EventSubject.User(user),
+    private Task RecordAsync(string type, ApplicationUser user, EventSubject? subject = null) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Authentication, type, Subject: subject ?? EventSubject.User(user),
             Details: new Dictionary<string, string> { [EventDetailKeys.Method] = user.LoginMethod.ToString() }));
 }

@@ -17,6 +17,12 @@ public class ApplicationUser : IdentityUser
     /// <summary>Deactivated accounts cannot sign in; active sessions end at the next security stamp validation.</summary>
     public bool IsDeactivated { get; set; }
 
+    /// <summary>UTC. Accounts created before activity tracking carry the date of that change.</summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>UTC time of the last sign-in or request; null if the account was never active since tracking started.</summary>
+    public DateTime? LastActivityAt { get; set; }
+
     /// <summary>Profile comes from an external directory or provider and is overwritten on sign-in; no local password.</summary>
     public bool HasExternalProfile => LoginMethod != LoginMethod.Password;
 }

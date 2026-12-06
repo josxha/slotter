@@ -14,7 +14,7 @@ Account deletion runs `IUserDeletionParticipant`s in one transaction (`UserAdmin
 Bookings and registrations carry usage data (resource, interval, options, price, status, fee, completion). Anonymizing removes every link to a person and every free-text field (note, attribute values, answers, cancellation reason, booking history) and keeps the rest. Anonymized records show the existing "deleted user" label; a second label ("anonymized") would add a state without a use. History is deleted rather than stripped because its field values can hold the same personal data as the note. Alternative rejected: pseudonymization with a stable id per person; it allows re-identification through the remaining data and is still personal data.
 
 ### D2 Data model
-- `ApplicationUser.CreatedAt` (UTC, not null) and `LastActivityAt` (UTC, nullable). Migration sets `CreatedAt` of existing rows to the migration time, so no account counts as inactive right after an update.
+- `ApplicationUser.CreatedAt` (UTC, not null) and `LastActivityAt` (UTC, nullable). The migration gives existing rows `CreatedAt` 2026-12-06 as column default (a constant; SQLite cannot add a column with a computed default, and the project avoids SQL in migrations), so no account counts as inactive right after an update.
 - `EventRegistration.UserId` becomes nullable, FK `SetNull`. The unique index (EventId, UserId) stays; SQLite allows several nulls.
 - Migration `AddDataCleanup`. No table for cleanups; the event log records them.
 
