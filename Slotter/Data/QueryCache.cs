@@ -1,6 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.AspNetCore.Identity;
@@ -65,14 +63,17 @@ public static partial class QueryCache
                 o.ConfigureLogging(true, onEvent);
             }
         });
-        services.AddSingleton<QueryCacheInvalidator>();
+        services.AddDataChanges();
+        services.AddSingleton<IDataChangeSubscriber, QueryCacheInvalidator>();
         return services;
     }
 
-    /// <summary>Adds the cache interceptors to a context when the cache is enabled.</summary>
+    /// <summary>
+    /// Adds the cache interceptor and the data change interceptor, which drives the invalidation, to a context when the cache is enabled.
+    /// </summary>
     public static DbContextOptionsBuilder UseQueryCache(this DbContextOptionsBuilder builder, IServiceProvider services) =>
-        services.GetService<QueryCacheInvalidator>() is { } invalidator
-            ? builder.AddInterceptors(services.GetRequiredService<SecondLevelCacheInterceptor>(), invalidator)
+        services.GetService<SecondLevelCacheInterceptor>() is { } cache
+            ? builder.UseDataChanges(services).AddInterceptors(cache)
             : builder;
 
     /// <summary>Table written by an INSERT, UPDATE or DELETE statement; also matches each statement of a batch.</summary>
@@ -81,83 +82,19 @@ public static partial class QueryCache
 }
 
 /// <summary>
-/// Clears the whole query cache after a write to a cached table. Clearing everything covers rows the
-/// database deletes by cascade, which the interceptor's per-table invalidation cannot see, and bulk updates
+/// Clears the whole query cache after a committed write to a cached table (<see cref="DataChanges"/>). Clearing everything covers
+/// rows the database deletes by cascade, which the interceptor's per-table invalidation cannot see, and bulk updates
 /// (<c>ExecuteDelete</c>), which it does not intercept. Catalog writes are rare administrative actions.
 /// A write inside a transaction clears on commit, so readers inside the transaction window do not keep old rows;
 /// a reader that finishes after the clear can still store them until expiry.
 /// </summary>
-public sealed class QueryCacheInvalidator(IEFCacheServiceProvider cache) : DbCommandInterceptor, IDbTransactionInterceptor
+public sealed class QueryCacheInvalidator(IEFCacheServiceProvider cache) : IDataChangeSubscriber
 {
-    private readonly ConditionalWeakTable<DbTransaction, object> _pending = new();
-    private HashSet<string>? _tables;
-
-    public override int NonQueryExecuted(DbCommand command, CommandExecutedEventData eventData, int result)
+    public void Committed(IReadOnlySet<Type> types)
     {
-        Written(command, eventData.Context);
-        return result;
-    }
-
-    public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result,
-        CancellationToken cancellationToken = default)
-    {
-        Written(command, eventData.Context);
-        return ValueTask.FromResult(result);
-    }
-
-    public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
-    {
-        Written(command, eventData.Context);
-        return result;
-    }
-
-    public override ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
-        DbDataReader result, CancellationToken cancellationToken = default)
-    {
-        Written(command, eventData.Context);
-        return ValueTask.FromResult(result);
-    }
-
-    public void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) => Committed(transaction);
-
-    public Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData,
-        CancellationToken cancellationToken = default)
-    {
-        Committed(transaction);
-        return Task.CompletedTask;
-    }
-
-    private void Written(DbCommand command, DbContext? context)
-    {
-        if (context is null || !TouchesCachedTables(command.CommandText, context))
-        {
-            return;
-        }
-
-        if (command.Transaction is { } transaction)
-        {
-            _pending.AddOrUpdate(transaction, this);
-        }
-        else
+        if (QueryCache.CachedTypes.Any(types.Contains))
         {
             cache.ClearAllCachedEntries();
         }
-    }
-
-    private void Committed(DbTransaction transaction)
-    {
-        if (_pending.Remove(transaction))
-        {
-            cache.ClearAllCachedEntries();
-        }
-    }
-
-    private bool TouchesCachedTables(string sql, DbContext context)
-    {
-        var tables = _tables ??= QueryCache.CachedTypes
-            .Select(t => context.Model.FindEntityType(t)?.GetTableName())
-            .OfType<string>()
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return QueryCache.WrittenTable().Matches(sql).Any(m => tables.Contains(m.Groups[1].Value));
     }
 }

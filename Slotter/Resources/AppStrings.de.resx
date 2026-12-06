@@ -2713,4 +2713,64 @@ deine Buchung wurde storniert.
   <data name="PermissionCategory_System" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Nav_Calendar" xml:space="preserve">
+    <value>Kalender</value>
+  </data>
+  <data name="Calendar_Title" xml:space="preserve">
+    <value>Kalender</value>
+  </data>
+  <data name="Calendar_Previous" xml:space="preserve">
+    <value>Vorheriger Tag</value>
+  </data>
+  <data name="Calendar_Next" xml:space="preserve">
+    <value>Nächster Tag</value>
+  </data>
+  <data name="Calendar_Today" xml:space="preserve">
+    <value>Heute</value>
+  </data>
+  <data name="Calendar_Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="Calendar_Groups" xml:space="preserve">
+    <value>Gruppen</value>
+  </data>
+  <data name="Calendar_Empty" xml:space="preserve">
+    <value>An diesem Tag ist keine Ressource geöffnet.</value>
+  </data>
+  <data name="Calendar_Booked" xml:space="preserve">
+    <value>Gebucht</value>
+  </data>
+  <data name="Calendar_MyBooking" xml:space="preserve">
+    <value>Meine Buchung</value>
+  </data>
+  <data name="Calendar_Blocked" xml:space="preserve">
+    <value>Gesperrt: {0}</value>
+  </data>
+  <data name="Calendar_BlockedInstances" xml:space="preserve">
+    <value>{0} von {1} Instanzen</value>
+  </data>
+  <data name="Calendar_DeletedUser" xml:space="preserve">
+    <value>Gelöschter Nutzer</value>
+  </data>
+  <data name="Calendar_FreeRow" xml:space="preserve">
+    <value>{0} ({1}×)</value>
+  </data>
+  <data name="Calendar_Resource" xml:space="preserve">
+    <value>Ressource</value>
+  </data>
+  <data name="Calendar_Day" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="Calendar_Week" xml:space="preserve">
+    <value>Woche</value>
+  </data>
+  <data name="Calendar_EmptyWeek" xml:space="preserve">
+    <value>In dieser Woche ist keine Ressource geöffnet.</value>
+  </data>
+  <data name="Calendar_Hint" xml:space="preserve">
+    <value>Zum Buchen einen freien Slot anklicken oder über freie Slots ziehen.</value>
+  </data>
+  <data name="Calendar_NotBookable" xml:space="preserve">
+    <value>{0} kann nicht gebucht werden. Eine andere Zeit wählen oder die Buchungsseite über den Ressourcennamen öffnen.</value>
+  </data>
 </root>

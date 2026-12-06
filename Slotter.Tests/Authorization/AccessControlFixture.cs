@@ -127,6 +127,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<EmailTemplateRenderer>();
         services.AddSingleton<LocalClock>();
         services.AddScoped<BookingService>();
+        services.AddScoped<BookingCalendarService>();
         services.AddScoped<BookingEmailSender>();
         services.AddScoped<Slotter.BlockedTimes.BlockedTimeService>();
         services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();

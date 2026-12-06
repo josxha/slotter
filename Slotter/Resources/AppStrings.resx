@@ -2713,4 +2713,64 @@ your booking was cancelled.
   <data name="PermissionCategory_System" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Nav_Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Calendar_Title" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Calendar_Previous" xml:space="preserve">
+    <value>Previous day</value>
+  </data>
+  <data name="Calendar_Next" xml:space="preserve">
+    <value>Next day</value>
+  </data>
+  <data name="Calendar_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Calendar_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Calendar_Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Calendar_Empty" xml:space="preserve">
+    <value>No resource is open on this day.</value>
+  </data>
+  <data name="Calendar_Booked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Calendar_MyBooking" xml:space="preserve">
+    <value>My booking</value>
+  </data>
+  <data name="Calendar_Blocked" xml:space="preserve">
+    <value>Blocked: {0}</value>
+  </data>
+  <data name="Calendar_BlockedInstances" xml:space="preserve">
+    <value>{0} of {1} instances</value>
+  </data>
+  <data name="Calendar_DeletedUser" xml:space="preserve">
+    <value>Deleted user</value>
+  </data>
+  <data name="Calendar_FreeRow" xml:space="preserve">
+    <value>{0} ({1}×)</value>
+  </data>
+  <data name="Calendar_Resource" xml:space="preserve">
+    <value>Resource</value>
+  </data>
+  <data name="Calendar_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Calendar_Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Calendar_EmptyWeek" xml:space="preserve">
+    <value>No resource is open in this week.</value>
+  </data>
+  <data name="Calendar_Hint" xml:space="preserve">
+    <value>Click a free slot or drag across free slots to book.</value>
+  </data>
+  <data name="Calendar_NotBookable" xml:space="preserve">
+    <value>{0} cannot be booked. Select another time or open the booking page from the resource name.</value>
+  </data>
 </root>

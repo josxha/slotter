@@ -1,0 +1,493 @@
+@page "/calendar"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@using System.Globalization
+@using Slotter.Data
+@inject BookingCalendarService Service
+@inject BookingService Bookings
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+@inject IJSRuntime JS
+@inject DataChanges Changes
+@inject ILogger<BookingCalendar> Logger
+
+<AppPageTitle Title="@L["Calendar_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Calendar_Title"]</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-2">
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["Calendar_Previous"]" title="@L["Calendar_Previous"]"
+                   OnClick="() => StepAsync(-1)" data-testid="calendar-previous"/>
+    <MudButton Variant="Variant.Outlined" OnClick="() => GoTo(Clock.Now.Date)" data-testid="calendar-today">@L["Calendar_Today"]</MudButton>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["Calendar_Next"]" title="@L["Calendar_Next"]"
+                   OnClick="() => StepAsync(1)" data-testid="calendar-next"/>
+    <MudDatePicker Date="Shown" DateChanged="d => GoTo(d ?? Shown)" Label="@L["Calendar_Date"]" Editable="true"
+                   Style="max-width: 14rem" data-testid="calendar-date"/>
+    @if (ViewParameter is not null)
+    {
+        <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
+                        data-testid="calendar-view">
+            <MudToggleItem Value="false" Text="@L["Calendar_Day"]"/>
+            <MudToggleItem Value="true" Text="@L["Calendar_Week"]"/>
+        </MudToggleGroup>
+        <MudText Typo="Typo.h6" Class="ml-2">@Heading</MudText>
+    }
+</MudStack>
+
+@if (groups.Count > 0)
+{
+    <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="SelectedGroups" SelectedValuesChanged="GroupsChanged"
+                CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" Class="mb-2" data-testid="calendar-groups">
+        @foreach (var group in groups)
+        {
+            <MudChip T="int" Value="group.Id" Text="@group.Name"/>
+        }
+    </MudChipSet>
+}
+
+@if (days is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (days.All(d => d.IsEmpty))
+{
+    <MudAlert Severity="Severity.Info" data-testid="calendar-empty">@L[Week ? "Calendar_EmptyWeek" : "Calendar_Empty"]</MudAlert>
+}
+else
+{
+    @if (days.Any(d => d.Resources.Any(r => r.CanBook)))
+    {
+        <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@L["Calendar_Hint"]</MudText>
+    }
+
+    <div @ref="root" data-testid="calendar">
+        @foreach (var day in days)
+        {
+            @if (Week)
+            {
+                <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1" data-testid="calendar-day">@day.Date.ToString("D", CultureInfo.CurrentCulture)</MudText>
+            }
+            <div class="cal-scroll">
+                <div class="cal" style="min-width: @(Px(180 + Hours(day) * 64)); --hours: @Hours(day)">
+                    <div class="cal-row cal-head">
+                        <div class="cal-name">@L["Calendar_Resource"]</div>
+                        <div class="cal-track">
+                            @for (var h = 0; h < Hours(day); h++)
+                            {
+                                <span class="cal-hour" style="left: @Pct(day, day.From.AddHours(h))">@day.From.AddHours(h).ToString("t", CultureInfo.CurrentCulture)</span>
+                            }
+                        </div>
+                    </div>
+                    @foreach (var resource in day.Resources)
+                    {
+                        var first = true;
+                        @foreach (var row in resource.Rows)
+                        {
+                            @Row(day, resource, row, first ? resource.Name : null, true)
+                            first = false;
+                        }
+                        @if (resource.FreeRowCount is { } count)
+                        {
+                            @Row(day, resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    [SupplyParameterFromQuery(Name = "date")] public string? DateParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "group")] public int[]? GroupParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewParameter { get; set; }
+
+    private List<NamedItem<int>> groups = [];
+    private List<CalendarDay>? days;
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<BookingCalendar>? self;
+    private bool attached;
+    private int loads;
+    private readonly string handle = Guid.NewGuid().ToString("N");
+    private Timer? refresh;
+
+    private readonly Lock pendingLock = new();
+    private DateTime? pendingSince;
+
+    /// <summary>Delay after a data change, so that a burst of writes leads to one reload.</summary>
+    private static readonly TimeSpan ChangeDelay = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Longest delay after the first pending change, also under continuous writes.</summary>
+    private static readonly TimeSpan MaxChangeDelay = TimeSpan.FromSeconds(5);
+
+    /// <summary>Reload without changes, so that past time and ended slots stay current.</summary>
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
+
+    private DateTime Shown =>
+        DateTime.TryParseExact(DateParameter, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Clock.Now.Date;
+
+    private IReadOnlyCollection<int> SelectedGroups => GroupParameter ?? [];
+
+    private bool Week => ViewParameter == "week";
+
+    /// <summary>Width from which the week view is the first default (MudBlazor breakpoint md).</summary>
+    private const int WideScreenPx = 960;
+
+    /// <summary>The device's view once read; reused when the page is opened again without a view (e.g. from the menu).</summary>
+    private bool? resolvedWeek;
+
+    private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+
+    private string Heading
+    {
+        get
+        {
+            if (!Week)
+            {
+                return Shown.ToString("D", CultureInfo.CurrentCulture);
+            }
+
+            var start = BookingCalendarService.WeekStart(Shown, FirstDayOfWeek);
+            return $"{start.ToString("d", CultureInfo.CurrentCulture)} – {start.AddDays(6).ToString("d", CultureInfo.CurrentCulture)}";
+        }
+    }
+
+    private static int Hours(CalendarDay day) => (int)Math.Round(day.Minutes / 60);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Before the first await: DisposeAsync can run while it is pending and must find both to release them.
+        refresh = new Timer(_ => _ = RefreshAsync(), null, RefreshInterval, RefreshInterval);
+        Changes.Committed += OnDataChanged;
+        groups = await Service.GetGroupsAsync();
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (ViewParameter is null && resolvedWeek is { } week)
+        {
+            Navigate(Shown, week, SelectedGroups);
+            return Task.CompletedTask;
+        }
+
+        return LoadAsync();
+    }
+
+    private void OnDataChanged(IReadOnlySet<Type> types)
+    {
+        try
+        {
+            if (!BookingCalendarService.Affects(types))
+            {
+                return;
+            }
+
+            lock (pendingLock)
+            {
+                var now = DateTime.UtcNow;
+                pendingSince ??= now;
+                var left = pendingSince.Value + MaxChangeDelay - now;
+                refresh?.Change(left < ChangeDelay ? (left > TimeSpan.Zero ? left : TimeSpan.Zero) : ChangeDelay, RefreshInterval);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Page disposed while another circuit wrote.
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        lock (pendingLock)
+        {
+            pendingSince = null;
+        }
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                groups = await Service.GetGroupsAsync();
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit closed while the timer fired.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Refreshing the booking calendar failed");
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (ViewParameter is null)
+        {
+            // The stored view is read after the first render; loading the day view first would flash it.
+            return;
+        }
+
+        // Fast navigation can finish loads out of order; only the latest one is shown.
+        var load = ++loads;
+        var user = (await AuthState).User;
+        var groupIds = SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList();
+        var loaded = Week
+            ? await Service.GetWeekAsync(user, Shown, FirstDayOfWeek, groupIds)
+            : [await Service.GetDayAsync(user, Shown, groupIds)];
+        if (load == loads)
+        {
+            days = loaded;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && ViewParameter is null)
+        {
+            // Without a view in the URL: the view stored on this device, at first week on wide and day on narrow screens.
+            try
+            {
+                resolvedWeek = await (await ModuleAsync()).InvokeAsync<string>("preferredView", WideScreenPx) == "week";
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Reading the stored calendar view failed");
+                resolvedWeek = false;
+            }
+
+            Navigate(Shown, resolvedWeek.Value, SelectedGroups);
+            return;
+        }
+
+        var shown = days is not null && days.Any(d => !d.IsEmpty);
+        if (!attached && shown)
+        {
+            attached = true;
+            self ??= DotNetObjectReference.Create(this);
+            await (await ModuleAsync()).InvokeVoidAsync("attach", handle, root, self);
+        }
+        else if (attached && !shown)
+        {
+            // The grid element is gone; remove its listeners and attach again when it is rendered.
+            attached = false;
+            await module!.InvokeVoidAsync("detach", handle);
+        }
+    }
+
+    /// <summary>
+    /// Called by the script when a selection ends, with the starts of the first and last selected slot. Times instead of indexes,
+    /// because a live reload during the drag can change the shown hours and days.
+    /// </summary>
+    [JSInvokable]
+    public async Task Select(int resourceId, string firstStart, string lastStart)
+    {
+        if (ParseSlot(firstStart) is not { } a || ParseSlot(lastStart) is not { } b
+            || days?.FirstOrDefault(d => d.Date == a.Date) is not { } day
+            || day.Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
+            || CalendarLayout.Selection(resource, IndexOf(resource, a), IndexOf(resource, b)) is not var (start, end))
+        {
+            return;
+        }
+
+        // The slot flags only cover opening hours and free instances; the booking rules (end rule, one schedule for the whole
+        // interval, bookings made meanwhile) decide.
+        var user = (await AuthState).User;
+        if ((await Bookings.GetFreeResourcesAsync(user, [resourceId], start, end)).Count == 0)
+        {
+            Snackbar.Add(L["Calendar_NotBookable", Time(start, end)], Severity.Warning);
+            return;
+        }
+
+        Navigation.NavigateTo(string.Create(CultureInfo.InvariantCulture,
+            $"book?resource={resourceId}&start={start:yyyy-MM-ddTHH:mm}&end={end:yyyy-MM-ddTHH:mm}"));
+    }
+
+    private static DateTime? ParseSlot(string value) =>
+        DateTime.TryParseExact(value, SlotFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null;
+
+    private static int IndexOf(CalendarResource resource, DateTime slot)
+    {
+        for (var i = 0; i < resource.Slots.Count; i++)
+        {
+            if (resource.Slots[i] == slot)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private const string SlotFormat = "yyyy-MM-ddTHH:mm";
+
+    private void GoTo(DateTime date) => Navigate(date, Week, SelectedGroups);
+
+    /// <summary>Previous or next week, or the previous or next day on which a resource is open for any role or booked.</summary>
+    private async Task StepAsync(int step)
+    {
+        if (Week)
+        {
+            GoTo(Shown.AddDays(7 * step));
+            return;
+        }
+
+        var groupIds = SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList();
+        GoTo(await Service.NextOpenDayAsync(Shown, step, groupIds) ?? Shown.AddDays(step));
+    }
+
+    private async Task ViewChanged(bool week)
+    {
+        resolvedWeek = week;
+        Navigate(Shown, week, SelectedGroups);
+        try
+        {
+            await (await ModuleAsync()).InvokeVoidAsync("storeView", week ? "week" : "day");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Storing the calendar view failed");
+        }
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync() =>
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
+
+    private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? []);
+
+    private void Navigate(DateTime date, bool week, IReadOnlyCollection<int> groupIds)
+    {
+        var query = new Dictionary<string, object?>
+        {
+            ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["view"] = week ? "week" : "day",
+            ["group"] = groupIds.Count == 0 ? null : groupIds.Select(g => g.ToString(CultureInfo.InvariantCulture)).ToArray(),
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(query), replace: true);
+    }
+
+    private static string Pct(CalendarDay day, DateTime at) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp((at - day.From).TotalMinutes / day.Minutes * 100, 0, 100):0.###}%");
+
+    private static string Width(CalendarDay day, DateTime start, DateTime end) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Max(0, (end - start).TotalMinutes / day.Minutes * 100):0.###}%");
+
+    private static string Px(int value) => string.Create(CultureInfo.InvariantCulture, $"{value}px");
+
+    private string Time(DateTime start, DateTime end)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var endText = end.TimeOfDay == TimeSpan.Zero && end.Date > start.Date ? "24:00" : end.ToString("t", culture);
+        return $"{start.ToString("t", culture)}–{endText}";
+    }
+
+    private string Label(CalendarEntry entry) => entry.Kind switch
+    {
+        // Viewers see names everywhere, their own bookings stand out by colour; others see "My booking" next to "Booked".
+        CalendarEntryKind.OwnBooking when entry.UserName is { Length: > 0 } name => name,
+        CalendarEntryKind.OwnBooking => L["Calendar_MyBooking"],
+        CalendarEntryKind.Blocked => L["Calendar_Blocked", entry.Reason ?? ""],
+        _ when entry.UserName is null => L["Calendar_Booked"],
+        _ when entry.UserName.Length == 0 => L["Calendar_DeletedUser"],
+        _ => entry.UserName,
+    };
+
+    private string Tooltip(CalendarEntry entry)
+    {
+        var text = $"{Label(entry)}, {Time(entry.Start, entry.End)}";
+        return entry.Kind == CalendarEntryKind.Blocked && entry.Blocked < entry.Instances
+            ? $"{text} ({L["Calendar_BlockedInstances", entry.Blocked, entry.Instances]})"
+            : text;
+    }
+
+    private static string EntryClass(CalendarEntry entry) => entry.Kind switch
+    {
+        CalendarEntryKind.OwnBooking => "cal-entry cal-own",
+        CalendarEntryKind.Blocked => "cal-entry cal-blocked",
+        _ => "cal-entry cal-booked",
+    };
+
+    private RenderFragment Row(CalendarDay day, CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name,
+        bool firstOfResource) => __builder =>
+    {
+        var now = Clock.Now;
+        <div class="@(firstOfResource ? "cal-row cal-first" : "cal-row")" data-testid="calendar-row" data-resource="@resource.Id">
+            <div class="cal-name">
+                @if (name is not null)
+                {
+                    @if (resource.CanBook)
+                    {
+                        <MudLink Href="@($"book?resource={resource.Id}")">@name</MudLink>
+                    }
+                    else
+                    {
+                        <span>@name</span>
+                    }
+                }
+            </div>
+            <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
+                @foreach (var (start, end) in resource.Closed)
+                {
+                    <div class="cal-closed" style="left: @Pct(day, start); width: @Width(day, start, end)"></div>
+                }
+                @if (now > day.From)
+                {
+                    var until = now < day.To ? now : day.To;
+                    <div class="cal-past" style="left: 0; width: @Width(day, day.From, until)"></div>
+                }
+                @for (var i = 0; i < resource.Slots.Count; i++)
+                {
+                    var slot = resource.Slots[i];
+                    <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i"
+                         data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
+                         style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
+                }
+                @foreach (var entry in entries)
+                {
+                    var style = $"left: {Pct(day, entry.Start)}; width: {Width(day, entry.Start, entry.End)}";
+                    @if (entry.BookingId is { } id)
+                    {
+                        <a class="@($"{EntryClass(entry)} cal-link")" href="@($"bookings/{id}")" style="@style" title="@Tooltip(entry)"
+                           data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.Start, entry.End)</span></a>
+                    }
+                    else
+                    {
+                        <div class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.Start, entry.End)</span></div>
+                    }
+                }
+            </div>
+        </div>
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        Changes.Committed -= OnDataChanged;
+        if (refresh is not null)
+        {
+            await refresh.DisposeAsync();
+        }
+
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("detach", handle);
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to clean up in the browser.
+            }
+        }
+
+        self?.Dispose();
+    }
+}
