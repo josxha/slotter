@@ -178,7 +178,7 @@ Deleting a resource SHALL remove it from all events, recorded as "event changed"
 - **THEN** the event remains and shows "deleted user" as responsible
 
 ### Requirement: Event history
-Each event SHALL keep an entry per event: created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, interval, places, fee, responsible user, resources, description). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
+Each event SHALL keep an entry per event: created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, interval, places, fee, responsible user, resources, description, registration settings, questions). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
 
 #### Scenario: Event moved
 - **GIVEN** the event "Laser cutter introduction" Monday 09:45–11:15 created by "assistant"
@@ -193,6 +193,10 @@ Each event SHALL keep an entry per event: created, changed or cancelled. Deletin
 - **GIVEN** the event uses "Laser cutter" and blocks "Prusa MK4"
 - **WHEN** "admin" deletes "Prusa MK4"
 - **THEN** the event has a history entry "changed" by "admin" with field resources, old value both resources and new value "Laser cutter"
+
+#### Scenario: Question added
+- **WHEN** "assistant" adds the required checkbox question "I passed the online quiz"
+- **THEN** the event has a history entry "changed" with field questions and the new line "I passed the online quiz (checkbox, required)"
 
 #### Scenario: Saved without changes
 - **WHEN** the user saves the event form without changing a field
