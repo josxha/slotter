@@ -170,7 +170,8 @@
 
     [Parameter] public DateTime? PreselectEnd { get; set; }
 
-    [Parameter] public EventCallback<int> OnSaved { get; set; }
+    /// <summary>Id of the saved booking and whether it is for another user.</summary>
+    [Parameter] public EventCallback<(int Id, bool ForOther)> OnSaved { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -224,13 +225,18 @@
     {
         canBookForOthers = (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.BookForOthers)).Succeeded;
         await LoadBookableAsync();
+        await ApplyPreselectionAsync();
+        loaded = true;
+    }
+
+    /// <summary>Selects <see cref="PreselectResourceId"/> and the interval if the resource is bookable for the chosen user.</summary>
+    private async Task ApplyPreselectionAsync()
+    {
         if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
         {
             await SelectionChangedAsync([ChipKey.Resource(id)]);
             await PreselectIntervalAsync();
         }
-
-        loaded = true;
     }
 
     /// <summary>Resources bookable for the chosen user; clears every later step.</summary>
@@ -247,11 +253,15 @@
         month = new DateTime(Clock.Now.Year, Clock.Now.Month, 1);
     }
 
-    /// <summary>Another user changes access, options and opening hours, so the booking starts again from the resources.</summary>
+    /// <summary>
+    /// Another user changes access, options and opening hours, so the booking starts again from the resources (and the preselection
+    /// from the link, as far as it fits the user).
+    /// </summary>
     private async Task ForUserChangedAsync(BookingPerson? value)
     {
         forUser = value;
         await LoadBookableAsync();
+        await ApplyPreselectionAsync();
     }
 
     private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
@@ -507,7 +517,7 @@
             var result = await Service.CreateAsync(user, request);
             if (result.Succeeded)
             {
-                await OnSaved.InvokeAsync(result.Id!.Value);
+                await OnSaved.InvokeAsync((result.Id!.Value, forUser is not null && forUser.Id != user.UserId()));
                 return;
             }
 

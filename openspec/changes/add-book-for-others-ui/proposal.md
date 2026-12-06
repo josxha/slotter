@@ -4,16 +4,17 @@ Staff with "Book for others" can only change existing bookings of other users. T
 
 ## What Changes
 
-- The booking page shows a field "Book for" to holders of "Book for others" and administrators. It searches active users by name, user name or email. Empty means the signed-in user.
+- The booking page shows a field "Book for" to holders of "Book for others" and administrators. It searches active users by name, user name or email. Email search stays on, because staff often know a member only by email and the field is limited to holders of "Book for others". Empty means the signed-in user.
 - Choosing a user starts the booking again from the resources: resources, option values, opening hours and free start times follow that user's access and roles. With "Book without access", all resources are offered.
 - After saving, staff without "View bookings" go to the calendar, because they cannot open bookings of other users.
+- A new booking for another user is rejected when that account is deactivated.
 - Holders of only "Book for others" still do not see the booking page.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `booking-ui`: choose the user on the booking page.
+- `booking-ui`: choose the user on the booking page; resource selection and "any" follow the user the booking is for.
 
 ## Impact
 

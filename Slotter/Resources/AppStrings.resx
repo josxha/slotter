@@ -2142,6 +2142,9 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   <data name="Booking_Problem_Conflict" xml:space="preserve">
     <value>{Resource} is already booked {From}–{To}.</value>
   </data>
+  <data name="Booking_Problem_UserDeactivated" xml:space="preserve">
+    <value>This account is deactivated; nobody can book for it.</value>
+  </data>
   <data name="Booking_Problem_UserNotFound" xml:space="preserve">
     <value>The user of this booking no longer exists.</value>
   </data>

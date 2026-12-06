@@ -2142,6 +2142,9 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Booking_Problem_Conflict" xml:space="preserve">
     <value>{Resource} ist bereits gebucht: {From}–{To}.</value>
   </data>
+  <data name="Booking_Problem_UserDeactivated" xml:space="preserve">
+    <value>Dieses Konto ist deaktiviert; niemand kann dafür buchen.</value>
+  </data>
   <data name="Booking_Problem_UserNotFound" xml:space="preserve">
     <value>Den Nutzer dieser Buchung gibt es nicht mehr.</value>
   </data>

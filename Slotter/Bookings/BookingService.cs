@@ -835,6 +835,12 @@ public sealed class BookingService(
     /// Every check except conflicts: resources, note, start, attributes and resource rules per resource.
     /// <paramref name="unchangedStart"/>: the stored start of a changed booking, which may lie in the past.
     /// </summary>
+    private async Task<bool> IsDeactivatedAsync(string userId, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.Users.AnyAsync(u => u.Id == userId && u.IsDeactivated, ct);
+    }
+
     private async Task<Plan> PlanAsync(string actorId, BookingRequest request, DateTime? unchangedStart, CancellationToken ct)
     {
         var problems = new List<BookingProblem>();
@@ -850,6 +856,12 @@ public sealed class BookingService(
         }
 
         problems.AddRange(BookingAttributeRules.Check(Attributes, request.Attributes ?? new Dictionary<string, string?>()));
+
+        if (unchangedStart is null && request.UserId != actorId && await IsDeactivatedAsync(request.UserId, ct))
+        {
+            // New bookings for others only for active accounts; existing bookings of deactivated accounts stay changeable.
+            problems.Add(new(BookingProblemCode.UserDeactivated));
+        }
 
         var userMissing = false;
         foreach (var group in request.Items.GroupBy(i => i.ResourceId))
