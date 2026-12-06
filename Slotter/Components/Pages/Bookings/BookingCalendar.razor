@@ -133,6 +133,11 @@ else
 
     private bool Week => ViewParameter == "week";
 
+    /// <summary>Width from which the week view is the first default (MudBlazor breakpoint md).</summary>
+    private const int WideScreenPx = 960;
+
+    private bool viewResolved;
+
     private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
     private string Heading
@@ -212,6 +217,12 @@ else
 
     private async Task LoadAsync()
     {
+        if (ViewParameter is null && !viewResolved)
+        {
+            // The stored view is read after the first render; loading the day view first would flash it.
+            return;
+        }
+
         // Fast navigation can finish loads out of order; only the latest one is shown.
         var load = ++loads;
         var user = (await AuthState).User;
@@ -227,13 +238,21 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && ViewParameter is null)
+        {
+            // Without a view in the URL: the view stored on this device, at first week on wide and day on narrow screens.
+            var view = await (await ModuleAsync()).InvokeAsync<string>("preferredView", WideScreenPx);
+            viewResolved = true;
+            Navigate(Shown, view == "week", SelectedGroups);
+            return;
+        }
+
         var shown = days is not null && days.Any(d => !d.IsEmpty);
         if (!attached && shown)
         {
             attached = true;
-            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
             self ??= DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("attach", handle, root, self);
+            await (await ModuleAsync()).InvokeVoidAsync("attach", handle, root, self);
         }
         else if (attached && !shown)
         {
@@ -304,7 +323,14 @@ else
         GoTo(await Service.NextOpenDayAsync(Shown, step, groupIds) ?? Shown.AddDays(step));
     }
 
-    private void ViewChanged(bool week) => Navigate(Shown, week, SelectedGroups);
+    private async Task ViewChanged(bool week)
+    {
+        await (await ModuleAsync()).InvokeVoidAsync("storeView", week ? "week" : "day");
+        Navigate(Shown, week, SelectedGroups);
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync() =>
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? []);
 
@@ -313,7 +339,7 @@ else
         var query = new Dictionary<string, object?>
         {
             ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["view"] = week ? "week" : null,
+            ["view"] = week ? "week" : "day",
             ["group"] = groupIds.Count == 0 ? null : groupIds.Select(g => g.ToString(CultureInfo.InvariantCulture)).ToArray(),
         };
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(query), replace: true);

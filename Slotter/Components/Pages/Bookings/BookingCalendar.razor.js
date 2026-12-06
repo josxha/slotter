@@ -141,3 +141,28 @@ export function detach(handle) {
         handlers.delete(handle);
     }
 }
+
+const VIEW_KEY = "slotter.calendar.view";
+
+// The view stored on this device; on the first visit week from minWidth pixels, else day, and stored.
+export function preferredView(minWidth) {
+    try {
+        const stored = localStorage.getItem(VIEW_KEY);
+        if (stored === "day" || stored === "week") {
+            return stored;
+        }
+        const view = window.matchMedia(`(min-width: ${minWidth}px)`).matches ? "week" : "day";
+        localStorage.setItem(VIEW_KEY, view);
+        return view;
+    } catch {
+        return "day";
+    }
+}
+
+export function storeView(view) {
+    try {
+        localStorage.setItem(VIEW_KEY, view);
+    } catch {
+        // Storage disabled: the choice lasts for this page only.
+    }
+}
