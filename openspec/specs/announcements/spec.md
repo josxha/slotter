@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-announcements. Update Purpose after archive.
+Announcements: data, audience, visibility period, order and logging of short notes shown on the home page.
 
 ## Requirements
 
