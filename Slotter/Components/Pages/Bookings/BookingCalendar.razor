@@ -389,14 +389,9 @@ else
         return $"{start.ToString("t", culture)}–{endText}";
     }
 
-    private string Label(CalendarEntry entry) => entry switch
+    private string Label(CalendarEntry entry) => entry.Kind switch
     {
-        { EventName: { } eventName } => eventName,
-        _ => EntryLabel(entry),
-    };
-
-    private string EntryLabel(CalendarEntry entry) => entry.Kind switch
-    {
+        _ when entry.EventName is { } eventName => eventName,
         // Viewers see names everywhere, their own bookings stand out by colour; others see "My booking" next to "Booked".
         CalendarEntryKind.OwnBooking when entry.UserName is { Length: > 0 } name => name,
         CalendarEntryKind.OwnBooking => L["Calendar_MyBooking"],

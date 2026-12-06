@@ -26,7 +26,7 @@ Bookings of events follow "Events in the grid". Without "View bookings" and not 
 ## ADDED Requirements
 
 ### Requirement: Events in the grid
-Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL keep the blocked style. Selecting such an entry SHALL open the event page if the viewer may view the event ("Manage events"); otherwise own bookings SHALL open their details page and other entries SHALL NOT open.
+Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL keep the blocked style. Selecting such an entry SHALL open the event page if the viewer may view the event ("Manage events"); otherwise a booking SHALL open its details page if the viewer may open it (own booking, "View bookings" or administrator) and other entries SHALL NOT open.
 
 #### Scenario: Viewer without permissions
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" Monday 09:45–11:15 with responsible "assistant" and "jdoe" holds neither "View bookings" nor "Manage events"

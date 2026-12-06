@@ -10,7 +10,7 @@ The event name is not personal data and blocked time reasons are already shown t
 
 ### D2 Link decided on the server
 
-`CalendarEntry.EventId` is set only if the viewer may view the event; the page links to `events/{id}` then, else to `bookings/{id}` when `BookingId` is set. When event registration adds a page for all users, only the permission check in the service changes.
+`CalendarEntry.EventId` is set only if the viewer may view the event; the page links to `events/{id}` then, else to `bookings/{id}` when `BookingId` is set (own booking, "View bookings" or administrator, as for other bookings; the details page shows the responsible user). When event registration adds a page for all users, only the permission check in the service changes.
 
 ### D3 Blocked entries of events
 

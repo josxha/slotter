@@ -35,7 +35,7 @@ public sealed class BookingCalendarService(
     /// The calendar of <paramref name="date"/> for <paramref name="actor"/>, limited to the resources of <paramref name="groupIds"/>
     /// (all resources if empty), sorted by group (no group last), then name. Bookings of other users carry the booking id and the
     /// user name only if the actor holds "view bookings" or is an administrator. Entries of events carry the event name for every
-    /// actor, never the user name, and the event id only if the actor holds "manage events".
+    /// actor, never the user name, and the event id only if the actor holds "manage events"; their bookings keep the booking id rule.
     /// </summary>
     public async Task<CalendarDay> GetDayAsync(ClaimsPrincipal actor, DateTime date, IReadOnlyCollection<int> groupIds,
         CancellationToken ct = default) =>
@@ -107,7 +107,7 @@ public sealed class BookingCalendarService(
     private static readonly Type[] CalendarTypes =
         // Not ApplicationUser: external sign-ins update the account each time; renamed users appear with the minute refresh.
         [typeof(Booking), typeof(BookingItem), typeof(BlockedTime), typeof(BlockedTimeResource),
-         typeof(IdentityUserRole<string>), typeof(IdentityRoleClaim<string>)];
+         typeof(IdentityUserRole<string>), typeof(IdentityRoleClaim<string>), typeof(Events.Event)];
 
     private static IEnumerable<int> AllScheduleIds(Resource resource) =>
         resource.RoleSchedules.Select(rs => rs.ScheduleId).Prepend(resource.DefaultScheduleId).Distinct();
@@ -217,7 +217,7 @@ public sealed class BookingCalendarService(
                     var eventName = b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null;
                     entries.Add(new CalendarEntry(Clip(b.Start, from, to), Clip(b.End, from, to),
                         own ? CalendarEntryKind.OwnBooking : CalendarEntryKind.Booking,
-                        BookingId: own || (mayViewAll && b.EventId is null) ? b.BookingId : null,
+                        BookingId: own || mayViewAll ? b.BookingId : null,
                         UserName: mayViewAll && b.EventId is null ? Name(names, b.UserId) : null,
                         EventName: eventName,
                         EventId: mayViewEvents ? b.EventId : null));
