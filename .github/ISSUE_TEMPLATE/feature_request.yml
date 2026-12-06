@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a new feature or a change to existing behavior.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you want to achieve and why it is not possible or hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What Slotter should do. Describe it from the user's view, e.g. as "when ... then ...".
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds or other solutions you considered.
+  - type: dropdown
+    id: users
+    attributes:
+      label: Who uses it
+      multiple: true
+      options:
+        - Users who book
+        - Staff and administrators
+        - Operators (self-hosting, configuration)
+        - Contributors
