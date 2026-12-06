@@ -1,7 +1,9 @@
+using System.Collections.Frozen;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Slotter.Data;
@@ -11,13 +13,25 @@ namespace Slotter.Data;
 /// after the commit of its transaction. Covers <c>SaveChanges</c>, <c>ExecuteUpdate</c>/<c>ExecuteDelete</c> and raw SQL through
 /// EF Core; cascade deletes inside the database report only the table of the statement.
 /// </summary>
-public sealed class DataChanges(ILogger<DataChanges> logger)
+public sealed class DataChanges(IEnumerable<IDataChangeSubscriber> subscribers, ILogger<DataChanges> logger)
 {
-    /// <summary>Raised with the written entity types. Handlers run synchronously on the writing thread and must be short.</summary>
+    private readonly IDataChangeSubscriber[] _subscribers = subscribers.ToArray();
+
+    /// <summary>
+    /// Raised with the written entity types, for short-lived listeners such as open pages. Handlers run synchronously on the
+    /// writing thread, must be short, and their exceptions are logged, not thrown.
+    /// </summary>
     public event Action<IReadOnlySet<Type>>? Committed;
 
-    internal void Raise(IReadOnlySet<Type> types)
+    internal void Raise(IReadOnlySet<Type> written)
     {
+        var types = written.ToFrozenSet();
+        // Registered subscribers (query cache) run first; their exceptions fail the write as before.
+        foreach (var subscriber in _subscribers)
+        {
+            subscriber.Committed(types);
+        }
+
         foreach (var handler in Committed?.GetInvocationList().Cast<Action<IReadOnlySet<Type>>>() ?? [])
         {
             try
@@ -31,6 +45,12 @@ public sealed class DataChanges(ILogger<DataChanges> logger)
             }
         }
     }
+}
+
+/// <summary>Application-wide subscriber of <see cref="DataChanges"/>, created with it, so it never misses a write.</summary>
+public interface IDataChangeSubscriber
+{
+    void Committed(IReadOnlySet<Type> types);
 }
 
 /// <summary>Feeds <see cref="DataChanges"/> from executed commands and committed transactions.</summary>
@@ -118,7 +138,15 @@ public static class DataChangeExtensions
         return services;
     }
 
-    /// <summary>Adds the change interceptor to a context when <see cref="AddDataChanges"/> was called.</summary>
-    public static DbContextOptionsBuilder UseDataChanges(this DbContextOptionsBuilder builder, IServiceProvider services) =>
-        services.GetService<DataChangeInterceptor>() is { } interceptor ? builder.AddInterceptors(interceptor) : builder;
+    /// <summary>Adds the change interceptor to a context when <see cref="AddDataChanges"/> was called; adding it twice has no effect.</summary>
+    public static DbContextOptionsBuilder UseDataChanges(this DbContextOptionsBuilder builder, IServiceProvider services)
+    {
+        if (services.GetService<DataChangeInterceptor>() is not { } interceptor
+            || builder.Options.FindExtension<CoreOptionsExtension>()?.Interceptors?.Contains(interceptor) == true)
+        {
+            return builder;
+        }
+
+        return builder.AddInterceptors(interceptor);
+    }
 }

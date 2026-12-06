@@ -230,4 +230,4 @@ Format:
 - Status: Accepted
 - Context: Open calendars showed old data until reload. Options were polling from each page or pushing changes to open pages.
 - Decision: A singleton `DataChanges` reports the entity types written by committed EF Core commands (`Slotter/Data/DataChanges.cs`). The calendar subscribes and re-renders over its existing Blazor Server circuit; a one-minute timer covers the passing time. The query cache invalidation (027) uses the same source. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/update-booking-calendar-live/design.md).
-- Consequences: Only writes of the own process are pushed; others appear with the minute timer. Each open calendar reloads after every relevant write, debounced by 500 ms.
+- Consequences: Only writes of the own process are pushed; others appear with the minute timer. Each open calendar reloads after relevant writes, debounced by 500 ms and at most 5 s late. A failing page handler is only logged; the cache invalidation still fails the write.

@@ -64,18 +64,16 @@ public static partial class QueryCache
             }
         });
         services.AddDataChanges();
-        services.AddSingleton<QueryCacheInvalidator>();
+        services.AddSingleton<IDataChangeSubscriber, QueryCacheInvalidator>();
         return services;
     }
 
     /// <summary>
-    /// Adds the cache interceptor to a context when the cache is enabled. Invalidation needs <see cref="DataChangeExtensions.UseDataChanges"/>
-    /// on the same context.
+    /// Adds the cache interceptor and the data change interceptor, which drives the invalidation, to a context when the cache is enabled.
     /// </summary>
     public static DbContextOptionsBuilder UseQueryCache(this DbContextOptionsBuilder builder, IServiceProvider services) =>
-        // Resolving the invalidator subscribes it to the data changes.
-        services.GetService<QueryCacheInvalidator>() is not null
-            ? builder.AddInterceptors(services.GetRequiredService<SecondLevelCacheInterceptor>())
+        services.GetService<SecondLevelCacheInterceptor>() is { } cache
+            ? builder.UseDataChanges(services).AddInterceptors(cache)
             : builder;
 
     /// <summary>Table written by an INSERT, UPDATE or DELETE statement; also matches each statement of a batch.</summary>
@@ -90,21 +88,13 @@ public static partial class QueryCache
 /// A write inside a transaction clears on commit, so readers inside the transaction window do not keep old rows;
 /// a reader that finishes after the clear can still store them until expiry.
 /// </summary>
-public sealed class QueryCacheInvalidator
+public sealed class QueryCacheInvalidator(IEFCacheServiceProvider cache) : IDataChangeSubscriber
 {
-    private readonly IEFCacheServiceProvider _cache;
-
-    public QueryCacheInvalidator(IEFCacheServiceProvider cache, DataChanges changes)
-    {
-        _cache = cache;
-        changes.Committed += Written;
-    }
-
-    private void Written(IReadOnlySet<Type> types)
+    public void Committed(IReadOnlySet<Type> types)
     {
         if (QueryCache.CachedTypes.Any(types.Contains))
         {
-            _cache.ClearAllCachedEntries();
+            cache.ClearAllCachedEntries();
         }
     }
 }

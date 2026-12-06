@@ -86,7 +86,7 @@ public sealed class AccessControlFixture : IDisposable
                 o.UseSqlite($"DataSource={_file};Pooling=false").AddInterceptors(SqliteFunctions.Interceptor);
             }
 
-            o.UseDataChanges(sp).UseQueryCache(sp);
+            o.UseQueryCache(sp);
         }
 
         services.AddDbContext<ApplicationDbContext>(Configure);

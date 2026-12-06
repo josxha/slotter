@@ -59,9 +59,8 @@ else
     }
 
     <div @ref="root" data-testid="calendar">
-        @for (var d = 0; d < days.Count; d++)
+        @foreach (var day in days)
         {
-            var day = days[d];
             @if (Week)
             {
                 <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1" data-testid="calendar-day">@day.Date.ToString("D", CultureInfo.CurrentCulture)</MudText>
@@ -82,12 +81,12 @@ else
                         var first = true;
                         @foreach (var row in resource.Rows)
                         {
-                            @Row(d, day, resource, row, first ? resource.Name : null, true)
+                            @Row(day, resource, row, first ? resource.Name : null, true)
                             first = false;
                         }
                         @if (resource.FreeRowCount is { } count)
                         {
-                            @Row(d, day, resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
+                            @Row(day, resource, [], count > 0 ? L["Calendar_FreeRow", resource.Name, count] : resource.Name, first)
                         }
                     }
                 </div>
@@ -115,8 +114,14 @@ else
     private readonly string handle = Guid.NewGuid().ToString("N");
     private Timer? refresh;
 
+    private readonly Lock pendingLock = new();
+    private DateTime? pendingSince;
+
     /// <summary>Delay after a data change, so that a burst of writes leads to one reload.</summary>
     private static readonly TimeSpan ChangeDelay = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Longest delay after the first pending change, also under continuous writes.</summary>
+    private static readonly TimeSpan MaxChangeDelay = TimeSpan.FromSeconds(5);
 
     /// <summary>Reload without changes, so that past time and ended slots stay current.</summary>
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
@@ -148,9 +153,10 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        groups = await Service.GetGroupsAsync();
+        // Before the first await: DisposeAsync can run while it is pending and must find both to release them.
         refresh = new Timer(_ => _ = RefreshAsync(), null, RefreshInterval, RefreshInterval);
         Changes.Committed += OnDataChanged;
+        groups = await Service.GetGroupsAsync();
     }
 
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -159,9 +165,17 @@ else
     {
         try
         {
-            if (BookingCalendarService.Affects(types))
+            if (!BookingCalendarService.Affects(types))
             {
-                refresh?.Change(ChangeDelay, RefreshInterval);
+                return;
+            }
+
+            lock (pendingLock)
+            {
+                var now = DateTime.UtcNow;
+                pendingSince ??= now;
+                var left = pendingSince.Value + MaxChangeDelay - now;
+                refresh?.Change(left < ChangeDelay ? (left > TimeSpan.Zero ? left : TimeSpan.Zero) : ChangeDelay, RefreshInterval);
             }
         }
         catch (ObjectDisposedException)
@@ -172,6 +186,11 @@ else
 
     private async Task RefreshAsync()
     {
+        lock (pendingLock)
+        {
+            pendingSince = null;
+        }
+
         try
         {
             await InvokeAsync(async () =>
@@ -224,13 +243,17 @@ else
         }
     }
 
-    /// <summary>Called by the script when a selection ends: index of the day, slot indexes into the resource's slots.</summary>
+    /// <summary>
+    /// Called by the script when a selection ends, with the starts of the first and last selected slot. Times instead of indexes,
+    /// because a live reload during the drag can change the shown hours and days.
+    /// </summary>
     [JSInvokable]
-    public async Task Select(int dayIndex, int resourceId, int first, int last)
+    public async Task Select(int resourceId, string firstStart, string lastStart)
     {
-        if (days is null || dayIndex < 0 || dayIndex >= days.Count
-            || days[dayIndex].Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
-            || CalendarLayout.Selection(resource, first, last) is not var (start, end))
+        if (ParseSlot(firstStart) is not { } a || ParseSlot(lastStart) is not { } b
+            || days?.FirstOrDefault(d => d.Date == a.Date) is not { } day
+            || day.Resources.FirstOrDefault(r => r.Id == resourceId) is not { } resource
+            || CalendarLayout.Selection(resource, IndexOf(resource, a), IndexOf(resource, b)) is not var (start, end))
         {
             return;
         }
@@ -247,6 +270,24 @@ else
         Navigation.NavigateTo(string.Create(CultureInfo.InvariantCulture,
             $"book?resource={resourceId}&start={start:yyyy-MM-ddTHH:mm}&end={end:yyyy-MM-ddTHH:mm}"));
     }
+
+    private static DateTime? ParseSlot(string value) =>
+        DateTime.TryParseExact(value, SlotFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null;
+
+    private static int IndexOf(CalendarResource resource, DateTime slot)
+    {
+        for (var i = 0; i < resource.Slots.Count; i++)
+        {
+            if (resource.Slots[i] == slot)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private const string SlotFormat = "yyyy-MM-ddTHH:mm";
 
     private void GoTo(DateTime date) => Navigate(date, Week, SelectedGroups);
 
@@ -317,7 +358,7 @@ else
         _ => "cal-entry cal-booked",
     };
 
-    private RenderFragment Row(int dayIndex, CalendarDay day, CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name,
+    private RenderFragment Row(CalendarDay day, CalendarResource resource, IReadOnlyList<CalendarEntry> entries, string? name,
         bool firstOfResource) => __builder =>
     {
         var now = Clock.Now;
@@ -335,7 +376,7 @@ else
                     }
                 }
             </div>
-            <div class="cal-track" data-day="@dayIndex" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
+            <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
                 @foreach (var (start, end) in resource.Closed)
                 {
                     <div class="cal-closed" style="left: @Pct(day, start); width: @Width(day, start, end)"></div>
@@ -349,6 +390,7 @@ else
                 {
                     var slot = resource.Slots[i];
                     <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i"
+                         data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
                          style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }
                 @foreach (var entry in entries)

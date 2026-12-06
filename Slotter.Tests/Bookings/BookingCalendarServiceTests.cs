@@ -181,6 +181,22 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Equal(friday.AddDays(-7), await _calendar.NextOpenDayAsync(Monday, -1, []));
         Assert.Null(await _calendar.NextOpenDayAsync(Monday, 1, [await GroupAsync("Empty")]));
         Assert.Null(await _calendar.NextOpenDayAsync(friday, 1, [], maxDays: 2));
+
+        // A booking on a closed day (e.g. kept from earlier opening hours) makes the day shown.
+        var factory = Scope.ServiceProvider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<Slotter.Data.ApplicationDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            var resource = db.Resources.Single();
+            db.Bookings.Add(new Booking
+            {
+                UserId = Jdoe.Id, Start = At(friday.AddDays(1), "10:00"), End = At(friday.AddDays(1), "11:00"),
+                Items = [new BookingItem { ResourceId = resource.Id, ResourceName = resource.Name }],
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(friday.AddDays(1), await _calendar.NextOpenDayAsync(friday, 1, []));
+        Assert.Equal(friday.AddDays(1), await _calendar.NextOpenDayAsync(Monday.AddDays(7), -1, []));
     }
 
     [Fact]
@@ -196,6 +212,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
 
         Assert.Contains(reported, t => t.Contains(typeof(Booking)) && BookingCalendarService.Affects(t));
         Assert.False(BookingCalendarService.Affects(new HashSet<Type> { typeof(Slotter.EventLog.EventLogEntry) }));
+        Assert.False(BookingCalendarService.Affects(new HashSet<Type> { typeof(Slotter.Data.ApplicationUser) }));
 
         reported.Clear();
         var factory = Scope.ServiceProvider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<Slotter.Data.ApplicationDbContext>>();
@@ -208,5 +225,19 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         }
 
         Assert.Empty(reported);
+
+        // Committed in a transaction: reported once on commit, and the query cache no longer serves the old group list.
+        Assert.Empty(await _calendar.GetGroupsAsync());
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            db.Resources.Single().Group = new ResourceGroup { Name = "Committed" };
+            await db.SaveChangesAsync();
+            Assert.Empty(reported);
+            await transaction.CommitAsync();
+        }
+
+        Assert.Contains(Assert.Single(reported), t => t == typeof(ResourceGroup));
+        Assert.Equal(["Committed"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
     }
 }

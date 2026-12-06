@@ -63,22 +63,11 @@ public sealed class BookingCalendarService(
             throw new ArgumentOutOfRangeException(nameof(step));
         }
 
-        var days = Enumerable.Range(1, maxDays).Select(i => date.Date.AddDays(i * step)).ToList();
-        var (first, last) = step > 0 ? (days[0], days[^1].AddDays(1)) : (days[^1], days[0].AddDays(1));
-
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var list = await db.Resources.AsNoTracking()
             .Include(r => r.RoleSchedules)
             .Where(r => groupIds.Count == 0 || (r.GroupId != null && groupIds.Contains(r.GroupId.Value)))
             .ToListAsync(ct);
-        var ids = list.Select(r => r.Id).ToList();
-        var bookings = await db.BookingItems.AsNoTracking()
-            .Where(i => ids.Contains(i.ResourceId))
-            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.Start < last && first < b.End)
-            .Select(b => new { b.Start, b.End })
-            .ToListAsync(ct);
-
         var schedules = new List<OpeningHoursSchedule>();
         foreach (var scheduleId in list.SelectMany(AllScheduleIds).Distinct())
         {
@@ -88,17 +77,26 @@ public sealed class BookingCalendarService(
             }
         }
 
-        foreach (var day in days)
+        // Opening hours first (no query per day), then bookings only on the closed days before that day.
+        var days = Enumerable.Range(1, maxDays).Select(i => date.Date.AddDays(i * step)).ToList();
+        var open = days.Cast<DateTime?>()
+            .FirstOrDefault(d => schedules.Any(s => OpeningHoursCalculator.GetDay(s, DateOnly.FromDateTime(d!.Value)).Windows.Count > 0));
+        var closed = open is null ? days : days.TakeWhile(d => d != open).ToList();
+        if (closed.Count == 0)
         {
-            var end = day.AddDays(1);
-            if (bookings.Any(b => b.Start < end && day < b.End)
-                || schedules.Any(s => OpeningHoursCalculator.GetDay(s, DateOnly.FromDateTime(day)).Windows.Count > 0))
-            {
-                return day;
-            }
+            return open;
         }
 
-        return null;
+        var (first, last) = step > 0 ? (closed[0], closed[^1].AddDays(1)) : (closed[^1], closed[0].AddDays(1));
+        var ids = list.Select(r => r.Id).ToList();
+        var bookings = await db.BookingItems.AsNoTracking()
+            .Where(i => ids.Contains(i.ResourceId))
+            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+            .Where(b => b.CancelledAt == null && b.Start < last && first < b.End)
+            .Select(b => new { b.Start, b.End })
+            .ToListAsync(ct);
+        var booked = closed.Cast<DateTime?>().FirstOrDefault(d => bookings.Any(b => b.Start < d!.Value.AddDays(1) && d.Value < b.End));
+        return booked ?? open;
     }
 
     /// <summary>True if a change of <paramref name="types"/> can change what a calendar shows.</summary>
@@ -106,7 +104,8 @@ public sealed class BookingCalendarService(
         CalendarTypes.Any(types.Contains) || QueryCache.CachedTypes.Any(types.Contains);
 
     private static readonly Type[] CalendarTypes =
-        [typeof(Booking), typeof(BookingItem), typeof(BlockedTime), typeof(BlockedTimeResource), typeof(ApplicationUser),
+        // Not ApplicationUser: external sign-ins update the account each time; renamed users appear with the minute refresh.
+        [typeof(Booking), typeof(BookingItem), typeof(BlockedTime), typeof(BlockedTimeResource),
          typeof(IdentityUserRole<string>), typeof(IdentityRoleClaim<string>)];
 
     private static IEnumerable<int> AllScheduleIds(Resource resource) =>
