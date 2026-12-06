@@ -118,6 +118,9 @@ public sealed record EventSummary(
     public bool IsChangeable => Status == EventStatus.Scheduled && !HasEnded;
 }
 
+/// <param name="Actor">Null after that account was deleted.</param>
+public sealed record EventHistoryEntry(int Id, DateTime At, BookingPerson? Actor, EventChangeKind Kind, IReadOnlyList<EventFieldChange> Fields);
+
 /// <summary>
 /// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the
 /// responsible user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
@@ -215,6 +218,7 @@ public sealed class EventService(
 
         Event entity;
         EventSnapshot? before = null;
+        Dictionary<string, List<string>>? historyBefore = null;
         string? previousResponsible = null;
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
@@ -266,7 +270,9 @@ public sealed class EventService(
 
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
-                before = EventSnapshot.Of(loaded, responsible: await UserNameAsync(db, loaded.ResponsibleUserId, ct));
+                var previousName = await UserNameAsync(db, loaded.ResponsibleUserId, ct);
+                before = EventSnapshot.Of(loaded, responsible: previousName);
+                historyBefore = EventHistory.Snapshot(loaded, previousName);
             }
             else
             {
@@ -331,6 +337,16 @@ public sealed class EventService(
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
             await bookings.SyncEventBookingsAsync(db, entity.Id, responsibleId, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
+            var historyAfter = EventHistory.Snapshot(entity, await UserNameAsync(db, responsibleId, ct));
+            if (historyBefore is null)
+            {
+                db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Created, []));
+            }
+            else if (EventHistory.Compare(historyBefore, historyAfter) is { Count: > 0 } fields)
+            {
+                db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Changed, fields));
+            }
+
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -416,6 +432,7 @@ public sealed class EventService(
             db.BlockedTimes.RemoveRange(await db.BlockedTimes.Where(b => b.EventId == id).ToListAsync(ct));
             await bookings.SyncEventBookingsAsync(db, id, entity.ResponsibleUserId, actorId, entity.Start, entity.End,
                 new Dictionary<int, int>(), ct);
+            db.EventChanges.Add(HistoryEntry(id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(text)));
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -460,6 +477,26 @@ public sealed class EventService(
         return new EventResult([], [], id);
     }
 
+    /// <summary>History of the event, newest first; null if the event does not exist or the actor lacks permission.</summary>
+    public async Task<List<EventHistoryEntry>?> GetHistoryAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        if (!await MayManageAsync(actor, ct))
+        {
+            return null;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (!await db.Events.AnyAsync(e => e.Id == id, ct))
+        {
+            return null;
+        }
+
+        var history = await db.EventChanges.AsNoTracking().Where(c => c.EventId == id)
+            .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync(ct);
+        var people = await PeopleAsync(db, history.Select(c => c.ActorId), ct);
+        return history.Select(c => new EventHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList();
+    }
+
     /// <summary>The user <paramref name="userId"/> for the responsible user field; null if missing or without permission.</summary>
     public async Task<BookingPerson?> GetPersonAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
     {
@@ -497,6 +534,7 @@ public sealed class EventService(
     /// </summary>
     public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
     {
+        var actorId = actor.FindFirstValue(ClaimTypes.NameIdentifier);
         List<(int Id, EventSnapshot Before, EventSnapshot After)> changed = [];
         var result = await bookings.DeleteResourceAsync(actor, resourceId, async db =>
         {
@@ -506,6 +544,9 @@ public sealed class EventService(
             {
                 ev.ChangedAt = clock.UtcNow;
                 changed.Add((ev.Id, EventSnapshot.Of(ev), EventSnapshot.Of(ev, ev.Resources.Where(r => r.ResourceId != resourceId))));
+                var responsible = await UserNameAsync(db, ev.ResponsibleUserId, ct);
+                db.EventChanges.Add(HistoryEntry(ev.Id, actorId, EventChangeKind.Changed, EventHistory.Compare(
+                    EventHistory.Snapshot(ev, responsible), EventHistory.Snapshot(ev, responsible, ev.Resources.Where(r => r.ResourceId != resourceId)))));
             }
         }, ct);
         if (result.Succeeded)
@@ -701,6 +742,9 @@ public sealed class EventService(
 
         db.BlockedTimes.RemoveRange(existing.Where(b => !ev.Resources.Any(r => b.Resources.Any(x => x.ResourceId == r.ResourceId))));
     }
+
+    private EventChange HistoryEntry(int eventId, string? actorId, EventChangeKind kind, List<EventFieldChange> fields) =>
+        new() { EventId = eventId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields };
 
     private static Dictionary<int, int> UsedCounts(Event ev) =>
         ev.Resources.Where(r => r.Mode == EventResourceMode.Use)

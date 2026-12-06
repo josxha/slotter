@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
@@ -499,6 +500,107 @@ public sealed class EventServiceTests : BookingTestBase
         var booking = Assert.Single(await EventBookingsAsync(id));
         Assert.Null(booking.UserId);
         Assert.Null((await _service.GetAsync(Admin, id))!.Responsible);
+    }
+
+    [Fact]
+    public async Task History_records_create_change_and_cancel()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+        var organizers = (await F.Roles(Scope).SaveAsync(Admin, null, "Organizers", [Permissions.ManageEvents])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Assistant.Id)).Succeeded);
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer, 2)));
+        var unchanged = Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer, 2));
+
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await ChangeAsync(id, unchanged)).Succeeded);
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.SaveAsync(P(Assistant), id, (await _service.GetAsync(Admin, id))!.ChangedAt,
+            unchanged with { Start = At(Tuesday, "12:00"), End = At(Tuesday, "13:00"), Places = 5, Description = "Bring\nglasses",
+                ResponsibleUserId = Ben.Id, Resources = [Use(laser), Block(printer)] }, null)).Succeeded);
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await CancelAsync(id, "Trainer ill")).Succeeded);
+
+        var history = (await _service.GetHistoryAsync(Admin, id))!;
+        Assert.Equal([EventChangeKind.Cancelled, EventChangeKind.Changed, EventChangeKind.Created], history.Select(h => h.Kind));
+        Assert.Equal(["admin", "assistant", "admin"], history.Select(h => h.Actor!.UserName));
+        Assert.Equal(new EventFieldChange(EventHistory.Reason, [], ["Trainer ill"]), Assert.Single(history[0].Fields), new FieldComparer());
+        Assert.Empty(history[2].Fields);
+        var fields = history[1].Fields.ToDictionary(f => f.Field);
+        Assert.Equal([EventHistory.Interval, EventHistory.Places, EventHistory.Responsible, EventHistory.Resources, EventHistory.Description],
+            history[1].Fields.Select(f => f.Field));
+        Assert.Equal([At(Monday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Monday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
+            fields[EventHistory.Interval].Before);
+        Assert.Equal([At(Tuesday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Tuesday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
+            fields[EventHistory.Interval].After);
+        Assert.Equal((string[])[], fields[EventHistory.Places].Before);
+        Assert.Equal(["5"], fields[EventHistory.Places].After);
+        Assert.Equal(["assistant"], fields[EventHistory.Responsible].Before);
+        Assert.Equal(["ben"], fields[EventHistory.Responsible].After);
+        Assert.Equal(["block:2:3D printer", "use:all:Laser cutter"], fields[EventHistory.Resources].Before);
+        Assert.Equal(["block:all:3D printer", "use:all:Laser cutter"], fields[EventHistory.Resources].After);
+        Assert.Equal(["Bring", "glasses"], fields[EventHistory.Description].After);
+    }
+
+    [Fact]
+    public async Task History_records_resource_deletion_and_keeps_entries_of_deleted_actors()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var organizers = (await F.Roles(Scope).SaveAsync(Admin, null, "Organizers", [Permissions.ManageEvents])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Ben.Id)).Succeeded);
+        var id = (await _service.SaveAsync(P(Ben), null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)), null)).Id!.Value;
+
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.DeleteResourceAsync(Admin, printer)).Succeeded);
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, true)).Succeeded);
+
+        var history = (await _service.GetHistoryAsync(Admin, id))!;
+        Assert.Equal([EventChangeKind.Changed, EventChangeKind.Created], history.Select(h => h.Kind));
+        Assert.Equal("admin", history[0].Actor!.UserName);
+        Assert.Null(history[1].Actor);
+        var field = Assert.Single(history[0].Fields);
+        Assert.Equal(EventHistory.Resources, field.Field);
+        Assert.Equal(["block:all:3D printer", "use:all:Laser cutter"], field.Before);
+        Assert.Equal(["use:all:Laser cutter"], field.After);
+    }
+
+    [Fact]
+    public async Task History_requires_permission_and_goes_with_the_event()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)));
+
+        Assert.Null(await _service.GetHistoryAsync(P(Jdoe), id));
+        Assert.True((await CancelAsync(id, "r")).Succeeded);
+        Assert.True((await _service.DeleteAsync(Admin, id)).Succeeded);
+
+        Assert.Null(await _service.GetHistoryAsync(Admin, id));
+        await using var db = await DbAsync();
+        Assert.False(await db.EventChanges.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData("use:all:Laser cutter", EventResourceMode.Use, null, "Laser cutter")]
+    [InlineData("block:2:Room: A", EventResourceMode.Block, 2, "Room: A")]
+    public void Resource_lines_round_trip(string line, EventResourceMode mode, int? instances, string name) =>
+        Assert.Equal((mode, instances, name), EventHistory.ParseResourceLine(line));
+
+    [Theory]
+    [InlineData("other:1:x")]
+    [InlineData("use:x:y")]
+    [InlineData("use")]
+    public void Invalid_resource_lines(string line) => Assert.Null(EventHistory.ParseResourceLine(line));
+
+    private sealed class FieldComparer : IEqualityComparer<EventFieldChange>
+    {
+        public bool Equals(EventFieldChange? x, EventFieldChange? y) =>
+            x!.Field == y!.Field && x.Before.SequenceEqual(y.Before) && x.After.SequenceEqual(y.After);
+
+        public int GetHashCode(EventFieldChange obj) => obj.Field.GetHashCode();
     }
 
     private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();

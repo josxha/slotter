@@ -1,0 +1,31 @@
+@* Line diff of one field: unchanged lines plain, removed lines red with "−", added lines green with "+". *@
+@using Slotter.Bookings
+
+<MudPaper Outlined="true" Class="py-1">
+    <div class="diff">
+        @foreach (var line in LineDiff.Compute(Before, After))
+        {
+            <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
+        }
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Before { get; set; } = [];
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> After { get; set; } = [];
+
+    private static string LineClass(DiffKind kind) => kind switch
+    {
+        DiffKind.Removed => "removed",
+        DiffKind.Added => "added",
+        _ => "",
+    };
+
+    private static string Prefix(DiffKind kind) => kind switch
+    {
+        DiffKind.Removed => "−",
+        DiffKind.Added => "+",
+        _ => " ",
+    };
+}

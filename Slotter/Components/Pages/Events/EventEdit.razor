@@ -155,6 +155,11 @@ else if (loaded)
                 <MudButton Href="events">@L["Res_Form_Back"]</MudButton>
             </MudStack>
         }
+
+        @if (history is not null)
+        {
+            <EventHistoryPanel Entries="history"/>
+        }
     </MudStack>
 }
 
@@ -169,6 +174,7 @@ else if (loaded)
     private List<ResourceSummary> resources = [];
     private List<ResourceGroupSummary> groups = [];
     private EventSummary? current;
+    private List<EventHistoryEntry>? history;
     private string? name;
     private string? description;
     private DateTime? startDate;
@@ -204,7 +210,7 @@ else if (loaded)
         }
 
         loadedFor = (Id, Copy);
-        (loaded, notFound, current, problems, conflicts, choices) = (false, false, null, [], null, []);
+        (loaded, notFound, current, history, problems, conflicts, choices) = (false, false, null, null, [], null, []);
         var user = (await AuthState).User;
         resources = await Resources.GetAllAsync();
         groups = await Groups.GetAllAsync();
@@ -215,6 +221,7 @@ else if (loaded)
             if (current is not null)
             {
                 Fill(current);
+                history = await Service.GetHistoryAsync(user, id);
             }
         }
         else if (Copy is { } copyId && await Service.GetAsync(user, copyId) is { } source)

@@ -3036,4 +3036,25 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>The start must not be in the past.</value>
   </data>
+  <data name="Event_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Event_History_None" xml:space="preserve">
+    <value>No entries.</value>
+  </data>
+  <data name="Event_History_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Event_History_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Event_History_Changed" xml:space="preserve">
+    <value>Changed: {0}</value>
+  </data>
+  <data name="Event_History_Resource" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Event_History_ResourceInstances" xml:space="preserve">
+    <value>{0}: {1} ({2} instances)</value>
+  </data>
 </root>

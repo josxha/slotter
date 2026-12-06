@@ -57,6 +57,10 @@ The responsible user gets an email when someone else creates an event for them o
 
 Deleting a resource removes it from its events; the change is recorded as "event changed". Deleting the responsible user's account keeps the event and its bookings, shown as "deleted user", also with "delete owned data".
 
+## History
+
+The event page lists every change of the event, newest first, with time and user: created, changed, cancelled with reason, and resources removed by deleting a resource. Select a change to see the old and new value of each changed field: removed lines in red with "−", added lines in green with "+". Saving without changes adds no entry. The history is deleted together with the event.
+
 ## Event log
 
 Creating, changing, cancelling and deleting an event is recorded with name, period and resources; changes list old and new values, cancellations the reason.

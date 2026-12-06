@@ -25,14 +25,7 @@
                             @foreach (var field in entry.Fields)
                             {
                                 <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
-                                <MudPaper Outlined="true" Class="py-1">
-                                    <div class="diff">
-                                        @foreach (var line in LineDiff.Compute(Display(field.Field, field.Before), Display(field.Field, field.After)))
-                                        {
-                                            <div class="@LineClass(line.Kind)">@Prefix(line.Kind) @line.Text</div>
-                                        }
-                                    </div>
-                                </MudPaper>
+                                <LineDiffView Before="Display(field.Field, field.Before)" After="Display(field.Field, field.After)"/>
                             }
                         }
                     </ChildContent>
@@ -70,20 +63,6 @@
                                     && BookingHistory.ParseInterval(lines[1]) is { } end => [BookingFormat.Interval(start, end)],
         BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
         _ => lines,
-    };
-
-    private static string LineClass(DiffKind kind) => kind switch
-    {
-        DiffKind.Removed => "removed",
-        DiffKind.Added => "added",
-        _ => "",
-    };
-
-    private static string Prefix(DiffKind kind) => kind switch
-    {
-        DiffKind.Removed => "−",
-        DiffKind.Added => "+",
-        _ => " ",
     };
 
     private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g");

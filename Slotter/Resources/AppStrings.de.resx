@@ -3036,4 +3036,25 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>Der Beginn darf nicht in der Vergangenheit liegen.</value>
   </data>
+  <data name="Event_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Event_History_None" xml:space="preserve">
+    <value>Keine Einträge.</value>
+  </data>
+  <data name="Event_History_Created" xml:space="preserve">
+    <value>Angelegt</value>
+  </data>
+  <data name="Event_History_Cancelled" xml:space="preserve">
+    <value>Abgesagt</value>
+  </data>
+  <data name="Event_History_Changed" xml:space="preserve">
+    <value>Geändert: {0}</value>
+  </data>
+  <data name="Event_History_Resource" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Event_History_ResourceInstances" xml:space="preserve">
+    <value>{0}: {1} ({2} Instanzen)</value>
+  </data>
 </root>

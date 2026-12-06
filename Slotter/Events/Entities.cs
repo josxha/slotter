@@ -79,3 +79,34 @@ public class EventResource
     /// <summary>Used or blocked instances; null = all.</summary>
     public int? Instances { get; set; }
 }
+
+public enum EventChangeKind
+{
+    Created,
+    Changed,
+    Cancelled,
+}
+
+/// <summary>
+/// One entry of an event's history. <see cref="Fields"/> holds the old and new lines of each changed field for
+/// <see cref="EventChangeKind.Changed"/> and the reason for <see cref="EventChangeKind.Cancelled"/>; see <see cref="EventHistory"/>.
+/// </summary>
+public class EventChange
+{
+    public int Id { get; set; }
+
+    public int EventId { get; set; }
+
+    /// <summary>UTC.</summary>
+    public DateTime At { get; set; }
+
+    /// <summary>The acting user. Null after that account was deleted.</summary>
+    public string? ActorId { get; set; }
+
+    public EventChangeKind Kind { get; set; }
+
+    public List<EventFieldChange> Fields { get; set; } = [];
+}
+
+/// <param name="Field">One of <see cref="EventHistory.Fields"/>.</param>
+public sealed record EventFieldChange(string Field, IReadOnlyList<string> Before, IReadOnlyList<string> After);
