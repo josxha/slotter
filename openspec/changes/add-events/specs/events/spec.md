@@ -8,7 +8,7 @@ Events such as introductions to a machine or workshops: their data, how they occ
 An event SHALL have a name (required, at most 200 characters after trimming), an optional description (at most 4000 characters), a start and an end (local wall-clock times, start inclusive, end exclusive, end after start), an optional number of places (1–999), a responsible user, zero or more resources, each at most once, a status "scheduled" or "cancelled", the creating user and the time of creation.
 
 #### Scenario: Create an introduction
-- **WHEN** an authorized user saves "Laser cutter introduction" Monday 09:45–11:15 with 5 places, responsible "assistant" and resource "Laser cutter"
+- **WHEN** an authorized user saves "Laser cutter introduction" Monday 09:45–11:15 with 5 places, responsible "assistant" and using "Laser cutter"
 - **THEN** a scheduled event exists with these values
 
 #### Scenario: End before start
@@ -24,49 +24,64 @@ Start and end of an event SHALL be any minute. They SHALL NOT be bound to the sl
 
 #### Scenario: Odd times
 - **GIVEN** "Laser cutter" has 30-minute slots and opens at 12:00
-- **WHEN** an authorized user saves an event for "Laser cutter" Monday 09:45–11:15
+- **WHEN** an authorized user saves an event using "Laser cutter" Monday 09:45–11:15
 - **THEN** the event is saved with Monday 09:45–11:15
 
 ### Requirement: Responsible user
-The responsible user SHALL be an active account. It SHALL default to the creating user.
+The responsible user SHALL be an active account. It SHALL default to the creating user. Changing the responsible user SHALL move the event's bookings to the new responsible user.
 
 #### Scenario: Deactivated account
 - **GIVEN** the account "ben" is deactivated
 - **WHEN** an event is saved with responsible "ben"
 - **THEN** the save is rejected with a message at the responsible user
 
-### Requirement: Occupied instances
-Each resource of an event SHALL have a number of occupied instances, "all" (default) or 1–99, at most the instances of the resource. A scheduled event SHALL occupy them from start to end like a blocked time whose reason is the event name (see blocked-times): bookings cannot use them, the booking page shows the event name, and the event is not a booking and does not count as usage.
+### Requirement: Used and blocked resources
+Each resource of an event SHALL be either used (the event works with it) or blocked (it cannot be used meanwhile), with a number of instances, "all" (default) or 1–99, at most the instances of the resource. A scheduled event SHALL occupy these instances from start to end.
+
+#### Scenario: Use the lasers, block the printer
+- **WHEN** an authorized user saves an event using all instances of "Laser cutter" and blocking 1 of 2 instances of "Prusa MK4"
+- **THEN** the event shows "Laser cutter" as used and "Prusa MK4" as blocked with 1 of 2 instances
 
 #### Scenario: Book during an event
-- **GIVEN** a scheduled event "Laser cutter introduction" occupies "Laser cutter" Monday 09:45–11:15
+- **GIVEN** a scheduled event uses all instances of "Laser cutter" Monday 09:45–11:15
 - **WHEN** "jdoe" books "Laser cutter" Monday 10:00–11:00
-- **THEN** the booking is rejected with "Laser cutter is blocked Monday 09:45–11:15: Laser cutter introduction"
+- **THEN** the booking is rejected with the conflict naming the event
 
-#### Scenario: Two of four printers
-- **GIVEN** "Prusa MK4" with 4 instances and an event occupying 2 instances Monday 14:00–17:00
-- **WHEN** "jdoe" books "Prusa MK4" Monday 15:00–16:00 and nothing else is booked
-- **THEN** the booking is saved
+### Requirement: Used resources are bookings
+For each used instance the system SHALL keep a booking of that resource for the responsible user, made by the acting user, with the event period (see bookings, "Bookings of events"). Used resources SHALL count as usage like other bookings.
+
+#### Scenario: Two of four printers used
+- **GIVEN** "Prusa MK4" with 4 instances
+- **WHEN** an event using 2 instances Monday 14:00–17:00 with responsible "assistant" is saved
+- **THEN** two bookings of "Prusa MK4" for "assistant" Monday 14:00–17:00 exist, each showing the event
+
+### Requirement: Blocked resources are blocked times
+For each blocked resource the system SHALL keep a blocked time with the event period, the blocked instances and the event name as reason (see blocked-times, "Blocked times of events"). Blocked resources SHALL NOT count as usage.
+
+#### Scenario: Printer blocked during a workshop
+- **GIVEN** an event "3D printing workshop" blocks all instances of "Prusa MK4" Monday 14:00–17:00
+- **WHEN** "jdoe" books "Prusa MK4" Monday 15:00–16:00
+- **THEN** the booking is rejected with "Prusa MK4 is blocked Monday 14:00–17:00: 3D printing workshop"
 
 ### Requirement: Resources must be available
-Saving an event SHALL be rejected if, at some moment, the occupied instances of a resource plus the instances blocked by blocked times and by other scheduled events exceed its instances. The message SHALL name the resource, the period and the reason of each blocking blocked time or the name of each blocking event. Bookings SHALL NOT cause this rejection.
+Saving an event SHALL be rejected if, at some moment, the instances it uses or blocks of a resource plus the instances blocked by blocked times and occupied by other scheduled events exceed its instances. The message SHALL name the resource and each blocking blocked time (period and reason) or event (name). Other bookings SHALL NOT cause this rejection.
 
 #### Scenario: Machine out of order
 - **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
-- **WHEN** an event for "Laser cutter" Monday 09:45–11:15 is saved
+- **WHEN** an event using "Laser cutter" Monday 09:45–11:15 is saved
 - **THEN** the save is rejected with "Laser cutter is blocked Monday 08:00–18:00: Out of order"
 
 #### Scenario: Second event at the same time
-- **GIVEN** an event "Workshop A" occupies "Laser cutter" Monday 09:00–12:00
-- **WHEN** an event "Workshop B" for "Laser cutter" Monday 11:00–13:00 is saved
+- **GIVEN** an event "Workshop A" uses "Laser cutter" Monday 09:00–12:00
+- **WHEN** an event "Workshop B" blocking "Laser cutter" Monday 11:00–13:00 is saved
 - **THEN** the save is rejected naming "Workshop A"
 
 ### Requirement: Conflicting bookings of an event
-When an event is created or changed, the bookings that conflict with its occupied instances SHALL be listed and handled as for blocked times (see blocked-times): keep or cancel per booking, default keep, nothing saved before the choice is confirmed, cancelled bookings get the cancellation email naming the event.
+When an event is created or changed, the other bookings that conflict with its used or blocked instances SHALL be listed and handled as for blocked times (see blocked-times): keep or cancel per booking, default keep, nothing saved before the choice is confirmed, cancelled bookings get the cancellation email naming the event. A kept booking SHALL remain valid.
 
 #### Scenario: Booking in the period
 - **GIVEN** "jdoe" has booked "Laser cutter" Monday 10:00–11:00
-- **WHEN** an authorized user saves an event for "Laser cutter" Monday 09:45–11:15 and chooses cancel
+- **WHEN** an authorized user saves an event using "Laser cutter" Monday 09:45–11:15 and chooses cancel
 - **THEN** the event is saved, the booking is cancelled and "jdoe" gets the cancellation email naming "Laser cutter introduction"
 
 ### Requirement: Change an event
@@ -88,10 +103,10 @@ An authorized user SHALL change every field of a scheduled event until its end. 
 - **THEN** the second change is rejected with "changed in the meantime"
 
 ### Requirement: Cancel an event
-An authorized user SHALL cancel a scheduled event before its end with a required reason (at most 500 characters). Cancelling SHALL set the status to "cancelled" with reason, time and acting user, and SHALL free its resources. A cancelled event SHALL NOT be changed or cancelled again.
+An authorized user SHALL cancel a scheduled event before its end with a required reason (at most 500 characters). Cancelling SHALL set the status to "cancelled" with reason, time and acting user, SHALL cancel the event's bookings and SHALL remove its blocked times. A cancelled event SHALL NOT be changed or cancelled again.
 
 #### Scenario: Cancel an introduction
-- **GIVEN** a scheduled event occupying "Laser cutter" Monday 09:45–11:15
+- **GIVEN** a scheduled event using "Laser cutter" Monday 09:45–11:15
 - **WHEN** an authorized user cancels it with reason "Trainer ill"
 - **THEN** the event shows "cancelled: Trainer ill" and "jdoe" can book "Laser cutter" Monday 10:00–11:00
 
@@ -135,7 +150,7 @@ The system SHALL record "event created", "event changed", "event cancelled" and 
 - **THEN** the event log contains "event cancelled" naming "assistant", "Laser cutter introduction" and "Trainer ill"
 
 ### Requirement: Events of deleted resources and accounts
-Deleting a resource SHALL remove it from all events, recorded as "event changed"; the events SHALL remain. Deleting an account SHALL keep events it is responsible for or created; they SHALL show "deleted user".
+Deleting a resource SHALL remove it from all events, recorded as "event changed"; the events SHALL remain. Deleting an account SHALL keep events it is responsible for or created, and their bookings, regardless of "delete owned data"; they SHALL show "deleted user".
 
 #### Scenario: Resource deleted
 - **GIVEN** an event for "Old printer" and "Laser cutter"
