@@ -57,4 +57,16 @@ public sealed class HomePageTests : IAsyncLifetime
         Assert.DoesNotContain("data-testid=\"home-book\"", memberPage);
         Assert.Contains("data-testid=\"home-agenda\"", memberPage);
     }
+
+    [Fact]
+    public async Task Texts_are_german_for_a_german_browser()
+    {
+        using var visitor = _factory.Client();
+        visitor.DefaultRequestHeaders.AcceptLanguage.ParseAdd("de-DE");
+
+        var page = WebUtility.HtmlDecode(await visitor.GetStringAsync("/"));
+
+        Assert.Contains("Für eine Veranstaltung anmelden", page);
+        Assert.Contains("Kommende Veranstaltungen", page);
+    }
 }

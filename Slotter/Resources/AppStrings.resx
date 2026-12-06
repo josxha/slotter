@@ -3814,6 +3814,9 @@ this is a reminder of an event you registered for.
   <data name="Home_UpcomingEvents_Empty" xml:space="preserve">
     <value>No events open for registration in the next 4 weeks.</value>
   </data>
+  <data name="Home_Full" xml:space="preserve">
+    <value>Fully booked</value>
+  </data>
   <data name="Home_FreePlaces" xml:space="preserve">
     <value>{0} places free</value>
   </data>

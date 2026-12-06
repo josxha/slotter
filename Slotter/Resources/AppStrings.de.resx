@@ -3814,6 +3814,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_UpcomingEvents_Empty" xml:space="preserve">
     <value>In den nächsten 4 Wochen sind keine Veranstaltungen zur Anmeldung offen.</value>
   </data>
+  <data name="Home_Full" xml:space="preserve">
+    <value>Ausgebucht</value>
+  </data>
   <data name="Home_FreePlaces" xml:space="preserve">
     <value>{0} Plätze frei</value>
   </data>

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Slotter.Home;
 
 /// <summary>Kind of an agenda item.</summary>
@@ -41,5 +43,17 @@ public static class HomeAgenda
             .OrderBy(g => g.Key)
             .Select(g => new AgendaDay(g.Key, g.OrderBy(i => i.Start).ThenBy(i => i.Kind).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList()))
             .ToList();
+    }
+
+    /// <summary>
+    /// Time range of <paramref name="item"/> as listed under <paramref name="day"/>: times only on that day ("10:00–11:00"), date and time for
+    /// a start or end on another day. An end at the following midnight stays a time (00:00).
+    /// </summary>
+    public static string Times(AgendaItem item, DateOnly day, CultureInfo culture)
+    {
+        var dayStart = day.ToDateTime(TimeOnly.MinValue);
+        var start = item.Start.Date == dayStart ? item.Start.ToString("t", culture) : item.Start.ToString("g", culture);
+        var end = item.End.Date == dayStart || item.End == dayStart.AddDays(1) ? item.End.ToString("t", culture) : item.End.ToString("g", culture);
+        return $"{start}–{end}";
     }
 }
