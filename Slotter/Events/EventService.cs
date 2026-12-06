@@ -451,6 +451,37 @@ public sealed class EventService(
         return new EventResult([], [], id);
     }
 
+    /// <summary>The user <paramref name="userId"/> for the responsible user field; null if missing or without permission.</summary>
+    public async Task<BookingPerson?> GetPersonAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
+    {
+        if (!await MayManageAsync(actor, ct))
+        {
+            return null;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return (await PeopleAsync(db, [userId], ct)).GetValueOrDefault(userId);
+    }
+
+    /// <summary>Active users for the responsible user field (see <see cref="UserSearch"/>); empty without permission.</summary>
+    public async Task<List<BookingPerson>> SearchUsersAsync(ClaimsPrincipal actor, string? term, CancellationToken ct = default)
+    {
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await MayManageAsync(actor, ct))
+        {
+            return [];
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var users = await db.Users.AsNoTracking()
+            .Where(u => !u.IsDeactivated)
+            .Matching(normalized)
+            .OrderBy(u => u.UserName)
+            .Take(UserSearch.MaxResults)
+            .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName })
+            .ToListAsync(ct);
+        return users.Select(u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName))).ToList();
+    }
+
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
     public static List<EventProblem> Validate(EventInput input)
     {

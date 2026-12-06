@@ -28,6 +28,7 @@ nav = [
     "features/roles.md",
     "features/bookings.md",
     "features/blocked-times.md",
+    "features/events.md",
     "features/users.md",
     "features/event-log.md",
   ] },

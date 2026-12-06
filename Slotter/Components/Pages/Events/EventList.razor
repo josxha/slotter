@@ -1,0 +1,127 @@
+@page "/events"
+@inject EventService Service
+@inject EventActions Actions
+@inject IOptions<AppOptions> App
+
+<AppPageTitle Title="@L["Event_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Event_List_Title"]</MudText>
+    <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Event_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["Event_List_Help"]</MudText>
+
+<MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudSelect T="EventPeriod" Value="period" ValueChanged="PeriodChanged" Label="@L["Blocked_Filter_Period"]" Style="min-width: 220px"
+               data-testid="period-filter">
+        @foreach (var p in Enum.GetValues<EventPeriod>())
+        {
+            <MudSelectItem T="EventPeriod" Value="p">@L[$"Blocked_Period_{p}"]</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["Event_Filter_ShowCancelled"]"
+               data-testid="show-cancelled"/>
+</MudStack>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText>@L["Event_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="items" Hover="true" Dense="true" data-testid="events">
+        <HeaderContent>
+            <MudTh>@L["Event_Field_Name"]</MudTh>
+            <MudTh>@L["Event_Field_Period"]</MudTh>
+            <MudTh>@L["Event_Field_Resources"]</MudTh>
+            <MudTh>@L["Event_Field_Places"]</MudTh>
+            <MudTh Style="text-align:right">@L["Event_Field_Fee"]</MudTh>
+            <MudTh>@L["Event_Field_Responsible"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Event_Field_Name"]">
+                <MudLink Href="@($"events/{context.Id}")">@context.Name</MudLink>
+                @if (context.IsRunning)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>
+                }
+                @if (context.Status == EventStatus.Cancelled)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ml-2" title="@context.CancellationReason">
+                        @L["Event_StatusCancelled"]
+                    </MudChip>
+                    <MudText Typo="Typo.caption" Class="d-block">@context.CancellationReason</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>
+            <MudTd DataLabel="@L["Event_Field_Resources"]">@EventFormat.Resources(context.Resources, L)</MudTd>
+            <MudTd DataLabel="@L["Event_Field_Places"]">@(context.Places?.ToString() ?? "–")</MudTd>
+            <MudTd DataLabel="@L["Event_Field_Fee"]" Style="text-align:right">
+                @(context.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])
+            </MudTd>
+            <MudTd DataLabel="@L["Event_Field_Responsible"]">@(context.Responsible?.Display ?? L["Booking_DeletedUser"])</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"events/new?copy={context.Id}")" Icon="@Icons.Material.Filled.ContentCopy" aria-label="@L["Event_Copy"]"
+                               title="@L["Event_Copy"]" Size="Size.Small"/>
+                @if (context.IsChangeable)
+                {
+                    <MudIconButton OnClick="() => CancelAsync(context)" Icon="@Icons.Material.Filled.EventBusy" Color="Color.Error"
+                                   aria-label="@L["Event_Cancel"]" title="@L["Event_Cancel"]" Size="Size.Small"/>
+                }
+                else
+                {
+                    <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<EventSummary>? items;
+    private EventPeriod period = EventPeriod.CurrentAndUpcoming;
+    private bool showCancelled;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() =>
+        items = await Service.GetAllAsync((await AuthState).User, new EventListFilter(period, showCancelled)) ?? [];
+
+    private async Task PeriodChanged(EventPeriod value)
+    {
+        period = value;
+        await LoadAsync();
+    }
+
+    private async Task CancelledChanged(bool value)
+    {
+        showCancelled = value;
+        await LoadAsync();
+    }
+
+    private async Task CancelAsync(EventSummary item)
+    {
+        if (await Actions.CancelAsync((await AuthState).User, item))
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(EventSummary item)
+    {
+        if (await Actions.DeleteAsync((await AuthState).User, item))
+        {
+            await LoadAsync();
+        }
+    }
+}

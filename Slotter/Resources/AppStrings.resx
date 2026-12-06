@@ -2871,4 +2871,106 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_CancelFirst" xml:space="preserve">
     <value>Cancel the event first.</value>
   </data>
+  <data name="Booking_EventInfo" xml:space="preserve">
+    <value>This booking belongs to an event and changes only through it:</value>
+  </data>
+  <data name="Event_Label" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Event_List_Title" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Event_List_New" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="Event_List_Help" xml:space="preserve">
+    <value>Events such as introductions or workshops book the resources they use and block others for their period.</value>
+  </data>
+  <data name="Event_List_Empty" xml:space="preserve">
+    <value>No events.</value>
+  </data>
+  <data name="Event_Filter_ShowCancelled" xml:space="preserve">
+    <value>Show cancelled</value>
+  </data>
+  <data name="Event_StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Event_Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Event_Mode_Use" xml:space="preserve">
+    <value>Uses</value>
+  </data>
+  <data name="Event_Mode_Block" xml:space="preserve">
+    <value>Blocks</value>
+  </data>
+  <data name="Event_Mode_Use_Help" xml:space="preserve">
+    <value>Booked for the responsible user; counts as usage.</value>
+  </data>
+  <data name="Event_Mode_Block_Help" xml:space="preserve">
+    <value>Cannot be booked during the event.</value>
+  </data>
+  <data name="Event_InstancesOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Event_AllInstances" xml:space="preserve">
+    <value>All {0} instances</value>
+  </data>
+  <data name="Event_Form_TitleNew" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="Event_Form_TitleEdit" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Event_PlacesHelp" xml:space="preserve">
+    <value>Empty = no limit.</value>
+  </data>
+  <data name="Event_FeeHelp" xml:space="preserve">
+    <value>Empty = free.</value>
+  </data>
+  <data name="Event_ResponsibleHelp" xml:space="preserve">
+    <value>Search by name, user name or email. Used resources are booked for this user.</value>
+  </data>
+  <data name="Event_Conflicts_Help" xml:space="preserve">
+    <value>These bookings overlap with the event. Keep them or cancel them; cancelled users get an email.</value>
+  </data>
+  <data name="Event_Saved" xml:space="preserve">
+    <value>Event saved.</value>
+  </data>
+  <data name="Event_SavedCancelled" xml:space="preserve">
+    <value>Event saved, {0} booking(s) cancelled.</value>
+  </data>
+  <data name="Event_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Event_Cancel" xml:space="preserve">
+    <value>Cancel event</value>
+  </data>
+  <data name="Event_Cancel_Title" xml:space="preserve">
+    <value>Cancel event</value>
+  </data>
+  <data name="Event_Cancel_Help" xml:space="preserve">
+    <value>Cancel "{0}"? Its bookings are cancelled and its resources become free. The responsible user gets an email.</value>
+  </data>
+  <data name="Event_Cancel_Confirm" xml:space="preserve">
+    <value>Cancel event</value>
+  </data>
+  <data name="Event_Cancelled" xml:space="preserve">
+    <value>Event cancelled.</value>
+  </data>
+  <data name="Event_Delete_Title" xml:space="preserve">
+    <value>Delete event</value>
+  </data>
+  <data name="Event_Delete_Confirm" xml:space="preserve">
+    <value>Delete the event {0} ({1})?</value>
+  </data>
+  <data name="Event_Deleted" xml:space="preserve">
+    <value>Event deleted.</value>
+  </data>
+  <data name="Event_ReadOnly_Cancelled" xml:space="preserve">
+    <value>This event is cancelled: {0}</value>
+  </data>
+  <data name="Event_Field_Instances" xml:space="preserve">
+    <value>Instances</value>
+  </data>
 </root>

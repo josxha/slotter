@@ -2871,4 +2871,106 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_CancelFirst" xml:space="preserve">
     <value>Sage die Veranstaltung zuerst ab.</value>
   </data>
+  <data name="Booking_EventInfo" xml:space="preserve">
+    <value>Diese Buchung gehört zu einer Veranstaltung und ändert sich nur über diese:</value>
+  </data>
+  <data name="Event_Label" xml:space="preserve">
+    <value>Veranstaltung</value>
+  </data>
+  <data name="Event_List_Title" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="Event_List_New" xml:space="preserve">
+    <value>Neue Veranstaltung</value>
+  </data>
+  <data name="Event_List_Help" xml:space="preserve">
+    <value>Veranstaltungen wie Einführungen oder Workshops buchen die genutzten Ressourcen und blockieren andere für ihren Zeitraum.</value>
+  </data>
+  <data name="Event_List_Empty" xml:space="preserve">
+    <value>Keine Veranstaltungen.</value>
+  </data>
+  <data name="Event_Filter_ShowCancelled" xml:space="preserve">
+    <value>Abgesagte anzeigen</value>
+  </data>
+  <data name="Event_StatusCancelled" xml:space="preserve">
+    <value>Abgesagt</value>
+  </data>
+  <data name="Event_Free" xml:space="preserve">
+    <value>Kostenlos</value>
+  </data>
+  <data name="Event_Mode_Use" xml:space="preserve">
+    <value>Nutzt</value>
+  </data>
+  <data name="Event_Mode_Block" xml:space="preserve">
+    <value>Blockiert</value>
+  </data>
+  <data name="Event_Mode_Use_Help" xml:space="preserve">
+    <value>Für die verantwortliche Person gebucht; zählt als Nutzung.</value>
+  </data>
+  <data name="Event_Mode_Block_Help" xml:space="preserve">
+    <value>Während der Veranstaltung nicht buchbar.</value>
+  </data>
+  <data name="Event_InstancesOf" xml:space="preserve">
+    <value>{0} von {1}</value>
+  </data>
+  <data name="Event_AllInstances" xml:space="preserve">
+    <value>Alle {0} Instanzen</value>
+  </data>
+  <data name="Event_Form_TitleNew" xml:space="preserve">
+    <value>Neue Veranstaltung</value>
+  </data>
+  <data name="Event_Form_TitleEdit" xml:space="preserve">
+    <value>Veranstaltung</value>
+  </data>
+  <data name="Event_PlacesHelp" xml:space="preserve">
+    <value>Leer = keine Begrenzung.</value>
+  </data>
+  <data name="Event_FeeHelp" xml:space="preserve">
+    <value>Leer = kostenlos.</value>
+  </data>
+  <data name="Event_ResponsibleHelp" xml:space="preserve">
+    <value>Suche nach Name, Benutzername oder E-Mail. Genutzte Ressourcen werden für diese Person gebucht.</value>
+  </data>
+  <data name="Event_Conflicts_Help" xml:space="preserve">
+    <value>Diese Buchungen überschneiden sich mit der Veranstaltung. Behalte oder storniere sie; Betroffene erhalten eine E-Mail.</value>
+  </data>
+  <data name="Event_Saved" xml:space="preserve">
+    <value>Veranstaltung gespeichert.</value>
+  </data>
+  <data name="Event_SavedCancelled" xml:space="preserve">
+    <value>Veranstaltung gespeichert, {0} Buchung(en) storniert.</value>
+  </data>
+  <data name="Event_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="Event_Cancel" xml:space="preserve">
+    <value>Veranstaltung absagen</value>
+  </data>
+  <data name="Event_Cancel_Title" xml:space="preserve">
+    <value>Veranstaltung absagen</value>
+  </data>
+  <data name="Event_Cancel_Help" xml:space="preserve">
+    <value>„{0}“ absagen? Ihre Buchungen werden storniert und ihre Ressourcen frei. Die verantwortliche Person erhält eine E-Mail.</value>
+  </data>
+  <data name="Event_Cancel_Confirm" xml:space="preserve">
+    <value>Absagen</value>
+  </data>
+  <data name="Event_Cancelled" xml:space="preserve">
+    <value>Veranstaltung abgesagt.</value>
+  </data>
+  <data name="Event_Delete_Title" xml:space="preserve">
+    <value>Veranstaltung löschen</value>
+  </data>
+  <data name="Event_Delete_Confirm" xml:space="preserve">
+    <value>Veranstaltung {0} ({1}) löschen?</value>
+  </data>
+  <data name="Event_Deleted" xml:space="preserve">
+    <value>Veranstaltung gelöscht.</value>
+  </data>
+  <data name="Event_ReadOnly_Cancelled" xml:space="preserve">
+    <value>Diese Veranstaltung ist abgesagt: {0}</value>
+  </data>
+  <data name="Event_Field_Instances" xml:space="preserve">
+    <value>Instanzen</value>
+  </data>
 </root>

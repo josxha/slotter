@@ -55,9 +55,13 @@ Holders of "Book for others" and "View bookings" change bookings of other users 
 |---|---|
 | Confirmation | After saving a booking. |
 | Reminder | The configured lead time before the start (`Bookings:ReminderLeadMinutes`, default one day), if **Send reminder** is on and the booking was made before that time. |
-| Changed, cancelled | After a change or cancellation. A cancellation for a blocked time names its period and reason. |
+| Changed, cancelled | After a change or cancellation. A cancellation for a blocked time or an event names its period and reason or event name. |
 
 Emails are sent to the user the booking is for, in the language of the request that created the booking. Settings: [Configuration](../get-started/configuration.md#bookings).
+
+## Bookings of events
+
+Bookings that an [event](events.md) makes for its responsible user show "Event: name" in the lists and a note on the booking page, with a link to the event for users with "Manage events". They cannot be changed or cancelled there; change or cancel the event instead.
 
 ## Rules
 

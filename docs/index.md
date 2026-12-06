@@ -55,6 +55,14 @@ hide:
 
     [Roles](features/roles.md)
 
+-   **Events**
+
+    ---
+
+    Plan introductions and workshops that book some resources and block others.
+
+    [Events](features/events.md)
+
 -   **Sign in**
 
     ---

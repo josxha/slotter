@@ -30,7 +30,7 @@ For each resource, the blocked instances of all other blocked times and the book
 `Event.Status` (`Scheduled`, `Cancelled`), `CancelledAt`, `CancelledById`, `CancellationReason`. Optimistic check with `ChangedAt` as for blocked times. Changes after the end are rejected; ended events and cancelled events open read-only.
 
 ### D5 Naming
-Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under `Components/Pages/Events`, permission `ManageEvents`. Event log types `EventTypes.Events.EventCreated/Changed/Cancelled/Deleted` (category "Events"). The business event log keeps its name; code comments say "event log entry" for those.
+Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under `Components/Pages/Events`, permission `ManageEvents`. Event log types `EventTypes.Resources.EventCreated/Changed/Cancelled/Deleted` in category "Resources" next to the blocked time types, subject type `Event`; a new category would need its own filter entry for four types. The list filter is `EventListFilter`, because `EventFilter` exists in the event log. The business event log keeps its name; code comments say "event log entry" for those.
 
 ### D6 Responsible user and emails
 `ResponsibleUserId` and `CreatedById` are nullable FKs with `SetNull`, so deleted accounts keep the event. Validation requires an active account on save. Email types `EventAssigned` and `EventCancelled` go through `IEmailService` in the UI culture of the acting request (no per-user language exists), only when the recipient is not the acting user.
@@ -53,3 +53,6 @@ Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under 
 ## Migration Plan
 
 EF Core migration `AddEvents`: table `Events`, nullable column `BlockedTimes.EventId` with index and cascade delete. Existing blocked times keep `EventId` null.
+
+### D9 Blocked times over event bookings
+A blocked time saved over bookings of an event does not list them as affected bookings: cancelling them there would leave the event inconsistent. They count as occupied instances and stay like kept bookings. Alternative rejected: reject the blocked time; that would block urgent maintenance.

@@ -4,6 +4,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IOptions<AppOptions> App
+@inject IAuthorizationService AuthorizationService
 
 <AppPageTitle Title="@L["Booking_Title"]"/>
 
@@ -42,6 +43,20 @@ else
                 @L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]]
             </MudAlert>
         }
+        @if (details.Event is { } ev)
+        {
+            <MudAlert Severity="Severity.Info" data-testid="event-booking">
+                @L["Booking_EventInfo"]@(" ")
+                @if (mayManageEvents)
+                {
+                    <MudLink Href="@($"events/{ev.Id}")">@ev.Name</MudLink>
+                }
+                else
+                {
+                    @ev.Name
+                }
+            </MudAlert>
+        }
         <MudPaper Class="pa-4" Outlined="true">
             <MudSimpleTable Dense="true" Elevation="0">
                 <tbody>
@@ -61,10 +76,13 @@ else
                     <tr><th>@stored.Label</th><td>@BookingFormat.Attribute(stored, L)</td></tr>
                 }
                 <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
-                <tr>
-                    <th>@L["Booking_Cancellation"]</th>
-                    <td>@(details.SelfCancelUntil is { } until ? L["Booking_CancelUntil", until.ToString("g")] : L["Booking_NoSelfCancel"])</td>
-                </tr>
+                @if (details.Event is null)
+                {
+                    <tr>
+                        <th>@L["Booking_Cancellation"]</th>
+                        <td>@(details.SelfCancelUntil is { } until ? L["Booking_CancelUntil", until.ToString("g")] : L["Booking_NoSelfCancel"])</td>
+                    </tr>
+                }
                 </tbody>
             </MudSimpleTable>
         </MudPaper>
@@ -110,6 +128,7 @@ else
 
     private BookingDetails? details;
     private bool loaded;
+    private bool mayManageEvents;
     private string userId = "";
 
     protected override async Task OnParametersSetAsync() => await LoadAsync();
@@ -119,6 +138,7 @@ else
         var user = (await AuthState).User;
         userId = user.UserId();
         details = await Service.GetAsync(user, Id);
+        mayManageEvents = details?.Event is not null && (await AuthorizationService.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
         loaded = true;
     }
 

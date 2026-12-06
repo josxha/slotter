@@ -34,6 +34,8 @@ If bookings that have not ended exceed the free instances during the new or chan
 
 **End now** (list and form) sets the end of a running blocked time to the current time; the resources are bookable again from then on. Delete removes a blocked time after confirmation. Ended blocked times stay until deleted.
 
+Blocked times of [events](events.md) show "Event: name" as reason, link to the event for users with "Manage events" and have no actions; they change only through their event.
+
 Deleting a resource removes it from its blocked times; a blocked time without resources is deleted. Deleting the creator's account keeps the blocked time ("deleted user").
 
 ## Event log

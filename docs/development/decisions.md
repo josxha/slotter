@@ -217,3 +217,10 @@ Format:
 - Context: Check which packages reduce own code or risk.
 - Decision: Adopted `EFCoreSecondLevelCacheInterceptor` (decision 027). Pinned `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 above the version EF Core 10.0.1 brings (advisory GHSA-2m69-gcr7-jv3q). Not adopted now: `HybridCache` alone (would need explicit cache keys and invalidation per service), Redis/Valkey providers (see 027), `FluentValidation` (domain rules are plain static classes with issue codes and tests). Candidates for later work: `bUnit` for component tests instead of manual browser checks, `Ical.Net` for calendar attachments in booking emails.
 - Consequences: Remove the SQLitePCLRaw pin after an EF Core update that references a fixed version.
+
+## 031 – Events as owners of bookings and blocked times
+- Date: 2026-12-06
+- Status: Accepted
+- Context: Introductions and workshops occupy resources: some are used (count as usage), others only blocked. Booked Scheduler modelled them as separate resources and manual blackouts.
+- Decision: An event stores its resources with mode "use" or "block". Used instances are single-resource bookings of the responsible user linked by `Booking.EventId`; blocked resources are one blocked time each linked by `BlockedTime.EventId`. `EventService` reconciles both on every save and cancel in one transaction. Availability counts blocked times and other events, not ordinary bookings, which go through the keep-or-cancel flow of blocked times. Rules: [events spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-events/specs/events/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-events/design.md).
+- Consequences: Booking usage, conflict checks and lists see events without extra queries. Booking and blocked time services must reject direct changes of linked rows. A blocked time saved over event bookings does not list them as affected; they stay like kept bookings.

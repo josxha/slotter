@@ -111,6 +111,7 @@ builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<EventEmailSender>();
 builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddHostedService<BookingReminderService>();
 
