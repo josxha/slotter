@@ -109,6 +109,8 @@ else if (option is not null)
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     /// <summary>A value with its role selection; the select needs its own collection per row.</summary>
@@ -140,6 +142,10 @@ else if (option is not null)
         {
             option = await Service.GetAsync(id);
             notFound = option is null;
+        }
+        else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
+        {
+            option = source.CopyAsNew(L["Common_CopyName", source.Name]);
         }
         else
         {

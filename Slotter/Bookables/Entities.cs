@@ -86,6 +86,25 @@ public class Resource
     public int EffectiveMinDurationMinutes => MinDurationMinutes ?? SlotMinutes;
 
     public IEnumerable<string> RoleIds(ResourceRoleKind kind) => Roles.Where(r => r.Kind == kind).Select(r => r.RoleId);
+
+    /// <summary>Unsaved resource with all settings, options, roles and role schedules of this one, named <paramref name="name"/>.</summary>
+    public Resource CopyAsNew(string name) => new()
+    {
+        Name = name,
+        Description = Description,
+        PricePerHour = PricePerHour,
+        Instances = Instances,
+        SlotMinutes = SlotMinutes,
+        MinDurationMinutes = MinDurationMinutes,
+        DefaultScheduleId = DefaultScheduleId,
+        EndRule = EndRule,
+        CancellationDeadlineMinutes = CancellationDeadlineMinutes,
+        GroupId = GroupId,
+        BookableByAll = BookableByAll,
+        Options = Options.Select(o => new ResourceOptionAssignment { OptionId = o.OptionId, Required = o.Required }).ToList(),
+        Roles = Roles.Select(r => new ResourceRole { RoleId = r.RoleId, Kind = r.Kind }).ToList(),
+        RoleSchedules = RoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
+    };
 }
 
 public class ResourceRole
@@ -139,6 +158,21 @@ public class ResourceOption
     public List<ResourceOptionValue> Values { get; set; } = [];
 
     public bool HasReplacingValue => Values.Any(v => v.PriceMode == PriceMode.Replaces);
+
+    /// <summary>Unsaved option with copies of all values and their roles, named <paramref name="name"/>.</summary>
+    public ResourceOption CopyAsNew(string name) => new()
+    {
+        Name = name,
+        Description = Description,
+        Values = Values.Select(v => new ResourceOptionValue
+        {
+            Name = v.Name,
+            PricePerHour = v.PricePerHour,
+            PriceMode = v.PriceMode,
+            UsableByAll = v.UsableByAll,
+            Roles = v.Roles.Select(r => new ResourceOptionValueRole { RoleId = r.RoleId }).ToList(),
+        }).ToList(),
+    };
 }
 
 /// <summary>One value of an option (e.g. "PLA") with price and access.</summary>

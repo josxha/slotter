@@ -4,7 +4,7 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
 
 ## Create or edit an option
 
-1. Open **Options** and select **New option** or an existing option.
+1. Open **Options** and select **New option**, an existing option, or **Copy** on an option. A copy takes all values and the name with "(copy)"; nothing is saved before you save.
 2. Enter a unique name and an optional description.
 3. Add at least one value. Per value:
 

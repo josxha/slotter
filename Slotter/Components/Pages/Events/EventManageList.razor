@@ -65,8 +65,8 @@ else
             </MudTd>
             <MudTd DataLabel="@L["Event_Field_Responsible"]">@(context.Responsible?.Display ?? L["Booking_DeletedUser"])</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
-                <MudIconButton Href="@($"events/new?copy={context.Id}")" Icon="@Icons.Material.Filled.ContentCopy" aria-label="@L["Event_Copy"]"
-                               title="@L["Event_Copy"]" Size="Size.Small"/>
+                <MudIconButton Href="@($"events/new?copy={context.Id}")" Icon="@Icons.Material.Filled.ContentCopy" aria-label="@L["Common_Copy"]"
+                               title="@L["Common_Copy"]" Size="Size.Small"/>
                 @if (context.IsChangeable)
                 {
                     <MudIconButton OnClick="() => CancelAsync(context)" Icon="@Icons.Material.Filled.EventBusy" Color="Color.Error"

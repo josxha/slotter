@@ -159,6 +159,8 @@ else if (form is not null)
 
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private ScheduleForm? form;
@@ -177,6 +179,10 @@ else if (form is not null)
             var schedule = all.FirstOrDefault(s => s.Id == id);
             notFound = schedule is null;
             form = schedule is null ? null : ScheduleForm.From(schedule);
+        }
+        else if (Copy is { } copyId && all.FirstOrDefault(s => s.Id == copyId) is { } source)
+        {
+            form = ScheduleForm.CopyOf(source, L["Common_CopyName", source.Name]);
         }
         else
         {

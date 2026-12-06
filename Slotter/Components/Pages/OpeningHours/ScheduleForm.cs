@@ -40,6 +40,15 @@ public sealed class ScheduleForm
         return form;
     }
 
+    /// <summary>Unsaved form with the parent, validity, windows and exceptions of <paramref name="s"/>, named <paramref name="name"/>.</summary>
+    public static ScheduleForm CopyOf(OpeningHoursSchedule s, string name)
+    {
+        var form = From(s);
+        form.Id = 0;
+        form.Name = name;
+        return form;
+    }
+
     /// <summary>Switches a weekday open (with one empty window) or closed (removes its windows).</summary>
     public void SetOpen(DayOfWeek day, bool open)
     {

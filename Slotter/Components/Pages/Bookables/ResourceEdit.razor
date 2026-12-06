@@ -208,6 +208,8 @@ else if (resource is not null)
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private Resource? resource;
@@ -238,6 +240,10 @@ else if (resource is not null)
         {
             resource = await Service.GetAsync(id);
             notFound = resource is null;
+        }
+        else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
+        {
+            resource = source.CopyAsNew(L["Common_CopyName", source.Name]);
         }
         else
         {

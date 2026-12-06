@@ -27,6 +27,12 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Passwort ändern</value>
   </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="Common_CopyName" xml:space="preserve">
+    <value>{0} (Kopie)</value>
+  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Löschen</value>
   </data>
@@ -2999,9 +3005,6 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   </data>
   <data name="Event_SavedCancelled" xml:space="preserve">
     <value>Veranstaltung gespeichert, {0} Buchung(en) storniert.</value>
-  </data>
-  <data name="Event_Copy" xml:space="preserve">
-    <value>Kopieren</value>
   </data>
   <data name="Event_Cancel" xml:space="preserve">
     <value>Veranstaltung absagen</value>

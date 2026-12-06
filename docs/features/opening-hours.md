@@ -12,7 +12,7 @@ Opening hours are named schedules (e.g. "Building", "Lab"). They define when som
 
 ## Create or edit a schedule
 
-1. Open **Opening hours** and select **New schedule** or an existing schedule.
+1. Open **Opening hours** and select **New schedule**, an existing schedule, or **Copy** on a schedule. A copy takes all hours and exceptions and the name with "(copy)"; nothing is saved before you save.
 2. Enter the name, and optionally a parent and a validity period.
 3. Per weekday, switch open or closed and enter the time windows. Use **Copy to** to apply one day's windows to other days.
 4. Add exceptions with **Add exception**.
