@@ -210,3 +210,14 @@ Two exceptions of the same schedule SHALL cover a common date only if both defin
 - **GIVEN** an exception "Summer" from 2027-08-01 to 2027-08-31 with 10:00–14:00 and an exception "Open day" on 2027-08-15 with 16:00–20:00
 - **WHEN** the opening hours of 2027-08-15 are requested
 - **THEN** the result is 10:00–14:00 and 16:00–20:00
+
+### Requirement: Schedule colour
+A schedule SHALL have an optional colour from the fixed set green, blue, yellow, orange, red and purple. Without a colour the schedule is not highlighted in the calendar.
+
+#### Scenario: Save a colour
+- **WHEN** an authorized user saves "Lab" with colour green
+- **THEN** "Lab" has colour green
+
+#### Scenario: No colour
+- **WHEN** an authorized user saves "Building" without a colour
+- **THEN** "Building" has no colour
