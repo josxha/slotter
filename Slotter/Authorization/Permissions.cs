@@ -38,6 +38,7 @@ public static class Permissions
 
     /// <summary>Create, change and delete announcements. Guards <c>/announcements</c>; checked by the announcement service.</summary>
     public const string ManageAnnouncements = "ManageAnnouncements";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 

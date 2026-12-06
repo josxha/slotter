@@ -18,8 +18,8 @@ The list shows all announcements, including those not yet visible and expired on
 
 ## On the home page
 
-The home page shows the announcements for the viewer: pinned ones first, then the newest. Announcements from the last 7 days are marked **New**.
+The home page shows the announcements for the viewer: pinned ones first, then the newest. Announcements whose first day is at most 7 days ago are marked **New**.
 
 ## Rules
 
-[announcements spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-announcements/specs/announcements/spec.md), [UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-announcements/specs/announcements-ui/spec.md).
+[announcements spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements/spec.md), [UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements-ui/spec.md).

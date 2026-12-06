@@ -92,4 +92,19 @@ public sealed class AnnouncementServiceTests : BookingTestBase
         Assert.Equal([(EventTypes.Announcements.Created, "Closed on Friday"), (EventTypes.Announcements.Deleted, "Closed on Friday")],
             logged.OrderBy(e => e.Type == EventTypes.Announcements.Deleted));
     }
+
+    [Fact]
+    public async Task Saving_for_a_role_deleted_meanwhile_is_rejected()
+    {
+        await InitAsync();
+        Assert.True((await F.Roles(Scope).DeleteAsync(Admin, StaffRole)).Succeeded);
+
+        var result = await _service.SaveAsync(Admin, new Announcement
+        {
+            Title = "Staff meeting", Text = "Room 2", Audience = AnnouncementAudience.Roles, Roles = [new AnnouncementRole { RoleId = StaffRole }],
+        });
+
+        Assert.Equal((AnnouncementIssueCode.RolesRequired, AnnouncementFields.Roles), (Assert.Single(result.Errors).Code, result.Errors[0].Field));
+        Assert.Empty(await _service.GetAllAsync());
+    }
 }

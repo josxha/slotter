@@ -42,8 +42,8 @@ public sealed class AnnouncementService(
             roleIds = (await db.UserRoles.AsNoTracking().Where(r => r.UserId == userId).Select(r => r.RoleId).ToListAsync(ct)).ToHashSet();
         }
 
+        // Few rows: visibility and audience are decided by AnnouncementRules only; visitors load just audience "Everyone".
         var candidates = await db.Announcements.AsNoTracking().Include(a => a.Roles)
-            .Where(a => (a.VisibleFrom == null || a.VisibleFrom <= today) && (a.VisibleUntil == null || a.VisibleUntil >= today))
             .Where(a => roleIds != null || a.Audience == AnnouncementAudience.Everyone)
             .ToListAsync(ct);
         return AnnouncementRules.Order(candidates.Where(a => AnnouncementRules.IsVisible(a, today) && AnnouncementRules.AppliesTo(a, roleIds)))

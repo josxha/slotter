@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Announcements;
 using Slotter.Authorization;
+using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.Tests.Web;
 
@@ -44,11 +45,12 @@ public sealed class AnnouncementPagesTests : IAsyncLifetime
         return client;
     }
 
-    private async Task AddAsync(string title, AnnouncementAudience audience)
+    private async Task AddAsync(string title, AnnouncementAudience audience, string text = "Line 1\nLine 2")
     {
         using var scope = _factory.Services.CreateScope();
         await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
-        db.Announcements.Add(new Announcement { Title = title, Text = "Line 1\nLine 2", Audience = audience, CreatedAt = DateTime.Now.AddDays(-1) });
+        var now = scope.ServiceProvider.GetRequiredService<LocalClock>().Now;
+        db.Announcements.Add(new Announcement { Title = title, Text = text, Audience = audience, CreatedAt = now.AddDays(-1) });
         await db.SaveChangesAsync();
     }
 
@@ -78,5 +80,18 @@ public sealed class AnnouncementPagesTests : IAsyncLifetime
         Assert.Contains("Closed on Friday", visitorPage);
         Assert.DoesNotContain("New resin", visitorPage);
         Assert.Contains("New resin", await member.GetStringAsync("/"));
+    }
+
+    [Fact]
+    public async Task Title_and_text_are_encoded()
+    {
+        await AddAsync("<script>alert(1)</script>", AnnouncementAudience.Everyone, "<b>x</b>");
+        using var visitor = _factory.Client();
+
+        var page = await visitor.GetStringAsync("/");
+
+        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", page);
+        Assert.DoesNotContain("<script>alert", page);
+        Assert.Contains("&lt;b&gt;x&lt;/b&gt;", page);
     }
 }
