@@ -1,0 +1,105 @@
+@page "/announcements"
+@inject AnnouncementService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Ann_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Ann_List_Title"]</MudText>
+    <MudButton Href="announcements/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Ann_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["Ann_List_Help"]</MudText>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText>@L["Ann_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="items" Hover="true" Dense="true" data-testid="announcement-list">
+        <HeaderContent>
+            <MudTh>@L["Ann_Col_Title"]</MudTh>
+            <MudTh>@L["Ann_Col_Audience"]</MudTh>
+            <MudTh>@L["Ann_Col_Visible"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Ann_Col_Title"]">
+                @if (context.Pinned)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.PushPin" Size="Size.Small" Class="mr-1" Style="vertical-align: middle" title="@L["Ann_Pinned"]"/>
+                }
+                <MudLink Href="@($"announcements/{context.Id}")">@context.Title</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Ann_Col_Audience"]">@AudienceText(context)</MudTd>
+            <MudTd DataLabel="@L["Ann_Col_Visible"]">
+                @AnnouncementText.Visible(context, L)
+                @if (AnnouncementRules.IsExpired(context, Today))
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">@L["Ann_Expired"]</MudChip>
+                }
+                else if (!AnnouncementRules.IsVisible(context, Today))
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">@L["Ann_Upcoming"]</MudChip>
+                }
+            </MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <MudIconButton Href="@($"announcements/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Ann_Edit"]" Size="Size.Small"/>
+                <CopyButton Href="@($"announcements/new?copy={context.Id}")"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Common_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<Announcement>? items;
+    private Dictionary<string, string> roleNames = [];
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.Now);
+
+    protected override async Task OnInitializedAsync()
+    {
+        roleNames = (await Service.GetRoleChoicesAsync()).ToDictionary(r => r.Id, r => r.Name);
+        items = await Service.GetAllAsync();
+    }
+
+    private string AudienceText(Announcement a) => a.Audience == AnnouncementAudience.Roles
+        ? a.Roles.Count == 0
+            ? L["Ann_Audience_NoRoles"]
+            : string.Join(", ", a.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, r.RoleId)).Order(StringComparer.CurrentCultureIgnoreCase))
+        : AnnouncementText.Audience(a.Audience, L);
+
+    private async Task DeleteAsync(Announcement a)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Ann_Delete_Title"], L["Ann_Delete_Confirm", a.Title], yesText: L["Common_Delete"], cancelText: L["Ann_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, a.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Ann_Deleted", a.Title], Severity.Success);
+        }
+        else
+        {
+            result.Errors.ToList().ForEach(e => Snackbar.Add(AnnouncementText.Issue(e, L), Severity.Error));
+        }
+
+        items = await Service.GetAllAsync();
+    }
+}

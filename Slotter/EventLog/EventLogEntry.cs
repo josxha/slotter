@@ -16,6 +16,7 @@ public enum EventCategory
     System,
     Email,
     Bookings,
+    Announcements,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>
@@ -31,6 +32,7 @@ public static class SubjectTypes
     public const string Booking = "Booking";
     public const string BlockedTime = "BlockedTime";
     public const string Event = "Event";
+    public const string Announcement = "Announcement";
 }
 
 /// <summary>

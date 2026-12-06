@@ -21,6 +21,7 @@ Documentation: https://josxha.github.io/slotter/
 - Booking calendar: one day of all resources with bookings, blocked times and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
 - Blocked times: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy and cancel with reason. Users register themselves, optionally restricted to roles and with questions; organizers mark payments and completion, which can grant a role.
+- Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Data cleanup: delete or anonymize old accounts, bookings, events, blocked times and event log entries before a date; deleted accounts leave anonymized usage data.
 - Sign-in with local accounts, LDAP or an OpenID Connect provider.

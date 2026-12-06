@@ -30,6 +30,7 @@ nav = [
     "features/booking-calendar.md",
     "features/blocked-times.md",
     "features/events.md",
+    "features/announcements.md",
     "features/users.md",
     "features/event-log.md",
     "features/data-cleanup.md",

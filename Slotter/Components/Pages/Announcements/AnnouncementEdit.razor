@@ -1,0 +1,151 @@
+@page "/announcements/new"
+@page "/announcements/{Id:int}"
+@inject AnnouncementService Service
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="announcements" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Ann_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Ann_Form_NotFound"]</MudAlert>
+}
+else if (model is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="model.Title" Label="@L["Ann_Form_Title"]" Required="true" MaxLength="Announcement.TitleMaxLength"
+                              Error="@HasError(AnnouncementFields.Title)" ErrorText="@ErrorText(AnnouncementFields.Title)" data-testid="ann-title"/>
+                <MudTextField @bind-Value="model.Text" Label="@L["Ann_Form_Text"]" HelperText="@L["Ann_Form_TextHelp"]" Required="true" Lines="5"
+                              AutoGrow="true" MaxLength="Announcement.TextMaxLength" Counter="Announcement.TextMaxLength"
+                              Error="@HasError(AnnouncementFields.Text)" ErrorText="@ErrorText(AnnouncementFields.Text)" data-testid="ann-text"/>
+                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4">
+                    <MudDatePicker @bind-Date="from" Label="@L["Ann_Form_VisibleFrom"]" HelperText="@L["Ann_Form_VisibleFromHelp"]" Editable="true"
+                                   Clearable="true" Style="max-width: 220px"/>
+                    <MudDatePicker @bind-Date="until" Label="@L["Ann_Form_VisibleUntil"]" HelperText="@L["Ann_Form_VisibleUntilHelp"]" Editable="true"
+                                   Clearable="true" Style="max-width: 220px"
+                                   Error="@HasError(AnnouncementFields.VisibleUntil)" ErrorText="@ErrorText(AnnouncementFields.VisibleUntil)"/>
+                </MudStack>
+                <MudSwitch @bind-Value="model.Pinned" Label="@L["Ann_Form_Pinned"]" Color="Color.Primary"/>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6">@L["Ann_Form_Audience"]</MudText>
+            <MudRadioGroup T="AnnouncementAudience" @bind-Value="model.Audience">
+                <MudRadio Value="AnnouncementAudience.Everyone" Color="Color.Primary">
+                    @L["Ann_Audience_Everyone"] <MudText Typo="Typo.caption" Inline="true">(@L["Ann_Audience_Everyone_Help"])</MudText>
+                </MudRadio>
+                <MudRadio Value="AnnouncementAudience.SignedIn" Color="Color.Primary">@L["Ann_Audience_SignedIn"]</MudRadio>
+                <MudRadio Value="AnnouncementAudience.Roles" Color="Color.Primary">@L["Ann_Audience_Roles"]</MudRadio>
+            </MudRadioGroup>
+            @if (model.Audience == AnnouncementAudience.Roles)
+            {
+                <MudSelect T="string" Label="@L["Ann_Form_Roles"]" MultiSelection="true" SelectedValues="SelectedRoles"
+                           SelectedValuesChanged="RolesChanged" ToStringFunc="@(id => roles.FirstOrDefault(r => r.Id == id)?.Name ?? id)"
+                           Error="@HasError(AnnouncementFields.Roles)" ErrorText="@ErrorText(AnnouncementFields.Roles)" Style="max-width: 32rem">
+                    @foreach (var role in roles)
+                    {
+                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+        </MudPaper>
+
+        @foreach (var message in Messages(AnnouncementFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Ann_Form_Save"]</MudButton>
+            <MudButton Href="announcements">@L["Ann_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private Announcement? model;
+    private DateTime? from;
+    private DateTime? until;
+    private List<AnnouncementRoleChoice> roles = [];
+    private List<AnnouncementIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Ann_Form_TitleNew"] : L["Ann_Form_TitleEdit"];
+
+    private IReadOnlyCollection<string> SelectedRoles => model?.Roles.Select(r => r.RoleId).ToList() ?? [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (model is not null && Id is { } current && model.Id == current)
+        {
+            return;
+        }
+
+        roles = await Service.GetRoleChoicesAsync();
+        notFound = false;
+        if (Id is { } id)
+        {
+            model = await Service.GetAsync(id);
+            notFound = model is null;
+        }
+        else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
+        {
+            model = source.CopyAsNew(CopyName.Of(source.Title, L["Common_CopyName"], Announcement.TitleMaxLength));
+        }
+        else
+        {
+            model = new Announcement();
+        }
+
+        from = model?.VisibleFrom?.ToDateTime(TimeOnly.MinValue);
+        until = model?.VisibleUntil?.ToDateTime(TimeOnly.MinValue);
+        errors = [];
+    }
+
+    private void RolesChanged(IEnumerable<string> ids) => model!.Roles = ids.Select(id => new AnnouncementRole { RoleId = id }).ToList();
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            model!.VisibleFrom = from is { } f ? DateOnly.FromDateTime(f) : null;
+            model.VisibleUntil = until is { } u ? DateOnly.FromDateTime(u) : null;
+            var result = await Service.SaveAsync((await AuthState).User, model);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["Ann_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["Ann_Form_Saved"], Severity.Success);
+            Navigation.NavigateTo("announcements");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => errors.Where(e => e.Field == field).Select(e => AnnouncementText.Issue(e, L));
+}
