@@ -28,9 +28,9 @@ public abstract class BookingTestBase : IDisposable
     protected string MemberRole = null!, StaffRole = null!;
     protected int Lab;
 
-    protected BookingTestBase(bool useFile = false)
+    protected BookingTestBase()
     {
-        F = new AccessControlFixture(useFile);
+        F = new AccessControlFixture();
         Scope = F.Services.CreateScope();
         Bookings = Scope.ServiceProvider.GetRequiredService<BookingService>();
         Resources = Scope.ServiceProvider.GetRequiredService<ResourceService>();

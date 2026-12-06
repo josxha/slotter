@@ -21,15 +21,15 @@ public sealed partial class EventLogDeletionParticipant : IUserDeletionParticipa
         await db.EventLogEntries.Where(e => e.SubjectType == SubjectTypes.User && e.SubjectId == user.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.SubjectName, (string?)null), ct);
 
-        // Details is a JSON column; json_extract finds candidate entries without loading the whole log.
+        // Details is a jsonb column; the query finds candidate entries without loading the whole log.
         var name = user.UserName ?? "";
         var responsiblePattern = $"%{EventHistory.Responsible}: %";
         var candidates = await db.EventLogEntries
             .FromSql($"""
-                SELECT * FROM EventLogEntries
-                WHERE json_extract(Details, '$.UserId') = {user.Id}
-                   OR lower(json_extract(Details, '$.UserName')) = lower({name})
-                   OR json_extract(Details, '$.Changes') LIKE {responsiblePattern}
+                SELECT * FROM "EventLogEntries"
+                WHERE "Details"->>'UserId' = {user.Id}
+                   OR lower("Details"->>'UserName') = lower({name})
+                   OR "Details"->>'Changes' LIKE {responsiblePattern}
                 """)
             .ToListAsync(ct);
         foreach (var entry in candidates)

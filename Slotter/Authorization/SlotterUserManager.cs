@@ -14,8 +14,8 @@ namespace Slotter.Authorization;
 /// All account creation paths (registration, external login, LDAP) go through <see cref="CreateAsync(ApplicationUser)"/>.
 /// </summary>
 /// <remarks>
-/// Both checks run in one transaction. Microsoft.Data.Sqlite starts transactions with BEGIN IMMEDIATE, which takes
-/// the write lock, so concurrent creations or deletions are serialized and see each other's result.
+/// Both checks run in one transaction, which takes
+/// the write lock (<see cref="Slotter.Data.WriteLock"/>), so concurrent creations or deletions are serialized and see each other's result.
 /// </remarks>
 public sealed class SlotterUserManager(
     IUserStore<ApplicationUser> store,

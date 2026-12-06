@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -308,36 +307,5 @@ public sealed class UserAttributeTests : IDisposable
 
         await SyncAsync(null);
         Assert.Empty(await StoredAsync(id));
-    }
-}
-
-/// <summary>Migration <c>AddUserAttributes</c> on data of the previous schema.</summary>
-public sealed class UserAttributeMigrationTests
-{
-    [Fact]
-    public async Task Drops_office_and_title_and_clears_phone()
-    {
-        await using var connection = new SqliteConnection("DataSource=:memory:");
-        await connection.OpenAsync();
-        await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options);
-        var migrator = db.GetService<IMigrator>();
-        var migrations = db.Database.GetMigrations().ToList();
-        var target = migrations.Single(m => m.EndsWith("_AddUserAttributes", StringComparison.Ordinal));
-        await migrator.MigrateAsync(migrations[migrations.IndexOf(target) - 1]);
-
-        await db.Database.ExecuteSqlRawAsync("""
-            INSERT INTO AspNetUsers (Id, UserName, PhoneNumber, Office, Title, LoginMethod, IsDeactivated, EmailConfirmed, PhoneNumberConfirmed,
-                TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
-            VALUES ('1', 'ben', '+49 1', 'A 101', 'Dr.', 'Password', 0, 1, 0, 0, 0, 0);
-            """);
-        await migrator.MigrateAsync(target);
-
-        await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT group_concat(name) FROM pragma_table_info('AspNetUsers')";
-        var columns = (string)(await command.ExecuteScalarAsync())!;
-        Assert.DoesNotContain("Office", columns);
-        Assert.DoesNotContain("Title", columns);
-        command.CommandText = "SELECT PhoneNumber FROM AspNetUsers WHERE Id = '1'";
-        Assert.IsType<DBNull>(await command.ExecuteScalarAsync());
     }
 }

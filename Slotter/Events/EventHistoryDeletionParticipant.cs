@@ -18,7 +18,7 @@ public sealed class EventHistoryDeletionParticipant : IUserDeletionParticipant
         }
 
         var pattern = $"%\"{EventHistory.Responsible}\"%";
-        var changes = await db.EventChanges.FromSql($"SELECT * FROM EventChanges WHERE Fields LIKE {pattern}").ToListAsync(ct);
+        var changes = await db.EventChanges.FromSql($"""SELECT * FROM "EventChanges" WHERE "Fields"::text LIKE {pattern}""").ToListAsync(ct);
         foreach (var change in changes)
         {
             var fields = change.Fields.Select(f => f.Field == EventHistory.Responsible

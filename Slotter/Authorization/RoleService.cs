@@ -367,7 +367,7 @@ public sealed class RoleService(
 
         var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? userId;
 
-        // BEGIN IMMEDIATE (Microsoft.Data.Sqlite default) takes the write lock, so concurrent removals are serialized.
+        // The transaction takes the write lock (WriteLock), so concurrent removals are serialized.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var removed = await db.UserRoles.Where(ur => ur.RoleId == roleId && ur.UserId == userId).ExecuteDeleteAsync(ct);
         if (removed == 0)
