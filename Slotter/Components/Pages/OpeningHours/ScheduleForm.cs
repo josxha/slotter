@@ -43,7 +43,7 @@ public sealed class ScheduleForm
         return form;
     }
 
-    /// <summary>Unsaved form with the parent, validity, windows and exceptions of <paramref name="s"/>, named <paramref name="name"/>.</summary>
+    /// <summary>Unsaved form with the parent, colour, validity, windows and exceptions of <paramref name="s"/>, named <paramref name="name"/>.</summary>
     public static ScheduleForm CopyOf(OpeningHoursSchedule s, string name)
     {
         var form = From(s);

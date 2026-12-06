@@ -24,14 +24,14 @@ public class ScheduleFormTests
     [Fact]
     public void Copy_of_a_schedule_is_unsaved_with_new_name_and_same_hours()
     {
-        var source = new ScheduleForm { Id = 3, Name = "Lab", ParentId = 1, ValidFrom = new DateTime(2027, 1, 1) };
+        var source = new ScheduleForm { Id = 3, Name = "Lab", ParentId = 1, Color = ScheduleColor.Blue, ValidFrom = new DateTime(2027, 1, 1) };
         source.SetOpen(DayOfWeek.Monday, true);
         source.Days[DayOfWeek.Monday].Windows[0] = Window(9, 0, 12, 0);
         var schedule = source.ToSchedule();
 
         var copy = ScheduleForm.CopyOf(schedule, "Lab (copy)");
 
-        Assert.Equal((0, "Lab (copy)", 1, new DateTime(2027, 1, 1)), (copy.Id, copy.Name, copy.ParentId, copy.ValidFrom));
+        Assert.Equal((0, "Lab (copy)", 1, ScheduleColor.Blue, new DateTime(2027, 1, 1)), (copy.Id, copy.Name, copy.ParentId, copy.Color, copy.ValidFrom));
         Assert.Equal(9 * 60, copy.ToSchedule().WindowsOf(DayOfWeek.Monday).Single().StartMinute);
     }
 
