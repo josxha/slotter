@@ -23,7 +23,7 @@
             <MudText Typo="Typo.body2" Class="mb-3">@L[$"DataCleanup_Section_{section.Section}_Help"]</MudText>
             <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="4">
                 <MudDatePicker Date="section.Cutoff" DateChanged="d => CutoffChanged(section, d)" Label="@L["DataCleanup_Cutoff"]"
-                               MaxDate="Today" Editable="true" Style="max-width: 180px"/>
+                               MaxDate="MaxCutoff(section.Section)" Editable="true" Style="max-width: 180px"/>
                 @if (DataCleanupRules.HasModes(section.Section))
                 {
                     <MudRadioGroup T="DataCleanupMode" Value="section.Mode" ValueChanged="m => ModeChanged(section, m)">
@@ -60,10 +60,14 @@
 
     private DateTime Today => Clock.Now.Date;
 
+    private DateTime MaxCutoff(DataCleanupSection section) =>
+        DataCleanupRules.MaxCutoff(section, DateOnly.FromDateTime(Today)).ToDateTime(TimeOnly.MinValue);
+
     protected override async Task OnInitializedAsync()
     {
         var cutoff = DataCleanupRules.DefaultCutoff(DateOnly.FromDateTime(Today)).ToDateTime(TimeOnly.MinValue);
-        sections = Enum.GetValues<DataCleanupSection>().Select(s => new SectionState(s, cutoff)).ToList();
+        // Sections that need a further permission (accounts, event log) only appear with it.
+        sections = (await Service.PermittedSectionsAsync((await AuthState).User)).Select(s => new SectionState(s, cutoff)).ToList();
         foreach (var section in sections)
         {
             await CountAsync(section, CancellationToken.None);
@@ -103,6 +107,16 @@
         }
         catch (OperationCanceledException)
         {
+        }
+        finally
+        {
+            // The count that started last owns the slot; each source is disposed once its count has ended.
+            if (section.Pending == pending)
+            {
+                section.Pending = null;
+            }
+
+            pending.Dispose();
         }
     }
 

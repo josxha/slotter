@@ -36,7 +36,15 @@ public sealed class SlotterSignInManager(
         if (!_refreshing)
         {
             await RecordAsync(EventLevel.Information, EventTypes.Authentication.SignInSucceeded, user, user.UserName, MethodOf(claims));
-            await activity.SignedInAsync(user.Id);
+            try
+            {
+                await activity.SignedInAsync(user.Id);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // The sign-in already succeeded; tracking must not turn it into an error.
+                Logger.LogWarning(e, "Could not record activity of account {UserId}.", user.Id);
+            }
         }
     }
 
@@ -134,6 +142,11 @@ public sealed class SlotterSignInManager(
         if (userName is not null)
         {
             details[EventDetailKeys.UserName] = userName;
+        }
+
+        if (user is not null)
+        {
+            details[EventDetailKeys.UserId] = user.Id;
         }
 
         if (reason is not null)

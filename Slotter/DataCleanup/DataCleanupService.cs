@@ -31,35 +31,66 @@ public sealed class DataCleanupService(
             return DataCleanupResult.Fail(problem);
         }
 
+        if (request.Section == DataCleanupSection.Accounts)
+        {
+            return new DataCleanupResult((await InactiveAccountsAsync(request, actor, ct)).Count);
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return new DataCleanupResult(await CountAsync(db, request, actor.UserId(), ct));
+        return new DataCleanupResult(await CountAsync(db, request, ct));
     }
 
     public async Task<DataCleanupResult> RunAsync(ClaimsPrincipal actor, DataCleanupRequest request, CancellationToken ct = default) =>
         await CheckAsync(actor, request, ct) is { } problem
             ? DataCleanupResult.Fail(problem)
-            : await RunCoreAsync(EventActor.From(actor), actor.UserId(), request, ct);
+            : await RunCoreAsync(actor, request, ct);
 
-    /// <summary>Run without an acting user, for a scheduled job; checks the cutoff and mode, not permissions.</summary>
-    public async Task<DataCleanupResult> RunAsSystemAsync(DataCleanupRequest request, CancellationToken ct = default) =>
+    /// <summary>Run without an acting user, for a scheduled job in this assembly; checks the cutoff and mode, not permissions.</summary>
+    internal async Task<DataCleanupResult> RunAsSystemAsync(DataCleanupRequest request, CancellationToken ct = default) =>
         DataCleanupRules.Check(request, Today) is { } problem
             ? DataCleanupResult.Fail(problem)
-            : await RunCoreAsync(null, null, request, ct);
+            : await RunCoreAsync(null, request, ct);
+
+    /// <summary>The sections <paramref name="actor"/> may clean up, in display order.</summary>
+    public async Task<List<DataCleanupSection>> PermittedSectionsAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    {
+        var permitted = new List<DataCleanupSection>();
+        foreach (var section in Enum.GetValues<DataCleanupSection>())
+        {
+            if (await IsPermittedAsync(actor, section, ct))
+            {
+                permitted.Add(section);
+            }
+        }
+
+        return permitted;
+    }
+
+    /// <summary>Permission each section needs besides <see cref="Permissions.CleanUpData"/>.</summary>
+    public static string? ExtraPermission(DataCleanupSection section) => section switch
+    {
+        DataCleanupSection.Accounts => Permissions.ManageUsers,
+        DataCleanupSection.EventLog => Permissions.ViewEventLog,
+        _ => null,
+    };
 
     private DateOnly Today => DateOnly.FromDateTime(clock.Now);
 
-    private async Task<DataCleanupProblem?> CheckAsync(ClaimsPrincipal actor, DataCleanupRequest request, CancellationToken ct) =>
-        actor.UserId() is not { Length: > 0 } userId || !await permissions.HasPermissionAsync(userId, Permissions.CleanUpData, ct)
-            ? DataCleanupProblem.NotPermitted
-            : DataCleanupRules.Check(request, Today);
+    private async Task<bool> IsPermittedAsync(ClaimsPrincipal actor, DataCleanupSection section, CancellationToken ct) =>
+        actor.UserId() is { Length: > 0 } userId
+        && await permissions.HasPermissionAsync(userId, Permissions.CleanUpData, ct)
+        && (ExtraPermission(section) is not { } extra || await permissions.HasPermissionAsync(userId, extra, ct));
 
-    private async Task<DataCleanupResult> RunCoreAsync(EventActor? actor, string? actorId, DataCleanupRequest request, CancellationToken ct)
+    private async Task<DataCleanupProblem?> CheckAsync(ClaimsPrincipal actor, DataCleanupRequest request, CancellationToken ct) =>
+        !await IsPermittedAsync(actor, request.Section, ct) ? DataCleanupProblem.NotPermitted : DataCleanupRules.Check(request, Today);
+
+    private async Task<DataCleanupResult> RunCoreAsync(ClaimsPrincipal? actor, DataCleanupRequest request, CancellationToken ct)
     {
         int count;
         try
         {
             count = request.Section == DataCleanupSection.Accounts
-                ? await DeleteAccountsAsync(request, actor, actorId, ct)
+                ? await DeleteAccountsAsync(request, actor, ct)
                 : await RunInTransactionAsync(request, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -73,7 +104,8 @@ public sealed class DataCleanupService(
             return DataCleanupResult.Fail(DataCleanupProblem.Failed);
         }
 
-        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.System, EventTypes.System.DataCleanedUp, actor,
+        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.System, EventTypes.System.DataCleanedUp,
+            actor is null ? null : EventActor.From(actor),
             Details: new Dictionary<string, string>
             {
                 [EventDetailKeys.Section] = request.Section.ToString(),
@@ -93,7 +125,8 @@ public sealed class DataCleanupService(
         {
             DataCleanupSection.Bookings when anonymize => await BookingAnonymizer.AnonymizeAsync(db, Bookings(db, request), ct),
             DataCleanupSection.Bookings => await Bookings(db, request).ExecuteDeleteAsync(ct),
-            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.AnonymizeAsync(db, Registrations(db, request), ct),
+            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.AnonymizeAsync(db, Registrations(db, request), ct)
+                                                         + await BookingAnonymizer.AnonymizeAsync(db, EventBookings(db, request), ct),
             DataCleanupSection.Events => await DeleteEventsAsync(db, request, ct),
             DataCleanupSection.BlockedTimes => await BlockedTimes(db, request).ExecuteDeleteAsync(ct),
             DataCleanupSection.EventLog => await EventLogEntries(db, request).ExecuteDeleteAsync(ct),
@@ -103,20 +136,47 @@ public sealed class DataCleanupService(
         return count;
     }
 
-    private async Task<int> CountAsync(ApplicationDbContext db, DataCleanupRequest request, string? actorId, CancellationToken ct)
+    private async Task<int> CountAsync(ApplicationDbContext db, DataCleanupRequest request, CancellationToken ct)
     {
         var anonymize = request.Mode == DataCleanupMode.Anonymize;
         return request.Section switch
         {
-            DataCleanupSection.Accounts => await InactiveAccounts(db, request, actorId).CountAsync(ct),
             DataCleanupSection.Bookings when anonymize => await BookingAnonymizer.WithPersonalData(db, Bookings(db, request)).CountAsync(ct),
             DataCleanupSection.Bookings => await Bookings(db, request).CountAsync(ct),
-            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.WithPersonalData(Registrations(db, request)).CountAsync(ct),
+            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.WithPersonalData(Registrations(db, request)).CountAsync(ct)
+                                                         + await BookingAnonymizer.WithPersonalData(db, EventBookings(db, request)).CountAsync(ct),
             DataCleanupSection.Events => await Events(db, request).CountAsync(ct),
             DataCleanupSection.BlockedTimes => await BlockedTimes(db, request).CountAsync(ct),
             DataCleanupSection.EventLog => await EventLogEntries(db, request).CountAsync(ct),
             _ => throw new ArgumentOutOfRangeException(nameof(request)),
         };
+    }
+
+    /// <summary>
+    /// Ids of accounts without activity before the cutoff, except administrators, the actor and accounts the actor may not manage
+    /// (<see cref="UserAdminService.CanManageAccountAsync"/>: they hold permissions the actor lacks).
+    /// </summary>
+    private async Task<List<string>> InactiveAccountsAsync(DataCleanupRequest request, ClaimsPrincipal? actor, CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var ids = await InactiveAccounts(db, request, actor?.UserId()).Select(u => u.Id).ToListAsync(ct);
+        if (actor is null)
+        {
+            return ids;
+        }
+
+        var userAdmin = scope.ServiceProvider.GetRequiredService<UserAdminService>();
+        var manageable = new List<string>();
+        foreach (var id in ids)
+        {
+            if (await userAdmin.CanManageAccountAsync(actor, id, ct))
+            {
+                manageable.Add(id);
+            }
+        }
+
+        return manageable;
     }
 
     private IQueryable<ApplicationUser> InactiveAccounts(ApplicationDbContext db, DataCleanupRequest request, string? actorId)
@@ -138,6 +198,9 @@ public sealed class DataCleanupService(
         var cutoff = DataCleanupRules.LocalStart(request.Cutoff);
         return db.Events.Where(e => e.End < cutoff);
     }
+
+    private static IQueryable<Booking> EventBookings(ApplicationDbContext db, DataCleanupRequest request) =>
+        db.Bookings.Where(b => b.EventId != null && Events(db, request).Select(e => e.Id).Contains(b.EventId.Value));
 
     private static IQueryable<EventRegistration> Registrations(ApplicationDbContext db, DataCleanupRequest request) =>
         db.EventRegistrations.Where(r => Events(db, request).Select(e => e.Id).Contains(r.EventId));
@@ -163,8 +226,9 @@ public sealed class DataCleanupService(
     }
 
     /// <summary>Deletes the accounts like single deletion, in one transaction; returns -1 if one fails (nothing deleted).</summary>
-    private async Task<int> DeleteAccountsAsync(DataCleanupRequest request, EventActor? actor, string? actorId, CancellationToken ct)
+    private async Task<int> DeleteAccountsAsync(DataCleanupRequest request, ClaimsPrincipal? actor, CancellationToken ct)
     {
+        var ids = await InactiveAccountsAsync(request, actor, ct);
         using var scope = scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
@@ -174,7 +238,7 @@ public sealed class DataCleanupService(
         var deleted = new List<ApplicationUser>();
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
-            foreach (var user in await InactiveAccounts(db, request, actorId).ToListAsync(ct))
+            foreach (var user in await db.Users.Where(u => ids.Contains(u.Id)).ToListAsync(ct))
             {
                 if (await userAdmin.DeleteInTransactionAsync(services, users, user, deleteOwnedData, ct) is { } failed)
                 {
@@ -191,7 +255,7 @@ public sealed class DataCleanupService(
 
         foreach (var user in deleted)
         {
-            await userAdmin.RecordDeletedAsync(actor, user, deleteOwnedData, ct);
+            await userAdmin.RecordDeletedAsync(actor is null ? null : EventActor.From(actor), user, deleteOwnedData, ct);
         }
 
         return deleted.Count;

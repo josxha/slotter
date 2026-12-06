@@ -7,6 +7,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
+@inject Slotter.Users.UserAdminService UserAdmin
 @inject ILogger<DeletePersonalData> Logger
 
 <AppPageTitle Title="@L["DeletePersonalData_Title"]"/>
@@ -69,7 +70,8 @@
             return;
         }
 
-        var result = await UserManager.DeleteAsync(user);
+        var userId = await UserManager.GetUserIdAsync(user);
+        var result = await UserAdmin.DeleteOwnAccountAsync(userId);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException("Unexpected error occurred deleting user.");
@@ -77,7 +79,6 @@
 
         await SignInManager.SignOutAsync();
 
-        var userId = await UserManager.GetUserIdAsync(user);
         Logger.LogInformation("User with ID '{UserId}' deleted themselves.", userId);
 
         RedirectManager.RedirectToCurrentPage();

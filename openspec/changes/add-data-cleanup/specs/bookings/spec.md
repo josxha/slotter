@@ -1,12 +1,17 @@
 ## MODIFIED Requirements
 
 ### Requirement: Bookings of deleted accounts
-When an account is deleted with "delete owned data", the system SHALL delete all bookings for that user. With "keep owned data", the bookings SHALL remain anonymized: without user, note, attribute values and history, showing "deleted user". Bookings the deleted user made for others SHALL remain without a booking user. Bookings of events SHALL always remain.
+When an account is deleted, its bookings that have not started SHALL be deleted. With "delete owned data", the system SHALL delete all bookings for that user. With "keep owned data", started and past bookings SHALL remain anonymized: without user, note, attribute values and history, showing "deleted user". Bookings the deleted user made for others SHALL remain without a booking user. Bookings of events SHALL always remain.
 
 #### Scenario: Keep bookings
-- **GIVEN** "ben" has a booking for "Laser cutter" with note "PLA"
+- **GIVEN** "ben" has a past booking for "Laser cutter" with note "PLA"
 - **WHEN** an administrator deletes "ben" and keeps owned data
-- **THEN** the booking still blocks "Laser cutter", shows "deleted user" and has no note and no history
+- **THEN** the booking still exists for "Laser cutter", shows "deleted user" and has no note and no history
+
+#### Scenario: Upcoming booking
+- **GIVEN** "ben" has a booking for "Laser cutter" tomorrow
+- **WHEN** an administrator deletes "ben" and keeps owned data
+- **THEN** the booking no longer exists and "Laser cutter" is free
 
 #### Scenario: Delete bookings
 - **GIVEN** the same booking

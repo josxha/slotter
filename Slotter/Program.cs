@@ -119,6 +119,7 @@ builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();

@@ -83,6 +83,9 @@ public static class EventDetailKeys
 {
     public const string Method = "Method";
     public const string UserName = "UserName";
+
+    /// <summary>Id of the account named in <see cref="UserName"/>; lets account deletion find the entry after a rename.</summary>
+    public const string UserId = "UserId";
     public const string Reason = "Reason";
     public const string Role = "Role";
     public const string OldName = "OldName";

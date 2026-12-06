@@ -550,6 +550,10 @@ public sealed class EventRegistrationService(
             [EventDetailKeys.UserName] = participant,
             [EventDetailKeys.Interval] = BlockedTimeFormat.InvariantPeriod(ev.Start, ev.End),
         };
+        if (participantId is not null)
+        {
+            details[EventDetailKeys.UserId] = participantId;
+        }
         if (reason is not null)
         {
             details[EventDetailKeys.CancellationReason] = reason;

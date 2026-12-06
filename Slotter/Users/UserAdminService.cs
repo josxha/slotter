@@ -459,6 +459,34 @@ public sealed class UserAdminService(
         });
 
     /// <summary>
+    /// Deletes the signed-in user's own account (self-service, after the page checked the password). Kept data is anonymized like
+    /// deletion by an administrator without "delete owned data".
+    /// </summary>
+    public async Task<UserResult> DeleteOwnAccountAsync(string userId, CancellationToken ct = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await users.FindByIdAsync(userId) is not { } user)
+        {
+            return UserResult.Fail(UserIssueCodes.NotFound);
+        }
+
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
+        {
+            if (await DeleteInTransactionAsync(scope.ServiceProvider, users, user, deleteOwnedData: false, ct) is { } failed)
+            {
+                return failed;
+            }
+
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordDeletedAsync(null, user, deleteOwnedData: false, ct);
+        return UserResult.Ok();
+    }
+
+    /// <summary>
     /// Runs every <see cref="IUserDeletionParticipant"/> and deletes the account inside the open transaction of the scope's
     /// <see cref="ApplicationDbContext"/>. Returns null on success; on failure the caller rolls back. Checks no permissions.
     /// </summary>

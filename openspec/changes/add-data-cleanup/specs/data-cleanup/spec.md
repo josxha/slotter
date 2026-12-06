@@ -1,17 +1,26 @@
 ## ADDED Requirements
 
 ### Requirement: Permission to clean up data
-The system SHALL define the permission "Clean up data". Only holders SHALL preview or run a cleanup. The built-in administrator role SHALL have it.
+The system SHALL define the permission "Clean up data". Only holders SHALL preview or run a cleanup. The accounts section SHALL also require "Manage users", the event log section "View event log". The built-in administrator role SHALL have it.
 
 #### Scenario: Without permission
 - **WHEN** a user without "Clean up data" runs a cleanup through the service
 - **THEN** the cleanup is rejected and nothing is deleted
 
+#### Scenario: Accounts without "Manage users"
+- **GIVEN** "anna" has "Clean up data" but not "Manage users"
+- **WHEN** "anna" runs the accounts section
+- **THEN** the cleanup is rejected and nothing is deleted
+
 ### Requirement: Cutoff
-Each cleanup SHALL take a cutoff date. It SHALL affect only records whose relevant time is before the start of that date (local time). A cutoff after today SHALL be rejected.
+Each cleanup SHALL take a cutoff date. It SHALL affect only records whose relevant time is before the start of that date (local time; if the day has no midnight, its first valid time). A cutoff after today SHALL be rejected; for the accounts section a cutoff less than 30 days before today SHALL be rejected.
 
 #### Scenario: Cutoff in the future
 - **WHEN** a cleanup is run with tomorrow as cutoff
+- **THEN** it is rejected and nothing is deleted
+
+#### Scenario: Recent cutoff for accounts
+- **WHEN** the accounts section is run with a cutoff 10 days ago
 - **THEN** it is rejected and nothing is deleted
 
 ### Requirement: Preview before cleanup
@@ -23,7 +32,7 @@ For each section and cutoff, the system SHALL report how many records a cleanup 
 - **THEN** the count is 3 and the bookings are unchanged
 
 ### Requirement: Inactive accounts
-The accounts section SHALL delete accounts whose last activity, or creation if they were never active, is before the cutoff. The own account and members of the built-in administrator role SHALL be excluded. The caller SHALL choose to keep (anonymize) or delete owned data, as when deleting an account.
+The accounts section SHALL delete accounts whose last activity, or creation if they were never active, is before the cutoff. The own account, members of the built-in administrator role and accounts holding a permission the caller lacks SHALL be excluded. The caller SHALL choose to keep (anonymize) or delete owned data, as when deleting an account.
 
 #### Scenario: Inactive account deleted
 - **GIVEN** "ben" was last active two years ago and has a past booking
@@ -34,6 +43,11 @@ The accounts section SHALL delete accounts whose last activity, or creation if t
 - **GIVEN** administrator "root" was last active two years ago
 - **WHEN** inactive accounts before one year ago are cleaned up
 - **THEN** "root" still exists
+
+#### Scenario: Account with more permissions excluded
+- **GIVEN** "assistant" holds "Book for others", which the caller lacks, and was last active two years ago
+- **WHEN** the caller cleans up inactive accounts before one year ago
+- **THEN** "assistant" still exists
 
 ### Requirement: Past bookings
 The bookings section SHALL affect bookings, including cancelled ones, that ended before the cutoff and do not belong to an event. Mode "anonymize" SHALL remove the user, the booking user, the cancelling and changing user, the note, the attribute values and the history; resources, options, interval, price and status SHALL stay. Mode "delete" SHALL delete the bookings. Already anonymized bookings SHALL NOT count for "anonymize".
@@ -49,12 +63,17 @@ The bookings section SHALL affect bookings, including cancelled ones, that ended
 - **THEN** the booking still exists
 
 ### Requirement: Past events
-The events section SHALL affect events whose period ended before the cutoff, scheduled or cancelled. Mode "anonymize" SHALL remove the user, answers, cancellation reason and all acting users from their registrations; status, fee, payment and completion marks SHALL stay. Mode "delete" SHALL delete the events with their registrations, history, bookings and blocked times.
+The events section SHALL affect events whose period ended before the cutoff, scheduled or cancelled. Mode "anonymize" SHALL remove the user, answers, cancellation reason and all acting users from their registrations (status, fee, payment and completion marks stay) and anonymize their bookings as in the bookings section. Name, description and cancellation reason of the event SHALL stay. Mode "delete" SHALL delete the events with their registrations, history, bookings and blocked times.
 
 #### Scenario: Anonymize registrations
 - **GIVEN** an event that ended two years ago with a completed registration of "jdoe"
 - **WHEN** events before one year ago are anonymized
 - **THEN** the event shows one completed registration of "deleted user" without answers
+
+#### Scenario: Anonymize event bookings
+- **GIVEN** an event that ended two years ago uses "Laser cutter" with responsible "assistant"
+- **WHEN** events before one year ago are anonymized
+- **THEN** the event's booking of "Laser cutter" remains and shows "deleted user"
 
 ### Requirement: Past blocked times
 The blocked times section SHALL delete blocked times that ended before the cutoff and do not belong to an event.
@@ -73,7 +92,7 @@ The event log section SHALL delete event log entries that occurred before the cu
 - **THEN** only the entry from 10 days ago remains
 
 ### Requirement: Cleanup is atomic and recorded
-Each cleanup SHALL run in one transaction; if it fails, nothing SHALL be changed. A successful cleanup SHALL be recorded in the event log as "data cleaned up" with the acting user, section, mode, cutoff and count. Cleanups SHALL send no emails.
+Each cleanup SHALL run in one transaction; if it fails, nothing SHALL be changed. A successful cleanup SHALL be recorded in the event log as "data cleaned up" with the acting user (none for a run by the system), section, mode, cutoff and count. Cleanups SHALL send no emails.
 
 #### Scenario: Cleanup recorded
 - **WHEN** an administrator deletes 4 blocked times before 2025-12-01

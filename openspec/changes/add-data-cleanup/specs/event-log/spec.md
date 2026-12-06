@@ -19,3 +19,18 @@ Each event SHALL store: time (UTC), level (Information, Warning or Error), categ
 - **GIVEN** an event with actor "anna"
 - **WHEN** the account "anna" is deleted
 - **THEN** the event shows actor "deleted user"
+
+## ADDED Requirements
+
+### Requirement: Names of deleted accounts in details
+When an account is deleted, detail values naming it SHALL be replaced by "deleted user": user names stored with the account id, user names equal to its current name ignoring case, and its name as responsible user in event changes. New entries SHALL store the account id with a user name.
+
+#### Scenario: Failed sign-in with other casing
+- **GIVEN** a failed sign-in for "BEN"
+- **WHEN** the account "ben" is deleted
+- **THEN** the event shows "deleted user" as user name
+
+#### Scenario: Renamed account
+- **GIVEN** a booking event recorded for "oldben", whose account is now named "ben"
+- **WHEN** the account "ben" is deleted
+- **THEN** the event shows "deleted user" as user name

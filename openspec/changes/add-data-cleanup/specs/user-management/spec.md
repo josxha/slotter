@@ -14,6 +14,14 @@ An authorized user SHALL delete an account permanently. The caller SHALL choose 
 
 ## ADDED Requirements
 
+### Requirement: Delete the own account
+Users deleting their own account under personal data SHALL get the same deletion as by an administrator, with owned data kept and every deletion participant run.
+
+#### Scenario: Own account deleted
+- **GIVEN** "ben" has a past booking
+- **WHEN** "ben" deletes the own account under personal data
+- **THEN** account "ben" no longer exists and the booking shows "deleted user"
+
 ### Requirement: Account activity
 Each account SHALL store its creation time and the time of its last activity. Last activity SHALL be set on each successful sign-in with any method and on authenticated requests, at most once per day per account. Accounts that existed before this requirement SHALL get 2026-12-06 as creation time and no last activity.
 

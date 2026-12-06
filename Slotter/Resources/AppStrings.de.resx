@@ -3449,10 +3449,10 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Daten aufräumen</value>
   </data>
   <data name="Permission_CleanUpData_Description" xml:space="preserve">
-    <value>Alte Konten, Buchungen, Veranstaltungen, Sperrzeiten und Einträge im Ereignisprotokoll löschen oder anonymisieren.</value>
+    <value>Alte Buchungen, Veranstaltungen und Sperrzeiten löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
   </data>
   <data name="Event_System_DataCleanedUp" xml:space="preserve">
-    <value>{Actor} hat {Section} vor dem {Cutoff} aufgeräumt ({Mode}): {Count} Datensätze.</value>
+    <value>{Section} vor dem {Cutoff} aufgeräumt ({Mode}): {Count} Datensätze.</value>
   </data>
   <data name="EventDetail_Section" xml:space="preserve">
     <value>Bereich</value>
@@ -3576,5 +3576,11 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="User_LastActivity_Never" xml:space="preserve">
     <value>nie</value>
+  </data>
+  <data name="DataCleanup_Err_CutoffTooRecent" xml:space="preserve">
+    <value>Für Konten muss das Datum mindestens 30 Tage zurückliegen.</value>
+  </data>
+  <data name="EventDetail_UserId" xml:space="preserve">
+    <value>Benutzer-ID</value>
   </data>
 </root>

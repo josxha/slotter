@@ -25,7 +25,7 @@ Open an account to use the actions below the form:
 | Set password | Sets a new password. No email is sent. |
 | Deactivate | Blocks sign-in. A signed-in user is signed out within about one minute. |
 | Reactivate | Allows sign-in again. |
-| Delete | Deletes the account. Choose whether the user's bookings and registrations are kept anonymized (default) or deleted. Registrations for upcoming events are always removed. The account's name is replaced by "deleted user" in the event log. |
+| Delete | Deletes the account. Choose whether the user's bookings and registrations are kept anonymized (default) or deleted. Upcoming bookings and registrations are always removed. The account's name is replaced by "deleted user" in the event log and event history. |
 
 Accounts from LDAP or another sign-in provider keep their profile read-only. User attributes mapped from the provider are read-only too and show the provider below the field.
 

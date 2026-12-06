@@ -28,8 +28,6 @@ public static partial class EventText
         {
             "Actor" => Actor(localizer, entry),
             "Subject" => Subject(localizer, entry),
-            EventDetailKeys.UserName when entry.Details.TryGetValue(EventDetailKeys.UserName, out var userName) && userName.Length == 0
-                => DeletedUser(localizer),
             var key when entry.Details.TryGetValue(key, out var value) => FormatValue(localizer, key, value),
             _ => m.Value,
         });
@@ -51,9 +49,17 @@ public static partial class EventText
     public static string Label(IStringLocalizer localizer, string key) =>
         localizer[$"EventDetail_{key}"] is { ResourceNotFound: false } label ? label.Value : key;
 
-    /// <summary>Display value of a detail: permissions and codes localized, other values unchanged.</summary>
+    /// <summary>
+    /// Display value of a detail: permissions and codes localized, an empty <see cref="EventDetailKeys.UserName"/> (removed on
+    /// account deletion) as "deleted user", other values unchanged.
+    /// </summary>
     public static string FormatValue(IStringLocalizer localizer, string key, string value)
     {
+        if (key == EventDetailKeys.UserName && value.Length == 0)
+        {
+            return DeletedUser(localizer);
+        }
+
         if (PermissionKeys.Contains(key))
         {
             return string.Join(", ", value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

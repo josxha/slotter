@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookings;
 using Slotter.Data;
@@ -213,6 +214,98 @@ public sealed class DataCleanupServiceTests : BookingTestBase
         await RunAsync(Req(DataCleanupSection.Accounts));
 
         Assert.Null(await LoadAsync(booking));
+    }
+
+    [Fact]
+    public async Task Accounts_and_event_log_need_further_permissions_and_skip_accounts_with_more_permissions()
+    {
+        await InitAsync();
+        var roles = F.Roles(Scope);
+        var cleanup = (await roles.SaveAsync(Admin, null, "Cleanup", [Permissions.CleanUpData])).Id!;
+        var userCleanup = (await roles.SaveAsync(Admin, null, "User cleanup",
+            [Permissions.CleanUpData, Permissions.ManageUsers, Permissions.BookResources])).Id!;
+        Assert.True((await roles.AddMemberAsync(Admin, cleanup, Anna.Id)).Succeeded);
+        Assert.True((await roles.AddMemberAsync(Admin, userCleanup, Jdoe.Id)).Succeeded);
+        F.Time.SetLocal(Later);
+
+        Assert.Equal([DataCleanupSection.Bookings, DataCleanupSection.Events, DataCleanupSection.BlockedTimes],
+            await _cleanup.PermittedSectionsAsync(P(Anna)));
+        Assert.Equal(DataCleanupProblem.NotPermitted, (await _cleanup.PreviewAsync(P(Anna), Req(DataCleanupSection.Accounts))).Problem);
+        Assert.Equal(DataCleanupProblem.NotPermitted, (await _cleanup.RunAsync(P(Anna), Req(DataCleanupSection.EventLog))).Problem);
+
+        // jdoe may manage anna and ben (members) but not assistant (staff permissions jdoe lacks).
+        Assert.Equal(2, (await _cleanup.PreviewAsync(P(Jdoe), Req(DataCleanupSection.Accounts, DataCleanupMode.Anonymize))).Count);
+        Assert.Equal(2, (await _cleanup.RunAsync(P(Jdoe), Req(DataCleanupSection.Accounts, DataCleanupMode.Anonymize))).Count);
+        await using var db = await DbAsync();
+        Assert.Equal(["admin", "assistant", "jdoe"], await db.Users.OrderBy(u => u.UserName).Select(u => u.UserName).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Anonymize_old_events_also_anonymizes_their_bookings()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Printer");
+        var events = Scope.ServiceProvider.GetRequiredService<EventService>();
+        var start = At(Monday.AddDays(1), "13:00");
+        Assert.True((await events.SaveAsync(Admin, null, null, new EventInput("Introduction", null, start, start.AddHours(2), 5, null,
+            Assistant.Id, [new EventResourceInput(printer, EventResourceMode.Use, null)], new EventRegistrationInput(false)), null)).Succeeded);
+        F.Time.SetLocal(Later);
+
+        Assert.Equal(1, await PreviewAsync(Req(DataCleanupSection.Events, DataCleanupMode.Anonymize)));
+        Assert.Equal(1, await RunAsync(Req(DataCleanupSection.Events, DataCleanupMode.Anonymize)));
+
+        await using var db = await DbAsync();
+        var booking = await db.Bookings.SingleAsync();
+        Assert.Equal((null, (string?)null), (booking.UserId, booking.BookedById));
+        Assert.False(await db.BookingChanges.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Account_deletion_removes_the_name_from_log_entries_by_id_and_by_name_ignoring_case()
+    {
+        await InitAsync();
+        await using (var db = await DbAsync())
+        {
+            foreach (var details in new[]
+                     {
+                         new Dictionary<string, string> { [EventDetailKeys.UserName] = "oldben", [EventDetailKeys.UserId] = Ben.Id },
+                         new Dictionary<string, string> { [EventDetailKeys.UserName] = "BEN" },
+                         new Dictionary<string, string> { [EventDetailKeys.UserName] = "anna" },
+                     })
+            {
+                db.EventLogEntries.Add(new EventLogEntry
+                {
+                    OccurredAt = F.Time.GetUtcNow().UtcDateTime, Level = EventLevel.Warning, Category = EventCategory.Authentication,
+                    Type = EventTypes.Authentication.SignInFailed, Details = details,
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, false)).Succeeded);
+
+        await using var check = await DbAsync();
+        var names = (await check.EventLogEntries.Where(e => e.Type == EventTypes.Authentication.SignInFailed).OrderBy(e => e.Id).ToListAsync())
+            .Select(e => e.Details[EventDetailKeys.UserName]);
+        Assert.Equal(["", "", "anna"], names);
+    }
+
+    [Fact]
+    public async Task Own_account_deletion_runs_the_deletion_participants()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Printer");
+        var past = await BookAsync(Ben, Request(Ben, At(Monday, "13:00"), At(Monday, "14:00"), printer) with { Note = "PLA" });
+        var upcoming = await BookAsync(Ben, Request(Ben, At(Monday, "15:00"), At(Monday, "16:00"), printer));
+        F.Time.SetLocal(At(Monday, "14:30"));
+
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteOwnAccountAsync(Ben.Id)).Succeeded);
+
+        var kept = (await LoadAsync(past))!;
+        Assert.Equal((null, (string?)null), (kept.UserId, kept.Note));
+        Assert.Null(await LoadAsync(upcoming));
+        Assert.Null(Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Authentication.AccountDeleted).SubjectName);
     }
 
     [Fact]
