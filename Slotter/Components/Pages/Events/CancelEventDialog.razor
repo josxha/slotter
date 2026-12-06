@@ -2,6 +2,10 @@
     <DialogContent>
         <MudStack Spacing="2">
             <MudText>@L["Event_Cancel_Help", Name]</MudText>
+            @if (Registered > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" data-testid="cancel-participants">@L["Event_Cancel_Participants", Registered]</MudAlert>
+            }
             <MudTextField @bind-Value="reason" Label="@L["Event_Field_CancellationReason"]" Required="true" Lines="2" AutoGrow="true"
                           MaxLength="Event.CancellationReasonMaxLength" Counter="Event.CancellationReasonMaxLength"
                           Error="@(error is not null)" ErrorText="@error" data-testid="cancel-reason"/>
@@ -17,6 +21,9 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
 
     [Parameter] public string Name { get; set; } = "";
+
+    /// <summary>Registered participants who get an email.</summary>
+    [Parameter] public int Registered { get; set; }
 
     private string? reason;
     private string? error;

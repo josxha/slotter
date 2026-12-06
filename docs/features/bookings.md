@@ -13,7 +13,7 @@ The page shows one step after the other:
 3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, a note lists the [blocked times](blocked-times.md) of the selected resources in the shown month with period and reason.
 4. **Start time**: every free start of the day as "start–end". A start is free if all selected resources are open for the whole time and not booked out or blocked, and the start lies in the running slot or later. For **any**, one resource of the group is enough.
 5. **Resource** (only with **any**): after selecting a start time, select one of the resources of the group that are free at that time, with price per hour. The first one is preselected. If none is free any more (booked meanwhile), the page returns to the start times.
-6. **Details**: select a value for each option of a selected resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed. The price per resource and the total are shown. **Book** is enabled when the booking is possible.
+6. **Details**: select a value for each option of a selected resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per resource and the total are shown. **Book** is enabled when the booking is possible.
 
 If someone else booked the time in the meantime, saving returns to the start times of the day; the taken time is no longer offered.
 
@@ -22,6 +22,8 @@ All selected resources are booked together or not at all. After saving, the book
 ## My bookings
 
 Path: **My bookings** (`/bookings`). Lists your bookings that have not ended, by start. **Show cancelled** includes cancelled bookings. Select a booking to open it.
+
+Below, **Events** lists your [event registrations](events.md#register) for events that have not ended, with a link to the event page. With **Show cancelled**, cancelled registrations are listed with their reason.
 
 ## All bookings
 
@@ -61,7 +63,7 @@ Emails are sent to the user the booking is for, in the language of the request t
 
 ## Bookings of events
 
-Bookings that an [event](events.md) makes for its responsible user show "Event: name" in the lists and a note on the booking page, with a link to the event for users with "Manage events". They cannot be changed or cancelled there; change or cancel the event instead.
+Bookings that an [event](events.md) makes for its responsible user show "Event: name" in the lists and a note on the booking page, with a link to the event for users who may view it (see [Events](events.md)). They cannot be changed or cancelled there; change or cancel the event instead.
 
 ## Rules
 

@@ -13,7 +13,7 @@ public sealed class EventActions(EventService service, IDialogService dialogs, I
     /// <summary>Asks for the reason and cancels; true if cancelled.</summary>
     public async Task<bool> CancelAsync(ClaimsPrincipal user, EventSummary ev)
     {
-        var parameters = new DialogParameters<CancelEventDialog> { { d => d.Name, ev.Name } };
+        var parameters = new DialogParameters<CancelEventDialog> { { d => d.Name, ev.Name }, { d => d.Registered, ev.Registered } };
         var dialog = await dialogs.ShowAsync<CancelEventDialog>(localizer["Event_Cancel_Title"], parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
         if (await dialog.Result is not { Canceled: false, Data: string reason })

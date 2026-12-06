@@ -21,13 +21,18 @@ public static class EventHistory
     public const string Resources = EventFields.Resources;
     public const string Description = EventFields.Description;
     public const string Reason = EventFields.Reason;
+    public const string Registration = EventFields.Registration;
+    public const string CompletionRole = EventFields.CompletionRole;
+    public const string Questions = EventFields.Questions;
 
     /// <summary>Fields compared on change, in display order. <see cref="Reason"/> only appears in cancelled entries.</summary>
-    public static readonly IReadOnlyList<string> Fields = [Name, Interval, Places, Fee, Responsible, Resources, Description];
+    public static readonly IReadOnlyList<string> Fields =
+        [Name, Interval, Places, Fee, Responsible, Resources, Description, Registration, CompletionRole, Questions];
 
-    /// <param name="ev">With resources and their resource loaded.</param>
+    /// <param name="ev">With resources and their resource, registration roles and questions loaded.</param>
     /// <param name="responsible">User name of the responsible user; empty if unknown.</param>
-    public static Dictionary<string, List<string>> Snapshot(Event ev, string responsible) => new()
+    /// <param name="roleNames">Role id → name; unknown ids are shown as id.</param>
+    public static Dictionary<string, List<string>> Snapshot(Event ev, string responsible, IReadOnlyDictionary<string, string>? roleNames = null) => new()
     {
         [Name] = [ev.Name],
         [Interval] = FieldHistory.Interval(ev.Start, ev.End),
@@ -36,7 +41,51 @@ public static class EventHistory
         [Responsible] = responsible.Length > 0 ? [responsible] : [],
         [Resources] = ResourceLines(ev.Resources),
         [Description] = FieldHistory.Lines(ev.Description),
+        [Registration] = RegistrationLines(ev, roleNames),
+        [CompletionRole] = ev.CompletionRoleId is { } role ? [RoleName(role, roleNames)] : [],
+        [Questions] = ev.Questions.OrderBy(q => q.Position).Select(QuestionLine).ToList(),
     };
+
+    /// <summary><c>off</c>; or <c>on</c> followed by <c>all</c> or one <c>role:Name</c> line per access role, sorted.</summary>
+    public static List<string> RegistrationLines(Event ev, IReadOnlyDictionary<string, string>? roleNames)
+    {
+        if (!ev.RegistrationEnabled)
+        {
+            return [RegistrationOff];
+        }
+
+        List<string> lines = [RegistrationOn];
+        if (ev.RegistrationAccess == EventRegistrationAccess.AllUsers)
+        {
+            lines.Add(AccessAll);
+        }
+        else
+        {
+            lines.AddRange(ev.RegistrationRoles.Select(r => RolePrefix + RoleName(r.RoleId, roleNames)).Order(StringComparer.OrdinalIgnoreCase));
+        }
+
+        return lines;
+    }
+
+    /// <summary><c>I passed the quiz (checkbox, required)</c>, <c>Paid via (select: Cash, Invoice)</c>, <c>Notes (text, 200)</c>.</summary>
+    public static string QuestionLine(EventQuestion q)
+    {
+        var type = q.Type.ToString().ToLowerInvariant();
+        var detail = q.Type switch
+        {
+            Bookings.BookingAttributeType.Select => $"{type}: {string.Join(", ", q.Choices)}",
+            Bookings.BookingAttributeType.Text => $"{type}, {q.MaxLength.ToString(CultureInfo.InvariantCulture)}",
+            _ => type,
+        };
+        return $"{q.Label} ({detail}{(q.Required ? ", required" : "")}){(q.Url is { } url ? " " + url : "")}";
+    }
+
+    public const string RegistrationOn = "on";
+    public const string RegistrationOff = "off";
+    public const string AccessAll = "all";
+    public const string RolePrefix = "role:";
+
+    private static string RoleName(string id, IReadOnlyDictionary<string, string>? names) => names?.GetValueOrDefault(id) ?? id;
 
     /// <summary>The fields whose lines differ, in <see cref="Fields"/> order.</summary>
     public static List<EventFieldChange> Compare(Dictionary<string, List<string>> before, Dictionary<string, List<string>> after) =>
@@ -92,6 +141,14 @@ public static class EventHistory
                 ? localizer["Event_History_ResourceInstances", localizer[$"Event_Mode_{mode}"], name, n].Value
                 : localizer["Event_History_Resource", localizer[$"Event_Mode_{mode}"], name].Value
             : l).ToList(),
+        Registration => lines.Select(l => l switch
+        {
+            RegistrationOn => localizer["Event_History_RegistrationOn"].Value,
+            RegistrationOff => localizer["Event_History_RegistrationOff"].Value,
+            AccessAll => localizer["Event_History_AccessAll"].Value,
+            _ when l.StartsWith(RolePrefix, StringComparison.Ordinal) => localizer["Event_History_AccessRole", l[RolePrefix.Length..]].Value,
+            _ => l,
+        }).ToList(),
         _ => lines,
     };
 

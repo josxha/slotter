@@ -1,4 +1,3 @@
-@using System.Globalization
 @inject IOptionsMonitor<BookingsOptions> Options
 
 @* Note, booking attributes and reminder of a booking. Errors show for the note at once, for attributes after the first save. *@
@@ -6,60 +5,14 @@
     <MudTextField T="string" Value="Note" ValueChanged="NoteChangedAsync" Label="@L["Booking_Field_Note"]" Lines="3"
                   MaxLength="Booking.NoteMaxLength" Counter="Booking.NoteMaxLength" Immediate="false"
                   Error="@HasError(BookingFields.Note)" ErrorText="@ErrorText(BookingFields.Note)"/>
-    @foreach (var definition in Options.CurrentValue.Attributes)
-    {
-        var key = definition.Key;
-        var label = definition.LabelFor(CultureInfo.CurrentUICulture);
-        var field = BookingFields.Attribute(key);
-        @switch (definition.Type)
-        {
-            case BookingAttributeType.Checkbox:
-                <div>
-                    <MudCheckBox T="bool" Value="@(Attributes.GetValueOrDefault(key) == BookingAttributeRules.True)"
-                                 ValueChanged="v => AttributeChangedAsync(key, v ? BookingAttributeRules.True : BookingAttributeRules.False)"
-                                 Color="Color.Primary" Required="definition.Required">
-                        @if (definition.Url is { Length: > 0 } url)
-                        {
-                            <MudLink Href="@url" Target="_blank" rel="noopener">@label</MudLink>
-                        }
-                        else
-                        {
-                            @label
-                        }
-                        @if (definition.Required)
-                        {
-                            <span> *</span>
-                        }
-                    </MudCheckBox>
-                    @if (Submitted && HasError(field))
-                    {
-                        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@ErrorText(field)</MudText>
-                    }
-                </div>
-                break;
-            case BookingAttributeType.Select:
-                <MudSelect T="string" Value="@Attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
-                           Label="@label" Required="definition.Required" Clearable="!definition.Required"
-                           ToStringFunc="v => definition.Choices.FirstOrDefault(c => c.Value == v)?.LabelFor(CultureInfo.CurrentUICulture) ?? string.Empty"
-                           Error="@(Submitted && HasError(field))" ErrorText="@ErrorText(field)">
-                    @foreach (var choice in definition.Choices)
-                    {
-                        <MudSelectItem T="string" Value="choice.Value">@choice.LabelFor(CultureInfo.CurrentUICulture)</MudSelectItem>
-                    }
-                </MudSelect>
-                <AttributeLink Definition="definition" Label="@label"/>
-                break;
-            default:
-                <MudTextField T="string" Value="@Attributes.GetValueOrDefault(key)" ValueChanged="v => AttributeChangedAsync(key, v)"
-                              Label="@label" Required="definition.Required" MaxLength="definition.MaxLength" Immediate="false"
-                              Error="@(Submitted && HasError(field))" ErrorText="@ErrorText(field)"/>
-                <AttributeLink Definition="definition" Label="@label"/>
-                break;
-        }
-    }
+    <AttributeInputs Definitions="Options.CurrentValue.Attributes" Values="Attributes" Errors="AttributeErrors" ShowErrors="Submitted"
+                     OnChanged="OnChanged"/>
     @if (Options.CurrentValue.ReminderLeadMinutes > 0)
     {
-        <MudCheckBox T="bool" Value="SendReminder" ValueChanged="SendReminderChanged" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+        <div>
+            <MudCheckBox T="bool" Value="SendReminder" ValueChanged="SendReminderChanged" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+            <MudText Typo="Typo.caption" Class="d-block mt-n2 ml-11" data-testid="reminder-help">@L["Book_SendReminder_Help", ReminderLead.Text(Options.CurrentValue.ReminderLeadMinutes, L)]</MudText>
+        </div>
     }
 </MudStack>
 
@@ -89,11 +42,9 @@
         await OnChanged.InvokeAsync();
     }
 
-    private async Task AttributeChangedAsync(string key, string? value)
-    {
-        Attributes[key] = value;
-        await OnChanged.InvokeAsync();
-    }
+    private IReadOnlyDictionary<string, string> AttributeErrors =>
+        (Check?.Problems ?? []).Where(p => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal))
+            .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
 
     private bool HasError(string field) => Check?.Problems.Any(p => p.Field == field) == true;
 

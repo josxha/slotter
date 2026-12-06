@@ -24,6 +24,8 @@ In the role form, search a user by user name, first name, last name, full name o
 
 The confirmation dialog shows how many members lose the role. Members keep the permissions of their other roles.
 
+A role cannot be deleted while resources or option values restrict access to it, or while an event that has not ended uses it for registration access or as completion role. The message names them.
+
 !!! note
     You can only create, change or delete a role, or change its members, if you hold every permission of the role. Permission checkboxes you do not hold are disabled.
 

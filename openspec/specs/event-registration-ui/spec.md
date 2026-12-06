@@ -1,0 +1,63 @@
+# event-registration-ui Specification
+
+## Purpose
+
+Pages for event registration: events overview, event page, participant list, registration settings in the event form and registrations in My bookings.
+
+## Requirements
+
+### Requirement: Events overview for participants
+`/events` SHALL list for every signed-in user the scheduled events that have not ended and that the user may view (see event-registration, "Viewing an event") apart from those only visible through "Manage events", sorted by start, with name, period, fee, free places and "registered" for own registrations. Filters: period from and to (default from today, open end) and a search text on name and description.
+
+#### Scenario: Search an introduction
+- **GIVEN** "Laser cutter introduction" and "3D printing workshop" are open for all signed-in users
+- **WHEN** "jdoe" searches "laser"
+- **THEN** only "Laser cutter introduction" is listed
+
+#### Scenario: Restricted event hidden
+- **GIVEN** "Advanced 3D printing" is restricted to "3D printing basics" and "jdoe" does not hold it
+- **WHEN** "jdoe" opens `/events`
+- **THEN** "Advanced 3D printing" is not listed
+
+### Requirement: Event page
+`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the "send reminder" switch and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list and the history.
+
+#### Scenario: Register from the event page
+- **GIVEN** "Laser cutter introduction" has 2 free places
+- **WHEN** "jdoe" opens it, checks the required question and selects "Register"
+- **THEN** "jdoe" is shown as registered and the page shows 1 free place
+
+#### Scenario: Full event
+- **GIVEN** the event has no free place
+- **WHEN** "anna" opens it
+- **THEN** "Register" is disabled and "no places left" is shown
+
+### Requirement: Participant list
+The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark and completion mark; cancelled registrations only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for fees above 0 and, after the start, "completed".
+
+#### Scenario: Mark completed
+- **GIVEN** the event started and "jdoe" is registered
+- **WHEN** "assistant" selects "completed" for "jdoe"
+- **THEN** the list shows "jdoe" as completed
+
+### Requirement: Registration settings in the event form
+The event form SHALL offer the switch "Registration", registration access ("all signed-in users" or selected roles), completion role (roles the user may pass on, without `Administrator`) and a list of questions with label, type, choices or maximum length, required and link, which can be added, removed and reordered. Settings SHALL be hidden while registration is off.
+
+#### Scenario: Add a quiz question
+- **WHEN** the user turns on "Registration", adds a required checkbox "I passed the online quiz" with link `https://example.org/quiz` and saves
+- **THEN** the event page shows the question with the label as link
+
+### Requirement: Registrations in my bookings
+`/bookings` SHALL list the current user's registrations of events that have not ended in a section "Events", sorted by start, each linking to the event page. Cancelled registrations SHALL be shown only with "show cancelled", with reason.
+
+#### Scenario: Upcoming registration
+- **GIVEN** "jdoe" is registered for "Laser cutter introduction" on Monday
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the section "Events" lists "Laser cutter introduction" with a link to its page
+
+### Requirement: Localized registration pages
+All texts of the registration pages and emails SHALL be available in English and German. Question labels and choices SHALL be shown as entered.
+
+#### Scenario: German event page
+- **WHEN** a user with German UI opens an event page
+- **THEN** all fixed labels are German

@@ -89,6 +89,44 @@ public sealed class BookingReminderService(
             }
         }
 
+        return handled + await SendDueRegistrationsAsync(scope.ServiceProvider, db, clock, lead, ct);
+    }
+
+    /// <summary>
+    /// Event registration reminders under the same rules as booking reminders: registered, reminder wanted, event scheduled and not
+    /// started, start within the lead time, start known to the registration before the lead time began. Claimed like bookings.
+    /// </summary>
+    private async Task<int> SendDueRegistrationsAsync(IServiceProvider services, ApplicationDbContext db, LocalClock clock, int lead,
+        CancellationToken ct)
+    {
+        var sender = services.GetRequiredService<Events.RegistrationEmailSender>();
+        var now = clock.Now;
+        var horizon = now.AddMinutes(lead);
+        var candidates = await db.EventRegistrations.AsNoTracking()
+            .Include(r => r.Event)
+            .Where(r => r.SendReminder && r.Status == Events.EventRegistrationStatus.Registered && r.ReminderSentAt == null
+                        && r.Event!.Status == Events.EventStatus.Scheduled && r.Event.Start > now && r.Event.Start <= horizon)
+            .ToListAsync(ct);
+        var due = candidates.Where(r => r.ScheduledAt < r.Event!.Start.AddMinutes(-lead)).OrderBy(r => r.Event!.Start).ToList();
+        var handled = 0;
+        foreach (var registration in due)
+        {
+            var sentAt = clock.UtcNow;
+            var start = registration.Event!.Start;
+            var claimed = await db.EventRegistrations
+                .Where(r => r.Id == registration.Id && r.ReminderSentAt == null && r.SendReminder
+                            && r.Status == Events.EventRegistrationStatus.Registered && r.ScheduledAt == registration.ScheduledAt
+                            && r.Event!.Status == Events.EventStatus.Scheduled && r.Event.Start == start)
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.ReminderSentAt, sentAt), ct);
+            if (claimed == 0)
+            {
+                continue;
+            }
+
+            handled++;
+            await sender.SendReminderAsync(registration.Event!, registration, ct);
+        }
+
         return handled;
     }
 }

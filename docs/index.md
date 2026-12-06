@@ -67,7 +67,7 @@ hide:
 
     ---
 
-    Plan introductions and workshops that book some resources and block others.
+    Plan introductions and workshops that book some resources and block others, and let users register.
 
     [Events](features/events.md)
 

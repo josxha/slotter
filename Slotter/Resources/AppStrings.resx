@@ -1306,7 +1306,7 @@
     <value>"{0}" cannot be deleted because these resources use it: {1}.</value>
   </data>
   <data name="Role_Err_RoleUsedByResource" xml:space="preserve">
-    <value>The role cannot be deleted because these resources or option values use it: {0}.</value>
+    <value>The role cannot be deleted because these resources, option values or upcoming events use it: {0}.</value>
   </data>
   <data name="Res_List_Title" xml:space="preserve">
     <value>Resources</value>
@@ -3056,5 +3056,393 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   </data>
   <data name="Event_History_ResourceInstances" xml:space="preserve">
     <value>{0}: {1} ({2} instances)</value>
+  </data>
+  <data name="Event_Field_Registration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="Event_Field_RegistrationAccess" xml:space="preserve">
+    <value>Who may register</value>
+  </data>
+  <data name="Event_Field_CompletionRole" xml:space="preserve">
+    <value>Role on completion</value>
+  </data>
+  <data name="Event_Field_Questions" xml:space="preserve">
+    <value>Registration questions</value>
+  </data>
+  <data name="Event_Field_Registered" xml:space="preserve">
+    <value>Registered</value>
+  </data>
+  <data name="Event_History_RegistrationOn" xml:space="preserve">
+    <value>Registration on</value>
+  </data>
+  <data name="Event_History_RegistrationOff" xml:space="preserve">
+    <value>Registration off</value>
+  </data>
+  <data name="Event_History_AccessAll" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="Event_History_AccessRole" xml:space="preserve">
+    <value>Role: {0}</value>
+  </data>
+  <data name="Event_Problem_AccessRolesRequired" xml:space="preserve">
+    <value>Select at least one role.</value>
+  </data>
+  <data name="Event_Problem_RoleNotFound" xml:space="preserve">
+    <value>The role no longer exists.</value>
+  </data>
+  <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
+    <value>The administrator role cannot be granted on completion.</value>
+  </data>
+  <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
+    <value>You can only select a role whose permissions you hold.</value>
+  </data>
+  <data name="Event_Problem_TooManyQuestions" xml:space="preserve">
+    <value>At most {0} questions are allowed.</value>
+  </data>
+  <data name="Event_Problem_QuestionLabelRequired" xml:space="preserve">
+    <value>Enter the question.</value>
+  </data>
+  <data name="Event_Problem_QuestionLabelTooLong" xml:space="preserve">
+    <value>The question may have at most {0} characters.</value>
+  </data>
+  <data name="Event_Problem_QuestionMaxLengthOutOfRange" xml:space="preserve">
+    <value>The maximum length must be between 1 and {0}.</value>
+  </data>
+  <data name="Event_Problem_QuestionChoicesInvalid" xml:space="preserve">
+    <value>Enter 1 to 20 different choices of at most 200 characters.</value>
+  </data>
+  <data name="Event_Problem_QuestionUrlInvalid" xml:space="preserve">
+    <value>Enter an http or https address.</value>
+  </data>
+  <data name="Event_Problem_PlacesBelowRegistrations" xml:space="preserve">
+    <value>More participants are registered than places.</value>
+  </data>
+  <data name="Event_Problem_RegistrationsExist" xml:space="preserve">
+    <value>Registration cannot be turned off while participants are registered.</value>
+  </data>
+  <data name="Registration_Field_OldPeriod" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="Registration_Field_Participant" xml:space="preserve">
+    <value>Participant</value>
+  </data>
+  <data name="Registration_Field_FreePlaces" xml:space="preserve">
+    <value>Free places</value>
+  </data>
+  <data name="Email_EventRegistered_Subject" xml:space="preserve">
+    <value>Registered: {Name}</value>
+  </data>
+  <data name="Email_EventRegistered_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+you are registered for this event.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistered_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventRegistrationNotice_Subject" xml:space="preserve">
+    <value>New registration: {Name}</value>
+  </data>
+  <data name="Email_EventRegistrationNotice_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+someone registered for your event.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationNotice_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventRegistrationCancelledNotice_Subject" xml:space="preserve">
+    <value>Registration cancelled: {Name}</value>
+  </data>
+  <data name="Email_EventRegistrationCancelledNotice_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+a participant cancelled their registration for your event.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationCancelledNotice_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventRegistrationRemoved_Subject" xml:space="preserve">
+    <value>Registration cancelled: {Name}</value>
+  </data>
+  <data name="Email_EventRegistrationRemoved_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+your registration for this event was cancelled by the organizers.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationRemoved_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventRegistrationEventCancelled_Subject" xml:space="preserve">
+    <value>Event cancelled: {Name}</value>
+  </data>
+  <data name="Email_EventRegistrationEventCancelled_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+an event you registered for was cancelled. Your registration is cancelled.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationEventCancelled_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventMoved_Subject" xml:space="preserve">
+    <value>Event moved: {Name}</value>
+  </data>
+  <data name="Email_EventMoved_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+an event you registered for has a new period. Your registration stays valid.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventMoved_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventReminder_Subject" xml:space="preserve">
+    <value>Reminder: {Name} ({Interval})</value>
+  </data>
+  <data name="Email_EventReminder_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+this is a reminder of an event you registered for.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventReminder_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Event_Resources_RegistrationCreated" xml:space="preserve">
+    <value>{Actor} registered {UserName} for the event {Subject} ({Interval})</value>
+  </data>
+  <data name="Event_Resources_RegistrationCancelled" xml:space="preserve">
+    <value>{Actor} cancelled the registration of {UserName} for the event {Subject} ({Interval})</value>
+  </data>
+  <data name="Event_Resources_ParticipantCompleted" xml:space="preserve">
+    <value>{Actor} marked {UserName} as completed for the event {Subject} ({Interval})</value>
+  </data>
+  <data name="Event_Cancel_Participants" xml:space="preserve">
+    <value>{0} registered participants get an email with the reason.</value>
+  </data>
+  <data name="Event_RegisteredOf" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Event_PlacesUnlimited" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Event_NoPlacesLeft" xml:space="preserve">
+    <value>No places left</value>
+  </data>
+  <data name="Event_FreePlaces" xml:space="preserve">
+    <value>{0} free places</value>
+  </data>
+  <data name="Event_Tab_Upcoming" xml:space="preserve">
+    <value>Upcoming</value>
+  </data>
+  <data name="Event_Tab_Manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="Event_Overview_Help" xml:space="preserve">
+    <value>Events you can register for. Select an event to see details and register.</value>
+  </data>
+  <data name="Event_Overview_Empty" xml:space="preserve">
+    <value>No events found.</value>
+  </data>
+  <data name="Event_Filter_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Event_Filter_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Event_Filter_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Event_Registered" xml:space="preserve">
+    <value>Registered</value>
+  </data>
+  <data name="Event_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Registration_YouAreRegistered" xml:space="preserve">
+    <value>You are registered (since {0}).</value>
+  </data>
+  <data name="Registration_Cancel" xml:space="preserve">
+    <value>Cancel registration</value>
+  </data>
+  <data name="Registration_Cancel_Confirm" xml:space="preserve">
+    <value>Cancel your registration for "{0}"? Your place becomes free.</value>
+  </data>
+  <data name="Registration_CancelledSnack" xml:space="preserve">
+    <value>Registration cancelled.</value>
+  </data>
+  <data name="Registration_CancelledInfo" xml:space="preserve">
+    <value>Your registration is cancelled.</value>
+  </data>
+  <data name="Registration_CancelledWithReason" xml:space="preserve">
+    <value>Your registration is cancelled: {0}</value>
+  </data>
+  <data name="Registration_Register" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="Registration_Registered" xml:space="preserve">
+    <value>You are registered.</value>
+  </data>
+  <data name="Registration_Participants" xml:space="preserve">
+    <value>Participants ({0})</value>
+  </data>
+  <data name="Registration_NoParticipants" xml:space="preserve">
+    <value>No participants yet.</value>
+  </data>
+  <data name="Registration_Field_RegisteredAt" xml:space="preserve">
+    <value>Registered at</value>
+  </data>
+  <data name="Registration_Field_Answers" xml:space="preserve">
+    <value>Answers</value>
+  </data>
+  <data name="Registration_Field_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Registration_Field_Reason" xml:space="preserve">
+    <value>Reason (optional)</value>
+  </data>
+  <data name="Registration_StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Registration_Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Registration_Remove" xml:space="preserve">
+    <value>Remove participant</value>
+  </data>
+  <data name="Registration_Remove_Help" xml:space="preserve">
+    <value>Remove {0} from this event? The person gets an email with the reason.</value>
+  </data>
+  <data name="Registration_Removed" xml:space="preserve">
+    <value>Participant removed.</value>
+  </data>
+  <data name="Registration_Problem_NotAllowed" xml:space="preserve">
+    <value>You are not allowed to do this.</value>
+  </data>
+  <data name="Registration_Problem_NotFound" xml:space="preserve">
+    <value>The event or registration was not found.</value>
+  </data>
+  <data name="Registration_Problem_NotOpen" xml:space="preserve">
+    <value>Registration is not open for this event.</value>
+  </data>
+  <data name="Registration_Problem_Closed" xml:space="preserve">
+    <value>Registration closed: the event has started.</value>
+  </data>
+  <data name="Registration_Problem_NoAccess" xml:space="preserve">
+    <value>No permission for this event.</value>
+  </data>
+  <data name="Registration_Problem_AlreadyRegistered" xml:space="preserve">
+    <value>You are already registered.</value>
+  </data>
+  <data name="Registration_Problem_NoPlacesLeft" xml:space="preserve">
+    <value>No places left.</value>
+  </data>
+  <data name="Registration_Problem_NotRegistered" xml:space="preserve">
+    <value>Not registered.</value>
+  </data>
+  <data name="Registration_Problem_Ended" xml:space="preserve">
+    <value>The event has ended.</value>
+  </data>
+  <data name="Registration_Problem_NotStarted" xml:space="preserve">
+    <value>The event has not started.</value>
+  </data>
+  <data name="Registration_Problem_NoFee" xml:space="preserve">
+    <value>This registration has no fee.</value>
+  </data>
+  <data name="Registration_Problem_ReasonTooLong" xml:space="preserve">
+    <value>The reason is too long.</value>
+  </data>
+  <data name="Registration_Problem_Answer" xml:space="preserve">
+    <value>Check your answers.</value>
+  </data>
+  <data name="Event_RegistrationHelp" xml:space="preserve">
+    <value>Signed-in users can register on the event page. Places limit the registrations.</value>
+  </data>
+  <data name="Event_AccessRoles" xml:space="preserve">
+    <value>Only holders of selected roles</value>
+  </data>
+  <data name="Event_CompletionRoleHelp" xml:space="preserve">
+    <value>Participants get this role when you mark them as completed. Only roles whose permissions you hold.</value>
+  </data>
+  <data name="Event_Question_Label" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="Event_Question_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Event_Question_Required" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Event_Question_Up" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Event_Question_Down" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Event_Question_MaxLength" xml:space="preserve">
+    <value>Maximum length</value>
+  </data>
+  <data name="Event_Question_Choices" xml:space="preserve">
+    <value>Choices</value>
+  </data>
+  <data name="Event_Question_ChoicesHelp" xml:space="preserve">
+    <value>One choice per line</value>
+  </data>
+  <data name="Event_Question_Url" xml:space="preserve">
+    <value>Link (optional)</value>
+  </data>
+  <data name="Event_Question_UrlHelp" xml:space="preserve">
+    <value>The question links to this page, e.g. a quiz.</value>
+  </data>
+  <data name="Event_Question_Add" xml:space="preserve">
+    <value>Add question</value>
+  </data>
+  <data name="Event_QuestionType_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Event_QuestionType_Checkbox" xml:space="preserve">
+    <value>Checkbox</value>
+  </data>
+  <data name="Event_QuestionType_Select" xml:space="preserve">
+    <value>Selection</value>
+  </data>
+  <data name="MyBookings_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Reminder_Lead_Day" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="Reminder_Lead_Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Reminder_Lead_Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Reminder_Lead_Hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Reminder_Lead_Minute" xml:space="preserve">
+    <value>1 minute</value>
+  </data>
+  <data name="Reminder_Lead_Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Book_SendReminder_Help" xml:space="preserve">
+    <value>Email {0} before the start.</value>
+  </data>
+  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
+    <value>Completing adds the role of this event, but you do not hold all of its permissions.</value>
   </data>
 </root>

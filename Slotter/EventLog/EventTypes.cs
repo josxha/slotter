@@ -54,6 +54,9 @@ public static class EventTypes
         public const string EventChanged = "EventChanged";
         public const string EventCancelled = "EventCancelled";
         public const string EventDeleted = "EventDeleted";
+        public const string RegistrationCreated = "RegistrationCreated";
+        public const string RegistrationCancelled = "RegistrationCancelled";
+        public const string ParticipantCompleted = "ParticipantCompleted";
     }
 
     public static class Bookings
