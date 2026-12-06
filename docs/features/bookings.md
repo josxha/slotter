@@ -4,7 +4,7 @@ Book one or more resources for one time range, see your upcoming bookings, cance
 
 ## Book
 
-Path: **Book** (`/book`). Shown to holders of "Book resources". Holders of "Book for others" also see **Book for**: choose a user to book in their name, or leave it empty to book for yourself. Resources, options and free times then follow that user's access and opening hours ("Book without access" offers all resources). Holders of only "Book for others" do not see the page; they change bookings of other users from the booking page. A link `/book?resource=<id>` preselects a resource; `&start=<yyyy-MM-ddTHH:mm>&end=<yyyy-MM-ddTHH:mm>` also preselects day, duration and start time and opens the details step if that time is free ([Booking calendar](booking-calendar.md) uses this).
+Path: **Book** (`/book`). Shown to holders of "Book resources". Holders of "Book for others" first choose in **Book for** whom the booking is for (**For me** fills in yourself). Resources, options and free times then follow that user's access and opening hours ("Book without access" offers all resources). Holders of only "Book for others" do not see the page; they change bookings of other users from the booking page. A link `/book?resource=<id>` preselects a resource; `&start=<yyyy-MM-ddTHH:mm>&end=<yyyy-MM-ddTHH:mm>` also preselects day, duration and start time and opens the details step if that time is free ([Booking calendar](booking-calendar.md) uses this).
 
 The page shows one step after the other:
 

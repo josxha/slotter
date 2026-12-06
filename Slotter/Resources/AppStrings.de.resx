@@ -2420,7 +2420,13 @@ deine Buchung wurde storniert.
     <value>Buchen für</value>
   </data>
   <data name="Book_ForHelp" xml:space="preserve">
-    <value>Leer: für dich selbst. Ressourcen, Optionen und Öffnungszeiten richten sich nach der gewählten Person.</value>
+    <value>Ressourcen, Optionen und Öffnungszeiten richten sich nach der gewählten Person.</value>
+  </data>
+  <data name="Book_ForMe" xml:space="preserve">
+    <value>Für mich</value>
+  </data>
+  <data name="Book_ForRequired" xml:space="preserve">
+    <value>Wähle, für wen die Buchung ist.</value>
   </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Buchung für {0}</value>

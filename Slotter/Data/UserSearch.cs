@@ -38,6 +38,14 @@ public static class UserSearch
         return users.Select(u => new BookingPerson(u.Id, u.UserName ?? u.Id, FullName(u.FirstName, u.LastName))).ToList();
     }
 
+    /// <summary>The user <paramref name="userId"/> as <see cref="BookingPerson"/>; null if unknown.</summary>
+    public static async Task<BookingPerson?> PersonAsync(ApplicationDbContext db, string userId, CancellationToken ct)
+    {
+        var u = await db.Users.AsNoTracking().Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName }).SingleOrDefaultAsync(ct);
+        return u is null ? null : new BookingPerson(u.Id, u.UserName ?? u.Id, FullName(u.FirstName, u.LastName));
+    }
+
     public static string? FullName(string? first, string? last) =>
         string.Join(' ', new[] { first, last }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } full ? full : null;
 }

@@ -687,6 +687,13 @@ public sealed class BookingService(
         return await UserSearch.ActivePeopleAsync(db, normalized, ct);
     }
 
+    /// <summary>The signed-in user as <see cref="BookingPerson"/>, for "For me" in the "Book for" field.</summary>
+    public async Task<BookingPerson?> GetSelfAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await UserSearch.PersonAsync(db, UserId(actor), ct);
+    }
+
     /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
     private async Task<FormParties?> PartiesAsync(ClaimsPrincipal actor, string? forUserId, CancellationToken ct)
     {

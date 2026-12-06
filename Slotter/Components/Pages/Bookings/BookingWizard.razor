@@ -13,150 +13,158 @@
         @if (canBookForOthers)
         {
             <MudPaper Class="pa-4" Outlined="true">
-                <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
-                                 HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)"
-                                 MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Style="max-width: 32rem"
-                                 data-testid="book-for"/>
-            </MudPaper>
-        }
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resources"]</MudText>
-            @if (bookable.Count == 0)
-            {
-                <MudAlert Severity="Severity.Info">@L["Book_NoResources"]</MudAlert>
-            }
-            else
-            {
-                @if (groups.Count > 0)
-                {
-                    <MudText Typo="Typo.subtitle2">@L["Book_Groups"]</MudText>
-                    <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="groupFilter" SelectedValuesChanged="GroupsChanged"
-                                CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" Class="mb-2" data-testid="group-chips">
-                        @foreach (var group in groups)
-                        {
-                            <MudChip T="int" Value="group.Id" Text="@group.Name"/>
-                        }
-                    </MudChipSet>
-                }
-                <MudText Typo="Typo.subtitle2">@L["Book_ResourceSelect"]</MudText>
-                <MudChipSet T="ChipKey" SelectionMode="SelectionMode.MultiSelection" SelectedValues="selection.Selected" SelectedValuesChanged="SelectionChangedAsync"
-                            CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-testid="resource-chips">
-                    @foreach (var chip in Chips())
-                    {
-                        <MudChip T="ChipKey" Value="chip.Id" Text="@chip.Name"/>
-                    }
-                </MudChipSet>
-            }
-        </MudPaper>
-
-        @if (HasSelection)
-        {
-            <MudPaper Class="pa-4" Outlined="true">
-                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
-                <MudNumericField T="decimal?" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
-                                 Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
-                                 HelperText="@L["Book_DurationHelp", Grid, MinDuration]"
-                                 Error="@(DurationMinutes is null)" ErrorText="@L["Book_DurationInvalid", Grid, MinDuration]"/>
-                <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
-                            SelectedValueChanged="m => HoursChangedAsync(m / 60m)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
-                            Class="mt-2" data-testid="duration-chips">
-                    @foreach (var m in QuickDurations())
-                    {
-                        <MudChip T="int" Value="m" Text="@L["Book_Hours", m / 60]"/>
-                    }
-                </MudChipSet>
-            </MudPaper>
-        }
-
-        @if (HasSelection && DurationMinutes is not null)
-        {
-            <MudPaper Class="pa-4" Outlined="true">
-                @if (blocked.Count > 0)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="blocked-notes">
-                        @foreach (var b in blocked)
-                        {
-                            <div>@(b.End is null
-                                     ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
-                                     : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])@(b.IsPartial
-                                     ? $" ({L["Book_BlockedInstances", b.Blocked, b.Instances]})" : "")</div>
-                        }
-                    </MudAlert>
-                }
-                <MudGrid Spacing="4">
-                    <MudItem xs="12" md="6">
-                        <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Day"]</MudText>
-                        <MudDatePicker PickerVariant="PickerVariant.Static" Date="day" DateChanged="DayChanged" PickerMonth="month"
-                                       PickerMonthChanged="MonthChangedAsync" IsDateDisabledFunc="IsDayDisabled" MinDate="Clock.Now.Date"
-                                       ShowToolbar="false" Elevation="0"/>
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <MudText Typo="Typo.h6" Class="mb-2">@L["Book_StartTimes"]</MudText>
-                        @if (!MonthHasFreeDay)
-                        {
-                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Book_NoFreeDay"]</MudAlert>
-                        }
-                        else if (day is not { } d)
-                        {
-                            <MudText Typo="Typo.body2">@L["Book_SelectDay"]</MudText>
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.subtitle2" Class="mb-2">@day.Value.ToString("D", CultureInfo.CurrentCulture)</MudText>
-                            <div class="d-flex flex-wrap gap-2" data-testid="start-times">
-                                @foreach (var s in free.GetValueOrDefault(day.Value) ?? [])
-                                {
-                                    var at = s;
-                                    <MudButton Variant="@(start == at ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Small"
-                                               OnClick="() => StartChangedAsync(at)">@SlotText(at)</MudButton>
-                                }
-                            </div>
-                        }
-                    </MudItem>
-                </MudGrid>
-            </MudPaper>
-        }
-
-        @if (start is not null && selection.AnyGroups.Any())
-        {
-            <MudPaper Class="pa-4" Outlined="true">
-                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_ResourceChoice"]</MudText>
-                @foreach (var groupId in selection.AnyGroups)
-                {
-                    var g = groupId;
-                    <MudText Typo="Typo.subtitle2">@GroupName(g)</MudText>
-                    <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@selection.Chosen.GetValueOrDefault(g)"
-                                SelectedValueChanged="id => ChoiceChangedAsync(g, id)" CheckMark="true" Variant="Variant.Outlined"
-                                SelectedColor="Color.Primary" Class="mb-2" data-testid="@($"choice-{g}")">
-                        @foreach (var resource in selection.Choices.GetValueOrDefault(g) ?? [])
-                        {
-                            <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {Money(resource.PricePerHour)}/h")"/>
-                        }
-                    </MudChipSet>
-                }
-            </MudPaper>
-        }
-
-        @if (start is { } chosenStart && DurationMinutes is { } minutes && selection.AllChosen)
-        {
-            <MudPaper Class="pa-4" Outlined="true">
-                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
-                <MudText Typo="Typo.body1" Class="mb-2"><strong>@BookingFormat.Interval(chosenStart, chosenStart.AddMinutes(minutes))</strong></MudText>
-                <BookingOptionInputs Items="selection.RequestItems()" OnChanged="RefreshAsync"/>
-                <div class="mt-4">
-                    <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
-                                        OnChanged="RefreshAsync"/>
-                </div>
-                @foreach (var message in GeneralMessages())
-                {
-                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>
-                }
-                <BookingPriceTable Check="check" Duration="TimeSpan.FromMinutes(minutes)"/>
-                <MudStack Row="true" Class="mt-4">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || BlocksSave)">@L["Book_Save"]</MudButton>
-                    <MudButton Href="bookings">@L["Book_Back"]</MudButton>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                    <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
+                                     HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)"
+                                     MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Required="true"
+                                     RequiredError="@L["Book_ForRequired"]" Style="max-width: 32rem" data-testid="book-for"/>
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Person" OnClick="ForMeAsync"
+                               data-testid="book-for-me">@L["Book_ForMe"]</MudButton>
                 </MudStack>
             </MudPaper>
+        }
+        @* Staff choose the user first, so nobody books in their own name by mistake. *@
+        @if (!canBookForOthers || forUser is not null)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="booking-resources">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resources"]</MudText>
+                @if (bookable.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info">@L["Book_NoResources"]</MudAlert>
+                }
+                else
+                {
+                    @if (groups.Count > 0)
+                    {
+                        <MudText Typo="Typo.subtitle2">@L["Book_Groups"]</MudText>
+                        <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="groupFilter" SelectedValuesChanged="GroupsChanged"
+                                    CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" Class="mb-2" data-testid="group-chips">
+                            @foreach (var group in groups)
+                            {
+                                <MudChip T="int" Value="group.Id" Text="@group.Name"/>
+                            }
+                        </MudChipSet>
+                    }
+                    <MudText Typo="Typo.subtitle2">@L["Book_ResourceSelect"]</MudText>
+                    <MudChipSet T="ChipKey" SelectionMode="SelectionMode.MultiSelection" SelectedValues="selection.Selected" SelectedValuesChanged="SelectionChangedAsync"
+                                CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-testid="resource-chips">
+                        @foreach (var chip in Chips())
+                        {
+                            <MudChip T="ChipKey" Value="chip.Id" Text="@chip.Name"/>
+                        }
+                    </MudChipSet>
+                }
+            </MudPaper>
+    
+            @if (HasSelection)
+            {
+                <MudPaper Class="pa-4" Outlined="true">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
+                    <MudNumericField T="decimal?" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
+                                     Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
+                                     HelperText="@L["Book_DurationHelp", Grid, MinDuration]"
+                                     Error="@(DurationMinutes is null)" ErrorText="@L["Book_DurationInvalid", Grid, MinDuration]"/>
+                    <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
+                                SelectedValueChanged="m => HoursChangedAsync(m / 60m)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
+                                Class="mt-2" data-testid="duration-chips">
+                        @foreach (var m in QuickDurations())
+                        {
+                            <MudChip T="int" Value="m" Text="@L["Book_Hours", m / 60]"/>
+                        }
+                    </MudChipSet>
+                </MudPaper>
+            }
+    
+            @if (HasSelection && DurationMinutes is not null)
+            {
+                <MudPaper Class="pa-4" Outlined="true">
+                    @if (blocked.Count > 0)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="blocked-notes">
+                            @foreach (var b in blocked)
+                            {
+                                <div>@(b.End is null
+                                         ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
+                                         : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])@(b.IsPartial
+                                         ? $" ({L["Book_BlockedInstances", b.Blocked, b.Instances]})" : "")</div>
+                            }
+                        </MudAlert>
+                    }
+                    <MudGrid Spacing="4">
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Day"]</MudText>
+                            <MudDatePicker PickerVariant="PickerVariant.Static" Date="day" DateChanged="DayChanged" PickerMonth="month"
+                                           PickerMonthChanged="MonthChangedAsync" IsDateDisabledFunc="IsDayDisabled" MinDate="Clock.Now.Date"
+                                           ShowToolbar="false" Elevation="0"/>
+                        </MudItem>
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.h6" Class="mb-2">@L["Book_StartTimes"]</MudText>
+                            @if (!MonthHasFreeDay)
+                            {
+                                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Book_NoFreeDay"]</MudAlert>
+                            }
+                            else if (day is not { } d)
+                            {
+                                <MudText Typo="Typo.body2">@L["Book_SelectDay"]</MudText>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.subtitle2" Class="mb-2">@day.Value.ToString("D", CultureInfo.CurrentCulture)</MudText>
+                                <div class="d-flex flex-wrap gap-2" data-testid="start-times">
+                                    @foreach (var s in free.GetValueOrDefault(day.Value) ?? [])
+                                    {
+                                        var at = s;
+                                        <MudButton Variant="@(start == at ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Small"
+                                                   OnClick="() => StartChangedAsync(at)">@SlotText(at)</MudButton>
+                                    }
+                                </div>
+                            }
+                        </MudItem>
+                    </MudGrid>
+                </MudPaper>
+            }
+    
+            @if (start is not null && selection.AnyGroups.Any())
+            {
+                <MudPaper Class="pa-4" Outlined="true">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Book_ResourceChoice"]</MudText>
+                    @foreach (var groupId in selection.AnyGroups)
+                    {
+                        var g = groupId;
+                        <MudText Typo="Typo.subtitle2">@GroupName(g)</MudText>
+                        <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@selection.Chosen.GetValueOrDefault(g)"
+                                    SelectedValueChanged="id => ChoiceChangedAsync(g, id)" CheckMark="true" Variant="Variant.Outlined"
+                                    SelectedColor="Color.Primary" Class="mb-2" data-testid="@($"choice-{g}")">
+                            @foreach (var resource in selection.Choices.GetValueOrDefault(g) ?? [])
+                            {
+                                <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {Money(resource.PricePerHour)}/h")"/>
+                            }
+                        </MudChipSet>
+                    }
+                </MudPaper>
+            }
+    
+            @if (start is { } chosenStart && DurationMinutes is { } minutes && selection.AllChosen)
+            {
+                <MudPaper Class="pa-4" Outlined="true">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
+                    <MudText Typo="Typo.body1" Class="mb-2"><strong>@BookingFormat.Interval(chosenStart, chosenStart.AddMinutes(minutes))</strong></MudText>
+                    <BookingOptionInputs Items="selection.RequestItems()" OnChanged="RefreshAsync"/>
+                    <div class="mt-4">
+                        <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
+                                            OnChanged="RefreshAsync"/>
+                    </div>
+                    @foreach (var message in GeneralMessages())
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>
+                    }
+                    <BookingPriceTable Check="check" Duration="TimeSpan.FromMinutes(minutes)"/>
+                    <MudStack Row="true" Class="mt-4">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || BlocksSave)">@L["Book_Save"]</MudButton>
+                        <MudButton Href="bookings">@L["Book_Back"]</MudButton>
+                    </MudStack>
+                </MudPaper>
+            }
         }
     </MudStack>
 }
@@ -178,7 +186,7 @@
     private bool loaded;
     private bool canBookForOthers;
 
-    /// <summary>The user the booking is for; null = the signed-in user.</summary>
+    /// <summary>The user the booking is for; null = the signed-in user, or not chosen yet with <see cref="canBookForOthers"/>.</summary>
     private BookingPerson? forUser;
 
     private List<BookableResource> bookable = [];
@@ -224,8 +232,12 @@
     protected override async Task OnInitializedAsync()
     {
         canBookForOthers = (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.BookForOthers)).Succeeded;
-        await LoadBookableAsync();
-        await ApplyPreselectionAsync();
+        if (!canBookForOthers)
+        {
+            await LoadBookableAsync();
+            await ApplyPreselectionAsync();
+        }
+
         loaded = true;
     }
 
@@ -262,6 +274,14 @@
         forUser = value;
         await LoadBookableAsync();
         await ApplyPreselectionAsync();
+    }
+
+    private async Task ForMeAsync()
+    {
+        if (await Service.GetSelfAsync((await AuthState).User) is { } self && self.Id != forUser?.Id)
+        {
+            await ForUserChangedAsync(self);
+        }
     }
 
     private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>

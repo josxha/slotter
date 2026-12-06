@@ -2420,7 +2420,13 @@ your booking was cancelled.
     <value>Book for</value>
   </data>
   <data name="Book_ForHelp" xml:space="preserve">
-    <value>Empty: for yourself. Resources, options and opening hours follow the chosen user.</value>
+    <value>Resources, options and opening hours follow the chosen user.</value>
+  </data>
+  <data name="Book_ForMe" xml:space="preserve">
+    <value>For me</value>
+  </data>
+  <data name="Book_ForRequired" xml:space="preserve">
+    <value>Choose the user the booking is for.</value>
   </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Booking for {0}</value>

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Book for another user
-For holders of "book for others" and administrators, the booking page SHALL show a field "Book for" that searches active users; empty SHALL mean the signed-in user. Choosing a user SHALL restart the booking at the resources and offer the resources, option values and start times that may be booked for that user. The booking SHALL be saved for that user.
+For holders of "book for others" and administrators, the booking page SHALL show a required field "Book for" that searches active users, and a button "For me" that fills in the signed-in user. The resources and later steps SHALL be shown only after a user is chosen. Choosing a user SHALL restart the booking at the resources and offer what may be booked for that user. The booking SHALL be saved for that user.
 
 #### Scenario: Staff book for a member
 - **GIVEN** "assistant" holds "book resources" and "book for others", and "Laser cutter" is bookable only by role "Laser", which "jdoe" holds and "assistant" does not
@@ -22,6 +22,11 @@ For holders of "book for others" and administrators, the booking page SHALL show
 - **GIVEN** "assistant" holds "book for others" but not "view bookings"
 - **WHEN** "assistant" saves a booking for "jdoe"
 - **THEN** the calendar opens instead of the booking
+
+#### Scenario: User required first
+- **GIVEN** "assistant" holds "book resources" and "book for others"
+- **WHEN** "assistant" opens `/book`
+- **THEN** only "Book for" and "For me" are shown, and the resources appear after "assistant" chooses a user or selects "For me"
 
 #### Scenario: Without book for others
 - **GIVEN** "jdoe" holds "book resources" but not "book for others"

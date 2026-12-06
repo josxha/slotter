@@ -639,6 +639,14 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal(["anna"], (await Bookings.SearchBookingUsersAsync(Admin, "Berg")).Select(p => p.UserName));
     }
 
+    [Fact]
+    public async Task For_me_is_the_signed_in_user()
+    {
+        await InitAsync();
+
+        Assert.Equal(Assistant.Id, (await Bookings.GetSelfAsync(P(Assistant)))?.Id);
+    }
+
     [Theory]
     [InlineData(EndRule.WithinOpeningHours)]
     [InlineData(EndRule.EndMayExceed)]

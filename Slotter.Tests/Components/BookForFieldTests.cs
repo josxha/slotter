@@ -8,7 +8,7 @@ using Slotter.Tests.Web;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The "Book for" field on the booking page follows "Book for others".</summary>
+/// <summary>The required "Book for" field on the booking page follows "Book for others".</summary>
 public sealed class BookForFieldTests : IAsyncLifetime
 {
     private const string Password = "Secret-123";
@@ -48,7 +48,21 @@ public sealed class BookForFieldTests : IAsyncLifetime
         using var staff = await SignedInAsync("assistant", Permissions.BookResources, Permissions.BookForOthers);
         using var member = await SignedInAsync("jdoe", Permissions.BookResources);
 
-        Assert.Contains("data-testid=\"book-for\"", await staff.GetStringAsync("/book"));
-        Assert.DoesNotContain("data-testid=\"book-for\"", await member.GetStringAsync("/book"));
+        var staffPage = await staff.GetStringAsync("/book");
+        var memberPage = await member.GetStringAsync("/book");
+
+        Assert.Contains("data-testid=\"book-for\"", staffPage);
+        Assert.Contains("data-testid=\"book-for-me\"", staffPage);
+        Assert.DoesNotContain("data-testid=\"book-for\"", memberPage);
+    }
+
+    [Fact]
+    public async Task Staff_choose_the_user_before_the_resources()
+    {
+        using var staff = await SignedInAsync("assistant", Permissions.BookResources, Permissions.BookForOthers);
+        using var member = await SignedInAsync("jdoe", Permissions.BookResources);
+
+        Assert.DoesNotContain("data-testid=\"booking-resources\"", await staff.GetStringAsync("/book"));
+        Assert.Contains("data-testid=\"booking-resources\"", await member.GetStringAsync("/book"));
     }
 }
