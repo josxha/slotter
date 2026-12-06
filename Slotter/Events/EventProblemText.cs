@@ -22,6 +22,9 @@ public static class EventProblemText
             EventProblemCode.DescriptionTooLong => Event.DescriptionMaxLength,
             EventProblemCode.ReasonTooLong => Event.CancellationReasonMaxLength,
             EventProblemCode.PlacesOutOfRange => Event.MaxPlaces,
+            EventProblemCode.TooManyQuestions => EventQuestion.MaxCount,
+            EventProblemCode.QuestionLabelTooLong => EventQuestion.LabelMaxLength,
+            EventProblemCode.QuestionMaxLengthOutOfRange => EventQuestion.MaxTextLength,
             _ => 0,
         };
         var text = localizer[$"Event_Problem_{problem.Code}", limit].Value;

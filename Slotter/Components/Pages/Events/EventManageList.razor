@@ -1,17 +1,14 @@
-@page "/events"
 @inject EventService Service
 @inject EventActions Actions
 @inject IOptions<AppOptions> App
 
-<AppPageTitle Title="@L["Event_List_Title"]"/>
-
+@* The "Manage" tab of /events: all events with management actions, for users with "manage events". *@
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Event_List_Title"]</MudText>
+    <MudText Class="flex-grow-1">@L["Event_List_Help"]</MudText>
     <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
         @L["Event_List_New"]
     </MudButton>
 </MudStack>
-<MudText Class="mb-4">@L["Event_List_Help"]</MudText>
 
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
     <MudSelect T="EventPeriod" Value="period" ValueChanged="PeriodChanged" Label="@L["Blocked_Filter_Period"]" Style="min-width: 220px"
@@ -40,7 +37,7 @@ else
             <MudTh>@L["Event_Field_Name"]</MudTh>
             <MudTh>@L["Event_Field_Period"]</MudTh>
             <MudTh>@L["Event_Field_Resources"]</MudTh>
-            <MudTh>@L["Event_Field_Places"]</MudTh>
+            <MudTh>@L["Event_Field_Registered"]</MudTh>
             <MudTh Style="text-align:right">@L["Event_Field_Fee"]</MudTh>
             <MudTh>@L["Event_Field_Responsible"]</MudTh>
             <MudTh></MudTh>
@@ -62,7 +59,7 @@ else
             </MudTd>
             <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>
             <MudTd DataLabel="@L["Event_Field_Resources"]">@EventFormat.Resources(context.Resources, L)</MudTd>
-            <MudTd DataLabel="@L["Event_Field_Places"]">@(context.Places?.ToString() ?? "–")</MudTd>
+            <MudTd DataLabel="@L["Event_Field_Registered"]">@EventFormat.Registered(context.RegistrationEnabled, context.Registered, context.Places, L)</MudTd>
             <MudTd DataLabel="@L["Event_Field_Fee"]" Style="text-align:right">
                 @(context.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])
             </MudTd>

@@ -15,26 +15,26 @@ A registration is its own entity `EventRegistration` and occupies no resource. T
 
 ### D2 Data model
 - `Event`: `RegistrationEnabled` (bool), `RegistrationAccess` (`AllUsers`, `Roles`), `CompletionRoleId` (nullable FK, set null on role delete).
-- `EventRegistrationRole` (EventId, RoleId), composite key; FKs cascade from event, restrict from role.
-- `EventQuestion` (Id, EventId, Position, Label, Type, Required, MaxLength, Choices as JSON string list, Url); cascade from event.
-- `EventRegistration` (Id, EventId, UserId, RegisteredAt, Status, CancelledAt, CancelledById, CancellationReason, Fee, Language, SendReminder, ReminderSentAt, CompletedAt, CompletedById, PaidAt, PaidById); unique index (EventId, UserId). Re-registration reuses the row and resets answers, fee, language, reminder and marks.
-- `EventRegistrationAnswer` (RegistrationId, Position, Label, Value); cascade from registration. Label and value are copies, as for booking attribute values.
+- `EventRegistrationRole` (EventId, RoleId), composite key; FKs cascade from event and role. Role deletion is blocked while an event that has not ended uses the role (D10).
+- `EventQuestion` (Id, EventId, Position, Label, Type, Required, MaxLength, Choices as JSON string list, Url); cascade from event. Saving the event replaces all questions.
+- `EventRegistration` (Id, EventId, UserId, RegisteredAt, ScheduledAt, Status, CancelledAt, CancelledById, CancellationReason, Fee, Culture, SendReminder, ReminderSentAt, CompletedAt, CompletedById, PaidAt, PaidById, Answers); unique index (EventId, UserId). Re-registration reuses the row and resets answers, fee, culture, reminder and marks.
+- `Answers` is a JSON column of `EventAnswer(Label, Type, Value)`. Label and value are copies, so changed or removed questions do not change stored answers.
 - Migration `AddEventRegistration`.
 
 ### D3 Serialized registration
 `EventRegistrationService.RegisterAsync` runs in one transaction (`BEGIN IMMEDIATE`, as `BookingService`): load event, check access, count active registrations, insert. The write lock makes the count and the insert atomic. The same lock covers `EventService.SaveAsync`, so place changes and registrations do not interleave.
 
 ### D4 Question validation shared with booking attributes
-The type checks of `BookingAttributes` (required, max length, choice) move to a static helper `AttributeAnswers` used by booking attributes and event questions. Questions are entered in the event form, not configuration, so label languages are not supported.
+`EventQuestions` maps each question to a `BookingAttributeDefinition` (key `q<position>`). `BookingAttributeRules.Check` and `Resolve` validate and normalize answers, and the booking form's attribute inputs (`AttributeInputs.razor`) render them. No new validation code. Questions are entered in the event form, not configuration, so label languages are not supported.
 
 ### D5 Access rules in one pure class
-`EventAccess` (no EF Core) decides `CanView`, `CanRegister` with a reason, `CanCancelOwn`, `CanMarkCompleted` from event state, the user's roles and permissions, registration state, active count and now. Pages and services use it; unit tests cover the matrix.
+`EventRegistrationRules` (no EF Core) decides `HasAccess`, `CanView`, `RegisterProblem`, `CancelOwnProblem`, `RemoveProblem` and `CompleteProblem` from event state, the user's roles and permissions, registration state, active count and now. `EventRegistrationService` loads the state and applies the rules; unit tests cover the matrix.
 
 ### D6 Completion role
-Setting `CompletionRoleId` checks `RoleRules.CanPassOn` against the actor's permissions and rejects `Administrator`. Marking completed adds the role through `RoleService` membership code, so the role assignment event log entry and the security stamp refresh (`Changes take effect immediately`) apply. The check happens when the role is set, not on every completion: the organizer may later lack the permissions without breaking the event.
+Setting `CompletionRoleId` checks `RoleRules.CanPassOn` against the actor's permissions and rejects `Administrator`. Marking completed adds the user role row in the same transaction and records `Roles.MemberAdded` with the actor. Permissions are read from the database per request, so the role takes effect immediately. The check happens when the role is set, not on every completion: the organizer may later lack the permissions without breaking the event.
 
 ### D7 Reminders
-`BookingReminderService` gets a second query for due registrations (`SendReminder`, `ReminderSentAt` null, event scheduled, registration active, start − lead ≤ now < start). It marks `ReminderSentAt` in the same transaction pattern as bookings. Moving an event resets `ReminderSentAt` of its registrations when the start changes.
+`BookingReminderService` gets a second query for due registrations (`SendReminder`, `ReminderSentAt` null, event scheduled, registration active, start − lead ≤ now < start, `ScheduledAt` before start − lead). It claims a registration with a conditional update, as for bookings. Moving the start sets `ScheduledAt` to now and clears `ReminderSentAt`.
 
 ### D8 Pages and URLs
 - `/events` (`EventsPage.razor`): tab "Upcoming" for all signed-in users, tab "Manage" with the existing list for "Manage events".
@@ -43,13 +43,13 @@ Setting `CompletionRoleId` checks `RoleRules.CanPassOn` against the actor's perm
 - The `Events` nav entry moves out of the permission check.
 
 ### D9 Emails
-New `EmailTypes`: `EventRegistered` (participant), `EventRegistrationNotice` (responsible: registered or cancelled), `EventRegistrationCancelled` (participant: removed or event cancelled, with reason), `EventMoved` (participant), `EventReminder` (participant). Sent after commit through `IEmailService`; failures are recorded and ignored, as for other emails.
+New `EmailTypes`: `EventRegistered` (participant), `EventRegistrationNotice` and `EventRegistrationCancelledNotice` (responsible user, not when they are the participant), `EventRegistrationRemoved` and `EventRegistrationEventCancelled` (participant, with reason), `EventMoved` (participant, with the old period), `EventReminder` (participant). Confirmation and reminder use the culture stored with the registration. Sent after commit by `RegistrationEmailSender` through `IEmailService`; failures are recorded and ignored, as for other emails.
 
 ### D10 Role deletion
-`RoleService.DeleteAsync` adds a check for events that have not ended and use the role for registration access or as completion role. For ended events the FK sets `CompletionRoleId` to null and the registration role rows are deleted in the same transaction.
+`RoleService.DeleteAsync` adds events that have not ended and use the role for registration access or as completion role to the in-use list (issue `RoleUsedByResource`, message names resources, option values and upcoming events). For ended events the FKs set `CompletionRoleId` to null and delete the registration role rows.
 
 ### D11 Account deletion
-An `IUserDeletionParticipant` deletes the user's registrations and sets actor columns (`CancelledById`, `CompletedById`, `PaidById`) to null.
+Foreign keys handle it: registrations of the user cascade, actor columns (`CancelledById`, `CompletedById`, `PaidById`) are set to null. No `IUserDeletionParticipant` is needed.
 
 ## Risks / Trade-offs
 

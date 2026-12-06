@@ -23,6 +23,8 @@ All selected resources are booked together or not at all. After saving, the book
 
 Path: **My bookings** (`/bookings`). Lists your bookings that have not ended, by start. **Show cancelled** includes cancelled bookings. Select a booking to open it.
 
+Below, **Events** lists your [event registrations](events.md#register) for events that have not ended, with a link to the event page. With **Show cancelled**, cancelled registrations are listed with their reason.
+
 ## All bookings
 
 Holders of "View bookings" and administrators see the tabs **Mine** and **All bookings** on **My bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
@@ -61,7 +63,7 @@ Emails are sent to the user the booking is for, in the language of the request t
 
 ## Bookings of events
 
-Bookings that an [event](events.md) makes for its responsible user show "Event: name" in the lists and a note on the booking page, with a link to the event for users with "Manage events". They cannot be changed or cancelled there; change or cancel the event instead.
+Bookings that an [event](events.md) makes for its responsible user show "Event: name" in the lists and a note on the booking page, with a link to the event for users who may view it (see [Events](events.md)). They cannot be changed or cancelled there; change or cancel the event instead.
 
 ## Rules
 

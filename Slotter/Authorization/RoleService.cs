@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.EventLog;
 
@@ -35,7 +36,8 @@ public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissionStore,
     ILookupNormalizer normalizer,
-    IEventRecorder events)
+    IEventRecorder events,
+    LocalClock clock)
 {
     public const int SearchMinLength = UserSearch.MinLength;
     public const int SearchMaxResults = UserSearch.MaxResults;
@@ -258,8 +260,11 @@ public sealed class RoleService(
         return RoleResult.Ok();
     }
 
-    /// <summary>Names of resources (booking access, role schedule) and option values ("Option: Value") that use the role.</summary>
-    private static async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
+    /// <summary>
+    /// Names of resources (booking access, role schedule), option values ("Option: Value") and events that have not ended (registration
+    /// access, completion role) that use the role.
+    /// </summary>
+    private async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
     {
         var resources = await db.Resources
             .Where(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId))
@@ -272,7 +277,13 @@ public sealed class RoleService(
             .Join(db.ResourceOptions, v => v.OptionId, o => o.Id, (v, o) => o.Name + ": " + v.Name)
             .OrderBy(n => n)
             .ToListAsync(ct);
-        return [.. resources, .. values];
+        var now = clock.Now;
+        var eventList = await db.Events
+            .Where(e => e.End > now && (e.CompletionRoleId == roleId || e.RegistrationRoles.Any(r => r.RoleId == roleId)))
+            .OrderBy(e => e.Start)
+            .Select(e => e.Name)
+            .ToListAsync(ct);
+        return [.. resources, .. values, .. eventList];
     }
 
     /// <summary>

@@ -1,0 +1,107 @@
+@page "/events"
+@attribute [Authorize]
+@inject EventRegistrationService Registrations
+@inject IOptions<AppOptions> App
+@inject IAuthorizationService Authorization
+
+<AppPageTitle Title="@L["Event_List_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Event_List_Title"]</MudText>
+
+<MudTabs Elevation="0" Rounded="true" PanelClass="pt-4" @bind-ActivePanelIndex="tab">
+    <MudTabPanel Text="@L["Event_Tab_Upcoming"]" data-testid="tab-upcoming">
+        <MudText Class="mb-4">@L["Event_Overview_Help"]</MudText>
+        <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+            <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["Event_Filter_From"]" Editable="true" Clearable="true"
+                           Style="max-width: 180px" data-testid="filter-from"/>
+            <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["Event_Filter_To"]" Editable="true" Clearable="true"
+                           Style="max-width: 180px" data-testid="filter-to"/>
+            <MudTextField T="string" Value="search" ValueChanged="SearchChanged" Label="@L["Event_Filter_Search"]" Clearable="true"
+                          MaxLength="EventRegistrationService.SearchMaxLength" DebounceInterval="300" Immediate="true"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width: 280px" data-testid="filter-search"/>
+        </MudStack>
+        @if (items is null)
+        {
+            <MudProgressLinear Indeterminate="true"/>
+        }
+        else if (items.Count == 0)
+        {
+            <MudText>@L["Event_Overview_Empty"]</MudText>
+        }
+        else
+        {
+            <MudTable Items="items" Hover="true" Dense="true" data-testid="overview">
+                <HeaderContent>
+                    <MudTh>@L["Event_Field_Name"]</MudTh>
+                    <MudTh>@L["Event_Field_Period"]</MudTh>
+                    <MudTh>@L["Event_Field_Places"]</MudTh>
+                    <MudTh Style="text-align:right">@L["Event_Field_Fee"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["Event_Field_Name"]">
+                        <MudLink Href="@($"events/{context.Id}")">@context.Name</MudLink>
+                        @if (context.Registration == EventRegistrationStatus.Registered)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Class="ml-2">@L["Event_Registered"]</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>
+                    <MudTd DataLabel="@L["Event_Field_Places"]">@EventFormat.FreePlaces(context.FreePlaces, L)</MudTd>
+                    <MudTd DataLabel="@L["Event_Field_Fee"]" Style="text-align:right">
+                        @(context.Fee is { } fee && fee > 0 ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudTabPanel>
+    @if (canManage)
+    {
+        <MudTabPanel Text="@L["Event_Tab_Manage"]" data-testid="tab-manage">
+            <EventManageList/>
+        </MudTabPanel>
+    }
+</MudTabs>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>1 opens the "Manage" tab, e.g. after saving an event.</summary>
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private List<EventOverviewItem>? items;
+    private DateTime? from;
+    private DateTime? to;
+    private string? search;
+    private bool canManage;
+    private int tab;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
+        tab = canManage && Tab == "manage" ? 1 : 0;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() =>
+        items = await Registrations.GetOverviewAsync((await AuthState).User, new EventOverviewFilter(
+            from is { } f ? DateOnly.FromDateTime(f) : null, to is { } t ? DateOnly.FromDateTime(t) : null, search));
+
+    private async Task FromChanged(DateTime? value)
+    {
+        from = value;
+        await LoadAsync();
+    }
+
+    private async Task ToChanged(DateTime? value)
+    {
+        to = value;
+        await LoadAsync();
+    }
+
+    private async Task SearchChanged(string? value)
+    {
+        search = value;
+        await LoadAsync();
+    }
+}

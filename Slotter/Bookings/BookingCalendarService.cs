@@ -16,6 +16,7 @@ public sealed class BookingCalendarService(
     ResourceService resources,
     PermissionStore permissions,
     OpeningHoursService openingHours,
+    Events.EventRegistrationService registrations,
     LocalClock clock)
 {
     private sealed record BookingRow(int ResourceId, int BookingId, DateTime Start, DateTime End, string? UserId, int? EventId);
@@ -154,7 +155,7 @@ public sealed class BookingCalendarService(
         var eventNames = eventIds.Count == 0
             ? []
             : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
-        var mayViewEvents = eventNames.Count > 0 && await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
+        var viewableEvents = await registrations.ViewableAsync(userId, eventNames.Keys, ct);
 
         var schedules = new Dictionary<int, OpeningHoursSchedule?>();
         async Task<List<TimeWindow>> WindowsAsync(IEnumerable<int> scheduleIds, DateTime day)
@@ -220,7 +221,7 @@ public sealed class BookingCalendarService(
                         BookingId: own || mayViewAll ? b.BookingId : null,
                         UserName: mayViewAll && b.EventId is null ? Name(names, b.UserId) : null,
                         EventName: eventName,
-                        EventId: mayViewEvents ? b.EventId : null));
+                        EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null));
                 }
 
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
@@ -239,7 +240,7 @@ public sealed class BookingCalendarService(
                         entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked, Reason: b.Reason, Blocked: count,
                             Instances: resource.Instances,
                             EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
-                            EventId: mayViewEvents ? b.EventId : null));
+                            EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null));
                     }
                 }
 

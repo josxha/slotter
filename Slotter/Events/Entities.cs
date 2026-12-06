@@ -64,7 +64,127 @@ public class Event
     public string? CancellationReason { get; set; }
 
     public List<EventResource> Resources { get; set; } = [];
+
+    /// <summary>Users can register only while this is on.</summary>
+    public bool RegistrationEnabled { get; set; }
+
+    public EventRegistrationAccess RegistrationAccess { get; set; }
+
+    /// <summary>Roles whose holders may register if <see cref="RegistrationAccess"/> is <see cref="EventRegistrationAccess.Roles"/>.</summary>
+    public List<EventRegistrationRole> RegistrationRoles { get; set; } = [];
+
+    /// <summary>Role a participant gets when marked completed; null = none. Set null when the role is deleted.</summary>
+    public string? CompletionRoleId { get; set; }
+
+    public List<EventQuestion> Questions { get; set; } = [];
 }
+
+public enum EventRegistrationAccess
+{
+    AllUsers,
+    Roles,
+}
+
+public class EventRegistrationRole
+{
+    public int EventId { get; set; }
+
+    public string RoleId { get; set; } = "";
+}
+
+/// <summary>A question participants answer when registering; checked like a booking attribute (see <see cref="EventQuestions"/>).</summary>
+public class EventQuestion
+{
+    public const int MaxCount = 10;
+    public const int LabelMaxLength = 200;
+    public const int MaxTextLength = 1000;
+    public const int MaxChoices = 20;
+    public const int UrlMaxLength = 2000;
+
+    public int Id { get; set; }
+
+    public int EventId { get; set; }
+
+    /// <summary>1-based order on the form.</summary>
+    public int Position { get; set; }
+
+    public string Label { get; set; } = "";
+
+    public Bookings.BookingAttributeType Type { get; set; }
+
+    public bool Required { get; set; }
+
+    /// <summary>For <see cref="Bookings.BookingAttributeType.Text"/>.</summary>
+    public int MaxLength { get; set; } = Bookings.BookingAttributeDefinition.DefaultMaxLength;
+
+    /// <summary>For <see cref="Bookings.BookingAttributeType.Select"/>; the choice text is also the stored value. Stored as JSON.</summary>
+    public List<string> Choices { get; set; } = [];
+
+    public string? Url { get; set; }
+}
+
+public enum EventRegistrationStatus
+{
+    Registered,
+    Cancelled,
+}
+
+/// <summary>
+/// A user's registration for an event; one row per user and event, reused when the user registers again. Not a booking: it occupies no
+/// resource. Timestamps are UTC unless noted.
+/// </summary>
+public class EventRegistration
+{
+    public const int CultureMaxLength = Bookings.Booking.CultureMaxLength;
+    public const int ReasonMaxLength = Event.CancellationReasonMaxLength;
+
+    public int Id { get; set; }
+
+    public int EventId { get; set; }
+
+    public Event? Event { get; set; }
+
+    public string UserId { get; set; } = "";
+
+    public DateTime RegisteredAt { get; set; }
+
+    /// <summary>Local wall-clock time at which the current event start became known to the registration; decides whether a reminder is due.</summary>
+    public DateTime ScheduledAt { get; set; }
+
+    public EventRegistrationStatus Status { get; set; }
+
+    public DateTime? CancelledAt { get; set; }
+
+    /// <summary>Null after that account was deleted.</summary>
+    public string? CancelledById { get; set; }
+
+    public string? CancellationReason { get; set; }
+
+    /// <summary>The event's fee at registration time; null = free.</summary>
+    public decimal? Fee { get; set; }
+
+    /// <summary>UI culture of the registering request; confirmation and reminder are rendered in it.</summary>
+    public string Culture { get; set; } = "en";
+
+    public bool SendReminder { get; set; } = true;
+
+    /// <summary>Null while the reminder for the current start is not sent.</summary>
+    public DateTime? ReminderSentAt { get; set; }
+
+    public DateTime? CompletedAt { get; set; }
+
+    public string? CompletedById { get; set; }
+
+    public DateTime? PaidAt { get; set; }
+
+    public string? PaidById { get; set; }
+
+    /// <summary>Answers with the question labels at registration time, in question order; stored as JSON.</summary>
+    public List<EventAnswer> Answers { get; set; } = [];
+}
+
+/// <summary>An answer: <see cref="Value"/> is the text, <c>true</c>/<c>false</c> or the choice.</summary>
+public sealed record EventAnswer(string Label, Bookings.BookingAttributeType Type, string Value);
 
 public class EventResource
 {

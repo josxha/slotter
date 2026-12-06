@@ -1,0 +1,24 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText>@L["Registration_Remove_Help", Name]</MudText>
+            <MudTextField @bind-Value="reason" Label="@L["Registration_Field_Reason"]" Lines="2" AutoGrow="true"
+                          MaxLength="EventRegistration.ReasonMaxLength" Counter="EventRegistration.ReasonMaxLength" data-testid="remove-reason"/>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="() => MudDialog.Close(DialogResult.Ok(reason?.Trim()))"
+                   data-testid="remove-confirm">
+            @L["Registration_Remove"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public string Name { get; set; } = "";
+
+    private string? reason;
+}

@@ -1,0 +1,78 @@
+@using System.Globalization
+
+@* Input fields for booking attributes or event questions. Errors are keyed by BookingFields.Attribute(key) and shown when ShowErrors is set. *@
+@foreach (var definition in Definitions)
+{
+    var key = definition.Key;
+    var label = definition.LabelFor(CultureInfo.CurrentUICulture);
+    var field = BookingFields.Attribute(key);
+    var error = ShowErrors ? Errors.GetValueOrDefault(field) : null;
+    @switch (definition.Type)
+    {
+        case BookingAttributeType.Checkbox:
+            <div>
+                <MudCheckBox T="bool" Value="@(Values.GetValueOrDefault(key) == BookingAttributeRules.True)"
+                             ValueChanged="v => ChangedAsync(key, v ? BookingAttributeRules.True : BookingAttributeRules.False)"
+                             Color="Color.Primary" Required="definition.Required" Disabled="Disabled" data-testid="@($"attribute-{key}")">
+                    @if (definition.Url is { Length: > 0 } url)
+                    {
+                        <MudLink Href="@url" Target="_blank" rel="noopener">@label</MudLink>
+                    }
+                    else
+                    {
+                        @label
+                    }
+                    @if (definition.Required)
+                    {
+                        <span> *</span>
+                    }
+                </MudCheckBox>
+                @if (error is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@error</MudText>
+                }
+            </div>
+            break;
+        case BookingAttributeType.Select:
+            <MudSelect T="string" Value="@Values.GetValueOrDefault(key)" ValueChanged="v => ChangedAsync(key, v)"
+                       Label="@label" Required="definition.Required" Clearable="!definition.Required" Disabled="Disabled"
+                       ToStringFunc="v => definition.Choices.FirstOrDefault(c => c.Value == v)?.LabelFor(CultureInfo.CurrentUICulture) ?? string.Empty"
+                       Error="@(error is not null)" ErrorText="@error" data-testid="@($"attribute-{key}")">
+                @foreach (var choice in definition.Choices)
+                {
+                    <MudSelectItem T="string" Value="choice.Value">@choice.LabelFor(CultureInfo.CurrentUICulture)</MudSelectItem>
+                }
+            </MudSelect>
+            <AttributeLink Definition="definition" Label="@label"/>
+            break;
+        default:
+            <MudTextField T="string" Value="@Values.GetValueOrDefault(key)" ValueChanged="v => ChangedAsync(key, v)"
+                          Label="@label" Required="definition.Required" MaxLength="definition.MaxLength" Immediate="false" Disabled="Disabled"
+                          Error="@(error is not null)" ErrorText="@error" data-testid="@($"attribute-{key}")"/>
+            <AttributeLink Definition="definition" Label="@label"/>
+            break;
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BookingAttributeDefinition> Definitions { get; set; } = [];
+
+    /// <summary>Key → raw value; changed in place.</summary>
+    [Parameter, EditorRequired] public Dictionary<string, string?> Values { get; set; } = [];
+
+    /// <summary>Field (<see cref="BookingFields.Attribute"/>) → error text.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string> Errors { get; set; } = new Dictionary<string, string>();
+
+    [Parameter] public bool ShowErrors { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called after a value changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task ChangedAsync(string key, string? value)
+    {
+        Values[key] = value;
+        await OnChanged.InvokeAsync();
+    }
+}

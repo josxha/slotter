@@ -29,4 +29,11 @@ public static class EmailTypes
     public const string BookingCancelled = "BookingCancelled";
     public const string EventAssigned = "EventAssigned";
     public const string EventCancelled = "EventCancelled";
+    public const string EventRegistered = "EventRegistered";
+    public const string EventRegistrationNotice = "EventRegistrationNotice";
+    public const string EventRegistrationCancelledNotice = "EventRegistrationCancelledNotice";
+    public const string EventRegistrationRemoved = "EventRegistrationRemoved";
+    public const string EventRegistrationEventCancelled = "EventRegistrationEventCancelled";
+    public const string EventMoved = "EventMoved";
+    public const string EventReminder = "EventReminder";
 }

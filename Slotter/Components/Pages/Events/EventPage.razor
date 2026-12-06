@@ -1,0 +1,294 @@
+@page "/events/{Id:int}"
+@attribute [Authorize]
+@using System.Globalization
+@inject EventRegistrationService Registrations
+@inject EventService Service
+@inject EventActions Actions
+@inject IOptions<AppOptions> App
+@inject IOptionsMonitor<BookingsOptions> BookingOptions
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<AppPageTitle Title="@(info?.Name ?? L["Event_List_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap">
+    <MudIconButton Href="events" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="flex-grow-1">@(info?.Name ?? L["Event_List_Title"])</MudText>
+    @if (summary is not null)
+    {
+        @if (summary.IsChangeable)
+        {
+            <MudButton Href="@($"events/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
+                @L["Event_Edit"]
+            </MudButton>
+        }
+        <MudButton Href="@($"events/new?copy={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">@L["Event_Copy"]</MudButton>
+        @if (summary.IsChangeable)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy" OnClick="CancelEventAsync">
+                @L["Event_Cancel"]
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteEventAsync">
+                @L["Res_Delete"]
+            </MudButton>
+        }
+    }
+</MudStack>
+
+@if (info is null)
+{
+    @if (loaded)
+    {
+        <MudAlert Severity="Severity.Error">@L["Event_Problem_NotFound"]</MudAlert>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true"/>
+    }
+}
+else
+{
+    <MudStack Spacing="4">
+        @if (info.Status == EventStatus.Cancelled)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="event-cancelled">@L["Event_ReadOnly_Cancelled", info.CancellationReason ?? ""]</MudAlert>
+        }
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudSimpleTable Dense="true" Elevation="0">
+                <tbody>
+                <tr>
+                    <th style="width: 12rem">@L["Event_Field_Period"]</th>
+                    <td>@BlockedTimeFormat.Period(info.Start, info.End, L)</td>
+                </tr>
+                @if (info.RegistrationEnabled)
+                {
+                    <tr>
+                        <th>@L["Event_Field_Places"]</th>
+                        <td data-testid="free-places">@EventFormat.FreePlaces(info.FreePlaces, L)</td>
+                    </tr>
+                }
+                <tr>
+                    <th>@L["Event_Field_Fee"]</th>
+                    <td>@(info.Fee is { } fee && fee > 0 ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</td>
+                </tr>
+                @if (summary is not null)
+                {
+                    <tr>
+                        <th>@L["Event_Field_Responsible"]</th>
+                        <td>@(summary.Responsible?.Display ?? L["Booking_DeletedUser"])</td>
+                    </tr>
+                    <tr>
+                        <th>@L["Event_Field_Resources"]</th>
+                        <td>@EventFormat.Resources(summary.Resources, L)</td>
+                    </tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+            @if (!string.IsNullOrWhiteSpace(info.Description))
+            {
+                <MudText Class="mt-3" Style="white-space: pre-line" data-testid="description">@info.Description</MudText>
+            }
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="registration">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Event_Field_Registration"]</MudText>
+            @if (info.Own is { Status: EventRegistrationStatus.Registered } own)
+            {
+                <MudAlert Severity="Severity.Success" Dense="true" data-testid="registered">
+                    @L["Registration_YouAreRegistered", Clock.ToLocal(own.RegisteredAt).ToString("g")]
+                </MudAlert>
+                @if (own.Answers.Count > 0 || own.Fee is > 0)
+                {
+                    <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
+                        <tbody>
+                        @if (own.Fee is { } ownFee && ownFee > 0)
+                        {
+                            <tr><th style="width: 12rem">@L["Event_Field_Fee"]</th><td>@CurrencyFormat.Format(ownFee, App.Value.Currency)</td></tr>
+                        }
+                        @foreach (var answer in own.Answers)
+                        {
+                            <tr><th>@answer.Label</th><td>@AnswerText(answer)</td></tr>
+                        }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+                @if (info.CanCancelOwn)
+                {
+                    <MudButton Class="mt-2" Variant="Variant.Outlined" Color="Color.Error" OnClick="CancelOwnAsync" Disabled="busy"
+                               data-testid="cancel-registration">
+                        @L["Registration_Cancel"]
+                    </MudButton>
+                }
+            }
+            else
+            {
+                @if (info.Own is { Status: EventRegistrationStatus.Cancelled } cancelled)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="registration-cancelled">
+                        @(cancelled.CancellationReason is { } reason ? L["Registration_CancelledWithReason", reason] : L["Registration_CancelledInfo"])
+                    </MudAlert>
+                }
+                @if (info.RegisterProblem is null)
+                {
+                    <MudStack Spacing="2">
+                        <AttributeInputs Definitions="info.Questions" Values="answers" Errors="answerErrors" ShowErrors="true" Disabled="busy"/>
+                        @if (BookingOptions.CurrentValue.ReminderLeadMinutes > 0)
+                        {
+                            <MudCheckBox T="bool" @bind-Value="sendReminder" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+                        }
+                        <div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegisterAsync" Disabled="busy" data-testid="register">
+                                @L["Registration_Register"]
+                            </MudButton>
+                        </div>
+                    </MudStack>
+                }
+                else
+                {
+                    <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"]</MudText>
+                    @if (info.RegisterProblem == RegistrationProblemCode.NoPlacesLeft)
+                    {
+                        <MudButton Class="mt-2" Variant="Variant.Filled" Color="Color.Primary" Disabled="true" data-testid="register">
+                            @L["Registration_Register"]
+                        </MudButton>
+                    }
+                }
+            }
+        </MudPaper>
+
+        @if (info.CanManage)
+        {
+            <ParticipantList Page="info" OnChanged="ReloadAsync"/>
+        }
+
+        @if (history is not null)
+        {
+            <EventHistoryPanel Entries="history"/>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private EventPageInfo? info;
+    private EventSummary? summary;
+    private List<EventHistoryEntry>? history;
+    private Dictionary<string, string?> answers = [];
+    private Dictionary<string, string> answerErrors = [];
+    private bool sendReminder = true;
+    private bool loaded;
+    private bool busy;
+    private int? loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == Id)
+        {
+            return;
+        }
+
+        loadedFor = Id;
+        (answers, answerErrors, sendReminder) = ([], [], true);
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var user = (await AuthState).User;
+        info = await Registrations.GetPageAsync(user, Id);
+        if (info is { CanManage: true })
+        {
+            summary = await Service.GetAsync(user, Id);
+            history = await Service.GetHistoryAsync(user, Id);
+        }
+        else
+        {
+            (summary, history) = (null, null);
+        }
+
+        loaded = true;
+    }
+
+    private async Task RegisterAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Registrations.RegisterAsync((await AuthState).User, Id, answers, sendReminder);
+            answerErrors = result.Problems.Where(p => p.Detail is not null)
+                .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p.Detail!))));
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["Registration_Registered"], Severity.Success);
+            }
+            else
+            {
+                foreach (var problem in result.Problems.Where(p => p.Detail is null))
+                {
+                    Snackbar.Add(L[$"Registration_Problem_{problem.Code}"], Severity.Error);
+                }
+
+                if (answerErrors.Count > 0)
+                {
+                    Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                }
+            }
+
+            await ReloadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task CancelOwnAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Registration_Cancel"], L["Registration_Cancel_Confirm", info!.Name],
+            yesText: L["Registration_Cancel"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Registrations.CancelOwnAsync((await AuthState).User, Id);
+            Snackbar.Add(result.Succeeded ? L["Registration_CancelledSnack"] : L[$"Registration_Problem_{result.Problems[0].Code}"],
+                result.Succeeded ? Severity.Success : Severity.Error);
+            await ReloadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task CancelEventAsync()
+    {
+        if (await Actions.CancelAsync((await AuthState).User, summary!))
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task DeleteEventAsync()
+    {
+        if (await Actions.DeleteAsync((await AuthState).User, summary!))
+        {
+            Navigation.NavigateTo("events?tab=manage");
+        }
+    }
+
+    private string AnswerText(EventAnswer answer) => EventAnswerFormat.Text(answer, L);
+}

@@ -1,0 +1,127 @@
+namespace Slotter.Events;
+
+/// <summary>Reason a registration operation is rejected. UI text from resx <c>Registration_Problem_{name}</c>.</summary>
+public enum RegistrationProblemCode
+{
+    NotAllowed,
+    NotFound,
+
+    /// <summary>The event is cancelled or has registration off.</summary>
+    NotOpen,
+
+    /// <summary>The event has started.</summary>
+    Closed,
+    NoAccess,
+    AlreadyRegistered,
+    NoPlacesLeft,
+    NotRegistered,
+
+    /// <summary>The event has ended; participants are no longer removed.</summary>
+    Ended,
+    NotStarted,
+    NoFee,
+    ReasonTooLong,
+
+    /// <summary>An answer is missing or invalid; <see cref="RegistrationProblem.Field"/> names the question.</summary>
+    Answer,
+}
+
+/// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>
+/// <param name="ActiveRegistrations">Registrations with status registered.</param>
+public sealed record RegistrationEventState(
+    EventStatus Status,
+    DateTime Start,
+    DateTime End,
+    bool RegistrationEnabled,
+    EventRegistrationAccess Access,
+    IReadOnlySet<string> AccessRoleIds,
+    int? Places,
+    int ActiveRegistrations);
+
+/// <summary>The acting user as the registration rules see them.</summary>
+/// <param name="Registration">Status of the user's registration for the event; null if none.</param>
+public sealed record RegistrationUserState(
+    IReadOnlySet<string> RoleIds,
+    bool IsAdministrator,
+    bool CanManageEvents,
+    EventRegistrationStatus? Registration);
+
+/// <summary>Who may view, register, cancel and complete; free of EF Core and UI so it can be unit-tested.</summary>
+public static class EventRegistrationRules
+{
+    /// <summary>Holds a selected role, or access is all signed-in users; administrators always.</summary>
+    public static bool HasAccess(RegistrationEventState ev, RegistrationUserState user) =>
+        user.IsAdministrator || ev.Access == EventRegistrationAccess.AllUsers || ev.AccessRoleIds.Overlaps(user.RoleIds);
+
+    /// <summary>
+    /// Managers; users with a registration of any status; users who may register apart from places and start (scheduled, registration
+    /// on, access).
+    /// </summary>
+    public static bool CanView(RegistrationEventState ev, RegistrationUserState user) =>
+        user.CanManageEvents
+        || user.Registration is not null
+        || (ev.Status == EventStatus.Scheduled && ev.RegistrationEnabled && HasAccess(ev, user));
+
+    /// <summary>Null if the user may register now; otherwise the first reason in the order the user can act on it.</summary>
+    public static RegistrationProblemCode? RegisterProblem(RegistrationEventState ev, RegistrationUserState user, DateTime now)
+    {
+        if (ev.Status != EventStatus.Scheduled || !ev.RegistrationEnabled)
+        {
+            return RegistrationProblemCode.NotOpen;
+        }
+
+        if (ev.Start <= now)
+        {
+            return RegistrationProblemCode.Closed;
+        }
+
+        if (user.Registration == EventRegistrationStatus.Registered)
+        {
+            return RegistrationProblemCode.AlreadyRegistered;
+        }
+
+        if (!HasAccess(ev, user))
+        {
+            return RegistrationProblemCode.NoAccess;
+        }
+
+        return ev.Places is { } places && ev.ActiveRegistrations >= places ? RegistrationProblemCode.NoPlacesLeft : null;
+    }
+
+    /// <summary>Null if the participant may cancel their own registration now.</summary>
+    public static RegistrationProblemCode? CancelOwnProblem(RegistrationEventState ev, EventRegistrationStatus? registration, DateTime now)
+    {
+        if (registration != EventRegistrationStatus.Registered)
+        {
+            return RegistrationProblemCode.NotRegistered;
+        }
+
+        return ev.Start <= now ? RegistrationProblemCode.Closed : null;
+    }
+
+    /// <summary>Null if a manager may remove a registered participant now.</summary>
+    public static RegistrationProblemCode? RemoveProblem(RegistrationEventState ev, EventRegistrationStatus registration, DateTime now)
+    {
+        if (registration != EventRegistrationStatus.Registered)
+        {
+            return RegistrationProblemCode.NotRegistered;
+        }
+
+        return ev.End <= now ? RegistrationProblemCode.Ended : null;
+    }
+
+    /// <summary>Null if a manager may set or remove the completion mark now.</summary>
+    public static RegistrationProblemCode? CompleteProblem(RegistrationEventState ev, EventRegistrationStatus registration, DateTime now)
+    {
+        if (registration != EventRegistrationStatus.Registered)
+        {
+            return RegistrationProblemCode.NotRegistered;
+        }
+
+        return ev.Start > now ? RegistrationProblemCode.NotStarted : null;
+    }
+
+    /// <summary>Free places; null if the event has no limit. Never negative.</summary>
+    public static int? FreePlaces(int? places, int activeRegistrations) =>
+        places is { } p ? Math.Max(0, p - activeRegistrations) : null;
+}

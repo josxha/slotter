@@ -1,0 +1,134 @@
+@inject EventRegistrationService Registrations
+@inject IOptions<AppOptions> App
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject LocalClock Clock
+
+@* Participants of an event for users with "manage events": remove, paid and completed marks. *@
+<MudPaper Class="pa-4" Outlined="true" data-testid="participants">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+        <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Registration_Participants", Registered.Count]</MudText>
+        <MudSwitch T="bool" @bind-Value="showCancelled" Color="Color.Primary" Label="@L["Event_Filter_ShowCancelled"]"/>
+    </MudStack>
+    @if (Shown.Count == 0)
+    {
+        <MudText>@L["Registration_NoParticipants"]</MudText>
+    }
+    else
+    {
+        <MudTable Items="Shown" Dense="true" Hover="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>@L["Registration_Field_Participant"]</MudTh>
+                <MudTh>@L["Registration_Field_RegisteredAt"]</MudTh>
+                <MudTh>@L["Registration_Field_Answers"]</MudTh>
+                <MudTh>@L["Event_Field_Fee"]</MudTh>
+                <MudTh>@L["Registration_Field_Completed"]</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["Registration_Field_Participant"]">
+                    @(context.User?.Display ?? L["Booking_DeletedUser"])
+                    @if (context.Email is { Length: > 0 } email)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block">@email</MudText>
+                    }
+                    @if (context.Status == EventRegistrationStatus.Cancelled)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Registration_StatusCancelled"]</MudChip>
+                        @if (context.CancellationReason is { } reason)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
+                        }
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["Registration_Field_RegisteredAt"]">@Clock.ToLocal(context.RegisteredAt).ToString("g")</MudTd>
+                <MudTd DataLabel="@L["Registration_Field_Answers"]">
+                    @foreach (var answer in context.Answers)
+                    {
+                        <div><strong>@answer.Label:</strong> @EventAnswerFormat.Text(answer, L)</div>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["Event_Field_Fee"]">
+                    @if (context.Fee is { } fee && fee > 0)
+                    {
+                        <MudCheckBox T="bool" Value="context.PaidAt is not null" ValueChanged="v => SetPaidAsync(context, v)" Color="Color.Primary"
+                                     Label="@($"{CurrencyFormat.Format(fee, App.Value.Currency)} · {L["Registration_Paid"]}")" Dense="true"
+                                     data-testid="paid"/>
+                    }
+                    else
+                    {
+                        @L["Event_Free"]
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["Registration_Field_Completed"]">
+                    @if (context.Status == EventRegistrationStatus.Registered && Page.HasStarted)
+                    {
+                        <MudCheckBox T="bool" Value="context.CompletedAt is not null" ValueChanged="v => SetCompletedAsync(context, v)"
+                                     Color="Color.Primary" Dense="true" aria-label="@L["Registration_Field_Completed"]" data-testid="completed"/>
+                    }
+                    else if (context.CompletedAt is not null)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success"/>
+                    }
+                </MudTd>
+                <MudTd Style="text-align: right">
+                    @if (context.Status == EventRegistrationStatus.Registered && !Page.HasEnded)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error" Size="Size.Small" OnClick="() => RemoveAsync(context)"
+                                       aria-label="@L["Registration_Remove"]" title="@L["Registration_Remove"]" data-testid="remove"/>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public EventPageInfo Page { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private bool showCancelled;
+
+    private List<Participant> Registered => Page.Participants.Where(p => p.Status == EventRegistrationStatus.Registered).ToList();
+
+    private List<Participant> Shown => showCancelled ? Page.Participants.ToList() : Registered;
+
+    private async Task SetPaidAsync(Participant p, bool paid) =>
+        await ReportAsync(await Registrations.SetPaidAsync((await AuthState).User, p.RegistrationId, paid), null);
+
+    private async Task SetCompletedAsync(Participant p, bool completed) =>
+        await ReportAsync(await Registrations.SetCompletedAsync((await AuthState).User, p.RegistrationId, completed), null);
+
+    private async Task RemoveAsync(Participant p)
+    {
+        var parameters = new DialogParameters<RemoveParticipantDialog> { { d => d.Name, p.User?.Display ?? "" } };
+        var dialog = await Dialogs.ShowAsync<RemoveParticipantDialog>(L["Registration_Remove"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is not { Canceled: false } result)
+        {
+            return;
+        }
+
+        await ReportAsync(await Registrations.RemoveAsync((await AuthState).User, p.RegistrationId, result.Data as string), L["Registration_Removed"]);
+    }
+
+    private async Task ReportAsync(RegistrationResult result, string? success)
+    {
+        if (result.Succeeded)
+        {
+            if (success is not null)
+            {
+                Snackbar.Add(success, Severity.Success);
+            }
+        }
+        else
+        {
+            Snackbar.Add(L[$"Registration_Problem_{result.Problems[0].Code}"], Severity.Error);
+        }
+
+        await OnChanged.InvokeAsync();
+    }
+}

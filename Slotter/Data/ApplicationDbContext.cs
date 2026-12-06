@@ -59,6 +59,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<EventChange> EventChanges => Set<EventChange>();
 
+    public DbSet<EventRegistrationRole> EventRegistrationRoles => Set<EventRegistrationRole>();
+
+    public DbSet<EventQuestion> EventQuestions => Set<EventQuestion>();
+
+    public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -114,6 +120,48 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         });
 
         // Blocked times of an event go with it; its bookings stay as usage records without the link.
+        builder.Entity<Event>(e =>
+        {
+            e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(v => v.CompletionRoleId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.EventId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventRegistrationRole>(e =>
+        {
+            e.ToTable("EventRegistrationRoles");
+            e.HasKey(r => new { r.EventId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventQuestion>(e =>
+        {
+            e.ToTable("EventQuestions");
+            e.Property(q => q.Label).HasMaxLength(EventQuestion.LabelMaxLength).IsRequired();
+            e.Property(q => q.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(q => q.Url).HasMaxLength(EventQuestion.UrlMaxLength);
+            e.Property(q => q.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
+            e.HasIndex(q => new { q.EventId, q.Position });
+        });
+
+        builder.Entity<EventRegistration>(e =>
+        {
+            e.ToTable("EventRegistrations");
+            e.HasOne(r => r.Event).WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => new { r.EventId, r.UserId }).IsUnique();
+            e.HasIndex(r => r.UserId);
+            e.Property(r => r.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(r => r.Culture).HasMaxLength(EventRegistration.CultureMaxLength).IsRequired();
+            e.Property(r => r.CancellationReason).HasMaxLength(EventRegistration.ReasonMaxLength);
+            e.Property(r => r.Fee).HasPrecision(9, 2);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.CancelledById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.CompletedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.PaidById).OnDelete(DeleteBehavior.SetNull);
+            e.Property(r => r.Answers).HasConversion(JsonListConverter<EventAnswer>(), JsonListComparer<EventAnswer>()).IsRequired();
+        });
+
         builder.Entity<BlockedTime>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<Booking>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
     }

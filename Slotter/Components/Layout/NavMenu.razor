@@ -9,8 +9,6 @@
     <AuthorizeView>
         <MudNavLink Href="calendar" Icon="@Icons.Material.Filled.CalendarViewDay">@L["Nav_Calendar"]</MudNavLink>
         <MudNavLink Href="bookings" Icon="@Icons.Material.Filled.EventNote">@L["Nav_MyBookings"]</MudNavLink>
-    </AuthorizeView>
-    <AuthorizeView Policy="@Permissions.ManageEvents">
         <MudNavLink Href="events" Icon="@Icons.Material.Filled.Event">@L["Nav_Events"]</MudNavLink>
     </AuthorizeView>
 
