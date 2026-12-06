@@ -71,8 +71,13 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.True((await openingHours.SaveAsync(Admin, lab)).Succeeded);
         await CreateResourceAsync("Laser cutter", r => r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = staffId }));
         await CreateResourceAsync("Prusa MK4", r => r.DefaultScheduleId = staffId);
+        var building = new OpeningHoursSchedule { Name = "Building" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "08:00", "20:00");
+        var buildingId = (await openingHours.SaveAsync(Admin, building)).Id!.Value;
+        await CreateResourceAsync("Drill press", r => r.DefaultScheduleId = buildingId);
 
         var day = await DayAsync(Jdoe, Monday);
+
+        Assert.Empty(day.Resources.Single(r => r.Name == "Drill press").Highlights);
 
         var laser = day.Resources.Single(r => r.Name == "Laser cutter");
         Assert.Equal([("Lab", ScheduleColor.Green, At(Monday, "12:00"), At(Monday, "18:00")),

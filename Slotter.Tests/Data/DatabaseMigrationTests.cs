@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Slotter.Authorization;
 using Slotter.Data;
 
@@ -40,6 +41,23 @@ public sealed class DatabaseMigrationTests : IDisposable
     {
         await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
         await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task Waits_for_the_migration_lock_until_the_timeout_and_frees_it_afterwards()
+    {
+        await using (var holder = new NpgsqlConnection(_database.ConnectionString))
+        {
+            await holder.OpenAsync();
+            await using var command = new NpgsqlCommand($"SELECT pg_advisory_lock({DatabaseMigrationExtensions.MigrationLockKey})", holder);
+            await command.ExecuteNonQueryAsync();
+
+            await Assert.ThrowsAsync<TimeoutException>(() => _services.MigrateDatabaseAsync(TimeSpan.FromSeconds(2)));
+        }
+
+        // The holder's session ended with its connection (pooled connections are cleared below), and the cancelled call left no lock behind.
+        NpgsqlConnection.ClearAllPools();
+        await _services.MigrateDatabaseAsync(TimeSpan.FromSeconds(30));
     }
 
     [Fact]

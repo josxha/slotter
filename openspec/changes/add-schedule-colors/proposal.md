@@ -4,7 +4,7 @@ The booking calendar shades closed times but does not show which schedule a reso
 
 ## What Changes
 
-- A schedule gets an optional colour from a fixed set of pastel colours (green, blue, yellow, orange, red, purple, teal, grey).
+- A schedule gets an optional colour from a fixed set of six colours (green, blue, yellow, orange, red, purple).
 - The opening hours form offers the colour; the list shows it as a swatch. Copying a schedule copies its colour.
 - The booking calendar draws the open windows of each coloured schedule of a resource as a background band in the resource's row, for every viewer, and shows a legend with the schedule names below the grid.
 - Schedules without a colour look as before.

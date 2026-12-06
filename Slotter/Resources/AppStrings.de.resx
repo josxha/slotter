@@ -753,12 +753,6 @@
   <data name="OH_Color_Purple" xml:space="preserve">
     <value>Lila</value>
   </data>
-  <data name="OH_Color_Teal" xml:space="preserve">
-    <value>Türkis</value>
-  </data>
-  <data name="OH_Color_Gray" xml:space="preserve">
-    <value>Grau</value>
-  </data>
   <data name="OH_Form_TitleNew" xml:space="preserve">
     <value>Neuer Zeitplan</value>
   </data>

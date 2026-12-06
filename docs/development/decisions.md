@@ -264,5 +264,5 @@ Format:
 - Date: 2026-12-06
 - Status: Accepted
 - Context: Npgsql's migration lock is a table lock inside the migration transaction. With more than one pending migration it is released when the first migration commits, so a second instance starting at the same time applied the next migration again and failed.
-- Decision: `MigrateDatabaseAsync` holds a session advisory lock (`MigrationLockKey`) on its own connection from the check for pending migrations until `MigrateAsync` returns, and releases it explicitly (pooled connections keep session locks). The wait is bounded by the migration timeout (refines 035).
+- Decision: `MigrateDatabaseAsync` holds a session advisory lock (`MigrationLockKey`) on its own unpooled connection from the check for pending migrations until `MigrateAsync` returns; closing the connection frees the lock (a pooled connection would keep it, e.g. after a cancellation right after the grant). The wait is bounded by the migration timeout (refines 035).
 - Consequences: Concurrent starts run their migrations one after another; the second finds nothing pending. A killed instance releases the lock when its connection closes.

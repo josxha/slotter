@@ -8,7 +8,7 @@ Opening hours are named schedules (e.g. "Building", "Lab"). They define when som
 - **Validity period**: optional start and end date. Outside of it the schedule is closed.
 - **Exceptions**: a date or date range with a reason, either closed (e.g. a holiday) or with its own time windows.
 - **Parent schedule**: limits a schedule. A child is only open when both the child and its parent are open, e.g. "Lab" inside "Building".
-- **Colour**: optional pastel colour (e.g. green for "Lab", blue for "Staff hours"). The [booking calendar](booking-calendar.md) shows the open windows of coloured schedules as background bands with a legend.
+- **Colour**: optional colour (e.g. green for "Lab", blue for "Staff hours"). The [booking calendar](booking-calendar.md) shows the open windows of coloured schedules as background bands with a legend.
 - Times are local wall-clock times in the instance time zone (see [Configuration](../get-started/configuration.md)).
 
 ## Create or edit a schedule

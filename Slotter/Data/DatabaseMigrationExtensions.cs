@@ -30,27 +30,22 @@ public static class DatabaseMigrationExtensions
 
         try
         {
-            // Session lock on its own connection; released explicitly because pooled connections keep session locks.
-            await using var lockConnection = new NpgsqlConnection(db.Database.GetConnectionString());
+            // Session lock on its own unpooled connection: closing it ends the session and frees the lock in every case
+            // (cancelled right after the grant, broken connection), while a pooled connection would keep holding it.
+            var lockConnectionString = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()) { Pooling = false };
+            await using var lockConnection = new NpgsqlConnection(lockConnectionString.ConnectionString);
             await lockConnection.OpenAsync(cts.Token);
             await ExecuteAsync(lockConnection, $"SELECT pg_advisory_lock({MigrationLockKey})", cts.Token);
-            try
-            {
-                var pending = (await db.Database.GetPendingMigrationsAsync(cts.Token)).ToList();
-                if (pending.Count == 0)
-                {
-                    logger.LogInformation("Database schema is up to date");
-                    return;
-                }
 
-                logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
-                await db.Database.MigrateAsync(cts.Token);
-            }
-            finally
+            var pending = (await db.Database.GetPendingMigrationsAsync(cts.Token)).ToList();
+            if (pending.Count == 0)
             {
-                await ExecuteAsync(lockConnection, $"SELECT pg_advisory_unlock({MigrationLockKey})", CancellationToken.None);
+                logger.LogInformation("Database schema is up to date");
+                return;
             }
 
+            logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
+            await db.Database.MigrateAsync(cts.Token);
             logger.LogInformation("Migrations applied");
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)

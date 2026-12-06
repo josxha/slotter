@@ -753,12 +753,6 @@
   <data name="OH_Color_Purple" xml:space="preserve">
     <value>Purple</value>
   </data>
-  <data name="OH_Color_Teal" xml:space="preserve">
-    <value>Teal</value>
-  </data>
-  <data name="OH_Color_Gray" xml:space="preserve">
-    <value>Grey</value>
-  </data>
   <data name="OH_Form_TitleNew" xml:space="preserve">
     <value>New schedule</value>
   </data>

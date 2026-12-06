@@ -425,10 +425,7 @@ else
     private static string? Link(CalendarEntry entry) =>
         entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null;
 
-    /// <summary>Coloured schedules shown in the loaded days, by name.</summary>
-    private List<(string Schedule, ScheduleColor Color)> Legend() =>
-        (days ?? []).SelectMany(d => d.Resources).SelectMany(r => r.Highlights).Select(h => (h.Schedule, h.Color)).Distinct()
-            .OrderBy(x => x.Schedule, StringComparer.CurrentCultureIgnoreCase).ToList();
+    private List<(string Schedule, ScheduleColor Color)> Legend() => CalendarLayout.Legend(days ?? []);
 
     private static string EntryClass(CalendarEntry entry) => entry.Kind switch
     {
@@ -458,8 +455,7 @@ else
             <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
                 @foreach (var h in resource.Highlights)
                 {
-                    <div class="@($"cal-open {ScheduleColors.CssClass(h.Color)}")" style="left: @Pct(day, h.Start); width: @Width(day, h.Start, h.End)"
-                         title="@h.Schedule"></div>
+                    <div class="@($"cal-open {ScheduleColors.CssClass(h.Color)}")" style="left: @Pct(day, h.Start); width: @Width(day, h.Start, h.End)"></div>
                 }
                 @foreach (var (start, end) in resource.Closed)
                 {
@@ -473,7 +469,7 @@ else
                 @for (var i = 0; i < resource.Slots.Count; i++)
                 {
                     var slot = resource.Slots[i];
-                    <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i"
+                    <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i" title="@CalendarLayout.SlotSchedules(resource, slot)"
                          data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
                          style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }

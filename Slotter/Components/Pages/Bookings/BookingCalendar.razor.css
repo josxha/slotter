@@ -68,6 +68,10 @@
     pointer-events: none;
 }
 
+.cal-open {
+    border-top: 3px solid var(--oh);
+}
+
 .cal-closed {
     background: repeating-linear-gradient(135deg, var(--mud-palette-action-disabled-background) 0 4px, transparent 4px 8px);
 }

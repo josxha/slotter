@@ -161,7 +161,6 @@ public static class CalendarLayout
         return (from, to > dayEnd ? dayEnd : to);
     }
 
-    /// <summary>Periods of [<paramref name="from"/>, <paramref name="to"/>) not covered by <paramref name="open"/> (normalized windows of the day).</summary>
     /// <summary>The windows of each coloured schedule on <paramref name="from"/>'s day, clipped to <paramref name="from"/>–<paramref name="to"/>.</summary>
     public static List<CalendarHighlight> Highlights(DateTime from, DateTime to, IEnumerable<ColoredWindows> schedules)
     {
@@ -185,6 +184,18 @@ public static class CalendarLayout
         return result;
     }
 
+    /// <summary>Coloured schedules of <paramref name="days"/>, each once, sorted by name.</summary>
+    public static List<(string Schedule, ScheduleColor Color)> Legend(IEnumerable<CalendarDay> days) =>
+        days.SelectMany(d => d.Resources).SelectMany(r => r.Highlights).Select(h => (h.Schedule, h.Color)).Distinct()
+            .OrderBy(x => x.Schedule, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Names of the coloured schedules open at <paramref name="slot"/>, for the slot's tooltip.</summary>
+    public static string? SlotSchedules(CalendarResource resource, DateTime slot) =>
+        string.Join(", ", resource.Highlights.Where(h => h.Start <= slot && slot < h.End).Select(h => h.Schedule).Distinct()) is { Length: > 0 } names
+            ? names
+            : null;
+
+    /// <summary>Periods of [<paramref name="from"/>, <paramref name="to"/>) not covered by <paramref name="open"/> (normalized windows of the day).</summary>
     public static List<(DateTime Start, DateTime End)> Closed(DateTime from, DateTime to, IReadOnlyList<TimeWindow> open)
     {
         var day = from.Date;
