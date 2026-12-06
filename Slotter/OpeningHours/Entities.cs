@@ -34,8 +34,9 @@ public class OpeningHoursSchedule
     public IEnumerable<TimeWindow> WindowsOf(DayOfWeek day) =>
         WeeklyWindows.Where(w => w.DayOfWeek == day).Select(w => w.Window);
 
-    public OpeningHoursException? ExceptionOn(DateOnly date) =>
-        Exceptions.FirstOrDefault(e => e.Covers(date));
+    /// <summary>Exceptions covering <paramref name="date"/>, ordered by first window. Several only if all are open with disjoint windows.</summary>
+    public List<OpeningHoursException> ExceptionsOn(DateOnly date) =>
+        Exceptions.Where(e => e.Covers(date)).OrderBy(e => e.Windows.Count == 0 ? 0 : e.Windows.Min(w => w.StartMinute)).ToList();
 }
 
 public class WeeklyTimeWindow
@@ -53,7 +54,10 @@ public class WeeklyTimeWindow
     public TimeWindow Window => new(StartMinute, EndMinute);
 }
 
-/// <summary>Replaces the weekly windows on a date range (inclusive): closed or own windows.</summary>
+/// <summary>
+/// Replaces the weekly windows on a date range (inclusive): closed or own windows.
+/// Open exceptions may share dates if their windows do not overlap; their windows then add up.
+/// </summary>
 public class OpeningHoursException
 {
     public const int ReasonMaxLength = 200;
@@ -75,6 +79,10 @@ public class OpeningHoursException
     public bool Covers(DateOnly date) => StartDate <= date && date <= EndDate;
 
     public bool Overlaps(OpeningHoursException other) => StartDate <= other.EndDate && other.StartDate <= EndDate;
+
+    /// <summary>True if both exceptions cannot apply on the same date: dates overlap and one is closed or their windows overlap.</summary>
+    public bool ConflictsWith(OpeningHoursException other) =>
+        Overlaps(other) && (IsClosed || other.IsClosed || Windows.Any(w => other.Windows.Any(o => w.Window.Overlaps(o.Window))));
 }
 
 public class ExceptionTimeWindow

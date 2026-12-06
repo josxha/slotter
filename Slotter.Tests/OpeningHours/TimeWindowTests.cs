@@ -37,6 +37,6 @@ public class TimeWindowTests
     public void Window_until_midnight_is_valid()
     {
         Assert.True(new TimeWindow(M("18:00"), 1440).IsValid);
-        Assert.Equal("18:00–24:00", new TimeWindow(M("18:00"), 1440).ToString());
+        Assert.Equal("18:00–00:00", new TimeWindow(M("18:00"), 1440).ToString());
     }
 }

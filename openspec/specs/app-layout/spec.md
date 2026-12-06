@@ -19,11 +19,12 @@ The browser tab title SHALL be "{page name} | {instance name}". The instance nam
 - **THEN** the tab title is "Home | Slotter"
 
 ### Requirement: User menu
-The app bar SHALL show a user menu at the right. For signed-in users it SHALL show the user name (an icon only on small screens) and offer "Profile" and "Log out". For anonymous visitors it SHALL offer "Log in" and "Register". The navigation drawer SHALL NOT contain these entries.
+The app bar SHALL show a user menu at the right. For signed-in users it SHALL show the user's first and last name, or the user name if both are empty (an icon only on small screens), and offer "Profile" and "Log out". For anonymous visitors it SHALL offer "Log in" and "Register". The navigation drawer SHALL NOT contain these entries.
 
 #### Scenario: Signed-in user
-- **WHEN** signed-in user "jdoe" opens the user menu
-- **THEN** it shows "Profile" and "Log out" and the drawer has no profile or log-out entry
+- **GIVEN** signed-in user "jdoe" is named Jane Doe
+- **WHEN** "jdoe" opens the user menu
+- **THEN** the app bar shows "Jane Doe", the menu shows "Profile" and "Log out" and the drawer has no profile or log-out entry
 
 #### Scenario: Anonymous visitor
 - **WHEN** an anonymous visitor opens the user menu
@@ -50,3 +51,16 @@ After a successful save, the forms for resources, resource groups, options, open
 #### Scenario: Errors keep the form
 - **WHEN** a user saves a resource without name
 - **THEN** the form stays open with an error at the name
+
+### Requirement: Midnight in times
+Times SHALL be shown in the time format of the current language. Midnight SHALL be shown as "00:00" (English "12:00 AM") also when it is the end of a time window or booking; "24:00" SHALL NOT be shown.
+
+#### Scenario: Opening hours until midnight
+- **GIVEN** a schedule open Friday 18:00 until the end of the day
+- **WHEN** a German user opens the schedule list
+- **THEN** Friday shows "18:00–00:00"
+
+#### Scenario: Booking until midnight
+- **GIVEN** a booking Monday 22:00 until the end of the day
+- **WHEN** a German user opens the booking
+- **THEN** the interval reads "Montag, 4. Januar 2027, 22:00–00:00"

@@ -82,7 +82,7 @@ A schedule SHALL have an optional first valid date and an optional last valid da
 - **THEN** the save is rejected with the message that the start date must not be after the end date
 
 ### Requirement: Date exceptions
-A schedule SHALL support exceptions for a single date or a date range (inclusive). An exception SHALL have a reason (non-empty, at most 200 characters) and SHALL either close the schedule or define its own time windows (same rules as weekly windows). On dates covered by an exception, the exception's hours SHALL replace the weekly windows. Exceptions of the same schedule SHALL NOT overlap in dates.
+A schedule SHALL support exceptions for a single date or a date range (inclusive). An exception SHALL have a reason (non-empty, at most 200 characters) and SHALL either close the schedule or define its own time windows (same rules as weekly windows). On dates covered by an exception, the exception's hours SHALL replace the weekly windows.
 
 #### Scenario: Holiday closes the schedule
 - **GIVEN** the lab is open Mondays 12:30–18:30 and has a closed exception "Easter Monday" on 2027-03-29
@@ -192,3 +192,21 @@ The system SHALL delete a schedule together with its windows and exceptions only
 - **GIVEN** "Laser cutter" uses "Lab" as default schedule
 - **WHEN** a user deletes "Lab"
 - **THEN** the deletion is rejected with the message that "Laser cutter" uses "Lab"
+
+### Requirement: Exceptions on the same date
+Two exceptions of the same schedule SHALL cover a common date only if both define own windows and no window of one overlaps a window of the other. On such dates their windows SHALL add up and their reasons SHALL be returned comma-separated. A save that violates this SHALL be rejected with a message naming the conflicting exception.
+
+#### Scenario: Two open exceptions on one date
+- **GIVEN** exceptions "Team event" on 2026-12-09 with 00:00–00:03 and "Late session" on 2026-12-09 with 23:00–24:00
+- **WHEN** the schedule is saved and the opening hours of 2026-12-09 are requested
+- **THEN** the save succeeds and the result is 00:00–00:03 and 23:00–24:00 with the reasons "Team event, Late session"
+
+#### Scenario: Overlapping windows on one date rejected
+- **GIVEN** an exception "Team event" on 2026-12-09 with 10:00–12:00
+- **WHEN** a user saves another exception "Workshop" on 2026-12-09 with 11:00–13:00
+- **THEN** the save is rejected with a message naming "Team event"
+
+#### Scenario: Single day inside a date range
+- **GIVEN** an exception "Summer" from 2027-08-01 to 2027-08-31 with 10:00–14:00 and an exception "Open day" on 2027-08-15 with 16:00–20:00
+- **WHEN** the opening hours of 2027-08-15 are requested
+- **THEN** the result is 10:00–14:00 and 16:00–20:00

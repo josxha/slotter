@@ -2,6 +2,7 @@
     <DialogContent>
         <MudStack Spacing="2">
             <MudTextField @bind-Value="Model.Reason" Label="@L["OH_Ex_Reason"]" Required="true"
+                          Error="@(reasonError is not null)" ErrorText="@reasonError"
                           MaxLength="OpeningHoursException.ReasonMaxLength" Counter="OpeningHoursException.ReasonMaxLength"/>
             <MudStack Row="true" Spacing="2">
                 <MudDatePicker @bind-Date="Model.StartDate" Label="@L["OH_Ex_StartDate"]" Editable="true"
@@ -32,16 +33,18 @@
     /// <summary>Copy of the exception being edited; returned on apply.</summary>
     [Parameter] public ExceptionForm Model { get; set; } = new();
 
+    private string? reasonError;
     private string? dateError;
     private string? timeError;
 
     private void Apply()
     {
+        reasonError = Model.HasReason ? null : L["OH_Err_ExceptionReasonRequired"];
         dateError = Model.StartDate is null ? L["OH_Ex_DateRequired"] : null;
         timeError = !Model.IsClosed && Model.Windows.Any(w => !w.IsComplete)
             ? L["OH_Err_TimeMissing", Model.Reason]
             : null;
-        if (dateError is not null || timeError is not null)
+        if (reasonError is not null || dateError is not null || timeError is not null)
         {
             return;
         }

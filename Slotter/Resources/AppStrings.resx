@@ -748,7 +748,7 @@
     <value>Weekly hours</value>
   </data>
   <data name="OH_Form_MidnightHelp" xml:space="preserve">
-    <value>End 00:00 means end of day (24:00).</value>
+    <value>End 00:00 means end of day.</value>
   </data>
   <data name="OH_Form_Open" xml:space="preserve">
     <value>Open</value>
@@ -874,7 +874,7 @@
     <value>{0}: the start must be before the end ({1}).</value>
   </data>
   <data name="OH_Err_WindowOutOfDay" xml:space="preserve">
-    <value>{0}: the time window must lie between 00:00 and 24:00 ({1}).</value>
+    <value>{0}: the time window must lie within the day ({1}).</value>
   </data>
   <data name="OH_Err_WindowsOverlap" xml:space="preserve">
     <value>{0}: time windows {1} and {2} overlap.</value>

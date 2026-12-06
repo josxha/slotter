@@ -1,3 +1,4 @@
+@using Slotter.Authorization
 @implements IDisposable
 
 @inject NavigationManager NavigationManager
@@ -9,9 +10,9 @@
         @if (RendererInfo.IsInteractive)
         {
             <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["UserMenu_Open"]">
-                <ActivatorContent Context="menu">@Activator((menu, auth.User.Identity?.Name))</ActivatorContent>
+                <ActivatorContent Context="menu">@Activator((menu, auth.User.DisplayName()))</ActivatorContent>
                 <ChildContent>
-                    <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.Identity?.Name</MudText>
+                    <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
                     @LogoutForm(true)
                 </ChildContent>
