@@ -3118,7 +3118,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Rolle: {0}</value>
   </data>
   <data name="Event_Problem_AccessRolesRequired" xml:space="preserve">
-    <value>Wähle mindestens eine Rolle.</value>
+    <value>Mindestens eine Rolle wählen.</value>
   </data>
   <data name="Event_Problem_RoleNotFound" xml:space="preserve">
     <value>Die Rolle existiert nicht mehr.</value>
@@ -3615,5 +3615,179 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="EventDetail_UserId" xml:space="preserve">
     <value>Benutzer-ID</value>
+  </data>
+  <data name="Permission_ManageAnnouncements" xml:space="preserve">
+    <value>Ankündigungen verwalten</value>
+  </data>
+  <data name="Permission_ManageAnnouncements_Description" xml:space="preserve">
+    <value>Ankündigungen auf der Startseite anlegen, ändern und löschen.</value>
+  </data>
+  <data name="EventCategory_Announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="Event_Announcements_Created" xml:space="preserve">
+    <value>{Actor} hat die Ankündigung {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Announcements_Changed" xml:space="preserve">
+    <value>{Actor} hat die Ankündigung {Subject} geändert.</value>
+  </data>
+  <data name="Event_Announcements_Deleted" xml:space="preserve">
+    <value>{Actor} hat die Ankündigung {Subject} gelöscht.</value>
+  </data>
+  <data name="Nav_Announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="Ann_List_Title" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="Ann_List_New" xml:space="preserve">
+    <value>Neue Ankündigung</value>
+  </data>
+  <data name="Ann_List_Help" xml:space="preserve">
+    <value>Ankündigungen erscheinen während ihres Zeitraums auf der Startseite für ihre Zielgruppe.</value>
+  </data>
+  <data name="Ann_List_Empty" xml:space="preserve">
+    <value>Noch keine Ankündigungen.</value>
+  </data>
+  <data name="Ann_Col_Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Ann_Col_Audience" xml:space="preserve">
+    <value>Zielgruppe</value>
+  </data>
+  <data name="Ann_Col_Visible" xml:space="preserve">
+    <value>Sichtbar</value>
+  </data>
+  <data name="Ann_Visible_Always" xml:space="preserve">
+    <value>Immer</value>
+  </data>
+  <data name="Ann_Visible_From" xml:space="preserve">
+    <value>Ab {0}</value>
+  </data>
+  <data name="Ann_Visible_Until" xml:space="preserve">
+    <value>Bis {0}</value>
+  </data>
+  <data name="Ann_Visible_Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Ann_Expired" xml:space="preserve">
+    <value>Abgelaufen</value>
+  </data>
+  <data name="Ann_Upcoming" xml:space="preserve">
+    <value>Noch nicht sichtbar</value>
+  </data>
+  <data name="Ann_Pinned" xml:space="preserve">
+    <value>Angeheftet</value>
+  </data>
+  <data name="Ann_New" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Ann_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Ann_Delete_Title" xml:space="preserve">
+    <value>Ankündigung löschen</value>
+  </data>
+  <data name="Ann_Delete_Confirm" xml:space="preserve">
+    <value>„{0}“ löschen? Das kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="Ann_Deleted" xml:space="preserve">
+    <value>„{0}“ gelöscht.</value>
+  </data>
+  <data name="Ann_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Ann_Audience_Everyone" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Ann_Audience_Everyone_Help" xml:space="preserve">
+    <value>Auch nicht angemeldete Besucher.</value>
+  </data>
+  <data name="Ann_Audience_SignedIn" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="Ann_Audience_Roles" xml:space="preserve">
+    <value>Ausgewählte Rollen</value>
+  </data>
+  <data name="Ann_Audience_NoRoles" xml:space="preserve">
+    <value>Keine Rolle mehr</value>
+  </data>
+  <data name="Ann_Form_TitleNew" xml:space="preserve">
+    <value>Neue Ankündigung</value>
+  </data>
+  <data name="Ann_Form_TitleEdit" xml:space="preserve">
+    <value>Ankündigung bearbeiten</value>
+  </data>
+  <data name="Ann_Form_NotFound" xml:space="preserve">
+    <value>Die Ankündigung existiert nicht (mehr).</value>
+  </data>
+  <data name="Ann_Form_Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Ann_Form_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Ann_Form_TextHelp" xml:space="preserve">
+    <value>Reiner Text; Zeilenumbrüche bleiben erhalten.</value>
+  </data>
+  <data name="Ann_Form_VisibleFrom" xml:space="preserve">
+    <value>Sichtbar ab</value>
+  </data>
+  <data name="Ann_Form_VisibleFromHelp" xml:space="preserve">
+    <value>Leer: ab dem Speichern.</value>
+  </data>
+  <data name="Ann_Form_VisibleUntil" xml:space="preserve">
+    <value>Sichtbar bis</value>
+  </data>
+  <data name="Ann_Form_VisibleUntilHelp" xml:space="preserve">
+    <value>Letzter angezeigter Tag. Leer: bis zum Löschen.</value>
+  </data>
+  <data name="Ann_Form_Pinned" xml:space="preserve">
+    <value>Oben anheften</value>
+  </data>
+  <data name="Ann_Form_Audience" xml:space="preserve">
+    <value>Zielgruppe</value>
+  </data>
+  <data name="Ann_Form_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Ann_Form_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Ann_Form_Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Ann_Form_Saved" xml:space="preserve">
+    <value>Ankündigung gespeichert.</value>
+  </data>
+  <data name="Ann_Form_HasErrors" xml:space="preserve">
+    <value>Nicht gespeichert. Markierte Fehler korrigieren.</value>
+  </data>
+  <data name="Ann_Issue_TitleRequired" xml:space="preserve">
+    <value>Titel eingeben.</value>
+  </data>
+  <data name="Ann_Issue_TitleTooLong" xml:space="preserve">
+    <value>Der Titel ist zu lang.</value>
+  </data>
+  <data name="Ann_Issue_TextRequired" xml:space="preserve">
+    <value>Text eingeben.</value>
+  </data>
+  <data name="Ann_Issue_TextTooLong" xml:space="preserve">
+    <value>Der Text ist zu lang.</value>
+  </data>
+  <data name="Ann_Issue_UntilBeforeFrom" xml:space="preserve">
+    <value>Der letzte Tag liegt vor dem ersten Tag.</value>
+  </data>
+  <data name="Ann_Issue_RolesRequired" xml:space="preserve">
+    <value>Mindestens eine Rolle wählen.</value>
+  </data>
+  <data name="Ann_Issue_NotFound" xml:space="preserve">
+    <value>Die Ankündigung existiert nicht (mehr).</value>
+  </data>
+  <data name="Ann_Issue_NotAllowed" xml:space="preserve">
+    <value>Keine Berechtigung, Ankündigungen zu verwalten.</value>
+  </data>
+  <data name="Home_Announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
   </data>
 </root>

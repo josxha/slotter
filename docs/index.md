@@ -71,6 +71,14 @@ hide:
 
     [Events](features/events.md)
 
+-   **Announcements**
+
+    ---
+
+    Show short notes on the home page to everyone, signed-in users or selected roles.
+
+    [Announcements](features/announcements.md)
+
 -   **Sign in**
 
     ---

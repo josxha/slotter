@@ -14,6 +14,7 @@ Slotter describes what can be booked, when, and by whom, with a few building blo
 | [Bookings](bookings.md) | Resources reserved for a user and a period. | Jane books "Prusa MK4 #1" on Tuesday 14:00–17:00. |
 | [Booking calendar](booking-calendar.md) | One day of all resources, with free times to book. | Jane sees that one of two printers is free from 13:00 and drags 13:00–15:00. |
 | [Blocked times](blocked-times.md) | Periods in which resources cannot be booked. | "Table saw" blocked for maintenance on Wednesday morning. |
+| [Announcements](announcements.md) | Short notes on the home page for everyone, signed-in users or some roles. | "Resin sold out" for role "Member" until Friday. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" Monday 09:45–11:15 uses the laser cutter, blocks 2 of 4 printers and has 5 places; participants get the role "Laser cutter" on completion. |
 
 Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md).
@@ -32,6 +33,7 @@ Management pages are grouped under **Administration** in the navigation. Each en
 | [Options](resource-options.md) | Manage resources |
 | [Blocked times](blocked-times.md) | Manage blocked times |
 | [Events](events.md) (main navigation) | None to register; "Manage events" to manage |
+| [Announcements](announcements.md) | Manage announcements |
 | [Users](users.md) | Manage users |
 | [Roles](roles.md) | Manage roles |
 | [Event log](event-log.md) | View event log |

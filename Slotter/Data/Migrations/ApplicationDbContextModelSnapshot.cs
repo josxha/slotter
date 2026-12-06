@@ -167,6 +167,61 @@ namespace Slotter.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Slotter.Announcements.Announcement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("Pinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("VisibleFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("VisibleUntil")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Announcements", (string)null);
+                });
+
+            modelBuilder.Entity("Slotter.Announcements.AnnouncementRole", b =>
+                {
+                    b.Property<int>("AnnouncementId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("text");
+
+                    b.HasKey("AnnouncementId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AnnouncementRoles", (string)null);
+                });
+
             modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
                 {
                     b.Property<int>("Id")
@@ -1311,6 +1366,21 @@ namespace Slotter.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Slotter.Announcements.AnnouncementRole", b =>
+                {
+                    b.HasOne("Slotter.Announcements.Announcement", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("AnnouncementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
                 {
                     b.HasOne("Slotter.Data.ApplicationUser", null)
@@ -1669,6 +1739,11 @@ namespace Slotter.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Slotter.Announcements.Announcement", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>

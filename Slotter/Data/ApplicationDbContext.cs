@@ -73,6 +73,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
 
+    public DbSet<Slotter.Announcements.Announcement> Announcements => Set<Slotter.Announcements.Announcement>();
+
     /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
     public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
 
@@ -160,6 +162,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.ToTable("EventRegistrationRoles");
             e.HasKey(r => new { r.EventId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Announcements.Announcement>(e =>
+        {
+            e.ToTable("Announcements");
+            e.Property(a => a.Title).HasMaxLength(Slotter.Announcements.Announcement.TitleMaxLength).IsRequired();
+            e.Property(a => a.Text).HasMaxLength(Slotter.Announcements.Announcement.TextMaxLength).IsRequired();
+            e.Property(a => a.Audience).HasConversion<string>().HasMaxLength(16);
+            e.HasMany(a => a.Roles).WithOne().HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Announcements.AnnouncementRole>(e =>
+        {
+            e.ToTable("AnnouncementRoles");
+            e.HasKey(r => new { r.AnnouncementId, r.RoleId });
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
         });
 

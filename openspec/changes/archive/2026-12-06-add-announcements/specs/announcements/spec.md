@@ -1,0 +1,58 @@
+## ADDED Requirements
+
+### Requirement: Announcement data
+An announcement SHALL have a title (required, at most 200 characters), a text (required, at most 4000 characters, plain text with line breaks), an optional first and last day of visibility, a pin flag and an audience. The last day SHALL NOT be before the first day.
+
+#### Scenario: Missing title
+- **WHEN** a user saves an announcement without title
+- **THEN** the save is rejected with the message that the title is required
+
+#### Scenario: Last day before first day
+- **WHEN** a user saves an announcement visible from 2027-03-10 until 2027-03-01
+- **THEN** the save is rejected with the message that the last day is before the first day
+
+### Requirement: Audience
+The audience SHALL be one of "Everyone" (also visitors who are not signed in), "All signed-in users" or "Selected roles". With "Selected roles", at least one role SHALL be chosen, and the announcement SHALL apply only to holders of one of the roles. Deleting a role SHALL remove it from announcements; an announcement without remaining roles SHALL apply to nobody.
+
+#### Scenario: Roles
+- **GIVEN** an announcement for role "Staff"
+- **WHEN** "jdoe" without "Staff" and "assistant" with "Staff" open the home page
+- **THEN** only "assistant" sees the announcement
+
+#### Scenario: Visitors
+- **GIVEN** announcements "Closed on Friday" for everyone and "New resin" for all signed-in users
+- **WHEN** a visitor who is not signed in opens the home page
+- **THEN** only "Closed on Friday" is shown
+
+#### Scenario: Last role deleted
+- **GIVEN** an announcement only for role "Staff"
+- **WHEN** role "Staff" is deleted
+- **THEN** the announcement applies to nobody
+
+### Requirement: Visibility period
+An announcement SHALL be shown from its first day to its last day inclusive, in the instance time zone. Without first day it SHALL be shown from creation; without last day it SHALL be shown until deleted.
+
+#### Scenario: Not yet visible
+- **GIVEN** an announcement visible from 2027-03-10
+- **WHEN** a user opens the home page on 2027-03-09
+- **THEN** the announcement is not shown
+
+#### Scenario: Last day included
+- **GIVEN** an announcement visible until 2027-03-10
+- **WHEN** a user opens the home page on 2027-03-10
+- **THEN** the announcement is shown
+
+### Requirement: Order and new mark
+Shown announcements SHALL be sorted pinned first, then by first day of visibility (creation day without first day), newest first. An announcement whose first day (or creation day) is at most 7 days ago SHALL be marked "New".
+
+#### Scenario: Pinned on top
+- **GIVEN** a pinned announcement from 2027-01-01 and an unpinned one from 2027-03-01
+- **WHEN** a user opens the home page on 2027-03-02
+- **THEN** the pinned announcement is shown first, and only the one from 2027-03-01 is marked "New"
+
+### Requirement: Log announcement changes
+Creating, changing and deleting an announcement SHALL be recorded in the event log with the title.
+
+#### Scenario: Created
+- **WHEN** an authorized user creates "Closed on Friday"
+- **THEN** the event log contains "Announcement created" with "Closed on Friday"

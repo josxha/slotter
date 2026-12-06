@@ -1,4 +1,5 @@
 using System.Reflection;
+using Slotter.Announcements;
 using Slotter.Bookables;
 
 namespace Slotter.Tests.Bookables;
@@ -27,6 +28,8 @@ public class CopyAsNewTests
         { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
+        { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt"] },
+        { typeof(AnnouncementRole), ["RoleId"], ["AnnouncementId"] },
     };
 
     [Theory]

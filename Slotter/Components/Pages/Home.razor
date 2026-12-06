@@ -1,6 +1,21 @@
-﻿@page "/"
+@page "/"
+@using Slotter.Announcements
+@inject AnnouncementService Announcements
 
 <AppPageTitle Title="@L["Home_Title"]"/>
 
 <MudText Typo="Typo.h3" GutterBottom="true">@L["Home_Heading"]</MudText>
-<MudText>@L["Home_Intro"]</MudText>
+<MudText Class="mb-4">@L["Home_Intro"]</MudText>
+
+@if (announcements is { Count: > 0 })
+{
+    <AnnouncementCards Items="announcements"/>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ShownAnnouncement>? announcements;
+
+    protected override async Task OnInitializedAsync() => announcements = await Announcements.GetShownAsync((await AuthState).User);
+}

@@ -3616,4 +3616,178 @@ this is a reminder of an event you registered for.
   <data name="EventDetail_UserId" xml:space="preserve">
     <value>User ID</value>
   </data>
+  <data name="Permission_ManageAnnouncements" xml:space="preserve">
+    <value>Manage announcements</value>
+  </data>
+  <data name="Permission_ManageAnnouncements_Description" xml:space="preserve">
+    <value>Create, change and delete the announcements on the home page.</value>
+  </data>
+  <data name="EventCategory_Announcements" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Event_Announcements_Created" xml:space="preserve">
+    <value>{Actor} created announcement {Subject}.</value>
+  </data>
+  <data name="Event_Announcements_Changed" xml:space="preserve">
+    <value>{Actor} changed announcement {Subject}.</value>
+  </data>
+  <data name="Event_Announcements_Deleted" xml:space="preserve">
+    <value>{Actor} deleted announcement {Subject}.</value>
+  </data>
+  <data name="Nav_Announcements" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Ann_List_Title" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Ann_List_New" xml:space="preserve">
+    <value>New announcement</value>
+  </data>
+  <data name="Ann_List_Help" xml:space="preserve">
+    <value>Announcements appear on the home page for their audience during their visibility period.</value>
+  </data>
+  <data name="Ann_List_Empty" xml:space="preserve">
+    <value>No announcements yet.</value>
+  </data>
+  <data name="Ann_Col_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Ann_Col_Audience" xml:space="preserve">
+    <value>Audience</value>
+  </data>
+  <data name="Ann_Col_Visible" xml:space="preserve">
+    <value>Visible</value>
+  </data>
+  <data name="Ann_Visible_Always" xml:space="preserve">
+    <value>Always</value>
+  </data>
+  <data name="Ann_Visible_From" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="Ann_Visible_Until" xml:space="preserve">
+    <value>Until {0}</value>
+  </data>
+  <data name="Ann_Visible_Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Ann_Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Ann_Upcoming" xml:space="preserve">
+    <value>Not yet visible</value>
+  </data>
+  <data name="Ann_Pinned" xml:space="preserve">
+    <value>Pinned</value>
+  </data>
+  <data name="Ann_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Ann_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Ann_Delete_Title" xml:space="preserve">
+    <value>Delete announcement</value>
+  </data>
+  <data name="Ann_Delete_Confirm" xml:space="preserve">
+    <value>Delete "{0}"? This cannot be undone.</value>
+  </data>
+  <data name="Ann_Deleted" xml:space="preserve">
+    <value>"{0}" deleted.</value>
+  </data>
+  <data name="Ann_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Ann_Audience_Everyone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="Ann_Audience_Everyone_Help" xml:space="preserve">
+    <value>Also visitors who are not signed in.</value>
+  </data>
+  <data name="Ann_Audience_SignedIn" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="Ann_Audience_Roles" xml:space="preserve">
+    <value>Selected roles</value>
+  </data>
+  <data name="Ann_Audience_NoRoles" xml:space="preserve">
+    <value>No role left</value>
+  </data>
+  <data name="Ann_Form_TitleNew" xml:space="preserve">
+    <value>New announcement</value>
+  </data>
+  <data name="Ann_Form_TitleEdit" xml:space="preserve">
+    <value>Edit announcement</value>
+  </data>
+  <data name="Ann_Form_NotFound" xml:space="preserve">
+    <value>The announcement does not exist (anymore).</value>
+  </data>
+  <data name="Ann_Form_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Ann_Form_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Ann_Form_TextHelp" xml:space="preserve">
+    <value>Plain text; line breaks are kept.</value>
+  </data>
+  <data name="Ann_Form_VisibleFrom" xml:space="preserve">
+    <value>Visible from</value>
+  </data>
+  <data name="Ann_Form_VisibleFromHelp" xml:space="preserve">
+    <value>Empty: from saving.</value>
+  </data>
+  <data name="Ann_Form_VisibleUntil" xml:space="preserve">
+    <value>Visible until</value>
+  </data>
+  <data name="Ann_Form_VisibleUntilHelp" xml:space="preserve">
+    <value>Last day shown. Empty: until deleted.</value>
+  </data>
+  <data name="Ann_Form_Pinned" xml:space="preserve">
+    <value>Pin to the top</value>
+  </data>
+  <data name="Ann_Form_Audience" xml:space="preserve">
+    <value>Audience</value>
+  </data>
+  <data name="Ann_Form_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Ann_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Ann_Form_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Ann_Form_Saved" xml:space="preserve">
+    <value>Announcement saved.</value>
+  </data>
+  <data name="Ann_Form_HasErrors" xml:space="preserve">
+    <value>Not saved. Correct the marked errors.</value>
+  </data>
+  <data name="Ann_Issue_TitleRequired" xml:space="preserve">
+    <value>Enter a title.</value>
+  </data>
+  <data name="Ann_Issue_TitleTooLong" xml:space="preserve">
+    <value>The title is too long.</value>
+  </data>
+  <data name="Ann_Issue_TextRequired" xml:space="preserve">
+    <value>Enter a text.</value>
+  </data>
+  <data name="Ann_Issue_TextTooLong" xml:space="preserve">
+    <value>The text is too long.</value>
+  </data>
+  <data name="Ann_Issue_UntilBeforeFrom" xml:space="preserve">
+    <value>The last day is before the first day.</value>
+  </data>
+  <data name="Ann_Issue_RolesRequired" xml:space="preserve">
+    <value>Choose at least one role.</value>
+  </data>
+  <data name="Ann_Issue_NotFound" xml:space="preserve">
+    <value>The announcement does not exist (anymore).</value>
+  </data>
+  <data name="Ann_Issue_NotAllowed" xml:space="preserve">
+    <value>You may not manage announcements.</value>
+  </data>
+  <data name="Home_Announcements" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
 </root>
