@@ -1815,6 +1815,9 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>Sie können nur Rollen ändern, deren Berechtigungen Sie selbst haben.</value>
   </data>
+  <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
+    <value>Berechtigungen der kopierten Rolle, die Sie nicht haben, wurden nicht übernommen.</value>
+  </data>
   <data name="Role_Form_MissingPermissionsHint" xml:space="preserve">
     <value>Diese Rolle hat Berechtigungen, die Sie nicht haben. Nur wer alle davon hat, kann sie ändern.</value>
   </data>

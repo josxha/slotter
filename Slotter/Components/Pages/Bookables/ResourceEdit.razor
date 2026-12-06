@@ -243,7 +243,7 @@ else if (resource is not null)
         }
         else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
         {
-            resource = source.CopyAsNew(L["Common_CopyName", source.Name]);
+            resource = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], Resource.NameMaxLength));
         }
         else
         {

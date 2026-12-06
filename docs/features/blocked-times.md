@@ -11,7 +11,7 @@ The list shows resources, period, blocked instances, reason and creator, newest 
 
 ## Create or edit a blocked time
 
-1. Select **New blocked time**, a blocked time in the list, or **Copy** on a blocked time to start from its resources, period and reason.
+1. Select **New blocked time**, a blocked time in the list, or **Copy** on a blocked time to start from its resources, period, instances and reason.
 2. Select the resources. **All resources** selects every resource; **Add group** adds all resources of a group. Deselect single resources as needed.
 3. Enter start date and time (default: now on create).
 4. Switch off **Until further notice** and enter end date and time, or leave it on for an open end.

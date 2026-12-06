@@ -38,8 +38,7 @@ else
             <MudTd Style="text-align: right; white-space: nowrap">
                 @if (!context.IsBuiltIn)
                 {
-                    <MudIconButton Href="@($"roles/new?copy={context.Id}")" Icon="@Icons.Material.Filled.ContentCopy" aria-label="@L["Common_Copy"]"
-                                   title="@L["Common_Copy"]" Size="Size.Small"/>
+                    <CopyButton Href="@($"roles/new?copy={context.Id}")"/>
                 }
                 <MudIconButton Href="@($"roles/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Role_Edit"]" Size="Size.Small"/>
                 @if (!context.IsBuiltIn)

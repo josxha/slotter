@@ -40,6 +40,10 @@ public static class RoleRules
     public static bool CanPassOn(IReadOnlySet<string> actorPermissions, IEnumerable<string> rolePermissions) =>
         rolePermissions.All(actorPermissions.Contains);
 
+    /// <summary>The permissions of <paramref name="rolePermissions"/> the actor holds and so may pass on (e.g. when copying a role).</summary>
+    public static IEnumerable<string> PassableSubset(IReadOnlySet<string> actorPermissions, IEnumerable<string> rolePermissions) =>
+        rolePermissions.Where(actorPermissions.Contains);
+
     /// <summary>Known permissions from <paramref name="permissions"/>, distinct, in catalog order.</summary>
     public static IReadOnlyList<string> FilterPermissions(IEnumerable<string?> permissions)
     {

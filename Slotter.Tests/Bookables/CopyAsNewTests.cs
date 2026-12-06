@@ -4,30 +4,35 @@ using Slotter.Bookables;
 namespace Slotter.Tests.Bookables;
 
 /// <summary>
-/// Guards the explicit property lists of the <c>CopyAsNew</c> methods: a new property fails here until it is copied or
-/// listed as not copied.
+/// Guards the explicit property lists of the <c>CopyAsNew</c> methods, child rows included: a new property fails here until it is
+/// copied or listed as not copied.
 /// </summary>
 public class CopyAsNewTests
 {
-    private static string[] Properties<T>() =>
-        typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.Name).Order().ToArray();
+    private static string[] Properties(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.Name).Order().ToArray();
 
-    [Fact]
-    public void Resource_copy_covers_every_property()
+    /// <summary>Copied: taken from the original. Not copied: keys, links to the original, normalized names and navigations.</summary>
+    public static TheoryData<Type, string[], string[]> CopiedTypes => new()
     {
-        string[] copied = ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId",
-            "EndRule", "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"];
-        string[] notCopied = ["Id", "NormalizedName", "DefaultSchedule", "Group"];
-        Assert.Equal(copied.Concat(notCopied).Order(), Properties<Resource>());
-    }
+        {
+            typeof(Resource),
+            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId", "EndRule",
+                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"],
+            ["Id", "NormalizedName", "DefaultSchedule", "Group"]
+        },
+        { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
+        { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },
+        { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
+        { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
+        { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
+        { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
+    };
 
-    [Fact]
-    public void Option_copy_covers_every_property()
-    {
-        Assert.Equal(new[] { "Description", "Id", "Name", "NormalizedName", "Values" }, Properties<ResourceOption>());
-        Assert.Equal(new[] { "Id", "Name", "NormalizedName", "OptionId", "PriceMode", "PricePerHour", "Roles", "UsableByAll" },
-            Properties<ResourceOptionValue>());
-    }
+    [Theory]
+    [MemberData(nameof(CopiedTypes))]
+    public void Copy_covers_every_property(Type type, string[] copied, string[] notCopied) =>
+        Assert.Equal(copied.Concat(notCopied).Order(), Properties(type));
 
     [Fact]
     public void Copy_shares_no_child_objects_with_the_original()

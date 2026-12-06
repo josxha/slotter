@@ -10,7 +10,7 @@ A role bundles permissions. Users get permissions only through the roles assigne
 
 ## Create or edit a role
 
-1. Open **Roles** and select **New role**, an existing role, or **Copy** on a role that is not built in. A copy takes the permissions, not the members, and the name with "(copy)".
+1. Open **Roles** and select **New role**, an existing role, or **Copy** on a role that is not built in. A copy takes the permissions you hold, not the members, and the name with "(copy)".
 2. Enter a unique name and check the permissions the role grants. Permissions are grouped into Bookings, Resources, Users and roles, and System; each shows a description.
 3. Save.
 

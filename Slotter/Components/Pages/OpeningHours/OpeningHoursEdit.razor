@@ -182,7 +182,7 @@ else if (form is not null)
         }
         else if (Copy is { } copyId && all.FirstOrDefault(s => s.Id == copyId) is { } source)
         {
-            form = ScheduleForm.CopyOf(source, L["Common_CopyName", source.Name]);
+            form = ScheduleForm.CopyOf(source, CopyName.Of(source.Name, L["Common_CopyName"], OpeningHoursSchedule.NameMaxLength));
         }
         else
         {

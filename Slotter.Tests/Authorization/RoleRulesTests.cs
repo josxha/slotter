@@ -40,4 +40,12 @@ public class RoleRulesTests
     [Fact]
     public void Every_permission_in_exactly_one_category() =>
         Assert.Equal(Permissions.All.Order(), Permissions.Categories.SelectMany(c => c.Permissions).Order());
+
+    [Fact]
+    public void Copy_takes_only_permissions_the_actor_holds()
+    {
+        var held = new HashSet<string> { Permissions.BookResources, Permissions.ManageRoles };
+
+        Assert.Equal([Permissions.BookResources], RoleRules.PassableSubset(held, [Permissions.BookResources, Permissions.ManageUsers]));
+    }
 }
