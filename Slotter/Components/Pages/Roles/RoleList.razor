@@ -36,6 +36,10 @@ else
             <MudTd DataLabel="@L["Role_Col_Members"]">@context.MemberCount</MudTd>
             <MudTd DataLabel="@L["Role_Col_Permissions"]">@RoleText.PermissionSummary(context, L)</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
+                @if (!context.IsBuiltIn)
+                {
+                    <CopyButton Href="@($"roles/new?copy={context.Id}")"/>
+                }
                 <MudIconButton Href="@($"roles/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Role_Edit"]" Size="Size.Small"/>
                 @if (!context.IsBuiltIn)
                 {

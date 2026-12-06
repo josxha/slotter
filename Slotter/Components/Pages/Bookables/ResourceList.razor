@@ -54,6 +54,7 @@ else
             <MudTd DataLabel="@L["Res_Col_Schedule"]">@context.DefaultSchedule</MudTd>
             <MudTd DataLabel="@L["Res_Col_Access"]">@ResourceText.Access(context, L)</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
+                <CopyButton Href="@($"resources/new?copy={context.Id}")"/>
                 <MudIconButton Href="@($"resources/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
                 <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                aria-label="@L["Res_Delete"]" Size="Size.Small"/>

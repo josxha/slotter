@@ -108,6 +108,8 @@ else if (loaded)
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private List<ResourceSummary> resources = [];
@@ -148,6 +150,10 @@ else if (loaded)
             {
                 Fill(current);
             }
+        }
+        else if (Copy is { } copyId && await Service.GetAsync((await AuthState).User, copyId) is { } source)
+        {
+            Fill(source);
         }
         else
         {

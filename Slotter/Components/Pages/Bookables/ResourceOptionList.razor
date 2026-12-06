@@ -49,6 +49,7 @@ else
             </MudTd>
             <MudTd DataLabel="@L["ResGroup_Col_Resources"]">@context.ResourceCount</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
+                <CopyButton Href="@($"resource-options/new?copy={context.Id}")"/>
                 <MudIconButton Href="@($"resource-options/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
                 <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                aria-label="@L["Res_Delete"]" Size="Size.Small"/>

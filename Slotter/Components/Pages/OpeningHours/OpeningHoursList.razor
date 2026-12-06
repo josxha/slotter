@@ -38,6 +38,7 @@ else
             <MudTd DataLabel="@L["OH_Col_Validity"]">@OpeningHoursText.Validity(context, L)</MudTd>
             <MudTd DataLabel="@L["OH_Col_Hours"]">@OpeningHoursText.WeeklySummary(context, L)</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
+                <CopyButton Href="@($"opening-hours/new?copy={context.Id}")"/>
                 <MudIconButton Href="@($"opening-hours/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["OH_Edit"]" Size="Size.Small"/>
                 <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                aria-label="@L["OH_Delete"]" Size="Size.Small"/>

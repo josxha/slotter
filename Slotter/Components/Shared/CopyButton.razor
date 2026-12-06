@@ -1,0 +1,6 @@
+@* Row action "copy": opens the new form of a list filled from one entry (`{list}/new?copy={id}`). *@
+<MudIconButton Href="@Href" Icon="@Icons.Material.Filled.ContentCopy" aria-label="@L["Common_Copy"]" title="@L["Common_Copy"]" Size="Size.Small"/>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+}

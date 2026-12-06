@@ -24,7 +24,7 @@
                 @L["Event_Edit"]
             </MudButton>
         }
-        <MudButton Href="@($"events/new?copy={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">@L["Event_Copy"]</MudButton>
+        <MudButton Href="@($"events/new?copy={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">@L["Common_Copy"]</MudButton>
         @if (summary.IsChangeable)
         {
             <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy" OnClick="CancelEventAsync">

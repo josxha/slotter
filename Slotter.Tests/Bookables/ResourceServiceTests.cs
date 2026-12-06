@@ -138,6 +138,56 @@ public sealed class ResourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Copy_saves_a_new_resource_with_all_settings_and_leaves_the_original()
+    {
+        await InitAsync();
+        var laser = await CreateRoleAsync("Laser");
+        var staff = await CreateRoleAsync("Staff");
+        var staffHours = await CreateScheduleAsync("Staff hours");
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m });
+        var r = New("Laser cutter", laser);
+        r.PricePerHour = 5m;
+        r.Instances = 2;
+        r.MinDurationMinutes = 60;
+        r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
+        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
+        var id = await SaveAsync(r);
+
+        var copyId = await SaveAsync((await _service.GetAsync(id))!.CopyAsNew("Laser cutter 2"));
+
+        var original = (await _service.GetAsync(id))!;
+        var copy = (await _service.GetAsync(copyId))!;
+        Assert.NotEqual(id, copyId);
+        Assert.Equal(("Laser cutter", "Laser cutter 2"), (original.Name, copy.Name));
+        Assert.Equal((5m, 2, 60, _lab), (copy.PricePerHour, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
+        Assert.Equal([laser], copy.RoleIds(ResourceRoleKind.Access));
+        Assert.Equal([(material, true)], copy.Options.Select(o => (o.OptionId, o.Required)));
+        Assert.Equal([(staff, staffHours)], copy.RoleSchedules.Select(s => (s.RoleId, s.ScheduleId)));
+        Assert.Equal([laser], original.RoleIds(ResourceRoleKind.Access));
+        Assert.Single(original.Options);
+    }
+
+    [Fact]
+    public async Task Copy_saves_a_new_option_with_values_and_roles()
+    {
+        await InitAsync();
+        var staff = await CreateRoleAsync("Staff");
+        var options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        var id = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m },
+            new ResourceOptionValue { Name = "Wood", PricePerHour = -1m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = staff }] });
+
+        var result = await options.SaveAsync(Admin, (await options.GetAsync(id))!.CopyAsNew("Material 2"));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        var copy = (await options.GetAsync(result.Id!.Value))!;
+        Assert.Equal("Material 2", copy.Name);
+        Assert.Equal([("Acrylic", 2m, true, ""), ("Wood", -1m, false, staff)],
+            copy.Values.OrderBy(v => v.Name).Select(v => (v.Name, v.PricePerHour, v.UsableByAll, string.Join(",", v.Roles.Select(r => r.RoleId)))));
+        Assert.Equal(2, (await options.GetAsync(id))!.Values.Count);
+    }
+
+    [Fact]
     public async Task Two_replacing_options_are_rejected()
     {
         await InitAsync();

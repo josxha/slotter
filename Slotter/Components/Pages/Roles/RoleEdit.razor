@@ -25,6 +25,10 @@ else if (loaded)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_BuiltInHint"]</MudAlert>
                 }
+                else if (copyLeftOut)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_CopyLeftOutHint"]</MudAlert>
+                }
                 else if (!canEditRole)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_MissingPermissionsHint"]</MudAlert>
@@ -116,6 +120,8 @@ else if (loaded)
 @code {
     [Parameter] public string? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "copy")] public string? Copy { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private bool loaded;
@@ -130,6 +136,9 @@ else if (loaded)
     private string? nameError;
     private string? formError;
     private HashSet<string> selected = [];
+
+    /// <summary>The copied role has permissions the actor does not hold; they were not taken over.</summary>
+    private bool copyLeftOut;
     private List<RoleMember> members = [];
     private MudAutocomplete<RoleMember>? search;
 
@@ -141,6 +150,7 @@ else if (loaded)
         notFound = false;
         nameError = formError = null;
         held = await Service.ActorPermissionsAsync((await AuthState).User);
+        copyLeftOut = false;
         if (Id is null)
         {
             name = savedName = "";
@@ -148,6 +158,13 @@ else if (loaded)
             canEditRole = true;
             selected = [];
             members = [];
+            if (Copy is not null && await Service.GetAsync((await AuthState).User, Copy) is { IsBuiltIn: false } source)
+            {
+                // Permissions only; members stay with the original role.
+                name = CopyName.Of(source.Name, L["Common_CopyName"], RoleRules.NameMaxLength);
+                selected = RoleRules.PassableSubset(held, source.Permissions).ToHashSet();
+                copyLeftOut = selected.Count < source.Permissions.Count;
+            }
         }
         else
         {

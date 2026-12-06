@@ -27,6 +27,12 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Change password</value>
   </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Common_CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -1809,6 +1815,9 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>You can only change roles whose permissions you hold yourself.</value>
   </data>
+  <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
+    <value>Permissions of the original role that you do not hold were not copied.</value>
+  </data>
   <data name="Role_Form_MissingPermissionsHint" xml:space="preserve">
     <value>This role has permissions you do not hold. Only users holding all of them can change it.</value>
   </data>
@@ -2999,9 +3008,6 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   </data>
   <data name="Event_SavedCancelled" xml:space="preserve">
     <value>Event saved, {0} booking(s) cancelled.</value>
-  </data>
-  <data name="Event_Copy" xml:space="preserve">
-    <value>Copy</value>
   </data>
   <data name="Event_Cancel" xml:space="preserve">
     <value>Cancel event</value>

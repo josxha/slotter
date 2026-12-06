@@ -4,7 +4,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
 
 ## Create or edit a resource
 
-1. Open **Resources** and select **New resource** or an existing resource.
+1. Open **Resources** and select **New resource**, an existing resource, or **Copy** on a resource. A copy takes all settings, options and roles and the name with "(copy)"; nothing is saved before you save.
 2. Enter the data:
 
     | Field | Meaning |

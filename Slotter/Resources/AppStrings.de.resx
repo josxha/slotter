@@ -27,6 +27,12 @@
   <data name="ChangePassword_Title" xml:space="preserve">
     <value>Passwort ändern</value>
   </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="Common_CopyName" xml:space="preserve">
+    <value>{0} (Kopie)</value>
+  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Löschen</value>
   </data>
@@ -1809,6 +1815,9 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>Sie können nur Rollen ändern, deren Berechtigungen Sie selbst haben.</value>
   </data>
+  <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
+    <value>Berechtigungen der kopierten Rolle, die Sie nicht haben, wurden nicht übernommen.</value>
+  </data>
   <data name="Role_Form_MissingPermissionsHint" xml:space="preserve">
     <value>Diese Rolle hat Berechtigungen, die Sie nicht haben. Nur wer alle davon hat, kann sie ändern.</value>
   </data>
@@ -2999,9 +3008,6 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   </data>
   <data name="Event_SavedCancelled" xml:space="preserve">
     <value>Veranstaltung gespeichert, {0} Buchung(en) storniert.</value>
-  </data>
-  <data name="Event_Copy" xml:space="preserve">
-    <value>Kopieren</value>
   </data>
   <data name="Event_Cancel" xml:space="preserve">
     <value>Veranstaltung absagen</value>

@@ -104,6 +104,7 @@ else
                         <MudIconButton OnClick="() => EndNowAsync(context)" Icon="@Icons.Material.Filled.StopCircle" aria-label="@L["Blocked_EndNow"]"
                                        title="@L["Blocked_EndNow"]" Size="Size.Small"/>
                     }
+                    <CopyButton Href="@($"blocked-times/new?copy={context.Id}")"/>
                     <MudIconButton Href="@($"blocked-times/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
                     <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                    aria-label="@L["Res_Delete"]" Size="Size.Small"/>

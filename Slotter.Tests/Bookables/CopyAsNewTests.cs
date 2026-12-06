@@ -1,0 +1,57 @@
+using System.Reflection;
+using Slotter.Bookables;
+
+namespace Slotter.Tests.Bookables;
+
+/// <summary>
+/// Guards the explicit property lists of the <c>CopyAsNew</c> methods, child rows included: a new property fails here until it is
+/// copied or listed as not copied.
+/// </summary>
+public class CopyAsNewTests
+{
+    private static string[] Properties(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.Name).Order().ToArray();
+
+    /// <summary>Copied: taken from the original. Not copied: keys, links to the original, normalized names and navigations.</summary>
+    public static TheoryData<Type, string[], string[]> CopiedTypes => new()
+    {
+        {
+            typeof(Resource),
+            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId", "EndRule",
+                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"],
+            ["Id", "NormalizedName", "DefaultSchedule", "Group"]
+        },
+        { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
+        { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },
+        { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
+        { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
+        { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
+        { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
+    };
+
+    [Theory]
+    [MemberData(nameof(CopiedTypes))]
+    public void Copy_covers_every_property(Type type, string[] copied, string[] notCopied) =>
+        Assert.Equal(copied.Concat(notCopied).Order(), Properties(type));
+
+    [Fact]
+    public void Copy_shares_no_child_objects_with_the_original()
+    {
+        var resource = new Resource
+        {
+            Id = 7,
+            Name = "Laser",
+            Roles = [new ResourceRole { ResourceId = 7, RoleId = "r" }],
+            Options = [new ResourceOptionAssignment { ResourceId = 7, OptionId = 1 }],
+            RoleSchedules = [new ResourceRoleSchedule { ResourceId = 7, RoleId = "r", ScheduleId = 2 }],
+        };
+
+        var copy = resource.CopyAsNew("Laser 2");
+
+        Assert.Equal((0, "Laser 2"), (copy.Id, copy.Name));
+        Assert.Equal(0, copy.Roles.Single().ResourceId);
+        Assert.Equal(0, copy.Options.Single().ResourceId);
+        Assert.Equal(0, copy.RoleSchedules.Single().ResourceId);
+        Assert.NotSame(resource.Roles[0], copy.Roles[0]);
+    }
+}
