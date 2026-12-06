@@ -14,10 +14,12 @@
         {
             <MudPaper Class="pa-4" Outlined="true">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                    <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
-                                     HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)"
-                                     MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Required="true"
-                                     RequiredError="@L["Book_ForRequired"]" Style="max-width: 32rem" data-testid="book-for"/>
+                    <div style="width: 32rem; max-width: 100%">
+                        <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
+                                         HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)"
+                                         MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Required="true"
+                                         RequiredError="@L["Book_ForRequired"]" data-testid="book-for"/>
+                    </div>
                     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Person" OnClick="ForMeAsync"
                                data-testid="book-for-me">@L["Book_ForMe"]</MudButton>
                 </MudStack>
