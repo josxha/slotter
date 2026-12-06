@@ -8,3 +8,22 @@ h1:focus {
 .mud-picker-popover-paper .mud-picker-toolbar {
     max-width: none !important;
 }
+
+/* Schedule colours (OpeningHoursSchedule.Color): pastel and translucent, so that overlapping schedules mix in the calendar. */
+.oh-green { background: rgba(129, 199, 132, 0.35); }
+.oh-blue { background: rgba(100, 181, 246, 0.35); }
+.oh-yellow { background: rgba(255, 238, 88, 0.4); }
+.oh-orange { background: rgba(255, 183, 77, 0.35); }
+.oh-red { background: rgba(229, 115, 115, 0.3); }
+.oh-purple { background: rgba(186, 104, 200, 0.3); }
+.oh-teal { background: rgba(77, 182, 172, 0.35); }
+.oh-gray { background: rgba(158, 158, 158, 0.3); }
+
+.oh-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--mud-palette-lines-default);
+    vertical-align: middle;
+}

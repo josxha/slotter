@@ -3,6 +3,8 @@
 @implements IAsyncDisposable
 @using System.Globalization
 @using Slotter.Data
+@using Slotter.OpeningHours
+@using Slotter.Components.Pages.OpeningHours
 @inject BookingCalendarService Service
 @inject BookingService Bookings
 @inject ISnackbar Snackbar
@@ -96,6 +98,16 @@ else
             </div>
         }
     </div>
+
+    @if (Legend() is { Count: > 0 } legend)
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="3" Class="mt-2" data-testid="calendar-legend">
+            @foreach (var (schedule, color) in legend)
+            {
+                <span class="cal-legend"><span class="@($"oh-swatch {ScheduleColors.CssClass(color)}")"></span>@schedule</span>
+            }
+        </MudStack>
+    }
 }
 
 @code {
@@ -413,6 +425,11 @@ else
     private static string? Link(CalendarEntry entry) =>
         entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null;
 
+    /// <summary>Coloured schedules shown in the loaded days, by name.</summary>
+    private List<(string Schedule, ScheduleColor Color)> Legend() =>
+        (days ?? []).SelectMany(d => d.Resources).SelectMany(r => r.Highlights).Select(h => (h.Schedule, h.Color)).Distinct()
+            .OrderBy(x => x.Schedule, StringComparer.CurrentCultureIgnoreCase).ToList();
+
     private static string EntryClass(CalendarEntry entry) => entry.Kind switch
     {
         CalendarEntryKind.OwnBooking => "cal-entry cal-own",
@@ -439,6 +456,11 @@ else
                 }
             </div>
             <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
+                @foreach (var h in resource.Highlights)
+                {
+                    <div class="@($"cal-open {ScheduleColors.CssClass(h.Color)}")" style="left: @Pct(day, h.Start); width: @Width(day, h.Start, h.End)"
+                         title="@h.Schedule"></div>
+                }
                 @foreach (var (start, end) in resource.Closed)
                 {
                     <div class="cal-closed" style="left: @Pct(day, start); width: @Width(day, start, end)"></div>

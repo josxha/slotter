@@ -158,17 +158,22 @@ public sealed class BookingCalendarService(
         var viewableEvents = await registrations.ViewableAsync(userId, eventNames.Keys, ct);
 
         var schedules = new Dictionary<int, OpeningHoursSchedule?>();
+        async Task<OpeningHoursSchedule?> ScheduleAsync(int scheduleId)
+        {
+            if (!schedules.TryGetValue(scheduleId, out var schedule))
+            {
+                schedules[scheduleId] = schedule = await openingHours.GetAsync(scheduleId, ct);
+            }
+
+            return schedule;
+        }
+
         async Task<List<TimeWindow>> WindowsAsync(IEnumerable<int> scheduleIds, DateTime day)
         {
             var windows = new List<TimeWindow>();
             foreach (var scheduleId in scheduleIds)
             {
-                if (!schedules.TryGetValue(scheduleId, out var schedule))
-                {
-                    schedules[scheduleId] = schedule = await openingHours.GetAsync(scheduleId, ct);
-                }
-
-                if (schedule is not null)
+                if (await ScheduleAsync(scheduleId) is { } schedule)
                 {
                     windows.AddRange(OpeningHoursCalculator.GetDay(schedule, DateOnly.FromDateTime(day)).Windows);
                 }
@@ -177,22 +182,40 @@ public sealed class BookingCalendarService(
             return TimeWindow.Normalize(windows);
         }
 
+        async Task<List<ColoredWindows>> ColoredAsync(Resource resource, DateTime day)
+        {
+            var result = new List<ColoredWindows>();
+            foreach (var scheduleId in AllScheduleIds(resource))
+            {
+                if (await ScheduleAsync(scheduleId) is { Color: { } color } schedule)
+                {
+                    result.Add(new ColoredWindows(schedule.Name, color,
+                        TimeWindow.Normalize(OpeningHoursCalculator.GetDay(schedule, DateOnly.FromDateTime(day)).Windows)));
+                }
+            }
+
+            return result;
+        }
+
         // Per day: opening hours for the viewer (free slots, shading) and for any role (shown days and hours).
-        var shown = new List<(DateTime Day, Dictionary<int, List<TimeWindow>> Open, DateTime From, DateTime To)>();
+        var shown = new List<(DateTime Day, Dictionary<int, List<TimeWindow>> Open, Dictionary<int, List<ColoredWindows>> Colored,
+            DateTime From, DateTime To)>();
         foreach (var day in days)
         {
             var open = new Dictionary<int, List<TimeWindow>>();
+            var colored = new Dictionary<int, List<ColoredWindows>>();
             var any = new List<TimeWindow>();
             foreach (var resource in list)
             {
                 open[resource.Id] = await WindowsAsync(BookingRules.ApplicableScheduleIds(resource, party), day);
+                colored[resource.Id] = await ColoredAsync(resource, day);
                 any.AddRange(await WindowsAsync(AllScheduleIds(resource), day));
             }
 
             var (from, to) = CalendarLayout.Range(day, any, bookings.Select(b => (b.Start, b.End)));
             if (!onlyOpenDays || from < to)
             {
-                shown.Add((day, open, from, to));
+                shown.Add((day, open, colored, from, to));
             }
         }
 
@@ -201,9 +224,10 @@ public sealed class BookingCalendarService(
         var fromOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Min(d => d.From - d.Day);
         var toOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Max(d => d.To - d.Day);
         var now = clock.Now;
-        return shown.Select(d => Day(d.Day, d.Day + fromOffset, d.Day + toOffset, d.Open)).ToList();
+        return shown.Select(d => Day(d.Day, d.Day + fromOffset, d.Day + toOffset, d.Open, d.Colored)).ToList();
 
-        CalendarDay Day(DateTime day, DateTime from, DateTime to, Dictionary<int, List<TimeWindow>> open)
+        CalendarDay Day(DateTime day, DateTime from, DateTime to, Dictionary<int, List<TimeWindow>> open,
+            Dictionary<int, List<ColoredWindows>> colored)
         {
             var dayEnd = day.AddDays(1);
             var dayBookings = bookings.Where(b => b.Start < dayEnd && day < b.End).ToList();
@@ -256,7 +280,8 @@ public sealed class BookingCalendarService(
                 result.Add(new CalendarResource(resource.Id, resource.Name, resource.GroupId, resource.Group?.Name, resource.Instances,
                     resource.SlotMinutes, resource.EffectiveMinDurationMinutes, canBook,
                     rows.Select(r => (IReadOnlyList<CalendarEntry>)r).ToList(), freeCount,
-                    from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots));
+                    from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots,
+                    from < to ? CalendarLayout.Highlights(from, to, colored[resource.Id]) : []));
             }
 
             return new CalendarDay(day, from, to, result);

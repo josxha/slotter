@@ -32,6 +32,10 @@ else
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="@L["OH_Col_Name"]">
+                @if (context.Color is { } color)
+                {
+                    <span class="@($"oh-swatch {ScheduleColors.CssClass(color)} mr-2")" title="@L[ScheduleColors.ResourceKey(color)]"></span>
+                }
                 <MudLink Href="@($"opening-hours/{context.Id}")">@context.Name</MudLink>
             </MudTd>
             <MudTd DataLabel="@L["OH_Col_Parent"]">@context.ParentSchedule?.Name</MudTd>

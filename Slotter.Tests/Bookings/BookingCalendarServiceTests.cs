@@ -59,6 +59,29 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Coloured_schedules_are_highlighted_for_every_viewer()
+    {
+        await InitAsync();
+        var openingHours = Scope.ServiceProvider.GetRequiredService<OpeningHoursService>();
+        var staff = new OpeningHoursSchedule { Name = "Staff hours", Color = ScheduleColor.Blue }
+            .OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "08:00", "20:00");
+        var staffId = (await openingHours.SaveAsync(Admin, staff)).Id!.Value;
+        var lab = (await openingHours.GetAsync(Lab))!;
+        lab.Color = ScheduleColor.Green;
+        Assert.True((await openingHours.SaveAsync(Admin, lab)).Succeeded);
+        await CreateResourceAsync("Laser cutter", r => r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = staffId }));
+        await CreateResourceAsync("Prusa MK4", r => r.DefaultScheduleId = staffId);
+
+        var day = await DayAsync(Jdoe, Monday);
+
+        var laser = day.Resources.Single(r => r.Name == "Laser cutter");
+        Assert.Equal([("Lab", ScheduleColor.Green, At(Monday, "12:00"), At(Monday, "18:00")),
+                ("Staff hours", ScheduleColor.Blue, At(Monday, "08:00"), At(Monday, "20:00"))],
+            laser.Highlights.Select(h => (h.Schedule, h.Color, h.Start, h.End)).OrderBy(h => h.Schedule));
+        Assert.Equal(ScheduleColor.Green, (await openingHours.GetAsync(Lab))!.Color);
+    }
+
+    [Fact]
     public async Task Compact_rows_free_row_and_partial_block()
     {
         await InitAsync();

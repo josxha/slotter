@@ -1,5 +1,18 @@
 namespace Slotter.OpeningHours;
 
+/// <summary>Pastel background of a schedule's open hours in the booking calendar.</summary>
+public enum ScheduleColor
+{
+    Green,
+    Blue,
+    Yellow,
+    Orange,
+    Red,
+    Purple,
+    Teal,
+    Gray,
+}
+
 /// <summary>Named opening hours with weekly windows, optional validity, exceptions and parent limit.</summary>
 public class OpeningHoursSchedule
 {
@@ -21,6 +34,9 @@ public class OpeningHoursSchedule
     public int? ParentScheduleId { get; set; }
 
     public OpeningHoursSchedule? ParentSchedule { get; set; }
+
+    /// <summary>Background of the open hours in the booking calendar. Null = not highlighted.</summary>
+    public ScheduleColor? Color { get; set; }
 
     public List<WeeklyTimeWindow> WeeklyWindows { get; set; } = [];
 
