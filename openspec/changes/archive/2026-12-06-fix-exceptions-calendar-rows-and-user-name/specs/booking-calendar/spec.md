@@ -36,7 +36,7 @@ Bookings of a resource SHALL be placed on as few rows as possible, so that overl
 ## ADDED Requirements
 
 ### Requirement: Blocked instances in rows
-Each blocked instance SHALL be shown on a row that has no booking at that time, on a new row while the resource has fewer rows than instances, else on top of an existing row. Blocked times SHALL NOT raise the number of rows above the number of instances; a booking kept during a blocked time SHALL be shown on top of the blocked bar.
+Each blocked instance SHALL be shown on a row that has no booking at that time, on a new row while the resource has fewer rows than instances, else on top of the row with the fewest blocked entries at that time. Blocked times SHALL NOT raise the number of rows above the number of instances; a booking kept during a blocked time SHALL be shown on top of the blocked bar.
 
 #### Scenario: Booking kept during a full block
 - **GIVEN** "Prusa MK4" with 5 instances has all instances blocked Monday 08:00–18:00 and a booking 13:00–14:00 was kept

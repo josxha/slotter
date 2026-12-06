@@ -151,6 +151,15 @@ public class ScheduleValidatorTests
     }
 
     [Fact]
+    public void Touching_exceptions_on_the_same_date_allowed()
+    {
+        var s = Schedule("S")
+            .Special("Morning", D("2026-12-09"), D("2026-12-09"), ("10:00", "12:00"))
+            .Special("Afternoon", D("2026-12-09"), D("2026-12-09"), ("12:00", "14:00"));
+        Assert.Empty(Validate(s).Errors);
+    }
+
+    [Fact]
     public void Open_exceptions_on_the_same_date_with_overlapping_windows_rejected()
     {
         var s = Schedule("S")

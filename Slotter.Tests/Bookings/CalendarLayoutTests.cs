@@ -83,6 +83,18 @@ public sealed class CalendarLayoutTests
     }
 
     [Fact]
+    public void Blocked_bars_spread_over_rows_with_kept_bookings()
+    {
+        var (rows, free) = CalendarLayout.Rows(2, [
+            E("08:00", "18:00", CalendarEntryKind.Blocked), E("08:00", "18:00", CalendarEntryKind.Blocked),
+            E("10:00", "11:00"), E("10:00", "11:00")]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Single(r, e => e.Kind == CalendarEntryKind.Blocked));
+        Assert.Equal(0, free);
+    }
+
+    [Fact]
     public void Bookings_alone_may_need_more_rows_than_instances()
     {
         var (rows, free) = CalendarLayout.Rows(1, [E("13:00", "14:00"), E("13:30", "15:00")]);

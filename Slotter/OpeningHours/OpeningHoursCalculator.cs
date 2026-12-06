@@ -35,7 +35,7 @@ public static class OpeningHoursCalculator
         }
         else if (schedule.ExceptionsOn(date) is { Count: > 0 } exceptions)
         {
-            reason = string.Join(", ", exceptions.Select(e => e.Reason));
+            reason = string.Join(", ", exceptions.Select(e => e.Reason).Distinct());
             own = exceptions.Any(e => e.IsClosed) ? [] : TimeWindow.Normalize(exceptions.SelectMany(e => e.Windows).Select(w => w.Window));
         }
         else

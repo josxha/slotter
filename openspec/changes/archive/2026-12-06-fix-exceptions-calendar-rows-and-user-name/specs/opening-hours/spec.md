@@ -47,3 +47,8 @@ Two exceptions of the same schedule SHALL cover a common date only if both defin
 - **GIVEN** an exception "Team event" on 2026-12-09 with 10:00–12:00
 - **WHEN** a user saves another exception "Workshop" on 2026-12-09 with 11:00–13:00
 - **THEN** the save is rejected with a message naming "Team event"
+
+#### Scenario: Single day inside a date range
+- **GIVEN** an exception "Summer" from 2027-08-01 to 2027-08-31 with 10:00–14:00 and an exception "Open day" on 2027-08-15 with 16:00–20:00
+- **WHEN** the opening hours of 2027-08-15 are requested
+- **THEN** the result is 10:00–14:00 and 16:00–20:00

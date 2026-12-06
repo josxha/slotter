@@ -72,6 +72,27 @@ public class OpeningHoursCalculatorTests
     }
 
     [Fact]
+    public void Touching_exceptions_merge()
+    {
+        var lab = Schedule("Lab")
+            .Special("Morning", D("2026-12-09"), D("2026-12-09"), ("10:00", "12:00"))
+            .Special("Afternoon", D("2026-12-09"), D("2026-12-09"), ("12:00", "14:00"));
+        Assert.Equal([W("10:00", "14:00")], OpeningHoursCalculator.GetDay(lab, D("2026-12-09")).Windows);
+    }
+
+    [Fact]
+    public void Single_day_inside_a_range_adds_its_windows()
+    {
+        var lab = Schedule("Lab")
+            .Special("Summer", D("2027-08-01"), D("2027-08-31"), ("10:00", "14:00"))
+            .Special("Open day", D("2027-08-15"), D("2027-08-15"), ("16:00", "20:00"));
+        var day = OpeningHoursCalculator.GetDay(lab, D("2027-08-15"));
+        Assert.Equal([W("10:00", "14:00"), W("16:00", "20:00")], day.Windows);
+        Assert.Equal("Summer, Open day", day.ExceptionReason);
+        Assert.Equal([W("10:00", "14:00")], OpeningHoursCalculator.GetDay(lab, D("2027-08-16")).Windows);
+    }
+
+    [Fact]
     public void Exception_over_date_range()
     {
         var lab = Schedule("Lab").OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "12:30", "18:30").Closed("Christmas break", D("2027-12-23"), D("2028-01-06"));
