@@ -32,6 +32,16 @@ else if (form is not null)
                         <MudSelectItem T="int?" Value="candidate.Id">@candidate.Name</MudSelectItem>
                     }
                 </MudSelect>
+                <MudSelect T="ScheduleColor?" @bind-Value="form.Color" Label="@L["OH_Form_Color"]" HelperText="@L["OH_Form_ColorHelp"]"
+                           Clearable="true" data-testid="schedule-color">
+                    <MudSelectItem T="ScheduleColor?" Value="null">@L["OH_Color_None"]</MudSelectItem>
+                    @foreach (var color in Enum.GetValues<ScheduleColor>())
+                    {
+                        <MudSelectItem T="ScheduleColor?" Value="color">
+                            <span class="@($"oh-swatch {ScheduleColors.CssClass(color)} mr-2")"></span>@L[ScheduleColors.ResourceKey(color)]
+                        </MudSelectItem>
+                    }
+                </MudSelect>
                 <MudStack Row="true" Spacing="2">
                     <MudDatePicker @bind-Date="form.ValidFrom" Label="@L["OH_Form_ValidFrom"]" Editable="true" Clearable="true"
                                    Error="@HasError(ScheduleFields.Validity)" ErrorText="@ErrorText(ScheduleFields.Validity)"/>

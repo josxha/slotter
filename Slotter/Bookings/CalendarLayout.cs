@@ -30,6 +30,7 @@ public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKi
 /// <param name="Closed">Periods of the shown range outside the opening hours that apply to the viewer.</param>
 /// <param name="Slots">Slot starts of the resource's grid within the shown range; empty unless <paramref name="CanBook"/>.</param>
 /// <param name="FreeSlots">Per entry of <paramref name="Slots"/>: open, not ended and with a free instance.</param>
+/// <param name="Highlights">Open hours of the resource's schedules that have a colour, for any role.</param>
 public sealed record CalendarResource(
     int Id,
     string Name,
@@ -43,7 +44,14 @@ public sealed record CalendarResource(
     int? FreeRowCount,
     IReadOnlyList<(DateTime Start, DateTime End)> Closed,
     IReadOnlyList<DateTime> Slots,
-    IReadOnlyList<bool> FreeSlots);
+    IReadOnlyList<bool> FreeSlots,
+    IReadOnlyList<CalendarHighlight> Highlights);
+
+/// <summary>Open hours of one coloured schedule within the shown range.</summary>
+public sealed record CalendarHighlight(DateTime Start, DateTime End, string Schedule, ScheduleColor Color);
+
+/// <summary>A coloured schedule with its effective windows on one day.</summary>
+public sealed record ColoredWindows(string Schedule, ScheduleColor Color, IReadOnlyList<TimeWindow> Windows);
 
 /// <summary>A day of the calendar. <see cref="From"/> equals <see cref="To"/> if no resource opens and nothing is booked.</summary>
 public sealed record CalendarDay(DateTime Date, DateTime From, DateTime To, IReadOnlyList<CalendarResource> Resources)
@@ -152,6 +160,40 @@ public static class CalendarLayout
         to = to == to.Date.AddHours(to.Hour) ? to : to.Date.AddHours(to.Hour + 1);
         return (from, to > dayEnd ? dayEnd : to);
     }
+
+    /// <summary>The windows of each coloured schedule on <paramref name="from"/>'s day, clipped to <paramref name="from"/>–<paramref name="to"/>.</summary>
+    public static List<CalendarHighlight> Highlights(DateTime from, DateTime to, IEnumerable<ColoredWindows> schedules)
+    {
+        var day = from.Date;
+        var result = new List<CalendarHighlight>();
+        foreach (var schedule in schedules)
+        {
+            foreach (var w in schedule.Windows)
+            {
+                var start = day.AddMinutes(w.StartMinute);
+                var end = day.AddMinutes(w.EndMinute);
+                start = start < from ? from : start;
+                end = end > to ? to : end;
+                if (start < end)
+                {
+                    result.Add(new CalendarHighlight(start, end, schedule.Schedule, schedule.Color));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Coloured schedules of <paramref name="days"/>, each once, sorted by name.</summary>
+    public static List<(string Schedule, ScheduleColor Color)> Legend(IEnumerable<CalendarDay> days) =>
+        days.SelectMany(d => d.Resources).SelectMany(r => r.Highlights).Select(h => (h.Schedule, h.Color)).Distinct()
+            .OrderBy(x => x.Schedule, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Names of the coloured schedules open at <paramref name="slot"/>, for the slot's tooltip.</summary>
+    public static string? SlotSchedules(CalendarResource resource, DateTime slot) =>
+        string.Join(", ", resource.Highlights.Where(h => h.Start <= slot && slot < h.End).Select(h => h.Schedule).Distinct()) is { Length: > 0 } names
+            ? names
+            : null;
 
     /// <summary>Periods of [<paramref name="from"/>, <paramref name="to"/>) not covered by <paramref name="open"/> (normalized windows of the day).</summary>
     public static List<(DateTime Start, DateTime End)> Closed(DateTime from, DateTime to, IReadOnlyList<TimeWindow> open)

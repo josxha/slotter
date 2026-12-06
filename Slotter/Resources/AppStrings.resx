@@ -726,6 +726,33 @@
   <data name="OH_Deleted" xml:space="preserve">
     <value>"{0}" deleted.</value>
   </data>
+  <data name="OH_Form_Color" xml:space="preserve">
+    <value>Calendar colour</value>
+  </data>
+  <data name="OH_Form_ColorHelp" xml:space="preserve">
+    <value>Background of these opening hours in the booking calendar.</value>
+  </data>
+  <data name="OH_Color_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="OH_Color_Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="OH_Color_Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="OH_Color_Yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="OH_Color_Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="OH_Color_Red" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="OH_Color_Purple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
   <data name="OH_Form_TitleNew" xml:space="preserve">
     <value>New schedule</value>
   </data>

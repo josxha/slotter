@@ -157,7 +157,7 @@ public sealed class CalendarLayoutTests
     public void Selection_spans_slots_with_minimum_duration_and_free_slots_only()
     {
         var resource = new CalendarResource(1, "Laser cutter", null, null, 1, 30, 60, true, [], null, [],
-            [At("13:00"), At("13:30"), At("14:00"), At("14:30")], [true, true, false, true]);
+            [At("13:00"), At("13:30"), At("14:00"), At("14:30")], [true, true, false, true], []);
 
         Assert.Equal((At("13:00"), At("14:00")), CalendarLayout.Selection(resource, 0, 0)); // minimum duration
         Assert.Equal((At("13:00"), At("14:00")), CalendarLayout.Selection(resource, 1, 0));
@@ -170,4 +170,38 @@ public sealed class CalendarLayoutTests
         Assert.Equal(1, CalendarLayout.MinSlots(resource with { MinDurationMinutes = 0 }));
         Assert.Equal(2, CalendarLayout.MinSlots(resource with { MinDurationMinutes = 45 }));
     }
+
+    [Fact]
+    public void Highlights_are_clipped_to_the_shown_range()
+    {
+        var windows = new ColoredWindows("Lab", ScheduleColor.Green, [new TimeWindow(8 * 60, 12 * 60), new TimeWindow(19 * 60, 22 * 60)]);
+
+        var highlights = CalendarLayout.Highlights(At("09:00"), At("18:00"), [windows]);
+
+        Assert.Equal([new CalendarHighlight(At("09:00"), At("12:00"), "Lab", ScheduleColor.Green)], highlights);
+    }
+
+    [Fact]
+    public void Legend_lists_each_coloured_schedule_once_by_name()
+    {
+        var lab = new CalendarHighlight(At("12:00"), At("18:00"), "Lab", ScheduleColor.Green);
+        var staff = new CalendarHighlight(At("08:00"), At("12:00"), "Staff hours", ScheduleColor.Blue);
+        var day = new CalendarDay(At("00:00"), At("08:00"), At("18:00"), [Resource(staff, lab), Resource(lab)]);
+
+        Assert.Equal([("Lab", ScheduleColor.Green), ("Staff hours", ScheduleColor.Blue)], CalendarLayout.Legend([day, day]));
+    }
+
+    [Fact]
+    public void Slot_tooltip_names_the_coloured_schedules_open_at_the_slot()
+    {
+        var resource = Resource(new CalendarHighlight(At("08:00"), At("12:00"), "Staff hours", ScheduleColor.Blue),
+            new CalendarHighlight(At("10:00"), At("18:00"), "Lab", ScheduleColor.Green));
+
+        Assert.Equal("Staff hours", CalendarLayout.SlotSchedules(resource, At("08:00")));
+        Assert.Equal("Staff hours, Lab", CalendarLayout.SlotSchedules(resource, At("11:00")));
+        Assert.Null(CalendarLayout.SlotSchedules(resource, At("18:00")));
+    }
+
+    private static CalendarResource Resource(params CalendarHighlight[] highlights) =>
+        new(1, "Laser cutter", null, null, 1, 30, 30, true, [], null, [], [], [], highlights);
 }

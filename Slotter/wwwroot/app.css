@@ -8,3 +8,21 @@ h1:focus {
 .mud-picker-popover-paper .mud-picker-toolbar {
     max-width: none !important;
 }
+
+/* Schedule colours (OpeningHoursSchedule.Color), Okabe–Ito hues: a light fill keeps bookings readable, the full colour
+   (--oh) marks bands and swatches with a border. Translucent, so that overlapping schedules mix in the calendar. */
+.oh-green { --oh: rgb(0, 158, 115); background: rgba(0, 158, 115, 0.22); }
+.oh-blue { --oh: rgb(0, 114, 178); background: rgba(0, 114, 178, 0.2); }
+.oh-yellow { --oh: rgb(240, 228, 66); background: rgba(240, 228, 66, 0.4); }
+.oh-orange { --oh: rgb(230, 159, 0); background: rgba(230, 159, 0, 0.25); }
+.oh-red { --oh: rgb(213, 94, 0); background: rgba(213, 94, 0, 0.2); }
+.oh-purple { --oh: rgb(204, 121, 167); background: rgba(204, 121, 167, 0.28); }
+
+.oh-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 2px solid var(--oh, var(--mud-palette-lines-default));
+    vertical-align: middle;
+}

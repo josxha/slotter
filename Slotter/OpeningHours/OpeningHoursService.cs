@@ -123,6 +123,7 @@ public sealed class OpeningHoursService(
         entity.ValidFrom = input.ValidFrom;
         entity.ValidUntil = input.ValidUntil;
         entity.ParentScheduleId = input.ParentScheduleId;
+        entity.Color = input.Color;
         entity.WeeklyWindows.AddRange(input.WeeklyWindows
             .OrderBy(w => w.DayOfWeek).ThenBy(w => w.StartMinute)
             .Select(w => new WeeklyTimeWindow { DayOfWeek = w.DayOfWeek, StartMinute = w.StartMinute, EndMinute = w.EndMinute }));

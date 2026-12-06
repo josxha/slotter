@@ -59,12 +59,17 @@
     white-space: nowrap;
 }
 
+.cal-open,
 .cal-closed,
 .cal-past {
     position: absolute;
     top: 0;
     bottom: 0;
     pointer-events: none;
+}
+
+.cal-open {
+    border-top: 3px solid var(--oh);
 }
 
 .cal-closed {
@@ -138,4 +143,11 @@
         flex-basis: 120px;
         width: 120px;
     }
+}
+
+.cal-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
 }

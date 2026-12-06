@@ -15,6 +15,8 @@ The calendar updates itself: changes by other users (bookings, blocked times, re
 
 The hours shown span the opening hours of all shown resources on that day for any role and every booking of that day, in full hours. Times outside the opening hours that apply to you are hatched; past times are shaded.
 
+Schedules with a colour (see [Opening hours](opening-hours.md)) show their open windows as background bands in the rows of their resources, for every user. A legend below the grid names the coloured schedules, e.g. green "Lab" and blue "Staff hours"; hovering a slot names the schedules open at that time.
+
 ## Rows
 
 Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row, e.g. "Prusa MK4 (2×)" for two instances without any booking that day. The rows do not stand for physical instances; they show how much capacity is still free.

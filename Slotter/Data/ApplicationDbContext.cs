@@ -413,6 +413,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(s => s.Name).HasMaxLength(OpeningHoursSchedule.NameMaxLength).IsRequired();
             e.Property(s => s.NormalizedName).HasMaxLength(OpeningHoursSchedule.NameMaxLength).IsRequired();
             e.HasIndex(s => s.NormalizedName).IsUnique();
+            e.Property(s => s.Color).HasConversion<string>().HasMaxLength(16);
             e.HasOne(s => s.ParentSchedule)
                 .WithMany()
                 .HasForeignKey(s => s.ParentScheduleId)

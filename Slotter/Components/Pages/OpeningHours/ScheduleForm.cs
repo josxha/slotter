@@ -11,6 +11,8 @@ public sealed class ScheduleForm
 
     public int? ParentId { get; set; }
 
+    public ScheduleColor? Color { get; set; }
+
     public DateTime? ValidFrom { get; set; }
 
     public DateTime? ValidUntil { get; set; }
@@ -26,6 +28,7 @@ public sealed class ScheduleForm
             Id = s.Id,
             Name = s.Name,
             ParentId = s.ParentScheduleId,
+            Color = s.Color,
             ValidFrom = s.ValidFrom?.ToDateTime(TimeOnly.MinValue),
             ValidUntil = s.ValidUntil?.ToDateTime(TimeOnly.MinValue),
         };
@@ -40,7 +43,7 @@ public sealed class ScheduleForm
         return form;
     }
 
-    /// <summary>Unsaved form with the parent, validity, windows and exceptions of <paramref name="s"/>, named <paramref name="name"/>.</summary>
+    /// <summary>Unsaved form with the parent, colour, validity, windows and exceptions of <paramref name="s"/>, named <paramref name="name"/>.</summary>
     public static ScheduleForm CopyOf(OpeningHoursSchedule s, string name)
     {
         var form = From(s);
@@ -99,6 +102,7 @@ public sealed class ScheduleForm
             Id = Id,
             Name = Name,
             ParentScheduleId = ParentId,
+            Color = Color,
             ValidFrom = ValidFrom is { } f ? DateOnly.FromDateTime(f) : null,
             ValidUntil = ValidUntil is { } u ? DateOnly.FromDateTime(u) : null,
             WeeklyWindows = Days
