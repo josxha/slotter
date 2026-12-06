@@ -15,6 +15,8 @@ public static class DatabaseMigrationExtensions
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        // Npgsql serializes migrations with a table lock; the write lock's timeout would end the wait after 30 s.
+        db.SkipWriteLock = true;
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseMigrationExtensions));
         using var cts = new CancellationTokenSource(timeout);
 

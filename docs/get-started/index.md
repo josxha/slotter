@@ -16,7 +16,12 @@ docker compose up
 
 Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `v1.2.3`) for releases.
 
-Slotter needs a PostgreSQL database (version 14 or later). Create an empty database and a user that owns it; Slotter creates the tables at startup.
+Slotter needs a PostgreSQL database (tested with version 17). Create an empty database with a UTF-8 locale and a user that owns it; Slotter creates the tables at startup. Under the `C` locale, search ignores case only for ASCII letters (not for umlauts):
+
+```sql
+CREATE USER slotter PASSWORD '...';
+CREATE DATABASE slotter OWNER slotter ENCODING 'UTF8' LC_COLLATE 'en_US.UTF-8' LC_CTYPE 'en_US.UTF-8' TEMPLATE template0;
+```
 
 ```sh
 docker run -d -p 8080:8080 -v slotter-data:/app/Data \

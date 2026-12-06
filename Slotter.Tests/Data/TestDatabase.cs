@@ -16,7 +16,8 @@ public sealed class TestDatabase : IDisposable
 {
     public const string ServerVariable = "SLOTTER_TEST_POSTGRES";
 
-    private const string Template = "slotter_test_template";
+    /// <summary>Per test process, so test runs sharing a server do not drop each other's template.</summary>
+    private static readonly string Template = $"slotter_test_template_{Environment.ProcessId}";
 
     private static readonly Lazy<string> Server = new(StartServer, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -51,7 +52,8 @@ public sealed class TestDatabase : IDisposable
 
     public void Dispose()
     {
-        NpgsqlConnection.ClearAllPools();
+        // FORCE ends this database's sessions; clearing only its pool keeps other tests' pooled connections.
+        using (var connection = new NpgsqlConnection(ConnectionString)) NpgsqlConnection.ClearPool(connection);
         Execute(Server.Value, $"DROP DATABASE IF EXISTS \"{_name}\" WITH (FORCE)");
     }
 
@@ -60,7 +62,7 @@ public sealed class TestDatabase : IDisposable
         var server = Environment.GetEnvironmentVariable(ServerVariable);
         if (string.IsNullOrWhiteSpace(server))
         {
-            var container = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
+            var container = new PostgreSqlBuilder("postgres:17-alpine").Build();
             container.StartAsync().GetAwaiter().GetResult();
             // Stopped by the Testcontainers resource reaper when the test process ends.
             server = container.GetConnectionString();
@@ -75,8 +77,21 @@ public sealed class TestDatabase : IDisposable
         }
 
         // A template must have no open connections when it is cloned.
-        NpgsqlConnection.ClearAllPools();
+        using (var connection = new NpgsqlConnection(With(server, Template))) NpgsqlConnection.ClearPool(connection);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => DropTemplate(server);
         return server;
+    }
+
+    private static void DropTemplate(string server)
+    {
+        try
+        {
+            Execute(server, $"DROP DATABASE IF EXISTS \"{Template}\" WITH (FORCE)");
+        }
+        catch (Exception)
+        {
+            // Server already gone (container stopped); nothing to clean up.
+        }
     }
 
     /// <summary>Services with a context on <paramref name="connectionString"/> and the app's Identity schema, as the app builds its model.</summary>

@@ -14,9 +14,17 @@ using Slotter.Users;
 
 namespace Slotter.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : IdentityDbContext<ApplicationUser>(options)
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+    {
+        // Every SaveChanges runs in a transaction and so takes the WriteLock, also for a single command.
+        Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+    }
+
+    /// <summary>Set while migrating: transactions then do not take the <see cref="WriteLock"/> (see there).</summary>
+    internal bool SkipWriteLock { get; set; }
+
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
 
     public DbSet<EventLogEntry> EventLogEntries => Set<EventLogEntry>();
