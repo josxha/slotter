@@ -2178,6 +2178,9 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
   <data name="Booking_Problem_Conflict" xml:space="preserve">
     <value>{Resource} is already booked {From}–{To}.</value>
   </data>
+  <data name="Booking_Problem_UserDeactivated" xml:space="preserve">
+    <value>This account is deactivated; nobody can book for it.</value>
+  </data>
   <data name="Booking_Problem_UserNotFound" xml:space="preserve">
     <value>The user of this booking no longer exists.</value>
   </data>
@@ -2448,6 +2451,21 @@ your booking was cancelled.
   </data>
   <data name="Book_CannotChange" xml:space="preserve">
     <value>You cannot change this booking.</value>
+  </data>
+  <data name="Book_For" xml:space="preserve">
+    <value>Book for</value>
+  </data>
+  <data name="Book_ForHelp" xml:space="preserve">
+    <value>Resources, options and opening hours follow the chosen user.</value>
+  </data>
+  <data name="Book_ForMe" xml:space="preserve">
+    <value>For me</value>
+  </data>
+  <data name="Book_ForRequired" xml:space="preserve">
+    <value>Choose the user the booking is for.</value>
+  </data>
+  <data name="Book_ForToContinue" xml:space="preserve">
+    <value>Choose the user to continue with the selected resource and time.</value>
   </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Booking for {0}</value>

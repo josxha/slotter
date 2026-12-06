@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permissions.BookResources)]
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@inject IAuthorizationService Authorization
 
 <AppPageTitle Title="@L["Book_Title"]"/>
 
@@ -10,6 +11,8 @@
 <BookingWizard PreselectResourceId="Resource" PreselectStart="Parse(Start)" PreselectEnd="Parse(End)" OnSaved="Saved"/>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
     [SupplyParameterFromQuery] public int? Resource { get; set; }
 
     /// <summary>Preselected start and end, local time as yyyy-MM-ddTHH:mm (from the calendar).</summary>
@@ -21,9 +24,11 @@
         DateTime.TryParseExact(value, "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out var d) ? d : null;
 
-    private void Saved(int id)
+    private async Task Saved((int Id, bool ForOther) saved)
     {
         Snackbar.Add(L["Book_Saved"], Severity.Success);
-        Navigation.NavigateTo($"bookings/{id}");
+        // "Book for others" does not open bookings of other users; without "View bookings" show the booking in the calendar.
+        var visible = !saved.ForOther || (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.ViewBookings)).Succeeded;
+        Navigation.NavigateTo(visible ? $"bookings/{saved.Id}" : "calendar");
     }
 }

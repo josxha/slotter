@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
@@ -561,6 +562,89 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal(11, days[Monday.AddDays(1)].Count);
         Assert.Empty(days[Monday.AddDays(5)]);
         Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
+    }
+
+    [Fact]
+    public async Task Free_starts_and_resources_for_another_user_follow_that_users_access_and_schedules()
+    {
+        await InitAsync();
+        var evening = new OpeningHoursSchedule { Name = "Evening" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "19:00", "22:00");
+        var eveningId = (await Scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(Admin, evening)).Id!.Value;
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+            r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
+        });
+
+        var forJdoe = (await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday, Jdoe.Id))[Monday];
+
+        Assert.Contains(At(Monday, "19:00"), forJdoe);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Jdoe), [[laser]], 60, Monday, Monday, Anna.Id))[Monday]);
+        Assert.Equal([laser], (await Bookings.GetFreeResourcesAsync(P(Assistant), [laser], At(Monday, "19:00"), At(Monday, "20:00"), Jdoe.Id))
+            .Select(r => r.Id));
+        Assert.Empty(await Bookings.GetFreeResourcesAsync(P(Assistant), [laser], At(Monday, "19:00"), At(Monday, "20:00")));
+    }
+
+    private RoleService Roles => F.Roles(Scope);
+
+    private async Task DeactivateAsync(ApplicationUser user)
+    {
+        using var scope = F.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var stored = (await users.FindByIdAsync(user.Id))!;
+        stored.IsDeactivated = true;
+        Assert.True((await users.UpdateAsync(stored)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Book_without_access_offers_free_starts_for_a_user_without_access()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = StaffRole, Kind = ResourceRoleKind.Access });
+        });
+        var withoutAccess = (await Roles.SaveAsync(Admin, null, "Desk", [Permissions.BookForOthers, Permissions.BookWithoutAccess])).Id!;
+        Assert.True((await Roles.AddMemberAsync(Admin, withoutAccess, Ben.Id)).Succeeded);
+
+        Assert.NotEmpty((await Bookings.GetFreeStartsAsync(P(Ben), [[laser]], 60, Monday, Monday, Jdoe.Id))[Monday]);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday, Jdoe.Id))[Monday]);
+    }
+
+    [Fact]
+    public async Task New_booking_for_a_deactivated_user_is_rejected()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4");
+        await DeactivateAsync(Anna);
+
+        var result = await Bookings.CreateAsync(P(Assistant), Request(Anna, At(Monday, "13:00"), At(Monday, "14:00"), printer));
+
+        Assert.Contains(result.Problems, p => p.Code == BookingProblemCode.UserDeactivated);
+    }
+
+    [Fact]
+    public async Task Users_to_book_for_are_found_only_with_book_for_others()
+    {
+        await InitAsync();
+        await DeactivateAsync(Ben);
+
+        Assert.Empty(await Bookings.SearchBookingUsersAsync(P(Assistant), "a"));
+        Assert.Empty(await Bookings.SearchBookingUsersAsync(P(Assistant), "ben"));
+        Assert.Empty(await Bookings.SearchBookingUsersAsync(P(Jdoe), "anna"));
+        Assert.Equal(["anna"], (await Bookings.SearchBookingUsersAsync(P(Assistant), "anna")).Select(p => p.UserName));
+        Assert.Equal(["anna"], (await Bookings.SearchBookingUsersAsync(Admin, "Berg")).Select(p => p.UserName));
+    }
+
+    [Fact]
+    public async Task For_me_is_the_signed_in_user()
+    {
+        await InitAsync();
+
+        Assert.Equal(Assistant.Id, (await Bookings.GetSelfAsync(P(Assistant)))?.Id);
     }
 
     [Theory]

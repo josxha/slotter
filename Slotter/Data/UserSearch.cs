@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Slotter.Bookings;
+
 namespace Slotter.Data;
 
 /// <summary>Shared user search for autocomplete fields.</summary>
@@ -21,6 +24,27 @@ public static class UserSearch
         users.Where(u => (u.UserName ?? "").ToLower().Contains(normalizedTerm)
                          || (u.Email ?? "").ToLower().Contains(normalizedTerm)
                          || ((u.FirstName ?? "") + " " + (u.LastName ?? "")).ToLower().Contains(normalizedTerm));
+
+    /// <summary>Active (not deactivated) users matching <paramref name="normalizedTerm"/>, by user name, at most <see cref="MaxResults"/>.</summary>
+    public static async Task<List<BookingPerson>> ActivePeopleAsync(ApplicationDbContext db, string normalizedTerm, CancellationToken ct)
+    {
+        var users = await db.Users.AsNoTracking()
+            .Where(u => !u.IsDeactivated)
+            .Matching(normalizedTerm)
+            .OrderBy(u => u.UserName)
+            .Take(MaxResults)
+            .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName })
+            .ToListAsync(ct);
+        return users.Select(u => new BookingPerson(u.Id, u.UserName ?? u.Id, FullName(u.FirstName, u.LastName))).ToList();
+    }
+
+    /// <summary>The user <paramref name="userId"/> as <see cref="BookingPerson"/>; null if unknown.</summary>
+    public static async Task<BookingPerson?> PersonAsync(ApplicationDbContext db, string userId, CancellationToken ct)
+    {
+        var u = await db.Users.AsNoTracking().Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName }).SingleOrDefaultAsync(ct);
+        return u is null ? null : new BookingPerson(u.Id, u.UserName ?? u.Id, FullName(u.FirstName, u.LastName));
+    }
 
     public static string? FullName(string? first, string? last) =>
         string.Join(' ', new[] { first, last }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } full ? full : null;
