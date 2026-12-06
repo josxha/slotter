@@ -4,7 +4,7 @@ Issues and pull requests are welcome. By contributing you agree that your contri
 
 ## Before you start
 
-- For larger changes, open an issue first to agree on the scope.
+- For larger changes, open an issue first to agree on the scope. Use the bug report, feature request or question template; report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 - Read the [development guide](https://josxha.github.io/slotter/development/) (build, test, OpenSpec workflow, docs preview).
 - Rules for code, commits and documentation are in [AGENTS.md](AGENTS.md). They apply to humans and coding agents alike.
 

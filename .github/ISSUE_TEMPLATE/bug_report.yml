@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as described in the documentation or specs.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did and what Slotter did instead. Include the error message if one was shown.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected. Link the documentation page or spec if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as a user with permission "Manage opening hours"
+        2. Open /opening-hours/new
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit, e.g. `ghcr.io/josxha/slotter:dev` from 2026-12-06.
+    validations:
+      required: true
+  - type: dropdown
+    id: sign-in
+    attributes:
+      label: Sign-in method
+      options:
+        - Local account
+        - LDAP
+        - OpenID Connect
+        - Not relevant
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines. Remove personal data, host names and secrets.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here. Remove personal data.
