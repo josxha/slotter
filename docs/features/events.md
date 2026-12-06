@@ -1,6 +1,6 @@
 # Events
 
-An event, such as an introduction or a workshop, occupies resources for a period. Resources it **uses** are booked for the responsible user and count as usage; resources it **blocks** cannot be booked meanwhile. Path: **Administration → Events** (`/events`). Requires the permission "Manage events". Give it to everyone who organizes events; they create and manage the events themselves.
+An event, such as an introduction or a workshop, occupies resources for a period. Resources it **uses** are booked for the responsible user and count as usage; resources it **blocks** cannot be booked meanwhile. Path: **Events** in the main navigation (`/events`). Requires the permission "Manage events". Give it to everyone who organizes events; they create and manage the events themselves.
 
 ![Event list with a running introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
 

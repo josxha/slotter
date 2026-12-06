@@ -15,12 +15,12 @@ The permission catalog SHALL contain "Manage events". Only signed-in users holdi
 - **THEN** the access denied page is shown
 
 ### Requirement: Events navigation entry
-The administration navigation SHALL show "Events" to users with "Manage events".
+The main navigation SHALL show "Events" as a top-level entry after "My bookings" to users with "Manage events". The administration navigation SHALL NOT list it.
 
 #### Scenario: Entry shown
 - **GIVEN** a user whose only permission is "Manage events"
 - **WHEN** the user opens any page
-- **THEN** the administration navigation shows "Events" only
+- **THEN** the main navigation shows "Events" and no administration group is shown
 
 ### Requirement: Event list
 `/events` SHALL list events with name, start, end, used and blocked resources with instances if not all, places, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.

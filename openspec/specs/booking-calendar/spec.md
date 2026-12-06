@@ -122,7 +122,7 @@ Bookings and blocked instances of a resource SHALL be placed on as few rows as p
 - **THEN** "Laser cutter" has one row with the booking and free slots before and after it
 
 ### Requirement: Details only for viewers
-Without "View bookings" and not administrator, bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" and administrators SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL have their own colour.
+Bookings of events follow "Events in the grid". Without "View bookings" and not administrator, other bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" and administrators SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL have their own colour.
 
 #### Scenario: Booking of another user
 - **GIVEN** "anna" booked "Laser cutter" Monday 13:00–14:00 and "jdoe" does not hold "View bookings"
@@ -240,3 +240,21 @@ The page SHALL store the view chosen with "Day" or "Week" on the device and show
 - **GIVEN** the stored view is "Day"
 - **WHEN** the user opens a link with `view=week`
 - **THEN** the week view is shown and the stored view stays "Day"
+
+### Requirement: Events in the grid
+Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL keep the blocked style. Selecting such an entry SHALL open the event page if the viewer may view the event ("Manage events"); otherwise own bookings SHALL open their details page and other entries SHALL NOT open.
+
+#### Scenario: Viewer without permissions
+- **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" Monday 09:45–11:15 with responsible "assistant" and "jdoe" holds neither "View bookings" nor "Manage events"
+- **WHEN** "jdoe" opens Monday
+- **THEN** "Laser cutter introduction 09:45–11:15" is shown without "assistant" and without a link
+
+#### Scenario: Organizer
+- **GIVEN** the same event and "assistant" holds "Manage events"
+- **WHEN** "assistant" opens Monday and selects the entry
+- **THEN** the event page of "Laser cutter introduction" opens
+
+#### Scenario: Blocked resource of an event
+- **GIVEN** the event also blocks "3D printer"
+- **WHEN** "jdoe" opens Monday
+- **THEN** the row "3D printer" shows "Laser cutter introduction" in the blocked style

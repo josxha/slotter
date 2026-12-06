@@ -18,7 +18,7 @@ public sealed class BookingCalendarService(
     OpeningHoursService openingHours,
     LocalClock clock)
 {
-    private sealed record BookingRow(int ResourceId, int BookingId, DateTime Start, DateTime End, string? UserId);
+    private sealed record BookingRow(int ResourceId, int BookingId, DateTime Start, DateTime End, string? UserId, int? EventId);
 
     /// <summary>Resource groups that have resources, by name.</summary>
     public async Task<List<NamedItem<int>>> GetGroupsAsync(CancellationToken ct = default)
@@ -34,7 +34,8 @@ public sealed class BookingCalendarService(
     /// <summary>
     /// The calendar of <paramref name="date"/> for <paramref name="actor"/>, limited to the resources of <paramref name="groupIds"/>
     /// (all resources if empty), sorted by group (no group last), then name. Bookings of other users carry the booking id and the
-    /// user name only if the actor holds "view bookings" or is an administrator.
+    /// user name only if the actor holds "view bookings" or is an administrator. Entries of events carry the event name for every
+    /// actor, never the user name, and the event id only if the actor holds "manage events".
     /// </summary>
     public async Task<CalendarDay> GetDayAsync(ClaimsPrincipal actor, DateTime date, IReadOnlyCollection<int> groupIds,
         CancellationToken ct = default) =>
@@ -142,13 +143,18 @@ public sealed class BookingCalendarService(
             .Where(i => ids.Contains(i.ResourceId))
             .Join(db.Bookings, i => i.BookingId, b => b.Id, (i, b) => new { i.ResourceId, Booking = b })
             .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < last && first < x.Booking.End)
-            .Select(x => new BookingRow(x.ResourceId, x.Booking.Id, x.Booking.Start, x.Booking.End, x.Booking.UserId))
+            .Select(x => new BookingRow(x.ResourceId, x.Booking.Id, x.Booking.Start, x.Booking.End, x.Booking.UserId, x.Booking.EventId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources)
             .Where(b => b.Resources.Any(r => ids.Contains(r.ResourceId)) && b.Start < last && (b.End == null || first < b.End))
             .ToListAsync(ct);
-        var names = mayViewAll ? await NamesAsync(db, bookings.Select(b => b.UserId), ct) : [];
+        var names = mayViewAll ? await NamesAsync(db, bookings.Where(b => b.EventId == null).Select(b => b.UserId), ct) : [];
+        var eventIds = bookings.Select(b => b.EventId).Concat(blocked.Select(b => b.EventId)).OfType<int>().Distinct().ToList();
+        var eventNames = eventIds.Count == 0
+            ? []
+            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+        var mayViewEvents = eventNames.Count > 0 && await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
 
         var schedules = new Dictionary<int, OpeningHoursSchedule?>();
         async Task<List<TimeWindow>> WindowsAsync(IEnumerable<int> scheduleIds, DateTime day)
@@ -208,10 +214,13 @@ public sealed class BookingCalendarService(
                 foreach (var b in dayBookings.Where(b => b.ResourceId == resource.Id))
                 {
                     var own = b.UserId == userId;
+                    var eventName = b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null;
                     entries.Add(new CalendarEntry(Clip(b.Start, from, to), Clip(b.End, from, to),
                         own ? CalendarEntryKind.OwnBooking : CalendarEntryKind.Booking,
-                        BookingId: own || mayViewAll ? b.BookingId : null,
-                        UserName: mayViewAll ? Name(names, b.UserId) : null));
+                        BookingId: own || (mayViewAll && b.EventId is null) ? b.BookingId : null,
+                        UserName: mayViewAll && b.EventId is null ? Name(names, b.UserId) : null,
+                        EventName: eventName,
+                        EventId: mayViewEvents ? b.EventId : null));
                 }
 
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
@@ -228,7 +237,9 @@ public sealed class BookingCalendarService(
                     for (var i = 0; i < count; i++)
                     {
                         entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked, Reason: b.Reason, Blocked: count,
-                            Instances: resource.Instances));
+                            Instances: resource.Instances,
+                            EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
+                            EventId: mayViewEvents ? b.EventId : null));
                     }
                 }
 
