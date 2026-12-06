@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bookings of events
-A booking of an event SHALL contain one resource, the event period and a link to the event. It SHALL be checked for the instance limit and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL contain one resource, the event period and a link to the event. It SHALL be checked against blocked times and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"

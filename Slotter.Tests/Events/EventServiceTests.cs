@@ -43,6 +43,9 @@ public sealed class EventServiceTests : BookingTestBase
     private async Task<EventResult> ChangeAsync(int id, EventInput input, IReadOnlyDictionary<int, bool>? cancel = null) =>
         await _service.SaveAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, input, cancel);
 
+    private async Task<EventResult> CancelAsync(int id, string? reason) =>
+        await _service.CancelAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, reason);
+
     private async Task<List<Booking>> EventBookingsAsync(int id, bool includeCancelled = false)
     {
         await using var db = await DbAsync();
@@ -80,7 +83,7 @@ public sealed class EventServiceTests : BookingTestBase
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.EventAssigned, "assistant@example.org"), (mail.Type, mail.To.Address));
         Assert.Contains("Laser cutter introduction", mail.Subject);
-        Assert.Contains("https://slotter.example.org/events/" + id, mail.TextBody);
+        Assert.Contains("https://slotter.example.org/bookings", mail.TextBody);
         var entry = Assert.Single(await F.EventsAsync(), e => e.SubjectType == SubjectTypes.Event);
         Assert.Equal((EventTypes.Resources.EventCreated, "Laser cutter introduction"), (entry.Type, entry.SubjectName));
         Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType is SubjectTypes.Booking or SubjectTypes.BlockedTime);
@@ -152,6 +155,21 @@ public sealed class EventServiceTests : BookingTestBase
             null);
 
         Assert.Equal(EventProblemCode.ResponsibleNotFound, Assert.Single(result.Problems).Code);
+    }
+
+    [Fact]
+    public async Task Start_in_the_past_only_if_unchanged()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input("Intro", At(Monday, "09:00"), At(Monday, "12:00")));
+
+        var past = await _service.SaveAsync(Admin, null, null, Input("Old", At(Monday, "08:59"), At(Monday, "12:00")), null);
+        Assert.Equal(new EventProblem(EventProblemCode.StartInPast, EventFields.Start), Assert.Single(past.Problems));
+
+        F.Time.SetLocal(At(Monday, "10:00"));
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "09:00"), At(Monday, "12:30")))).Succeeded);
+        Assert.Equal(EventProblemCode.StartInPast,
+            Assert.Single((await ChangeAsync(id, Input("Intro", At(Monday, "09:30"), At(Monday, "12:30")))).Problems).Code);
     }
 
     [Fact]
@@ -350,7 +368,7 @@ public sealed class EventServiceTests : BookingTestBase
 
         F.Time.SetLocal(At(Monday, "13:00"));
         Assert.Equal(EventProblemCode.Ended, Assert.Single((await ChangeAsync(id, Input("z", At(Monday, "12:00"), At(Monday, "13:00")))).Problems).Code);
-        Assert.Equal(EventProblemCode.Ended, Assert.Single((await _service.CancelAsync(Admin, id, null, "r")).Problems).Code);
+        Assert.Equal(EventProblemCode.Ended, Assert.Single((await CancelAsync(id, "r")).Problems).Code);
     }
 
     [Fact]
@@ -388,10 +406,10 @@ public sealed class EventServiceTests : BookingTestBase
         var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)));
         F.Emails.Sent.Clear();
 
-        Assert.Equal(EventProblemCode.ReasonRequired, Assert.Single((await _service.CancelAsync(Admin, id, null, " ")).Problems).Code);
-        Assert.Equal(EventProblemCode.ReasonTooLong, Assert.Single((await _service.CancelAsync(Admin, id, null,
+        Assert.Equal(EventProblemCode.ReasonRequired, Assert.Single((await CancelAsync(id, " ")).Problems).Code);
+        Assert.Equal(EventProblemCode.ReasonTooLong, Assert.Single((await CancelAsync(id,
             new string('x', Event.CancellationReasonMaxLength + 1))).Problems).Code);
-        Assert.True((await _service.CancelAsync(Admin, id, null, " Trainer is ill ")).Succeeded);
+        Assert.True((await CancelAsync(id, " Trainer is ill ")).Succeeded);
 
         var ev = (await _service.GetAsync(Admin, id))!;
         Assert.Equal((EventStatus.Cancelled, "Trainer is ill", false), (ev.Status, ev.CancellationReason, ev.IsChangeable));
@@ -402,7 +420,7 @@ public sealed class EventServiceTests : BookingTestBase
         var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.EventCancelled);
         Assert.Equal("Trainer is ill", entry.Details[EventDetailKeys.CancellationReason]);
         Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType is SubjectTypes.Booking or SubjectTypes.BlockedTime);
-        Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await _service.CancelAsync(Admin, id, null, "again")).Problems).Code);
+        Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await CancelAsync(id, "again")).Problems).Code);
         Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00")))).Problems).Code);
         await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), laser, printer);
     }
@@ -416,7 +434,7 @@ public sealed class EventServiceTests : BookingTestBase
         var other = await CreateAsync(Input("Other", At(Tuesday, "12:00"), At(Tuesday, "13:00")));
 
         Assert.Equal(EventProblemCode.CancelFirst, Assert.Single((await _service.DeleteAsync(Admin, id)).Problems).Code);
-        Assert.True((await _service.CancelAsync(Admin, id, null, "r")).Succeeded);
+        Assert.True((await CancelAsync(id, "r")).Succeeded);
         Assert.True((await _service.DeleteAsync(Admin, id)).Succeeded);
         F.Time.SetLocal(At(Tuesday, "13:00"));
         Assert.True((await _service.DeleteAsync(Admin, other)).Succeeded);
@@ -433,7 +451,7 @@ public sealed class EventServiceTests : BookingTestBase
         var running = await CreateAsync(Input("Running", At(Monday, "10:00"), At(Monday, "12:00")));
         var later = await CreateAsync(Input("Later", At(Tuesday, "12:00"), At(Tuesday, "13:00")));
         var cancelled = await CreateAsync(Input("Cancelled", At(Wednesday, "12:00"), At(Wednesday, "13:00")));
-        Assert.True((await _service.CancelAsync(Admin, cancelled, null, "r")).Succeeded);
+        Assert.True((await CancelAsync(cancelled, "r")).Succeeded);
         F.Time.SetLocal(At(Monday, "11:00"));
 
         Assert.Equal([running, later], (await _service.GetAllAsync(Admin, new EventListFilter()))!.Select(e => e.Id));
@@ -452,11 +470,14 @@ public sealed class EventServiceTests : BookingTestBase
         var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)));
         F.Emails.Sent.Clear();
 
-        Assert.True((await Bookings.DeleteResourceAsync(Admin, laser)).Succeeded);
-        Assert.True((await Bookings.DeleteResourceAsync(Admin, printer)).Succeeded);
+        var version = (await _service.GetAsync(Admin, id))!.ChangedAt;
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.DeleteResourceAsync(Admin, laser)).Succeeded);
+        Assert.True((await _service.DeleteResourceAsync(Admin, printer)).Succeeded);
 
         var ev = (await _service.GetAsync(Admin, id))!;
         Assert.Empty(ev.Resources);
+        Assert.NotEqual(version, ev.ChangedAt);
         Assert.Empty(await EventBookingsAsync(id, includeCancelled: true));
         Assert.Empty(await EventBlockedTimesAsync(id));
         Assert.Empty(F.Emails.Sent);

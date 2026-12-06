@@ -21,7 +21,8 @@ public enum EventResourceMode
 /// </summary>
 public class Event
 {
-    public const int NameMaxLength = 200;
+    /// <summary>Equals the blocked time reason limit: the name is the reason of the event's blocked times.</summary>
+    public const int NameMaxLength = BlockedTimes.BlockedTime.ReasonMaxLength;
     public const int DescriptionMaxLength = 4000;
     public const int CancellationReasonMaxLength = 500;
     public const int MaxPlaces = 999;

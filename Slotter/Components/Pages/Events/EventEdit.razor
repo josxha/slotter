@@ -41,7 +41,7 @@ else if (loaded)
 
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
                     <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
-                                   data-testid="start-date"/>
+                                   Error="@HasError(EventFields.Start)" ErrorText="@ErrorText(EventFields.Start)" data-testid="start-date"/>
                     <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="start-time"/>
                     <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"

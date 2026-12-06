@@ -43,6 +43,9 @@ public enum EventProblemCode
     ResourceTwice,
     InstancesOutOfRange,
 
+    /// <summary>The start lies in the past and is new or changed.</summary>
+    StartInPast,
+
     /// <summary>A used or blocked resource is not available; <see cref="EventProblem.Detail"/> says why.</summary>
     Resource,
     ReasonRequired,
@@ -270,6 +273,12 @@ public sealed class EventService(
                 entity = new Event { CreatedById = actorId, CreatedAt = clock.UtcNow, Status = EventStatus.Scheduled };
             }
 
+            // Like bookings: a past start only stays if it is unchanged, so no usage is created in the past.
+            if (input.Start < clock.Now && (id is null || input.Start != entity.Start))
+            {
+                problems.Add(new EventProblem(EventProblemCode.StartInPast, EventFields.Start));
+            }
+
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -352,7 +361,7 @@ public sealed class EventService(
     /// Cancels a scheduled event that has not ended: cancels its bookings and removes its blocked times. <paramref name="changedAt"/> is
     /// the version the dialog was opened with.
     /// </summary>
-    public async Task<EventResult> CancelAsync(ClaimsPrincipal actor, int id, DateTime? changedAt, string? reason, CancellationToken ct = default)
+    public async Task<EventResult> CancelAsync(ClaimsPrincipal actor, int id, DateTime changedAt, string? reason, CancellationToken ct = default)
     {
         if (!await MayManageAsync(actor, ct))
         {
@@ -392,7 +401,7 @@ public sealed class EventService(
                 return EventResult.Fail(EventProblemCode.Ended);
             }
 
-            if (changedAt is not null && loaded.ChangedAt != changedAt)
+            if (loaded.ChangedAt != changedAt)
             {
                 return EventResult.Fail(EventProblemCode.ChangedMeanwhile);
             }
@@ -480,6 +489,35 @@ public sealed class EventService(
             .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName })
             .ToListAsync(ct);
         return users.Select(u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName))).ToList();
+    }
+
+    /// <summary>
+    /// Deletes a resource through <see cref="BookingService.DeleteResourceAsync"/>. Its events stay without it: their version changes in
+    /// the deletion transaction and each is recorded as changed. Bookings and blocked times of events go with the resource.
+    /// </summary>
+    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
+    {
+        List<(int Id, EventSnapshot Before, EventSnapshot After)> changed = [];
+        var result = await bookings.DeleteResourceAsync(actor, resourceId, async db =>
+        {
+            var affected = await db.Events.Include(e => e.Resources).ThenInclude(r => r.Resource)
+                .Where(e => e.Resources.Any(r => r.ResourceId == resourceId)).ToListAsync(ct);
+            foreach (var ev in affected)
+            {
+                ev.ChangedAt = clock.UtcNow;
+                changed.Add((ev.Id, EventSnapshot.Of(ev), EventSnapshot.Of(ev, ev.Resources.Where(r => r.ResourceId != resourceId))));
+            }
+        }, ct);
+        if (result.Succeeded)
+        {
+            foreach (var (id, before, after) in changed)
+            {
+                await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, id, after,
+                    EventSnapshot.Changes(before, after), ct);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
@@ -657,14 +695,12 @@ public sealed class EventService(
                 db.BlockedTimes.Add(blockedTime);
             }
 
-            (blockedTime.Start, blockedTime.End, blockedTime.Instances, blockedTime.Reason) = (ev.Start, ev.End, r.Instances, Truncate(ev.Name));
+            (blockedTime.Start, blockedTime.End, blockedTime.Instances, blockedTime.Reason) = (ev.Start, ev.End, r.Instances, ev.Name);
             blockedTime.ChangedAt = clock.UtcNow;
         }
 
         db.BlockedTimes.RemoveRange(existing.Where(b => !ev.Resources.Any(r => b.Resources.Any(x => x.ResourceId == r.ResourceId))));
     }
-
-    private static string Truncate(string name) => name.Length <= BlockedTime.ReasonMaxLength ? name : name[..BlockedTime.ReasonMaxLength];
 
     private static Dictionary<int, int> UsedCounts(Event ev) =>
         ev.Resources.Where(r => r.Mode == EventResourceMode.Use)

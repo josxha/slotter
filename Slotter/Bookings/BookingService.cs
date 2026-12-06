@@ -8,7 +8,6 @@ using Slotter.Bookables;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
-using Slotter.Events;
 using Slotter.Localization;
 using Slotter.OpeningHours;
 using Slotter.Resources;
@@ -447,17 +446,21 @@ public sealed class BookingService(
     /// get the cancellation email if the booking had no other resource, otherwise the change email with the remaining resources;
     /// each is recorded as cancelled or changed.
     /// </summary>
-    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
+    /// <param name="beforeDelete">Runs first in the deletion transaction; used by <c>EventService.DeleteResourceAsync</c>.</param>
+    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId,
+        Func<ApplicationDbContext, Task>? beforeDelete = null, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         List<Booking> affected = [];
-        List<Event> eventsOfResource = [];
         var result = await resources.DeleteAsync(actor, resourceId, async db =>
         {
+            if (beforeDelete is not null)
+            {
+                await beforeDelete(db);
+            }
+
             // Read and write in the deletion transaction, so the history matches what is deleted.
             var now = clock.Now;
-            eventsOfResource = await db.Events.AsNoTracking().Include(e => e.Resources).ThenInclude(r => r.Resource)
-                .Where(e => e.Resources.Any(r => r.ResourceId == resourceId)).ToListAsync(ct);
             // Bookings of events have one resource and go with it; the event records the change.
             affected = await db.Bookings.AsNoTracking()
                 .Include(b => b.Items).ThenInclude(i => i.Values)
@@ -490,14 +493,6 @@ public sealed class BookingService(
                 await RecordAsync(actor, EventTypes.Bookings.Changed, booking, [BookingFields.Resources], ct);
                 await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
             }
-        }
-
-        foreach (var ev in eventsOfResource)
-        {
-            var before = EventSnapshot.Of(ev);
-            var after = EventSnapshot.Of(ev, ev.Resources.Where(r => r.ResourceId != resourceId));
-            await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventChanged, ev.Id, after,
-                EventSnapshot.Changes(before, after), ct);
         }
 
         return result;

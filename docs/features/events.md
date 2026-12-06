@@ -17,7 +17,7 @@ Each row offers **Copy**, and **Cancel event** for scheduled events that have no
 
 1. Select **New event**, an event in the list, or **Copy** on an event.
 2. Enter name and, optionally, a description.
-3. Enter start and end date and time. Any minute is allowed, e.g. 09:45–11:15; slots and minimum durations of the resources do not apply.
+3. Enter start and end date and time. Any minute is allowed, e.g. 09:45–11:15; slots and minimum durations of the resources do not apply. The start cannot lie in the past; a running event keeps its start when you change other values.
 4. Optionally enter the number of places and a fee per participant (empty = free).
 5. Select the responsible user (default: you). Search by name, user name or email; only active accounts are offered.
 6. Select resources under **Uses** and **Blocks**. **Add group** adds all resources of a group. A resource can be in only one of the two lists.
@@ -51,7 +51,7 @@ Ended and cancelled events open read-only.
 
 ## Emails
 
-The responsible user gets an email when someone else creates an event for them or makes them responsible, and when someone else cancels their event. Users whose bookings are cancelled because of an event get the cancellation email naming the event.
+The responsible user gets an email when someone else creates an event for them or makes them responsible, and when someone else cancels their event. The link opens the event for users with "Manage events", otherwise **My bookings**. Users whose bookings are cancelled because of an event get the cancellation email naming the event.
 
 ## Deleted resources and accounts
 

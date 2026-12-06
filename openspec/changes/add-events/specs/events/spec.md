@@ -19,6 +19,19 @@ An event SHALL have a name (required, at most 200 characters after trimming), an
 - **WHEN** an event is saved with an empty name
 - **THEN** the save is rejected with a message at the name
 
+### Requirement: No start in the past
+The start of an event SHALL NOT lie in the past when the event is created or its start is changed. An unchanged past start of a running event SHALL stay valid.
+
+#### Scenario: Start in the past
+- **GIVEN** it is Monday 10:00
+- **WHEN** an event is saved from Monday 09:30 to Monday 12:00
+- **THEN** the save is rejected with a message at the start
+
+#### Scenario: Running event changed
+- **GIVEN** it is Monday 10:00 and an event runs Monday 09:00–12:00
+- **WHEN** its end is changed to 12:30
+- **THEN** the change is saved
+
 ### Requirement: Times are free to the minute
 Start and end of an event SHALL be any minute. They SHALL NOT be bound to the slots or minimum durations of its resources.
 
@@ -128,7 +141,7 @@ An authorized user SHALL delete a cancelled or ended event after confirmation. A
 - **THEN** the event no longer exists
 
 ### Requirement: Emails to the responsible user
-The responsible user SHALL get an email when another user creates an event with them as responsible or changes the responsible user to them, and when another user cancels their event. The email SHALL contain name, period, resources, the acting user and, on cancellation, the reason. A failed delivery SHALL NOT undo the operation.
+The responsible user SHALL get an email when another user creates an event with them as responsible or changes the responsible user to them, and when another user cancels their event. The email SHALL contain name, period, resources, the acting user and, on cancellation, the reason. Its link SHALL open the event for recipients with "Manage events" and "My bookings" otherwise. A failed delivery SHALL NOT undo the operation.
 
 #### Scenario: Assigned by someone else
 - **WHEN** "admin" creates an event with responsible "assistant"

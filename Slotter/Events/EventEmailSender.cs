@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Configuration;
 using Slotter.Data;
@@ -12,10 +13,11 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Emails to the responsible user of an event when another user assigns or cancels it. Rendered in the culture of the acting request;
-/// the link to the event is based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
+/// the link goes to the event, or to "My bookings" for recipients without "manage events", based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
 /// </summary>
 public sealed class EventEmailSender(
     IDbContextFactory<ApplicationDbContext> dbFactory,
+    PermissionStore permissions,
     IEmailService email,
     EmailTemplateRenderer renderer,
     IStringLocalizer<AppStrings> localizer,
@@ -69,7 +71,11 @@ public sealed class EventEmailSender(
             ["Interval"] = period,
             ["Details"] = string.Join("\n", lines),
         };
-        var message = renderer.Render(to, type, values, app.CurrentValue.Link($"events/{ev.Id.ToString(CultureInfo.InvariantCulture)}"));
+        // Without "manage events" the event page is denied; the event's bookings are visible under "My bookings".
+        var path = await permissions.HasPermissionAsync(recipientId, Permissions.ManageEvents, ct)
+            ? $"events/{ev.Id.ToString(CultureInfo.InvariantCulture)}"
+            : "bookings";
+        var message = renderer.Render(to, type, values, app.CurrentValue.Link(path));
         return await email.SendAsync(message, ct);
     }
 }

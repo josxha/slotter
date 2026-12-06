@@ -2973,4 +2973,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Field_Instances" xml:space="preserve">
     <value>Instanzen</value>
   </data>
+  <data name="Event_Problem_StartInPast" xml:space="preserve">
+    <value>Der Beginn darf nicht in der Vergangenheit liegen.</value>
+  </data>
 </root>

@@ -24,7 +24,7 @@ Blocked times (`BlockedTime`, `BlockedTimeResource`) already block instances of 
 For each resource, the blocked instances of all other blocked times and the bookings of other events (excluding the event's own) plus the event's instances are checked with `BookingConflicts.Check` against the resource's instances. A violation returns a problem naming the blocking blocked times or events; other bookings are ignored here and handled in D3. Blocked times stay free to overlap each other; the check applies only when an event is saved.
 
 ### D3 Conflicting bookings reuse the blocked-time flow
-`BlockedTimeService.ConflictsAsync` and `ConflictingAsync` become internal helpers usable per resource with an instance count and an excluded set of blocked-time ids (the event's own blocked times when changing). The event's used instances count as blocked intervals in this search, and its own bookings are excluded from the booking list. `EventService.SaveAsync` follows `BlockedTimeService.SaveAsync`: validate, availability (D2), conflicts, choices, save under the write lock, cancel chosen bookings with `BlockedTimeCause` carrying the event name as reason. The conflict dialog becomes a shared component `BookingConflictDialog` used by both forms.
+`BlockedTimeService.ConflictsAsync` and `ConflictingAsync` become internal helpers usable per resource with an instance count and an excluded set of blocked-time ids (the event's own blocked times when changing). The event's used instances count as blocked intervals in this search, and its own bookings are excluded from the booking list. `EventService.SaveAsync` follows `BlockedTimeService.SaveAsync`: validate, availability (D2), conflicts, choices, save under the write lock, cancel chosen bookings with `BlockedTimeCause` carrying the event name as reason. The conflict list becomes a shared component `BookingConflictPanel` used by both forms.
 
 ### D4 Status and version
 `Event.Status` (`Scheduled`, `Cancelled`), `CancelledAt`, `CancelledById`, `CancellationReason`. Optimistic check with `ChangedAt` as for blocked times. Changes after the end are rejected; ended events and cancelled events open read-only.
@@ -42,7 +42,7 @@ Namespace `Slotter.Events`, entity `Event`, service `EventService`, pages under 
 `/events/new?copy={id}` loads the event into the form model; the save path is the normal create.
 
 ### D8 Resource deletion
-`ResourceService` already removes the resource from blocked times on deletion. The event's `BlockedTime` for that resource is deleted by the same cascade; `EventService` records "event changed" for affected events. Events without resources remain.
+`ResourceService` already removes the resource from blocked times on deletion. The event's `BlockedTime` and bookings for that resource are deleted by the same cascade. The resource page calls `EventService.DeleteResourceAsync`, which passes a hook to `BookingService.DeleteResourceAsync` that bumps `ChangedAt` of affected events in the deletion transaction, and records "event changed" after the commit. `BookingService` does not depend on `Slotter.Events`. Events without resources remain.
 
 ## Risks / Trade-offs
 
