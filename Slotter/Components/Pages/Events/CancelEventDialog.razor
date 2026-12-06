@@ -1,0 +1,34 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText>@L["Event_Cancel_Help", Name]</MudText>
+            <MudTextField @bind-Value="reason" Label="@L["Event_Field_CancellationReason"]" Required="true" Lines="2" AutoGrow="true"
+                          MaxLength="Event.CancellationReasonMaxLength" Counter="Event.CancellationReasonMaxLength"
+                          Error="@(error is not null)" ErrorText="@error" data-testid="cancel-reason"/>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Apply">@L["Event_Cancel_Confirm"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public string Name { get; set; } = "";
+
+    private string? reason;
+    private string? error;
+
+    private void Apply()
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            error = L["Event_Problem_ReasonRequired"];
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(reason.Trim()));
+    }
+}

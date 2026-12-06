@@ -231,3 +231,10 @@ Format:
 - Context: Open calendars showed old data until reload. Options were polling from each page or pushing changes to open pages.
 - Decision: A singleton `DataChanges` reports the entity types written by committed EF Core commands (`Slotter/Data/DataChanges.cs`). The calendar subscribes and re-renders over its existing Blazor Server circuit; a one-minute timer covers the passing time. The query cache invalidation (027) uses the same source. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-update-booking-calendar-live/design.md).
 - Consequences: Only writes of the own process are pushed; others appear with the minute timer. Each open calendar reloads after relevant writes, debounced by 500 ms and at most 5 s late. A failing page handler is only logged; the cache invalidation still fails the write.
+
+## 032 – Events as owners of bookings and blocked times
+- Date: 2026-12-06
+- Status: Accepted
+- Context: Introductions and workshops occupy resources: some are used (count as usage), others only blocked. Booked Scheduler modelled them as separate resources and manual blackouts.
+- Decision: An event stores its resources with mode "use" or "block". Used instances are single-resource bookings of the responsible user linked by `Booking.EventId`; blocked resources are one blocked time each linked by `BlockedTime.EventId`. `EventService` reconciles both on every save and cancel in one transaction. Availability counts blocked times and other events, not ordinary bookings, which go through the keep-or-cancel flow of blocked times. Rules: [events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-add-events/design.md).
+- Consequences: Booking usage, conflict checks and lists see events without extra queries. Booking and blocked time services must reject direct changes of linked rows. A blocked time saved over event bookings does not list them as affected; they stay like kept bookings.

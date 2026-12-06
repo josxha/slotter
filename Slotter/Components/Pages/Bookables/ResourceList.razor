@@ -1,6 +1,6 @@
 @page "/resources"
 @inject ResourceService Service
-@inject Slotter.Bookings.BookingService Bookings
+@inject Slotter.Events.EventService Events
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IOptions<AppOptions> App
@@ -91,7 +91,7 @@ else
             return;
         }
 
-        var result = await Bookings.DeleteResourceAsync((await AuthState).User, resource.Id);
+        var result = await Events.DeleteResourceAsync((await AuthState).User, resource.Id);
         if (result.Succeeded)
         {
             Snackbar.Add(L["Res_Deleted", resource.Name], Severity.Success);

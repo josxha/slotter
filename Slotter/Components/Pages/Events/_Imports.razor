@@ -1,0 +1,10 @@
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.Bookables
+@using Slotter.BlockedTimes
+@using Slotter.Bookings
+@using Slotter.Configuration
+@using Slotter.Events
+@using Slotter.Data
+@using Microsoft.Extensions.Options
+@attribute [Authorize(Policy = Permissions.ManageEvents)]

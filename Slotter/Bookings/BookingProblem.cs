@@ -28,6 +28,15 @@ public enum BookingProblemCode
 
     /// <summary>Like <see cref="Blocked"/> for a blocked time without end (<see cref="BookingProblem.To"/> is null).</summary>
     BlockedOpenEnd,
+
+    /// <summary>
+    /// An event uses the last instance; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> is its period,
+    /// <see cref="BookingProblem.Reason"/> its name.
+    /// </summary>
+    UsedByEvent,
+
+    /// <summary>The booking belongs to an event and is changed and cancelled only through it.</summary>
+    BelongsToEvent,
     UserNotFound,
     BookingNotFound,
     NotAllowed,

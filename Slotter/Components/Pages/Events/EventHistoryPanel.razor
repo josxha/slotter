@@ -1,0 +1,68 @@
+@* History of an event, newest first. A change entry expands to a line diff per field, a cancelled entry to its reason. *@
+@inject LocalClock Clock
+@inject IOptions<AppOptions> App
+
+<MudPaper Class="pa-4" Outlined="true" data-testid="event-history">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["Event_History"]</MudText>
+    @if (Entries.Count == 0)
+    {
+        <MudText>@L["Event_History_None"]</MudText>
+    }
+    else
+    {
+        <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
+            @foreach (var entry in Entries)
+            {
+                var expandable = entry.Fields.Count > 0;
+                <MudExpansionPanel Disabled="!expandable" HideIcon="!expandable" Dense="true">
+                    <TitleContent>
+                        <MudText Typo="Typo.body2">
+                            <strong>@Clock.ToLocal(entry.At).ToString("g")</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
+                        </MudText>
+                    </TitleContent>
+                    <ChildContent>
+                        @if (entry.Kind == EventChangeKind.Cancelled)
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="mt-2">@L["Event_Field_CancellationReason"]</MudText>
+                            <MudText Style="white-space: pre-wrap">@string.Join("\n", entry.Fields.SelectMany(f => f.After))</MudText>
+                        }
+                        else
+                        {
+                            @foreach (var field in entry.Fields)
+                            {
+                                <MudText Typo="Typo.subtitle2" Class="mt-2">@FieldLabel(field.Field)</MudText>
+                                <LineDiffView Before="Display(field.Field, field.Before)" After="Display(field.Field, field.After)"/>
+                            }
+                        }
+                    </ChildContent>
+                </MudExpansionPanel>
+            }
+        </MudExpansionPanels>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<EventHistoryEntry> Entries { get; set; } = [];
+
+    private string Summary(EventHistoryEntry entry) => entry.Kind switch
+    {
+        EventChangeKind.Created => L["Event_History_Created"],
+        EventChangeKind.Cancelled => L["Event_History_Cancelled"],
+        _ => L["Event_History_Changed", string.Join(", ", entry.Fields.Select(f => FieldLabel(f.Field)))],
+    };
+
+    private string FieldLabel(string field) => field switch
+    {
+        EventHistory.Name => L["Event_Field_Name"],
+        EventHistory.Interval => L["Event_Field_Period"],
+        EventHistory.Places => L["Event_Field_Places"],
+        EventHistory.Fee => L["Event_Field_Fee"],
+        EventHistory.Responsible => L["Event_Field_Responsible"],
+        EventHistory.Resources => L["Event_Field_Resources"],
+        EventHistory.Description => L["Event_Field_Description"],
+        _ => field,
+    };
+
+    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) =>
+        EventHistory.Display(field, lines, L, App.Value.Currency);
+}

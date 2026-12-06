@@ -4,6 +4,7 @@
 @inject ResourceGroupService Groups
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject IAuthorizationService AuthorizationService
 
 <AppPageTitle Title="@L["Blocked_List_Title"]"/>
 
@@ -61,7 +62,14 @@ else
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="@L["Blocked_Field_Period"]">
-                <MudLink Href="@($"blocked-times/{context.Id}")">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudLink>
+                @if (context.Event is null)
+                {
+                    <MudLink Href="@($"blocked-times/{context.Id}")">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudLink>
+                }
+                else
+                {
+                    @BlockedTimeFormat.Period(context.Start, context.End, L)
+                }
                 @if (context.IsRunning)
                 {
                     <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>
@@ -69,17 +77,37 @@ else
             </MudTd>
             <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
             <MudTd DataLabel="@L["Blocked_Field_Instances"]">@InstancesText(context.Instances)</MudTd>
-            <MudTd DataLabel="@L["Blocked_Field_Reason"]">@context.Reason</MudTd>
+            <MudTd DataLabel="@L["Blocked_Field_Reason"]">
+                @if (context.Event is { } ev)
+                {
+                    @L["Event_Label"]<text>: </text>
+                    @if (mayManageEvents)
+                    {
+                        <MudLink Href="@($"events/{ev.Id}")">@ev.Name</MudLink>
+                    }
+                    else
+                    {
+                        @ev.Name
+                    }
+                }
+                else
+                {
+                    @context.Reason
+                }
+            </MudTd>
             <MudTd DataLabel="@L["Blocked_Field_CreatedBy"]">@(context.CreatedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
-                @if (context.IsRunning)
+                @if (context.Event is null)
                 {
-                    <MudIconButton OnClick="() => EndNowAsync(context)" Icon="@Icons.Material.Filled.StopCircle" aria-label="@L["Blocked_EndNow"]"
-                                   title="@L["Blocked_EndNow"]" Size="Size.Small"/>
+                    @if (context.IsRunning)
+                    {
+                        <MudIconButton OnClick="() => EndNowAsync(context)" Icon="@Icons.Material.Filled.StopCircle" aria-label="@L["Blocked_EndNow"]"
+                                       title="@L["Blocked_EndNow"]" Size="Size.Small"/>
+                    }
+                    <MudIconButton Href="@($"blocked-times/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                    <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   aria-label="@L["Res_Delete"]" Size="Size.Small"/>
                 }
-                <MudIconButton Href="@($"blocked-times/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
-                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -94,9 +122,11 @@ else
     private BlockedTimePeriod period = BlockedTimePeriod.CurrentAndUpcoming;
     private int? resourceId;
     private int? groupId;
+    private bool mayManageEvents;
 
     protected override async Task OnInitializedAsync()
     {
+        mayManageEvents = (await AuthorizationService.AuthorizeAsync((await AuthState).User, Permissions.ManageEvents)).Succeeded;
         resources = await Resources.GetAllAsync();
         groups = await Groups.GetAllAsync();
         await LoadAsync();

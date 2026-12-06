@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.BlockedTimes;
 using Slotter.Bookings;
+using Slotter.Events;
 using Slotter.OpeningHours;
 using Slotter.Tests.OpeningHours;
 
@@ -107,6 +109,49 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var mine = entries.Single(e => e.Kind == CalendarEntryKind.OwnBooking);
         Assert.Equal((own, (string?)null), (mine.BookingId, mine.UserName));
         Assert.NotEqual(annas, own);
+    }
+
+    [Fact]
+    public async Task Events_show_their_name_and_link_only_with_manage_events()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var organizers = (await F.Roles(Scope).SaveAsync(Admin, null, "Organizers", [Permissions.ManageEvents])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Anna.Id)).Succeeded);
+        var result = await Scope.ServiceProvider.GetRequiredService<EventService>().SaveAsync(Admin, null, null,
+            new EventInput("Laser cutter introduction", null, At(Monday, "13:00"), At(Monday, "14:00"), null, null, Ben.Id,
+                [new(laser, EventResourceMode.Use, null), new(printer, EventResourceMode.Block, null)]), null);
+        Assert.True(result.Succeeded);
+        var eventId = result.Id!.Value;
+
+        async Task<(CalendarEntry Used, CalendarEntry Blocked)> EntriesAsync(Slotter.Data.ApplicationUser viewer)
+        {
+            var day = await DayAsync(viewer, Monday);
+            return (day.Resources.Single(r => r.Id == laser).Rows.Single().Single(), day.Resources.Single(r => r.Id == printer).Rows.Single().Single());
+        }
+
+        // Without permissions: name, no user, no link.
+        var (used, blocked) = await EntriesAsync(Jdoe);
+        Assert.Equal(("Laser cutter introduction", (string?)null, (int?)null, (int?)null), (used.EventName, used.UserName, used.BookingId, used.EventId));
+        Assert.Equal((CalendarEntryKind.Blocked, "Laser cutter introduction", (int?)null), (blocked.Kind, blocked.EventName, blocked.EventId));
+
+        // The responsible user without "Manage events" opens the own booking.
+        (used, _) = await EntriesAsync(Ben);
+        Assert.Equal((CalendarEntryKind.OwnBooking, "Laser cutter introduction", (int?)null), (used.Kind, used.EventName, used.EventId));
+        var bookingId = used.BookingId;
+        Assert.NotNull(bookingId);
+
+        // "View bookings" without "Manage events": the event name, no user name, the booking opens.
+        (used, blocked) = await EntriesAsync(Assistant);
+        Assert.Equal(((string?)null, bookingId, (int?)null, (int?)null), (used.UserName, used.BookingId, used.EventId, blocked.EventId));
+
+        // "Manage events" (organizer and administrator): both entries link to the event.
+        foreach (var viewer in new[] { Anna, AdminUser })
+        {
+            (used, blocked) = await EntriesAsync(viewer);
+            Assert.Equal(((int?)eventId, (int?)eventId, (string?)null), (used.EventId, blocked.EventId, used.UserName));
+        }
     }
 
     [Fact]
@@ -219,6 +264,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Contains(reported, t => t.Contains(typeof(Booking)) && BookingCalendarService.Affects(t));
         Assert.False(BookingCalendarService.Affects(new HashSet<Type> { typeof(Slotter.EventLog.EventLogEntry) }));
         Assert.False(BookingCalendarService.Affects(new HashSet<Type> { typeof(Slotter.Data.ApplicationUser) }));
+        Assert.True(BookingCalendarService.Affects(new HashSet<Type> { typeof(Event) }));
 
         reported.Clear();
         var factory = Scope.ServiceProvider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<Slotter.Data.ApplicationDbContext>>();

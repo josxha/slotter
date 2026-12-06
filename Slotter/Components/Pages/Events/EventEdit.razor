@@ -1,0 +1,370 @@
+@page "/events/new"
+@page "/events/{Id:int}"
+@inject EventService Service
+@inject EventActions Actions
+@inject ResourceService Resources
+@inject ResourceGroupService Groups
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="events" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Event_Problem_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudStack Spacing="4">
+        @if (current is { Status: EventStatus.Cancelled })
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="read-only">@L["Event_ReadOnly_Cancelled", current.CancellationReason ?? ""]</MudAlert>
+        }
+        else if (current is { HasEnded: true })
+        {
+            <MudAlert Severity="Severity.Info" data-testid="read-only">@L["Event_Problem_Ended"]</MudAlert>
+        }
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="name" Label="@L["Event_Field_Name"]" Required="true" MaxLength="Event.NameMaxLength" Disabled="Locked"
+                              Error="@HasError(EventFields.Name)" ErrorText="@ErrorText(EventFields.Name)" data-testid="name"/>
+                <MudTextField @bind-Value="description" Label="@L["Event_Field_Description"]" Lines="3" AutoGrow="true"
+                              MaxLength="Event.DescriptionMaxLength" Disabled="Locked"
+                              Error="@HasError(EventFields.Description)" ErrorText="@ErrorText(EventFields.Description)"/>
+
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                    <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                                   Error="@HasError(EventFields.Start)" ErrorText="@ErrorText(EventFields.Start)" data-testid="start-date"/>
+                    <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                                   Style="max-width: 140px" data-testid="start-time"/>
+                    <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                                   Error="@HasError(EventFields.End)" ErrorText="@ErrorText(EventFields.End)" data-testid="end-date"/>
+                    <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                                   Style="max-width: 140px" data-testid="end-time"/>
+                </MudStack>
+
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                    <MudNumericField T="int?" @bind-Value="places" Label="@L["Event_Field_Places"]" Min="1" Max="Event.MaxPlaces" Clearable="true"
+                                     HelperText="@L["Event_PlacesHelp"]" Disabled="Locked" Style="max-width: 14rem"
+                                     Error="@HasError(EventFields.Places)" ErrorText="@ErrorText(EventFields.Places)"/>
+                    <MudNumericField T="decimal?" @bind-Value="fee" Label="@L["Event_Field_Fee"]" Min="0" Format="0.00" Clearable="true"
+                                     HelperText="@L["Event_FeeHelp"]" Disabled="Locked" Style="max-width: 14rem"
+                                     Error="@HasError(EventFields.Fee)" ErrorText="@ErrorText(EventFields.Fee)"/>
+                </MudStack>
+
+                <MudAutocomplete T="BookingPerson" @bind-Value="responsible" Label="@L["Event_Field_Responsible"]" HelperText="@L["Event_ResponsibleHelp"]"
+                                 SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)" MinCharacters="UserSearch.MinLength"
+                                 DebounceInterval="300" Disabled="Locked" Required="true" data-testid="responsible"
+                                 Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.h6">@L["Event_Field_Resources"]</MudText>
+                @foreach (var mode in new[] { EventResourceMode.Use, EventResourceMode.Block })
+                {
+                    var m = mode;
+                    <div>
+                        <MudSelect T="int" SelectedValues="Selected(m)" SelectedValuesChanged="v => SetSelected(m, v)" MultiSelection="true"
+                                   Label="@L[$"Event_Mode_{m}"]" HelperText="@L[$"Event_Mode_{m}_Help"]" ToStringFunc="ResourceName" Disabled="Locked"
+                                   data-testid="@($"resources-{m.ToString().ToLowerInvariant()}")">
+                            @foreach (var resource in resources.Where(r => !Other(m).Contains(r.Id)))
+                            {
+                                <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (groups.Count > 0 && !Locked)
+                        {
+                            <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
+                                @foreach (var group in groups)
+                                {
+                                    var g = group;
+                                    <MudChip T="int" Text="@g.Name" Variant="Variant.Outlined" OnClick="() => SelectGroup(m, g.Id)"/>
+                                }
+                            </MudStack>
+                        }
+                    </div>
+                }
+                @foreach (var resource in resources.Where(r => r.Instances > 1 && (uses.Contains(r.Id) || blocks.Contains(r.Id))))
+                {
+                    var r = resource;
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                        <MudText Style="min-width: 12rem">@r.Name</MudText>
+                        <MudSwitch T="bool" Value="!instances.ContainsKey(r.Id)" ValueChanged="all => SetAll(r.Id, all)" Color="Color.Primary"
+                                   Label="@L["Event_AllInstances", r.Instances]" Disabled="Locked"/>
+                        @if (instances.TryGetValue(r.Id, out var n))
+                        {
+                            <MudNumericField T="int" Value="n" ValueChanged="v => instances[r.Id] = v" Label="@L["Event_Field_Instances"]" Min="1"
+                                             Max="Math.Min(r.Instances, Event.MaxInstances)" Disabled="Locked" Style="max-width: 10rem"/>
+                        }
+                    </MudStack>
+                }
+                @foreach (var message in Messages(EventFields.Resources))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+                }
+            </MudStack>
+        </MudPaper>
+
+        @foreach (var message in Messages(EventFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        @if (conflicts is not null)
+        {
+            <BookingConflictPanel Conflicts="conflicts" Choices="choices" Help="@L["Event_Conflicts_Help"]" Saving="saving" OnConfirm="SaveAsync"
+                                  OnAbort="Abort"/>
+        }
+        else
+        {
+            <MudStack Row="true">
+                @if (!Locked)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">
+                        @L["Res_Form_Save"]
+                    </MudButton>
+                }
+                @if (current is not null)
+                {
+                    <MudButton Href="@($"events/new?copy={current.Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">
+                        @L["Event_Copy"]
+                    </MudButton>
+                    @if (current.IsChangeable)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy" OnClick="CancelEventAsync">
+                            @L["Event_Cancel"]
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">
+                            @L["Res_Delete"]
+                        </MudButton>
+                    }
+                }
+                <MudButton Href="events">@L["Res_Form_Back"]</MudButton>
+            </MudStack>
+        }
+
+        @if (history is not null)
+        {
+            <EventHistoryPanel Entries="history"/>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    /// <summary>Event whose values prefill a new event.</summary>
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceSummary> resources = [];
+    private List<ResourceGroupSummary> groups = [];
+    private EventSummary? current;
+    private List<EventHistoryEntry>? history;
+    private string? name;
+    private string? description;
+    private DateTime? startDate;
+    private TimeSpan? startTime;
+    private DateTime? endDate;
+    private TimeSpan? endTime;
+    private int? places;
+    private decimal? fee;
+    private BookingPerson? responsible;
+    private HashSet<int> uses = [];
+    private HashSet<int> blocks = [];
+
+    /// <summary>Instances per resource that does not use or block all of them.</summary>
+    private Dictionary<int, int> instances = [];
+    private List<EventProblem> problems = [];
+    private List<BlockedTimeConflict>? conflicts;
+    private Dictionary<int, bool> choices = [];
+    private (int? Id, int? Copy)? loadedFor;
+    private bool loaded;
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Event_Form_TitleNew"] : L["Event_Form_TitleEdit"];
+
+    /// <summary>Read-only: ended or cancelled, or while the conflict list is shown.</summary>
+    private bool Locked => current is { IsChangeable: false } || conflicts is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == (Id, Copy))
+        {
+            return;
+        }
+
+        loadedFor = (Id, Copy);
+        (loaded, notFound, current, history, problems, conflicts, choices) = (false, false, null, null, [], null, []);
+        var user = (await AuthState).User;
+        resources = await Resources.GetAllAsync();
+        groups = await Groups.GetAllAsync();
+        if (Id is { } id)
+        {
+            current = await Service.GetAsync(user, id);
+            notFound = current is null;
+            if (current is not null)
+            {
+                Fill(current);
+                history = await Service.GetHistoryAsync(user, id);
+            }
+        }
+        else if (Copy is { } copyId && await Service.GetAsync(user, copyId) is { } source)
+        {
+            Fill(source);
+        }
+        else
+        {
+            var now = Clock.Now;
+            var start = now.Date.AddHours(now.Hour + 1);
+            (startDate, startTime) = (start.Date, start.TimeOfDay);
+            (endDate, endTime) = (start.AddHours(1).Date, start.AddHours(1).TimeOfDay);
+            (name, description, places, fee, uses, blocks, instances) = (null, null, null, null, [], [], []);
+            responsible = await Service.GetPersonAsync(user, user.UserId());
+        }
+
+        loaded = true;
+    }
+
+    private void Fill(EventSummary ev)
+    {
+        (name, description, places, fee, responsible) = (ev.Name, ev.Description, ev.Places, ev.Fee, ev.Responsible);
+        (startDate, startTime) = (ev.Start.Date, ev.Start.TimeOfDay);
+        (endDate, endTime) = (ev.End.Date, ev.End.TimeOfDay);
+        uses = ev.Resources.Where(r => r.Mode == EventResourceMode.Use).Select(r => r.ResourceId).ToHashSet();
+        blocks = ev.Resources.Where(r => r.Mode == EventResourceMode.Block).Select(r => r.ResourceId).ToHashSet();
+        instances = ev.Resources.Where(r => r.Instances is not null).ToDictionary(r => r.ResourceId, r => r.Instances!.Value);
+    }
+
+    private HashSet<int> Selected(EventResourceMode mode) => mode == EventResourceMode.Use ? uses : blocks;
+
+    private HashSet<int> Other(EventResourceMode mode) => mode == EventResourceMode.Use ? blocks : uses;
+
+    private void SetSelected(EventResourceMode mode, IEnumerable<int> values)
+    {
+        var set = values.Except(Other(mode)).ToHashSet();
+        if (mode == EventResourceMode.Use)
+        {
+            uses = set;
+        }
+        else
+        {
+            blocks = set;
+        }
+    }
+
+    private void SelectGroup(EventResourceMode mode, int groupId) =>
+        SetSelected(mode, Selected(mode).Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)));
+
+    private void SetAll(int resourceId, bool all)
+    {
+        if (all)
+        {
+            instances.Remove(resourceId);
+        }
+        else
+        {
+            instances[resourceId] = 1;
+        }
+    }
+
+    private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Service.SearchUsersAsync((await AuthState).User, term, ct);
+
+    private EventInput Input()
+    {
+        var day = Clock.Now.Date;
+        var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
+        var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
+        var list = uses.Select(id => new EventResourceInput(id, EventResourceMode.Use, Instances(id)))
+            .Concat(blocks.Select(id => new EventResourceInput(id, EventResourceMode.Block, Instances(id))))
+            .ToList();
+        return new EventInput(name, description, start, end, places, fee, responsible?.Id, list);
+
+        int? Instances(int id) => instances.TryGetValue(id, out var n) ? n : null;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, Id, current?.ChangedAt, Input(), conflicts is null ? null : choices);
+            problems = result.Problems.ToList();
+            if (problems.Count > 0)
+            {
+                conflicts = null;
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            if (result.Conflicts.Count > 0)
+            {
+                // First listing, or the bookings changed since: show the (new) list, keep earlier choices, default keep.
+                choices = result.Conflicts.ToDictionary(c => c.BookingId, c => choices.GetValueOrDefault(c.BookingId));
+                if (conflicts is not null)
+                {
+                    Snackbar.Add(L["Blocked_Conflicts_Changed"], Severity.Warning);
+                }
+
+                conflicts = result.Conflicts.ToList();
+                return;
+            }
+
+            var cancelled = choices.Count(c => c.Value);
+            Snackbar.Add(cancelled > 0 ? L["Event_SavedCancelled", cancelled] : L["Event_Saved"], Severity.Success);
+            Navigation.NavigateTo("events");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Abort()
+    {
+        conflicts = null;
+        choices = [];
+    }
+
+    private async Task CancelEventAsync()
+    {
+        if (await Actions.CancelAsync((await AuthState).User, current!))
+        {
+            loadedFor = null;
+            await OnParametersSetAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (await Actions.DeleteAsync((await AuthState).User, current!))
+        {
+            Navigation.NavigateTo("events");
+        }
+    }
+
+    private bool HasError(string field) => problems.Any(p => p.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        problems.Where(p => p.Field == field).Select(p => EventProblemText.Format(L, p));
+}

@@ -21,7 +21,7 @@ public enum CalendarEntryKind
 /// </summary>
 /// <param name="Blocked">For blocked times: number of blocked instances, with <see cref="Instances"/> of the resource.</param>
 public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKind Kind, int? BookingId = null, string? UserName = null,
-    string? Reason = null, int Blocked = 0, int Instances = 0);
+    string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null);
 
 /// <summary>A resource in the calendar.</summary>
 /// <param name="Rows">Rows with entries; empty rows only for a resource with one instance and no entry.</param>

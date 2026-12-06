@@ -1,0 +1,58 @@
+@using Slotter.BlockedTimes
+@using Slotter.Bookings
+
+@* Keep or cancel per booking that conflicts with a blocked time or an event; used by both forms. *@
+<MudPaper Class="pa-4" Outlined="true" data-testid="conflicts">
+    <MudText Typo="Typo.h6">@L["Blocked_Conflicts_Title"]</MudText>
+    <MudText Class="mb-2">@Help</MudText>
+    <MudTable Items="Conflicts" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Booking_For"]</MudTh>
+            <MudTh>@L["Booking_Field_Resources"]</MudTh>
+            <MudTh>@L["Booking_Field_Interval"]</MudTh>
+            <MudTh>@L["Blocked_Conflicts_Choice"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+            <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+            <MudTd DataLabel="@L["Booking_Field_Interval"]">
+                <MudLink Href="@($"bookings/{context.BookingId}")" Target="_blank">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Blocked_Conflicts_Choice"]">
+                <MudRadioGroup T="bool" Value="@Choices[context.BookingId]" ValueChanged="v => Choices[context.BookingId] = v"
+                               data-testid="@($"choice-{context.BookingId}")">
+                    <MudRadio T="bool" Value="false" Color="Color.Primary" Dense="true">@L["Blocked_Keep"]</MudRadio>
+                    <MudRadio T="bool" Value="true" Color="Color.Error" Dense="true">@L["Blocked_Cancel"]</MudRadio>
+                </MudRadioGroup>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+    <MudStack Row="true" Class="mt-4">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnConfirm" Disabled="Saving">@L["Blocked_Conflicts_Confirm"]</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="CancelAll">@L["Blocked_Conflicts_CancelAll"]</MudButton>
+        <MudButton OnClick="OnAbort">@L["Blocked_Conflicts_Abort"]</MudButton>
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BlockedTimeConflict> Conflicts { get; set; } = [];
+
+    /// <summary>Choice per booking id (true = cancel); changed in place.</summary>
+    [Parameter, EditorRequired] public Dictionary<int, bool> Choices { get; set; } = [];
+
+    [Parameter, EditorRequired] public string Help { get; set; } = "";
+
+    [Parameter] public bool Saving { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnAbort { get; set; }
+
+    private void CancelAll()
+    {
+        foreach (var id in Choices.Keys.ToList())
+        {
+            Choices[id] = true;
+        }
+    }
+}

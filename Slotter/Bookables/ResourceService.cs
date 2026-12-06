@@ -207,7 +207,8 @@ public sealed class ResourceService(
 
     /// <summary>
     /// Deletes a resource with its option assignments, role assignments, role schedules, booking items and blocked time rows, every
-    /// booking and every blocked time that has no other resource. Options remain. <paramref name="beforeDelete"/> runs in the same transaction before anything
+    /// booking and every blocked time that has no other resource. Blocked times of events are not recorded; their event records the
+    /// change. Options remain. <paramref name="beforeDelete"/> runs in the same transaction before anything
     /// is deleted; changes it tracks on the context are saved with the deletion.
     /// </summary>
     public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, Func<ApplicationDbContext, Task>? beforeDelete = null,
@@ -231,7 +232,7 @@ public sealed class ResourceService(
             .ExecuteDeleteAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources).ThenInclude(r => r.Resource)
-            .Where(b => b.Resources.Any(r => r.ResourceId == id))
+            .Where(b => b.Resources.Any(r => r.ResourceId == id) && b.EventId == null)
             .ToListAsync(ct);
         db.Resources.Remove(resource);
         await db.SaveChangesAsync(ct);

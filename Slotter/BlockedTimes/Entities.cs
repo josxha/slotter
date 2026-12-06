@@ -33,6 +33,9 @@ public class BlockedTime
     public DateTime ChangedAt { get; set; }
 
     public List<BlockedTimeResource> Resources { get; set; } = [];
+
+    /// <summary>Set if the blocked time belongs to an event; it is then changed only through the event.</summary>
+    public int? EventId { get; set; }
 }
 
 public class BlockedTimeResource

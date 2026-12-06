@@ -391,6 +391,7 @@ else
 
     private string Label(CalendarEntry entry) => entry.Kind switch
     {
+        _ when entry.EventName is { } eventName => eventName,
         // Viewers see names everywhere, their own bookings stand out by colour; others see "My booking" next to "Booked".
         CalendarEntryKind.OwnBooking when entry.UserName is { Length: > 0 } name => name,
         CalendarEntryKind.OwnBooking => L["Calendar_MyBooking"],
@@ -402,11 +403,16 @@ else
 
     private string Tooltip(CalendarEntry entry)
     {
-        var text = $"{Label(entry)}, {Time(entry.Start, entry.End)}";
+        var label = entry is { Kind: CalendarEntryKind.Blocked, EventName: { } eventName } ? L["Calendar_Blocked", eventName] : Label(entry);
+        var text = $"{label}, {Time(entry.Start, entry.End)}";
         return entry.Kind == CalendarEntryKind.Blocked && entry.Blocked < entry.Instances
             ? $"{text} ({L["Calendar_BlockedInstances", entry.Blocked, entry.Instances]})"
             : text;
     }
+
+    /// <summary>The event page if the viewer may view the event, else the booking details page if allowed; null = no link.</summary>
+    private static string? Link(CalendarEntry entry) =>
+        entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null;
 
     private static string EntryClass(CalendarEntry entry) => entry.Kind switch
     {
@@ -453,9 +459,9 @@ else
                 @foreach (var entry in entries)
                 {
                     var style = $"left: {Pct(day, entry.Start)}; width: {Width(day, entry.Start, entry.End)}";
-                    @if (entry.BookingId is { } id)
+                    @if (Link(entry) is { } href)
                     {
-                        <a class="@($"{EntryClass(entry)} cal-link")" href="@($"bookings/{id}")" style="@style" title="@Tooltip(entry)"
+                        <a class="@($"{EntryClass(entry)} cal-link")" href="@href" style="@style" title="@Tooltip(entry)"
                            data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.Start, entry.End)</span></a>
                     }
                     else

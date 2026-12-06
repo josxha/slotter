@@ -56,7 +56,8 @@ public sealed record BookingDetails(
     BookingProblem? CancelProblem,
     bool CanChange,
     DateTime? SelfCancelUntil,
-    IReadOnlyList<BookingHistoryEntry> History)
+    IReadOnlyList<BookingHistoryEntry> History,
+    EventLink? Event = null)
 {
     public bool CanCancel => CancelProblem is null;
 
@@ -64,7 +65,10 @@ public sealed record BookingDetails(
 }
 
 public sealed record BookingSummary(int Id, DateTime Start, DateTime End, IReadOnlyList<string> Resources, BookingPerson? User,
-    BookingPerson? BookedBy, bool Cancelled, decimal Total);
+    BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null);
+
+/// <summary>The event a booking belongs to.</summary>
+public sealed record EventLink(int Id, string Name);
 
 /// <summary>A history entry; <see cref="Actor"/> is null after the account was deleted.</summary>
 public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Actor, BookingChangeKind Kind, IReadOnlyList<BookingFieldChange> Fields);
@@ -272,6 +276,11 @@ public sealed class BookingService(
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
 
+            if (loaded.EventId is not null)
+            {
+                return BookingResult.Fail(BookingProblemCode.BelongsToEvent);
+            }
+
             booking = loaded;
             var deadlines = await DeadlinesAsync(db, booking, ct);
             if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, clock.Now) is { } problem)
@@ -319,6 +328,87 @@ public sealed class BookingService(
         return bookings;
     }
 
+    /// <summary>
+    /// Brings the bookings of event <paramref name="eventId"/> in line with <paramref name="counts"/> (resource id to number of used
+    /// instances) in the caller's transaction: kept bookings get the interval and <paramref name="userId"/>, surplus bookings are
+    /// cancelled, missing ones are added with price 0 and without reminder. Each change gets a history entry; nothing is recorded or
+    /// emailed. Returns the active bookings; the caller saves and commits.
+    /// </summary>
+    internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string? userId, string actorId,
+        DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct)
+    {
+        var existing = await db.Bookings
+            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Attributes)
+            .AsSplitQuery()
+            .Where(b => b.EventId == eventId && b.CancelledAt == null)
+            .OrderBy(b => b.Id)
+            .ToListAsync(ct);
+        var active = new List<Booking>();
+        foreach (var booking in existing)
+        {
+            var resourceId = booking.Items.Single().ResourceId;
+            if (active.Count(b => b.Items[0].ResourceId == resourceId) >= counts.GetValueOrDefault(resourceId))
+            {
+                booking.CancelledAt = clock.UtcNow;
+                booking.CancelledById = actorId;
+                db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Cancelled));
+                continue;
+            }
+
+            active.Add(booking);
+            if (booking.Start == start && booking.End == end && booking.UserId == userId)
+            {
+                continue;
+            }
+
+            var before = BookingHistory.Snapshot(booking, localizer);
+            if (booking.Start != start)
+            {
+                booking.ScheduledAt = clock.Now;
+            }
+
+            (booking.Start, booking.End, booking.UserId) = (start, end, userId);
+            booking.ChangedAt = clock.UtcNow;
+            booking.ChangedById = actorId;
+            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed,
+                BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer))));
+        }
+
+        var added = new List<Booking>();
+        var names = await db.Resources.AsNoTracking().Where(r => counts.Keys.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Name, ct);
+        var culture = CultureInfo.CurrentUICulture.Name;
+        foreach (var (resourceId, count) in counts)
+        {
+            for (var i = active.Count(b => b.Items[0].ResourceId == resourceId); i < count; i++)
+            {
+                added.Add(new Booking
+                {
+                    UserId = userId,
+                    BookedById = actorId,
+                    Start = start,
+                    End = end,
+                    CreatedAt = clock.UtcNow,
+                    ScheduledAt = clock.Now,
+                    SendReminder = false,
+                    Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
+                    EventId = eventId,
+                    Items = [new BookingItem { ResourceId = resourceId, ResourceName = names[resourceId], PricePerHour = 0 }],
+                });
+            }
+        }
+
+        if (added.Count > 0)
+        {
+            db.Bookings.AddRange(added);
+            await db.SaveChangesAsync(ct);
+            db.BookingChanges.AddRange(added.Select(b => Entry(b.Id, actorId, BookingChangeKind.Created)));
+        }
+
+        active.AddRange(added);
+        return active;
+    }
+
     /// <summary>Records and emails the cancellations of <see cref="CancelForBlockedTimeAsync"/> after the commit.</summary>
     internal async Task NotifyBlockedTimeCancellationsAsync(ClaimsPrincipal actor, IEnumerable<Booking> bookings, BlockedTimeCause cause,
         CancellationToken ct)
@@ -356,19 +446,27 @@ public sealed class BookingService(
     /// get the cancellation email if the booking had no other resource, otherwise the change email with the remaining resources;
     /// each is recorded as cancelled or changed.
     /// </summary>
-    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId, CancellationToken ct = default)
+    /// <param name="beforeDelete">Runs first in the deletion transaction; used by <c>EventService.DeleteResourceAsync</c>.</param>
+    public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId,
+        Func<ApplicationDbContext, Task>? beforeDelete = null, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         List<Booking> affected = [];
         var result = await resources.DeleteAsync(actor, resourceId, async db =>
         {
+            if (beforeDelete is not null)
+            {
+                await beforeDelete(db);
+            }
+
             // Read and write in the deletion transaction, so the history matches what is deleted.
             var now = clock.Now;
+            // Bookings of events have one resource and go with it; the event records the change.
             affected = await db.Bookings.AsNoTracking()
                 .Include(b => b.Items).ThenInclude(i => i.Values)
                 .Include(b => b.Attributes)
                 .AsSplitQuery()
-                .Where(b => b.CancelledAt == null && b.End > now && b.Items.Any(i => i.ResourceId == resourceId))
+                .Where(b => b.CancelledAt == null && b.End > now && b.EventId == null && b.Items.Any(i => i.ResourceId == resourceId))
                 .ToListAsync(ct);
             foreach (var booking in affected.Where(b => b.Items.Any(i => i.ResourceId != resourceId)))
             {
@@ -425,16 +523,21 @@ public sealed class BookingService(
         var people = await PeopleAsync(db,
             [booking.UserId, booking.BookedById, booking.CancelledById, booking.ChangedById, .. history.Select(c => c.ActorId)], ct);
         var now = clock.Now;
+        var link = (await EventLinksAsync(db, [booking.EventId], ct)).GetValueOrDefault(booking.EventId ?? 0);
         return new BookingDetails(
             booking,
             people.GetValueOrDefault(booking.UserId ?? ""),
             people.GetValueOrDefault(booking.BookedById ?? ""),
             people.GetValueOrDefault(booking.CancelledById ?? ""),
             people.GetValueOrDefault(booking.ChangedById ?? ""),
-            BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, now),
-            BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null && booking.UserId is not null,
-            BookingPolicy.SelfCancelUntil(booking.Start, deadlines),
-            history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList());
+            booking.EventId is not null
+                ? new BookingProblem(BookingProblemCode.BelongsToEvent)
+                : BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, now),
+            booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
+                && booking.UserId is not null,
+            booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadlines) : null,
+            history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
+            link);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -503,9 +606,11 @@ public sealed class BookingService(
     {
         var bookings = await query.Include(b => b.Items).ToListAsync(ct);
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
+        var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
         return bookings
             .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(),
-                people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total))
+                people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total,
+                links.GetValueOrDefault(b.EventId ?? 0)))
             .ToList();
     }
 
@@ -695,6 +800,11 @@ public sealed class BookingService(
             return (null, new(BookingProblemCode.BookingNotFound));
         }
 
+        if (booking.EventId is not null)
+        {
+            return (null, new(BookingProblemCode.BelongsToEvent));
+        }
+
         if (BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now) is { } problem)
         {
             return (null, problem);
@@ -795,7 +905,7 @@ public sealed class BookingService(
                 .Where(i => i.ResourceId == resourceId)
                 .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
                 .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
-                .Select(b => new BookedInterval(b.Start, b.End))
+                .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
                 .ToListAsync(ct);
             var blocked = unblocked?.Contains(resourceId) == true
                 ? []
@@ -807,6 +917,12 @@ public sealed class BookingService(
                 var block = blocked.First(b => b.Id == blockedId);
                 problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, item.Resource.Name,
                     Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
+            }
+            else if (conflicting.FirstOrDefault(c => c.EventId is not null) is { EventId: { } eventId })
+            {
+                var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId, ct);
+                problems.Add(new(BookingProblemCode.UsedByEvent, item.Resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
+                    Reason: ev.Name));
             }
             else if (conflicting.Count > 0)
             {
@@ -910,6 +1026,14 @@ public sealed class BookingService(
     {
         var ids = booking.Items.Select(i => i.ResourceId).ToList();
         return await db.Resources.Where(r => ids.Contains(r.Id)).Select(r => r.CancellationDeadlineMinutes).ToListAsync(ct);
+    }
+
+    private static async Task<Dictionary<int, EventLink>> EventLinksAsync(ApplicationDbContext db, IEnumerable<int?> ids, CancellationToken ct)
+    {
+        var list = ids.OfType<int>().Distinct().ToList();
+        return list.Count == 0
+            ? []
+            : await db.Events.AsNoTracking().Where(e => list.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.Name), ct);
     }
 
     private static async Task<Dictionary<string, BookingPerson>> PeopleAsync(ApplicationDbContext db, IEnumerable<string?> ids,

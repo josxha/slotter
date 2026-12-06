@@ -1,4 +1,4 @@
-namespace Slotter.Bookings;
+namespace Slotter.History;
 
 public enum DiffKind
 {

@@ -33,7 +33,13 @@
         <MudTd DataLabel="@L["Booking_Field_Interval"]">
             <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
         </MudTd>
-        <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Resources"]">
+            @string.Join(", ", context.Resources)
+            @if (context.Event is { } ev)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2">@L["Event_Label"]: @ev.Name</MudChip>
+            }
+        </MudTd>
         <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>

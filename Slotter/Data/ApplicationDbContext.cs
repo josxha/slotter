@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.EventLog;
+using Slotter.Events;
 using Slotter.OpeningHours;
 using Slotter.Users;
 
@@ -51,6 +53,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<BlockedTimeResource> BlockedTimeResources => Set<BlockedTimeResource>();
 
+    public DbSet<Event> Events => Set<Event>();
+
+    public DbSet<EventResource> EventResources => Set<EventResource>();
+
+    public DbSet<EventChange> EventChanges => Set<EventChange>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -66,6 +74,48 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureUserAttributes(builder);
         ConfigureBookings(builder);
         ConfigureBlockedTimes(builder);
+        ConfigureEvents(builder);
+    }
+
+    private static void ConfigureEvents(ModelBuilder builder)
+    {
+        builder.Entity<Event>(e =>
+        {
+            e.ToTable("Events");
+            e.Property(v => v.Name).HasMaxLength(Event.NameMaxLength).IsRequired();
+            e.Property(v => v.Description).HasMaxLength(Event.DescriptionMaxLength);
+            e.Property(v => v.CancellationReason).HasMaxLength(Event.CancellationReasonMaxLength);
+            e.Property(v => v.Fee).HasPrecision(9, 2);
+            e.Property(v => v.Status).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.ResponsibleUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.CancelledById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.Resources).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(v => new { v.Start, v.End });
+        });
+
+        builder.Entity<EventResource>(e =>
+        {
+            e.ToTable("EventResources");
+            e.HasKey(r => new { r.EventId, r.ResourceId });
+            e.Property(r => r.Mode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.ResourceId);
+        });
+
+        builder.Entity<EventChange>(e =>
+        {
+            e.ToTable("EventChanges");
+            e.HasOne<Event>().WithMany().HasForeignKey(c => c.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<EventFieldChange>(), JsonListComparer<EventFieldChange>()).IsRequired();
+            e.HasIndex(c => c.EventId);
+        });
+
+        // Blocked times of an event go with it; its bookings stay as usage records without the link.
+        builder.Entity<BlockedTime>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Booking>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void ConfigureBlockedTimes(ModelBuilder builder)
@@ -131,15 +181,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne<Booking>().WithMany().HasForeignKey(c => c.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
             e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
-            e.Property(c => c.Fields)
-                .HasConversion(
-                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                    v => JsonSerializer.Deserialize<List<BookingFieldChange>>(v, (JsonSerializerOptions?)null) ?? new List<BookingFieldChange>(),
-                    new ValueComparer<List<BookingFieldChange>>(
-                        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
-                        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
-                        v => JsonSerializer.Deserialize<List<BookingFieldChange>>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null)!))
-                .IsRequired();
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<BookingFieldChange>(), JsonListComparer<BookingFieldChange>()).IsRequired();
             e.HasIndex(c => c.BookingId);
         });
 
@@ -329,4 +371,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.Ignore(w => w.Window);
         });
     }
+
+    /// <summary>Stores a list as JSON text.</summary>
+    private static ValueConverter<List<T>, string> JsonListConverter<T>() => new(
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Deserialize<List<T>>(v, (JsonSerializerOptions?)null) ?? new List<T>());
+
+    /// <summary>Compares JSON lists by content so EF Core detects changes.</summary>
+    private static ValueComparer<List<T>> JsonListComparer<T>() => new(
+        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+        v => JsonSerializer.Deserialize<List<T>>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null)!);
 }

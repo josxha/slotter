@@ -10,7 +10,7 @@ public static class BookingProblemText
     {
         var culture = CultureInfo.CurrentCulture;
         var sameDay = problem is { From: { } f, To: { } t } && f.Date == t.Date;
-        var blocked = problem.Code is BookingProblemCode.Blocked or BookingProblemCode.BlockedOpenEnd;
+        var blocked = problem.Code is BookingProblemCode.Blocked or BookingProblemCode.BlockedOpenEnd or BookingProblemCode.UsedByEvent;
         var values = new Dictionary<string, string>
         {
             ["Resource"] = problem.Resource ?? "",

@@ -1,0 +1,652 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Slotter.Authorization;
+using Slotter.BlockedTimes;
+using Slotter.Bookables;
+using Slotter.Bookings;
+using Slotter.Data;
+using Slotter.Email;
+using Slotter.Configuration;
+using Slotter.EventLog;
+using Slotter.Events;
+using Slotter.History;
+using Slotter.Resources;
+using Slotter.Tests.Bookings;
+using Slotter.Users;
+
+namespace Slotter.Tests.Events;
+
+public sealed class EventServiceTests : BookingTestBase
+{
+    private readonly EventService _service;
+
+    public EventServiceTests() => _service = Scope.ServiceProvider.GetRequiredService<EventService>();
+
+    private static DateTime Tuesday => Monday.AddDays(1);
+
+    private static DateTime Wednesday => Monday.AddDays(2);
+
+    private static EventResourceInput Use(int id, int? instances = null) => new(id, EventResourceMode.Use, instances);
+
+    private static EventResourceInput Block(int id, int? instances = null) => new(id, EventResourceMode.Block, instances);
+
+    private EventInput Input(string name, DateTime start, DateTime end, params EventResourceInput[] resources) =>
+        new(name, null, start, end, null, null, Assistant.Id, resources);
+
+    private async Task<int> CreateAsync(EventInput input, IReadOnlyDictionary<int, bool>? cancel = null)
+    {
+        var result = await _service.SaveAsync(Admin, null, null, input, cancel);
+        Assert.True(result.Succeeded,
+            string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}")) + string.Join(", ", result.Conflicts.Select(c => c.BookingId)));
+        return result.Id!.Value;
+    }
+
+    private async Task<EventResult> ChangeAsync(int id, EventInput input, IReadOnlyDictionary<int, bool>? cancel = null) =>
+        await _service.SaveAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, input, cancel);
+
+    private async Task<EventResult> CancelAsync(int id, string? reason) =>
+        await _service.CancelAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, reason);
+
+    private async Task<List<Booking>> EventBookingsAsync(int id, bool includeCancelled = false)
+    {
+        await using var db = await DbAsync();
+        return await db.Bookings.AsNoTracking().Include(b => b.Items)
+            .Where(b => b.EventId == id && (includeCancelled || b.CancelledAt == null)).OrderBy(b => b.Id).ToListAsync();
+    }
+
+    private async Task<List<BlockedTime>> EventBlockedTimesAsync(int id)
+    {
+        await using var db = await DbAsync();
+        return await db.BlockedTimes.AsNoTracking().Include(b => b.Resources).Where(b => b.EventId == id).ToListAsync();
+    }
+
+    private static string Id(ApplicationUser user) => user.Id;
+
+    [Fact]
+    public async Task Create_books_used_and_blocks_other_resources()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+        F.Emails.Sent.Clear();
+
+        var id = await CreateAsync(Input("Laser cutter introduction", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser), Block(printer, 2)));
+
+        var booking = Assert.Single(await EventBookingsAsync(id));
+        Assert.Equal((Id(Assistant), At(Monday, "12:45"), At(Monday, "14:15"), 0m, false, laser),
+            (booking.UserId, booking.Start, booking.End, booking.Total, booking.SendReminder, Assert.Single(booking.Items).ResourceId));
+        var blocked = Assert.Single(await EventBlockedTimesAsync(id));
+        Assert.Equal((printer, (int?)2, "Laser cutter introduction", At(Monday, "12:45"), (DateTime?)At(Monday, "14:15")),
+            (Assert.Single(blocked.Resources).ResourceId, blocked.Instances, blocked.Reason, blocked.Start, blocked.End));
+        var ev = (await _service.GetAsync(Admin, id))!;
+        Assert.Equal(("assistant", "admin", EventStatus.Scheduled), (ev.Responsible!.UserName, ev.CreatedBy!.UserName, ev.Status));
+        Assert.Equal(["3D printer", "Laser cutter"], ev.Resources.Select(r => r.Name));
+        var mail = Assert.Single(F.Emails.Sent);
+        Assert.Equal((EmailTypes.EventAssigned, "assistant@example.org"), (mail.Type, mail.To.Address));
+        Assert.Contains("Laser cutter introduction", mail.Subject);
+        Assert.Contains("https://slotter.example.org/bookings", mail.TextBody);
+        var entry = Assert.Single(await F.EventsAsync(), e => e.SubjectType == SubjectTypes.Event);
+        Assert.Equal((EventTypes.Resources.EventCreated, "Laser cutter introduction"), (entry.Type, entry.SubjectName));
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType is SubjectTypes.Booking or SubjectTypes.BlockedTime);
+    }
+
+    [Fact]
+    public async Task No_email_when_the_actor_is_responsible()
+    {
+        await InitAsync();
+        F.Emails.Sent.Clear();
+
+        await CreateAsync(Input("Workshop", At(Monday, "12:00"), At(Monday, "13:00")) with { ResponsibleUserId = AdminUser.Id });
+
+        Assert.Empty(F.Emails.Sent);
+    }
+
+    [Theory]
+    [InlineData("", "12:00", "13:00", null, null, EventProblemCode.NameRequired, EventFields.Name)]
+    [InlineData("x", "13:00", "12:00", null, null, EventProblemCode.EndBeforeStart, EventFields.End)]
+    [InlineData("x", "12:00", "13:00", 0, null, EventProblemCode.PlacesOutOfRange, EventFields.Places)]
+    [InlineData("x", "12:00", "13:00", 1000, null, EventProblemCode.PlacesOutOfRange, EventFields.Places)]
+    [InlineData("x", "12:00", "13:00", null, -1.0, EventProblemCode.FeeInvalid, EventFields.Fee)]
+    [InlineData("x", "12:00", "13:00", null, 1.005, EventProblemCode.FeeInvalid, EventFields.Fee)]
+    public async Task Validation(string name, string start, string end, int? places, double? fee, EventProblemCode code, string field)
+    {
+        await InitAsync();
+        var input = new EventInput(name, null, At(Monday, start), At(Monday, end), places, (decimal?)fee, Assistant.Id, []);
+
+        var result = await _service.SaveAsync(Admin, null, null, input, null);
+
+        Assert.Equal(new EventProblem(code, field), Assert.Single(result.Problems));
+        await using var db = await DbAsync();
+        Assert.Empty(db.Events);
+    }
+
+    [Fact]
+    public void Validation_of_resources_and_responsible()
+    {
+        var input = new EventInput(new string('x', Event.NameMaxLength + 1), new string('x', Event.DescriptionMaxLength + 1), Monday,
+            Monday.AddHours(1), null, 12.5m, null, [Use(1), Block(1), Use(2, 0)]);
+
+        Assert.Equal(
+            [EventProblemCode.NameTooLong, EventProblemCode.DescriptionTooLong, EventProblemCode.ResponsibleRequired,
+                EventProblemCode.ResourceTwice, EventProblemCode.InstancesOutOfRange],
+            EventService.Validate(input).Select(p => p.Code));
+    }
+
+    [Fact]
+    public async Task Instances_at_most_those_of_the_resource()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Block(printer, 4)), null);
+
+        Assert.Equal(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, "3D printer"), Assert.Single(result.Problems));
+    }
+
+    [Fact]
+    public async Task Responsible_must_be_active()
+    {
+        await InitAsync();
+        await using (var db = await DbAsync())
+        {
+            await db.Users.Where(u => u.Id == Ben.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsDeactivated, true));
+        }
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00")) with { ResponsibleUserId = Ben.Id },
+            null);
+
+        Assert.Equal(EventProblemCode.ResponsibleNotFound, Assert.Single(result.Problems).Code);
+    }
+
+    [Fact]
+    public async Task Start_in_the_past_only_if_unchanged()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input("Intro", At(Monday, "09:00"), At(Monday, "12:00")));
+
+        var past = await _service.SaveAsync(Admin, null, null, Input("Old", At(Monday, "08:59"), At(Monday, "12:00")), null);
+        Assert.Equal(new EventProblem(EventProblemCode.StartInPast, EventFields.Start), Assert.Single(past.Problems));
+
+        F.Time.SetLocal(At(Monday, "10:00"));
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "09:00"), At(Monday, "12:30")))).Succeeded);
+        Assert.Equal(EventProblemCode.StartInPast,
+            Assert.Single((await ChangeAsync(id, Input("Intro", At(Monday, "09:30"), At(Monday, "12:30")))).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Without_permission()
+    {
+        await InitAsync();
+
+        var result = await _service.SaveAsync(P(Assistant), null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00")), null);
+
+        Assert.Equal(EventProblemCode.NotAllowed, Assert.Single(result.Problems).Code);
+        Assert.Null(await _service.GetAllAsync(P(Assistant), new EventListFilter()));
+    }
+
+    [Fact]
+    public async Task Used_resource_outside_the_responsible_users_opening_hours()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "09:45"), At(Monday, "11:15"), Use(laser)), null);
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((EventProblemCode.Resource, BookingViolation.OutsideOpeningHours), (problem.Code, problem.Detail!.Issue!.Violation));
+        Assert.Equal("Laser cutter: The booking lies outside the opening hours.", EventProblemText.Format(L, problem));
+    }
+
+    [Fact]
+    public async Task Blocked_resource_ignores_opening_hours_and_access()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+        });
+
+        var id = await CreateAsync(Input("x", At(Monday, "09:45"), At(Monday, "11:15"), Block(laser)));
+
+        Assert.Single(await EventBlockedTimesAsync(id));
+    }
+
+    [Fact]
+    public async Task Used_resource_without_access()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+        });
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)), null);
+
+        Assert.Equal(BookingViolation.NoAccess, Assert.Single(result.Problems).Detail!.Issue!.Violation);
+    }
+
+    [Fact]
+    public async Task Odd_times_inside_opening_hours()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.MinDurationMinutes = 120);
+
+        var id = await CreateAsync(Input("x", At(Monday, "12:45"), At(Monday, "13:17"), Use(laser)));
+
+        Assert.Single(await EventBookingsAsync(id));
+    }
+
+    [Fact]
+    public async Task Blocked_time_makes_resource_unavailable()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var blocked = Scope.ServiceProvider.GetRequiredService<BlockedTimeService>();
+        Assert.True((await blocked.SaveAsync(Admin, null, null,
+            new BlockedTimeInput([laser], At(Monday, "13:00"), At(Monday, "14:00"), null, "Maintenance"), null)).Succeeded);
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "15:00"), Use(laser)), null);
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((BookingProblemCode.Blocked, "Maintenance"), (problem.Detail!.Code, problem.Detail.Reason));
+    }
+
+    [Fact]
+    public async Task Other_event_makes_resource_unavailable_but_not_ordinary_bookings()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 2);
+        await CreateAsync(Input("First", At(Monday, "12:00"), At(Monday, "14:00"), Use(laser), Block(printer, 1)));
+        await BookAsync(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), laser);
+
+        var result = await _service.SaveAsync(Admin, null, null, Input("Second", At(Monday, "13:00"), At(Monday, "17:00"), Block(laser), Block(printer, 1)), null);
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((BookingProblemCode.UsedByEvent, "First", "Laser cutter"), (problem.Detail!.Code, problem.Detail.Reason, problem.Resource));
+        Assert.Empty(result.Conflicts);
+    }
+
+    [Fact]
+    public async Task Conflicting_bookings_are_kept_or_cancelled()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var kept = await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), laser);
+        var cancelled = await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), laser);
+        var input = Input("Workshop", At(Monday, "12:30"), At(Monday, "16:00"), Use(laser));
+
+        var first = await _service.SaveAsync(Admin, null, null, input, null);
+        Assert.Equal([kept, cancelled], first.Conflicts.Select(c => c.BookingId));
+        await using (var db = await DbAsync())
+        {
+            Assert.Empty(db.Events);
+        }
+
+        F.Emails.Sent.Clear();
+        var id = await CreateAsync(input, new Dictionary<int, bool> { [kept] = false, [cancelled] = true });
+
+        Assert.False((await LoadAsync(kept))!.IsCancelled);
+        Assert.True((await LoadAsync(cancelled))!.IsCancelled);
+        Assert.Contains(F.Emails.Sent, m => m.Type == EmailTypes.BookingCancelled && m.To.Address == "anna@example.org" && m.TextBody.Contains("Workshop"));
+
+        // Kept bookings are not listed again.
+        var changed = await ChangeAsync(id, input with { Name = "Workshop 2" });
+        Assert.True(changed.Succeeded);
+    }
+
+    [Fact]
+    public async Task Ordinary_booking_rejected_while_event_uses_the_resource()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await CreateAsync(Input("Workshop", At(Monday, "12:00"), At(Monday, "14:00"), Use(laser)));
+
+        var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "13:30"), laser));
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((BookingProblemCode.UsedByEvent, "Workshop"), (problem.Code, problem.Reason));
+        Assert.StartsWith("Laser cutter is used by the event \"Workshop\"", BookingProblemText.Format(L, problem));
+    }
+
+    [Fact]
+    public async Task Change_moves_bookings_and_blocked_times()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser), Block(printer)));
+        var bookingId = Assert.Single(await EventBookingsAsync(id)).Id;
+        F.Emails.Sent.Clear();
+
+        var result = await ChangeAsync(id, Input("Intro", At(Tuesday, "12:45"), At(Tuesday, "14:15"), Use(laser), Block(printer)) with
+        {
+            ResponsibleUserId = Jdoe.Id,
+        });
+
+        Assert.True(result.Succeeded);
+        var booking = Assert.Single(await EventBookingsAsync(id));
+        Assert.Equal((bookingId, Jdoe.Id, At(Tuesday, "12:45"), At(Tuesday, "14:15")), (booking.Id, booking.UserId, booking.Start, booking.End));
+        Assert.Equal(BookingChangeKind.Changed, (await Bookings.GetAsync(Admin, bookingId))!.History[0].Kind);
+        Assert.Equal(At(Tuesday, "12:45"), Assert.Single(await EventBlockedTimesAsync(id)).Start);
+        Assert.Equal((EmailTypes.EventAssigned, "jdoe@example.org"), (Assert.Single(F.Emails.Sent).Type, F.Emails.Sent[0].To.Address));
+        var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.EventChanged);
+        Assert.Contains("Responsible: assistant → jdoe", entry.Details[EventDetailKeys.Changes]);
+    }
+
+    [Fact]
+    public async Task Change_of_modes_and_instances()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Use(printer, 2), Block(laser)));
+        Assert.Equal(2, (await EventBookingsAsync(id)).Count);
+
+        Assert.True((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Use(printer), Use(laser)))).Succeeded);
+        Assert.Equal(4, (await EventBookingsAsync(id)).Count);
+        Assert.Empty(await EventBlockedTimesAsync(id));
+
+        Assert.True((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Block(printer, 1)))).Succeeded);
+        Assert.Empty(await EventBookingsAsync(id));
+        Assert.Equal(4, (await EventBookingsAsync(id, includeCancelled: true)).Count);
+        Assert.Equal((int?)1, Assert.Single(await EventBlockedTimesAsync(id)).Instances);
+    }
+
+    [Fact]
+    public async Task Change_checks_version_and_end()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input("x", At(Monday, "12:00"), At(Monday, "13:00")));
+        var stale = (await _service.GetAsync(Admin, id))!.ChangedAt;
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await ChangeAsync(id, Input("y", At(Monday, "12:00"), At(Monday, "13:00")))).Succeeded);
+
+        Assert.Equal(EventProblemCode.ChangedMeanwhile,
+            Assert.Single((await _service.SaveAsync(Admin, id, stale, Input("z", At(Monday, "12:00"), At(Monday, "13:00")), null)).Problems).Code);
+
+        F.Time.SetLocal(At(Monday, "13:00"));
+        Assert.Equal(EventProblemCode.Ended, Assert.Single((await ChangeAsync(id, Input("z", At(Monday, "12:00"), At(Monday, "13:00")))).Problems).Code);
+        Assert.Equal(EventProblemCode.Ended, Assert.Single((await CancelAsync(id, "r")).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Event_bookings_and_blocked_times_change_only_through_the_event()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)));
+        var bookingId = Assert.Single(await EventBookingsAsync(id)).Id;
+        var blockedId = Assert.Single(await EventBlockedTimesAsync(id)).Id;
+
+        Assert.Equal(BookingProblemCode.BelongsToEvent, Assert.Single((await Bookings.CancelAsync(P(Assistant), bookingId)).Problems).Code);
+        Assert.Equal(BookingProblemCode.BelongsToEvent, Assert.Single((await Bookings.CancelAsync(Admin, bookingId)).Problems).Code);
+        var details = (await Bookings.GetAsync(Admin, bookingId))!;
+        Assert.Equal((false, "Intro"), (details.CanChange, details.Event!.Name));
+        Assert.Equal("Intro", Assert.Single(await Bookings.GetMineAsync(P(Assistant), false)).Event!.Name);
+
+        var blocked = Scope.ServiceProvider.GetRequiredService<BlockedTimeService>();
+        Assert.Null(await blocked.GetAsync(Admin, blockedId));
+        Assert.Equal("Intro", Assert.Single((await blocked.GetAllAsync(Admin, new BlockedTimeFilter()))!).Event!.Name);
+        Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.DeleteAsync(Admin, blockedId)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.SaveAsync(Admin, blockedId, null,
+            new BlockedTimeInput([printer], At(Monday, "12:00"), At(Monday, "13:00"), null, "x"), null)).Problems).Code);
+        F.Time.SetLocal(At(Monday, "12:30"));
+        Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.EndNowAsync(Admin, blockedId)).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Cancel_frees_resources()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)));
+        F.Emails.Sent.Clear();
+
+        Assert.Equal(EventProblemCode.ReasonRequired, Assert.Single((await CancelAsync(id, " ")).Problems).Code);
+        Assert.Equal(EventProblemCode.ReasonTooLong, Assert.Single((await CancelAsync(id,
+            new string('x', Event.CancellationReasonMaxLength + 1))).Problems).Code);
+        Assert.True((await CancelAsync(id, " Trainer is ill ")).Succeeded);
+
+        var ev = (await _service.GetAsync(Admin, id))!;
+        Assert.Equal((EventStatus.Cancelled, "Trainer is ill", false), (ev.Status, ev.CancellationReason, ev.IsChangeable));
+        Assert.Empty(await EventBookingsAsync(id));
+        Assert.Empty(await EventBlockedTimesAsync(id));
+        Assert.Equal((EmailTypes.EventCancelled, "assistant@example.org"), (Assert.Single(F.Emails.Sent).Type, F.Emails.Sent[0].To.Address));
+        Assert.Contains("Trainer is ill", F.Emails.Sent[0].TextBody);
+        var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.EventCancelled);
+        Assert.Equal("Trainer is ill", entry.Details[EventDetailKeys.CancellationReason]);
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType is SubjectTypes.Booking or SubjectTypes.BlockedTime);
+        Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await CancelAsync(id, "again")).Problems).Code);
+        Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00")))).Problems).Code);
+        await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), laser, printer);
+    }
+
+    [Fact]
+    public async Task Delete_only_cancelled_or_ended()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)));
+        var other = await CreateAsync(Input("Other", At(Tuesday, "12:00"), At(Tuesday, "13:00")));
+
+        Assert.Equal(EventProblemCode.CancelFirst, Assert.Single((await _service.DeleteAsync(Admin, id)).Problems).Code);
+        Assert.True((await CancelAsync(id, "r")).Succeeded);
+        Assert.True((await _service.DeleteAsync(Admin, id)).Succeeded);
+        F.Time.SetLocal(At(Tuesday, "13:00"));
+        Assert.True((await _service.DeleteAsync(Admin, other)).Succeeded);
+
+        Assert.Null(await _service.GetAsync(Admin, id));
+        Assert.Equal(2, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Resources.EventDeleted));
+    }
+
+    [Fact]
+    public async Task List_filters()
+    {
+        await InitAsync();
+        var past = await CreateAsync(Input("Past", At(Monday, "09:00"), At(Monday, "10:00")));
+        var running = await CreateAsync(Input("Running", At(Monday, "10:00"), At(Monday, "12:00")));
+        var later = await CreateAsync(Input("Later", At(Tuesday, "12:00"), At(Tuesday, "13:00")));
+        var cancelled = await CreateAsync(Input("Cancelled", At(Wednesday, "12:00"), At(Wednesday, "13:00")));
+        Assert.True((await CancelAsync(cancelled, "r")).Succeeded);
+        F.Time.SetLocal(At(Monday, "11:00"));
+
+        Assert.Equal([running, later], (await _service.GetAllAsync(Admin, new EventListFilter()))!.Select(e => e.Id));
+        Assert.True((await _service.GetAsync(Admin, running))!.IsRunning);
+        Assert.Equal([running, later, cancelled], (await _service.GetAllAsync(Admin, new EventListFilter(ShowCancelled: true)))!.Select(e => e.Id));
+        Assert.Equal([past], (await _service.GetAllAsync(Admin, new EventListFilter(EventPeriod.Past)))!.Select(e => e.Id));
+        Assert.Equal([later, running, past], (await _service.GetAllAsync(Admin, new EventListFilter(EventPeriod.All)))!.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Deleting_a_resource_removes_it_from_events()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)));
+        F.Emails.Sent.Clear();
+
+        var version = (await _service.GetAsync(Admin, id))!.ChangedAt;
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.DeleteResourceAsync(Admin, laser)).Succeeded);
+        Assert.True((await _service.DeleteResourceAsync(Admin, printer)).Succeeded);
+
+        var ev = (await _service.GetAsync(Admin, id))!;
+        Assert.Empty(ev.Resources);
+        Assert.NotEqual(version, ev.ChangedAt);
+        Assert.Empty(await EventBookingsAsync(id, includeCancelled: true));
+        Assert.Empty(await EventBlockedTimesAsync(id));
+        Assert.Empty(F.Emails.Sent);
+        Assert.Equal(2, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Resources.EventChanged));
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType == SubjectTypes.BlockedTime || e.Type == EventTypes.Bookings.Cancelled);
+    }
+
+    [Fact]
+    public async Task Deleting_the_responsible_account_keeps_events_and_bookings()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var own = await BookAsync(Ben, At(Tuesday, "12:00"), At(Tuesday, "13:00"), laser);
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with { ResponsibleUserId = Ben.Id });
+
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, true)).Succeeded);
+
+        Assert.Null(await LoadAsync(own));
+        var booking = Assert.Single(await EventBookingsAsync(id));
+        Assert.Null(booking.UserId);
+        Assert.Null((await _service.GetAsync(Admin, id))!.Responsible);
+    }
+
+    [Fact]
+    public async Task History_records_create_change_and_cancel()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+        var organizers = (await F.Roles(Scope).SaveAsync(Admin, null, "Organizers", [Permissions.ManageEvents])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Assistant.Id)).Succeeded);
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer, 2)));
+        var unchanged = Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer, 2));
+
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await ChangeAsync(id, unchanged)).Succeeded);
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.SaveAsync(P(Assistant), id, (await _service.GetAsync(Admin, id))!.ChangedAt,
+            unchanged with { Start = At(Tuesday, "12:00"), End = At(Tuesday, "13:00"), Places = 5, Description = "Bring\nglasses",
+                ResponsibleUserId = Ben.Id, Resources = [Use(laser), Block(printer)] }, null)).Succeeded);
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await CancelAsync(id, "Trainer ill")).Succeeded);
+
+        var history = (await _service.GetHistoryAsync(Admin, id))!;
+        Assert.Equal([EventChangeKind.Cancelled, EventChangeKind.Changed, EventChangeKind.Created], history.Select(h => h.Kind));
+        Assert.Equal(["admin", "assistant", "admin"], history.Select(h => h.Actor!.UserName));
+        Assert.Equal(new EventFieldChange(EventHistory.Reason, [], ["Trainer ill"]), Assert.Single(history[0].Fields), new FieldComparer());
+        Assert.Empty(history[2].Fields);
+        var fields = history[1].Fields.ToDictionary(f => f.Field);
+        Assert.Equal([EventHistory.Interval, EventHistory.Places, EventHistory.Responsible, EventHistory.Resources, EventHistory.Description],
+            history[1].Fields.Select(f => f.Field));
+        Assert.Equal([At(Monday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Monday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
+            fields[EventHistory.Interval].Before);
+        Assert.Equal([At(Tuesday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Tuesday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
+            fields[EventHistory.Interval].After);
+        Assert.Equal((string[])[], fields[EventHistory.Places].Before);
+        Assert.Equal(["5"], fields[EventHistory.Places].After);
+        Assert.Equal(["assistant"], fields[EventHistory.Responsible].Before);
+        Assert.Equal(["ben"], fields[EventHistory.Responsible].After);
+        Assert.Equal(["block:2:3D printer", "use:all:Laser cutter"], fields[EventHistory.Resources].Before);
+        Assert.Equal(["block:all:3D printer", "use:all:Laser cutter"], fields[EventHistory.Resources].After);
+        Assert.Equal(["Bring", "glasses"], fields[EventHistory.Description].After);
+    }
+
+    [Fact]
+    public async Task History_records_resource_deletion_and_keeps_entries_of_deleted_actors()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var organizers = (await F.Roles(Scope).SaveAsync(Admin, null, "Organizers", [Permissions.ManageEvents])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Ben.Id)).Succeeded);
+        var id = (await _service.SaveAsync(P(Ben), null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser), Block(printer)), null)).Id!.Value;
+
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await _service.DeleteResourceAsync(Admin, printer)).Succeeded);
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, true)).Succeeded);
+
+        var history = (await _service.GetHistoryAsync(Admin, id))!;
+        Assert.Equal([EventChangeKind.Changed, EventChangeKind.Created], history.Select(h => h.Kind));
+        Assert.Equal("admin", history[0].Actor!.UserName);
+        Assert.Null(history[1].Actor);
+        var field = Assert.Single(history[0].Fields);
+        Assert.Equal(EventHistory.Resources, field.Field);
+        Assert.Equal(["block:all:3D printer", "use:all:Laser cutter"], field.Before);
+        Assert.Equal(["use:all:Laser cutter"], field.After);
+    }
+
+    [Fact]
+    public async Task History_requires_permission_and_goes_with_the_event()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)));
+
+        Assert.Null(await _service.GetHistoryAsync(P(Jdoe), id));
+        Assert.True((await CancelAsync(id, "r")).Succeeded);
+        Assert.True((await _service.DeleteAsync(Admin, id)).Succeeded);
+
+        Assert.Null(await _service.GetHistoryAsync(Admin, id));
+        await using var db = await DbAsync();
+        Assert.False(await db.EventChanges.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData("use:all:Laser cutter", EventResourceMode.Use, null, "Laser cutter")]
+    [InlineData("block:2:Room: A", EventResourceMode.Block, 2, "Room: A")]
+    public void Resource_lines_round_trip(string line, EventResourceMode mode, int? instances, string name) =>
+        Assert.Equal((mode, instances, name), EventHistory.ParseResourceLine(line));
+
+    [Theory]
+    [InlineData("other:1:x")]
+    [InlineData("use:x:y")]
+    [InlineData("use")]
+    public void Invalid_resource_lines(string line) => Assert.Null(EventHistory.ParseResourceLine(line));
+
+    [Fact]
+    public void Display_formats_stored_lines()
+    {
+        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            Assert.Equal(["Nutzt: Laser cutter", "Blockiert: 3D printer (2 Instanzen)", "odd"],
+                EventHistory.Display(EventHistory.Resources, ["use:all:Laser cutter", "block:2:3D printer", "odd"], L, "EUR"));
+            Assert.Equal([CurrencyFormat.Format(15m, "EUR")], EventHistory.Display(EventHistory.Fee, ["15.00"], L, "EUR"));
+            Assert.Equal([BookingFormat.Interval(At(Monday, "09:45"), At(Monday, "11:15"))],
+                EventHistory.Display(EventHistory.Interval, FieldHistory.Interval(At(Monday, "09:45"), At(Monday, "11:15")), L, "EUR"));
+            Assert.Equal(["2026-x"], EventHistory.Display(EventHistory.Interval, ["2026-x"], L, "EUR"));
+            Assert.Equal(["a", "b"], EventHistory.Display(EventHistory.Description, ["a", "b"], L, "EUR"));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        }
+    }
+
+    [Fact]
+    public void Log_changes_from_history_fields() =>
+        Assert.Equal(
+            [
+                "Interval: 2027-01-04 09:00–10:00 → 2027-01-04 09:45–11:15",
+                "Places: – → 5",
+                "Resources: Laser cutter (uses all), Printer (blocks 2) → Laser cutter (uses all)",
+                "Description",
+            ],
+            EventHistory.LogChanges(
+            [
+                new(EventHistory.Interval, FieldHistory.Interval(new(2027, 1, 4, 9, 0, 0), new(2027, 1, 4, 10, 0, 0)),
+                    FieldHistory.Interval(new(2027, 1, 4, 9, 45, 0), new(2027, 1, 4, 11, 15, 0))),
+                new(EventHistory.Places, [], ["5"]),
+                new(EventHistory.Resources, ["use:all:Laser cutter", "block:2:Printer"], ["use:all:Laser cutter"]),
+                new(EventHistory.Description, ["a"], ["b"]),
+            ]));
+
+    private sealed class FieldComparer : IEqualityComparer<EventFieldChange>
+    {
+        public bool Equals(EventFieldChange? x, EventFieldChange? y) =>
+            x!.Field == y!.Field && x.Before.SequenceEqual(y.Before) && x.After.SequenceEqual(y.After);
+
+        public int GetHashCode(EventFieldChange obj) => obj.Field.GetHashCode();
+    }
+
+    private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();
+
+    private async Task<ApplicationDbContext> DbAsync() =>
+        await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+}

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
+using Slotter.History;
 
 namespace Slotter.Bookings;
 
@@ -10,8 +11,6 @@ namespace Slotter.Bookings;
 /// </summary>
 public static class BookingHistory
 {
-    public const string IntervalFormat = "yyyy-MM-dd'T'HH:mm";
-
     /// <summary>Fields in display order.</summary>
     public static readonly IReadOnlyList<string> Fields =
         [BookingFields.Interval, BookingFields.Resources, BookingFields.Note, BookingFields.Attributes, BookingFields.Reminder];
@@ -25,14 +24,10 @@ public static class BookingHistory
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(booking.Culture);
             return new Dictionary<string, List<string>>
             {
-                [BookingFields.Interval] =
-                [
-                    booking.Start.ToString(IntervalFormat, CultureInfo.InvariantCulture),
-                    booking.End.ToString(IntervalFormat, CultureInfo.InvariantCulture),
-                ],
+                [BookingFields.Interval] = FieldHistory.Interval(booking.Start, booking.End),
                 [BookingFields.Resources] = booking.Items.OrderBy(i => i.ResourceName, StringComparer.CurrentCultureIgnoreCase)
                     .Select(BookingFormat.Item).ToList(),
-                [BookingFields.Note] = string.IsNullOrEmpty(booking.Note) ? [] : booking.Note.ReplaceLineEndings("\n").Split('\n').ToList(),
+                [BookingFields.Note] = FieldHistory.Lines(booking.Note),
                 [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
                     .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}").ToList(),
                 [BookingFields.Reminder] = [booking.SendReminder ? "true" : "false"],
@@ -46,11 +41,5 @@ public static class BookingHistory
 
     /// <summary>The fields whose lines differ, in <see cref="Fields"/> order.</summary>
     public static List<BookingFieldChange> Compare(Dictionary<string, List<string>> before, Dictionary<string, List<string>> after) =>
-        Fields.Where(f => !before[f].SequenceEqual(after[f]))
-            .Select(f => new BookingFieldChange(f, before[f], after[f]))
-            .ToList();
-
-    /// <summary>Parses an interval line; null if it is not in <see cref="IntervalFormat"/>.</summary>
-    public static DateTime? ParseInterval(string line) =>
-        DateTime.TryParseExact(line, IntervalFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
+        FieldHistory.Compare(Fields, before, after, (f, b, a) => new BookingFieldChange(f, b, a));
 }
