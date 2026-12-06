@@ -670,6 +670,23 @@ public sealed class BookingService(
     /// <param name="OverrideAccess">"Book without access" applies: booking access and value roles of the target are ignored.</param>
     private sealed record FormParties(BookingParty Target, bool OverrideAccess);
 
+    /// <summary>
+    /// Active users <paramref name="actor"/> may book for (see <see cref="UserSearch"/>); empty unless the actor holds "book for others"
+    /// or is an administrator. Whether a resource is bookable for the chosen user is checked as usual.
+    /// </summary>
+    public async Task<List<BookingPerson>> SearchBookingUsersAsync(ClaimsPrincipal actor, string? term, CancellationToken ct = default)
+    {
+        if (UserSearch.NormalizeTerm(term) is not { } normalized
+            || await resources.GetPartyAsync(UserId(actor), ct) is not { } booker
+            || !(booker.IsAdministrator || booker.MayBookForOthers))
+        {
+            return [];
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await UserSearch.ActivePeopleAsync(db, normalized, ct);
+    }
+
     /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
     private async Task<FormParties?> PartiesAsync(ClaimsPrincipal actor, string? forUserId, CancellationToken ct)
     {
@@ -690,15 +707,17 @@ public sealed class BookingService(
 
     /// <summary>
     /// Free start times per local day from <paramref name="from"/> to <paramref name="to"/> (inclusive) for a booking by
-    /// <paramref name="actor"/> for themselves with <paramref name="durationMinutes"/> (see <see cref="BookingSlots"/>).
-    /// Each item lists candidate resource ids: one id for a single resource, several for "any of a group". Candidates the actor
-    /// may not book are dropped; an item without candidates gives no start.
+    /// <paramref name="actor"/> for <paramref name="forUserId"/> (default: the actor) with <paramref name="durationMinutes"/>
+    /// (see <see cref="BookingSlots"/>), using that user's schedules. Each item lists candidate resource ids: one id for a single
+    /// resource, several for "any of a group". Candidates that may not be booked for the user are dropped; an item without candidates
+    /// gives no start.
     /// </summary>
     public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor,
-        IReadOnlyList<IReadOnlyCollection<int>> items, int durationMinutes, DateTime from, DateTime to, CancellationToken ct = default)
+        IReadOnlyList<IReadOnlyCollection<int>> items, int durationMinutes, DateTime from, DateTime to, string? forUserId = null,
+        CancellationToken ct = default)
     {
         var rangeStart = from.Date;
-        var slots = await SlotItemsAsync(actor, items, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
+        var slots = await SlotItemsAsync(actor, forUserId, items, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
         var result = new Dictionary<DateTime, List<DateTime>>();
         var now = clock.Now;
         for (var day = rangeStart; day <= to.Date; day = day.AddDays(1))
@@ -710,27 +729,26 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// The resources among <paramref name="candidateIds"/> that <paramref name="actor"/> can book for themselves from
-    /// <paramref name="start"/> to <paramref name="end"/>, sorted by name.
+    /// The resources among <paramref name="candidateIds"/> that <paramref name="actor"/> can book for <paramref name="forUserId"/>
+    /// (default: the actor) from <paramref name="start"/> to <paramref name="end"/>, sorted by name.
     /// </summary>
     public async Task<List<Resource>> GetFreeResourcesAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> candidateIds, DateTime start,
-        DateTime end, CancellationToken ct = default)
+        DateTime end, string? forUserId = null, CancellationToken ct = default)
     {
-        var slots = await SlotItemsAsync(actor, [candidateIds], start.Date, end, ct);
+        var slots = await SlotItemsAsync(actor, forUserId, [candidateIds], start.Date, end, ct);
         return slots is null
             ? []
             : BookingSlots.FreeCandidates(slots[0], start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
-    /// Candidates with the actor's schedules and the bookings from <paramref name="rangeStart"/> to <paramref name="rangeEnd"/>;
-    /// null if the actor may not book for themselves or there are no items.
+    /// Candidates with the schedules of the user the booking is for and the bookings from <paramref name="rangeStart"/> to
+    /// <paramref name="rangeEnd"/>; null if the actor may not book for that user or there are no items.
     /// </summary>
-    private async Task<List<SlotItem>?> SlotItemsAsync(ClaimsPrincipal actor, IReadOnlyList<IReadOnlyCollection<int>> items,
+    private async Task<List<SlotItem>?> SlotItemsAsync(ClaimsPrincipal actor, string? forUserId, IReadOnlyList<IReadOnlyCollection<int>> items,
         DateTime rangeStart, DateTime rangeEnd, CancellationToken ct)
     {
-        var party = await resources.GetPartyAsync(UserId(actor), ct);
-        if (items.Count == 0 || !(party.IsAdministrator || party.MayBookSelf))
+        if (items.Count == 0 || await PartiesAsync(actor, forUserId, ct) is not { } parties)
         {
             return null;
         }
@@ -745,7 +763,7 @@ public sealed class BookingService(
             {
                 if (!loaded.TryGetValue(id, out var slot))
                 {
-                    loaded[id] = slot = await SlotResourceAsync(db, party, id, rangeStart, rangeEnd, ct);
+                    loaded[id] = slot = await SlotResourceAsync(db, parties, id, rangeStart, rangeEnd, ct);
                 }
 
                 if (slot is not null)
@@ -760,17 +778,17 @@ public sealed class BookingService(
         return result;
     }
 
-    /// <summary>The resource with schedules and bookings, or null if it is missing or the party has no access.</summary>
-    private async Task<SlotResource?> SlotResourceAsync(ApplicationDbContext db, BookingParty party, int id, DateTime rangeStart,
+    /// <summary>The resource with the target's schedules and the bookings, or null if it is missing or may not be booked for the target.</summary>
+    private async Task<SlotResource?> SlotResourceAsync(ApplicationDbContext db, FormParties parties, int id, DateTime rangeStart,
         DateTime rangeEnd, CancellationToken ct)
     {
-        if (await resources.GetAsync(id, ct) is not { } resource || !BookingRules.HasAccess(resource, party))
+        if (await resources.GetAsync(id, ct) is not { } resource || !(parties.OverrideAccess || BookingRules.HasAccess(resource, parties.Target)))
         {
             return null;
         }
 
         var schedules = new List<OpeningHoursSchedule>();
-        foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, party))
+        foreach (var scheduleId in BookingRules.ApplicableScheduleIds(resource, parties.Target))
         {
             if (await openingHours.GetAsync(scheduleId, ct) is { } schedule)
             {

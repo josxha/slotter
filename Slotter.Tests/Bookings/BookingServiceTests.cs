@@ -563,6 +563,39 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
     }
 
+    [Fact]
+    public async Task Free_starts_and_resources_for_another_user_follow_that_users_access_and_schedules()
+    {
+        await InitAsync();
+        var evening = new OpeningHoursSchedule { Name = "Evening" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "19:00", "22:00");
+        var eveningId = (await Scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(Admin, evening)).Id!.Value;
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.BookableByAll = false;
+            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+            r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
+        });
+
+        var forJdoe = (await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday, Jdoe.Id))[Monday];
+
+        Assert.Contains(At(Monday, "19:00"), forJdoe);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Jdoe), [[laser]], 60, Monday, Monday, Anna.Id))[Monday]);
+        Assert.Equal([laser], (await Bookings.GetFreeResourcesAsync(P(Assistant), [laser], At(Monday, "19:00"), At(Monday, "20:00"), Jdoe.Id))
+            .Select(r => r.Id));
+        Assert.Empty(await Bookings.GetFreeResourcesAsync(P(Assistant), [laser], At(Monday, "19:00"), At(Monday, "20:00")));
+    }
+
+    [Fact]
+    public async Task Users_to_book_for_are_found_only_with_book_for_others()
+    {
+        await InitAsync();
+
+        Assert.Empty(await Bookings.SearchBookingUsersAsync(P(Jdoe), "anna"));
+        Assert.Equal(["anna"], (await Bookings.SearchBookingUsersAsync(P(Assistant), "anna")).Select(p => p.UserName));
+        Assert.Equal(["anna"], (await Bookings.SearchBookingUsersAsync(Admin, "Berg")).Select(p => p.UserName));
+    }
+
     [Theory]
     [InlineData(EndRule.WithinOpeningHours)]
     [InlineData(EndRule.EndMayExceed)]

@@ -2413,6 +2413,12 @@ deine Buchung wurde storniert.
   <data name="Book_CannotChange" xml:space="preserve">
     <value>Du kannst diese Buchung nicht ändern.</value>
   </data>
+  <data name="Book_For" xml:space="preserve">
+    <value>Buchen für</value>
+  </data>
+  <data name="Book_ForHelp" xml:space="preserve">
+    <value>Leer: für dich selbst. Ressourcen, Optionen und Öffnungszeiten richten sich nach der gewählten Person.</value>
+  </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Buchung für {0}</value>
   </data>

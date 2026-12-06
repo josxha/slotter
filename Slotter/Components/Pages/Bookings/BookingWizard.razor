@@ -1,13 +1,24 @@
 @using System.Globalization
+@using Slotter.Data
 @inject BookingService Service
 @inject LocalClock Clock
 @inject IOptionsMonitor<BookingsOptions> Options
 @inject IOptions<AppOptions> App
+@inject IAuthorizationService Authorization
 
 @* New booking in steps: resources (or any of a group), duration, day, start time, resource choice, details. Each step shows once the previous one is complete. *@
 @if (loaded)
 {
     <MudStack Spacing="4">
+        @if (canBookForOthers)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
+                                 HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)"
+                                 MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Style="max-width: 32rem"
+                                 data-testid="book-for"/>
+            </MudPaper>
+        }
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resources"]</MudText>
             @if (bookable.Count == 0)
@@ -164,6 +175,11 @@
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private bool loaded;
+    private bool canBookForOthers;
+
+    /// <summary>The user the booking is for; null = the signed-in user.</summary>
+    private BookingPerson? forUser;
+
     private List<BookableResource> bookable = [];
     private List<NamedItem<int>> groups = [];
     private IReadOnlyCollection<int> groupFilter = [];
@@ -202,14 +218,12 @@
 
     private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
 
+    private string? ForUserId => forUser?.Id;
+
     protected override async Task OnInitializedAsync()
     {
-        var user = (await AuthState).User;
-        bookable = await Service.GetBookableResourcesAsync(user);
-        groups = bookable.Where(r => r.GroupId is not null).DistinctBy(r => r.GroupId)
-            .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
-        selection = new BookingSelection(bookable);
-        month = new DateTime(Clock.Now.Year, Clock.Now.Month, 1);
+        canBookForOthers = (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.BookForOthers)).Succeeded;
+        await LoadBookableAsync();
         if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
         {
             await SelectionChangedAsync([ChipKey.Resource(id)]);
@@ -218,6 +232,30 @@
 
         loaded = true;
     }
+
+    /// <summary>Resources bookable for the chosen user; clears every later step.</summary>
+    private async Task LoadBookableAsync()
+    {
+        bookable = await Service.GetBookableResourcesAsync((await AuthState).User, ForUserId);
+        groups = bookable.Where(r => r.GroupId is not null).DistinctBy(r => r.GroupId)
+            .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
+        groupFilter = [];
+        selection = new BookingSelection(bookable);
+        (hours, day, start, check, submitted) = (null, null, null, null, false);
+        (free, blocked) = ([], []);
+        attributes.Clear();
+        month = new DateTime(Clock.Now.Year, Clock.Now.Month, 1);
+    }
+
+    /// <summary>Another user changes access, options and opening hours, so the booking starts again from the resources.</summary>
+    private async Task ForUserChangedAsync(BookingPerson? value)
+    {
+        forUser = value;
+        await LoadBookableAsync();
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Service.SearchBookingUsersAsync((await AuthState).User, term, ct);
 
     /// <summary>
     /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the hours; a day from today
@@ -288,7 +326,7 @@
         var user = (await AuthState).User;
         foreach (var id in selection.Missing())
         {
-            if (await Service.GetFormResourceAsync(user, id) is { } resource)
+            if (await Service.GetFormResourceAsync(user, id, ForUserId) is { } resource)
             {
                 selection.Add(resource);
             }
@@ -344,7 +382,7 @@
             var user = (await AuthState).User;
             foreach (var g in selection.AnyGroups)
             {
-                freeByGroup[g] = await Service.GetFreeResourcesAsync(user, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes));
+                freeByGroup[g] = await Service.GetFreeResourcesAsync(user, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes), ForUserId);
             }
         }
 
@@ -414,7 +452,7 @@
 
         var user = (await AuthState).User;
         foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, SlotItems(), minutes,
-                     first < today ? today : first, last))
+                     first < today ? today : first, last, ForUserId))
         {
             free[date] = starts;
         }
@@ -450,7 +488,7 @@
     private async Task RefreshAsync()
     {
         var user = (await AuthState).User;
-        check = BuildRequest(user.UserId()) is { } request ? await Service.CheckAsync(user, request) : null;
+        check = BuildRequest(ForUserId ?? user.UserId()) is { } request ? await Service.CheckAsync(user, request) : null;
         await HandleTakenAsync(check?.Problems ?? []);
     }
 
@@ -461,7 +499,7 @@
         try
         {
             var user = (await AuthState).User;
-            if (BuildRequest(user.UserId()) is not { } request)
+            if (BuildRequest(ForUserId ?? user.UserId()) is not { } request)
             {
                 return;
             }
