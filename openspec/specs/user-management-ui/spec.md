@@ -7,7 +7,7 @@ Pages to list, create, edit and delete user accounts, in English and German.
 ## Requirements
 
 ### Requirement: User list
-Users with "manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method, status and roles, 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
+Users with "manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method, status, roles and last activity (date, or "never"), 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
 
 #### Scenario: Search
 - **GIVEN** accounts "jdoe" (Jane Doe) and "ben"
@@ -55,7 +55,7 @@ The list SHALL show a status "deactivated" and SHALL filter by status (all, acti
 - **THEN** "ben" is shown as deactivated in the list
 
 ### Requirement: Delete dialog
-Deleting an account SHALL require confirming a dialog that names the account, states that deletion cannot be undone and offers the choice "Keep the user's bookings" (default) or "Delete the user's bookings". The own account SHALL offer no delete action.
+Deleting an account SHALL require confirming a dialog that names the account, states that deletion cannot be undone and offers the choice "Keep bookings and registrations anonymized" (default) or "Delete bookings and registrations". The own account SHALL offer no delete action.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "ben", keeps the default and confirms

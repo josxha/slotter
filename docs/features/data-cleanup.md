@@ -31,4 +31,4 @@ Deleting an account in [Users](users.md), or users deleting their own account, w
 
 ## Rules
 
-[data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-data-cleanup/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-data-cleanup/specs/data-cleanup-ui/spec.md).
+[data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup-ui/spec.md).

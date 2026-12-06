@@ -119,12 +119,17 @@ Deleting a resource SHALL delete every booking item of that resource and every b
 - **THEN** the booking still shows "PETG" with its stored price
 
 ### Requirement: Bookings of deleted accounts
-When an account is deleted with "delete owned data", the system SHALL delete all bookings for that user. With "keep owned data", the bookings SHALL remain without a user and SHALL show "deleted user". Bookings the deleted user made for others SHALL remain without a booking user.
+When an account is deleted, its bookings that have not started SHALL be deleted. With "delete owned data", the system SHALL delete all bookings for that user. With "keep owned data", started and past bookings SHALL remain anonymized: without user, note, attribute values and history, showing "deleted user". Bookings the deleted user made for others SHALL remain without a booking user. Bookings of events SHALL always remain.
 
 #### Scenario: Keep bookings
-- **GIVEN** "ben" has a booking for "Laser cutter"
+- **GIVEN** "ben" has a past booking for "Laser cutter" with note "PLA"
 - **WHEN** an administrator deletes "ben" and keeps owned data
-- **THEN** the booking still blocks "Laser cutter" and shows "deleted user"
+- **THEN** the booking still exists for "Laser cutter", shows "deleted user" and has no note and no history
+
+#### Scenario: Upcoming booking
+- **GIVEN** "ben" has a booking for "Laser cutter" tomorrow
+- **WHEN** an administrator deletes "ben" and keeps owned data
+- **THEN** the booking no longer exists and "Laser cutter" is free
 
 #### Scenario: Delete bookings
 - **GIVEN** the same booking
@@ -219,7 +224,7 @@ The system SHALL define the permission "View bookings". Holders and holders of `
 - **THEN** the details are shown
 
 ### Requirement: Booking history
-Each booking SHALL keep an entry per event: created, changed, cancelled and resource removed by deleting a resource. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (interval, resources with option values, note, attribute values, reminder). Entries SHALL NOT be edited or deleted except together with the booking. When the acting user's account is deleted, the entry SHALL remain without user.
+Each booking SHALL keep an entry per event: created, changed, cancelled and resource removed by deleting a resource. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (interval, resources with options, note, attributes, reminder). Entries SHALL NOT be edited; they SHALL be deleted only with the booking or when it is anonymized. A deleted acting user's entries SHALL remain without user.
 
 #### Scenario: Note changed
 - **GIVEN** a booking of "jdoe" with note "PLA"

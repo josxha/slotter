@@ -7,7 +7,7 @@ Records business events in the database so authorized users can trace who did wh
 ## Requirements
 
 ### Requirement: Event data
-Each event SHALL store: time (UTC), level (Information, Warning or Error), category, event type, acting user (if any), affected object (type, id and display name, if any), and type-specific details. Actor and affected object names SHALL be stored as text at the time of the event. Names and detail values SHALL be cut to 256 characters.
+Each event SHALL store: time (UTC), level (Information, Warning or Error), category, event type, acting user (if any), affected object (type, id and display name, if any), and type-specific details. Actor and affected object names SHALL be stored as text at the time of the event. Names and detail values SHALL be cut to 256 characters. When an account is deleted, its name as actor or affected user SHALL be replaced by "deleted user".
 
 #### Scenario: Event with actor and affected object
 - **WHEN** user "anna" adds user "ben" to role "HiWi"
@@ -24,7 +24,7 @@ Each event SHALL store: time (UTC), level (Information, Warning or Error), categ
 #### Scenario: Names stay after account deletion
 - **GIVEN** an event with actor "anna"
 - **WHEN** the account "anna" is deleted
-- **THEN** the event still shows actor "anna"
+- **THEN** the event shows actor "deleted user"
 
 ### Requirement: Authentication events
 The system SHALL record: sign-in succeeded (Information), sign-in failed (Warning), account locked out (Warning), account created (Information), account deleted (Information). Sign-in events SHALL include the sign-in method (local, LDAP, external provider). Passwords SHALL never be recorded.
@@ -93,3 +93,16 @@ The system SHALL write the technical log as structured JSON lines to the console
 #### Scenario: Event mirrored
 - **WHEN** an event is recorded
 - **THEN** the technical log contains a line with its type, level and actor
+
+### Requirement: Names of deleted accounts in details
+When an account is deleted, detail values naming it SHALL be replaced by "deleted user": user names stored with the account id, user names equal to its current name ignoring case, and its name as responsible user in event changes. New entries SHALL store the account id with a user name.
+
+#### Scenario: Failed sign-in with other casing
+- **GIVEN** a failed sign-in for "BEN"
+- **WHEN** the account "ben" is deleted
+- **THEN** the event shows "deleted user" as user name
+
+#### Scenario: Renamed account
+- **GIVEN** a booking event recorded for "oldben", whose account is now named "ben"
+- **WHEN** the account "ben" is deleted
+- **THEN** the event shows "deleted user" as user name
