@@ -2428,6 +2428,9 @@ deine Buchung wurde storniert.
   <data name="Book_ForRequired" xml:space="preserve">
     <value>Wähle, für wen die Buchung ist.</value>
   </data>
+  <data name="Book_ForToContinue" xml:space="preserve">
+    <value>Wähle die Person, um mit der gewählten Ressource und Zeit fortzufahren.</value>
+  </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Buchung für {0}</value>
   </data>

@@ -28,6 +28,11 @@ For holders of "book for others" and administrators, the booking page SHALL show
 - **WHEN** "assistant" opens `/book`
 - **THEN** only "Book for" and "For me" are shown, and the resources appear after "assistant" chooses a user or selects "For me"
 
+#### Scenario: From the calendar
+- **GIVEN** "assistant" holds "book for others" and opens `/book?resource=3&start=2027-01-04T10:00&end=2027-01-04T11:00` from the calendar
+- **WHEN** "assistant" chooses "jdoe" in "Book for"
+- **THEN** before the choice only "Book for", "For me" and a hint to choose the user are shown, and after it resource 3 and the time are preselected if "jdoe" may book them
+
 #### Scenario: Without book for others
 - **GIVEN** "jdoe" holds "book resources" but not "book for others"
 - **WHEN** "jdoe" opens `/book`

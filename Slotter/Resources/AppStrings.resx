@@ -2428,6 +2428,9 @@ your booking was cancelled.
   <data name="Book_ForRequired" xml:space="preserve">
     <value>Choose the user the booking is for.</value>
   </data>
+  <data name="Book_ForToContinue" xml:space="preserve">
+    <value>Choose the user to continue with the selected resource and time.</value>
+  </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Booking for {0}</value>
   </data>

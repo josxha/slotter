@@ -64,5 +64,7 @@ public sealed class BookForFieldTests : IAsyncLifetime
 
         Assert.DoesNotContain("data-testid=\"booking-resources\"", await staff.GetStringAsync("/book"));
         Assert.Contains("data-testid=\"booking-resources\"", await member.GetStringAsync("/book"));
+        Assert.DoesNotContain("data-testid=\"book-for-continue\"", await staff.GetStringAsync("/book"));
+        Assert.Contains("data-testid=\"book-for-continue\"", await staff.GetStringAsync("/book?resource=1"));
     }
 }

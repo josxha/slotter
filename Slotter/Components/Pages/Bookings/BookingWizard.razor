@@ -23,6 +23,10 @@
                     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Person" OnClick="ForMeAsync"
                                data-testid="book-for-me">@L["Book_ForMe"]</MudButton>
                 </MudStack>
+                @if (forUser is null && PreselectResourceId is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2" data-testid="book-for-continue">@L["Book_ForToContinue"]</MudText>
+                }
             </MudPaper>
         }
         @* Staff choose the user first, so nobody books in their own name by mistake. *@
@@ -57,7 +61,7 @@
                     </MudChipSet>
                 }
             </MudPaper>
-    
+
             @if (HasSelection)
             {
                 <MudPaper Class="pa-4" Outlined="true">
@@ -76,7 +80,7 @@
                     </MudChipSet>
                 </MudPaper>
             }
-    
+
             @if (HasSelection && DurationMinutes is not null)
             {
                 <MudPaper Class="pa-4" Outlined="true">
@@ -125,7 +129,7 @@
                     </MudGrid>
                 </MudPaper>
             }
-    
+
             @if (start is not null && selection.AnyGroups.Any())
             {
                 <MudPaper Class="pa-4" Outlined="true">
@@ -145,7 +149,7 @@
                     }
                 </MudPaper>
             }
-    
+
             @if (start is { } chosenStart && DurationMinutes is { } minutes && selection.AllChosen)
             {
                 <MudPaper Class="pa-4" Outlined="true">
@@ -274,6 +278,14 @@
     private async Task ForUserChangedAsync(BookingPerson? value)
     {
         forUser = value;
+        if (canBookForOthers && value is null)
+        {
+            // Nothing is shown until a user is chosen again.
+            bookable = [];
+            selection = new BookingSelection(bookable);
+            return;
+        }
+
         await LoadBookableAsync();
         await ApplyPreselectionAsync();
     }

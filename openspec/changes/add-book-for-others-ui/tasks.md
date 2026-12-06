@@ -8,7 +8,7 @@
 ## 2. UI
 
 - [x] 2.1 "Book for" field in the booking wizard, reset on change with the preselection applied again, user id passed to all service calls; visibility verified by `BookForFieldTests`
-- [x] 2.3 "Book for" required with button "For me"; resources only after a user is chosen; verified by `BookForFieldTests.Staff_choose_the_user_before_the_resources` and `BookingServiceTests.For_me_is_the_signed_in_user`
+- [x] 2.3 "Book for" required with button "For me"; resources only after a user is chosen; initial state verified by `BookForFieldTests` (including the hint for a calendar link) and `BookingServiceTests.For_me_is_the_signed_in_user`; "For me", clearing and the preselection after the choice verified manually in the browser
 - [x] 2.2 After saving for another user without "View bookings", go to the calendar (authorization check in `Book.razor`); verified manually in the browser
 
 ## 3. Docs
