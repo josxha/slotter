@@ -11,7 +11,7 @@ public static class BookingFormat
     {
         var culture = CultureInfo.CurrentCulture;
         return start.Date == end.Date || (end.TimeOfDay == TimeSpan.Zero && end.Date == start.Date.AddDays(1))
-            ? $"{start.ToString("D", culture)}, {start.ToString("t", culture)}–{(end.TimeOfDay == TimeSpan.Zero ? "24:00" : end.ToString("t", culture))}"
+            ? $"{start.ToString("D", culture)}, {start.ToString("t", culture)}–{end.ToString("t", culture)}"
             : $"{start.ToString("g", culture)} – {end.ToString("g", culture)}";
     }
 

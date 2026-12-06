@@ -6,7 +6,7 @@ Opening hours are named schedules (e.g. "Building", "Lab"). They define when som
 
 - **Weekly windows**: per weekday open or closed, with one or more time windows (e.g. 12:30–13:15 and 13:45–18:30).
 - **Validity period**: optional start and end date. Outside of it the schedule is closed.
-- **Exceptions**: a date or date range with a reason, either closed (e.g. a holiday) or with its own time windows. Several exceptions with own windows may cover the same date if their windows do not overlap, e.g. a morning event and an evening session; their windows add up.
+- **Exceptions**: a date or date range with a reason, either closed (e.g. a holiday) or with its own time windows.
 - **Parent schedule**: limits a schedule. A child is only open when both the child and its parent are open, e.g. "Lab" inside "Building".
 - Times are local wall-clock times in the instance time zone (see [Configuration](../get-started/configuration.md)).
 

@@ -16,4 +16,4 @@
 
 ## 4. Docs
 
-- [x] 4.1 Update `docs/features/opening-hours.md` (exceptions on the same date) and `docs/features/booking-calendar.md` (rows with blocked times).
+- [x] 4.1 No docs change: the feature pages describe the features, not these details; exact rules are in the linked specs.

@@ -82,7 +82,12 @@ public readonly record struct TimeWindow(int StartMinute, int EndMinute)
         return result;
     }
 
-    public static string FormatMinute(int minute) => $"{minute / 60:00}:{minute % 60:00}";
+    /// <summary>"HH:mm"; the end of the day (1440) is shown as "00:00" like the start.</summary>
+    public static string FormatMinute(int minute)
+    {
+        minute %= MinutesPerDay;
+        return $"{minute / 60:00}:{minute % 60:00}";
+    }
 
     public override string ToString() => $"{FormatMinute(StartMinute)}–{FormatMinute(EndMinute)}";
 }
