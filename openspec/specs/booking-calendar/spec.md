@@ -122,7 +122,7 @@ Bookings and blocked instances of a resource SHALL be placed on as few rows as p
 - **THEN** "Laser cutter" has one row with the booking and free slots before and after it
 
 ### Requirement: Details only for viewers
-For users without "View bookings" who are not administrators, bookings of other users SHALL show only "Booked" with the interval: no user, note, attribute, option value or price, and SHALL NOT open. Their own bookings (bookings for them) SHALL show "My booking" and open the booking details page. Holders of "View bookings" and administrators SHALL see the name of the user each booking is for and open every booking.
+Without "View bookings" and not administrator, bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" and administrators SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL have their own colour.
 
 #### Scenario: Booking of another user
 - **GIVEN** "anna" booked "Laser cutter" Monday 13:00–14:00 and "jdoe" does not hold "View bookings"
@@ -130,14 +130,19 @@ For users without "View bookings" who are not administrators, bookings of other 
 - **THEN** "Booked 13:00–14:00" is shown without "anna" and without a link
 
 #### Scenario: Own booking
-- **GIVEN** "jdoe" booked "Laser cutter" Monday 13:00–14:00
-- **WHEN** "jdoe" selects the booking in the calendar
-- **THEN** the details page of the booking is shown
+- **GIVEN** "jdoe" booked "Laser cutter" Monday 13:00–14:00 and does not hold "View bookings"
+- **WHEN** "jdoe" opens Monday and selects the booking
+- **THEN** "My booking" is shown in the colour of own bookings and the details page of the booking opens
 
 #### Scenario: Viewer
 - **GIVEN** "desk" holds "View bookings" and "anna" booked "Laser cutter" Monday 13:00–14:00
 - **WHEN** "desk" opens Monday
 - **THEN** the booking shows "Anna Smith" and opens its details page
+
+#### Scenario: Own booking of a viewer
+- **GIVEN** "desk" holds "View bookings", is named "Dana Desk" and booked "Laser cutter" Monday 15:00–16:00
+- **WHEN** "desk" opens Monday
+- **THEN** the booking shows "Dana Desk" in the colour of own bookings
 
 ### Requirement: Book from the calendar
 The resource name SHALL link to `/book?resource={id}` when the viewer may book the resource for themselves; otherwise it SHALL be plain text.
@@ -212,3 +217,26 @@ An open calendar SHALL show changes to bookings, blocked times, resources, openi
 - **GIVEN** "jdoe" has today's calendar open at 13:00
 - **WHEN** it is 13:31
 - **THEN** the slot 13:00–13:30 is shaded as past and can no longer be selected
+
+### Requirement: Remembered view
+The page SHALL store the view chosen with "Day" or "Week" on the device and show it when the calendar is opened without a view in the URL. Without a stored choice it SHALL show the week on screens at least 960 px wide and the day on narrower screens, and store this. A view in the URL SHALL be shown without being stored.
+
+#### Scenario: First visit on a wide screen
+- **GIVEN** a browser 1280 px wide without a stored view
+- **WHEN** the user opens `/calendar`
+- **THEN** the week view is shown and the URL contains `view=week`
+
+#### Scenario: First visit on a phone
+- **GIVEN** a browser 400 px wide without a stored view
+- **WHEN** the user opens `/calendar`
+- **THEN** the day view is shown
+
+#### Scenario: Choice is kept
+- **GIVEN** the user selected "Day" on a wide screen
+- **WHEN** the user opens `/calendar` again later on the same device
+- **THEN** the day view is shown
+
+#### Scenario: Shared link
+- **GIVEN** the stored view is "Day"
+- **WHEN** the user opens a link with `view=week`
+- **THEN** the week view is shown and the stored view stays "Day"

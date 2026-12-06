@@ -8,4 +8,4 @@
 
 ## Workflow follow-up
 
-- [ ] AI code review, then archive the change
+- [x] AI code review, then archive the change
