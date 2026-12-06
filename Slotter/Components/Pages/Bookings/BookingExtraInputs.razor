@@ -9,7 +9,10 @@
                      OnChanged="OnChanged"/>
     @if (Options.CurrentValue.ReminderLeadMinutes > 0)
     {
-        <MudCheckBox T="bool" Value="SendReminder" ValueChanged="SendReminderChanged" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+        <div>
+            <MudCheckBox T="bool" Value="SendReminder" ValueChanged="SendReminderChanged" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+            <MudText Typo="Typo.caption" Class="d-block mt-n2 ml-11" data-testid="reminder-help">@L["Book_SendReminder_Help", ReminderLead.Text(Options.CurrentValue.ReminderLeadMinutes, L)]</MudText>
+        </div>
     }
 </MudStack>
 

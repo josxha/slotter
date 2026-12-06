@@ -140,7 +140,10 @@ else
                         <AttributeInputs Definitions="info.Questions" Values="answers" Errors="answerErrors" ShowErrors="true" Disabled="busy"/>
                         @if (BookingOptions.CurrentValue.ReminderLeadMinutes > 0)
                         {
-                            <MudCheckBox T="bool" @bind-Value="sendReminder" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+                            <div>
+                                <MudCheckBox T="bool" @bind-Value="sendReminder" Color="Color.Primary" Label="@L["Book_SendReminder"]"/>
+                                <MudText Typo="Typo.caption" Class="d-block mt-n2 ml-11" data-testid="reminder-help">@L["Book_SendReminder_Help", ReminderLead.Text(BookingOptions.CurrentValue.ReminderLeadMinutes, L)]</MudText>
+                            </div>
                         }
                         <div>
                             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegisterAsync" Disabled="busy" data-testid="register">

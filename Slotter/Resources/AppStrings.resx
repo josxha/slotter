@@ -3421,4 +3421,25 @@ this is a reminder of an event you registered for.
   <data name="MyBookings_Events" xml:space="preserve">
     <value>Events</value>
   </data>
+  <data name="Reminder_Lead_Day" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="Reminder_Lead_Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Reminder_Lead_Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Reminder_Lead_Hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Reminder_Lead_Minute" xml:space="preserve">
+    <value>1 minute</value>
+  </data>
+  <data name="Reminder_Lead_Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Book_SendReminder_Help" xml:space="preserve">
+    <value>Email {0} before the start.</value>
+  </data>
 </root>
