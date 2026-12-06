@@ -168,4 +168,45 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Equal(Monday.AddDays(-1), BookingCalendarService.WeekStart(Monday.AddDays(2), DayOfWeek.Sunday));
         Assert.Empty(await _calendar.GetWeekAsync(P(Jdoe), Monday.AddDays(2), DayOfWeek.Monday, [await GroupAsync("Empty")]));
     }
+
+    [Fact]
+    public async Task Next_open_day_skips_closed_days()
+    {
+        await InitAsync();
+        await CreateResourceAsync("Laser cutter");
+        var friday = Monday.AddDays(4);
+
+        Assert.Equal(Monday.AddDays(7), await _calendar.NextOpenDayAsync(friday, 1, []));
+        Assert.Equal(Monday.AddDays(1), await _calendar.NextOpenDayAsync(Monday, 1, []));
+        Assert.Equal(friday.AddDays(-7), await _calendar.NextOpenDayAsync(Monday, -1, []));
+        Assert.Null(await _calendar.NextOpenDayAsync(Monday, 1, [await GroupAsync("Empty")]));
+        Assert.Null(await _calendar.NextOpenDayAsync(friday, 1, [], maxDays: 2));
+    }
+
+    [Fact]
+    public async Task Changes_that_affect_the_calendar_are_reported_after_commit()
+    {
+        await InitAsync();
+        var resource = await CreateResourceAsync("Laser cutter");
+        var reported = new List<IReadOnlySet<Type>>();
+        var changes = Scope.ServiceProvider.GetRequiredService<Slotter.Data.DataChanges>();
+        changes.Committed += reported.Add;
+
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), resource);
+
+        Assert.Contains(reported, t => t.Contains(typeof(Booking)) && BookingCalendarService.Affects(t));
+        Assert.False(BookingCalendarService.Affects(new HashSet<Type> { typeof(Slotter.EventLog.EventLogEntry) }));
+
+        reported.Clear();
+        var factory = Scope.ServiceProvider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<Slotter.Data.ApplicationDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            db.ResourceGroups.Add(new ResourceGroup { Name = "Rolled back" });
+            await db.SaveChangesAsync();
+            await transaction.RollbackAsync();
+        }
+
+        Assert.Empty(reported);
+    }
 }

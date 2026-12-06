@@ -224,3 +224,10 @@ Format:
 - Context: Users need a day view of all resources to find and select free times.
 - Decision: Own Razor component with a small JS module instead of a scheduler library; the server leaves the id and name of other users' bookings out of the entries unless the viewer may view bookings. Rules: [booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-calendar/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-booking-calendar/design.md) (D1–D3).
 - Consequences: Day and week view (days stacked), no month view. Rows do not map to physical instances.
+
+## 031 – Live calendar updates over the Blazor circuit
+- Date: 2026-12-06
+- Status: Accepted
+- Context: Open calendars showed old data until reload. Options were polling from each page or pushing changes to open pages.
+- Decision: A singleton `DataChanges` reports the entity types written by committed EF Core commands (`Slotter/Data/DataChanges.cs`). The calendar subscribes and re-renders over its existing Blazor Server circuit; a one-minute timer covers the passing time. The query cache invalidation (027) uses the same source. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/update-booking-calendar-live/design.md).
+- Consequences: Only writes of the own process are pushed; others appear with the minute timer. Each open calendar reloads after every relevant write, debounced by 500 ms.

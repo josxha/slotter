@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
 using Slotter.BlockedTimes;
@@ -49,6 +50,67 @@ public sealed class BookingCalendarService(
         var start = WeekStart(date, firstDayOfWeek);
         return GetDaysAsync(actor, Enumerable.Range(0, 7).Select(i => start.AddDays(i)).ToList(), groupIds, onlyOpenDays: true, ct);
     }
+
+    /// <summary>
+    /// The nearest day after (<paramref name="step"/> 1) or before (-1) <paramref name="date"/>, within <paramref name="maxDays"/>, on
+    /// which a resource of <paramref name="groupIds"/> is open for any role or has an uncancelled booking; null if there is none.
+    /// </summary>
+    public async Task<DateTime?> NextOpenDayAsync(DateTime date, int step, IReadOnlyCollection<int> groupIds, int maxDays = 366,
+        CancellationToken ct = default)
+    {
+        if (step is not (1 or -1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(step));
+        }
+
+        var days = Enumerable.Range(1, maxDays).Select(i => date.Date.AddDays(i * step)).ToList();
+        var (first, last) = step > 0 ? (days[0], days[^1].AddDays(1)) : (days[^1], days[0].AddDays(1));
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var list = await db.Resources.AsNoTracking()
+            .Include(r => r.RoleSchedules)
+            .Where(r => groupIds.Count == 0 || (r.GroupId != null && groupIds.Contains(r.GroupId.Value)))
+            .ToListAsync(ct);
+        var ids = list.Select(r => r.Id).ToList();
+        var bookings = await db.BookingItems.AsNoTracking()
+            .Where(i => ids.Contains(i.ResourceId))
+            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
+            .Where(b => b.CancelledAt == null && b.Start < last && first < b.End)
+            .Select(b => new { b.Start, b.End })
+            .ToListAsync(ct);
+
+        var schedules = new List<OpeningHoursSchedule>();
+        foreach (var scheduleId in list.SelectMany(AllScheduleIds).Distinct())
+        {
+            if (await openingHours.GetAsync(scheduleId, ct) is { } schedule)
+            {
+                schedules.Add(schedule);
+            }
+        }
+
+        foreach (var day in days)
+        {
+            var end = day.AddDays(1);
+            if (bookings.Any(b => b.Start < end && day < b.End)
+                || schedules.Any(s => OpeningHoursCalculator.GetDay(s, DateOnly.FromDateTime(day)).Windows.Count > 0))
+            {
+                return day;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>True if a change of <paramref name="types"/> can change what a calendar shows.</summary>
+    public static bool Affects(IReadOnlySet<Type> types) =>
+        CalendarTypes.Any(types.Contains) || QueryCache.CachedTypes.Any(types.Contains);
+
+    private static readonly Type[] CalendarTypes =
+        [typeof(Booking), typeof(BookingItem), typeof(BlockedTime), typeof(BlockedTimeResource), typeof(ApplicationUser),
+         typeof(IdentityUserRole<string>), typeof(IdentityRoleClaim<string>)];
+
+    private static IEnumerable<int> AllScheduleIds(Resource resource) =>
+        resource.RoleSchedules.Select(rs => rs.ScheduleId).Prepend(resource.DefaultScheduleId).Distinct();
 
     /// <summary>First day of the week of <paramref name="date"/>.</summary>
     public static DateTime WeekStart(DateTime date, DayOfWeek firstDayOfWeek) =>
@@ -118,7 +180,7 @@ public sealed class BookingCalendarService(
             foreach (var resource in list)
             {
                 open[resource.Id] = await WindowsAsync(BookingRules.ApplicableScheduleIds(resource, party), day);
-                any.AddRange(await WindowsAsync(resource.RoleSchedules.Select(rs => rs.ScheduleId).Prepend(resource.DefaultScheduleId).Distinct(), day));
+                any.AddRange(await WindowsAsync(AllScheduleIds(resource), day));
             }
 
             var (from, to) = CalendarLayout.Range(day, any, bookings.Select(b => (b.Start, b.End)));

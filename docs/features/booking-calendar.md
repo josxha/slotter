@@ -7,9 +7,11 @@ The booking calendar shows one day or one week with resources as rows and hours 
 ## Navigation
 
 - **Day** and **Week** switch the view. The week view shows one grid per day below each other, only for days on which a shown resource is open for any role or has a booking, all with the same hours.
-- **Previous** and **Next** move by one day or one week, **Today** returns to the current day, the date field selects any day.
+- **Previous** and **Next** move by one week, or in the day view to the previous or next day on which a resource is open for any role or booked, so weekends and holidays are skipped. **Today** returns to the current day, the date field selects any day.
 - **Groups**: select one or more resource groups to show only their resources. Without a selection all resources are shown.
 - Day and groups are part of the address, e.g. `/calendar?date=2027-01-04&view=week&group=2`, so the view can be bookmarked or shared.
+
+The calendar updates itself: changes by other users (bookings, blocked times, resources, opening hours) appear within a few seconds without reloading, and past time is shaded as it passes.
 
 The hours shown span the opening hours of all shown resources on that day for any role and every booking of that day, in full hours. Times outside the opening hours that apply to you are hatched; past times are shaded.
 

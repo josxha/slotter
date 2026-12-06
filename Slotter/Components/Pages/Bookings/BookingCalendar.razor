@@ -2,12 +2,15 @@
 @attribute [Authorize]
 @implements IAsyncDisposable
 @using System.Globalization
+@using Slotter.Data
 @inject BookingCalendarService Service
 @inject BookingService Bookings
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 @inject IJSRuntime JS
+@inject DataChanges Changes
+@inject ILogger<BookingCalendar> Logger
 
 <AppPageTitle Title="@L["Calendar_Title"]"/>
 
@@ -15,10 +18,10 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-2">
     <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["Calendar_Previous"]" title="@L["Calendar_Previous"]"
-                   OnClick="() => GoTo(Shown.AddDays(-Step))" data-testid="calendar-previous"/>
+                   OnClick="() => StepAsync(-1)" data-testid="calendar-previous"/>
     <MudButton Variant="Variant.Outlined" OnClick="() => GoTo(Clock.Now.Date)" data-testid="calendar-today">@L["Calendar_Today"]</MudButton>
     <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="@L["Calendar_Next"]" title="@L["Calendar_Next"]"
-                   OnClick="() => GoTo(Shown.AddDays(Step))" data-testid="calendar-next"/>
+                   OnClick="() => StepAsync(1)" data-testid="calendar-next"/>
     <MudDatePicker Date="Shown" DateChanged="d => GoTo(d ?? Shown)" Label="@L["Calendar_Date"]" Editable="true"
                    Style="max-width: 14rem" data-testid="calendar-date"/>
     <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
@@ -110,6 +113,13 @@ else
     private bool attached;
     private int loads;
     private readonly string handle = Guid.NewGuid().ToString("N");
+    private Timer? refresh;
+
+    /// <summary>Delay after a data change, so that a burst of writes leads to one reload.</summary>
+    private static readonly TimeSpan ChangeDelay = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Reload without changes, so that past time and ended slots stay current.</summary>
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
 
     private DateTime Shown =>
         DateTime.TryParseExact(DateParameter, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Clock.Now.Date;
@@ -117,8 +127,6 @@ else
     private IReadOnlyCollection<int> SelectedGroups => GroupParameter ?? [];
 
     private bool Week => ViewParameter == "week";
-
-    private int Step => Week ? 7 : 1;
 
     private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
@@ -138,9 +146,52 @@ else
 
     private static int Hours(CalendarDay day) => (int)Math.Round(day.Minutes / 60);
 
-    protected override async Task OnInitializedAsync() => groups = await Service.GetGroupsAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        groups = await Service.GetGroupsAsync();
+        refresh = new Timer(_ => _ = RefreshAsync(), null, RefreshInterval, RefreshInterval);
+        Changes.Committed += OnDataChanged;
+    }
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private void OnDataChanged(IReadOnlySet<Type> types)
+    {
+        try
+        {
+            if (BookingCalendarService.Affects(types))
+            {
+                refresh?.Change(ChangeDelay, RefreshInterval);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Page disposed while another circuit wrote.
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                groups = await Service.GetGroupsAsync();
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit closed while the timer fired.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Refreshing the booking calendar failed");
+        }
+    }
+
+    private async Task LoadAsync()
     {
         // Fast navigation can finish loads out of order; only the latest one is shown.
         var load = ++loads;
@@ -198,6 +249,19 @@ else
     }
 
     private void GoTo(DateTime date) => Navigate(date, Week, SelectedGroups);
+
+    /// <summary>Previous or next week, or the previous or next day on which a resource is open for any role or booked.</summary>
+    private async Task StepAsync(int step)
+    {
+        if (Week)
+        {
+            GoTo(Shown.AddDays(7 * step));
+            return;
+        }
+
+        var groupIds = SelectedGroups.Where(g => groups.Any(x => x.Id == g)).ToList();
+        GoTo(await Service.NextOpenDayAsync(Shown, step, groupIds) ?? Shown.AddDays(step));
+    }
 
     private void ViewChanged(bool week) => Navigate(Shown, week, SelectedGroups);
 
@@ -306,6 +370,12 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        Changes.Committed -= OnDataChanged;
+        if (refresh is not null)
+        {
+            await refresh.DisposeAsync();
+        }
+
         if (module is not null)
         {
             try
