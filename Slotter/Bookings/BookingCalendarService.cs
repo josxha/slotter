@@ -211,7 +211,7 @@ public sealed class BookingCalendarService(
                     entries.Add(new CalendarEntry(Clip(b.Start, from, to), Clip(b.End, from, to),
                         own ? CalendarEntryKind.OwnBooking : CalendarEntryKind.Booking,
                         BookingId: own || mayViewAll ? b.BookingId : null,
-                        UserName: mayViewAll && !own ? Name(names, b.UserId) : null));
+                        UserName: mayViewAll ? Name(names, b.UserId) : null));
                 }
 
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();

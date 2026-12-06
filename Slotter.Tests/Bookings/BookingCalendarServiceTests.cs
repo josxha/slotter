@@ -115,12 +115,18 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var annas = await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var own = await BookAsync(Assistant, At(Monday, "15:00"), At(Monday, "16:00"), laser);
 
         foreach (var viewer in new[] { Assistant, AdminUser })
         {
-            var entry = (await DayAsync(viewer, Monday)).Resources.Single().Rows.Single().Single();
-            Assert.Equal((CalendarEntryKind.Booking, (int?)annas, "Anna Berg"), (entry.Kind, entry.BookingId, entry.UserName));
+            var entries = (await DayAsync(viewer, Monday)).Resources.Single().Rows.Single();
+            Assert.Equal((CalendarEntryKind.Booking, (int?)annas, "Anna Berg"), (entries[0].Kind, entries[0].BookingId, entries[0].UserName));
         }
+
+        // Viewers also see the name on their own bookings, which keep their own kind (colour).
+        var mine = (await DayAsync(Assistant, Monday)).Resources.Single().Rows.Single()[1];
+        Assert.Equal((CalendarEntryKind.OwnBooking, (int?)own), (mine.Kind, mine.BookingId));
+        Assert.False(string.IsNullOrEmpty(mine.UserName));
     }
 
     [Fact]

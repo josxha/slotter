@@ -24,12 +24,15 @@
                    OnClick="() => StepAsync(1)" data-testid="calendar-next"/>
     <MudDatePicker Date="Shown" DateChanged="d => GoTo(d ?? Shown)" Label="@L["Calendar_Date"]" Editable="true"
                    Style="max-width: 14rem" data-testid="calendar-date"/>
-    <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
-                    data-testid="calendar-view">
-        <MudToggleItem Value="false" Text="@L["Calendar_Day"]"/>
-        <MudToggleItem Value="true" Text="@L["Calendar_Week"]"/>
-    </MudToggleGroup>
-    <MudText Typo="Typo.h6" Class="ml-2">@Heading</MudText>
+    @if (ViewParameter is not null)
+    {
+        <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
+                        data-testid="calendar-view">
+            <MudToggleItem Value="false" Text="@L["Calendar_Day"]"/>
+            <MudToggleItem Value="true" Text="@L["Calendar_Week"]"/>
+        </MudToggleGroup>
+        <MudText Typo="Typo.h6" Class="ml-2">@Heading</MudText>
+    }
 </MudStack>
 
 @if (groups.Count > 0)
@@ -136,7 +139,8 @@ else
     /// <summary>Width from which the week view is the first default (MudBlazor breakpoint md).</summary>
     private const int WideScreenPx = 960;
 
-    private bool viewResolved;
+    /// <summary>The device's view once read; reused when the page is opened again without a view (e.g. from the menu).</summary>
+    private bool? resolvedWeek;
 
     private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
@@ -164,7 +168,16 @@ else
         groups = await Service.GetGroupsAsync();
     }
 
-    protected override Task OnParametersSetAsync() => LoadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        if (ViewParameter is null && resolvedWeek is { } week)
+        {
+            Navigate(Shown, week, SelectedGroups);
+            return Task.CompletedTask;
+        }
+
+        return LoadAsync();
+    }
 
     private void OnDataChanged(IReadOnlySet<Type> types)
     {
@@ -217,7 +230,7 @@ else
 
     private async Task LoadAsync()
     {
-        if (ViewParameter is null && !viewResolved)
+        if (ViewParameter is null)
         {
             // The stored view is read after the first render; loading the day view first would flash it.
             return;
@@ -241,9 +254,17 @@ else
         if (firstRender && ViewParameter is null)
         {
             // Without a view in the URL: the view stored on this device, at first week on wide and day on narrow screens.
-            var view = await (await ModuleAsync()).InvokeAsync<string>("preferredView", WideScreenPx);
-            viewResolved = true;
-            Navigate(Shown, view == "week", SelectedGroups);
+            try
+            {
+                resolvedWeek = await (await ModuleAsync()).InvokeAsync<string>("preferredView", WideScreenPx) == "week";
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Reading the stored calendar view failed");
+                resolvedWeek = false;
+            }
+
+            Navigate(Shown, resolvedWeek.Value, SelectedGroups);
             return;
         }
 
@@ -325,8 +346,16 @@ else
 
     private async Task ViewChanged(bool week)
     {
-        await (await ModuleAsync()).InvokeVoidAsync("storeView", week ? "week" : "day");
+        resolvedWeek = week;
         Navigate(Shown, week, SelectedGroups);
+        try
+        {
+            await (await ModuleAsync()).InvokeVoidAsync("storeView", week ? "week" : "day");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Storing the calendar view failed");
+        }
     }
 
     private async Task<IJSObjectReference> ModuleAsync() =>
@@ -362,6 +391,8 @@ else
 
     private string Label(CalendarEntry entry) => entry.Kind switch
     {
+        // Viewers see names everywhere, their own bookings stand out by colour; others see "My booking" next to "Booked".
+        CalendarEntryKind.OwnBooking when entry.UserName is { Length: > 0 } name => name,
         CalendarEntryKind.OwnBooking => L["Calendar_MyBooking"],
         CalendarEntryKind.Blocked => L["Calendar_Blocked", entry.Reason ?? ""],
         _ when entry.UserName is null => L["Calendar_Booked"],
