@@ -2713,4 +2713,162 @@ your booking was cancelled.
   <data name="PermissionCategory_System" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Booking_Problem_UsedByEvent" xml:space="preserve">
+    <value>{Resource} is used by the event "{Reason}" {From}–{To}</value>
+  </data>
+  <data name="Booking_Problem_BelongsToEvent" xml:space="preserve">
+    <value>This booking belongs to an event. Change or cancel the event instead.</value>
+  </data>
+  <data name="BlockedTime_Problem_BelongsToEvent" xml:space="preserve">
+    <value>This blocked time belongs to an event. Change or cancel the event instead.</value>
+  </data>
+  <data name="Permission_ManageEvents" xml:space="preserve">
+    <value>Manage events</value>
+  </data>
+  <data name="Permission_ManageEvents_Description" xml:space="preserve">
+    <value>Create, change, cancel and delete events that use or block resources.</value>
+  </data>
+  <data name="Nav_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Event_Resources_EventCreated" xml:space="preserve">
+    <value>{Actor} created the event {Subject} ({Interval}): {Resources}</value>
+  </data>
+  <data name="Event_Resources_EventChanged" xml:space="preserve">
+    <value>{Actor} changed the event {Subject} ({Interval}): {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventCancelled" xml:space="preserve">
+    <value>{Actor} cancelled the event {Subject} ({Interval}): {CancellationReason}</value>
+  </data>
+  <data name="Event_Resources_EventDeleted" xml:space="preserve">
+    <value>{Actor} deleted the event {Subject} ({Interval})</value>
+  </data>
+  <data name="EventDetail_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="EventDetail_CancellationReason" xml:space="preserve">
+    <value>Reason for cancellation</value>
+  </data>
+  <data name="Email_EventAssigned_Subject" xml:space="preserve">
+    <value>You are responsible for the event {Name}</value>
+  </data>
+  <data name="Email_EventAssigned_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+you are now responsible for this event. Its used resources are booked for you.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventAssigned_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventAssigned_ActedBy" xml:space="preserve">
+    <value>Assigned by</value>
+  </data>
+  <data name="Email_EventCancelled_Subject" xml:space="preserve">
+    <value>Event cancelled: {Name}</value>
+  </data>
+  <data name="Email_EventCancelled_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+your event was cancelled. Its bookings are cancelled and its resources are free again.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventCancelled_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="Email_EventCancelled_ActedBy" xml:space="preserve">
+    <value>Cancelled by</value>
+  </data>
+  <data name="Event_Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Event_Field_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Event_Field_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Event_Field_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Event_Field_End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Event_Field_Places" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="Event_Field_Fee" xml:space="preserve">
+    <value>Fee per participant</value>
+  </data>
+  <data name="Event_Field_Responsible" xml:space="preserve">
+    <value>Responsible</value>
+  </data>
+  <data name="Event_Field_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Event_Field_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Event_Field_CancellationReason" xml:space="preserve">
+    <value>Reason for cancellation</value>
+  </data>
+  <data name="Event_Problem_NotAllowed" xml:space="preserve">
+    <value>You may not manage events.</value>
+  </data>
+  <data name="Event_Problem_NotFound" xml:space="preserve">
+    <value>Event not found.</value>
+  </data>
+  <data name="Event_Problem_ChangedMeanwhile" xml:space="preserve">
+    <value>Someone else changed this event. Reload the page.</value>
+  </data>
+  <data name="Event_Problem_Ended" xml:space="preserve">
+    <value>Ended events cannot be changed.</value>
+  </data>
+  <data name="Event_Problem_Cancelled" xml:space="preserve">
+    <value>The event is cancelled.</value>
+  </data>
+  <data name="Event_Problem_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Event_Problem_NameTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Event_Problem_DescriptionTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Event_Problem_EndBeforeStart" xml:space="preserve">
+    <value>The end must be after the start.</value>
+  </data>
+  <data name="Event_Problem_PlacesOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {0}.</value>
+  </data>
+  <data name="Event_Problem_FeeInvalid" xml:space="preserve">
+    <value>Enter an amount of at least 0 with at most 2 decimals.</value>
+  </data>
+  <data name="Event_Problem_ResponsibleRequired" xml:space="preserve">
+    <value>Select the responsible user.</value>
+  </data>
+  <data name="Event_Problem_ResponsibleNotFound" xml:space="preserve">
+    <value>The responsible user does not exist or is deactivated.</value>
+  </data>
+  <data name="Event_Problem_ResourceNotFound" xml:space="preserve">
+    <value>A selected resource no longer exists.</value>
+  </data>
+  <data name="Event_Problem_ResourceTwice" xml:space="preserve">
+    <value>Select each resource only once.</value>
+  </data>
+  <data name="Event_Problem_InstancesOutOfRange" xml:space="preserve">
+    <value>Enter a number of instances from 1 to the instances of the resource.</value>
+  </data>
+  <data name="Event_Problem_ReasonRequired" xml:space="preserve">
+    <value>Enter a reason.</value>
+  </data>
+  <data name="Event_Problem_ReasonTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Event_Problem_CancelFirst" xml:space="preserve">
+    <value>Cancel the event first.</value>
+  </data>
 </root>

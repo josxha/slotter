@@ -6,6 +6,9 @@ public readonly record struct BookedInterval(DateTime Start, DateTime End)
     /// <summary>Set if the interval is a blocked instance; <see cref="End"/> is <see cref="DateTime.MaxValue"/> for an open end.</summary>
     public int? BlockedTimeId { get; init; }
 
+    /// <summary>Set if the interval is a booking of an event.</summary>
+    public int? EventId { get; init; }
+
     public bool Overlaps(DateTime start, DateTime end) => Start < end && start < End;
 }
 

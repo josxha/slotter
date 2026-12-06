@@ -7,6 +7,7 @@ using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.EventLog;
+using Slotter.Events;
 using Slotter.OpeningHours;
 using Slotter.Users;
 
@@ -51,6 +52,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<BlockedTimeResource> BlockedTimeResources => Set<BlockedTimeResource>();
 
+    public DbSet<Event> Events => Set<Event>();
+
+    public DbSet<EventResource> EventResources => Set<EventResource>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -66,6 +71,38 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureUserAttributes(builder);
         ConfigureBookings(builder);
         ConfigureBlockedTimes(builder);
+        ConfigureEvents(builder);
+    }
+
+    private static void ConfigureEvents(ModelBuilder builder)
+    {
+        builder.Entity<Event>(e =>
+        {
+            e.ToTable("Events");
+            e.Property(v => v.Name).HasMaxLength(Event.NameMaxLength).IsRequired();
+            e.Property(v => v.Description).HasMaxLength(Event.DescriptionMaxLength);
+            e.Property(v => v.CancellationReason).HasMaxLength(Event.CancellationReasonMaxLength);
+            e.Property(v => v.Fee).HasPrecision(9, 2);
+            e.Property(v => v.Status).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.ResponsibleUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.CancelledById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.Resources).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(v => new { v.Start, v.End });
+        });
+
+        builder.Entity<EventResource>(e =>
+        {
+            e.ToTable("EventResources");
+            e.HasKey(r => new { r.EventId, r.ResourceId });
+            e.Property(r => r.Mode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.ResourceId);
+        });
+
+        // Blocked times of an event go with it; its bookings stay as usage records without the link.
+        builder.Entity<BlockedTime>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Booking>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void ConfigureBlockedTimes(ModelBuilder builder)

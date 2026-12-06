@@ -25,6 +25,9 @@ public enum BlockedTimeProblemCode
     ReasonTooLong,
     InstancesOutOfRange,
     NotRunning,
+
+    /// <summary>The blocked time belongs to an event and is changed only through it.</summary>
+    BelongsToEvent,
 }
 
 public static class BlockedTimeFields
@@ -73,7 +76,8 @@ public sealed record BlockedTimeSummary(
     string Reason,
     BookingPerson? CreatedBy,
     DateTime ChangedAt,
-    bool IsRunning);
+    bool IsRunning,
+    EventLink? Event = null);
 
 /// <summary>
 /// Manages blocked times. Every method requires "manage blocked times" or the administrator role. Writes run under the SQLite write
@@ -125,7 +129,7 @@ public sealed class BlockedTimeService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return (await SummariesAsync(db, db.BlockedTimes.AsNoTracking().Where(b => b.Id == id), ct)).FirstOrDefault();
+        return (await SummariesAsync(db, db.BlockedTimes.AsNoTracking().Where(b => b.Id == id && b.EventId == null), ct)).FirstOrDefault();
     }
 
     /// <summary>
@@ -170,6 +174,11 @@ public sealed class BlockedTimeService(
                 if (loaded is null)
                 {
                     return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
+                }
+
+                if (loaded.EventId is not null)
+                {
+                    return BlockedTimeResult.Fail(BlockedTimeProblemCode.BelongsToEvent);
                 }
 
                 if (loaded.ChangedAt != changedAt)
@@ -247,6 +256,11 @@ public sealed class BlockedTimeService(
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
             }
 
+            if (loaded.EventId is not null)
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.BelongsToEvent);
+            }
+
             if (loaded.Start >= now || loaded.End <= now)
             {
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotRunning);
@@ -279,6 +293,11 @@ public sealed class BlockedTimeService(
             if (loaded is null)
             {
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
+            }
+
+            if (loaded.EventId is not null)
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.BelongsToEvent);
             }
 
             snapshot = BlockedTimeSnapshot.Of(loaded);
@@ -348,12 +367,20 @@ public sealed class BlockedTimeService(
             ids.UnionWith(conflicting);
         }
 
+        return await DescribeAsync(db, ids, ct);
+    }
+
+    /// <summary>The bookings <paramref name="ids"/> as conflicts, by start.</summary>
+    internal static async Task<List<BlockedTimeConflict>> DescribeAsync(ApplicationDbContext db, IReadOnlyCollection<int> ids,
+        CancellationToken ct)
+    {
         if (ids.Count == 0)
         {
             return [];
         }
 
-        var list = await db.Bookings.AsNoTracking().Include(b => b.Items).Where(b => ids.Contains(b.Id))
+        var idList = ids.ToList();
+        var list = await db.Bookings.AsNoTracking().Include(b => b.Items).Where(b => idList.Contains(b.Id))
             .OrderBy(b => b.Start).ThenBy(b => b.Id).ToListAsync(ct);
         var people = await PeopleAsync(db, list.Select(b => b.UserId), ct);
         return list.Select(b => new BlockedTimeConflict(b.Id, people.GetValueOrDefault(b.UserId ?? ""),
@@ -364,8 +391,17 @@ public sealed class BlockedTimeService(
     /// Ids of bookings of <paramref name="resource"/> that exceed its instances in [<paramref name="start"/>, <paramref name="end"/>)
     /// together with all other blocked times and <paramref name="blocked"/> instances (null = all) of the blocked time <paramref name="id"/>.
     /// </summary>
-    private async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, Resource resource, DateTime start, DateTime? end,
-        int? blocked, CancellationToken ct)
+    internal async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, Resource resource, DateTime start, DateTime? end,
+        int? blocked, CancellationToken ct) =>
+        await ConflictingAsync(db, id, null, resource, start, end, blocked, ct);
+
+    /// <summary>
+    /// Like <see cref="ConflictingAsync(ApplicationDbContext, int?, Resource, DateTime, DateTime?, int?, CancellationToken)"/>; bookings
+    /// of events are never listed (they change only through their event) but occupy instances like blocked times, except those of
+    /// <paramref name="eventId"/>.
+    /// </summary>
+    internal async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, int? eventId, Resource resource, DateTime start,
+        DateTime? end, int? blocked, CancellationToken ct)
     {
         var now = clock.Now;
         var until = end ?? DateTime.MaxValue;
@@ -376,22 +412,29 @@ public sealed class BlockedTimeService(
         var booked = await db.BookingItems
             .Where(i => i.ResourceId == resourceId)
             .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.End > now && b.Start < until && start < b.End)
-            .Select(b => new BookingSpan(b.Id, b.Start, b.End))
+            .Where(b => b.CancelledAt == null && b.End > now && b.Start < until && start < b.End && (eventId == null || b.EventId != eventId))
+            .Select(b => new { b.Id, b.Start, b.End, b.EventId })
             .ToListAsync(ct);
-        return BlockedTimeConflicts.Find(resource.Instances, start, end, intervals, booked).ToHashSet();
+        intervals.AddRange(booked.Where(b => b.EventId is not null).Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId }));
+        return BlockedTimeConflicts.Find(resource.Instances, start, end, intervals,
+            booked.Where(b => b.EventId is null).Select(b => new BookingSpan(b.Id, b.Start, b.End)).ToList()).ToHashSet();
     }
 
     private async Task<List<BlockedTimeSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<BlockedTime> query, CancellationToken ct)
     {
         var list = await query.Include(b => b.Resources).ThenInclude(r => r.Resource).ToListAsync(ct);
         var people = await PeopleAsync(db, list.Select(b => b.CreatedById), ct);
+        var eventIds = list.Select(b => b.EventId).OfType<int>().Distinct().ToList();
+        var links = eventIds.Count == 0
+            ? []
+            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.Name), ct);
         var now = clock.Now;
         return list.Select(b =>
         {
             var resources = b.Resources.Select(r => r.Resource!).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             return new BlockedTimeSummary(b.Id, resources.Select(r => r.Id).ToList(), resources.Select(r => r.Name).ToList(), b.Start, b.End,
-                b.Instances, b.Reason, people.GetValueOrDefault(b.CreatedById ?? ""), b.ChangedAt, b.Start <= now && (b.End is null || now < b.End));
+                b.Instances, b.Reason, people.GetValueOrDefault(b.CreatedById ?? ""), b.ChangedAt, b.Start <= now && (b.End is null || now < b.End),
+                links.GetValueOrDefault(b.EventId ?? 0));
         }).ToList();
     }
 

@@ -1,0 +1,75 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using Slotter.BlockedTimes;
+using Slotter.Configuration;
+using Slotter.Data;
+using Slotter.Email;
+using Slotter.Resources;
+
+namespace Slotter.Events;
+
+/// <summary>
+/// Emails to the responsible user of an event when another user assigns or cancels it. Rendered in the culture of the acting request;
+/// the link to the event is based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
+/// </summary>
+public sealed class EventEmailSender(
+    IDbContextFactory<ApplicationDbContext> dbFactory,
+    IEmailService email,
+    EmailTemplateRenderer renderer,
+    IStringLocalizer<AppStrings> localizer,
+    IOptionsMonitor<AppOptions> app,
+    IOptionsMonitor<EmailOptions> emailOptions)
+{
+    /// <param name="type"><see cref="EmailTypes.EventAssigned"/> or <see cref="EmailTypes.EventCancelled"/>.</param>
+    /// <param name="ev">With resources loaded.</param>
+    public async Task<bool> SendAsync(string type, Event ev, string recipientId, string actorId, CancellationToken ct = default)
+    {
+        if (!emailOptions.CurrentValue.Enabled)
+        {
+            return false;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var recipient = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == recipientId, ct);
+        if (recipient is null || string.IsNullOrWhiteSpace(recipient.Email))
+        {
+            return false;
+        }
+
+        var actor = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == actorId, ct);
+        var to = EmailRecipient.For(recipient, recipient.Email);
+        var period = BlockedTimeFormat.Period(ev.Start, ev.End, localizer);
+        var lines = new List<string>
+        {
+            $"{localizer["Event_Field_Name"]}: {ev.Name}",
+            $"{localizer["Event_Field_Period"]}: {period}",
+        };
+        if (ev.Resources.Count > 0)
+        {
+            lines.Add($"{localizer["Event_Field_Resources"]}: {string.Join(", ", ev.Resources.Select(r => r.Resource!.Name).Order(StringComparer.CurrentCultureIgnoreCase))}");
+        }
+
+        if (actor is not null)
+        {
+            var name = EmailRecipient.For(actor, actor.Email ?? "").DisplayName ?? actor.UserName ?? actor.Id;
+            lines.Add($"{localizer[$"Email_{type}_ActedBy"]}: {name}");
+        }
+
+        if (ev.CancellationReason is { } reason && type == EmailTypes.EventCancelled)
+        {
+            lines.Add($"{localizer["Event_Field_CancellationReason"]}: {reason}");
+        }
+
+        var values = new Dictionary<string, string>
+        {
+            ["UserName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
+            ["Name"] = ev.Name,
+            ["Interval"] = period,
+            ["Details"] = string.Join("\n", lines),
+        };
+        var message = renderer.Render(to, type, values, app.CurrentValue.Link($"events/{ev.Id.ToString(CultureInfo.InvariantCulture)}"));
+        return await email.SendAsync(message, ct);
+    }
+}

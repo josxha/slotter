@@ -55,6 +55,9 @@ public class Booking
 
     public List<BookingAttributeValue> Attributes { get; set; } = [];
 
+    /// <summary>Set if the booking is a used instance of an event; it is then changed and cancelled only through the event.</summary>
+    public int? EventId { get; set; }
+
     public bool IsCancelled => CancelledAt is not null;
 
     /// <summary>Sum of the item prices.</summary>

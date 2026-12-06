@@ -16,6 +16,7 @@ using Slotter.Components.Account;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
+using Slotter.Events;
 using Slotter.Localization;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -108,6 +109,8 @@ builder.Services.AddSingleton<LocalClock>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
+builder.Services.AddScoped<EventEmailSender>();
+builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddHostedService<BookingReminderService>();
 

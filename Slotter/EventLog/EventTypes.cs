@@ -50,6 +50,10 @@ public static class EventTypes
         public const string BlockedTimeCreated = "BlockedTimeCreated";
         public const string BlockedTimeChanged = "BlockedTimeChanged";
         public const string BlockedTimeDeleted = "BlockedTimeDeleted";
+        public const string EventCreated = "EventCreated";
+        public const string EventChanged = "EventChanged";
+        public const string EventCancelled = "EventCancelled";
+        public const string EventDeleted = "EventDeleted";
     }
 
     public static class Bookings
@@ -95,6 +99,12 @@ public static class EventDetailKeys
 
     /// <summary>"Field: old → new" entries separated by "; ".</summary>
     public const string Changes = "Changes";
+
+    /// <summary>Resource names of an event with how it occupies them, separated by ", ".</summary>
+    public const string Resources = "Resources";
+
+    /// <summary>Free-text reason of an event cancellation.</summary>
+    public const string CancellationReason = "CancellationReason";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>
