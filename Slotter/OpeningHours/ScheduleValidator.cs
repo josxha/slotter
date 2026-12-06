@@ -162,7 +162,7 @@ public static class ScheduleValidator
             for (var j = 0; j < i; j++)
             {
                 var other = schedule.Exceptions[j];
-                if (ex.StartDate <= ex.EndDate && other.StartDate <= other.EndDate && ex.Overlaps(other))
+                if (ex.StartDate <= ex.EndDate && other.StartDate <= other.EndDate && ex.ConflictsWith(other))
                 {
                     result.Errors.Add(new ScheduleIssue(ScheduleIssueCodes.ExceptionsOverlap, field, reason, other.Reason.Trim()));
                 }

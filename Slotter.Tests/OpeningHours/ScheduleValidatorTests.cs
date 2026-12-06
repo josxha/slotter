@@ -142,6 +142,44 @@ public class ScheduleValidatorTests
     }
 
     [Fact]
+    public void Open_exceptions_on_the_same_date_with_disjoint_windows_allowed()
+    {
+        var s = Schedule("S")
+            .Special("Team event", D("2026-12-09"), D("2026-12-09"), ("00:00", "00:03"))
+            .Special("Late session", D("2026-12-09"), D("2026-12-09"), ("23:00", "24:00"));
+        Assert.Empty(Validate(s).Errors);
+    }
+
+    [Fact]
+    public void Touching_exceptions_on_the_same_date_allowed()
+    {
+        var s = Schedule("S")
+            .Special("Morning", D("2026-12-09"), D("2026-12-09"), ("10:00", "12:00"))
+            .Special("Afternoon", D("2026-12-09"), D("2026-12-09"), ("12:00", "14:00"));
+        Assert.Empty(Validate(s).Errors);
+    }
+
+    [Fact]
+    public void Open_exceptions_on_the_same_date_with_overlapping_windows_rejected()
+    {
+        var s = Schedule("S")
+            .Special("Team event", D("2026-12-09"), D("2026-12-09"), ("10:00", "12:00"))
+            .Special("Workshop", D("2026-12-09"), D("2026-12-10"), ("11:00", "13:00"));
+        var error = Assert.Single(Validate(s).Errors);
+        Assert.Equal(ScheduleIssueCodes.ExceptionsOverlap, error.Code);
+        Assert.Equal("Team event", error.Args[1]);
+    }
+
+    [Fact]
+    public void Closed_exception_and_open_exception_on_the_same_date_rejected()
+    {
+        var s = Schedule("S")
+            .Closed("Holiday", D("2026-12-09"))
+            .Special("Workshop", D("2026-12-09"), D("2026-12-09"), ("11:00", "13:00"));
+        AssertError(Validate(s), ScheduleIssueCodes.ExceptionsOverlap);
+    }
+
+    [Fact]
     public void Self_as_parent_rejected()
     {
         var lab = Schedule("Lab", 1);

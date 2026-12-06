@@ -473,8 +473,8 @@
     {
         var end = at.AddMinutes(DurationMinutes ?? 0);
         var culture = CultureInfo.CurrentCulture;
-        var endText = end.Date == at.Date ? end.ToString("t", culture)
-            : end.TimeOfDay == TimeSpan.Zero && end.Date == at.Date.AddDays(1) ? "24:00"
+        var endText = end.Date == at.Date || (end.TimeOfDay == TimeSpan.Zero && end.Date == at.Date.AddDays(1))
+            ? end.ToString("t", culture)
             : end.ToString("g", culture);
         return $"{at.ToString("t", culture)}–{endText}";
     }

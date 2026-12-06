@@ -17,11 +17,7 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     private readonly EventService _events;
     private readonly EventRegistrationService _service;
 
-    public EventRegistrationServiceTests() : this(false)
-    {
-    }
-
-    private EventRegistrationServiceTests(bool useFile) : base(useFile)
+    public EventRegistrationServiceTests()
     {
         _events = Scope.ServiceProvider.GetRequiredService<EventService>();
         _service = Scope.ServiceProvider.GetRequiredService<EventRegistrationService>();
@@ -571,15 +567,16 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
             (await calendar.GetDayAsync(P(viewer), Tuesday, []))
             .Resources.Single(r => r.Id == laser).Rows.SelectMany(r => r).Select(e => e.EventId);
 
-        Assert.Equal([open, null], await LinksAsync(Jdoe));
-        Assert.Equal([open, restricted], await LinksAsync(Assistant));
+        // Blocked entries come first within a row.
+        Assert.Equal([null, open], await LinksAsync(Jdoe));
+        Assert.Equal([restricted, open], await LinksAsync(Assistant));
     }
 
-    /// <summary>Two parallel registrations for the last place on a file database, each with its own connection.</summary>
+    /// <summary>Two parallel registrations for the last place, each with its own connection.</summary>
     [Fact]
     public async Task Concurrent_registrations_for_the_last_place()
     {
-        using var test = new EventRegistrationServiceTests(useFile: true);
+        using var test = new EventRegistrationServiceTests();
         await test.InitAsync();
         var id = await test.CreateAsync(Input(places: 1));
 

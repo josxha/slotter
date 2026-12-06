@@ -65,18 +65,19 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDataChanges();
 builder.Services.AddQueryCache(builder.Configuration);
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseDataChanges(services).UseQueryCache(services));
+    options.UseSlotterDatabase(connectionString).UseDataChanges(services).UseQueryCache(services));
 // Short-lived contexts for interactive components and services (one context per operation).
 builder.Services.AddDbContextFactory<ApplicationDbContext>((services, options) =>
-    options.UseSqlite(connectionString).AddInterceptors(SqliteFunctions.Interceptor).UseDataChanges(services).UseQueryCache(services), ServiceLifetime.Scoped);
+    options.UseSlotterDatabase(connectionString).UseDataChanges(services).UseQueryCache(services), ServiceLifetime.Scoped);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = true;
-        options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
+        options.Stores.SchemaVersion = DatabaseOptions.IdentitySchema;
     })
     .AddRoles<IdentityRole>()
+    .AddClaimsPrincipalFactory<SlotterClaimsPrincipalFactory>()
     .AddUserManager<SlotterUserManager>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<SlotterSignInManager>()

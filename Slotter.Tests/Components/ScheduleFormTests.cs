@@ -71,4 +71,11 @@ public class ScheduleFormTests
         Assert.Equal(ex.StartDate, ex.EndDate);
         Assert.True(ex.IsClosed);
     }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData("Team event", true)]
+    public void Exception_needs_a_reason(string reason, bool expected) =>
+        Assert.Equal(expected, new ExceptionForm { Reason = reason }.HasReason);
 }

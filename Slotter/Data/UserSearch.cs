@@ -18,7 +18,7 @@ public static class UserSearch
 
     /// <summary>
     /// Users whose user name, email or "first last" contains <paramref name="normalizedTerm"/>.
-    /// Case-insensitive for all letters: <see cref="SqliteFunctions"/> makes <c>lower()</c> Unicode-aware.
+    /// Case-insensitive for all letters if the database has a UTF-8 locale (<c>lower()</c> folds only ASCII under <c>C</c>).
     /// </summary>
     public static IQueryable<ApplicationUser> Matching(this IQueryable<ApplicationUser> users, string normalizedTerm) =>
         users.Where(u => (u.UserName ?? "").ToLower().Contains(normalizedTerm)

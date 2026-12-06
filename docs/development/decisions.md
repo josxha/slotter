@@ -31,7 +31,7 @@ Format:
 
 ## 003 – EF Core with SQLite
 - Date: 2026-10-14
-- Status: Accepted
+- Status: Superseded by 035
 - Context: Need persistence with zero infrastructure for development.
 - Decision: EF Core with SQLite (`Data/app.db`), schema managed by migrations.
 - Consequences: Single-file database; revisit before multi-instance deployment.
@@ -101,21 +101,21 @@ Format:
 
 ## 013 – Last write wins for opening hours edits
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Saving a schedule replaces its windows and exceptions. There is no concurrency token.
 - Decision: Concurrent edits of the same schedule are last write wins. Deleting checks dependents and deletes in one transaction; a parent assignment that slips in between is reported as "in use".
 - Consequences: Two administrators editing the same schedule overwrite each other without warning. Add a concurrency token if this occurs in practice.
 
 ## 014 – Role-based access control
 - Date: 2026-12-03
-- Status: Accepted (supersedes 012)
+- Status: Accepted (supersedes 012); partly superseded by 035
 - Context: Operators need to grant single management functions to staff and change administrators without configuration changes.
 - Decision: Permissions are a fixed catalog in `Permissions.cs`. Roles are Identity roles assigned directly to users; a role's permissions are role claims of type `slotter:permission`. `PermissionHandler` reads permissions from the database on each check, cached per scope for 5 seconds. Built-in role `Administrator` (created by migration `SeedAdministratorRole`) holds every permission implicitly, cannot be renamed or deleted, and keeps at least one member (also on account deletion). Only administrators change its members; `ManageRoles` alone does not grant it. The first account created becomes administrator (`SlotterUserManager`); creation and deletion checks run in one transaction. SQLite `lower()`/`upper()` are replaced by Unicode-aware functions (`SqliteFunctions`) so search folds umlauts. The `Authorization:Administrators` configuration is removed. Roles on groups are deferred to the resources use case.
 - Consequences: Permission changes apply without signing in again. One extra query per check and scope. On a new installation the operator must create the first account before others can register or sign in through LDAP. A first local account with a mistyped email cannot sign in and needs a database edit to recover. `ManageRoles` holders can grant themselves every catalog permission through another role. Concurrent edits of the same role are last write wins.
 
 ## 015 – Apply migrations at startup
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Deployments of the Docker image required running `dotnet ef database update` manually.
 - Decision: At startup, before serving requests, `MigrateDatabaseAsync` (`Slotter/Data`) applies pending EF Core migrations in every environment. It logs the pending migrations and failures and gives up after 5 minutes. No automatic backup.
 - Consequences: Updating the image updates the schema on the next start; a failing migration stops the start. Back up `app.db` before updating: EF never migrates down, so an older image cannot run against a newer schema and restoring the backup is the only way back. EF's migration lock serialises concurrent starts. On SQLite the lock is a row in `__EFMigrationsLock`; an interrupted run (kill, OOM, reboot) leaves it behind and later starts fail with a timeout. Recovery: `DELETE FROM "__EFMigrationsLock";`, then restart. The image creates `/app/Data` writable by the app user, so it starts without a mount; mount a volume there to keep the database across containers (`compose.yaml` does).
@@ -171,7 +171,7 @@ Format:
 
 ## 023 – Bookings with several resources, conflict check under write lock, reminders by polling
 - Date: 2026-12-05
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Users book a machine together with a second device for the same time; partial bookings are useless. Resources have several instances. SQLite has no row locks, so two requests can both see the last free instance. Reminders must survive restarts.
 - Decision: One booking holds one or more resources for one interval (all or nothing) with price snapshots. Create and change check instances inside a `BEGIN IMMEDIATE` transaction. Cancelling sets a status. Booking fields come from configuration (`Bookings:Attributes`, like decision 020). A background service polls every minute for due reminders and claims each before sending. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-resource-booking/design.md).
 - Consequences: All booking writes are serialized; fine for one site. Booking emails are sent synchronously after the commit; a failed reminder is not retried.
@@ -199,21 +199,21 @@ Format:
 
 ## 027 – Second-level cache for catalog queries only
 - Date: 2026-12-05
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Pages read the same resources, options and opening hours on every render. A shared result cache must never hand one user's data to another and must not serve stale data to the booking checks.
 - Decision: `EFCoreSecondLevelCacheInterceptor` with the in-memory provider (`Slotter/Data/QueryCache.cs`). A query is cached only if every table it reads belongs to `QueryCache.CachedTypes` (resources, groups, options, opening hours, role names); these tables hold no user data, which a test asserts. Every database test fails if a query reading any other table was cached. Queries inside explicit transactions (booking, blocked time and catalog writes) bypass the cache. `QueryCacheInvalidator` clears the whole cache after any write to a cached table, on commit when inside a transaction; this also covers cascade deletes and `ExecuteDelete`, which the library's own per-table invalidation does not see. Entries expire after `QueryCache:ExpirationMinutes`. No Redis or Valkey provider: Slotter runs as one process on one SQLite file, so a shared cache would add a service without benefit.
 - Consequences: A reader that started before a write commits can store the old result after the clear; the expiry bounds this to minutes. The access and opening-hours checks of a booking read cached catalog data, so in this race a revoked access can stay effective until expiry; only the conflict check inside the transaction is uncached. `QueryCache:ExpirationMinutes` is validated at startup (1–1440). Queries joining user tables (permissions, bookings) are not cached; permission checks keep their short per-circuit cache. Raw SQL writes outside EF Core leave the cache stale until expiry.
 
 ## 028 – Keep integer keys for domain entities and string GUIDs for Identity
 - Date: 2026-12-05
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Domain entities use auto-increment `int` keys (event log `long`); accounts and roles use the string GUIDs of ASP.NET Core Identity. The question was whether to unify them.
 - Decision: Keep both. `int` keys are SQLite row ids: compact, ordered and readable in URLs and logs. Identity keys stay as Identity creates them; changing them needs a custom Identity key type and a migration of every account reference without user-visible gain. Sequential ids in URLs reveal counts but grant no access: every page and service checks permissions before loading by id.
 - Consequences: Ids of accounts and roles are strings in code and URLs, others are numbers. A public, unauthenticated page that exposes ids would need a separate, non-guessable identifier.
 
 ## 029 – NuGet packages evaluated
 - Date: 2026-12-05
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Check which packages reduce own code or risk.
 - Decision: Adopted `EFCoreSecondLevelCacheInterceptor` (decision 027). Pinned `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 above the version EF Core 10.0.1 brings (advisory GHSA-2m69-gcr7-jv3q). Not adopted now: `HybridCache` alone (would need explicit cache keys and invalidation per service), Redis/Valkey providers (see 027), `FluentValidation` (domain rules are plain static classes with issue codes and tests). Candidates for later work: `bUnit` for component tests instead of manual browser checks, `Ical.Net` for calendar attachments in booking emails.
 - Consequences: Remove the SQLitePCLRaw pin after an EF Core update that references a fixed version.
@@ -241,7 +241,7 @@ Format:
 
 ## 033 – Event registration separate from bookings
 - Date: 2026-12-06
-- Status: Accepted
+- Status: Accepted; partly superseded by 035
 - Context: Users register for introductions and workshops with limited places, answer questions and may get a role on completion. The legacy approach was one booking per participant on an "introduction" resource.
 - Decision: A registration is its own entity `EventRegistration` and occupies no resource; the event's used resources already count as usage. Registering runs in a `BEGIN IMMEDIATE` transaction, so counting places and inserting cannot interleave. Questions reuse the booking attribute rules; answers are stored as copies. Access rules live in the pure class `EventRegistrationRules`. Rules: [event-registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-add-event-registration/design.md).
 - Consequences: Registrations do not appear in booking lists or the calendar; "My bookings" shows them in a separate section. Registering needs no "Book resources" permission. One row per user and event: registering again after a cancellation replaces the old data; the event log keeps the history.
@@ -252,3 +252,10 @@ Format:
 - Context: Personal data must not be kept longer than needed, but bookings and registrations feed usage statistics. Deleting an account with "keep bookings" left notes, booking fields and history behind and deleted all registrations.
 - Decision: Kept data is anonymized: users, free text (note, booking fields, answers, cancellation reasons) and booking history are removed; resources, options, period, price, status, fee and completion stay and show "deleted user". Account deletion and the manual data cleanup (`Slotter/DataCleanup`) share the same anonymizers. Accounts store creation and last activity time for the inactive-account cleanup. Rules: [data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-06-add-data-cleanup/design.md).
 - Consequences: Booking history of anonymized bookings is gone. Upcoming bookings of deleted accounts are deleted, since they hold no usage yet. The event log and event history refer to accounts by id (new `UserId` detail, responsible user as id), so names can be removed after a rename; entries written earlier are matched by the current name. Cleaning up accounts or the event log also needs "Manage users" or "View event log". A scheduled cleanup can call the internal `DataCleanupService.RunAsSystemAsync`; it is not configured yet.
+
+## 035 – PostgreSQL instead of SQLite
+- Date: 2026-12-06
+- Status: Accepted
+- Context: SQLite lacks features EF Core offers on PostgreSQL (JSON columns, row and advisory locks, concurrent writers, case-insensitive Unicode functions without custom functions). The installation has no data worth keeping.
+- Decision: PostgreSQL only, through `Npgsql.EntityFrameworkCore.PostgreSQL`. All earlier migrations are replaced by one `InitialCreate`; no data migration from SQLite. `DateTime` columns are `timestamp without time zone` with kind Unspecified (local wall-clock times as before). JSON values (event log details, change lists) are `jsonb`. The built-in role `Administrator` is seed data of the model. Every transaction first takes a transaction-scoped advisory lock (`WriteLock`, 30 s lock timeout) and every `SaveChanges` runs in a transaction, which keeps the check-then-save semantics SQLite's `BEGIN IMMEDIATE` gave (supersedes the SQLite parts of 013, 014, 015, 023, 027, 028, 029 and 033). Tests run against PostgreSQL via Testcontainers; a migrated template database is cloned per test. Alternatives: supporting both providers (two migration sets, tests against both); serializable isolation with retries (every service would need retry handling).
+- Consequences: Operators run a PostgreSQL server (`compose.yaml` includes one). Tests need Docker or `SLOTTER_TEST_POSTGRES`. Writes through `SaveChanges` or explicit transactions stay serialized, which is enough for the expected load; bulk `ExecuteUpdate`/`ExecuteDelete` outside a transaction are not. Migrations skip the write lock; Npgsql locks the migrations history table inside the migration transaction, so an interrupted migration no longer leaves a lock row behind. The database needs a UTF-8 locale for case-insensitive search with umlauts. Contexts must be created with the Identity schema option (`DatabaseOptions.IdentitySchema`), otherwise Identity builds a different model.

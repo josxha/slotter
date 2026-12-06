@@ -190,7 +190,7 @@ public sealed record EventHistoryEntry(int Id, DateTime At, BookingPerson? Actor
 /// <summary>
 /// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the
 /// responsible user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
-/// SQLite write lock (<c>BEGIN IMMEDIATE</c>), so availability, conflicts and the save see the same data.
+/// database write lock (<see cref="Slotter.Data.WriteLock"/>), so availability, conflicts and the save see the same data.
 /// </summary>
 public sealed class EventService(
     IDbContextFactory<ApplicationDbContext> dbFactory,

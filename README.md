@@ -33,7 +33,7 @@ Slotter is a new implementation for setups that use [Booked Scheduler](https://w
 
 | | Booked Scheduler / LibreBooking | Slotter |
 |---|---|---|
-| Stack | PHP, MySQL | .NET 10 Blazor, SQLite |
+| Stack | PHP, MySQL | .NET 10 Blazor, PostgreSQL |
 | Deployment | Web server with PHP and a database | One Docker image, migrations run at startup |
 | Access control | Groups and fixed admin types (application, group, resource, schedule admin) | Roles with a permission catalog |
 | Event log | Text files on the server | Filterable event log in the UI |

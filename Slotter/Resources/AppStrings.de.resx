@@ -748,7 +748,7 @@
     <value>Wöchentliche Öffnungszeiten</value>
   </data>
   <data name="OH_Form_MidnightHelp" xml:space="preserve">
-    <value>Ende 00:00 bedeutet Tagesende (24:00).</value>
+    <value>Ende 00:00 bedeutet Tagesende.</value>
   </data>
   <data name="OH_Form_Open" xml:space="preserve">
     <value>Geöffnet</value>
@@ -874,7 +874,7 @@
     <value>{0}: Beginn muss vor dem Ende liegen ({1}).</value>
   </data>
   <data name="OH_Err_WindowOutOfDay" xml:space="preserve">
-    <value>{0}: Zeitfenster muss zwischen 00:00 und 24:00 liegen ({1}).</value>
+    <value>{0}: Zeitfenster muss innerhalb des Tages liegen ({1}).</value>
   </data>
   <data name="OH_Err_WindowsOverlap" xml:space="preserve">
     <value>{0}: Zeitfenster {1} und {2} überschneiden sich.</value>

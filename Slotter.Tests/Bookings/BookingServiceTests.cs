@@ -669,8 +669,8 @@ public sealed class BookingServiceTests() : BookingTestBase
         return await db.Bookings.Select(b => b.Id).ToListAsync();
     }
 
-    /// <summary>Two parallel requests on a file database, each with its own connection.</summary>
-    private sealed class ConcurrentBookingTest() : BookingTestBase(useFile: true)
+    /// <summary>Two parallel requests, each with its own connection.</summary>
+    private sealed class ConcurrentBookingTest() : BookingTestBase()
     {
         public async Task RunAsync()
         {

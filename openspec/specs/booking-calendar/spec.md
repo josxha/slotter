@@ -89,7 +89,7 @@ Each row SHALL show the uncancelled bookings and the blocked times of the resour
 - **THEN** the row "Laser cutter" shows "Blocked: Out of order"
 
 ### Requirement: Compact rows for instances
-Bookings and blocked instances of a resource SHALL be placed on as few rows as possible, so that overlapping entries use different rows and the number of rows equals the largest number of entries at one moment. A resource with one instance SHALL have one row. A resource with several instances SHALL get one more row without entries, labeled "{name} ({n}×)" where n is the number of instances not used by any entry that day, or "{name}" if n is 0. Rows SHALL NOT represent specific instances.
+Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row. A resource with several instances SHALL get one more row without entries, labeled "{name} ({n}×)" where n is the number of instances not used by any entry that day, or "{name}" if n is 0. Rows SHALL NOT represent specific instances.
 
 #### Scenario: Four laser cutters, two bookings at once
 - **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
@@ -263,3 +263,11 @@ Bookings and blocked times of an event SHALL show the event name to every viewer
 - **GIVEN** the event also blocks "3D printer"
 - **WHEN** "jdoe" opens Monday
 - **THEN** the row "3D printer" shows "Laser cutter introduction" in the blocked style
+
+### Requirement: Blocked instances in rows
+Each blocked instance SHALL be shown on a row that has no booking at that time, on a new row while the resource has fewer rows than instances, else on top of the row with the fewest blocked entries at that time. Blocked times SHALL NOT raise the number of rows above the number of instances; a booking kept during a blocked time SHALL be shown on top of the blocked bar.
+
+#### Scenario: Booking kept during a full block
+- **GIVEN** "Prusa MK4" with 5 instances has all instances blocked Monday 08:00–18:00 and a booking 13:00–14:00 was kept
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 5 rows with the blocked time, the booking is shown on top of one of them, and the free row is "Prusa MK4"
