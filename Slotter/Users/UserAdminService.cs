@@ -25,7 +25,8 @@ public sealed record UserSummary(
     string? Email,
     LoginMethod LoginMethod,
     bool IsDeactivated,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    DateTime? LastActivityAt = null);
 
 public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
@@ -170,13 +171,14 @@ public sealed class UserAdminService(
             .Take(PageSize)
             .Select(u => new
             {
-                u.Id, u.UserName, u.FirstName, u.LastName, u.Email, u.LoginMethod, u.IsDeactivated,
+                u.Id, u.UserName, u.FirstName, u.LastName, u.Email, u.LoginMethod, u.IsDeactivated, u.LastActivityAt,
                 Roles = db.UserRoles.Where(ur => ur.UserId == u.Id).Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.Name).ToList(),
             })
             .ToListAsync(ct);
 
         return new UserPage(users.Select(u => new UserSummary(u.Id, u.UserName ?? "", UserSearch.FullName(u.FirstName, u.LastName), u.Email,
-                u.LoginMethod, u.IsDeactivated, u.Roles.Where(r => r is not null).Select(r => r!).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                u.LoginMethod, u.IsDeactivated, u.Roles.Where(r => r is not null).Select(r => r!).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                u.LastActivityAt))
             .ToList(), total);
     }
 

@@ -4,7 +4,7 @@ Create and manage accounts. Path: **Administration → Users** (`/users`). Needs
 
 ## Find an account
 
-Search by user name, name, email or user attribute. Filter by status: all, active, deactivated.
+Search by user name, name, email or user attribute. Filter by status: all, active, deactivated. The list shows the last activity of each account (sign-in or use of Slotter, at most one update per day). Inactive accounts can be removed in bulk with [Data cleanup](data-cleanup.md).
 
 ## Create an account
 
@@ -25,7 +25,7 @@ Open an account to use the actions below the form:
 | Set password | Sets a new password. No email is sent. |
 | Deactivate | Blocks sign-in. A signed-in user is signed out within about one minute. |
 | Reactivate | Allows sign-in again. |
-| Delete | Deletes the account. Choose whether data owned by the user (e.g. bookings) is deleted or kept. |
+| Delete | Deletes the account. Choose whether the user's bookings and registrations are kept anonymized (default) or deleted. Registrations for upcoming events are always removed. The account's name is replaced by "deleted user" in the event log. |
 
 Accounts from LDAP or another sign-in provider keep their profile read-only. User attributes mapped from the provider are read-only too and show the provider below the field.
 

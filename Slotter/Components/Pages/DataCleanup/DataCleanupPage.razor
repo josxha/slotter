@@ -1,0 +1,172 @@
+@page "/data-cleanup"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@using Slotter.DataCleanup
+@attribute [Authorize(Policy = Permissions.CleanUpData)]
+@implements IDisposable
+@inject DataCleanupService Service
+@inject Slotter.Bookings.LocalClock Clock
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["DataCleanup_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-2">@L["DataCleanup_Title"]</MudText>
+<MudText Class="mb-4">@L["DataCleanup_Intro"]</MudText>
+
+<MudStack Spacing="3">
+    @foreach (var section in sections)
+    {
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6">@L[$"DataCleanup_Section_{section.Section}"]</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">@L[$"DataCleanup_Section_{section.Section}_Help"]</MudText>
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="4">
+                <MudDatePicker Date="section.Cutoff" DateChanged="d => CutoffChanged(section, d)" Label="@L["DataCleanup_Cutoff"]"
+                               MaxDate="Today" Editable="true" Style="max-width: 180px"/>
+                @if (DataCleanupRules.HasModes(section.Section))
+                {
+                    <MudRadioGroup T="DataCleanupMode" Value="section.Mode" ValueChanged="m => ModeChanged(section, m)">
+                        <MudRadio T="DataCleanupMode" Value="DataCleanupMode.Anonymize" Color="Color.Primary">@ModeText(section.Section, DataCleanupMode.Anonymize)</MudRadio>
+                        <MudRadio T="DataCleanupMode" Value="DataCleanupMode.Delete" Color="Color.Error">@ModeText(section.Section, DataCleanupMode.Delete)</MudRadio>
+                    </MudRadioGroup>
+                }
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="4" Class="ml-auto">
+                    <MudText>@(section.Count is { } count ? L["DataCleanup_Affected", count] : "")</MudText>
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(section.Count is not > 0 || running)"
+                               OnClick="() => RunAsync(section)">
+                        @L["DataCleanup_Run"]
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+    }
+</MudStack>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private sealed class SectionState(DataCleanupSection section, DateTime cutoff)
+    {
+        public DataCleanupSection Section { get; } = section;
+        public DateTime? Cutoff { get; set; } = cutoff;
+        public DataCleanupMode Mode { get; set; } = DataCleanupRules.HasModes(section) ? DataCleanupMode.Anonymize : DataCleanupMode.Delete;
+        public int? Count { get; set; }
+        public CancellationTokenSource? Pending { get; set; }
+    }
+
+    private List<SectionState> sections = [];
+    private bool running;
+
+    private DateTime Today => Clock.Now.Date;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cutoff = DataCleanupRules.DefaultCutoff(DateOnly.FromDateTime(Today)).ToDateTime(TimeOnly.MinValue);
+        sections = Enum.GetValues<DataCleanupSection>().Select(s => new SectionState(s, cutoff)).ToList();
+        foreach (var section in sections)
+        {
+            await CountAsync(section, CancellationToken.None);
+        }
+    }
+
+    private string ModeText(DataCleanupSection section, DataCleanupMode mode) =>
+        section == DataCleanupSection.Accounts
+            ? L[mode == DataCleanupMode.Anonymize ? "DataCleanup_Mode_KeepAnonymized" : "DataCleanup_Mode_DeleteOwned"]
+            : L[$"DataCleanup_Mode_{mode}"];
+
+    private DataCleanupRequest? Request(SectionState section) =>
+        section.Cutoff is { } cutoff ? new DataCleanupRequest(section.Section, section.Mode, DateOnly.FromDateTime(cutoff)) : null;
+
+    private Task CutoffChanged(SectionState section, DateTime? cutoff)
+    {
+        section.Cutoff = cutoff;
+        return RecountAsync(section);
+    }
+
+    private Task ModeChanged(SectionState section, DataCleanupMode mode)
+    {
+        section.Mode = mode;
+        return RecountAsync(section);
+    }
+
+    /// <summary>Counts after 300 ms without further input; a newer input cancels the pending count.</summary>
+    private async Task RecountAsync(SectionState section)
+    {
+        section.Pending?.Cancel();
+        var pending = section.Pending = new CancellationTokenSource();
+        section.Count = null;
+        try
+        {
+            await Task.Delay(300, pending.Token);
+            await CountAsync(section, pending.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task CountAsync(SectionState section, CancellationToken ct)
+    {
+        if (Request(section) is not { } request)
+        {
+            section.Count = null;
+            return;
+        }
+
+        var result = await Service.PreviewAsync((await AuthState).User, request, ct);
+        section.Count = result.Succeeded ? result.Count : null;
+        if (!result.Succeeded)
+        {
+            Snackbar.Add(L[$"DataCleanup_Err_{result.Problem}"], Severity.Error);
+        }
+    }
+
+    private async Task RunAsync(SectionState section)
+    {
+        if (Request(section) is not { } request || section.Count is not { } count)
+        {
+            return;
+        }
+
+        var text = L["DataCleanup_Confirm_Text", L[$"DataCleanup_Section_{section.Section}"], count,
+            request.Cutoff.ToString("d", CultureInfo.CurrentCulture), ModeText(section.Section, section.Mode)];
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["DataCleanup_Confirm_Title"], text.Value,
+            yesText: L["DataCleanup_Run"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        running = true;
+        try
+        {
+            var result = await Service.RunAsync((await AuthState).User, request);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["DataCleanup_Done", result.Count], Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(L[$"DataCleanup_Err_{result.Problem}"], Severity.Error);
+            }
+
+            foreach (var s in sections)
+            {
+                await CountAsync(s, CancellationToken.None);
+            }
+        }
+        finally
+        {
+            running = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var section in sections)
+        {
+            section.Pending?.Cancel();
+        }
+    }
+}

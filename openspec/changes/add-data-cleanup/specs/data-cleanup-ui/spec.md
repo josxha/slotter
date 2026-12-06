@@ -17,7 +17,7 @@ Running a section SHALL require confirming a dialog that names the section, mode
 
 #### Scenario: Confirmed cleanup
 - **WHEN** the user runs the blocked times section with 4 affected records and confirms
-- **THEN** a message "4 blocked times deleted" is shown and the count is 0
+- **THEN** a message "4 records cleaned up" is shown and the count is 0
 
 #### Scenario: Cancelled cleanup
 - **WHEN** the user cancels the dialog

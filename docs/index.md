@@ -79,6 +79,14 @@ hide:
 
     [Accounts and sign-in](features/sign-in.md)
 
+-   **Data cleanup**
+
+    ---
+
+    Delete or anonymize old personal data and keep usage data for statistics.
+
+    [Data cleanup](features/data-cleanup.md)
+
 -   **Deployment**
 
     ---

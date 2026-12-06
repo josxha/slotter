@@ -11,7 +11,7 @@ The event log shows what happened in Slotter: sign-ins, changes to roles and ope
 
 ## Retention
 
-Events older than the configured retention (default 90 days) are deleted automatically. Events contain user names; see [Configuration](../get-started/configuration.md#event-log).
+Events older than the configured retention (default 90 days) are deleted automatically. Events contain user names; see [Configuration](../get-started/configuration.md#event-log). When an account is deleted, its name is replaced by "deleted user". Older entries can be deleted earlier with [Data cleanup](data-cleanup.md).
 
 ## Rules
 

@@ -29,7 +29,7 @@ Bookings and registrations carry usage data (resource, interval, options, price,
 - Local fields (booking end, event end, blocked time end) compare against the local cutoff; UTC fields (activity, event log time) against the cutoff in UTC.
 
 ### D5 Shared anonymizers
-`BookingAnonymizer` and `RegistrationAnonymizer` (bulk `ExecuteUpdate`/`ExecuteDelete` on a given context) are used by the cleanup and by the account deletion participants, so both paths remove the same fields. `EventLogDeletionParticipant` nulls actor and subject names of the deleted account and keeps its id; the event log page shows "deleted user" when an id has no name. The "account deleted" entry is recorded the same way.
+`BookingAnonymizer` and `RegistrationAnonymizer` (bulk `ExecuteUpdate`/`ExecuteDelete` on a given context) are used by the cleanup and by the account deletion participants, so both paths remove the same fields. `EventLogDeletionParticipant` nulls actor and subject names of the deleted account and keeps its id; the event log page shows "deleted user" when an id has no name. `UserName` details that equal the account name are emptied (found with `json_extract` on the JSON column). The "account deleted" entry is recorded without name. Member lists in role details hold counts, not names.
 
 ### D6 Inactive accounts
 The cleanup selects accounts by `COALESCE(LastActivityAt, CreatedAt) < cutoff`, excluding the actor and members of `Administrator` (the "at least one administrator" rule cannot fail then). It deletes them through the deletion core of `UserAdminService` (participants + `UserManager.DeleteAsync`) inside the cleanup transaction and records "account deleted" per account. The target-permission check of single deletion (`CanManageAccountAsync`) is not applied: deletion grants nothing, and administrators are excluded.
@@ -41,7 +41,7 @@ Bookings, blocked times and event log entries use `ExecuteDelete`; cascades remo
 Type `System.DataCleanedUp`, category System, details: section, mode, cutoff (date), count. Recorded after commit through `IEventRecorder`.
 
 ### D9 Page
-`/data-cleanup` (`DataCleanupPage.razor`), five cards with date picker, mode radio and count. Counts reload on input change (300 ms debounce) and after each run. Confirmation through a MudBlazor dialog. Nav entry in `AdminNavGroup` with permission `CleanUpData`.
+`/data-cleanup` (`DataCleanupPage.razor`), five cards with date picker, mode radio and count; the result message names the number of records, not the section. Counts reload on input change (300 ms debounce) and after each run. Confirmation through a MudBlazor dialog. Nav entry in `AdminNavGroup` with permission `CleanUpData`.
 
 ## Risks / Trade-offs
 

@@ -1,5 +1,7 @@
 @page "/users"
 @inject UserAdminService Service
+@inject Slotter.Bookings.LocalClock Clock
+@using System.Globalization
 
 <AppPageTitle Title="@L["User_List_Title"]"/>
 
@@ -29,6 +31,7 @@
         <MudTh>@L["User_Col_LoginMethod"]</MudTh>
         <MudTh>@L["User_Col_Roles"]</MudTh>
         <MudTh>@L["User_Col_Status"]</MudTh>
+        <MudTh>@L["User_Col_LastActivity"]</MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="@L["User_Col_UserName"]"><MudLink Href="@($"users/{context.Id}")">@context.UserName</MudLink></MudTd>
@@ -45,6 +48,9 @@
             {
                 @L["User_Status_Active"]
             }
+        </MudTd>
+        <MudTd DataLabel="@L["User_Col_LastActivity"]">
+            @(context.LastActivityAt is { } at ? Clock.ToLocal(at).ToString("d", CultureInfo.CurrentCulture) : L["User_LastActivity_Never"])
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>

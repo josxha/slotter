@@ -16,7 +16,7 @@ Slotter describes what can be booked, when, and by whom, with a few building blo
 | [Blocked times](blocked-times.md) | Periods in which resources cannot be booked. | "Table saw" blocked for maintenance on Wednesday morning. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" Monday 09:45–11:15 uses the laser cutter, blocks 2 of 4 printers and has 5 places; participants get the role "Laser cutter" on completion. |
 
-Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md).
+Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md).
 
 ## General
 
@@ -35,6 +35,7 @@ Management pages are grouped under **Administration** in the navigation. Each en
 | [Users](users.md) | Manage users |
 | [Roles](roles.md) | Manage roles |
 | [Event log](event-log.md) | View event log |
+| [Data cleanup](data-cleanup.md) | Clean up data |
 
 Members of `Administrator` hold every permission. Permission changes take effect without signing in again.
 
