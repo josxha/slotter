@@ -16,9 +16,13 @@ public sealed record EventActor(string? UserId, string Name)
     public static EventActor From(ApplicationUser user) => new(user.Id, user.UserName ?? user.Id);
 }
 
-public sealed record EventSubject(string Type, string Id, string Name)
+/// <param name="Name">Display name at the time of the event; null for a deleted account.</param>
+public sealed record EventSubject(string Type, string Id, string? Name)
 {
     public static EventSubject User(ApplicationUser user) => new(SubjectTypes.User, user.Id, user.UserName ?? user.Id);
+
+    /// <summary>A deleted account: its name is not stored, see <see cref="EventLogDeletionParticipant"/>.</summary>
+    public static EventSubject DeletedUser(ApplicationUser user) => new(SubjectTypes.User, user.Id, null);
 }
 
 /// <summary>

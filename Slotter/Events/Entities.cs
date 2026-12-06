@@ -144,7 +144,8 @@ public class EventRegistration
 
     public Event? Event { get; set; }
 
-    public string UserId { get; set; } = "";
+    /// <summary>Null after the registration was anonymized (account deleted or data cleanup).</summary>
+    public string? UserId { get; set; }
 
     public DateTime RegisteredAt { get; set; }
 

@@ -399,8 +399,9 @@ public sealed class EventRegistrationService(
             },
             null, null, ct, async (db, registration, actorId) =>
             {
-                if (!completed || registration.Event!.CompletionRoleId is not { } roleId
-                    || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == registration.UserId, ct))
+                // Anonymized registrations (deleted account) have nobody to give the role to.
+                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || registration.UserId is not { } participantId
+                    || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == participantId, ct))
                 {
                     return null;
                 }
@@ -413,7 +414,7 @@ public sealed class EventRegistrationService(
                     return RegistrationProblemCode.CompletionRoleMissingPermissions;
                 }
 
-                db.UserRoles.Add(new IdentityUserRole<string> { RoleId = roleId, UserId = registration.UserId });
+                db.UserRoles.Add(new IdentityUserRole<string> { RoleId = roleId, UserId = participantId });
                 addedRole = await db.Roles.Where(r => r.Id == roleId).Select(r => r.Name).FirstOrDefaultAsync(ct) ?? roleId;
                 return null;
             });
@@ -537,15 +538,22 @@ public sealed class EventRegistrationService(
         return RegistrationResult.Ok;
     }
 
-    private async Task RecordAsync(ClaimsPrincipal actor, string type, Event ev, string participantId, string? reason, CancellationToken ct)
+    /// <param name="participantId">Null for an anonymized registration; the event then names no participant.</param>
+    private async Task RecordAsync(ClaimsPrincipal actor, string type, Event ev, string? participantId, string? reason, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var participant = await db.Users.Where(u => u.Id == participantId).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? participantId;
+        var participant = participantId is null
+            ? ""
+            : await db.Users.Where(u => u.Id == participantId).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? participantId;
         var details = new Dictionary<string, string>
         {
             [EventDetailKeys.UserName] = participant,
             [EventDetailKeys.Interval] = BlockedTimeFormat.InvariantPeriod(ev.Start, ev.End),
         };
+        if (participantId is not null)
+        {
+            details[EventDetailKeys.UserId] = participantId;
+        }
         if (reason is not null)
         {
             details[EventDetailKeys.CancellationReason] = reason;
@@ -561,9 +569,13 @@ public sealed class EventRegistrationService(
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => (Person: new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), u.Email), ct);
-        return list.Select(r => new Participant(r.Id, users.TryGetValue(r.UserId, out var u) ? u.Person : null, u.Email, r.RegisteredAt,
-                r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
-                r.CancellationReason, r.Fee, r.PaidAt, r.CompletedAt, r.Answers))
+        return list.Select(r =>
+            {
+                var u = r.UserId is { } userId && users.TryGetValue(userId, out var found) ? found : default;
+                return new Participant(r.Id, u.Person, u.Email, r.RegisteredAt,
+                    r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
+                    r.CancellationReason, r.Fee, r.PaidAt, r.CompletedAt, r.Answers);
+            })
             .ToList();
     }
 

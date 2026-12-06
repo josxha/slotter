@@ -149,7 +149,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             e.ToTable("EventRegistrations");
             e.HasOne(r => r.Event).WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+            // Account deletion deletes or anonymizes registrations first (RegistrationDeletionParticipant); SetNull is the fallback.
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(r => new { r.EventId, r.UserId }).IsUnique();
             e.HasIndex(r => r.UserId);
             e.Property(r => r.Status).HasConversion<string>().HasMaxLength(16);

@@ -336,7 +336,12 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(At(Tuesday, "12:45"), Assert.Single(await EventBlockedTimesAsync(id)).Start);
         Assert.Equal((EmailTypes.EventAssigned, "jdoe@example.org"), (Assert.Single(F.Emails.Sent).Type, F.Emails.Sent[0].To.Address));
         var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.EventChanged);
-        Assert.Contains("Responsible: assistant → jdoe", entry.Details[EventDetailKeys.Changes]);
+        // The log names the field only; the history resolves the user ids.
+        Assert.Contains("Responsible", entry.Details[EventDetailKeys.Changes]);
+        Assert.DoesNotContain("jdoe", entry.Details[EventDetailKeys.Changes]);
+        var responsible = (await _service.GetHistoryAsync(Admin, id))![0].Fields.Single(f => f.Field == EventHistory.Responsible);
+        Assert.Equal(["assistant"], responsible.Before);
+        Assert.Equal(["jdoe"], responsible.After);
     }
 
     [Fact]
@@ -568,6 +573,46 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(EventHistory.Resources, field.Field);
         Assert.Equal(["block:all:3D printer", "use:all:Laser cutter"], field.Before);
         Assert.Equal(["use:all:Laser cutter"], field.After);
+    }
+
+    [Fact]
+    public async Task History_and_log_keep_no_name_of_a_deleted_responsible_user()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with { ResponsibleUserId = Ben.Id });
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with
+        {
+            ResponsibleUserId = Jdoe.Id,
+        })).Succeeded);
+        await using (var db = await DbAsync())
+        {
+            // An entry written before ids were stored holds the name, in another casing.
+            db.EventChanges.Add(new EventChange
+            {
+                EventId = id, At = F.Time.GetUtcNow().UtcDateTime, Kind = EventChangeKind.Changed,
+                Fields = [new EventFieldChange(EventHistory.Responsible, ["BEN"], ["jdoe"])],
+            });
+            db.EventLogEntries.Add(new EventLogEntry
+            {
+                OccurredAt = F.Time.GetUtcNow().UtcDateTime, Level = EventLevel.Information, Category = EventCategory.Resources,
+                Type = EventTypes.Resources.EventChanged,
+                Details = new() { [EventDetailKeys.Changes] = "Places: – → 5; Responsible: Ben → jdoe" },
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, false)).Succeeded);
+
+        var history = (await _service.GetHistoryAsync(Admin, id))!;
+        Assert.All(history.SelectMany(h => h.Fields).Where(f => f.Field == EventHistory.Responsible),
+            f => Assert.Equal("|jdoe", string.Join(",", f.Before) + "|" + string.Join(",", f.After)));
+        await using var check = await DbAsync();
+        Assert.DoesNotContain((await check.EventChanges.ToListAsync()).SelectMany(c => c.Fields),
+            f => f.Before.Concat(f.After).Any(l => l.Equals("ben", StringComparison.OrdinalIgnoreCase)));
+        Assert.Contains(await check.EventLogEntries.ToListAsync(),
+            e => e.Details.GetValueOrDefault(EventDetailKeys.Changes) == "Places: – → 5; Responsible");
     }
 
     [Fact]

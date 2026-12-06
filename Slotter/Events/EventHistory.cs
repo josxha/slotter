@@ -8,7 +8,7 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Field values of an event as culture-independent lines for the history (see <see cref="FieldHistory"/>). Interval: two lines;
-/// places and fee: one line or none if not set; responsible: the user name; resources: <see cref="ResourceLine"/> per resource,
+/// places and fee: one line or none if not set; responsible: the user id (so account deletion leaves no name); resources: <see cref="ResourceLine"/> per resource,
 /// sorted by name; description and reason: one entry per line.
 /// </summary>
 public static class EventHistory
@@ -30,15 +30,15 @@ public static class EventHistory
         [Name, Interval, Places, Fee, Responsible, Resources, Description, Registration, CompletionRole, Questions];
 
     /// <param name="ev">With resources and their resource, registration roles and questions loaded.</param>
-    /// <param name="responsible">User name of the responsible user; empty if unknown.</param>
+    /// <param name="responsibleId">User id of the responsible user; null if none.</param>
     /// <param name="roleNames">Role id → name; unknown ids are shown as id.</param>
-    public static Dictionary<string, List<string>> Snapshot(Event ev, string responsible, IReadOnlyDictionary<string, string>? roleNames = null) => new()
+    public static Dictionary<string, List<string>> Snapshot(Event ev, string? responsibleId, IReadOnlyDictionary<string, string>? roleNames = null) => new()
     {
         [Name] = [ev.Name],
         [Interval] = FieldHistory.Interval(ev.Start, ev.End),
         [Places] = ev.Places is { } places ? [places.ToString(CultureInfo.InvariantCulture)] : [],
         [Fee] = ev.Fee is { } fee ? [fee.ToString("0.00", CultureInfo.InvariantCulture)] : [],
-        [Responsible] = responsible.Length > 0 ? [responsible] : [],
+        [Responsible] = responsibleId is { Length: > 0 } ? [responsibleId] : [],
         [Resources] = ResourceLines(ev.Resources),
         [Description] = FieldHistory.Lines(ev.Description),
         [Registration] = RegistrationLines(ev, roleNames),
@@ -125,10 +125,11 @@ public static class EventHistory
     }
 
     /// <summary>
-    /// "Field: old → new" per changed field for the event log; lines joined with ", ", "–" if none. The description is named only.
+    /// "Field: old → new" per changed field for the event log; lines joined with ", ", "–" if none. Description (too long) and
+    /// responsible (a name would stay after account deletion) are named only; the history shows them.
     /// </summary>
     public static List<string> LogChanges(IEnumerable<EventFieldChange> fields) =>
-        fields.Select(f => f.Field == Description ? Description : $"{f.Field}: {LogValue(f.Field, f.Before)} → {LogValue(f.Field, f.After)}").ToList();
+        fields.Select(f => f.Field is Description or Responsible ? f.Field : $"{f.Field}: {LogValue(f.Field, f.Before)} → {LogValue(f.Field, f.After)}").ToList();
 
     /// <summary>Lines of <paramref name="field"/> for display in the current culture.</summary>
     public static IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines, IStringLocalizer localizer, string currency) => field switch
@@ -149,6 +150,7 @@ public static class EventHistory
             _ when l.StartsWith(RolePrefix, StringComparison.Ordinal) => localizer["Event_History_AccessRole", l[RolePrefix.Length..]].Value,
             _ => l,
         }).ToList(),
+        Responsible => lines.Select(l => l.Length == 0 ? localizer["Booking_DeletedUser"].Value : l).ToList(),
         _ => lines,
     };
 

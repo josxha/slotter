@@ -351,7 +351,7 @@ public sealed class EventService(
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
                 previousStart = (loaded.Start, loaded.End);
-                historyBefore = EventHistory.Snapshot(loaded, await UserNameAsync(db, loaded.ResponsibleUserId, ct), await RoleNamesAsync(db, ct));
+                historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct));
             }
             else
             {
@@ -423,7 +423,7 @@ public sealed class EventService(
                 moved = await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct);
             }
 
-            var historyAfter = EventHistory.Snapshot(entity, await UserNameAsync(db, responsibleId, ct), await RoleNamesAsync(db, ct));
+            var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct));
             if (historyBefore is null)
             {
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Created, []));
@@ -586,7 +586,11 @@ public sealed class EventService(
         var history = await db.EventChanges.AsNoTracking().Where(c => c.EventId == id)
             .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync(ct);
         var people = await PeopleAsync(db, history.Select(c => c.ActorId), ct);
-        return history.Select(c => new EventHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList();
+        var responsible = await ResponsibleNamesAsync(db, history, ct);
+        return history.Select(c => new EventHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind,
+            c.Fields.Select(f => f.Field == EventHistory.Responsible
+                ? f with { Before = f.Before.Select(l => responsible[l]).ToList(), After = f.After.Select(l => responsible[l]).ToList() }
+                : f).ToList())).ToList();
     }
 
     /// <summary>
@@ -1042,8 +1046,25 @@ public sealed class EventService(
             .ToList();
     }
 
-    private static async Task<string> UserNameAsync(ApplicationDbContext db, string? id, CancellationToken ct) =>
-        id is null ? "" : await db.Users.Where(u => u.Id == id).Select(u => u.UserName).FirstOrDefaultAsync(ct) ?? "";
+    /// <summary>
+    /// User name for each responsible line of <paramref name="history"/>: lines hold user ids; entries written before ids were stored
+    /// hold the user name. A line that matches no account maps to "" (deleted user, see <see cref="EventHistory.Display"/>).
+    /// </summary>
+    private static async Task<Dictionary<string, string>> ResponsibleNamesAsync(ApplicationDbContext db, List<EventChange> history,
+        CancellationToken ct)
+    {
+        var lines = history.SelectMany(c => c.Fields).Where(f => f.Field == EventHistory.Responsible)
+            .SelectMany(f => f.Before.Concat(f.After)).Distinct().ToList();
+        if (lines.Count == 0)
+        {
+            return [];
+        }
+
+        var users = await db.Users.AsNoTracking().Where(u => lines.Contains(u.Id) || lines.Contains(u.UserName!))
+            .Select(u => new { u.Id, u.UserName }).ToListAsync(ct);
+        return lines.ToDictionary(l => l, l =>
+            users.FirstOrDefault(u => u.Id == l)?.UserName ?? users.FirstOrDefault(u => u.UserName == l)?.UserName ?? "");
+    }
 
     private static async Task<Dictionary<string, BookingPerson>> PeopleAsync(ApplicationDbContext db, IEnumerable<string?> ids,
         CancellationToken ct)

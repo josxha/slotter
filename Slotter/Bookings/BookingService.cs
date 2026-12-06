@@ -1109,11 +1109,13 @@ public sealed class BookingService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var user = booking.UserId is null ? null : (await PeopleAsync(db, [booking.UserId], ct)).GetValueOrDefault(booking.UserId);
-        var details = new Dictionary<string, string>
+        // Without a user (event bookings without a responsible user) no name is recorded; an empty name means "deleted user".
+        var details = new Dictionary<string, string> { [EventDetailKeys.Interval] = BookingFormat.InvariantInterval(booking.Start, booking.End) };
+        if (user is not null)
         {
-            [EventDetailKeys.UserName] = user?.UserName ?? "",
-            [EventDetailKeys.Interval] = BookingFormat.InvariantInterval(booking.Start, booking.End),
-        };
+            details[EventDetailKeys.UserName] = user.UserName ?? "";
+            details[EventDetailKeys.UserId] = booking.UserId!;
+        }
         if (fields is not null)
         {
             details[EventDetailKeys.Fields] = string.Join(", ", fields);

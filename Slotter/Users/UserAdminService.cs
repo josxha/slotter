@@ -25,7 +25,8 @@ public sealed record UserSummary(
     string? Email,
     LoginMethod LoginMethod,
     bool IsDeactivated,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    DateTime? LastActivityAt = null);
 
 public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
@@ -170,13 +171,14 @@ public sealed class UserAdminService(
             .Take(PageSize)
             .Select(u => new
             {
-                u.Id, u.UserName, u.FirstName, u.LastName, u.Email, u.LoginMethod, u.IsDeactivated,
+                u.Id, u.UserName, u.FirstName, u.LastName, u.Email, u.LoginMethod, u.IsDeactivated, u.LastActivityAt,
                 Roles = db.UserRoles.Where(ur => ur.UserId == u.Id).Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.Name).ToList(),
             })
             .ToListAsync(ct);
 
         return new UserPage(users.Select(u => new UserSummary(u.Id, u.UserName ?? "", UserSearch.FullName(u.FirstName, u.LastName), u.Email,
-                u.LoginMethod, u.IsDeactivated, u.Roles.Where(r => r is not null).Select(r => r!).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                u.LoginMethod, u.IsDeactivated, u.Roles.Where(r => r is not null).Select(r => r!).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                u.LastActivityAt))
             .ToList(), total);
     }
 
@@ -444,37 +446,86 @@ public sealed class UserAdminService(
             var db = scope.GetRequiredService<ApplicationDbContext>();
             await using (var tx = await db.Database.BeginTransactionAsync(ct))
             {
-                try
+                if (await DeleteInTransactionAsync(scope, users, user, deleteOwnedData, ct) is { } failed)
                 {
-                    foreach (var participant in scope.GetServices<IUserDeletionParticipant>())
-                    {
-                        await participant.OnDeletingAsync(db, user, deleteOwnedData, ct);
-                    }
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    logger.LogError(e, "Deletion of account {UserName} aborted by a deletion participant.", user.UserName);
-                    return UserResult.Fail(UserIssueCodes.DeletionFailed);
-                }
-
-                var result = await users.DeleteAsync(user);
-                if (!result.Succeeded)
-                {
-                    return result.Errors.Any(e => e.Code == RoleIssueCodes.LastAdministrator)
-                        ? UserResult.Fail(UserIssueCodes.LastAdministrator)
-                        : new UserResult(Map(result.Errors));
+                    return failed;
                 }
 
                 await tx.CommitAsync(ct);
             }
 
-            await RecordAsync(actor, EventTypes.Authentication.AccountDeleted, user, new()
+            await RecordDeletedAsync(EventActor.From(actor), user, deleteOwnedData, ct);
+            return UserResult.Ok();
+        });
+
+    /// <summary>
+    /// Deletes the signed-in user's own account (self-service, after the page checked the password). Kept data is anonymized like
+    /// deletion by an administrator without "delete owned data".
+    /// </summary>
+    public async Task<UserResult> DeleteOwnAccountAsync(string userId, CancellationToken ct = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await users.FindByIdAsync(userId) is not { } user)
+        {
+            return UserResult.Fail(UserIssueCodes.NotFound);
+        }
+
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
+        {
+            if (await DeleteInTransactionAsync(scope.ServiceProvider, users, user, deleteOwnedData: false, ct) is { } failed)
+            {
+                return failed;
+            }
+
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordDeletedAsync(null, user, deleteOwnedData: false, ct);
+        return UserResult.Ok();
+    }
+
+    /// <summary>
+    /// Runs every <see cref="IUserDeletionParticipant"/> and deletes the account inside the open transaction of the scope's
+    /// <see cref="ApplicationDbContext"/>. Returns null on success; on failure the caller rolls back. Checks no permissions.
+    /// </summary>
+    internal async Task<UserResult?> DeleteInTransactionAsync(IServiceProvider scope, UserManager<ApplicationUser> users, ApplicationUser user,
+        bool deleteOwnedData, CancellationToken ct)
+    {
+        var db = scope.GetRequiredService<ApplicationDbContext>();
+        try
+        {
+            foreach (var participant in scope.GetServices<IUserDeletionParticipant>())
+            {
+                await participant.OnDeletingAsync(db, user, deleteOwnedData, ct);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogError(e, "Deletion of account {UserName} aborted by a deletion participant.", user.UserName);
+            return UserResult.Fail(UserIssueCodes.DeletionFailed);
+        }
+
+        var result = await users.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(e => e.Code == RoleIssueCodes.LastAdministrator)
+                ? UserResult.Fail(UserIssueCodes.LastAdministrator)
+                : new UserResult(Map(result.Errors));
+        }
+
+        return null;
+    }
+
+    /// <summary>Records "account deleted" after commit, without the account's name (see <see cref="EventLogDeletionParticipant"/>).</summary>
+    internal Task RecordDeletedAsync(EventActor? actor, ApplicationUser user, bool deleteOwnedData, CancellationToken ct) =>
+        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Authentication, EventTypes.Authentication.AccountDeleted, actor,
+            EventSubject.DeletedUser(user), new Dictionary<string, string>
             {
                 [EventDetailKeys.Method] = user.LoginMethod.ToString(),
                 [EventDetailKeys.OwnedData] = deleteOwnedData ? OwnedDataStates.Deleted : OwnedDataStates.Kept,
-            });
-            return UserResult.Ok();
-        });
+            }), ct);
 
     /// <summary>True if the acting user holds every permission of the account, so account actions grant nothing new.
     /// Accounts of administrators are only managed by administrators, like membership in <see cref="Roles.Administrator"/>.</summary>

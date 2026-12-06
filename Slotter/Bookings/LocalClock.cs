@@ -8,6 +8,8 @@ public sealed class LocalClock(TimeProvider time, IOptions<OpeningHoursOptions> 
 {
     private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
 
+    public TimeZoneInfo Zone => _zone;
+
     public DateTime UtcNow => time.GetUtcNow().UtcDateTime;
 
     public DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(UtcNow, _zone);

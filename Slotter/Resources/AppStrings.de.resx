@@ -2017,10 +2017,10 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>{0} endgültig löschen? Das kann nicht rückgängig gemacht werden.</value>
   </data>
   <data name="User_Delete_KeepData" xml:space="preserve">
-    <value>Buchungen des Benutzers behalten</value>
+    <value>Buchungen und Anmeldungen anonymisiert behalten</value>
   </data>
   <data name="User_Delete_DeleteData" xml:space="preserve">
-    <value>Buchungen des Benutzers löschen</value>
+    <value>Buchungen und Anmeldungen löschen</value>
   </data>
   <data name="User_Deleted" xml:space="preserve">
     <value>{0} gelöscht.</value>
@@ -3444,5 +3444,143 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
     <value>Der Abschluss vergibt die Rolle dieser Veranstaltung, aber du hast nicht alle ihre Rechte.</value>
+  </data>
+  <data name="Permission_CleanUpData" xml:space="preserve">
+    <value>Daten aufräumen</value>
+  </data>
+  <data name="Permission_CleanUpData_Description" xml:space="preserve">
+    <value>Alte Buchungen, Veranstaltungen und Sperrzeiten löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
+  </data>
+  <data name="Event_System_DataCleanedUp" xml:space="preserve">
+    <value>{Section} vor dem {Cutoff} aufgeräumt ({Mode}): {Count} Datensätze.</value>
+  </data>
+  <data name="EventDetail_Section" xml:space="preserve">
+    <value>Bereich</value>
+  </data>
+  <data name="EventDetail_Mode" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="EventDetail_Cutoff" xml:space="preserve">
+    <value>Stichtag</value>
+  </data>
+  <data name="EventDetail_Count" xml:space="preserve">
+    <value>Anzahl</value>
+  </data>
+  <data name="EventValue_Accounts" xml:space="preserve">
+    <value>inaktive Konten</value>
+  </data>
+  <data name="EventValue_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="EventValue_Events" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="EventValue_BlockedTimes" xml:space="preserve">
+    <value>Sperrzeiten</value>
+  </data>
+  <data name="EventValue_EventLog" xml:space="preserve">
+    <value>Einträge im Ereignisprotokoll</value>
+  </data>
+  <data name="EventValue_Anonymize" xml:space="preserve">
+    <value>anonymisieren</value>
+  </data>
+  <data name="EventValue_Delete" xml:space="preserve">
+    <value>löschen</value>
+  </data>
+  <data name="EventLog_DeletedUser" xml:space="preserve">
+    <value>gelöschter Nutzer</value>
+  </data>
+  <data name="Nav_DataCleanup" xml:space="preserve">
+    <value>Daten aufräumen</value>
+  </data>
+  <data name="DataCleanup_Title" xml:space="preserve">
+    <value>Daten aufräumen</value>
+  </data>
+  <data name="DataCleanup_Intro" xml:space="preserve">
+    <value>Nicht mehr benötigte Daten löschen oder anonymisieren. Jeder Bereich betrifft nur Datensätze vor seinem Stichtag. Anonymisierte Datensätze behalten Nutzungsdaten für Statistiken und zeigen „gelöschter Nutzer“.</value>
+  </data>
+  <data name="DataCleanup_Cutoff" xml:space="preserve">
+    <value>Vor dem</value>
+  </data>
+  <data name="DataCleanup_Mode_Anonymize" xml:space="preserve">
+    <value>Anonymisieren</value>
+  </data>
+  <data name="DataCleanup_Mode_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="DataCleanup_Mode_KeepAnonymized" xml:space="preserve">
+    <value>Buchungen und Anmeldungen anonymisiert behalten</value>
+  </data>
+  <data name="DataCleanup_Mode_DeleteOwned" xml:space="preserve">
+    <value>Buchungen und Anmeldungen löschen</value>
+  </data>
+  <data name="DataCleanup_Affected" xml:space="preserve">
+    <value>{0} betroffen</value>
+  </data>
+  <data name="DataCleanup_Run" xml:space="preserve">
+    <value>Aufräumen</value>
+  </data>
+  <data name="DataCleanup_Confirm_Title" xml:space="preserve">
+    <value>Daten aufräumen</value>
+  </data>
+  <data name="DataCleanup_Confirm_Text" xml:space="preserve">
+    <value>{0}: {1} Datensätze vor dem {2} sind betroffen ({3}). Das kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="DataCleanup_Done" xml:space="preserve">
+    <value>{0} Datensätze aufgeräumt.</value>
+  </data>
+  <data name="DataCleanup_Section_Accounts" xml:space="preserve">
+    <value>Inaktive Konten</value>
+  </data>
+  <data name="DataCleanup_Section_Accounts_Help" xml:space="preserve">
+    <value>Konten, deren letzte Aktivität (oder Anlage, falls nie aktiv) vor dem Datum liegt. Administratoren und das eigene Konto sind ausgenommen.</value>
+  </data>
+  <data name="DataCleanup_Section_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="DataCleanup_Section_Bookings_Help" xml:space="preserve">
+    <value>Buchungen, auch stornierte, die vor dem Datum endeten. Buchungen von Veranstaltungen gehören zur Veranstaltung.</value>
+  </data>
+  <data name="DataCleanup_Section_Events" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="DataCleanup_Section_Events_Help" xml:space="preserve">
+    <value>Veranstaltungen, die vor dem Datum endeten. Anonymisieren behält die Veranstaltungen und entfernt Teilnehmende, Antworten und Gründe aus den Anmeldungen; Löschen entfernt die Veranstaltungen mit Anmeldungen, Verlauf, Buchungen und Sperrzeiten.</value>
+  </data>
+  <data name="DataCleanup_Section_BlockedTimes" xml:space="preserve">
+    <value>Sperrzeiten</value>
+  </data>
+  <data name="DataCleanup_Section_BlockedTimes_Help" xml:space="preserve">
+    <value>Sperrzeiten, die vor dem Datum endeten. Sperrzeiten von Veranstaltungen gehören zur Veranstaltung.</value>
+  </data>
+  <data name="DataCleanup_Section_EventLog" xml:space="preserve">
+    <value>Ereignisprotokoll</value>
+  </data>
+  <data name="DataCleanup_Section_EventLog_Help" xml:space="preserve">
+    <value>Einträge im Ereignisprotokoll vor dem Datum. Ältere Einträge werden außerdem nach der eingestellten Aufbewahrungsdauer automatisch gelöscht.</value>
+  </data>
+  <data name="DataCleanup_Err_NotPermitted" xml:space="preserve">
+    <value>Sie dürfen keine Daten aufräumen.</value>
+  </data>
+  <data name="DataCleanup_Err_CutoffInFuture" xml:space="preserve">
+    <value>Das Datum darf nicht in der Zukunft liegen.</value>
+  </data>
+  <data name="DataCleanup_Err_ModeNotSupported" xml:space="preserve">
+    <value>Dieser Bereich kann nur gelöscht werden.</value>
+  </data>
+  <data name="DataCleanup_Err_Failed" xml:space="preserve">
+    <value>Das Aufräumen ist fehlgeschlagen. Es wurde nichts geändert.</value>
+  </data>
+  <data name="User_Col_LastActivity" xml:space="preserve">
+    <value>Letzte Aktivität</value>
+  </data>
+  <data name="User_LastActivity_Never" xml:space="preserve">
+    <value>nie</value>
+  </data>
+  <data name="DataCleanup_Err_CutoffTooRecent" xml:space="preserve">
+    <value>Für Konten muss das Datum mindestens 30 Tage zurückliegen.</value>
+  </data>
+  <data name="EventDetail_UserId" xml:space="preserve">
+    <value>Benutzer-ID</value>
   </data>
 </root>

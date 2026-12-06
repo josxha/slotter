@@ -310,26 +310,30 @@ public sealed class BookingServiceTests() : BookingTestBase
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var own = await BookAsync(Ben, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var own = await BookAsync(Ben, Request(Ben, At(Monday, "13:00"), At(Monday, "14:00"), laser) with { Note = "PLA" });
         var madeByStaff = await BookAsync(Assistant, Request(Ben, At(Monday, "15:00"), At(Monday, "16:00"), laser));
         var madeForOther = await BookAsync(Assistant, Request(Anna, At(Monday, "16:00"), At(Monday, "17:00"), laser));
         var users = Scope.ServiceProvider.GetRequiredService<UserAdminService>();
+        F.Time.SetLocal(At(Monday, "14:30"));
 
         Assert.True((await users.DeleteAsync(Admin, Ben.Id, deleteOwnedData)).Succeeded);
         Assert.True((await users.DeleteAsync(Admin, Assistant.Id, deleteOwnedData: false)).Succeeded);
 
+        // Not started: deleted in both modes, so the resource is free again.
+        Assert.Null(await LoadAsync(madeByStaff));
         if (deleteOwnedData)
         {
             Assert.Null(await LoadAsync(own));
-            Assert.Null(await LoadAsync(madeByStaff));
         }
         else
         {
             Assert.Null((await LoadAsync(own))!.UserId);
-            Assert.Equal([BookingProblemCode.Conflict],
-                Codes(await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser))));
             var details = (await Bookings.GetAsync(Admin, own))!;
             Assert.Null(details.User);
+            Assert.Null((await LoadAsync(own))!.Note);
+            await using var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+            Assert.False(await db.BookingChanges.AnyAsync(c => c.BookingId == own));
+            Assert.True(await db.BookingChanges.AnyAsync(c => c.BookingId == madeForOther));
         }
 
         var kept = (await LoadAsync(madeForOther))!;

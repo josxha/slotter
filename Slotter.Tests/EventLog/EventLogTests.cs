@@ -78,8 +78,9 @@ public sealed class EventLogTests : IDisposable
 
         var events = (await _f.EventsAsync()).Where(e => e.Category == EventCategory.Authentication).ToList();
         Assert.Equal(
-            [(EventTypes.Authentication.AccountCreated, "anna"), (EventTypes.Authentication.AccountCreated, "ben"), (EventTypes.Authentication.AccountDeleted, "ben")],
-            events.Select(e => (e.Type, e.SubjectName!)));
+            [(EventTypes.Authentication.AccountCreated, "anna"), (EventTypes.Authentication.AccountCreated, "ben"), (EventTypes.Authentication.AccountDeleted, null)],
+            events.Select(e => (e.Type, e.SubjectName)));
+        Assert.Equal(events[1].SubjectId, events[2].SubjectId);
         Assert.Equal(nameof(LoginMethod.Password), events[0].Details[EventDetailKeys.Method]);
         Assert.Equal(user.Id, events[0].SubjectId);
     }

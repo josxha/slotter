@@ -98,6 +98,18 @@ public class ResourceTests
         });
     }
 
+    [Fact]
+    public void Every_data_cleanup_section_and_problem_has_a_text()
+    {
+        var keys = Keys("AppStrings.resx");
+        Assert.All(Enum.GetNames<Slotter.DataCleanup.DataCleanupSection>(), section =>
+        {
+            Assert.Contains($"DataCleanup_Section_{section}", keys);
+            Assert.Contains($"DataCleanup_Section_{section}_Help", keys);
+        });
+        Assert.All(Enum.GetNames<Slotter.DataCleanup.DataCleanupProblem>(), p => Assert.Contains($"DataCleanup_Err_{p}", keys));
+    }
+
     private static IEnumerable<string> Constants(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!);
 
@@ -119,7 +131,8 @@ public class ResourceTests
         Assert.All(Constants(typeof(EventDetailKeys)), k => Assert.Contains($"EventDetail_{k}", keys));
         var codes = Constants(typeof(SignInMethods)).Concat(Constants(typeof(SignInFailureReasons)))
             .Concat(Constants(typeof(InvitationStates))).Concat(Constants(typeof(OwnedDataStates)))
-            .Concat(Enum.GetNames<Slotter.Data.LoginMethod>());
+            .Concat(Enum.GetNames<Slotter.Data.LoginMethod>())
+            .Concat(Enum.GetNames<Slotter.DataCleanup.DataCleanupSection>()).Concat(Enum.GetNames<Slotter.DataCleanup.DataCleanupMode>());
         Assert.All(codes, v => Assert.Contains($"EventValue_{v}", keys));
     }
 }

@@ -81,8 +81,8 @@
         </MudTd>
         <MudTd DataLabel="@L["EventLog_Col_Category"]">@CategoryText(context.Category)</MudTd>
         <MudTd DataLabel="@L["EventLog_Col_Event"]">@EventText.Format(L, context)</MudTd>
-        <MudTd DataLabel="@L["EventLog_Col_Actor"]">@context.ActorName</MudTd>
-        <MudTd DataLabel="@L["EventLog_Col_Subject"]">@context.SubjectName</MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Actor"]">@EventText.Actor(L, context)</MudTd>
+        <MudTd DataLabel="@L["EventLog_Col_Subject"]">@EventText.Subject(L, context)</MudTd>
     </RowTemplate>
     <ChildRowContent>
         @if (expanded.Contains(context.Id))

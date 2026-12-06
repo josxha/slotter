@@ -117,6 +117,12 @@ builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
 builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<AccountActivity>();
+builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
 builder.Services.AddHostedService<BookingReminderService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
@@ -160,6 +166,7 @@ app.UseHttpsRedirection();
 app.UseRequestLocalization();
 
 app.UseAntiforgery();
+app.UseMiddleware<AccountActivityMiddleware>();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

@@ -33,10 +33,13 @@ public static class Permissions
     /// <summary>Create, change, cancel and delete events. Guards the event pages; checked by the event service.</summary>
     public const string ManageEvents = "ManageEvents";
 
+    /// <summary>Preview and run data cleanups. Guards <c>/data-cleanup</c>; checked by the data cleanup service.</summary>
+    public const string CleanUpData = "CleanUpData";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes, ManageEvents];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes, ManageEvents, CleanUpData];
 
     /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
@@ -44,7 +47,7 @@ public static class Permissions
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
         ("UsersAndRoles", [ManageUsers, ManageRoles]),
-        ("System", [ViewEventLog]),
+        ("System", [ViewEventLog, CleanUpData]),
     ];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>

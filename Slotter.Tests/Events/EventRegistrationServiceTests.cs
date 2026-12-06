@@ -485,6 +485,33 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         await RegisterAsync(Jdoe, id);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Deleting_the_participant_account_after_the_start_keeps_or_deletes_the_registration(bool deleteOwnedData)
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(places: 5, registration: new EventRegistrationInput(true,
+            Questions: [new EventQuestionInput("Material", BookingAttributeType.Text, true)])));
+        await RegisterAsync(Ben, id, new Dictionary<string, string?> { ["q1"] = "PLA" });
+        F.Time.SetLocal(At(Tuesday, "16:00"));
+        Assert.True((await _service.SetCompletedAsync(Admin, (await ParticipantAsync(id, Ben)).RegistrationId, true)).Succeeded);
+
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, deleteOwnedData)).Succeeded);
+
+        var participants = (await _service.GetPageAsync(Admin, id))!.Participants;
+        if (deleteOwnedData)
+        {
+            Assert.Empty(participants);
+        }
+        else
+        {
+            var kept = Assert.Single(participants);
+            Assert.Equal((null, true), (kept.User, kept.CompletedAt is not null));
+            Assert.Empty(kept.Answers);
+        }
+    }
+
     [Fact]
     public async Task Overview_filters_by_period_and_search()
     {
