@@ -81,3 +81,11 @@ The blocked time list SHALL offer "copy" for every blocked time that belongs to 
 - **GIVEN** a blocked time "Maintenance" for "Laser cutter" on Monday 08:00–10:00
 - **WHEN** the user chooses "copy", sets the date to the next Monday and saves
 - **THEN** a second blocked time exists on the next Monday 08:00–10:00, and the first is unchanged
+
+### Requirement: Sort and search the blocked time list
+The blocked time list SHALL be sortable by clicking the column header of period (by start), resources, instances, reason or creator. A search field SHALL filter the loaded entries by resources, reason or event name and creator, case-insensitive.
+
+#### Scenario: Search by reason
+- **GIVEN** blocked times with reasons "Maintenance" and "Inventory"
+- **WHEN** the user searches "maint"
+- **THEN** only the blocked time "Maintenance" is listed
