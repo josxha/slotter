@@ -3808,4 +3808,10 @@ this is a reminder of an event you registered for.
   <data name="Home_Announcements" xml:space="preserve">
     <value>Announcements</value>
   </data>
+  <data name="List_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="List_NoMatches" xml:space="preserve">
+    <value>No entries match the search.</value>
+  </data>
 </root>

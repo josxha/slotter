@@ -266,3 +266,10 @@ Format:
 - Context: Npgsql's migration lock is a table lock inside the migration transaction. With more than one pending migration it is released when the first migration commits, so a second instance starting at the same time applied the next migration again and failed.
 - Decision: `MigrateDatabaseAsync` holds a session advisory lock (`MigrationLockKey`) on its own unpooled connection from the check for pending migrations until `MigrateAsync` returns; closing the connection frees the lock (a pooled connection would keep it, e.g. after a cancellation right after the grant). The wait is bounded by the migration timeout (refines 035).
 - Consequences: Concurrent starts run their migrations one after another; the second finds nothing pending. A killed instance releases the lock when its connection closes.
+
+## 037 – MudDataGrid for long management lists
+- Date: 2026-12-07
+- Status: Accepted
+- Context: Administrators need to sort and search the resource, blocked time, event, participant and user lists. MudTable offers neither without custom code per page.
+- Decision: These lists use `MudDataGrid` with single-column sort and one search field (`ListSearchField`, matching any shown text with `ListSearch.Matches`). Lists that are loaded completely sort and search in the browser; columns with computed text get a `SortBy`. The user list is paged on the server, so its sort is passed to `UserAdminService` (`UserSort`); empty values sort last. Short lists and time-ordered lists (bookings, event log) stay `MudTable`. Rules: [add-sortable-lists change](https://github.com/josxha/slotter/blob/main/openspec/changes/add-sortable-lists/design.md).
+- Consequences: Without a chosen column, each list keeps the order its service defines. Server-side sort adds one column mapping per sortable user column.

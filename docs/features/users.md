@@ -4,7 +4,7 @@ Create and manage accounts. Path: **Administration → Users** (`/users`). Needs
 
 ## Find an account
 
-Search by user name, name, email or user attribute. Filter by status: all, active, deactivated. The list shows the last activity of each account (sign-in or use of Slotter, at most one update per day). Inactive accounts can be removed in bulk with [Data cleanup](data-cleanup.md).
+Search by user name, name, email or user attribute. Filter by status: all, active, deactivated. Select the header of user name, name, email or last activity to sort by that column. The list shows the last activity of each account (sign-in or use of Slotter, at most one update per day). Inactive accounts can be removed in bulk with [Data cleanup](data-cleanup.md).
 
 ## Create an account
 

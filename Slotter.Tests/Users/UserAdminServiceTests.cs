@@ -497,6 +497,30 @@ public sealed class UserAdminServiceTests : IDisposable
         Assert.Equal(["Administrator"], (await _service.ListAsync(Admin, "admin", UserStatusFilter.Active, 0)).Items.Single().Roles);
     }
 
+    [Fact]
+    public async Task List_sorts_by_column_with_missing_values_last()
+    {
+        await InitAsync();
+        var zoe = await _f.CreateUserAsync("zoe", "Zoe", "Zimmer", "a@example.org");
+        var bob = await _f.CreateUserAsync("bob", "Bob", "Baker");
+        await using (var db = await _f.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await db.Users.Where(u => u.Id == zoe.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastActivityAt, new DateTime(2027, 1, 1)));
+            await db.Users.Where(u => u.Id == _admin.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastActivityAt, new DateTime(2027, 2, 1)));
+        }
+
+        async Task<string[]> Sorted(UserSortField field, bool descending) =>
+            (await _service.ListAsync(Admin, null, UserStatusFilter.All, 0, new UserSort(field, descending))).Items.Select(u => u.UserName).ToArray();
+
+        Assert.Equal(["admin", "bob", "zoe"], await Sorted(UserSortField.UserName, false));
+        Assert.Equal(["zoe", "bob", "admin"], await Sorted(UserSortField.UserName, true));
+        Assert.Equal(["admin", "bob", "zoe"], await Sorted(UserSortField.Name, false));
+        Assert.Equal(["zoe", "admin", "bob"], await Sorted(UserSortField.Email, false));
+        Assert.Equal(["admin", "zoe", "bob"], await Sorted(UserSortField.Email, true));
+        Assert.Equal(["zoe", "admin", "bob"], await Sorted(UserSortField.LastActivity, false));
+        Assert.Equal(["admin", "zoe", "bob"], await Sorted(UserSortField.LastActivity, true));
+    }
+
     /// <summary>Service provider of the fixture plus <paramref name="participant"/>, sharing the fixture's database.</summary>
     private IDisposable WithParticipant(IUserDeletionParticipant participant, out UserAdminService service)
     {

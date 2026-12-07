@@ -4,7 +4,7 @@ A blocked time makes resources unavailable for a period, for example while a mac
 
 ## List
 
-The list shows resources, period, blocked instances, reason and creator, newest start first. A running blocked time is marked **Running**. Filters:
+The list shows resources, period, blocked instances, reason and creator, newest start first. Select a column header to sort by that column, or search the shown text. A running blocked time is marked **Running**. Filters:
 
 - **Period**: "Current and upcoming" (default), "Past" or "All".
 - **Resource** and **Group**.
