@@ -199,25 +199,31 @@ public sealed class UserAdminService(
             .ToList(), total);
     }
 
+    /// <summary>ICU collation of PostgreSQL: culture-aware order (case and accents secondary) independent of the database locale.</summary>
+    private const string SortCollation = "und-x-icu";
+
     private static IOrderedQueryable<ApplicationUser> Sorted(IQueryable<ApplicationUser> query, UserSort sort)
     {
         var d = sort.Descending;
         var ordered = sort.Field switch
         {
-            // Accounts without a value come last in both directions.
-            UserSortField.Name => d
-                ? query.OrderBy(u => u.LastName == null && u.FirstName == null).ThenByDescending(u => u.FirstName).ThenByDescending(u => u.LastName)
-                : query.OrderBy(u => u.LastName == null && u.FirstName == null).ThenBy(u => u.FirstName).ThenBy(u => u.LastName),
-            UserSortField.Email => d
-                ? query.OrderBy(u => u.Email == null).ThenByDescending(u => u.Email)
-                : query.OrderBy(u => u.Email == null).ThenBy(u => u.Email),
+            // Sorted by the shown name ("first last"); accounts without a value come last in both directions.
+            UserSortField.Name => OrderText(query.OrderBy(u => u.FirstName == null && u.LastName == null),
+                u => EF.Functions.Collate(((u.FirstName ?? "") + " " + (u.LastName ?? "")).Trim(), SortCollation), d),
+            UserSortField.Email => OrderText(query.OrderBy(u => u.Email == null), u => EF.Functions.Collate(u.Email!, SortCollation), d),
             UserSortField.LastActivity => d
                 ? query.OrderBy(u => u.LastActivityAt == null).ThenByDescending(u => u.LastActivityAt)
                 : query.OrderBy(u => u.LastActivityAt == null).ThenBy(u => u.LastActivityAt),
-            _ => d ? query.OrderByDescending(u => u.UserName) : query.OrderBy(u => u.UserName),
+            _ => d
+                ? query.OrderByDescending(u => EF.Functions.Collate(u.UserName!, SortCollation))
+                : query.OrderBy(u => EF.Functions.Collate(u.UserName!, SortCollation)),
         };
-        return ordered.ThenBy(u => u.UserName);
+        return ordered.ThenBy(u => EF.Functions.Collate(u.UserName!, SortCollation));
     }
+
+    private static IOrderedQueryable<ApplicationUser> OrderText(IOrderedQueryable<ApplicationUser> query,
+        System.Linq.Expressions.Expression<Func<ApplicationUser, string>> key, bool descending) =>
+        descending ? query.ThenByDescending(key) : query.ThenBy(key);
 
     public async Task<UserDetails?> GetAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {

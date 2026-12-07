@@ -23,7 +23,7 @@ Registering needs no other permission. It is rejected if the event has started, 
 
 ## Manage events
 
-The tab **Manage** (permission "Manage events") shows name, period, used and blocked resources (with "n of m" if not all instances), places, fee per participant and responsible user. Select a column header to sort by that column, or search the shown text. A running event is marked **Running**. Filters:
+The tab **Manage** (permission "Manage events") shows name, period, used and blocked resources (with "n of m" if not all instances), places, fee per participant and responsible user. Select a column header to sort by that column, or search by name, resource or responsible user. A running event is marked **Running**. Filters:
 
 - **Period**: "Current and upcoming" (default, earliest first), "Past" or "All" (latest first).
 - **Show cancelled**: also list cancelled events with their reason.

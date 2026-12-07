@@ -503,6 +503,9 @@ public sealed class UserAdminServiceTests : IDisposable
         await InitAsync();
         var zoe = await _f.CreateUserAsync("zoe", "Zoe", "Zimmer", "a@example.org");
         var bob = await _f.CreateUserAsync("bob", "Bob", "Baker");
+        await _f.CreateUserAsync("ann", "anna");
+        await _f.CreateUserAsync("aerger", lastName: "Ärger");
+        await _f.CreateUserAsync("nobody");
         await using (var db = await _f.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
         {
             await db.Users.Where(u => u.Id == zoe.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastActivityAt, new DateTime(2027, 1, 1)));
@@ -512,13 +515,15 @@ public sealed class UserAdminServiceTests : IDisposable
         async Task<string[]> Sorted(UserSortField field, bool descending) =>
             (await _service.ListAsync(Admin, null, UserStatusFilter.All, 0, new UserSort(field, descending))).Items.Select(u => u.UserName).ToArray();
 
-        Assert.Equal(["admin", "bob", "zoe"], await Sorted(UserSortField.UserName, false));
-        Assert.Equal(["zoe", "bob", "admin"], await Sorted(UserSortField.UserName, true));
-        Assert.Equal(["admin", "bob", "zoe"], await Sorted(UserSortField.Name, false));
-        Assert.Equal(["zoe", "admin", "bob"], await Sorted(UserSortField.Email, false));
-        Assert.Equal(["admin", "zoe", "bob"], await Sorted(UserSortField.Email, true));
-        Assert.Equal(["zoe", "admin", "bob"], await Sorted(UserSortField.LastActivity, false));
-        Assert.Equal(["admin", "zoe", "bob"], await Sorted(UserSortField.LastActivity, true));
+        Assert.Equal(["admin", "aerger", "ann", "bob", "nobody", "zoe"], await Sorted(UserSortField.UserName, false));
+        Assert.Equal(["zoe", "nobody", "bob", "ann", "aerger", "admin"], await Sorted(UserSortField.UserName, true));
+        // Sorted by the shown name ("Ada Admin", "anna", "Ärger", ...), ignoring case and accents; no name last.
+        Assert.Equal(["admin", "ann", "aerger", "bob", "zoe", "nobody"], await Sorted(UserSortField.Name, false));
+        Assert.Equal(["zoe", "bob", "aerger", "ann", "admin", "nobody"], await Sorted(UserSortField.Name, true));
+        Assert.Equal(["zoe", "admin", "aerger", "ann", "bob", "nobody"], await Sorted(UserSortField.Email, false));
+        Assert.Equal(["admin", "zoe", "aerger", "ann", "bob", "nobody"], await Sorted(UserSortField.Email, true));
+        Assert.Equal(["zoe", "admin", "aerger", "ann", "bob", "nobody"], await Sorted(UserSortField.LastActivity, false));
+        Assert.Equal(["admin", "zoe", "aerger", "ann", "bob", "nobody"], await Sorted(UserSortField.LastActivity, true));
     }
 
     /// <summary>Service provider of the fixture plus <paramref name="participant"/>, sharing the fixture's database.</summary>

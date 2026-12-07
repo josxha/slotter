@@ -19,9 +19,9 @@
     {
         <MudDataGrid T="Participant" Items="Shown" QuickFilter="Matches" SortMode="SortMode.Single" Dense="true" Hover="true" Elevation="0">
             <Columns>
-                <TemplateColumn Title="@L["Registration_Field_Participant"]" SortBy="p => NameText(p)">
+                <TemplateColumn Title="@L["Registration_Field_Participant"]" SortBy="p => ListRows.Person(p.User, L)">
                     <CellTemplate>
-                        @NameText(context.Item)
+                        @ListRows.Person(context.Item.User, L)
                         @if (context.Item.Email is { Length: > 0 } email)
                         {
                             <MudText Typo="Typo.caption" Class="d-block">@email</MudText>
@@ -99,9 +99,8 @@
     private bool showCancelled;
     private string? search;
 
-    private bool Matches(Participant p) => ListSearch.Matches(search, NameText(p), p.Email);
+    private bool Matches(Participant p) => ListRows.Matches(search, p, L);
 
-    private string NameText(Participant p) => p.User?.Display ?? L["Booking_DeletedUser"];
 
     private List<Participant> Registered => Page.Participants.Where(p => p.Status == EventRegistrationStatus.Registered).ToList();
 

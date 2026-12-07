@@ -82,7 +82,7 @@ else
         resources = await Service.GetAllAsync();
     }
 
-    private bool Matches(ResourceSummary r) => ListSearch.Matches(search, r.Name, r.Group, r.DefaultSchedule);
+    private bool Matches(ResourceSummary r) => ListRows.Matches(search, r);
 
     private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
 

@@ -3812,6 +3812,6 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Suchen</value>
   </data>
   <data name="List_NoMatches" xml:space="preserve">
-    <value>Keine Einträge passen zur Suche.</value>
+    <value>Keine Einträge passen zur Suche oder zu den Filtern.</value>
   </data>
 </root>

@@ -71,13 +71,13 @@ else
                     }
                 </CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Booking_Field_Resources"]" SortBy="b => ResourcesText(b)">
-                <CellTemplate>@ResourcesText(context.Item)</CellTemplate>
+            <TemplateColumn Title="@L["Booking_Field_Resources"]" SortBy="b => ListRows.Resources(b)">
+                <CellTemplate>@ListRows.Resources(context.Item)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_Instances"]" SortBy="b => b.Instances ?? int.MaxValue">
+            <TemplateColumn Title="@L["Blocked_Field_Instances"]" SortBy="b => ListRows.InstancesKey(b)">
                 <CellTemplate>@InstancesText(context.Item.Instances)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_Reason"]" SortBy="b => ReasonText(b)">
+            <TemplateColumn Title="@L["Blocked_Field_Reason"]" SortBy="b => ListRows.Reason(b)">
                 <CellTemplate>
                     @if (context.Item.Event is { } ev)
                     {
@@ -97,8 +97,8 @@ else
                     }
                 </CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_CreatedBy"]" SortBy="b => CreatedByText(b)">
-                <CellTemplate>@CreatedByText(context.Item)</CellTemplate>
+            <TemplateColumn Title="@L["Blocked_Field_CreatedBy"]" SortBy="b => ListRows.Person(b.CreatedBy, L)">
+                <CellTemplate>@ListRows.Person(context.Item.CreatedBy, L)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
                 <CellTemplate>
@@ -162,13 +162,7 @@ else
         await LoadAsync();
     }
 
-    private bool Matches(BlockedTimeSummary b) => ListSearch.Matches(search, ResourcesText(b), ReasonText(b), CreatedByText(b));
-
-    private static string ResourcesText(BlockedTimeSummary b) => string.Join(", ", b.Resources);
-
-    private static string ReasonText(BlockedTimeSummary b) => b.Event?.Name ?? b.Reason;
-
-    private string CreatedByText(BlockedTimeSummary b) => b.CreatedBy?.Display ?? L["Booking_DeletedUser"];
+    private bool Matches(BlockedTimeSummary b) => ListRows.Matches(search, b, L);
 
     private string InstancesText(int? instances) => instances?.ToString() ?? L["Blocked_AllInstances"];
 

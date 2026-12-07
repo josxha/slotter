@@ -3812,6 +3812,6 @@ this is a reminder of an event you registered for.
     <value>Search</value>
   </data>
   <data name="List_NoMatches" xml:space="preserve">
-    <value>No entries match the search.</value>
+    <value>No entries match the search or filters.</value>
   </data>
 </root>

@@ -57,14 +57,14 @@ else
             <TemplateColumn Title="@L["Event_Field_Resources"]" SortBy="e => ResourcesText(e)">
                 <CellTemplate>@ResourcesText(context.Item)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Registered"]" SortBy="e => e.RegistrationEnabled ? e.Registered : -1">
+            <TemplateColumn Title="@L["Event_Field_Registered"]" SortBy="e => ListRows.RegisteredKey(e)">
                 <CellTemplate>@EventFormat.Registered(context.Item.RegistrationEnabled, context.Item.Registered, context.Item.Places, L)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="e => e.Fee ?? 0m" HeaderStyle="text-align:right" CellStyle="text-align:right">
+            <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="e => ListRows.FeeKey(e)" HeaderStyle="text-align:right" CellStyle="text-align:right">
                 <CellTemplate>@(context.Item.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Responsible"]" SortBy="e => ResponsibleText(e)">
-                <CellTemplate>@ResponsibleText(context.Item)</CellTemplate>
+            <TemplateColumn Title="@L["Event_Field_Responsible"]" SortBy="e => ListRows.Person(e.Responsible, L)">
+                <CellTemplate>@ListRows.Person(context.Item.Responsible, L)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
                 <CellTemplate>
@@ -99,11 +99,9 @@ else
     private async Task LoadAsync() =>
         items = await Service.GetAllAsync((await AuthState).User, new EventListFilter(period, showCancelled)) ?? [];
 
-    private bool Matches(EventSummary e) => ListSearch.Matches(search, e.Name, ResourcesText(e), ResponsibleText(e));
+    private bool Matches(EventSummary e) => ListRows.Matches(search, e, L);
 
     private string ResourcesText(EventSummary e) => EventFormat.Resources(e.Resources, L);
-
-    private string ResponsibleText(EventSummary e) => e.Responsible?.Display ?? L["Booking_DeletedUser"];
 
     private async Task PeriodChanged(EventPeriod value)
     {

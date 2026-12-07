@@ -270,6 +270,6 @@ Format:
 ## 037 – MudDataGrid for long management lists
 - Date: 2026-12-07
 - Status: Accepted
-- Context: Administrators need to sort and search the resource, blocked time, event, participant and user lists. MudTable offers neither without custom code per page.
-- Decision: These lists use `MudDataGrid` with single-column sort and one search field (`ListSearchField`, matching any shown text with `ListSearch.Matches`). Lists that are loaded completely sort and search in the browser; columns with computed text get a `SortBy`. The user list is paged on the server, so its sort is passed to `UserAdminService` (`UserSort`); empty values sort last. Short lists and time-ordered lists (bookings, event log) stay `MudTable`. Rules: [add-sortable-lists change](https://github.com/josxha/slotter/blob/main/openspec/changes/add-sortable-lists/design.md).
-- Consequences: Without a chosen column, each list keeps the order its service defines. Server-side sort adds one column mapping per sortable user column.
+- Context: Administrators need to sort and search the resource, blocked time, event, participant and user lists.
+- Decision: These lists use `MudDataGrid` with single-column sort and one search field; the server-paged user list sorts in the query. Short and time-ordered lists stay `MudTable`. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-07-add-sortable-lists/design.md).
+- Consequences: Without a chosen column each list keeps its service order.

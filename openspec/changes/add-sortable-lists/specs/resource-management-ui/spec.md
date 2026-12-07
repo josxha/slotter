@@ -10,4 +10,4 @@ The resource list SHALL be sortable by clicking the column header of name, group
 
 #### Scenario: No match
 - **WHEN** the user searches "xyz"
-- **THEN** the list says that no entries match the search
+- **THEN** the list says that no entries match the search or filters
