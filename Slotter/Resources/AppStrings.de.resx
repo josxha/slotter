@@ -3808,6 +3808,12 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Announcements" xml:space="preserve">
     <value>Ankündigungen</value>
   </data>
+  <data name="List_Search" xml:space="preserve">
+    <value>Suchen</value>
+  </data>
+  <data name="List_NoMatches" xml:space="preserve">
+    <value>Keine Einträge passen zur Suche oder zu den Filtern.</value>
+  </data>
   <data name="Home_Book" xml:space="preserve">
     <value>Ressource buchen</value>
   </data>

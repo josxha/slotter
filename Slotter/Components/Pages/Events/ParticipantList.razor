@@ -8,6 +8,7 @@
 <MudPaper Class="pa-4" Outlined="true" data-testid="participants">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
         <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Registration_Participants", Registered.Count]</MudText>
+        <ListSearchField @bind-Value="search"/>
         <MudSwitch T="bool" @bind-Value="showCancelled" Color="Color.Primary" Label="@L["Event_Filter_ShowCancelled"]"/>
     </MudStack>
     @if (Shown.Count == 0)
@@ -16,70 +17,75 @@
     }
     else
     {
-        <MudTable Items="Shown" Dense="true" Hover="true" Elevation="0">
-            <HeaderContent>
-                <MudTh>@L["Registration_Field_Participant"]</MudTh>
-                <MudTh>@L["Registration_Field_RegisteredAt"]</MudTh>
-                <MudTh>@L["Registration_Field_Answers"]</MudTh>
-                <MudTh>@L["Event_Field_Fee"]</MudTh>
-                <MudTh>@L["Registration_Field_Completed"]</MudTh>
-                <MudTh></MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["Registration_Field_Participant"]">
-                    @(context.User?.Display ?? L["Booking_DeletedUser"])
-                    @if (context.Email is { Length: > 0 } email)
-                    {
-                        <MudText Typo="Typo.caption" Class="d-block">@email</MudText>
-                    }
-                    @if (context.Status == EventRegistrationStatus.Cancelled)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Registration_StatusCancelled"]</MudChip>
-                        @if (context.CancellationReason is { } reason)
+        <MudDataGrid T="Participant" Items="Shown" QuickFilter="Matches" SortMode="SortMode.Single" Dense="true" Hover="true" Elevation="0">
+            <Columns>
+                <TemplateColumn Title="@L["Registration_Field_Participant"]" SortBy="p => ListRows.Person(p.User, L)">
+                    <CellTemplate>
+                        @ListRows.Person(context.Item.User, L)
+                        @if (context.Item.Email is { Length: > 0 } email)
                         {
-                            <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
+                            <MudText Typo="Typo.caption" Class="d-block">@email</MudText>
                         }
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["Registration_Field_RegisteredAt"]">@Clock.ToLocal(context.RegisteredAt).ToString("g")</MudTd>
-                <MudTd DataLabel="@L["Registration_Field_Answers"]">
-                    @foreach (var answer in context.Answers)
-                    {
-                        <div><strong>@answer.Label:</strong> @EventAnswerFormat.Text(answer, L)</div>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["Event_Field_Fee"]">
-                    @if (context.Fee is { } fee && fee > 0)
-                    {
-                        <MudCheckBox T="bool" Value="context.PaidAt is not null" ValueChanged="v => SetPaidAsync(context, v)" Color="Color.Primary"
-                                     Label="@($"{CurrencyFormat.Format(fee, App.Value.Currency)} · {L["Registration_Paid"]}")" Dense="true"
-                                     data-testid="paid"/>
-                    }
-                    else
-                    {
-                        @L["Event_Free"]
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["Registration_Field_Completed"]">
-                    @if (context.Status == EventRegistrationStatus.Registered && Page.HasStarted)
-                    {
-                        <MudCheckBox T="bool" Value="context.CompletedAt is not null" ValueChanged="v => SetCompletedAsync(context, v)"
-                                     Color="Color.Primary" Dense="true" aria-label="@L["Registration_Field_Completed"]" data-testid="completed"/>
-                    }
-                    else if (context.CompletedAt is not null)
-                    {
-                        <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success"/>
-                    }
-                </MudTd>
-                <MudTd Style="text-align: right">
-                    @if (context.Status == EventRegistrationStatus.Registered && !Page.HasEnded)
-                    {
-                        <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error" Size="Size.Small" OnClick="() => RemoveAsync(context)"
-                                       aria-label="@L["Registration_Remove"]" title="@L["Registration_Remove"]" data-testid="remove"/>
-                    }
-                </MudTd>
-            </RowTemplate>
-        </MudTable>
+                        @if (context.Item.Status == EventRegistrationStatus.Cancelled)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Registration_StatusCancelled"]</MudChip>
+                            @if (context.Item.CancellationReason is { } reason)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
+                            }
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Registration_Field_RegisteredAt"]" SortBy="p => p.RegisteredAt">
+                    <CellTemplate>@Clock.ToLocal(context.Item.RegisteredAt).ToString("g")</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Registration_Field_Answers"]" Sortable="false">
+                    <CellTemplate>
+                        @foreach (var answer in context.Item.Answers)
+                        {
+                            <div><strong>@answer.Label:</strong> @EventAnswerFormat.Text(answer, L)</div>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="p => p.PaidAt is not null">
+                    <CellTemplate>
+                        @if (context.Item.Fee is { } fee && fee > 0)
+                        {
+                            <MudCheckBox T="bool" Value="context.Item.PaidAt is not null" ValueChanged="v => SetPaidAsync(context.Item, v)" Color="Color.Primary"
+                                         Label="@($"{CurrencyFormat.Format(fee, App.Value.Currency)} · {L["Registration_Paid"]}")" Dense="true"
+                                         data-testid="paid"/>
+                        }
+                        else
+                        {
+                            @L["Event_Free"]
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Registration_Field_Completed"]" SortBy="p => p.CompletedAt is not null">
+                    <CellTemplate>
+                        @if (context.Item.Status == EventRegistrationStatus.Registered && Page.HasStarted)
+                        {
+                            <MudCheckBox T="bool" Value="context.Item.CompletedAt is not null" ValueChanged="v => SetCompletedAsync(context.Item, v)"
+                                         Color="Color.Primary" Dense="true" aria-label="@L["Registration_Field_Completed"]" data-testid="completed"/>
+                        }
+                        else if (context.Item.CompletedAt is not null)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success"/>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Sortable="false" CellStyle="text-align: right">
+                    <CellTemplate>
+                        @if (context.Item.Status == EventRegistrationStatus.Registered && !Page.HasEnded)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error" Size="Size.Small" OnClick="() => RemoveAsync(context.Item)"
+                                           aria-label="@L["Registration_Remove"]" title="@L["Registration_Remove"]" data-testid="remove"/>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+        </MudDataGrid>
     }
 </MudPaper>
 
@@ -91,6 +97,10 @@
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private bool showCancelled;
+    private string? search;
+
+    private bool Matches(Participant p) => ListRows.Matches(search, p, L);
+
 
     private List<Participant> Registered => Page.Participants.Where(p => p.Status == EventRegistrationStatus.Registered).ToList();
 

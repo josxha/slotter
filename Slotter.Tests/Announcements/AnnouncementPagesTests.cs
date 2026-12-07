@@ -14,36 +14,13 @@ namespace Slotter.Tests.Announcements;
 /// <summary>Management page access and the announcements on the home page.</summary>
 public sealed class AnnouncementPagesTests : IAsyncLifetime
 {
-    private const string Password = "Secret-123";
     private readonly SlotterWebFactory _factory = new();
 
     public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
 
-    private async Task<HttpClient> SignedInAsync(string userName, params string[] permissions)
-    {
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
-            Assert.True((await users.CreateAsync(user, Password)).Succeeded);
-            var role = new IdentityRole(userName + "-role");
-            Assert.True((await roles.CreateAsync(role)).Succeeded);
-            foreach (var permission in permissions)
-            {
-                Assert.True((await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, permission))).Succeeded);
-            }
-
-            Assert.True((await users.AddToRoleAsync(user, role.Name!)).Succeeded);
-        }
-
-        var client = _factory.Client();
-        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = Password });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        return client;
-    }
+    private Task<HttpClient> SignedInAsync(string userName, params string[] permissions) => _factory.SignedInClientAsync(userName, permissions);
 
     private async Task AddAsync(string title, AnnouncementAudience audience, string text = "Line 1\nLine 2")
     {

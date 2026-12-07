@@ -1,10 +1,14 @@
+using System.Net;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.Tests.Data;
 
@@ -65,6 +69,35 @@ public class SlotterWebFactory(IReadOnlyDictionary<string, string>? settings = n
     /// <summary>A client that does not follow redirects, so tests can assert them.</summary>
     public HttpClient Client() =>
         CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+
+    /// <summary>
+    /// A <see cref="Client"/> signed in as a new account <paramref name="userName"/> (password "Secret-123", email
+    /// <c>{userName}@example.org</c>) with a role that holds <paramref name="permissions"/>.
+    /// </summary>
+    public async Task<HttpClient> SignedInClientAsync(string userName, params string[] permissions)
+    {
+        const string password = "Secret-123";
+        using (var scope = Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
+            Assert.True((await users.CreateAsync(user, password)).Succeeded);
+            var role = new IdentityRole(userName + "-role");
+            Assert.True((await roles.CreateAsync(role)).Succeeded);
+            foreach (var permission in permissions)
+            {
+                Assert.True((await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, permission))).Succeeded);
+            }
+
+            Assert.True((await users.AddToRoleAsync(user, role.Name!)).Succeeded);
+        }
+
+        var client = Client();
+        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = password });
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        return client;
+    }
 
     // DisposeAsync disposes the host before it calls Dispose(bool), so both check first.
     public override ValueTask DisposeAsync()

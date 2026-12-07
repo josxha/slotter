@@ -24,43 +24,45 @@ else if (resources.Count == 0)
 }
 else
 {
-    @if (groups.Count > 0)
-    {
-        <MudSelect T="int?" @bind-Value="groupFilter" Label="@L["Res_List_FilterGroup"]" Clearable="true" ToStringFunc="GroupName"
-                   Class="mb-2" Style="max-width: 320px">
-            @foreach (var group in groups)
-            {
-                <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
-            }
-        </MudSelect>
-    }
-    <MudTable Items="Filtered" Hover="true" Dense="true">
-        <HeaderContent>
-            <MudTh>@L["Res_Col_Name"]</MudTh>
-            <MudTh>@L["Res_Col_Group"]</MudTh>
-            <MudTh>@L["Res_Col_Price"]</MudTh>
-            <MudTh>@L["Res_Col_Instances"]</MudTh>
-            <MudTh>@L["Res_Col_Schedule"]</MudTh>
-            <MudTh>@L["Res_Col_Access"]</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="@L["Res_Col_Name"]">
-                <MudLink Href="@($"resources/{context.Id}")">@context.Name</MudLink>
-            </MudTd>
-            <MudTd DataLabel="@L["Res_Col_Group"]">@context.Group</MudTd>
-            <MudTd DataLabel="@L["Res_Col_Price"]">@CurrencyFormat.Format(context.PricePerHour, App.Value.Currency)</MudTd>
-            <MudTd DataLabel="@L["Res_Col_Instances"]">@context.Instances</MudTd>
-            <MudTd DataLabel="@L["Res_Col_Schedule"]">@context.DefaultSchedule</MudTd>
-            <MudTd DataLabel="@L["Res_Col_Access"]">@ResourceText.Access(context, L)</MudTd>
-            <MudTd Style="text-align: right; white-space: nowrap">
-                <CopyButton Href="@($"resources/new?copy={context.Id}")"/>
-                <MudIconButton Href="@($"resources/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
-                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
+    <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+        <ListSearchField @bind-Value="search"/>
+        @if (groups.Count > 0)
+        {
+            <MudSelect T="int?" @bind-Value="groupFilter" Label="@L["Res_List_FilterGroup"]" Clearable="true" ToStringFunc="GroupName"
+                       Style="max-width: 320px">
+                @foreach (var group in groups)
+                {
+                    <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+    </MudStack>
+    <MudDataGrid T="ResourceSummary" Items="Filtered" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
+                 data-testid="resources">
+        <Columns>
+            <TemplateColumn Title="@L["Res_Col_Name"]" SortBy="r => r.Name">
+                <CellTemplate><MudLink Href="@($"resources/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
+            <TemplateColumn Title="@L["Res_Col_Price"]" SortBy="r => r.PricePerHour">
+                <CellTemplate>@CurrencyFormat.Format(context.Item.PricePerHour, App.Value.Currency)</CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="r => r.Instances" Title="@L["Res_Col_Instances"]"/>
+            <PropertyColumn Property="r => r.DefaultSchedule" Title="@L["Res_Col_Schedule"]"/>
+            <TemplateColumn Title="@L["Res_Col_Access"]" SortBy="r => ResourceText.Access(r, L)">
+                <CellTemplate>@ResourceText.Access(context.Item, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
+                <CellTemplate>
+                    <CopyButton Href="@($"resources/new?copy={context.Item.Id}")"/>
+                    <MudIconButton Href="@($"resources/{context.Item.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                    <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+    </MudDataGrid>
 }
 
 @code {
@@ -69,6 +71,7 @@ else
     private List<ResourceSummary>? resources;
     private List<NamedItem<int>> groups = [];
     private int? groupFilter;
+    private string? search;
 
     private IEnumerable<ResourceSummary> Filtered =>
         groupFilter is { } id ? resources!.Where(r => r.GroupId == id) : resources!;
@@ -78,6 +81,8 @@ else
         groups = await Service.GetGroupsAsync();
         resources = await Service.GetAllAsync();
     }
+
+    private bool Matches(ResourceSummary r) => ListRows.Matches(search, r);
 
     private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
 

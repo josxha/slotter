@@ -28,6 +28,18 @@ public sealed record UserSummary(
     IReadOnlyList<string> Roles,
     DateTime? LastActivityAt = null);
 
+/// <summary>Column the user list is sorted by. Ties are broken by user name.</summary>
+public enum UserSortField
+{
+    UserName,
+    Name,
+    Email,
+    LastActivity,
+}
+
+/// <param name="Descending">Reverse order. Accounts without the value (e.g. never active) always come last.</param>
+public sealed record UserSort(UserSortField Field = UserSortField.UserName, bool Descending = false);
+
 public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
 /// <summary>
@@ -140,7 +152,12 @@ public sealed class UserAdminService(
     public const int MaxLength = 256;
 
     /// <summary>Accounts sorted by user name, filtered by search term (see <see cref="UserSearch"/>, plus attribute values) and status.</summary>
-    public async Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, CancellationToken ct = default)
+    public Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, CancellationToken ct = default) =>
+        ListAsync(actor, term, status, page, new UserSort(), ct);
+
+    /// <summary>As <see cref="ListAsync(ClaimsPrincipal, string?, UserStatusFilter, int, CancellationToken)"/>, sorted by <paramref name="sort"/>.</summary>
+    public async Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, UserSort sort,
+        CancellationToken ct = default)
     {
         if (!await IsPermittedAsync(actor, ct))
         {
@@ -166,7 +183,7 @@ public sealed class UserAdminService(
         };
 
         var total = await query.CountAsync(ct);
-        var users = await query.OrderBy(u => u.UserName)
+        var users = await Sorted(query, sort)
             .Skip(Math.Max(page, 0) * PageSize)
             .Take(PageSize)
             .Select(u => new
@@ -181,6 +198,32 @@ public sealed class UserAdminService(
                 u.LastActivityAt))
             .ToList(), total);
     }
+
+    /// <summary>ICU collation of PostgreSQL: culture-aware order (case and accents secondary) independent of the database locale.</summary>
+    private const string SortCollation = "und-x-icu";
+
+    private static IOrderedQueryable<ApplicationUser> Sorted(IQueryable<ApplicationUser> query, UserSort sort)
+    {
+        var d = sort.Descending;
+        var ordered = sort.Field switch
+        {
+            // Sorted by the shown name ("first last"); accounts without a value come last in both directions.
+            UserSortField.Name => OrderText(query.OrderBy(u => u.FirstName == null && u.LastName == null),
+                u => EF.Functions.Collate(((u.FirstName ?? "") + " " + (u.LastName ?? "")).Trim(), SortCollation), d),
+            UserSortField.Email => OrderText(query.OrderBy(u => u.Email == null), u => EF.Functions.Collate(u.Email!, SortCollation), d),
+            UserSortField.LastActivity => d
+                ? query.OrderBy(u => u.LastActivityAt == null).ThenByDescending(u => u.LastActivityAt)
+                : query.OrderBy(u => u.LastActivityAt == null).ThenBy(u => u.LastActivityAt),
+            _ => d
+                ? query.OrderByDescending(u => EF.Functions.Collate(u.UserName!, SortCollation))
+                : query.OrderBy(u => EF.Functions.Collate(u.UserName!, SortCollation)),
+        };
+        return ordered.ThenBy(u => EF.Functions.Collate(u.UserName!, SortCollation));
+    }
+
+    private static IOrderedQueryable<ApplicationUser> OrderText(IOrderedQueryable<ApplicationUser> query,
+        System.Linq.Expressions.Expression<Func<ApplicationUser, string>> key, bool descending) =>
+        descending ? query.ThenByDescending(key) : query.ThenBy(key);
 
     public async Task<UserDetails?> GetAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {

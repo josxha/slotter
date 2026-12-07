@@ -23,7 +23,7 @@ Registering needs no other permission. It is rejected if the event has started, 
 
 ## Manage events
 
-The tab **Manage** (permission "Manage events") shows name, period, used and blocked resources (with "n of m" if not all instances), places, fee per participant and responsible user. A running event is marked **Running**. Filters:
+The tab **Manage** (permission "Manage events") shows name, period, used and blocked resources (with "n of m" if not all instances), places, fee per participant and responsible user. Select a column header to sort by that column, or search by name, resource or responsible user. A running event is marked **Running**. Filters:
 
 - **Period**: "Current and upcoming" (default, earliest first), "Past" or "All" (latest first).
 - **Show cancelled**: also list cancelled events with their reason.
@@ -68,7 +68,7 @@ Ended and cancelled events open read-only.
 
 ## Participants
 
-On the event page, holders of "Manage events" see all registrations with time, answers, fee and status:
+On the event page, holders of "Manage events" see all registrations with time, answers, fee and status. Search by name or email, or sort by name, registration, payment or completion:
 
 - **Paid**: mark the fee as paid (only for a fee above 0).
 - **Completed**: available from the start of the event. Marking adds the completion role of the event, if any; you need every permission the role has at that moment. Removing the mark keeps the role.

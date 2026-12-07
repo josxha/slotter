@@ -1,0 +1,10 @@
+@* Search field of a sortable list; the list filters its rows with ListSearch.Matches. *@
+<MudTextField T="string" Value="Value" ValueChanged="ValueChanged" Label="@L["List_Search"]" Immediate="true" DebounceInterval="200"
+              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="min-width: 240px; max-width: 360px"
+              data-testid="list-search"/>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+}

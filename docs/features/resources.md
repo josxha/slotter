@@ -42,7 +42,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
 
 ## Resource list
 
-The list is sorted by group, resources without group last. Filter it with **Filter by group**.
+The list is sorted by group, resources without group last. Filter it with **Filter by group**, search by name, group or schedule, or select a column header to sort by that column.
 
 ## Delete a resource
 
