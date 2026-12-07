@@ -1,0 +1,18 @@
+/* Below the button, right-aligned. Without CSS anchor positioning: below the app bar at the right edge. */
+.static-menu {
+    inset: auto;
+    top: var(--mud-appbar-height);
+    right: 8px;
+    margin: 0;
+    padding: 8px 0;
+    min-width: 160px;
+    border: none;
+    color: var(--mud-palette-text-primary);
+}
+
+@supports (anchor-name: --a) {
+    .static-menu {
+        top: anchor(bottom);
+        right: anchor(right);
+    }
+}

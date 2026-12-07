@@ -69,7 +69,7 @@
 }
 
 .cal-open {
-    border-top: 3px solid var(--oh);
+    border-top: 2px solid color-mix(in srgb, var(--oh) 55%, transparent);
 }
 
 .cal-closed {
@@ -123,19 +123,23 @@
     opacity: 0.8;
 }
 
+/* Light tints with a darker edge: entries stay readable over schedule bands and hour lines. */
 .cal-booked {
-    background: var(--mud-palette-secondary-lighten);
-    color: var(--mud-palette-secondary-text);
+    background: #EEF1F4;
+    color: #3E4C59;
+    border-left: 3px solid #9AA5B1;
 }
 
 .cal-own {
-    background: var(--mud-palette-primary);
-    color: var(--mud-palette-primary-text);
+    background: #DCEBFB;
+    color: #0F4C8A;
+    border-left: 3px solid var(--mud-palette-primary);
 }
 
 .cal-blocked {
-    background: var(--mud-palette-error-lighten);
-    color: var(--mud-palette-error-text);
+    background: repeating-linear-gradient(135deg, #FCE8E6 0 6px, #F9DCD9 6px 12px);
+    color: #8A2A22;
+    border-left: 3px solid #E57368;
 }
 
 @media (max-width: 600px) {

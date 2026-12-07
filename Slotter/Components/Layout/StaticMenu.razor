@@ -1,0 +1,25 @@
+@* Dropdown for static SSR pages (account pages), which have no circuit to open a MudMenu: an HTML popover that the browser
+   opens, closes on outside click or Escape and places below the button. Looks like the MudMenu of interactive pages. *@
+<MudButton Variant="Variant.Text" Color="Color.Inherit" StartIcon="@StartIcon" EndIcon="@Icons.Material.Filled.ArrowDropDown"
+           title="@Title" aria-label="@Title" Style="@($"text-transform: none; anchor-name: --{Id}")" popovertarget="@Id"
+           data-testid="@($"{Id}-button")">
+    @Label
+</MudButton>
+<div id="@Id" popover class="static-menu mud-paper mud-elevation-8" style="@($"position-anchor: --{Id}")">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Element id of the popover; unique on the page.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter] public string? StartIcon { get; set; }
+
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Button text; may hide itself on small screens.</summary>
+    [Parameter] public RenderFragment? Label { get; set; }
+
+    /// <summary>Menu entries, e.g. <see cref="StaticMenuItem"/>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -2326,8 +2326,8 @@ deine Buchung wurde storniert.
   <data name="Nav_Book" xml:space="preserve">
     <value>Buchen</value>
   </data>
-  <data name="Nav_MyBookings" xml:space="preserve">
-    <value>Meine Buchungen</value>
+  <data name="Nav_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
     <value>Stornofrist (Minuten)</value>
@@ -2519,7 +2519,7 @@ deine Buchung wurde storniert.
     <value>Storniert</value>
   </data>
   <data name="MyBookings_Title" xml:space="preserve">
-    <value>Meine Buchungen</value>
+    <value>Buchungen</value>
   </data>
   <data name="MyBookings_Mine" xml:space="preserve">
     <value>Meine Buchungen</value>

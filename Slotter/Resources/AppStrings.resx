@@ -2326,8 +2326,8 @@ your booking was cancelled.
   <data name="Nav_Book" xml:space="preserve">
     <value>Book</value>
   </data>
-  <data name="Nav_MyBookings" xml:space="preserve">
-    <value>My bookings</value>
+  <data name="Nav_Bookings" xml:space="preserve">
+    <value>Bookings</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
     <value>Cancellation deadline (minutes)</value>
@@ -2519,7 +2519,7 @@ your booking was cancelled.
     <value>Cancelled</value>
   </data>
   <data name="MyBookings_Title" xml:space="preserve">
-    <value>My bookings</value>
+    <value>Bookings</value>
   </data>
   <data name="MyBookings_Mine" xml:space="preserve">
     <value>My bookings</value>

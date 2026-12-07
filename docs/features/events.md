@@ -17,7 +17,7 @@ The tab **Upcoming** lists scheduled events that have not ended and that you may
 
 Registering needs no other permission. It is rejected if the event has started, has no place left, or is restricted to roles you do not hold. The fee shown at registration applies, even if the organizer changes it later. Payment happens outside Slotter.
 
-**Cancel registration** is possible until the start; the place becomes free. You can register again later. Your registrations are listed in [My bookings](bookings.md#my-bookings) under **Events**.
+**Cancel registration** is possible until the start; the place becomes free. You can register again later. Your registrations are listed in [Bookings](bookings.md#bookings) under **Events**.
 
 ![Event page with registration form and participant list](../images/screenshots/event-page.png){ .screenshot }
 
@@ -60,7 +60,7 @@ Ended and cancelled events open read-only.
 
 ## Bookings and blocked times of an event
 
-- Each used instance is one booking for the responsible user with price 0 and without reminder. It appears in **My bookings** and **All bookings** marked with the event name.
+- Each used instance is one booking for the responsible user with price 0 and without reminder. It appears in **My bookings** and **All bookings** on **Bookings** marked with the event name.
 - Each blocked resource is one blocked time with the event name as reason. It appears under **Blocked times** marked with the event name, without edit actions.
 - Moving the event, changing its resources or the responsible user updates these bookings and blocked times. The booking history shows each change.
 - They cannot be changed or cancelled on the booking or blocked time pages; change the event instead.
@@ -84,7 +84,7 @@ Cancelled registrations stay in the list with time, user and reason.
 
 ## Emails
 
-The responsible user gets an email when someone else creates an event for them or makes them responsible, and when someone else cancels their event. The link opens the event for users with "Manage events", otherwise **My bookings**. Users whose bookings are cancelled because of an event get the cancellation email naming the event.
+The responsible user gets an email when someone else creates an event for them or makes them responsible, and when someone else cancels their event. The link opens the event for users with "Manage events", otherwise **Bookings**. Users whose bookings are cancelled because of an event get the cancellation email naming the event.
 
 Participants get an email when they register (with fee and answers), when they are removed, when the event is cancelled and when its period changes, and a reminder before the start like for bookings. Confirmation and reminder use the language of the registration. The responsible user gets an email when someone registers or cancels their registration, with the free places.
 

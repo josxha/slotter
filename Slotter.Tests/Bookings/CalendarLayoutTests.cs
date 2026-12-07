@@ -95,6 +95,26 @@ public sealed class CalendarLayoutTests
     }
 
     [Fact]
+    public void Block_of_all_instances_has_no_free_row()
+    {
+        var blocked = new CalendarEntry(At("00:00"), At("23:59"), CalendarEntryKind.Blocked, Blocked: 2, Instances: 2);
+        var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Null(free);
+    }
+
+    [Fact]
+    public void Block_of_some_instances_keeps_the_free_row()
+    {
+        var blocked = new CalendarEntry(At("08:00"), At("18:00"), CalendarEntryKind.Blocked, Blocked: 1, Instances: 2);
+        var (rows, free) = CalendarLayout.Rows(2, [blocked]);
+
+        Assert.Single(rows);
+        Assert.Equal(1, free);
+    }
+
+    [Fact]
     public void Bookings_alone_may_need_more_rows_than_instances()
     {
         var (rows, free) = CalendarLayout.Rows(1, [E("13:00", "14:00"), E("13:30", "15:00")]);

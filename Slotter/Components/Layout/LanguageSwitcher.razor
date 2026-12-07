@@ -6,8 +6,8 @@
 @inject NavigationManager NavigationManager
 
 @* Switching culture needs a full page load so the circuit restarts with the new culture.
-   Interactive: dropdown, navigate with forceLoad. Static SSR (account pages) cannot open a menu: plain links with
-   enhanced navigation disabled. *@
+   Interactive: dropdown, navigate with forceLoad. Static SSR (account pages): the same dropdown as an HTML popover with
+   plain links, enhanced navigation disabled. *@
 @if (RendererInfo.IsInteractive)
 {
     <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["Language_Switch"]">
@@ -25,13 +25,15 @@
 }
 else
 {
-    <MudButtonGroup Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" aria-label="@L["Language_Switch"]">
-        @foreach (var culture in LocalizationExtensions.SupportedCultures)
-        {
-            <MudButton Disabled="@(culture == Current)" title="@L[$"Language_{culture}"]" Href="@SwitchUrl(culture)"
-                       data-enhance-nav="false">@culture.ToUpperInvariant()</MudButton>
-        }
-    </MudButtonGroup>
+    <StaticMenu Id="language-menu" StartIcon="@Icons.Material.Filled.Translate" Title="@L["Language_Switch"]">
+        <Label>@Current.ToUpperInvariant()</Label>
+        <ChildContent>
+            @foreach (var culture in LocalizationExtensions.SupportedCultures)
+            {
+                <StaticMenuItem Href="@SwitchUrl(culture)" Disabled="@(culture == Current)" data-enhance-nav="false">@L[$"Language_{culture}"]</StaticMenuItem>
+            }
+        </ChildContent>
+    </StaticMenu>
 }
 
 @code {
