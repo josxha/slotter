@@ -23,55 +23,57 @@
     </MudSelect>
 </MudStack>
 
-<MudTable T="UserSummary" @ref="table" ServerData="LoadAsync" Hover="true" Dense="true" RowsPerPage="UserAdminService.PageSize">
-    <HeaderContent>
-        <MudTh>@L["User_Col_UserName"]</MudTh>
-        <MudTh>@L["User_Col_Name"]</MudTh>
-        <MudTh>@L["User_Col_Email"]</MudTh>
-        <MudTh>@L["User_Col_LoginMethod"]</MudTh>
-        <MudTh>@L["User_Col_Roles"]</MudTh>
-        <MudTh>@L["User_Col_Status"]</MudTh>
-        <MudTh>@L["User_Col_LastActivity"]</MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="@L["User_Col_UserName"]"><MudLink Href="@($"users/{context.Id}")">@context.UserName</MudLink></MudTd>
-        <MudTd DataLabel="@L["User_Col_Name"]">@context.FullName</MudTd>
-        <MudTd DataLabel="@L["User_Col_Email"]">@context.Email</MudTd>
-        <MudTd DataLabel="@L["User_Col_LoginMethod"]">@UserText.LoginMethod(context.LoginMethod, L)</MudTd>
-        <MudTd DataLabel="@L["User_Col_Roles"]">@string.Join(", ", context.Roles)</MudTd>
-        <MudTd DataLabel="@L["User_Col_Status"]">
-            @if (context.IsDeactivated)
-            {
-                <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
-            }
-            else
-            {
-                @L["User_Status_Active"]
-            }
-        </MudTd>
-        <MudTd DataLabel="@L["User_Col_LastActivity"]">
-            @(context.LastActivityAt is { } at ? Clock.ToLocal(at).ToString("d", CultureInfo.CurrentCulture) : L["User_LastActivity_Never"])
-        </MudTd>
-    </RowTemplate>
+<MudDataGrid T="UserSummary" @ref="grid" ServerData="LoadAsync" SortMode="SortMode.Single" Hover="true" Dense="true"
+             RowsPerPage="UserAdminService.PageSize" data-testid="users">
+    <Columns>
+        <PropertyColumn Property="u => u.UserName" Title="@L["User_Col_UserName"]">
+            <CellTemplate><MudLink Href="@($"users/{context.Item.Id}")">@context.Item.UserName</MudLink></CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="u => u.FullName" Title="@L["User_Col_Name"]"/>
+        <PropertyColumn Property="u => u.Email" Title="@L["User_Col_Email"]"/>
+        <TemplateColumn Title="@L["User_Col_LoginMethod"]" Sortable="false">
+            <CellTemplate>@UserText.LoginMethod(context.Item.LoginMethod, L)</CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="@L["User_Col_Roles"]" Sortable="false">
+            <CellTemplate>@string.Join(", ", context.Item.Roles)</CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="@L["User_Col_Status"]" Sortable="false">
+            <CellTemplate>
+                @if (context.Item.IsDeactivated)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
+                }
+                else
+                {
+                    @L["User_Status_Active"]
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <PropertyColumn Property="u => u.LastActivityAt" Title="@L["User_Col_LastActivity"]">
+            <CellTemplate>
+                @(context.Item.LastActivityAt is { } at ? Clock.ToLocal(at).ToString("d", CultureInfo.CurrentCulture) : L["User_LastActivity_Never"])
+            </CellTemplate>
+        </PropertyColumn>
+    </Columns>
     <NoRecordsContent>
         <MudText>@L["User_List_Empty"]</MudText>
     </NoRecordsContent>
     <PagerContent>
-        <MudTablePager HideRowsPerPage="true"/>
+        <MudDataGridPager T="UserSummary" PageSizeOptions="[UserAdminService.PageSize]"/>
     </PagerContent>
-</MudTable>
+</MudDataGrid>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    private MudTable<UserSummary>? table;
+    private MudDataGrid<UserSummary>? grid;
     private string? term;
     private UserStatusFilter status = UserStatusFilter.All;
 
-    private async Task<TableData<UserSummary>> LoadAsync(TableState state, CancellationToken ct)
+    private async Task<GridData<UserSummary>> LoadAsync(GridState<UserSummary> state, CancellationToken ct)
     {
-        var page = await Service.ListAsync((await AuthState).User, term, status, state.Page, ct);
-        return new TableData<UserSummary> { Items = page.Items, TotalItems = page.Total };
+        var page = await Service.ListAsync((await AuthState).User, term, status, state.Page, UserListSort.From(state.SortDefinitions.FirstOrDefault()), ct);
+        return new GridData<UserSummary> { Items = page.Items, TotalItems = page.Total };
     }
 
     private async Task SearchChanged(string? value)
@@ -88,9 +90,9 @@
 
     private async Task ReloadAsync()
     {
-        if (table is not null)
+        if (grid is not null)
         {
-            await table.ReloadServerData();
+            await grid.ReloadServerData();
         }
     }
 }

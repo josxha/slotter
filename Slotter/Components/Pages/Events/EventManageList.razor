@@ -11,6 +11,7 @@
 </MudStack>
 
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <ListSearchField @bind-Value="search"/>
     <MudSelect T="EventPeriod" Value="period" ValueChanged="PeriodChanged" Label="@L["Blocked_Filter_Period"]" Style="min-width: 220px"
                data-testid="period-filter">
         @foreach (var p in Enum.GetValues<EventPeriod>())
@@ -32,53 +33,57 @@ else if (items.Count == 0)
 }
 else
 {
-    <MudTable Items="items" Hover="true" Dense="true" data-testid="events">
-        <HeaderContent>
-            <MudTh>@L["Event_Field_Name"]</MudTh>
-            <MudTh>@L["Event_Field_Period"]</MudTh>
-            <MudTh>@L["Event_Field_Resources"]</MudTh>
-            <MudTh>@L["Event_Field_Registered"]</MudTh>
-            <MudTh Style="text-align:right">@L["Event_Field_Fee"]</MudTh>
-            <MudTh>@L["Event_Field_Responsible"]</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="@L["Event_Field_Name"]">
-                <MudLink Href="@($"events/{context.Id}")">@context.Name</MudLink>
-                @if (context.IsRunning)
-                {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>
-                }
-                @if (context.Status == EventStatus.Cancelled)
-                {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ml-2" title="@context.CancellationReason">
-                        @L["Event_StatusCancelled"]
-                    </MudChip>
-                    <MudText Typo="Typo.caption" Class="d-block">@context.CancellationReason</MudText>
-                }
-            </MudTd>
-            <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>
-            <MudTd DataLabel="@L["Event_Field_Resources"]">@EventFormat.Resources(context.Resources, L)</MudTd>
-            <MudTd DataLabel="@L["Event_Field_Registered"]">@EventFormat.Registered(context.RegistrationEnabled, context.Registered, context.Places, L)</MudTd>
-            <MudTd DataLabel="@L["Event_Field_Fee"]" Style="text-align:right">
-                @(context.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])
-            </MudTd>
-            <MudTd DataLabel="@L["Event_Field_Responsible"]">@(context.Responsible?.Display ?? L["Booking_DeletedUser"])</MudTd>
-            <MudTd Style="text-align: right; white-space: nowrap">
-                <CopyButton Href="@($"events/new?copy={context.Id}")"/>
-                @if (context.IsChangeable)
-                {
-                    <MudIconButton OnClick="() => CancelAsync(context)" Icon="@Icons.Material.Filled.EventBusy" Color="Color.Error"
-                                   aria-label="@L["Event_Cancel"]" title="@L["Event_Cancel"]" Size="Size.Small"/>
-                }
-                else
-                {
-                    <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                                   aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
-                }
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
+    <MudDataGrid T="EventSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true" data-testid="events">
+        <Columns>
+            <TemplateColumn Title="@L["Event_Field_Name"]" SortBy="e => e.Name">
+                <CellTemplate>
+                    <MudLink Href="@($"events/{context.Item.Id}")">@context.Item.Name</MudLink>
+                    @if (context.Item.IsRunning)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>
+                    }
+                    @if (context.Item.Status == EventStatus.Cancelled)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ml-2" title="@context.Item.CancellationReason">
+                            @L["Event_StatusCancelled"]
+                        </MudChip>
+                        <MudText Typo="Typo.caption" Class="d-block">@context.Item.CancellationReason</MudText>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Period"]" SortBy="e => e.Start">
+                <CellTemplate>@BlockedTimeFormat.Period(context.Item.Start, context.Item.End, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Resources"]" SortBy="e => ResourcesText(e)">
+                <CellTemplate>@ResourcesText(context.Item)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Registered"]" SortBy="e => ListRows.RegisteredKey(e)">
+                <CellTemplate>@EventFormat.Registered(context.Item.RegistrationEnabled, context.Item.Registered, context.Item.Places, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="e => ListRows.FeeKey(e)" HeaderStyle="text-align:right" CellStyle="text-align:right">
+                <CellTemplate>@(context.Item.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Responsible"]" SortBy="e => ListRows.Person(e.Responsible, L)">
+                <CellTemplate>@ListRows.Person(context.Item.Responsible, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
+                <CellTemplate>
+                    <CopyButton Href="@($"events/new?copy={context.Item.Id}")"/>
+                    @if (context.Item.IsChangeable)
+                    {
+                        <MudIconButton OnClick="() => CancelAsync(context.Item)" Icon="@Icons.Material.Filled.EventBusy" Color="Color.Error"
+                                       aria-label="@L["Event_Cancel"]" title="@L["Event_Cancel"]" Size="Size.Small"/>
+                    }
+                    else
+                    {
+                        <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                       aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+    </MudDataGrid>
 }
 
 @code {
@@ -87,11 +92,16 @@ else
     private List<EventSummary>? items;
     private EventPeriod period = EventPeriod.CurrentAndUpcoming;
     private bool showCancelled;
+    private string? search;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
     private async Task LoadAsync() =>
         items = await Service.GetAllAsync((await AuthState).User, new EventListFilter(period, showCancelled)) ?? [];
+
+    private bool Matches(EventSummary e) => ListRows.Matches(search, e, L);
+
+    private string ResourcesText(EventSummary e) => EventFormat.Resources(e.Resources, L);
 
     private async Task PeriodChanged(EventPeriod value)
     {

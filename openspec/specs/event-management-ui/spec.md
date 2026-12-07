@@ -101,3 +101,11 @@ Selecting a cancelled entry SHALL show the cancellation reason. The history SHAL
 - **GIVEN** the event was cancelled with reason "Trainer ill"
 - **WHEN** the user opens the event and selects the entry "cancelled"
 - **THEN** "Trainer ill" is shown
+
+### Requirement: Sort and search the event list
+The "Manage" tab SHALL be sortable by clicking the column header of name, period (by start), resources, registered participants, fee or responsible user. A search field SHALL filter the loaded events by name, resources and responsible user, case-insensitive.
+
+#### Scenario: Sort by name
+- **GIVEN** upcoming events "Resin workshop" and "Laser introduction"
+- **WHEN** the user sorts the "Manage" tab by name
+- **THEN** "Laser introduction" is listed first
