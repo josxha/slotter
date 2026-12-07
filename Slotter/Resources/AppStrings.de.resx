@@ -2178,6 +2178,9 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Booking_Problem_Conflict" xml:space="preserve">
     <value>{Resource} ist bereits gebucht: {From}–{To}.</value>
   </data>
+  <data name="Booking_Problem_UserDeactivated" xml:space="preserve">
+    <value>Dieses Konto ist deaktiviert; niemand kann dafür buchen.</value>
+  </data>
   <data name="Booking_Problem_UserNotFound" xml:space="preserve">
     <value>Den Nutzer dieser Buchung gibt es nicht mehr.</value>
   </data>
@@ -2448,6 +2451,21 @@ deine Buchung wurde storniert.
   </data>
   <data name="Book_CannotChange" xml:space="preserve">
     <value>Du kannst diese Buchung nicht ändern.</value>
+  </data>
+  <data name="Book_For" xml:space="preserve">
+    <value>Buchen für</value>
+  </data>
+  <data name="Book_ForHelp" xml:space="preserve">
+    <value>Ressourcen, Optionen und Öffnungszeiten richten sich nach der gewählten Person.</value>
+  </data>
+  <data name="Book_ForMe" xml:space="preserve">
+    <value>Für mich</value>
+  </data>
+  <data name="Book_ForRequired" xml:space="preserve">
+    <value>Wähle, für wen die Buchung ist.</value>
+  </data>
+  <data name="Book_ForToContinue" xml:space="preserve">
+    <value>Wähle die Person, um mit der gewählten Ressource und Zeit fortzufahren.</value>
   </data>
   <data name="Book_ForUser" xml:space="preserve">
     <value>Buchung für {0}</value>

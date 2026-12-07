@@ -38,6 +38,9 @@ public enum BookingProblemCode
     /// <summary>The booking belongs to an event and is changed and cancelled only through it.</summary>
     BelongsToEvent,
     UserNotFound,
+
+    /// <summary>A new booking for another user whose account is deactivated.</summary>
+    UserDeactivated,
     BookingNotFound,
     NotAllowed,
     OwnBookingCannotBeChanged,
