@@ -89,7 +89,7 @@ Each row SHALL show the uncancelled bookings and the blocked times of the resour
 - **THEN** the row "Laser cutter" shows "Blocked: Out of order"
 
 ### Requirement: Compact rows for instances
-Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row. A resource with several instances SHALL get one more row without entries, labeled "{name} ({n}×)" where n is the number of instances not used by any entry that day, or "{name}" if n is 0. Rows SHALL NOT represent specific instances.
+Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row. A resource with several instances SHALL get one more free row "{name} ({n}×)", n being the instances not used by any entry that day, or "{name}" if n is 0, unless blocked times block all instances at one moment that day. Rows SHALL NOT represent specific instances.
 
 #### Scenario: Four laser cutters, two bookings at once
 - **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
@@ -115,6 +115,21 @@ Bookings of a resource SHALL be placed on as few rows as possible, so that overl
 - **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–18:00
 - **WHEN** the user opens Monday
 - **THEN** one row shows the blocked time and the free row is "Prusa MK4 (1×)"
+
+#### Scenario: All instances blocked
+- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked all Monday
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with the blocked time and no free row
+
+#### Scenario: All instances blocked for some hours
+- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked Monday 08:00–10:00 and is open until 18:00
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows without free row, and the slots from 10:00 are selectable in both rows
+
+#### Scenario: Two blocked times together
+- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–12:00 and 1 instance blocked 10:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with the blocked times and no free row
 
 #### Scenario: One instance
 - **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
@@ -270,7 +285,7 @@ Each blocked instance SHALL be shown on a row that has no booking at that time, 
 #### Scenario: Booking kept during a full block
 - **GIVEN** "Prusa MK4" with 5 instances has all instances blocked Monday 08:00–18:00 and a booking 13:00–14:00 was kept
 - **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 5 rows with the blocked time, the booking is shown on top of one of them, and the free row is "Prusa MK4"
+- **THEN** "Prusa MK4" has 5 rows with the blocked time, the booking is shown on top of one of them, and there is no free row
 
 ### Requirement: Coloured opening hours
 For each schedule of a resource (default and role-specific) that has a colour, each row of the resource SHALL show the schedule's effective open windows of the day as a background band in that colour, for every viewer; the tooltip of a slot SHALL name the coloured schedules open at that time. Below the grid the calendar SHALL show a legend with name and colour of each coloured schedule in the shown days.

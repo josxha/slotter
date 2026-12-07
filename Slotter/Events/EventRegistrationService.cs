@@ -87,7 +87,7 @@ public sealed record EventPageInfo(
     bool CanManage,
     IReadOnlyList<Participant> Participants);
 
-/// <summary>A registration in "My bookings".</summary>
+/// <summary>A registration on the bookings page.</summary>
 public sealed record MyRegistration(
     int EventId,
     string Name,

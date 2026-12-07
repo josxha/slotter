@@ -19,15 +19,15 @@ If someone else booked the time in the meantime, saving returns to the start tim
 
 All selected resources are booked together or not at all. After saving, the booking page opens and a confirmation email is sent to the user the booking is for.
 
-## My bookings
+## Bookings
 
-Path: **My bookings** (`/bookings`). Lists your bookings that have not ended, by start. **Show cancelled** includes cancelled bookings. Select a booking to open it.
+Path: **Bookings** (`/bookings`). Lists your bookings that have not ended, by start. **Show cancelled** includes cancelled bookings. Select a booking to open it.
 
 Below, **Events** lists your [event registrations](events.md#register) for events that have not ended, with a link to the event page. With **Show cancelled**, cancelled registrations are listed with their reason.
 
 ## All bookings
 
-Holders of "View bookings" and administrators see the tabs **Mine** and **All bookings** on **My bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
+Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
 
 ## Booking page
 

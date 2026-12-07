@@ -20,7 +20,7 @@ The permission catalog SHALL contain "Manage events". Only signed-in users holdi
 - **THEN** the events overview is shown without management functions
 
 ### Requirement: Events navigation entry
-The main navigation SHALL show "Events" as a top-level entry after "My bookings" to all signed-in users. The administration navigation SHALL NOT list it.
+The main navigation SHALL show "Events" as a top-level entry after "Bookings" to all signed-in users. The administration navigation SHALL NOT list it.
 
 #### Scenario: Entry shown
 - **GIVEN** a user whose only permission is "Manage events"

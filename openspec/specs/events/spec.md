@@ -143,7 +143,7 @@ An authorized user SHALL delete a cancelled or ended event after confirmation. A
 - **THEN** the event no longer exists
 
 ### Requirement: Emails to the responsible user
-The responsible user SHALL get an email when another user creates an event with them as responsible or changes the responsible user to them, and when another user cancels their event. The email SHALL contain name, period, resources, the acting user and, on cancellation, the reason. Its link SHALL open the event for recipients with "Manage events" and "My bookings" otherwise. A failed delivery SHALL NOT undo the operation.
+The responsible user SHALL get an email when another user creates an event with them as responsible or changes the responsible user to them, and when another user cancels their event. The email SHALL contain name, period, resources, the acting user and, on cancellation, the reason. Its link SHALL open the event for recipients with "Manage events" and the bookings page otherwise. A failed delivery SHALL NOT undo the operation.
 
 #### Scenario: Assigned by someone else
 - **WHEN** "admin" creates an event with responsible "assistant"

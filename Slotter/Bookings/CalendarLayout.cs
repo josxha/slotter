@@ -25,7 +25,8 @@ public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKi
 
 /// <summary>A resource in the calendar.</summary>
 /// <param name="Rows">Rows with entries; empty rows only for a resource with one instance and no entry.</param>
-/// <param name="FreeRowCount">Instances unused all day, shown on the extra free row; null if the resource has no free row (one instance).</param>
+/// <param name="FreeRowCount">Instances unused all day, shown on the extra free row; null if the resource has no free row (one instance,
+/// or all instances blocked at one moment).</param>
 /// <param name="CanBook">The viewer may book the resource for themselves.</param>
 /// <param name="Closed">Periods of the shown range outside the opening hours that apply to the viewer.</param>
 /// <param name="Slots">Slot starts of the resource's grid within the shown range; empty unless <paramref name="CanBook"/>.</param>
@@ -92,6 +93,8 @@ public static class CalendarLayout
     /// new row while there are fewer rows than instances, else on top of the row with the fewest blocked entries at that time
     /// (a booking kept despite the blocked time).
     /// Within a row blocked entries come first, so that bookings are drawn over them.
+    /// No free row if blocked times together block every instance at one moment: the rows of the blocked instances stay
+    /// selectable outside them. Bookings alone keep the free row.
     /// </summary>
     public static (List<List<CalendarEntry>> Rows, int? FreeRowCount) Rows(int instances, IEnumerable<CalendarEntry> entries)
     {
@@ -120,7 +123,26 @@ public static class CalendarLayout
             return (rows, null);
         }
 
+        if (MaxOverlap(list.Where(e => e.Kind == CalendarEntryKind.Blocked)) >= instances)
+        {
+            return (rows, null);
+        }
+
         return (rows, Math.Max(0, instances - rows.Count));
+    }
+
+    /// <summary>Largest number of <paramref name="entries"/> at one moment (end exclusive).</summary>
+    private static int MaxOverlap(IEnumerable<CalendarEntry> entries)
+    {
+        var max = 0;
+        var open = 0;
+        foreach (var (_, delta) in entries.SelectMany(e => new[] { (e.Start, 1), (e.End, -1) }).OrderBy(p => p.Item1).ThenBy(p => p.Item2))
+        {
+            open += delta;
+            max = Math.Max(max, open);
+        }
+
+        return max;
     }
 
     /// <summary>
