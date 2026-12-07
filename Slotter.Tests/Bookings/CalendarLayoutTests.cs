@@ -58,7 +58,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked, E("13:00", "14:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Equal(0, free);
+        Assert.Null(free); // all instances blocked
         Assert.Equal([CalendarEntryKind.Blocked, CalendarEntryKind.Booking], rows[0].Select(e => e.Kind));
     }
 
@@ -91,7 +91,7 @@ public sealed class CalendarLayoutTests
 
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r => Assert.Single(r, e => e.Kind == CalendarEntryKind.Blocked));
-        Assert.Equal(0, free);
+        Assert.Null(free); // all instances blocked
     }
 
     [Fact]
@@ -102,6 +102,38 @@ public sealed class CalendarLayoutTests
 
         Assert.Equal(2, rows.Count);
         Assert.Null(free);
+    }
+
+    [Fact]
+    public void Block_of_all_instances_for_some_hours_has_no_free_row()
+    {
+        var blocked = new CalendarEntry(At("08:00"), At("10:00"), CalendarEntryKind.Blocked, Blocked: 2, Instances: 2);
+        var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked, E("12:00", "13:00")]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Null(free);
+    }
+
+    [Fact]
+    public void Two_blocked_times_that_together_block_all_instances_have_no_free_row()
+    {
+        var first = new CalendarEntry(At("08:00"), At("12:00"), CalendarEntryKind.Blocked, Blocked: 1, Instances: 2);
+        var second = new CalendarEntry(At("10:00"), At("14:00"), CalendarEntryKind.Blocked, Blocked: 1, Instances: 2);
+        var (rows, free) = CalendarLayout.Rows(2, [first, second]);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Null(free);
+    }
+
+    [Fact]
+    public void Blocked_times_one_after_another_keep_the_free_row()
+    {
+        var first = new CalendarEntry(At("08:00"), At("10:00"), CalendarEntryKind.Blocked, Blocked: 1, Instances: 2);
+        var second = new CalendarEntry(At("10:00"), At("12:00"), CalendarEntryKind.Blocked, Blocked: 1, Instances: 2);
+        var (rows, free) = CalendarLayout.Rows(2, [first, second]);
+
+        Assert.Single(rows);
+        Assert.Equal(1, free);
     }
 
     [Fact]

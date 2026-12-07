@@ -4,7 +4,7 @@ namespace Slotter.Components.Layout;
 
 /// <summary>
 /// Slotter colours: white background, neutral greys, one blue for actions and the selected navigation entry.
-/// Calendar entry colours are in BookingCalendar.razor.css; schedule colours in wwwroot/app.css.
+/// Calendar entries mix these colours with white (BookingCalendar.razor.css); schedule colours are in wwwroot/app.css.
 /// </summary>
 public static class SlotterTheme
 {
@@ -16,7 +16,7 @@ public static class SlotterTheme
     private const string Line = "#E1E4E8"; // Dividers, borders
     private const string Green = "#2F855A"; // Success
     private const string Red = "#C53030"; // Error
-    private const string Amber = "#B7791F"; // Warning
+    private const string Amber = "#975A16"; // Warning (white text 5.4:1)
 
     public static readonly MudTheme Theme = new()
     {

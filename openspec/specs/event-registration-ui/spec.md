@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pages for event registration: events overview, event page, participant list, registration settings in the event form and registrations in My bookings.
+Pages for event registration: events overview, event page, participant list, registration settings in the event form and registrations on the bookings page.
 
 ## Requirements
 
