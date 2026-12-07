@@ -115,6 +115,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();
+        services.AddScoped<Slotter.Home.HomeService>();
         services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, EventLogDeletionParticipant>();

@@ -235,7 +235,7 @@
     <value>Willkommen bei Slotter</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
-    <value>Slotter wird gerade vorbereitet. Funktionen erscheinen hier in Kürze.</value>
+    <value>Ressourcen buchen, freie Zeiten sehen und dich für Veranstaltungen anmelden.</value>
   </data>
   <data name="Home_Title" xml:space="preserve">
     <value>Startseite</value>
@@ -3813,5 +3813,44 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="List_NoMatches" xml:space="preserve">
     <value>Keine Einträge passen zur Suche oder zu den Filtern.</value>
+  </data>
+  <data name="Home_Book" xml:space="preserve">
+    <value>Ressource buchen</value>
+  </data>
+  <data name="Home_Calendar" xml:space="preserve">
+    <value>Buchungskalender</value>
+  </data>
+  <data name="Home_Events" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="Home_Register" xml:space="preserve">
+    <value>Für eine Veranstaltung anmelden</value>
+  </data>
+  <data name="Home_Agenda" xml:space="preserve">
+    <value>Nächste 4 Wochen</value>
+  </data>
+  <data name="Home_Agenda_Empty" xml:space="preserve">
+    <value>In den nächsten 4 Wochen ist nichts geplant.</value>
+  </data>
+  <data name="Home_UpcomingEvents" xml:space="preserve">
+    <value>Kommende Veranstaltungen</value>
+  </data>
+  <data name="Home_UpcomingEvents_Empty" xml:space="preserve">
+    <value>In den nächsten 4 Wochen sind keine Veranstaltungen zur Anmeldung offen.</value>
+  </data>
+  <data name="Home_Full" xml:space="preserve">
+    <value>Ausgebucht</value>
+  </data>
+  <data name="Home_FreePlaces" xml:space="preserve">
+    <value>{0} Plätze frei</value>
+  </data>
+  <data name="Home_Kind_Booking" xml:space="preserve">
+    <value>Buchung</value>
+  </data>
+  <data name="Home_Kind_Registered" xml:space="preserve">
+    <value>Angemeldet</value>
+  </data>
+  <data name="Home_Kind_Open" xml:space="preserve">
+    <value>Anmeldung offen</value>
   </data>
 </root>

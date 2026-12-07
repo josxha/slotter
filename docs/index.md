@@ -71,6 +71,14 @@ hide:
 
     [Events](features/events.md)
 
+-   **Home page**
+
+    ---
+
+    See your bookings and events of the next 4 weeks and start booking from the home page.
+
+    [Home page](features/home.md)
+
 -   **Announcements**
 
     ---

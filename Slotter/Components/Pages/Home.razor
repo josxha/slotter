@@ -1,21 +1,111 @@
 @page "/"
 @using Slotter.Announcements
+@using Slotter.Authorization
+@using Slotter.Home
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
 @inject AnnouncementService Announcements
+@inject HomeService Agenda
+@inject IAuthorizationService Authorization
 
 <AppPageTitle Title="@L["Home_Title"]"/>
 
 <MudText Typo="Typo.h3" GutterBottom="true">@L["Home_Heading"]</MudText>
 <MudText Class="mb-4">@L["Home_Intro"]</MudText>
 
-@if (announcements is { Count: > 0 })
+@if (loaded)
 {
-    <AnnouncementCards Items="announcements"/>
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mb-6" data-testid="home-actions">
+        @if (signedIn)
+        {
+            @if (canBook)
+            {
+                <MudButton Href="book" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.EventAvailable"
+                           data-testid="home-book">@L["Home_Book"]</MudButton>
+            }
+            <MudButton Href="calendar" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ViewTimeline">@L["Home_Calendar"]</MudButton>
+            <MudButton Href="events" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Groups">@L["Home_Events"]</MudButton>
+        }
+        else
+        {
+            <MudButton Href="account/login?ReturnUrl=%2Fbook" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.EventAvailable" data-testid="home-book">@L["Home_Book"]</MudButton>
+            <MudButton Href="account/login?ReturnUrl=%2Fevents" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Groups"
+                       data-testid="home-register">@L["Home_Register"]</MudButton>
+        }
+    </MudStack>
+
+    @if (Shown is { Count: > 0 })
+    {
+        <div class="mb-6">
+            <AnnouncementCards Items="Shown"/>
+        </div>
+    }
+
+    <section aria-labelledby="home-agenda" data-testid="home-agenda">
+        <MudText Typo="Typo.h5" Class="mb-2" id="home-agenda">@L[signedIn ? "Home_Agenda" : "Home_UpcomingEvents"]</MudText>
+        @if (Days is not { Count: > 0 })
+        {
+            <MudText>@L[signedIn ? "Home_Agenda_Empty" : "Home_UpcomingEvents_Empty"]</MudText>
+        }
+        else
+        {
+            <MudStack Spacing="3">
+                @foreach (var day in Days)
+                {
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Class="mb-1"><b>@DayText(day.Date)</b></MudText>
+                        <MudStack Spacing="1">
+                            @foreach (var item in day.Items)
+                            {
+                                <MudPaper Outlined="true" Class="@($"pa-2 home-item home-{item.Kind.ToString().ToLowerInvariant()}")" data-testid="agenda-item"
+                                          data-kind="@item.Kind">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
+                                        <MudText Typo="Typo.body2" Style="min-width: 7.5rem">@HomeAgenda.Times(item, day.Date, CultureInfo.CurrentCulture)</MudText>
+                                        <MudLink Href="@item.Link">@item.Title</MudLink>
+                                        @if (item.Detail is { } detail)
+                                        {
+                                            <MudText Typo="Typo.caption">@detail</MudText>
+                                        }
+                                        <MudSpacer/>
+                                        @if (item.FreePlaces is { } free)
+                                        {
+                                            <MudText Typo="Typo.caption">@(free == 0 ? L["Home_Full"] : L["Home_FreePlaces", free])</MudText>
+                                        }
+                                        <MudChip T="string" Size="Size.Small" Variant="@(item.Kind == AgendaKind.Registered ? Variant.Filled : Variant.Outlined)"
+                                                 Color="@(item.Kind == AgendaKind.Registered ? Color.Primary : Color.Default)">@L[$"Home_Kind_{item.Kind}"]</MudChip>
+                                    </MudStack>
+                                </MudPaper>
+                            }
+                        </MudStack>
+                    </div>
+                }
+            </MudStack>
+        }
+    </section>
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    private List<ShownAnnouncement>? announcements;
+    private bool loaded;
+    private bool signedIn;
+    private bool canBook;
 
-    protected override async Task OnInitializedAsync() => announcements = await Announcements.GetShownAsync((await AuthState).User);
+    // Kept from prerendering, so the interactive render does not query announcements and agenda again.
+    [PersistentState] public List<ShownAnnouncement>? Shown { get; set; }
+
+    [PersistentState] public List<AgendaDay>? Days { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        signedIn = user.Identity?.IsAuthenticated == true;
+        canBook = signedIn && (await Authorization.AuthorizeAsync(user, Permissions.BookResources)).Succeeded;
+        Shown ??= await Announcements.GetShownAsync(user);
+        Days ??= signedIn ? await Agenda.GetAgendaAsync(user) : await Agenda.GetPublicAgendaAsync();
+        loaded = true;
+    }
+
+    private static string DayText(DateOnly date) => date.ToDateTime(TimeOnly.MinValue).ToString("D", CultureInfo.CurrentCulture);
 }

@@ -116,6 +116,7 @@ builder.Services.AddScoped<EventEmailSender>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
+builder.Services.AddScoped<Slotter.Home.HomeService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
 builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
