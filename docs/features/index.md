@@ -17,7 +17,7 @@ Slotter describes what can be booked, when, and by whom, with a few building blo
 | [Announcements](announcements.md) | Short notes on the home page for everyone, signed-in users or some roles. | "Resin sold out" for role "Member" until Friday. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" Monday 09:45–11:15 uses the laser cutter, blocks 2 of 4 printers and has 5 places; participants get the role "Laser cutter" on completion. |
 
-Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md).
+Starting point with your next bookings and events: [Home page](home.md). Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md).
 
 ## General
 

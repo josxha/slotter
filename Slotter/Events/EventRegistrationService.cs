@@ -175,6 +175,23 @@ public sealed class EventRegistrationService(
             .ToList();
     }
 
+    /// <summary>
+    /// Scheduled events open to all signed-in users with registration on that start after now and before <paramref name="until"/>, by
+    /// start; shown to visitors who are not signed in.
+    /// </summary>
+    public async Task<List<EventOverviewItem>> GetPublicUpcomingAsync(DateTime until, CancellationToken ct = default)
+    {
+        var now = clock.Now;
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var list = await db.Events.AsNoTracking()
+            .Where(e => e.Status == EventStatus.Scheduled && e.RegistrationEnabled && e.RegistrationAccess == EventRegistrationAccess.AllUsers
+                        && e.Start > now && e.Start < until)
+            .OrderBy(e => e.Start).ThenBy(e => e.Id).ToListAsync(ct);
+        var counts = await ActiveCountsAsync(db, list.Select(e => e.Id).ToList(), ct);
+        return list.Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
+            EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), null)).ToList();
+    }
+
     /// <summary>The event page for the current user; null if the event does not exist or the user may not view it.</summary>
     public async Task<EventPageInfo?> GetPageAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {

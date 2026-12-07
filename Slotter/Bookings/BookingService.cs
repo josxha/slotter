@@ -541,12 +541,21 @@ public sealed class BookingService(
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
-    public async Task<List<BookingSummary>> GetMineAsync(ClaimsPrincipal actor, bool includeCancelled, CancellationToken ct = default)
+    public async Task<List<BookingSummary>> GetMineAsync(ClaimsPrincipal actor, bool includeCancelled, CancellationToken ct = default) =>
+        await GetMineAsync(actor, includeCancelled, null, ct);
+
+    /// <summary>As <see cref="GetMineAsync(ClaimsPrincipal, bool, CancellationToken)"/>, limited to bookings that start before <paramref name="until"/>.</summary>
+    public async Task<List<BookingSummary>> GetMineAsync(ClaimsPrincipal actor, bool includeCancelled, DateTime? until, CancellationToken ct = default)
     {
         var me = UserId(actor);
         var now = clock.Now;
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var query = db.Bookings.AsNoTracking().Where(b => b.UserId == me && b.End > now);
+        if (until is { } end)
+        {
+            query = query.Where(b => b.Start < end);
+        }
+
         if (!includeCancelled)
         {
             query = query.Where(b => b.CancelledAt == null);

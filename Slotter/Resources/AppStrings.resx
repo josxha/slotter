@@ -235,7 +235,7 @@
     <value>Welcome to Slotter</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
-    <value>Slotter is getting ready. Features will appear here soon.</value>
+    <value>Book resources, see free times and register for events.</value>
   </data>
   <data name="Home_Title" xml:space="preserve">
     <value>Home</value>
@@ -3807,5 +3807,44 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Home_Announcements" xml:space="preserve">
     <value>Announcements</value>
+  </data>
+  <data name="Home_Book" xml:space="preserve">
+    <value>Book a resource</value>
+  </data>
+  <data name="Home_Calendar" xml:space="preserve">
+    <value>Booking calendar</value>
+  </data>
+  <data name="Home_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Home_Register" xml:space="preserve">
+    <value>Register for an event</value>
+  </data>
+  <data name="Home_Agenda" xml:space="preserve">
+    <value>Next 4 weeks</value>
+  </data>
+  <data name="Home_Agenda_Empty" xml:space="preserve">
+    <value>Nothing planned in the next 4 weeks.</value>
+  </data>
+  <data name="Home_UpcomingEvents" xml:space="preserve">
+    <value>Upcoming events</value>
+  </data>
+  <data name="Home_UpcomingEvents_Empty" xml:space="preserve">
+    <value>No events open for registration in the next 4 weeks.</value>
+  </data>
+  <data name="Home_Full" xml:space="preserve">
+    <value>Fully booked</value>
+  </data>
+  <data name="Home_FreePlaces" xml:space="preserve">
+    <value>{0} places free</value>
+  </data>
+  <data name="Home_Kind_Booking" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Home_Kind_Registered" xml:space="preserve">
+    <value>Registered</value>
+  </data>
+  <data name="Home_Kind_Open" xml:space="preserve">
+    <value>Open for registration</value>
   </data>
 </root>
