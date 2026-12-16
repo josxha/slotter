@@ -740,7 +740,7 @@ public sealed class BookingServiceTests() : BookingTestBase
 
         /// <summary>
         /// Another writer holds the write lock with an uncommitted booking when the request starts. With a deferred transaction the
-        /// request would read before that commit and book the same instance; with the write lock (`WriteLock`) it waits and sees the booking.
+        /// request would read before that commit and book the same instance; with the write lock (<see cref="WriteLock"/>) it waits and sees the booking.
         /// </summary>
         public async Task RunWhileAnotherWriterHoldsTheLockAsync()
         {

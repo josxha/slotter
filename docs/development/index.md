@@ -8,7 +8,7 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 - [Git](https://git-scm.com/downloads).
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 - [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS): runs the database for development and tests.
-- [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@2.3.0`.
+- [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](https://github.com/josxha/slotter/blob/main/.github/workflows/ci.yml).
 - Optional: an AI coding agent.
 
 ## Build and test
@@ -41,15 +41,15 @@ Technical choices of either kind (library, data model, architecture) go into the
 
 ### Steps
 
-1. **Issue**: describe the change in an [issue](https://github.com/josxha/slotter/issues/new/choose) with a template. Add a priority label (`P1` highest to `P4`).
+1. **Issue**: describe the change in an [issue](https://github.com/josxha/slotter/issues/new/choose) with a template. A maintainer adds a priority label (`P1` highest to `P4`).
 2. **Branch**: create a branch from `main`.
-3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`). A person reviews it before implementation.
-4. **Implement**: code, tests in `Slotter.Tests`, docs in `docs/`. Check off the tasks of the change. Run `dotnet test` and `openspec validate --all --strict`.
-5. **Draft pull request**: title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue.
-6. **AI review**: an AI code review checks the pull request. Fix the findings, answer and resolve each thread.
-7. **Human review**: mark the pull request ready for review. The reviewer may request changes to code, docs and the OpenSpec change.
-8. **Spec change only – archive**: after approval, archive the change (`openspec archive <change>`). This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
-9. **Merge** into `main`.
+3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
+4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. For a spec change, ask a maintainer in the pull request to review the proposal before you implement it.
+5. **Implement**: code, tests in `Slotter.Tests`, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test` and `openspec validate --all --strict`.
+6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
+7. **Human review**: mark the pull request ready for review. A maintainer reviews it and may request changes to code, docs and the OpenSpec change.
+8. **Spec change only – archive**: after approval, the author archives the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`. The reviewer checks only this commit; CI must pass again.
+9. **Merge**: a maintainer merges into `main`.
 
 CI (`.github/workflows/ci.yml`) runs `dotnet test` and `openspec validate --all --strict` on every pull request. Rules for code, commits and docs: [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md). Architecture: [arc42 documentation](architecture.md).
 

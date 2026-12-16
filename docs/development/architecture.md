@@ -123,7 +123,15 @@ See the [decision log](decisions.md).
 
 ## 10. Quality Requirements
 
-Quality scenarios are the scenarios in the specs. Tests in `Slotter.Tests` verify them; CI runs them on every pull request.
+Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on every pull request. There are no separate quality scenarios yet. Where the quality goals are checked:
+
+| Goal | Check |
+|---|---|
+| Correctness | Concurrency tests in `BookingServiceTests` (e.g. `Concurrent_requests_for_the_last_instance`). |
+| Maintainability | CI: `dotnet test`, `openspec validate --all --strict`, strict docs build. |
+| Usability | Manual checks in English and German; no automated checks. |
+| Data protection | `PermissionTests`, `DataCleanupServiceTests`. |
+| Operability | Tests run all migrations on PostgreSQL (template database); CI builds the Docker image. |
 
 ## 11. Risks and Technical Debt
 

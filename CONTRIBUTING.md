@@ -10,11 +10,7 @@ Issues and pull requests are welcome. By contributing you agree that your contri
 
 ## Pull requests
 
-- Title in [Conventional Commits](https://www.conventionalcommits.org/) format, e.g. `feat: add resource management`.
-- New behavior is specified as an OpenSpec change in `openspec/changes/` and covered by tests in `Slotter.Tests`.
-- `dotnet test` passes.
-- Documentation in `docs/` is updated where users, operators or contributors are affected.
-- Keep the pull request in draft until it is ready for review.
+Follow the [change workflow](https://josxha.github.io/slotter/development/#change-workflow). Only spec changes need an OpenSpec change; implementation changes (e.g. layout, refactoring) do not.
 
 ## Code of conduct
 
