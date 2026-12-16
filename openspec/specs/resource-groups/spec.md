@@ -50,7 +50,7 @@ The system SHALL record an event in the event log with acting user and group nam
 - **THEN** the event log contains an entry naming the user and "3D printing"
 
 ### Requirement: Group pages
-Users with "manage resources" SHALL list groups sorted by name with the number of resources, and create, edit and delete groups. All texts SHALL be available in English and German.
+Users with "Manage resources" SHALL list groups sorted by name with the number of resources, and create, edit and delete groups. All texts SHALL be available in English and German.
 
 #### Scenario: List groups
 - **GIVEN** "Laser cutting" with 1 resource and "3D printing" with 3 resources

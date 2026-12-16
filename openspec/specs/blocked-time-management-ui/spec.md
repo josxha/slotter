@@ -7,10 +7,10 @@ Defines the page to list, create, change, end and delete blocked times, its perm
 ## Requirements
 
 ### Requirement: Manage blocked times permission
-The permission catalog SHALL contain "Manage blocked times". Only signed-in users holding it SHALL access `/blocked-times` and its subpages. It SHALL be independent of "manage resources".
+The permission catalog SHALL contain "Manage blocked times". Only signed-in users holding it SHALL access `/blocked-times` and its subpages. It SHALL be independent of "Manage resources".
 
 #### Scenario: Without permission
-- **GIVEN** a signed-in user with "manage resources" but not "Manage blocked times"
+- **GIVEN** a signed-in user with "Manage resources" but not "Manage blocked times"
 - **WHEN** the user opens `/blocked-times`
 - **THEN** the access denied page is shown
 
@@ -83,7 +83,7 @@ The blocked time list SHALL offer "copy" for every blocked time that belongs to 
 - **THEN** a second blocked time exists on the next Monday 08:00–10:00, and the first is unchanged
 
 ### Requirement: Sort and search the blocked time list
-The blocked time list SHALL be sortable by clicking the column header of period (by start), resources, instances, reason or creator. A search field SHALL filter the loaded entries by resources, reason or event name and creator, case-insensitive.
+The blocked time list SHALL be sortable by period (by start), resources, instances, reason or creator. A search field SHALL filter the loaded entries by resources, reason or event name and creator, case-insensitive.
 
 #### Scenario: Search by reason
 - **GIVEN** blocked times with reasons "Maintenance" and "Inventory"

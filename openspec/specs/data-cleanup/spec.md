@@ -10,7 +10,7 @@ Manual deletion and anonymization of old data per data type before a cutoff date
 The system SHALL define the permission "Clean up data". Only holders SHALL preview or run a cleanup. The accounts section SHALL also require "Manage users", the event log section "View event log". The built-in administrator role SHALL have it.
 
 #### Scenario: Without permission
-- **WHEN** a user without "Clean up data" runs a cleanup through the service
+- **WHEN** a user without "Clean up data" runs a cleanup
 - **THEN** the cleanup is rejected and nothing is deleted
 
 #### Scenario: Accounts without "Manage users"
@@ -98,7 +98,7 @@ The event log section SHALL delete event log entries that occurred before the cu
 - **THEN** only the entry from 10 days ago remains
 
 ### Requirement: Cleanup is atomic and recorded
-Each cleanup SHALL run in one transaction; if it fails, nothing SHALL be changed. A successful cleanup SHALL be recorded in the event log as "data cleaned up" with the acting user (none for a run by the system), section, mode, cutoff and count. Cleanups SHALL send no emails.
+Each cleanup SHALL be atomic: if it fails, nothing SHALL be changed. A successful cleanup SHALL be recorded in the event log as "data cleaned up" with the acting user (none for a run by the system), section, mode, cutoff and count. Cleanups SHALL send no emails.
 
 #### Scenario: Cleanup recorded
 - **WHEN** an administrator deletes 4 blocked times before 2025-12-01

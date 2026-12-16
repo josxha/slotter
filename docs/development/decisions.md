@@ -278,5 +278,5 @@ Format:
 - Date: 2026-12-16
 - Status: Accepted
 - Context: Specs are the source of Slotter and should hold if it is implemented with other architecture decisions. Some requirements named colours, component types, placement or technology, so a design change such as a button colour became a spec change.
-- Decision: Specs describe what users and operators can do and perceive: rules, texts, URLs, configuration keys, required distinctions and quality constraints. Concrete design lives in the theme (`SlotterTheme`) and components; technical choices in `design.md` of a change and in this log. Rule in `openspec/config.yaml`; details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/separate-spec-from-technology/design.md).
+- Decision: Specs describe what users and operators can do and perceive: rules, texts, URLs, configuration keys, required distinctions and quality constraints. Concrete design lives in the theme (`SlotterTheme`) and components; technical choices in `design.md` of a change and in this log. Rule in `openspec/config.yaml`; details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-16-separate-spec-from-technology/design.md).
 - Consequences: Design changes need no spec change as long as the specs stay true. The look is reviewed through screenshots in the docs and the pull request.

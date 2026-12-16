@@ -6,4 +6,4 @@
 ## 2. Docs
 
 - [x] 2.1 Link the new specs from `docs/features/sign-in.md`
-- [ ] 2.2 After archiving: point the spec links in `docs/features/sign-in.md` to `openspec/specs/local-accounts/` and `openspec/specs/ldap-sign-in/`
+- [x] 2.2 After archiving: point the spec links in `docs/features/sign-in.md` to `openspec/specs/local-accounts/` and `openspec/specs/ldap-sign-in/`

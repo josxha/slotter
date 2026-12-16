@@ -47,7 +47,7 @@ Each weekday of a schedule SHALL have zero or more time windows with a start and
 - **THEN** the window is accepted and Friday is open until the end of the day
 
 ### Requirement: Times are local wall-clock times
-All times and dates of opening hours SHALL be interpreted as wall-clock times in the single time zone configured for the installation. They SHALL NOT depend on the user's language or browser settings.
+All times and dates of opening hours SHALL be interpreted as wall-clock times in the single time zone configured for the installation in `OpeningHours:TimeZone` (time zone id, default `Europe/Berlin`); an unknown id SHALL stop the start with an error naming the setting. They SHALL NOT depend on the user's language or browser settings.
 
 #### Scenario: Same hours for all users
 - **GIVEN** the installation time zone is Europe/Berlin and the lab opens Monday at 12:30
@@ -105,7 +105,7 @@ A schedule SHALL support exceptions for a single date or a date range (inclusive
 - **THEN** the result is 18:00–23:00
 
 #### Scenario: Overlapping exceptions rejected
-- **GIVEN** an exception from 2027-12-23 to 2028-01-06
+- **GIVEN** a closed exception from 2027-12-23 to 2028-01-06
 - **WHEN** a user saves another exception on 2028-01-02
 - **THEN** the save is rejected with a message naming the conflicting exception
 
