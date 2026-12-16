@@ -20,15 +20,45 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
 
     public void RedirectTo(string? uri)
     {
-        uri ??= "";
+        navigationManager.NavigateTo(LocalTarget(uri, navigationManager.BaseUri));
+    }
 
-        // Prevent open redirects.
-        if (!Uri.IsWellFormedUriString(uri, UriKind.Relative))
+    /// <summary>
+    /// Returns <paramref name="uri"/> as a base-relative target, or "" (the home page) if it leads outside the app.
+    /// Prevents open redirects. Absolute URLs on the app's host and path base are accepted regardless of scheme,
+    /// because behind a TLS-terminating proxy the browser URL (https) and the server's base URI (http) can differ.
+    /// </summary>
+    internal static string LocalTarget(string? uri, string baseUri)
+    {
+        if (string.IsNullOrEmpty(uri))
         {
-            uri = navigationManager.ToBaseRelativePath(uri);
+            return "";
         }
 
-        navigationManager.NavigateTo(uri);
+        if (Uri.IsWellFormedUriString(uri, UriKind.Relative))
+        {
+            // Protocol-relative ("//host") and backslash forms would leave the app.
+            return uri.StartsWith("//") || uri.StartsWith("/\\") || uri.StartsWith('\\') ? "" : uri;
+        }
+
+        var baseAbsolute = new Uri(baseUri, UriKind.Absolute);
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out var target)
+            || target.Scheme is not ("http" or "https")
+            || !string.Equals(target.Host, baseAbsolute.Host, StringComparison.OrdinalIgnoreCase)
+            || !(target.Port == baseAbsolute.Port || target.IsDefaultPort && baseAbsolute.IsDefaultPort))
+        {
+            return "";
+        }
+
+        var basePath = baseAbsolute.AbsolutePath;
+        var pathAndQuery = target.PathAndQuery + target.Fragment;
+        if (!pathAndQuery.StartsWith(basePath, StringComparison.Ordinal)
+            && !(pathAndQuery + "/").Equals(basePath, StringComparison.Ordinal))
+        {
+            return "";
+        }
+
+        return pathAndQuery.Length > basePath.Length ? pathAndQuery[basePath.Length..] : "";
     }
 
     public void RedirectTo(string uri, Dictionary<string, object?> queryParameters)
