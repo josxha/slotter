@@ -41,10 +41,6 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 1. Back up the database (e.g. `pg_dump`). Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
 2. Pull the new image and restart the container.
 
-Version notes:
-
-- PostgreSQL: Slotter no longer supports SQLite. Data of earlier SQLite installations is not migrated; start with an empty PostgreSQL database ([decision 035](../development/decisions.md#035-postgresql-instead-of-sqlite)).
-
 ## Logs
 
 - Business events (sign-ins, changes, delivery failures, errors) are in the [event log](../features/event-log.md).

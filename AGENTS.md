@@ -17,8 +17,20 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development). Feature pages describe and showcase features; they do not explain every fix or rule detail (those are in the specs).
-- Pull requests stay in draft until an AI code review is done and the OpenSpec change is complete (tasks checked, specs validated, change archived). Then mark them ready for human review and merge.
+- Follow the [change workflow](docs/development/index.md#change-workflow): decide between spec change and implementation change, then issue, branch, draft pull request, AI review, human review, archive, merge.
+- Archive an OpenSpec change only after the human reviewer approved the pull request, so the review can still change the spec deltas.
 - OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
+
+## Guiding contributors
+
+Contributors may have little software development experience. The agent leads them through the change workflow.
+
+- Ask for the goal in plain words. Restate it in one sentence before starting.
+- Classify the change as spec change or implementation change and say why in one sentence.
+- Before each step, say what it does and why, in one or two sentences. Explain unavoidable terms (branch, pull request, spec delta) on first use.
+- Run commands for the contributor. Check prerequisites first (see [Development](docs/development/index.md#what-you-need)) and link install guides instead of explaining them.
+- Ask before steps others can see or that are hard to undo: push, opening or merging a pull request, archiving a change, deleting data.
+- At the end, say what was done and what the contributor or reviewer does next.
 
 ## Documentation
 
@@ -47,6 +59,6 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Every service provider that creates `ApplicationDbContext` sets `IdentityOptions.Stores.SchemaVersion = DatabaseOptions.IdentitySchema`; Identity builds its part of the model from it. In tests use `TestDatabase.Services` or `AccessControlFixture`.
 - Writing transactions are serialized by `WriteLock` (advisory lock taken when a transaction starts; `SaveChanges` always runs in a transaction; `ExecuteUpdate`/`ExecuteDelete` outside a transaction and migrations are not serialized). Run checks and the save in one transaction. Components rendered together must not share the scoped `DbContext` (or `UserManager`); use `IDbContextFactory`.
 - Schema changes need an EF Core migration (`dotnet ef migrations add <Name>` in `Slotter/`).
-- Spec-driven workflow with OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/` (current behavior). Write MODIFIED and REMOVED deltas against `openspec/specs/`; if a change builds on another open change, merge that one first. CI runs `openspec validate --all --strict` and `dotnet test`.
+- OpenSpec: changes live in `openspec/changes/`, specs in `openspec/specs/` (current behavior). Write MODIFIED and REMOVED deltas against `openspec/specs/`; if a change builds on another open change, merge that one first. CI runs `openspec validate --all --strict` and `dotnet test`.
 - `.claude/skills/` holds copies of `.agents/skills/`, not symlinks (symlinks break on Windows without `core.symlinks`). After `openspec update`, replace any new symlinks with copies.
 - Keep this file up to date when rules or conventions change.

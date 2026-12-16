@@ -4,7 +4,7 @@
 #
 # Optional OIDC test provider:
 # docker compose --profile oidc up -d oidc
-# See docs/operations/configuration.md.
+# See docs/get-started/configuration.md.
 
 services:
 
