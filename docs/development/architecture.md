@@ -115,6 +115,7 @@ Setup, update and backup: [Get started](../get-started/index.md).
 | Localization | Shared resx files, culture from cookie or browser ([decision 007](decisions.md#007-localization-with-shared-resx-cookie-accept-language)). |
 | Logging | Business events in the event log, diagnostics in the technical log ([decision 016](decisions.md#016-event-log-in-the-database-technical-log-as-rolling-file)). |
 | Personal data | Deletion participants and anonymization ([decision 034](decisions.md#034-anonymize-instead-of-delete-for-data-kept-for-statistics)). |
+| UI design | Theme in `SlotterTheme`, MudBlazor components; specs only state required distinctions ([decision 038](decisions.md#038-specs-state-intent-design-and-technology-live-elsewhere)). |
 | Caching | Catalog queries only ([decision 027](decisions.md#027-second-level-cache-for-catalog-queries-only)). |
 
 ## 9. Architecture Decisions
