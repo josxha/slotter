@@ -20,6 +20,7 @@ public sealed class SlotterDriver
     public const string Password = "Secret-123";
 
     private readonly Dictionary<string, ApplicationUser> _users = new();
+    private readonly Dictionary<string, string> _roles = new();
     private readonly Dictionary<string, int> _resources = new();
     private IBrowserContext? _context;
     private IPage? _page;
@@ -28,11 +29,15 @@ public sealed class SlotterDriver
 
     public SlotterServer Server { get; } = new();
 
-    /// <summary>UI language of the browser; set before the first <see cref="PageAsync"/>.</summary>
-    public string Locale { get; set; } = "en-US";
+    /// <summary>UI language of the browser; only settable before the first <see cref="PageAsync"/>.</summary>
+    public string Locale
+    {
+        get;
+        set => field = _page is null ? value : throw new InvalidOperationException("Set the UI language before the first page is opened.");
+    } = "en-US";
 
     /// <summary>Culture of <see cref="Locale"/>, to format dates and times as the app shows them.</summary>
-    public System.Globalization.CultureInfo Culture => new(Locale);
+    public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Locale);
 
     /// <summary>Id of the last booking created by a step.</summary>
     public int? LastBookingId { get; private set; }
@@ -110,11 +115,14 @@ public sealed class SlotterDriver
         Console.WriteLine($"Page {_page.Url}:\n{await _page.Locator("body").AriaSnapshotAsync()}");
 
         var file = Path.Combine(TraceDirectory, string.Concat(name.Select(c => char.IsLetterOrDigit(c) ? c : '-')) + ".zip");
+        Directory.CreateDirectory(TraceDirectory);
         await _context.Tracing.StopAsync(new() { Path = file });
         Console.WriteLine($"Playwright trace: {file}");
     }
 
-    public static string TraceDirectory => Path.Combine(AppContext.BaseDirectory, "TestResults", "playwright");
+    /// <summary>Environment variable <c>SLOTTER_TEST_TRACES</c>, else <c>TestResults/playwright</c> in the build output.</summary>
+    public static string TraceDirectory =>
+        Environment.GetEnvironmentVariable("SLOTTER_TEST_TRACES") is { Length: > 0 } dir ? dir : Path.Combine(AppContext.BaseDirectory, "TestResults", "playwright");
 
     internal static IBrowser Browser { get; set; } = null!;
 
@@ -146,6 +154,7 @@ public sealed class SlotterDriver
             var role = await roles.SaveAsync(admin, null, $"{userName} role", permissions);
             Check(role.Succeeded, $"create role of {userName}");
             Check((await roles.AddMemberAsync(admin, role.Id!, user.Id)).Succeeded, $"add {userName} to role");
+            _roles[userName] = role.Id!;
         }
 
         return user;
@@ -160,17 +169,26 @@ public sealed class SlotterDriver
     }
 
     /// <summary>Creates resource <paramref name="name"/> (1 instance, 30-minute slots, 5.00 per hour) open Monday–Friday 12:00–18:00.</summary>
-    /// <remarks>Without <paramref name="bookableByAll"/> only holders of a role "{name} access" without members may book it.</remarks>
-    public async Task<int> CreateResourceAsync(string name, bool bookableByAll = true)
+    /// <remarks>
+    /// With <paramref name="accessFor"/> only these users (through the role of <see cref="CreateUserAsync"/>) may book it; an empty list
+    /// leaves only a role "{name} access" without members.
+    /// </remarks>
+    public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null)
     {
         var admin = await AdminAsync();
         using var scope = Server.Services.CreateScope();
         List<ResourceRole> roles = [];
-        if (!bookableByAll)
+        if (accessFor is not null)
         {
-            var role = await scope.ServiceProvider.GetRequiredService<RoleService>().SaveAsync(admin, null, $"{name} access", []);
-            Check(role.Succeeded, $"create access role of {name}");
-            roles.Add(new ResourceRole { RoleId = role.Id!, Kind = ResourceRoleKind.Access });
+            var roleIds = accessFor.Select(u => _roles.TryGetValue(u, out var id) ? id : throw new InvalidOperationException($"\"{u}\" has no role.")).ToList();
+            if (roleIds.Count == 0)
+            {
+                var role = await scope.ServiceProvider.GetRequiredService<RoleService>().SaveAsync(admin, null, $"{name} access", []);
+                Check(role.Succeeded, $"create access role of {name}");
+                roleIds.Add(role.Id!);
+            }
+
+            roles.AddRange(roleIds.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }));
         }
 
         var resource = new Resource
@@ -180,7 +198,7 @@ public sealed class SlotterDriver
             Instances = 1,
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
-            BookableByAll = bookableByAll,
+            BookableByAll = accessFor is null,
             Roles = roles,
         };
         var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);

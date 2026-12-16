@@ -33,11 +33,18 @@ public sealed class Hooks(ScenarioContext scenario, SlotterDriver driver)
     [AfterScenario]
     public async Task StopAsync()
     {
-        if (scenario.TestError is not null)
+        try
         {
-            await driver.SaveTraceAsync(scenario.ScenarioInfo.Title);
+            if (scenario.TestError is not null)
+            {
+                // Example values keep the traces of a scenario outline apart.
+                var arguments = scenario.ScenarioInfo.Arguments.Values.Cast<object?>().Select(a => a?.ToString());
+                await driver.SaveTraceAsync(string.Join(" ", [scenario.ScenarioInfo.Title, ..arguments]));
+            }
         }
-
-        await driver.StopAsync();
+        finally
+        {
+            await driver.StopAsync();
+        }
     }
 }

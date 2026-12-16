@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -14,10 +15,22 @@ public sealed class AccountSteps(SlotterDriver driver)
     private const string DefaultUser = "user";
 
     // "jdoe" holds "book resources"; "max" holds "book for others" but not "book resources";
-    // "desk" holds "View bookings" and "book resources". Permissions after "but not" are left out.
-    [Given(@"^""([^""]+)"" holds (.+?)(?: but not .+)?$")]
-    public Task UserHolds(string userName, string permissions) =>
-        driver.CreateUserAsync(userName, Quoted(permissions).Select(SlotterDriver.Permission).ToList());
+    // "desk" holds "View bookings" and "book resources".
+    [Given(@"^""([^""]+)"" holds ((?:(?! but not ).)+)$")]
+    public Task UserHolds(string userName, string permissions) => UserHoldsButNot(userName, permissions, "");
+
+    [Given(@"^""([^""]+)"" holds (.+) but not (.+)$")]
+    public Task UserHoldsButNot(string userName, string permissions, string notHeld)
+    {
+        var held = Quoted(permissions).Select(SlotterDriver.Permission).ToList();
+        var excluded = Quoted(notHeld).Select(SlotterDriver.Permission).ToList();
+        if (held.Intersect(excluded).Any())
+        {
+            throw new ArgumentException($"\"{userName}\" cannot hold and not hold the same permission.");
+        }
+
+        return driver.CreateUserAsync(userName, held);
+    }
 
     [Given(@"^""([^""]+)"" (?:has an account|is a user) without any permission$")]
     public Task UserWithoutPermission(string userName) => driver.CreateUserAsync(userName, []);
@@ -29,8 +42,16 @@ public sealed class AccountSteps(SlotterDriver driver)
         await SignInAsync(userName);
     }
 
-    [Given(@"^a signed-in user without (?:roles|any permission|""[^""]+"")$")]
+    [Given(@"^a signed-in user without (?:roles|any permission)$")]
     public Task SignedInUserWithoutPermission() => SignedInWithoutPermission(DefaultUser);
+
+    /// <summary>The user holds every other permission, so a check of the wrong permission shows up.</summary>
+    [Given(@"^a signed-in user without ""([^""]+)""$")]
+    public async Task SignedInUserWithout(string permission)
+    {
+        await driver.CreateUserAsync(DefaultUser, Permissions.All.Except([SlotterDriver.Permission(permission)]).ToList());
+        await SignInAsync(DefaultUser);
+    }
 
     [Given(@"^a (?:signed-in )?user whose only (?:role has|permission is) ""([^""]+)""$")]
     public async Task UserWithOnlyPermission(string permission)
@@ -56,8 +77,8 @@ public sealed class AccountSteps(SlotterDriver driver)
         await SubmitLoginAsync(page, userName);
     }
 
-    [Given(@"^the UI language is German$")]
-    public void GermanUi() => driver.Locale = "de-DE";
+    [Given(@"^the UI language is (English|German)$")]
+    public void UiLanguage(string language) => driver.Locale = language == "German" ? "de-DE" : "en-US";
 
     [Then(@"^the sign-in page is shown$")]
     public async Task SignInPageShown()

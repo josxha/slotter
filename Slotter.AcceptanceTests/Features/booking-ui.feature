@@ -45,15 +45,21 @@ Feature: booking-ui
     Scenario: German page
       Given the UI language is German
       And "jdoe" holds "book resources"
+      And the resource "Prusa MK4"
       And "jdoe" is signed in
       When "jdoe" opens `/book`
-      Then the page title is "Buchen"
-      And the navigation has a "Buchen" entry
+      Then all labels are German
 
   Rule: Bookings page
 
-    Scenario: Navigation entry and title
-      Given "jdoe" is signed in without any permission
+    Scenario Outline: Navigation entry and title
+      Given the UI language is <language>
+      And "jdoe" is signed in without any permission
       When the user opens `/bookings`
-      Then the page title is "Bookings"
-      And the navigation has a "Bookings" entry
+      Then the page title is "<title>"
+      And the navigation has a "<title>" entry
+
+      Examples:
+        | language | title     |
+        | English  | Bookings  |
+        | German   | Buchungen |

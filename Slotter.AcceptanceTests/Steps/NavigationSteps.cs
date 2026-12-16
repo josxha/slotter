@@ -13,21 +13,21 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [Given(@"^an anonymous visitor who opened `([^`]+)`$")]
     public async Task Open(string path)
     {
-        var page = await driver.GotoAsync(path);
+        await driver.GotoAsync(path);
     }
 
     [When(@"^the user opens the ""([^""]+)"" group$")]
     public async Task OpenNavGroup(string group)
     {
         var page = await driver.GotoAsync("/");
-        await Navigation(page).GetByText(group, new() { Exact = true }).ClickAsync();
+        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = group }).ClickAsync();
     }
 
     [Then(@"^the administration navigation shows ""([^""]+)""$")]
     public async Task AdministrationEntryShown(string entry)
     {
         var page = await driver.PageAsync();
-        await Navigation(page).GetByText("Administration", new() { Exact = true }).ClickAsync();
+        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" }).ClickAsync();
         await EntryShown(entry);
     }
 
@@ -60,7 +60,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(NavLink(page, "Home")).ToBeVisibleAsync();
-        await Expect(Navigation(page).GetByText(group, new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
     }
 
     [Then(@"^the ""([^""]+)"" group is expanded$")]
@@ -70,14 +70,17 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group, Expanded = true })).ToBeVisibleAsync();
     }
 
+    /// <summary>Browser tab title ("{title} | Slotter") and a heading of the page.</summary>
     [Then(@"^the page title is ""([^""]+)""$")]
     public async Task PageTitle(string title)
     {
         var page = await driver.PageAsync();
-        await Expect(page.Locator("h4").First).ToHaveTextAsync(title);
+        await Expect(page).ToHaveTitleAsync($"{title} | Slotter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();
     }
 
-    private static ILocator Navigation(IPage page) => page.Locator(".mud-navmenu");
+    /// <summary>The main navigation; the administration group is a navigation nested in it.</summary>
+    private static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
 
     private static ILocator NavLink(IPage page, string name) =>
         Navigation(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true });

@@ -32,7 +32,7 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - One feature file per spec capability in `Features/`, e.g. `booking-ui.feature` for `openspec/specs/booking-ui/spec.md`. `Rule` is the requirement, `Scenario` the scenario name from the spec.
 - Steps in `Steps/` arrange data through the app's services and act and check only through the browser. The app's clock stands still on the next Monday, 09:00.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
-- A failing scenario prints the page and saves a Playwright trace to `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
+- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 
 ## Change workflow
 

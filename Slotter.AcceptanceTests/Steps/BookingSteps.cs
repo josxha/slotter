@@ -19,11 +19,12 @@ public sealed class BookingSteps(SlotterDriver driver)
         }
     }
 
-    [Given(@"^""[^""]+"" has booking access to ""([^""]+)"" but not to ""([^""]+)""$")]
-    public async Task AccessToOneResource(string bookable, string notBookable)
+    /// <summary>Access through the user's role; the other resource only for an access role without members.</summary>
+    [Given(@"^""([^""]+)"" has booking access to ""([^""]+)"" but not to ""([^""]+)""$")]
+    public async Task AccessToOneResource(string userName, string bookable, string notBookable)
     {
-        await driver.CreateResourceAsync(bookable);
-        await driver.CreateResourceAsync(notBookable, bookableByAll: false);
+        await driver.CreateResourceAsync(bookable, accessFor: [userName]);
+        await driver.CreateResourceAsync(notBookable, accessFor: []);
     }
 
     [Given(@"^a booking of ""([^""]+)"" for ""([^""]+)"" on Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
@@ -36,18 +37,16 @@ public sealed class BookingSteps(SlotterDriver driver)
         var page = await driver.GotoAsync("/book");
         await page.GetByTestId("resource-chips").GetByText(resource, new() { Exact = true }).ClickAsync();
         await page.GetByTestId("duration-chips").GetByText($"{hours} h", new() { Exact = true }).ClickAsync();
-        await page.Locator("button.mud-picker-calendar-day:not(.mud-hidden)")
-            .GetByText(driver.Server.Today.Day.ToString(), new() { Exact = true }).ClickAsync();
-        var from = At(start);
-        var slot = page.GetByTestId("start-times").GetByRole(AriaRole.Button, new() { Name = Time(from), Exact = false });
-        await slot.First.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Server.Today.Day.ToString(), Exact = true }).ClickAsync();
+        var slot = page.GetByTestId("start-times").GetByRole(AriaRole.Button, new() { NameRegex = StartsWith(Time(At(start))) });
+        await slot.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Book", Exact = true }).ClickAsync();
     }
 
     [When(@"^""[^""]+"" opens the details page of (?:that|the) booking$")]
     public async Task OpenDetails()
     {
-        var page = await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
+        await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
     }
 
     [Then(@"^""([^""]+)"" is shown as chip and ""([^""]+)"" is not$")]
@@ -67,11 +66,24 @@ public sealed class BookingSteps(SlotterDriver driver)
         await Expect(page.GetByText(message)).ToBeVisibleAsync();
     }
 
+    /// <summary>The booking page's own message, not the generic page for unknown URLs, and nothing of the booking.</summary>
     [Then(@"^""not found"" is shown$")]
-    public async Task NotFoundShown() =>
-        await Expect((await driver.PageAsync()).GetByText(new Regex("not found", RegexOptions.IgnoreCase)).First).ToBeVisibleAsync();
+    public async Task NotFoundShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Booking", Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByText("Booking not found.", new() { Exact = true })).ToBeVisibleAsync();
+        foreach (var name in driver.ResourceNames)
+        {
+            await Expect(page.GetByText(name)).ToHaveCountAsync(0);
+        }
+    }
 
     private DateTime At(string time) => driver.Server.Today + TimeSpan.Parse(time);
 
     private string Time(DateTime at) => at.ToString("t", driver.Culture);
+
+    /// <summary>Name starting with <paramref name="text"/> as a whole word; any whitespace matches (cultures use narrow no-break spaces).</summary>
+    private static Regex StartsWith(string text) =>
+        new("^" + string.Join(@"\s", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape)) + @"\b");
 }

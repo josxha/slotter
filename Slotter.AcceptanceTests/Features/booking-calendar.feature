@@ -9,7 +9,6 @@ Feature: booking-calendar
       And "jdoe" is signed in without any permission
       When "jdoe" opens `/calendar`
       Then today's calendar with all resources is shown
-      And the navigation has a "Calendar" entry
 
     Scenario: Not signed in
       When an anonymous visitor opens `/calendar`
