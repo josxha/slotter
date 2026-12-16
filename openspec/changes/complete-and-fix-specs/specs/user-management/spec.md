@@ -9,7 +9,7 @@ The permission catalog SHALL contain "Manage users". Every operation in this cap
 - **THEN** the operation is rejected and nothing changes
 
 ### Requirement: Account field validation
-User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the password rules (see local-accounts, "Password rules"). The same validation SHALL apply on creation and on change.
+User name and email SHALL each be unique (case-insensitive) across all accounts and login methods; this SHALL hold for every way an account is created or changed (see local-accounts, ldap-sign-in, oidc-sign-in). The email SHALL be valid. Only accounts whose directory or provider supplies no email MAY have none. A given password SHALL satisfy the password rules (see local-accounts, "Password rules"). The same validation SHALL apply on creation and on change.
 
 #### Scenario: Duplicate email
 - **GIVEN** an account with email "ben@example.com"

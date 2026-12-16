@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Self-registration
-Visitors SHALL register a local account at `/account/register` with email, password, password confirmation and the user attributes editable by users (see user-attributes). The email SHALL become the user name. An email already used as user name SHALL be rejected. The account SHALL get the confirmation email (see account-emails) and SHALL NOT sign in before the address is confirmed.
+Visitors SHALL register a local account at `/account/register` with email, password, password confirmation and the user attributes editable by users (see user-attributes). The email SHALL become the user name. The account SHALL get the confirmation email (see account-emails) and SHALL NOT sign in before the address is confirmed.
 
 #### Scenario: Register
 - **WHEN** a visitor registers "anna@example.org" with a valid password
@@ -11,6 +11,14 @@ Visitors SHALL register a local account at `/account/register` with email, passw
 - **GIVEN** "anna@example.org" registered and did not confirm the address
 - **WHEN** she signs in with the correct password
 - **THEN** the sign-in is rejected with the invalid sign-in message
+
+### Requirement: Registration with a used email
+If the email is already used by another account as user name or email, registration SHALL NOT create an account and SHALL NOT reveal that the address is in use: the same confirmation page SHALL be shown, and the address SHALL get an email that a registration was attempted.
+
+#### Scenario: Register with a used email
+- **GIVEN** an account with email "ben@example.org"
+- **WHEN** a visitor registers "BEN@example.org"
+- **THEN** no account is created, the confirmation page is shown and "ben@example.org" gets an email about the attempt
 
 ### Requirement: Password rules
 A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. When users set their own password (registration, reset, change, set), it SHALL be at most 100 characters and the confirmation SHALL match. Violations SHALL be shown with each broken rule.
@@ -63,7 +71,7 @@ When entering a two-factor code, the user SHALL be able to choose "remember this
 - **THEN** user name and name are read-only and "department" can be changed
 
 ### Requirement: Change email and password
-Local accounts SHALL change the email at `/account/manage/email`; the new address SHALL take effect only after its confirmation link is opened (see account-emails). Local accounts SHALL change the password at `/account/manage/change-password` with the current password. Accounts managed by a directory or provider follow oidc-sign-in, "Provider-managed profile fields".
+Local accounts SHALL change the email at `/account/manage/email`; an address used by another account SHALL be rejected; the new address SHALL take effect only after its confirmation link is opened (see account-emails). Local accounts SHALL change the password at `/account/manage/change-password` with the current password. Accounts managed by a directory or provider follow oidc-sign-in, "Provider-managed profile fields".
 
 #### Scenario: Change email
 - **WHEN** "ben" enters "ben.new@example.org" on the email page

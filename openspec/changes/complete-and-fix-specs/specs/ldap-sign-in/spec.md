@@ -70,6 +70,19 @@ On each successful directory sign-in the system SHALL create the account (login 
 - **WHEN** directory user "jdoe" signs in through LDAP
 - **THEN** the sign-in is rejected and the local account is unchanged
 
+### Requirement: Directory email used by another account
+If the directory email of an LDAP account is used by another account, the stored email SHALL stay unchanged and the sign-in SHALL succeed. A directory entry without email SHALL leave the account without email.
+
+#### Scenario: Email used by another account
+- **GIVEN** the LDAP account "jdoe" has email "jdoe@example.org" and the account "ben" has email "ben@example.org"
+- **WHEN** the directory email of "jdoe" changes to "ben@example.org" and "jdoe" signs in
+- **THEN** the sign-in succeeds and "jdoe" keeps "jdoe@example.org"
+
+#### Scenario: Directory without email
+- **GIVEN** the directory entry of "jdoe" has no `mail`
+- **WHEN** "jdoe" signs in
+- **THEN** the sign-in succeeds and the account has no email
+
 ### Requirement: Deactivated and locked LDAP accounts
 Deactivated accounts follow user-management, "Deactivate an account"; with LDAP the deactivation message SHALL appear only after a correct directory password. A locked-out LDAP account SHALL see the lockout page.
 
