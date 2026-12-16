@@ -27,17 +27,17 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 
 Slotter is developed spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specs in `openspec/specs/` describe what Slotter does. Code, tests and docs implement them.
 
-### Spec change or implementation change
+### Spec change or not
 
-First decide which kind of change you make. Ask: would every other system that implements the same specs have to change too?
+The specs are the source of Slotter: implementing them with other technology (e.g. PHP instead of .NET) should give a Slotter that behaves the same. They state what Slotter does and must achieve, not how it looks or is built. First decide whether your change touches them. Ask: does it change what the spec requires, or only how Slotter meets it?
 
-| | Spec change | Implementation change |
+| | Spec change | No spec change |
 |---|---|---|
-| Affects | Behavior every implementation of the specs shows | Only this implementation; the specs stay true |
-| Examples | New feature, changed booking rule, new permission, new configuration key, a case the specs leave open | Button colour, layout, refactoring, performance, dependency update, code that does not match the spec, docs |
+| Affects | What Slotter does and must achieve | How Slotter looks or is built, while the specs still hold |
+| Examples | New feature, changed booking rule, new permission, text, URL, configuration key, a required distinction or quality constraint (e.g. contrast) | Button colour, component choice (e.g. chips or list), layout details, refactoring, performance, library update, tests, CI, docs, code that does not match the spec yet |
 | OpenSpec change | Yes, in `openspec/changes/<change>/` | No |
 
-Technical choices of either kind (library, data model, architecture) go into the [decision log](decisions.md).
+Concrete design (colours, components) lives in the theme and components in the code. Technical choices (language, library, data model, architecture) go into the [decision log](decisions.md).
 
 ### Steps
 

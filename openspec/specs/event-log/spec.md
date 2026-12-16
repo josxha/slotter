@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Records business events in the database so authorized users can trace who did what and which errors occurred, deletes them after a configured time, and writes a structured technical log for operators.
+Stores business events so authorized users can trace who did what and which errors occurred, deletes them after a configured time, and writes a structured technical log for operators.
 
 ## Requirements
 

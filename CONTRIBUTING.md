@@ -10,7 +10,7 @@ Issues and pull requests are welcome. By contributing you agree that your contri
 
 ## Pull requests
 
-Follow the [change workflow](https://josxha.github.io/slotter/development/#change-workflow). Only spec changes need an OpenSpec change; implementation changes (e.g. layout, refactoring) do not.
+Follow the [change workflow](https://josxha.github.io/slotter/development/#change-workflow). Only spec changes need an OpenSpec change; changes to design or code that keep the specs true (e.g. a colour, refactoring) do not.
 
 ## Code of conduct
 

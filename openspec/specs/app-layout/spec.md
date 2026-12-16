@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the app bar (instance name, language selection, account menu), the browser tab title and what happens after saving a management form.
+Defines the page header (instance name, language selection, account menu), the browser tab title and what happens after saving a management form.
 
 ## Requirements
 

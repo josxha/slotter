@@ -26,7 +26,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 Contributors may have little software development experience. The agent leads them through the change workflow.
 
 - Ask for the goal in plain words. Restate it in one sentence before starting.
-- Classify the change as spec change or implementation change and say why in one sentence.
+- Classify the change as spec change or not (see [Spec change or not](docs/development/index.md#spec-change-or-not)) and say why in one sentence.
 - Before each step, say what it does and why, in one or two sentences. Explain unavoidable terms (branch, pull request, spec delta) on first use.
 - Run commands for the contributor. Check prerequisites first (see [Development](docs/development/index.md#what-you-need)) and link install guides instead of explaining them.
 - Ask before steps others can see or that are hard to undo: push, opening or merging a pull request, archiving a change, deleting data.
