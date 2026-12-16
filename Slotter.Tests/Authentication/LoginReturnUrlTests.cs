@@ -1,0 +1,56 @@
+using System.Net;
+using Slotter.Components.Account;
+using Slotter.Tests.Web;
+
+namespace Slotter.Tests.Authentication;
+
+/// <summary>Redirect after sign-in to the return URL, without open redirects.</summary>
+public sealed class LoginReturnUrlTests : IAsyncLifetime
+{
+    private readonly SlotterWebFactory _factory = new();
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync() => await _factory.DisposeAsync();
+
+    [Theory]
+    [InlineData(null, "https://example.org/", "")]
+    [InlineData("calendar", "https://example.org/", "calendar")]
+    [InlineData("/calendar?view=week", "https://example.org/", "/calendar?view=week")]
+    [InlineData("https://example.org/calendar", "https://example.org/", "calendar")]
+    [InlineData("https://example.org/calendar", "http://example.org/", "calendar")]
+    [InlineData("http://EXAMPLE.org/calendar?view=week#now", "https://example.org/", "calendar?view=week#now")]
+    [InlineData("https://example.org/slotter/calendar", "http://example.org/slotter/", "calendar")]
+    [InlineData("https://example.org/slotter", "http://example.org/slotter/", "")]
+    [InlineData("https://example.org:8443/calendar", "https://example.org/", "")]
+    [InlineData("https://other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org/other/calendar", "https://example.org/slotter/", "")]
+    [InlineData("javascript:alert(1)", "https://example.org/", "")]
+    [InlineData("//other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org///other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org/\\\\other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org/slotter///other.example.org", "http://example.org/slotter/", "")]
+    [InlineData("https://example.org/slotter/calendar//week", "http://example.org/slotter/", "calendar//week")]
+    // Not well-formed as relative URI (backslash); rejected by the absolute branch.
+    [InlineData("/\\other.example.org/calendar", "https://example.org/", "")]
+    public void Local_target_stays_in_the_app(string? uri, string baseUri, string expected) =>
+        Assert.Equal(expected, IdentityRedirectManager.LocalTarget(uri, baseUri));
+
+    [Theory]
+    [InlineData("http://localhost/calendar", "/calendar")]
+    [InlineData("https://localhost/calendar", "/calendar")]
+    [InlineData("calendar", "/calendar")]
+    [InlineData("https://other.example.org/calendar", "/")]
+    [InlineData("https://localhost///other.example.org/calendar", "/")]
+    public async Task Sign_in_redirects_to_the_return_url_inside_the_app(string returnUrl, string expectedPath)
+    {
+        await _factory.SignedInClientAsync("anna");
+        var client = _factory.Client();
+
+        var response = await client.PostFormAsync($"/account/login?returnUrl={Uri.EscapeDataString(returnUrl)}", "login",
+            new() { ["Input.UserName"] = "anna", ["Input.Password"] = "Secret-123" });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(expectedPath, new Uri(new Uri("https://localhost"), response.Headers.Location!).AbsolutePath);
+    }
+}

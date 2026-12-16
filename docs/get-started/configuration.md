@@ -60,7 +60,7 @@ Register Slotter at the provider:
 - Redirect URI: `https://<host>/signin-oidc`, where `<host>` is the host of `App:PublicUrl`.
 - Scopes and claims: `openid` and the claims named in `ClaimMapping`. Ask for a stable `sub` (public or persistent pairwise): accounts are linked only by `sub`, a changed `sub` creates a new account.
 
-Behind a reverse proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the redirect URI uses `https` and the public host.
+Behind a reverse proxy that terminates TLS, the redirect URI uses `https` and the public host only with forwarded headers enabled (see [Self-hosting with Docker](index.md#self-hosting-with-docker)).
 
 Account linking and conflicts: [decision 021](../development/decisions.md#021-oidc-sign-in-linked-by-subject).
 

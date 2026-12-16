@@ -33,6 +33,7 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 - `compose.yaml` shows a setup with PostgreSQL in a container next to Slotter.
 - `/app/Data` holds the technical log (`logs/`). Mount a volume there to keep it.
 - Settings are passed as environment variables, `:` becomes `__` (e.g. `Email__Host`). See [Configuration](configuration.md).
+- Behind a reverse proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` and let the proxy send `X-Forwarded-For` and `X-Forwarded-Proto`. Slotter then sees the public scheme (`https`), e.g. for sign-in redirects.
 - After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../features/sign-in.md#first-administrator)).
 
 ## Update
