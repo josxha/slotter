@@ -16,3 +16,6 @@ Slotter/Data/logs/
 # Documentation site (zensical build)
 site/
 /data
+
+# Reqnroll code-behind, generated on build
+*.feature.cs
