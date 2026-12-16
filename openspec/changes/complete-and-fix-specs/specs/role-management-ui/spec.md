@@ -9,7 +9,7 @@ Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, w
 - **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "Manage opening hours"
 
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and one checkbox per permission with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
 
 #### Scenario: Create a role
 - **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
@@ -25,7 +25,7 @@ An authorized user SHALL create and edit a role in one form: name and one checkb
 
 #### Scenario: Administrator read-only
 - **WHEN** the user opens `Administrator`
-- **THEN** the name field and permission checkboxes are disabled and all permissions are checked
+- **THEN** name and permissions cannot be changed and all permissions are selected
 
 ### Requirement: Manage members of a role
 The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role.

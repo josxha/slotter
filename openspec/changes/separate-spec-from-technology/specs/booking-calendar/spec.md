@@ -40,7 +40,7 @@ The columns SHALL span the full hours from the earliest opening to the latest cl
 - **THEN** the page shows "No resource is open on this day."
 
 ### Requirement: Details only for viewers
-Bookings of events follow "Events in the grid". Without "View bookings", bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL be visually distinguishable from other bookings, not by colour alone.
+Bookings of events follow "Events in the grid". Without "View bookings", bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL be visually distinguishable from other bookings.
 
 #### Scenario: Booking of another user
 - **GIVEN** "anna" booked "Laser cutter" Monday 13:00–14:00 and "jdoe" does not hold "View bookings"
@@ -109,15 +109,15 @@ An open calendar SHALL show changes to bookings, blocked times, resources, openi
 - **THEN** the slot 13:00–13:30 is marked as past and can no longer be selected
 
 ### Requirement: Remembered view
-The page SHALL store the view chosen with "Day" or "Week" on the device and show it when the calendar is opened without a view in the URL. Without a stored choice it SHALL show the week on wide screens (e.g. desktop) and the day on narrow screens (e.g. phone), and store this. A view in the URL SHALL be shown without being stored.
+The page SHALL store the view chosen with "Day" or "Week" on the device and show it when the calendar is opened without a view in the URL. Without a stored choice it SHALL show the week if the browser window is at least 960 CSS pixels wide and the day otherwise, and store this. A view in the URL SHALL be shown without being stored.
 
 #### Scenario: First visit on a wide screen
-- **GIVEN** a desktop browser without a stored view
+- **GIVEN** a browser window 1280 CSS pixels wide without a stored view
 - **WHEN** the user opens `/calendar`
 - **THEN** the week view is shown and the URL contains `view=week`
 
 #### Scenario: First visit on a phone
-- **GIVEN** a phone browser without a stored view
+- **GIVEN** a browser window 400 CSS pixels wide without a stored view
 - **WHEN** the user opens `/calendar`
 - **THEN** the day view is shown
 
@@ -132,7 +132,7 @@ The page SHALL store the view chosen with "Day" or "Week" on the device and show
 - **THEN** the week view is shown and the stored view stays "Day"
 
 ### Requirement: Events in the grid
-Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL be shown as blocked. Selecting such an entry SHALL open the event page if the viewer may view the event (see event-registration, "Viewing an event"); otherwise a booking SHALL open its details page if the viewer may open it (own booking, "View bookings" or administrator) and other entries SHALL NOT open.
+Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL be shown as blocked. Selecting such an entry SHALL open the event page if the viewer may view the event (see event-registration, "Viewing an event"); otherwise a booking SHALL open its details page if the viewer may open it (own booking or "View bookings") and other entries SHALL NOT open.
 
 #### Scenario: Viewer without permissions
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" Monday 09:45–11:15 with responsible "assistant", has registration off, and "jdoe" holds neither "View bookings" nor "Manage events"

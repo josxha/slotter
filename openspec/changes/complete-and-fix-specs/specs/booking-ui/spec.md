@@ -8,6 +8,24 @@ Users holding "Book resources" SHALL see the navigation entry "Book" leading to 
 - **WHEN** "max" opens `/book`
 - **THEN** the access denied page is shown and the navigation has no "Book" entry
 
+### Requirement: Booking form fields
+After resources, the page SHALL ask for the duration in hours in steps of the common slot grid, at least the longest minimum duration of the selected resources. After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
+
+#### Scenario: Required option
+- **GIVEN** "Prusa MK4" with required option "Material"
+- **WHEN** the user selects "Prusa MK4" and a start time
+- **THEN** the page shows a required selection "Material" with the values the user may use
+
+#### Scenario: Time choices follow the slot grid
+- **GIVEN** "Prusa MK4" with slot length 30 and "Laser cutter" with slot length 15 are selected
+- **WHEN** the user opens the start times (booking page) or the start selection (edit form)
+- **THEN** only times on both grids (every 30 minutes) are offered
+
+#### Scenario: Duration steps
+- **GIVEN** "Prusa MK4" with slot length 30 and "Laser cutter" with slot length 15 are selected
+- **WHEN** the user enters the duration
+- **THEN** only multiples of 30 minutes are accepted
+
 ### Requirement: After saving
 After a successful save the user SHALL be taken to the booking details page with a success message. If the user may not open the booking (see bookings, "View bookings permission"), the calendar SHALL open instead (see "Book for another user").
 

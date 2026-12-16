@@ -7,3 +7,4 @@
 ## 2. Docs
 
 - [x] 2.1 "Spec change or not" in `docs/development/index.md`, linked from `AGENTS.md` and `CONTRIBUTING.md`
+- [x] 2.2 Purpose of `app-layout` and `event-log` edited directly in `openspec/specs/` (deltas cannot change a Purpose); these lines land on main with the merge, before the archive

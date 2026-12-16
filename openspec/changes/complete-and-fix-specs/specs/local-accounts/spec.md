@@ -13,7 +13,7 @@ Visitors SHALL register a local account at `/account/register` with email, passw
 - **THEN** the sign-in is rejected with the invalid sign-in message
 
 ### Requirement: Password rules
-A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. Registration SHALL also limit it to 100 characters and require the confirmation to match. Violations SHALL be shown with each broken rule.
+A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. When users set their own password (registration, reset, change, set), it SHALL be at most 100 characters and the confirmation SHALL match. Violations SHALL be shown with each broken rule.
 
 #### Scenario: Weak password
 - **WHEN** a visitor registers with password "secret"
@@ -32,16 +32,27 @@ The sign-in page `/account/login` SHALL accept the user name or the email and th
 - **THEN** the invalid sign-in message is shown and a "sign-in failed" event with the entered name is recorded
 
 ### Requirement: Two-factor authentication
-Local accounts SHALL be able to turn on two-factor authentication with an authenticator app at `/account/manage/two-factor-authentication`, get 10 one-time recovery codes, generate new codes, reset the authenticator key and turn it off. With it on, sign-in SHALL ask for a code from the app or a recovery code after the password. 5 wrong codes in a row SHALL lock the account for 5 minutes; a locked account SHALL see the lockout page `/account/lockout`.
+Local accounts SHALL be able to turn on two-factor authentication with an authenticator app at `/account/manage/two-factor-authentication`, get 10 one-time recovery codes, generate new codes, reset the authenticator key and turn it off. With it on, sign-in SHALL ask for a code from the app or a recovery code after the password. LDAP and OIDC accounts cannot use it (see oidc-sign-in, "Provider-managed profile fields").
 
 #### Scenario: Sign in with a code
 - **GIVEN** "ben" turned on two-factor authentication
 - **WHEN** "ben" enters the password and a valid code from the app
 - **THEN** "ben" is signed in
 
+### Requirement: Lockout after wrong codes
+5 wrong two-factor codes in a row SHALL lock the account for 5 minutes; a locked account SHALL see the lockout page `/account/lockout`.
+
 #### Scenario: Locked after wrong codes
 - **WHEN** "ben" enters 5 wrong codes in a row
 - **THEN** "ben" sees the lockout page and cannot sign in for 5 minutes
+
+### Requirement: Remember this machine
+When entering a two-factor code, the user SHALL be able to choose "remember this machine"; later sign-ins on that browser SHALL NOT ask for a code until the user chooses "forget this browser" on the two-factor page.
+
+#### Scenario: Remembered browser
+- **GIVEN** "ben" chose "remember this machine" at the last sign-in
+- **WHEN** "ben" signs in again on the same browser with the password
+- **THEN** "ben" is signed in without a code
 
 ### Requirement: Profile page
 `/account/manage` SHALL show the signed-in user's user name and full name read-only and the user attributes (see user-attributes, "Editing by the user").

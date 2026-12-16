@@ -10,7 +10,7 @@ The booking page SHALL show the resources the user the booking is for may book f
 
 #### Scenario: Group filter
 - **GIVEN** "Prusa MK4" in group "3D printing" and "Laser cutter" in group "Laser"
-- **WHEN** the user selects the group chip "Laser"
+- **WHEN** the user selects the group "Laser"
 - **THEN** only "Laser cutter" is shown
 
 #### Scenario: Values of the booking's user
@@ -69,7 +69,7 @@ For each selected group with at least two resources the user the booking is for 
 
 #### Scenario: Any chip for a selected group
 - **GIVEN** "Prusa MK4", "Prusa XL" and "Bambu X1" in group "3D printing"; "jdoe" has access to "Prusa MK4" and "Prusa XL" only
-- **WHEN** "jdoe" selects the group chip "3D printing"
+- **WHEN** "jdoe" selects the group "3D printing"
 - **THEN** "any" is offered together with "Prusa MK4" and "Prusa XL"
 
 #### Scenario: Any deselects single resources of the group
@@ -84,6 +84,6 @@ For each selected group with at least two resources the user the booking is for 
 
 #### Scenario: No any with one resource
 - **GIVEN** "jdoe" may book only one resource of group "Laser"
-- **WHEN** "jdoe" selects the group chip "Laser"
+- **WHEN** "jdoe" selects the group "Laser"
 - **THEN** no "any" is offered for "Laser"
 
