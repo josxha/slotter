@@ -27,6 +27,11 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [InlineData("https://example.org/other/calendar", "https://example.org/slotter/", "")]
     [InlineData("javascript:alert(1)", "https://example.org/", "")]
     [InlineData("//other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org///other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org/\\\\other.example.org/calendar", "https://example.org/", "")]
+    [InlineData("https://example.org/slotter///other.example.org", "http://example.org/slotter/", "")]
+    [InlineData("https://example.org/slotter/calendar//week", "http://example.org/slotter/", "calendar//week")]
+    // Not well-formed as relative URI (backslash); rejected by the absolute branch.
     [InlineData("/\\other.example.org/calendar", "https://example.org/", "")]
     public void Local_target_stays_in_the_app(string? uri, string baseUri, string expected) =>
         Assert.Equal(expected, IdentityRedirectManager.LocalTarget(uri, baseUri));
@@ -36,6 +41,7 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [InlineData("https://localhost/calendar", "/calendar")]
     [InlineData("calendar", "/calendar")]
     [InlineData("https://other.example.org/calendar", "/")]
+    [InlineData("https://localhost///other.example.org/calendar", "/")]
     public async Task Sign_in_redirects_to_the_return_url_inside_the_app(string returnUrl, string expectedPath)
     {
         await _factory.SignedInClientAsync("anna");

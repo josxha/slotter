@@ -37,8 +37,7 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
 
         if (Uri.IsWellFormedUriString(uri, UriKind.Relative))
         {
-            // Protocol-relative ("//host") and backslash forms would leave the app.
-            return uri.StartsWith("//") || uri.StartsWith("/\\") || uri.StartsWith('\\') ? "" : uri;
+            return StaysInApp(uri) ? uri : "";
         }
 
         var baseAbsolute = new Uri(baseUri, UriKind.Absolute);
@@ -58,8 +57,12 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
             return "";
         }
 
-        return pathAndQuery.Length > basePath.Length ? pathAndQuery[basePath.Length..] : "";
+        var relative = pathAndQuery.Length > basePath.Length ? pathAndQuery[basePath.Length..] : "";
+        return StaysInApp(relative) ? relative : "";
     }
+
+    /// <summary>A protocol-relative target ("//host") would be resolved to another host.</summary>
+    private static bool StaysInApp(string relative) => !relative.StartsWith("//", StringComparison.Ordinal);
 
     public void RedirectTo(string uri, Dictionary<string, object?> queryParameters)
     {
