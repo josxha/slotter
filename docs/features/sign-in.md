@@ -26,7 +26,7 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 - Two-factor authentication is set up at the provider, not in Slotter.
 - If the sign-in page says that your user name or email address is already used by another account, an administrator has to remove or rename that account. Slotter does not merge accounts.
 
-Exact rules: [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).
+Exact rules: [local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/changes/complete-and-fix-specs/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/changes/complete-and-fix-specs/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).
 
 ## LDAP
 

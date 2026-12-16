@@ -1,10 +1,10 @@
 ## MODIFIED Requirements
 
 ### Requirement: Resource selection
-The booking page SHALL show the resources the user the booking is for may book for selection (several selectable), with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "book without access"; resources already on the booking SHALL stay selectable.
+The booking page SHALL show the resources the user the booking is for may book for selection (several selectable), with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "Book without access"; resources already on the booking SHALL stay selectable.
 
 #### Scenario: Only bookable resources
-- **GIVEN** "jdoe" holds "book resources" and has access to "Prusa MK4" but not to "Laser cutter"
+- **GIVEN** "jdoe" holds "Book resources" and has access to "Prusa MK4" but not to "Laser cutter"
 - **WHEN** "jdoe" opens `/book`
 - **THEN** "Prusa MK4" is offered and "Laser cutter" is not
 
@@ -31,7 +31,7 @@ The booking page SHALL show the resources the user the booking is for may book f
 - **THEN** the Monday and Wednesday bookings are listed in this order
 
 #### Scenario: No tab for bookings made for others
-- **GIVEN** "assistant" holds "book for others" but not "View bookings"
+- **GIVEN** "assistant" holds "Book for others" but not "View bookings"
 - **WHEN** "assistant" opens `/bookings`
 - **THEN** only the bookings for "assistant" are listed and there is no view "All bookings"
 

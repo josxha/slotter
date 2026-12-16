@@ -1,0 +1,81 @@
+## ADDED Requirements
+
+### Requirement: Self-registration
+Visitors SHALL register a local account at `/account/register` with email, password, password confirmation and the user attributes editable by users (see user-attributes). The email SHALL become the user name. An email already used as user name SHALL be rejected. The account SHALL get the confirmation email (see account-emails) and SHALL NOT sign in before the address is confirmed.
+
+#### Scenario: Register
+- **WHEN** a visitor registers "anna@example.org" with a valid password
+- **THEN** an account "anna@example.org" exists, a confirmation email is sent and the confirmation page is shown
+
+#### Scenario: Sign in before confirming
+- **GIVEN** "anna@example.org" registered and did not confirm the address
+- **WHEN** she signs in with the correct password
+- **THEN** the sign-in is rejected with the invalid sign-in message
+
+### Requirement: Password rules
+A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. Registration SHALL also limit it to 100 characters and require the confirmation to match. Violations SHALL be shown with each broken rule.
+
+#### Scenario: Weak password
+- **WHEN** a visitor registers with password "secret"
+- **THEN** the registration is rejected naming the missing digit, uppercase letter and special character
+
+### Requirement: Sign in with a local password
+The sign-in page `/account/login` SHALL accept the user name or the email and the password. "Remember me" SHALL keep the user signed in across browser restarts until 14 days without a request pass; without it the session ends with the browser. Unknown names, wrong passwords and unconfirmed addresses SHALL get the same invalid sign-in message. Wrong passwords SHALL NOT lock the account. The page SHALL link to registration, password reset and resending the confirmation email.
+
+#### Scenario: Sign in with email
+- **GIVEN** the local account "ben" with email "ben@example.org"
+- **WHEN** the user enters "ben@example.org" and the correct password
+- **THEN** "ben" is signed in
+
+#### Scenario: Unknown user
+- **WHEN** someone signs in as "nobody"
+- **THEN** the invalid sign-in message is shown and a "sign-in failed" event with the entered name is recorded
+
+### Requirement: Two-factor authentication
+Local accounts SHALL be able to turn on two-factor authentication with an authenticator app at `/account/manage/two-factor-authentication`, get 10 one-time recovery codes, generate new codes, reset the authenticator key and turn it off. With it on, sign-in SHALL ask for a code from the app or a recovery code after the password. 5 wrong codes in a row SHALL lock the account for 5 minutes; a locked account SHALL see the lockout page `/account/lockout`.
+
+#### Scenario: Sign in with a code
+- **GIVEN** "ben" turned on two-factor authentication
+- **WHEN** "ben" enters the password and a valid code from the app
+- **THEN** "ben" is signed in
+
+#### Scenario: Locked after wrong codes
+- **WHEN** "ben" enters 5 wrong codes in a row
+- **THEN** "ben" sees the lockout page and cannot sign in for 5 minutes
+
+### Requirement: Profile page
+`/account/manage` SHALL show the signed-in user's user name and full name read-only and the user attributes (see user-attributes, "Editing by the user").
+
+#### Scenario: Attribute shown
+- **GIVEN** attribute "department" is editable by users
+- **WHEN** "ben" opens `/account/manage`
+- **THEN** user name and name are read-only and "department" can be changed
+
+### Requirement: Change email and password
+Local accounts SHALL change the email at `/account/manage/email`; the new address SHALL take effect only after its confirmation link is opened (see account-emails). Local accounts SHALL change the password at `/account/manage/change-password` with the current password. Accounts managed by a directory or provider follow oidc-sign-in, "Provider-managed profile fields".
+
+#### Scenario: Change email
+- **WHEN** "ben" enters "ben.new@example.org" on the email page
+- **THEN** a confirmation link is sent to "ben.new@example.org" and the email stays "ben@example.org" until it is opened
+
+#### Scenario: Change password
+- **WHEN** "ben" enters the current and a new valid password
+- **THEN** the new password works and the old one does not
+
+### Requirement: Personal data
+`/account/manage/personal-data` SHALL let users download their personal data as a JSON file with the account's profile fields, links to external sign-ins, all stored attribute values (see user-attributes, "Search and personal data") and the authenticator key. It SHALL let users delete their own account (see user-management, "Delete the own account"); accounts with a password SHALL confirm with it.
+
+#### Scenario: Download
+- **WHEN** "ben" downloads the personal data
+- **THEN** a JSON file with the user name, email, names and attribute values of "ben" is downloaded
+
+#### Scenario: Wrong password on deletion
+- **WHEN** "ben" confirms the deletion with a wrong password
+- **THEN** the account remains and the page says the password is incorrect
+
+### Requirement: Localized account pages
+All texts of the sign-in, registration and profile pages SHALL be available in English and German.
+
+#### Scenario: German sign-in page
+- **WHEN** a visitor with German UI opens `/account/login`
+- **THEN** all labels are German

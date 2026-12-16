@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Account activity
-Each account SHALL store its creation time and the time of its last activity. Last activity SHALL be set on each successful sign-in with any method and on authenticated requests, at most once per day per account. Accounts that existed before this requirement SHALL get 2026-12-06 as creation time and no last activity.
+Each account SHALL store its creation time and the time of its last activity. Last activity SHALL be set on each successful sign-in with any method and on authenticated requests, at most once per day per account.
 
 #### Scenario: Sign-in sets activity
 - **WHEN** "jdoe" signs in
