@@ -70,10 +70,11 @@
                                         <MudSpacer/>
                                         @if (item.FreePlaces is { } free)
                                         {
-                                            <MudText Typo="Typo.caption">@(free == 0 ? L["Home_Full"] : L["Home_FreePlaces", free])</MudText>
+                                            <MudText Typo="Typo.caption">@(free switch { 0 => L["Home_Full"], 1 => L["Home_FreePlace", 1], _ => L["Home_FreePlaces", free] })</MudText>
                                         }
                                         <MudChip T="string" Size="Size.Small" Variant="@(item.Kind == AgendaKind.Registered ? Variant.Filled : Variant.Outlined)"
-                                                 Color="@(item.Kind == AgendaKind.Registered ? Color.Primary : Color.Default)">@L[$"Home_Kind_{item.Kind}"]</MudChip>
+                                                 Color="@(item.Kind == AgendaKind.Registered ? Color.Primary : Color.Default)"
+                                                 data-highlighted="@(item.Kind == AgendaKind.Registered ? "true" : "false")">@L[$"Home_Kind_{item.Kind}"]</MudChip>
                                     </MudStack>
                                 </MudPaper>
                             }

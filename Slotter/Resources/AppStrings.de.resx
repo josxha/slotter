@@ -3295,6 +3295,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Event_FreePlaces" xml:space="preserve">
     <value>{0} Plätze frei</value>
   </data>
+  <data name="Event_FreePlace" xml:space="preserve">
+    <value>{0} Platz frei</value>
+  </data>
   <data name="Event_Tab_Upcoming" xml:space="preserve">
     <value>Anstehend</value>
   </data>
@@ -3843,6 +3846,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Home_FreePlaces" xml:space="preserve">
     <value>{0} Plätze frei</value>
+  </data>
+  <data name="Home_FreePlace" xml:space="preserve">
+    <value>{0} Platz frei</value>
   </data>
   <data name="Home_Kind_Booking" xml:space="preserve">
     <value>Buchung</value>

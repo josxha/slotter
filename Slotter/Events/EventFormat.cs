@@ -30,12 +30,13 @@ public static class EventFormat
     public static string Registered(bool enabled, int registered, int? places, IStringLocalizer localizer) =>
         !enabled ? "–" : places is { } p ? localizer["Event_RegisteredOf", registered, p] : registered.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-    /// <summary>"2 free places", "No places left", "Unlimited" for events without places.</summary>
+    /// <summary>"2 free places", "1 free place", "No places left", "Unlimited" for events without places.</summary>
     public static string FreePlaces(int? free, IStringLocalizer localizer) =>
         free switch
         {
             null => localizer["Event_PlacesUnlimited"],
             0 => localizer["Event_NoPlacesLeft"],
+            1 => localizer["Event_FreePlace", 1],
             var n => localizer["Event_FreePlaces", n],
         };
 }
