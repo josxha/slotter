@@ -19,4 +19,4 @@ None.
 ## Impact
 
 - Acceptance test for the scenario in `Slotter.AcceptanceTests`.
-- No app change.
+- No behavior change. `BookingCalendar.razor` gets `data-start` and `data-end` on open-time cells as a test hook (markup only).

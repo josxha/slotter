@@ -87,7 +87,7 @@ public sealed class LdapAuthenticator(IOptionsMonitor<LdapOptions> optionsMonito
         {
             var map = options.AttributeMapping;
             string[] requested = [options.UserIdAttribute, map.FirstName, map.LastName, map.Email, "memberOf", .. map.Attributes.Values];
-            var entry = directory.Find(options, Filter(options, userName), requested.Where(a => a.Length > 0).Distinct().ToArray());
+            var entry = directory.Find(options, Filter(options, userName), requested.Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
             if (entry is null)
             {
                 return new(LdapAuthStatus.UserNotFound);

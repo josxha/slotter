@@ -4,7 +4,7 @@ namespace Slotter.Tests.Authentication;
 
 /// <summary>
 /// In-memory <see cref="ILdapDirectory"/>. An entry matches a search when the filter names its user id or its <c>mail</c>
-/// (as built by <see cref="LdapAuthenticator.Filter"/>); <see cref="Down"/> makes every call fail like an unreachable server.
+/// (as built by <see cref="LdapAuthenticator.Filter"/>). It ignores <c>Ldap:Filter</c>, so a configured filter is only tested as part of the filter string. <see cref="Down"/> makes every call fail like an unreachable server.
 /// </summary>
 public sealed class FakeLdapDirectory : ILdapDirectory
 {
