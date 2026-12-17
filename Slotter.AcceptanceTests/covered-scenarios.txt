@@ -595,6 +595,16 @@ role-management-ui: Permissions by category
 role-management-ui: Role in use
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+user-attributes: Definition removed and restored
+user-attributes: Duplicate key
+user-attributes: Find by student number
+user-attributes: LDAP student number
+user-attributes: Localized label
+user-attributes: No attributes configured
+user-attributes: Not editable by user
+user-attributes: Required at registration
+user-attributes: Set student number
+user-attributes: Too long
 user-management-ui: Cancelled deletion
 user-management-ui: Confirmed deletion
 user-management-ui: Create with invitation
