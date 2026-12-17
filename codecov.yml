@@ -1,0 +1,14 @@
+# Wait for the unit and acceptance test uploads of a commit before reporting.
+codecov:
+  notify:
+    after_n_builds: 2
+comment:
+  after_n_builds: 2
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true

@@ -32,6 +32,20 @@ public class ResourceTests
     }
 
     [Fact]
+    public void Languages_are_named_in_their_own_language_in_every_ui_language()
+    {
+        string Value(string file, string key) => XDocument.Load(ResourcePath(file)).Root!.Elements("data")
+            .Single(e => (string)e.Attribute("name")! == key).Element("value")!.Value;
+        foreach (var culture in Slotter.Localization.LocalizationExtensions.SupportedCultures)
+        {
+            Assert.Equal(Value("AppStrings.resx", $"Language_{culture}"), Value("AppStrings.de.resx", $"Language_{culture}"));
+        }
+
+        Assert.Equal("Deutsch", Value("AppStrings.resx", "Language_de"));
+        Assert.Equal("English", Value("AppStrings.resx", "Language_en"));
+    }
+
+    [Fact]
     public void Missing_option_message_names_the_option()
     {
         string Value(string file) => XDocument.Load(ResourcePath(file)).Root!.Elements("data")

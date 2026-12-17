@@ -6,7 +6,8 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 
 - A [GitHub account](https://github.com/signup).
 - [Git](https://git-scm.com/downloads).
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
+- The EF Core CLI in the same major version, for schema changes: `dotnet tool install -g dotnet-ef` (or `dotnet tool update -g dotnet-ef`).
 - [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS): runs the database for development and tests.
 - [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell): installs the browser for the acceptance tests.
 - [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](https://github.com/josxha/slotter/blob/main/.github/workflows/ci.yml).
@@ -17,13 +18,14 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 ```sh
 docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
-dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net10.0/playwright.ps1 install chromium   # once
+dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install chromium   # once
 dotnet test                     # starts its own PostgreSQL container (Testcontainers)
 ```
 
 - Tests clone a migrated template database per test class instance, so each test starts with an empty database.
 - Without Docker, set `SLOTTER_TEST_POSTGRES` to the connection string of a PostgreSQL user that may create databases; the tests then use that server. Each run creates a `slotter_test_template_<process id>` database and one `slotter_test_<guid>` database per test, and drops them; an aborted run may leave some behind.
 - After changing the model: `dotnet ef migrations add <Name>` in `Slotter/`.
+- Code coverage: `dotnet test Slotter.Tests --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory coverage` writes a Cobertura report of the `Slotter` assembly to `coverage/`; the same works for `Slotter.AcceptanceTests`.
 
 ### Acceptance tests
 
@@ -37,9 +39,10 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - IDE navigation from steps to bindings does not work for the generated features; search `Steps/` for the step text.
 - Steps arrange data through the app's services and act and check only through the browser. Defaults for what a scenario leaves open: a user it names but does not arrange may book resources; the resource is "Prusa MK4"; a page the user may not open fails checks of its content; the clock stands still on Monday, 14 January 2030, 09:00 (Europe/Berlin), so "Monday" is today. Data the app only accepts ahead of time (e.g. a booking that has ended) is arranged with the clock set back.
 - A capability whose scenarios leave the data open uses a fixed catalog, described in the summary of its step class (e.g. `ResourceSteps`). Steps that mean the same in several list pages (search, sort, copy) live in `ListSteps`; the capability of the scenario selects the page.
+- Step classes are scoped to their capability with `[Scope(Feature = "<capability>")]`. A `[Scope(Scenario = …)]` on a method of such a class does not narrow the binding: Reqnroll treats the method's and the class's scopes as alternatives. Put a binding or hook for one scenario in a class without a class-level scope.
 - Settings a scenario names (e.g. `App:Currency`) are applied before the app starts. Email is enabled and goes to a fake that records messages or fails on request.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
-- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
+- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net11.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 
 ## Change workflow
 
@@ -70,7 +73,7 @@ Concrete design (colours, components) lives in the theme and components in the c
 9. **Ready**: mark the pull request [ready for review](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request). A draft means steps are missing; ready means only review and merge are left.
 10. **Merge**: a maintainer reviews the pull request (for a spec change only the archive commit) and enables [auto-merge](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request); GitHub merges into `main` once the required CI checks pass. If changes are needed, the maintainer requests them and converts the pull request back to a draft. The author fixes them, answers and resolves the threads and marks the pull request ready again.
 
-CI (`.github/workflows/ci.yml`) runs the tests, the acceptance tests and `openspec validate --all --strict` on every pull request; `.github/workflows/docker.yml` builds the Docker image. All four are required for merging. Rules for code, commits and docs: [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md). Architecture: [arc42 documentation](architecture.md).
+CI (`.github/workflows/ci.yml`) runs the tests, the acceptance tests and `openspec validate --all --strict` on every pull request; `.github/workflows/docker.yml` builds the Docker image. All four are required for merging. The test jobs upload code coverage to [Codecov](https://codecov.io/gh/josxha/slotter), which comments on the pull request; coverage does not block merging. Rules for code, commits and docs: [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md). Architecture: [arc42 documentation](architecture.md).
 
 ## Documentation
 

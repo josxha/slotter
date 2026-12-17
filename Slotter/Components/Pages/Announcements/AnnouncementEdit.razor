@@ -23,7 +23,7 @@ else if (model is not null)
                 <MudTextField @bind-Value="model.Title" Label="@L["Ann_Form_Title"]" Required="true" MaxLength="Announcement.TitleMaxLength"
                               Error="@HasError(AnnouncementFields.Title)" ErrorText="@ErrorText(AnnouncementFields.Title)" data-testid="ann-title"/>
                 <MudTextField @bind-Value="model.Text" Label="@L["Ann_Form_Text"]" HelperText="@L["Ann_Form_TextHelp"]" Required="true" Lines="5"
-                              AutoGrow="true" MaxLength="Announcement.TextMaxLength" Counter="Announcement.TextMaxLength"
+                              Sizing="InputSizing.Auto" MaxLength="Announcement.TextMaxLength" Counter="Announcement.TextMaxLength"
                               Error="@HasError(AnnouncementFields.Text)" ErrorText="@ErrorText(AnnouncementFields.Text)" data-testid="ann-text"/>
                 <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4">
                     <MudDatePicker @bind-Date="from" Label="@L["Ann_Form_VisibleFrom"]" HelperText="@L["Ann_Form_VisibleFromHelp"]" Editable="true"

@@ -2,7 +2,7 @@
     <DialogContent>
         <MudStack Spacing="2">
             <MudText>@L["Registration_Remove_Help", Name]</MudText>
-            <MudTextField @bind-Value="reason" Label="@L["Registration_Field_Reason"]" Lines="2" AutoGrow="true"
+            <MudTextField @bind-Value="reason" Label="@L["Registration_Field_Reason"]" Lines="2" Sizing="InputSizing.Auto"
                           MaxLength="EventRegistration.ReasonMaxLength" Counter="EventRegistration.ReasonMaxLength" data-testid="remove-reason"/>
         </MudStack>
     </DialogContent>

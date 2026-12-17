@@ -49,7 +49,7 @@ public sealed class LocalizationSteps(SlotterDriver driver)
     {
         await driver.ExpectNoAccessDeniedAsync();
         var page = await driver.PageAsync();
-        await Microsoft.Playwright.Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("lang", new Regex("^de"));
+        await driver.ExpectGermanAsync();
         var text = await page.Locator("body").InnerTextAsync();
         var english = EnglishOnly.Value.Where(s => ContainsWord(text, s)).ToList();
         Assert.True(english.Count == 0, $"English texts on a German page: {string.Join(", ", english.Select(s => $"\"{s}\""))}");

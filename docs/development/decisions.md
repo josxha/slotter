@@ -287,3 +287,17 @@ Format:
 - Context: Unit and integration tests call services and render pages without a browser. Nothing checked that a user can do a spec scenario in the browser, e.g. that interactive components react once the Blazor circuit is connected.
 - Decision: Project `Slotter.AcceptanceTests` with Reqnroll (Gherkin, xUnit) and Playwright for .NET (Chromium). The build generates the Gherkin features from `openspec/specs/*/spec.md` with the deltas of open changes applied (MSBuild inline task): capability = `Feature`, requirement = `Rule`, scenario = `Scenario`, GIVEN/WHEN/THEN bullets = steps. A committed list names the covered scenarios: a listed scenario with an unbound step fails, an unlisted one with all steps bound fails, others are skipped. Each scenario starts the app on Kestrel (`WebApplicationFactory.UseKestrel`) with its own database cloned from the migrated template (as in `Slotter.Tests`) and a clock fixed to a Monday, 09:00. Steps arrange data through services and act only through the browser; navigation waits for the first render batch of the circuit. Alternatives: hand-written feature files (repeat the specs and drift from them), bUnit (no browser, no circuit), Selenium (slower, no traces), Playwright without Gherkin (scenarios no longer read like the specs).
 - Consequences: The specs are the only copy of each scenario. Step wording in specs must stay consistent so bindings can be reused (standard phrasings in `openspec/config.yaml`); a reworded step of a covered scenario fails CI until the bindings follow. Covering a scenario is a reviewed line in the list. Bindings fill in what a spec leaves open (e.g. a default resource). A pull request with a spec change runs its new scenarios before archiving. Only scenarios done in the browser are covered; rules stay in `Slotter.Tests`. CI installs Chromium in a separate job and uploads Playwright traces of failed scenarios. Running all tests locally needs Docker and a browser installed once.
+
+## 040 – .NET 11
+- Date: 2026-12-17
+- Status: Accepted
+- Context: Decision 001 chose .NET 10. .NET 11 and EF Core 11 are released; the dependencies have versions for them.
+- Decision: Target .NET 11 (`net11.0`, SDK and runtime images 11.0) with EF Core 11 and Npgsql 11. Replaces the .NET version in decision 001.
+- Consequences: Contributors need the .NET 11 SDK and `dotnet-ef` 11. EF Core Tools 11 no longer brings `Microsoft.EntityFrameworkCore.Design`, so the app references it.
+
+## 041 – Code coverage with coverlet and Codecov
+- Date: 2026-12-17
+- Status: Accepted
+- Context: Reviewers could not see which code the tests run.
+- Decision: CI collects coverage of the `Slotter` assembly with `coverlet.collector` (`coverage.runsettings`, Cobertura, EF Core migrations and `[GeneratedCode]` excluded; compiler-generated lambda classes stay included so unrun handlers count as uncovered) in the unit and the acceptance test job and uploads both to Codecov with the flags `unit` and `acceptance` (`codecov.yml`). Codecov reports after both uploads; its status checks are informational. Alternative: ReportGenerator with a summary in the job log (no history, no pull request comment).
+- Consequences: The repository needs the secret `CODECOV_TOKEN`; pull requests from forks upload without it. Coverage of acceptance tests includes all code the app runs during a scenario, so it is reported separately from unit coverage. README shows the coverage badge.

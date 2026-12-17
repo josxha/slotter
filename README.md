@@ -2,6 +2,8 @@
 
 # Slotter
 
+[![codecov](https://codecov.io/gh/josxha/slotter/graph/badge.svg)](https://codecov.io/gh/josxha/slotter)
+
 Open source booking system for shared resources such as machines and rooms.
 
 Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, booking calendar, blocked times, events, event log and email are implemented.
@@ -35,7 +37,7 @@ Slotter is a new implementation for setups that use [Booked Scheduler](https://w
 
 | | Booked Scheduler / LibreBooking | Slotter |
 |---|---|---|
-| Stack | PHP, MySQL | .NET 10 Blazor, PostgreSQL |
+| Stack | PHP, MySQL | .NET 11 Blazor, PostgreSQL |
 | Deployment | Web server with PHP and a database | One Docker image, migrations run at startup |
 | Access control | Groups and fixed admin types (application, group, resource, schedule admin) | Roles with a permission catalog |
 | Event log | Text files on the server | Filterable event log in the UI |
