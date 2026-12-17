@@ -186,7 +186,7 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Records invitations instead of sending them. <see cref="Succeed"/> = false simulates a failed send.</summary>
     public sealed class FakeAccountEmailSender : IAccountEmailSender
     {
-        public List<(string UserName, string Email, string? Link)> Sent { get; } = [];
+        public List<(string UserName, string Email, string Link)> Sent { get; } = [];
         public bool Succeed { get; set; } = true;
 
         public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string setPasswordLink, CancellationToken ct = default)
