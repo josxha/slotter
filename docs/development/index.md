@@ -44,7 +44,7 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - Only systems outside Slotter are replaced, never Slotter's own services: the clock, email, the LDAP directory (`ILdapDirectory`, fake in `SlotterServer.Ldap`) and the OpenID Connect provider (`UseOidc`, test scheme in `SlotterServer.Oidc`). Code that only talks to the real system is marked `[ExcludeFromCodeCoverage]`.
 - Account pages (sign-in, registration, two-factor authentication, account settings) are static forms. Service steps of account capabilities post them over HTTP with `AccountClient`, which keeps cookies like a browser.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
-- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net11.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
+- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net11.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI runs the scenarios in three shards (`acceptance (booking-ui)`, `acceptance (other-ui)`, `acceptance (service)`) and uploads the traces as artifact `playwright-traces-<shard>`; the check `acceptance` passes when all shards pass.
 
 ## Change workflow
 

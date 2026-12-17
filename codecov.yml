@@ -1,9 +1,9 @@
-# Wait for the unit and acceptance test uploads of a commit before reporting.
+# Wait for the unit upload and the three acceptance shard uploads of a commit before reporting.
 codecov:
   notify:
-    after_n_builds: 2
+    after_n_builds: 4
 comment:
-  after_n_builds: 2
+  after_n_builds: 4
 coverage:
   status:
     # Unit and acceptance tests together must not cover less than on the base commit
