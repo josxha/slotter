@@ -68,8 +68,7 @@
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
                     <MudNumericField T="decimal?" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
                                      Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
-                                     HelperText="@L["Book_DurationHelp", Grid, MinDuration]"
-                                     Error="@(DurationMinutes is null)" ErrorText="@L["Book_DurationInvalid", Grid, MinDuration]"/>
+                                     HelperText="@L["Book_DurationHelp", Grid, MinDuration]" Validation="@(new Func<decimal?, string?>(DurationError))"/>
                     <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
                                 SelectedValueChanged="m => HoursChangedAsync(m / 60m)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
                                 Class="mt-2" data-testid="duration-chips">
@@ -228,8 +227,17 @@
         BookingSlots.MinDuration(SlotItems().Select(i => (IReadOnlyCollection<Resource>)i.Select(selection.ResourceOf).ToList()).ToList());
 
     /// <summary>The entered duration in minutes; null if it is not a multiple of the grid of at least the minimum.</summary>
-    private int? DurationMinutes =>
-        hours is { } h && h * 60 % 1 == 0 && (int)(h * 60) is var m && m >= MinDuration && m % Grid == 0 ? m : null;
+    private int? DurationMinutes => Minutes(hours);
+
+    /// <summary>Minutes of <paramref name="value"/> hours; null if it is not a multiple of the grid of at least the minimum.</summary>
+    private int? Minutes(decimal? value) =>
+        value is { } h && h * 60 % 1 == 0 && (int)(h * 60) is var m && m >= MinDuration && m % Grid == 0 ? m : null;
+
+    /// <summary>
+    /// Error of the duration field. A validation function, not the Error parameter: the field's own validation on leaving it would
+    /// reset that parameter and hide the message.
+    /// </summary>
+    private string? DurationError(decimal? value) => Minutes(value) is null ? L["Book_DurationInvalid", Grid, MinDuration] : null;
 
     private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
 
