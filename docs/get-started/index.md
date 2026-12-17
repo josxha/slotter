@@ -41,6 +41,10 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 1. Back up the database (e.g. `pg_dump`). Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
 2. Pull the new image and restart the container.
 
+If the start fails before migrating, the log names the reason and nothing was changed. Start the previous image, fix the data and update again. Such checks:
+
+- Accounts with the same email (case-insensitive): the log lists each email with its user names. An email belongs to at most one account, so change or remove it on all but one account (Administration → Users).
+
 ## Logs
 
 - Business events (sign-ins, changes, delivery failures, errors) are in the [event log](../features/event-log.md).

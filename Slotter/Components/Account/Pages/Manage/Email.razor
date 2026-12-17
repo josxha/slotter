@@ -5,6 +5,7 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using Slotter.Data
+@using Slotter.Users
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
@@ -92,6 +93,13 @@ else
         if (user is null)
         {
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        if (await UniqueEmailValidator.IsEmailTakenAsync(UserManager, Input.NewEmail, user.Id)
+            || await UserManager.FindByNameAsync(Input.NewEmail) is { } owner && owner.Id != user.Id)
+        {
+            message = L["Email_InUse"];
             return;
         }
 

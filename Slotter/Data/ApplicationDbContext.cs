@@ -104,6 +104,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasConversion<string>()
             .HasMaxLength(16);
 
+        // An email belongs to at most one account (see UniqueEmailValidator); accounts without email are allowed (NULLs are distinct).
+        builder.Entity<ApplicationUser>()
+            .HasIndex(u => u.NormalizedEmail)
+            .HasDatabaseName("EmailIndex")
+            .IsUnique();
+
         ConfigureOpeningHours(builder);
         ConfigureEventLog(builder);
         ConfigureResources(builder);

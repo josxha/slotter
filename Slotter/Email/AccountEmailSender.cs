@@ -13,6 +13,12 @@ public interface IAccountEmailSender
     /// Never contains a password. Returns false if the email was not sent.
     /// </summary>
     Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default);
+
+    /// <summary>
+    /// Tells the owner of <paramref name="email"/> that someone tried to register an account with it. Links to the sign-in page.
+    /// Returns false if the email was not sent.
+    /// </summary>
+    Task<bool> SendRegistrationAttemptAsync(ApplicationUser owner, string email, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -40,6 +46,9 @@ public sealed class AccountEmailSender(
         setPasswordLink is null
             ? SendAsync(user, email, EmailTypes.InvitationWithPassword, "account/login", ct: ct)
             : SendAsync(user, email, EmailTypes.Invitation, setPasswordLink, ct: ct);
+
+    public Task<bool> SendRegistrationAttemptAsync(ApplicationUser owner, string email, CancellationToken ct = default) =>
+        SendAsync(owner, email, EmailTypes.RegistrationAttempt, "account/login", ct: ct);
 
     private Task<bool> SendAsync(ApplicationUser user, string address, string type, string link,
         Dictionary<string, string>? extra = null, CancellationToken ct = default)

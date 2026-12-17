@@ -25,7 +25,21 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, Appli
 
         user.FirstName = info.FirstName;
         user.LastName = info.LastName;
-        user.Email = info.Email;
+        if (string.IsNullOrWhiteSpace(info.Email))
+        {
+            user.Email = null;
+        }
+        else if (!string.Equals(info.Email, user.Email, StringComparison.OrdinalIgnoreCase)
+                 && await UniqueEmailValidator.IsEmailTakenAsync(userManager, info.Email, user.Id))
+        {
+            // The sign-in still succeeds; the account keeps its stored email (none for a new account).
+            logger.LogWarning("Email of LDAP user {UserName} not changed: the address belongs to another account.", info.UserName);
+        }
+        else
+        {
+            user.Email = info.Email;
+        }
+
         user.EmailConfirmed = true; // the directory is trusted for this address
 
         var result = isNew ? await userManager.CreateAsync(user) : await userManager.UpdateAsync(user);
