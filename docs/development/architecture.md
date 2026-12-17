@@ -164,7 +164,7 @@ See the [decision log](decisions.md).
 
 ## 10. Quality Requirements
 
-Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on every pull request, acceptance tests in `Slotter.AcceptanceTests` check scenarios in the browser ([decision 039](decisions.md#039-acceptance-tests-with-reqnroll-and-playwright)). There are no separate quality scenarios yet. Where the quality goals are checked:
+Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on every pull request, acceptance tests in `Slotter.AcceptanceTests` check scenarios against the running app, UI scenarios in the browser ([decision 039](decisions.md#039-acceptance-tests-with-reqnroll-and-playwright), [decision 042](decisions.md#042-acceptance-tests-for-all-capabilities-fakes-only-at-system-edges)). There are no separate quality scenarios yet. Where the quality goals are checked:
 
 | Goal | Check |
 |---|---|
