@@ -23,7 +23,8 @@ public static class DeleteIssueCodes
 public sealed class OpeningHoursService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     IOptions<OpeningHoursOptions> options,
-    IEventRecorder events)
+    IEventRecorder events,
+    TimeProvider time)
 {
     /// <summary>All schedules with windows, exceptions and parent navigations, sorted by name.</summary>
     public async Task<List<OpeningHoursSchedule>> GetAllAsync(CancellationToken ct = default)
@@ -63,7 +64,7 @@ public sealed class OpeningHoursService(
     public DateOnly Today()
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone));
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone));
     }
 
     /// <summary>Effective opening hours of the 7 days starting at <paramref name="weekStart"/>.</summary>

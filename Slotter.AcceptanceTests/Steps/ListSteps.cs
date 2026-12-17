@@ -20,6 +20,7 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
         "role-management-ui" => new("/roles", "Role_Form_Name", "Role_Form_Save"),
         "resource-management-ui" => new("/resources", "Res_Form_Name", "Res_Form_Save"),
         "user-management-ui" => new("/users", "User_Field_UserName", "User_Form_Save"),
+        "opening-hours-management-ui" => new("/opening-hours", "OH_Form_Name", "OH_Form_Save"),
         var title => throw new InvalidOperationException($"No list page for {title}."),
     };
 
@@ -84,12 +85,19 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
     [When(@"^the user chooses ""copy"", renames it to ""([^""]+)"" and saves$")]
     public async Task CopyRenameSave(string name)
     {
-        var page = await OpenAsync();
-        await Row(page, driver.Subject!).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
+        var page = await OpenCopyAsync(driver.Subject!);
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text(List.NameLabel)), name);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text(List.Save), Exact = true }).ClickAsync();
         await Expect(page).Not.ToHaveURLAsync(new Regex("/new"));
+    }
+
+    /// <summary>Opens the list and chooses "copy" on <paramref name="name"/>.</summary>
+    public async Task<IPage> OpenCopyAsync(string name)
+    {
+        var page = await OpenAsync();
+        await Row(page, name).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
+        return page;
     }
 
     [Then(@"^the order is ((?:""[^""]+"", )*""[^""]+"")(?: with these values)?$")]

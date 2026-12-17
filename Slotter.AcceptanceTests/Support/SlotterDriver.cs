@@ -494,8 +494,29 @@ public sealed class SlotterDriver
         return LastBookingId.Value;
     }
 
+    private readonly Dictionary<string, int> _schedules = new();
+
+    /// <summary>Id of opening hours created by a step.</summary>
+    public int Schedule(string name) =>
+        _schedules.TryGetValue(name, out var id) ? id : throw new InvalidOperationException($"Opening hours \"{name}\" were not created by a step.");
+
+    /// <summary>Creates opening hours <paramref name="schedule"/>; the parent is given by name.</summary>
+    public async Task<int> CreateScheduleAsync(OpeningHoursSchedule schedule, string? parent = null)
+    {
+        schedule.ParentScheduleId = parent is null ? null : Schedule(parent);
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(await AdminAsync(), schedule);
+        Check(result.Succeeded, $"create opening hours {schedule.Name}");
+        if (schedule.Name == "Lab")
+        {
+            _schedule = result.Id!.Value;
+        }
+
+        return _schedules[schedule.Name] = result.Id!.Value;
+    }
+
     /// <summary>Opening hours "Lab": Monday–Friday 12:00–18:00, created on first use.</summary>
-    private async Task<int> ScheduleAsync()
+    public async Task<int> ScheduleAsync()
     {
         if (_schedule is { } id)
         {
@@ -508,10 +529,7 @@ public sealed class SlotterDriver
             schedule.WeeklyWindows.Add(new WeeklyTimeWindow { DayOfWeek = day, StartMinute = 12 * 60, EndMinute = 18 * 60 });
         }
 
-        using var scope = Server.Services.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(await AdminAsync(), schedule);
-        Check(result.Succeeded, "create opening hours");
-        return (_schedule = result.Id!.Value).Value;
+        return await CreateScheduleAsync(schedule);
     }
 
     /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>

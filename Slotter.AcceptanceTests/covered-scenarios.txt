@@ -21,9 +21,25 @@ event-log-ui: User without permission
 event-management-ui: German page
 event-management-ui: Without permission
 local-accounts: German sign-in page
+opening-hours-management-ui: Add a holiday
+opening-hours-management-ui: Add a second window to a day
 opening-hours-management-ui: Anonymous user
+opening-hours-management-ui: Authorized user
+opening-hours-management-ui: Cancelled deletion
+opening-hours-management-ui: Closing a weekday removes its windows
+opening-hours-management-ui: Colour in the list
+opening-hours-management-ui: Confirmed deletion
+opening-hours-management-ui: Copy keeps the colour
+opening-hours-management-ui: Copy windows to other weekdays
+opening-hours-management-ui: Create the lab schedule
+opening-hours-management-ui: Exception without reason
 opening-hours-management-ui: German UI
+opening-hours-management-ui: List shows schedules
+opening-hours-management-ui: Next semester
+opening-hours-management-ui: Preview shows parent limit and holiday
+opening-hours-management-ui: Remove an exception
 opening-hours-management-ui: Unauthorized user
+opening-hours-management-ui: Validation error keeps the form
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion
