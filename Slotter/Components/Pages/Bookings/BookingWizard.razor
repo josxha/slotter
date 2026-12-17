@@ -66,7 +66,7 @@
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
-                    <MudNumericField T="decimal?" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
+                    <MudNumericField T="decimal?" @ref="durationField" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
                                      Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
                                      HelperText="@L["Book_DurationHelp", Grid, MinDuration]" Validation="@(new Func<decimal?, string?>(DurationError))"/>
                     <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
@@ -227,6 +227,8 @@
         BookingSlots.MinDuration(SlotItems().Select(i => (IReadOnlyCollection<Resource>)i.Select(selection.ResourceOf).ToList()).ToList());
 
     /// <summary>The entered duration in minutes; null if it is not a multiple of the grid of at least the minimum.</summary>
+    private MudNumericField<decimal?>? durationField;
+
     private int? DurationMinutes => Minutes(hours);
 
     /// <summary>Minutes of <paramref name="value"/> hours; null if it is not a multiple of the grid of at least the minimum.</summary>
@@ -374,6 +376,7 @@
 
     private async Task SelectionChangedAsync(IReadOnlyCollection<ChipKey>? keys)
     {
+        var durationShown = HasSelection;
         selection.Select(keys ?? []);
         var user = (await AuthState).User;
         foreach (var id in selection.Missing())
@@ -389,6 +392,12 @@
             // Default: one hour, at least the minimum, on the grid.
             var minutes = Math.Max(MinDuration, (int)Math.Ceiling(60.0 / Grid) * Grid);
             hours = minutes / 60m;
+        }
+
+        // The field validates only when it is edited. The new selection makes the duration valid (or replaces it), so its error goes.
+        if (durationShown && HasSelection && durationField is not null)
+        {
+            await durationField.ResetValidationAsync();
         }
 
         await ReloadTimesAsync();
