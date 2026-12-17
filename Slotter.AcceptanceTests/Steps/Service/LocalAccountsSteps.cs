@@ -79,17 +79,6 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
 
     // --- Registration ---
 
-    [When(@"^a visitor registers ""([^""]+)"" with a valid password$")]
-    public Task Registers(string email) => RegisterAsync(email);
-
-    [Then(@"^an account ""([^""]+)"" exists, a confirmation email is sent and the confirmation page is shown$")]
-    public async Task Registered(string email)
-    {
-        Assert.NotNull(await FindAsync(email));
-        Assert.Single(driver.Server.Emails.Sent, m => m.To.Address == email && m.Type == EmailTypes.ConfirmEmail);
-        Assert.StartsWith("/account/register-confirmation", new Uri(new Uri(driver.Server.BaseUrl), _outcome!.Location).AbsolutePath);
-    }
-
     [Given(@"^""([^""]+)"" registered and did not confirm the address$")]
     public async Task Unconfirmed(string email) => Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(email)).Status);
 

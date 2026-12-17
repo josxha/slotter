@@ -431,6 +431,7 @@ local-accounts: Download
 local-accounts: German sign-in page
 local-accounts: Locked after wrong codes
 local-accounts: Register
+local-accounts: Register with a used email
 local-accounts: Remembered browser
 local-accounts: Sign in before confirming
 local-accounts: Sign in with a code
