@@ -79,6 +79,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddClaimsPrincipalFactory<SlotterClaimsPrincipalFactory>()
     .AddUserManager<SlotterUserManager>()
+    .AddUserValidator<UniqueEmailValidator>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<SlotterSignInManager>()
     .AddDefaultTokenProviders()

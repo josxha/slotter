@@ -51,6 +51,9 @@
   <data name="Common_VerificationEmailSent" xml:space="preserve">
     <value>Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihr Postfach.</value>
   </data>
+  <data name="ConfirmEmailChange_InUse" xml:space="preserve">
+    <value>Fehler: Diese E-Mail-Adresse wird von einem anderen Konto verwendet. Ihre E-Mail-Adresse wurde nicht geändert.</value>
+  </data>
   <data name="ConfirmEmailChange_Error" xml:space="preserve">
     <value>Fehler beim Ändern der E-Mail-Adresse.</value>
   </data>
@@ -74,6 +77,12 @@
   </data>
   <data name="ConfirmEmail_Title" xml:space="preserve">
     <value>E-Mail bestätigen</value>
+  </data>
+  <data name="DeletePersonalData_LastAdministrator" xml:space="preserve">
+    <value>Fehler: Mindestens ein Administrator ist erforderlich. Machen Sie zuerst einen anderen aktiven Nutzer zum Administrator, bevor Sie Ihr Konto löschen.</value>
+  </data>
+  <data name="DeletePersonalData_Failed" xml:space="preserve">
+    <value>Fehler: Ihr Konto konnte nicht gelöscht werden.</value>
   </data>
   <data name="DeletePersonalData_IncorrectPassword" xml:space="preserve">
     <value>Fehler: Falsches Passwort.</value>
@@ -533,9 +542,6 @@
   </data>
   <data name="RegisterConfirmation_Title" xml:space="preserve">
     <value>Registrierungsbestätigung</value>
-  </data>
-  <data name="RegisterConfirmation_UserNotFound" xml:space="preserve">
-    <value>Fehler: Für diese E-Mail-Adresse wurde kein Benutzer gefunden.</value>
   </data>
   <data name="Register_CreateAccount" xml:space="preserve">
     <value>Neues Konto erstellen.</value>
@@ -1630,6 +1636,21 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
 für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angelegt. Melden Sie sich mit dem Passwort an, das Sie vom Administrator erhalten haben.</value>
   </data>
   <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Subject" xml:space="preserve">
+    <value>Registrierungsversuch für Ihr {ProductName}-Konto</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Body" xml:space="preserve">
+    <value>Hallo {Name},
+
+jemand hat versucht, mit dieser E-Mail-Adresse ein neues Konto zu registrieren. Die Adresse gehört bereits zu Ihrem Konto mit dem Benutzernamen {UserName}, daher wurde kein neues Konto angelegt.
+
+Wenn Sie das waren, melden Sie sich mit Ihrem Konto an. Wenn Sie Ihr Passwort vergessen haben, nutzen Sie „Passwort vergessen?“ auf der Anmeldeseite.
+
+Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Action" xml:space="preserve">
     <value>Anmelden</value>
   </data>
   <data name="EventDetail_EmailType" xml:space="preserve">

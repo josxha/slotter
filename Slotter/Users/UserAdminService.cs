@@ -687,7 +687,7 @@ public sealed class UserAdminService(
         {
             issues.Add(new UserIssue(UserIssueCodes.EmailInvalid, UserFields.Email));
         }
-        else if (await EmailInUseAsync(users, input.Email, id))
+        else if (await UniqueEmailValidator.IsEmailTakenAsync(users, input.Email, id))
         {
             issues.Add(new UserIssue(UserIssueCodes.EmailInUse, UserFields.Email));
         }
@@ -695,11 +695,6 @@ public sealed class UserAdminService(
         return issues;
     }
 
-    private static async Task<bool> EmailInUseAsync(UserManager<ApplicationUser> users, string email, string? id)
-    {
-        var normalized = users.NormalizeEmail(email);
-        return await users.Users.AnyAsync(u => u.NormalizedEmail == normalized && u.Id != id);
-    }
 
     private static List<UserIssue> Map(IEnumerable<IdentityError> errors) =>
         errors.Select(e => e.Code switch
