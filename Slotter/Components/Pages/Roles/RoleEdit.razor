@@ -85,33 +85,32 @@ else if (loaded)
                     </NoItemsTemplate>
                 </MudAutocomplete>
                 }
-                @if (members.Count == 0)
-                {
-                    <MudText Class="mt-2">@L["Role_Members_Empty"]</MudText>
-                }
-                else
-                {
-                    <MudTable Items="members" Dense="true" Hover="true" Class="mt-2" Elevation="0">
-                        <HeaderContent>
-                            <MudTh>@L["Role_Col_UserName"]</MudTh>
-                            <MudTh>@L["Role_Col_FullName"]</MudTh>
-                            <MudTh>@L["Role_Col_Email"]</MudTh>
-                            <MudTh></MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="@L["Role_Col_UserName"]">@context.UserName</MudTd>
-                            <MudTd DataLabel="@L["Role_Col_FullName"]">@context.FullName</MudTd>
-                            <MudTd DataLabel="@L["Role_Col_Email"]">@context.Email</MudTd>
-                            <MudTd Style="text-align: right">
+                <MudTextField T="string" Value="memberTerm" ValueChanged="MemberTermChanged" Label="@L["Role_Members_Search"]" Immediate="true"
+                              DebounceInterval="300" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                              Class="mt-4" data-testid="role-member-search"/>
+                <MudDataGrid T="RoleMember" @ref="memberGrid" ServerData="LoadMembersAsync" Dense="true" Hover="true" Elevation="0" Class="mt-2"
+                             RowsPerPage="RoleService.MemberPageSize" data-testid="role-members">
+                    <Columns>
+                        <PropertyColumn Property="m => m.UserName" Title="@L["Role_Col_UserName"]" Sortable="false"/>
+                        <PropertyColumn Property="m => m.FullName" Title="@L["Role_Col_FullName"]" Sortable="false"/>
+                        <PropertyColumn Property="m => m.Email" Title="@L["Role_Col_Email"]" Sortable="false"/>
+                        <TemplateColumn Sortable="false" CellStyle="text-align: right">
+                            <CellTemplate>
                                 @if (canEditMembers)
                                 {
-                                <MudIconButton OnClick="() => RemoveAsync(context)" Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error"
+                                <MudIconButton OnClick="() => RemoveAsync(context.Item)" Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error"
                                                aria-label="@L["Role_Members_Remove"]" Size="Size.Small" Disabled="busy"/>
                                 }
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
-                }
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <NoRecordsContent>
+                        <MudText>@L[string.IsNullOrWhiteSpace(memberTerm) ? "Role_Members_Empty" : "Role_Members_NoResults"]</MudText>
+                    </NoRecordsContent>
+                    <PagerContent>
+                        <MudDataGridPager T="RoleMember" PageSizeOptions="[RoleService.MemberPageSize]"/>
+                    </PagerContent>
+                </MudDataGrid>
             }
         </MudPaper>
     </MudStack>
@@ -139,7 +138,8 @@ else if (loaded)
 
     /// <summary>The copied role has permissions the actor does not hold; they were not taken over.</summary>
     private bool copyLeftOut;
-    private List<RoleMember> members = [];
+    private MudDataGrid<RoleMember>? memberGrid;
+    private string? memberTerm;
     private MudAutocomplete<RoleMember>? search;
 
     private string Title => Id is null ? L["Role_Form_TitleNew"] : L["Role_Form_TitleEdit", savedName];
@@ -157,7 +157,6 @@ else if (loaded)
             builtIn = false;
             canEditRole = true;
             selected = [];
-            members = [];
             if (Copy is not null && await Service.GetAsync((await AuthState).User, Copy) is { IsBuiltIn: false } source)
             {
                 // Permissions only; members stay with the original role.
@@ -187,7 +186,6 @@ else if (loaded)
         name = savedName = role.Name;
         builtIn = role.IsBuiltIn;
         selected = role.Permissions.ToHashSet();
-        members = role.Members.ToList();
         canEditRole = !builtIn && RoleRules.CanPassOn(held, selected);
         canEditMembers = await Service.CanChangeMembersAsync(user, Id!);
     }
@@ -242,6 +240,26 @@ else if (loaded)
         }
     }
 
+    private async Task<GridData<RoleMember>> LoadMembersAsync(GridState<RoleMember> state, CancellationToken ct)
+    {
+        var page = await Service.MembersAsync((await AuthState).User, Id!, memberTerm, state.Page, ct);
+        return new GridData<RoleMember> { Items = page.Items, TotalItems = page.Total };
+    }
+
+    private async Task MemberTermChanged(string? value)
+    {
+        memberTerm = value;
+        await ReloadMembersAsync();
+    }
+
+    private async Task ReloadMembersAsync()
+    {
+        if (memberGrid is not null)
+        {
+            await memberGrid.ReloadServerData();
+        }
+    }
+
     private async Task<IEnumerable<RoleMember>> SearchAsync(string term, CancellationToken ct) =>
         await Service.SearchUsersAsync((await AuthState).User, Id!, term, ct);
 
@@ -261,6 +279,7 @@ else if (loaded)
             var result = await Service.AddMemberAsync((await AuthState).User, Id!, user.UserId);
             ShowResult(result, L["Role_Members_Added", user.UserName, savedName]);
             await LoadAsync();
+            await ReloadMembersAsync();
             if (search is not null)
             {
                 await search.ClearAsync();
@@ -288,6 +307,7 @@ else if (loaded)
             var result = await Service.RemoveMemberAsync((await AuthState).User, Id!, user.UserId);
             ShowResult(result, L["Role_Members_Removed", user.UserName, savedName]);
             await LoadAsync();
+            await ReloadMembersAsync();
         }
         finally
         {

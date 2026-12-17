@@ -3880,4 +3880,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
 </root>

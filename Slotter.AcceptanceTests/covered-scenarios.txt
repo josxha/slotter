@@ -224,12 +224,15 @@ role-management-ui: Duplicate name
 role-management-ui: German UI
 role-management-ui: Last administrator
 role-management-ui: List roles
+role-management-ui: Many members
 role-management-ui: No management permission
 role-management-ui: Non-administrator opens Administrator
 role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
+role-management-ui: Remove from the filtered list
 role-management-ui: Role in use
+role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
 user-management-ui: Cancelled deletion

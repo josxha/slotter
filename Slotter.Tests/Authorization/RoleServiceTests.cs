@@ -145,11 +145,11 @@ public sealed class RoleServiceTests : IDisposable
         var id = await CreateAsync("Staff");
         Assert.True((await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Succeeded);
         Assert.Equal([RoleIssueCodes.AlreadyMember], (await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Errors);
-        var member = Assert.Single((await _roles.GetAsync(Admin, id))!.Members);
+        var member = Assert.Single((await _roles.MembersAsync(Admin, id, null, 0)).Items);
         Assert.Equal(("jdoe", "Jane Doe"), (member.UserName, member.FullName));
 
         Assert.True((await _roles.RemoveMemberAsync(Admin, id, jdoe.Id)).Succeeded);
-        Assert.Empty((await _roles.GetAsync(Admin, id))!.Members);
+        Assert.Empty((await _roles.MembersAsync(Admin, id, null, 0)).Items);
     }
 
     [Fact]
@@ -283,6 +283,58 @@ public sealed class RoleServiceTests : IDisposable
         await _f.CreateUserAsync("oezdemir", "Ülker", "Özdemir", "özdemir@example.org");
         var id = await CreateAsync("Staff");
         Assert.Equal("oezdemir", Assert.Single(await _roles.SearchUsersAsync(Admin, id, term)).UserName);
+    }
+
+    [Fact]
+    public async Task Members_are_paged_by_user_name()
+    {
+        await InitAsync();
+        var id = await CreateAsync("Basic access");
+        for (var i = 60; i >= 1; i--)
+        {
+            var user = await _f.CreateUserAsync($"user{i:00}");
+            Assert.True((await _roles.AddMemberAsync(Admin, id, user.Id)).Succeeded);
+        }
+
+        var first = await _roles.MembersAsync(Admin, id, null, 0);
+        Assert.Equal(60, first.Total);
+        Assert.Equal(RoleService.MemberPageSize, first.Items.Count);
+        Assert.Equal("user01", first.Items[0].UserName);
+        var last = await _roles.MembersAsync(Admin, id, null, 2);
+        Assert.Equal(["user51", "user52", "user53", "user54", "user55", "user56", "user57", "user58", "user59", "user60"], last.Items.Select(m => m.UserName));
+    }
+
+    [Theory]
+    [InlineData("jane doe")]
+    [InlineData("JDOE")]
+    [InlineData("jane@")]
+    [InlineData("özdemir")]
+    public async Task Member_search_matches_name_and_email(string term)
+    {
+        await InitAsync();
+        var id = await CreateAsync("Staff");
+        var expected = term == "özdemir"
+            ? await _f.CreateUserAsync("oezdemir", "Ülker", "Özdemir")
+            : await _f.CreateUserAsync("jdoe", "Jane", "Doe", "jane@example.org");
+        var other = await _f.CreateUserAsync("anna", "Anna", "Berg", "anna@example.org");
+        var outsider = await _f.CreateUserAsync("jane", "Jane", "Doe", "jane@example.net");
+        await _roles.AddMemberAsync(Admin, id, expected.Id);
+        await _roles.AddMemberAsync(Admin, id, other.Id);
+
+        var page = await _roles.MembersAsync(Admin, id, term, 0);
+        Assert.Equal(expected.UserName, Assert.Single(page.Items).UserName);
+        Assert.Equal(1, page.Total);
+        Assert.NotEqual(outsider.Id, page.Items[0].UserId);
+    }
+
+    [Fact]
+    public async Task Members_need_manage_roles()
+    {
+        await InitAsync();
+        var id = await CreateAsync("Staff");
+        await _roles.AddMemberAsync(Admin, id, _admin.Id);
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        Assert.Equal(0, (await _roles.MembersAsync(AccessControlFixture.Principal(jdoe), id, null, 0)).Total);
     }
 
     [Fact]
