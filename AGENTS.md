@@ -19,8 +19,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development). Feature pages describe and showcase features; they do not explain every fix or rule detail (those are in the specs).
 - Follow the [change workflow](docs/development/index.md#change-workflow).
-- Archive an OpenSpec change only after the human reviewer approved the pull request, so the review can still change the spec deltas.
-- A draft pull request has steps missing. Mark it ready after the AI review; for a spec change, only after human approval and archiving. Ready means it can be reviewed and merged (auto-merge once CI passes); requested changes turn it back into a draft.
+- Draft means steps are missing: mark a pull request ready only when review and merge are left. For a spec change that is after human approval and archiving, so the review can still change the spec deltas.
 - OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
 
 ## Guiding contributors
