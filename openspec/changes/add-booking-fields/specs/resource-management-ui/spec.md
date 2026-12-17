@@ -1,0 +1,8 @@
+## ADDED Requirements
+
+### Requirement: Booking fields in resource and group forms
+The resource form and the group form SHALL offer a list of booking fields with label, type, choices or maximum length, required, link, phase ("when booking", "on completion") and, for completion fields, who fills them ("user", "staff", "both"). Fields SHALL be added, removed and reordered like event registration questions.
+
+#### Scenario: Add a field to a resource
+- **WHEN** the user adds the required text field "Cost centre" asked when booking to "Laser cutter" and saves
+- **THEN** booking "Laser cutter" asks for "Cost centre"
