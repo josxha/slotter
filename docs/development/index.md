@@ -6,7 +6,8 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 
 - A [GitHub account](https://github.com/signup).
 - [Git](https://git-scm.com/downloads).
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
+- The EF Core CLI in the same major version, for schema changes: `dotnet tool install -g dotnet-ef` (or `dotnet tool update -g dotnet-ef`).
 - [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS): runs the database for development and tests.
 - [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell): installs the browser for the acceptance tests.
 - [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](https://github.com/josxha/slotter/blob/main/.github/workflows/ci.yml).
@@ -17,7 +18,7 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 ```sh
 docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
-dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net10.0/playwright.ps1 install chromium   # once
+dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install chromium   # once
 dotnet test                     # starts its own PostgreSQL container (Testcontainers)
 ```
 
@@ -40,7 +41,7 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - Step classes are scoped to their capability with `[Scope(Feature = "<capability>")]`. A `[Scope(Scenario = …)]` on a method of such a class does not narrow the binding: Reqnroll treats the method's and the class's scopes as alternatives. Put a binding or hook for one scenario in a class without a class-level scope.
 - Settings a scenario names (e.g. `App:Currency`) are applied before the app starts. Email is enabled and goes to a fake that records messages or fails on request.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
-- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
+- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net11.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 
 ## Change workflow
 

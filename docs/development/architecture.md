@@ -28,7 +28,7 @@ Slotter manages shared resources such as machines and rooms: opening hours, book
 
 ## 2. Constraints
 
-- .NET 10, ASP.NET Core, Blazor, PostgreSQL ([decision 001](decisions.md#001-blazor-web-app-with-interactive-server-rendering), [decision 035](decisions.md#035-postgresql-instead-of-sqlite)).
+- .NET 11, ASP.NET Core, Blazor, PostgreSQL ([decision 001](decisions.md#001-blazor-web-app-with-interactive-server-rendering), [decision 035](decisions.md#035-postgresql-instead-of-sqlite)).
 - Delivered as Docker image; open source under the MIT license.
 - Code, docs and specs in English; UI in English and German.
 - Spec-driven development with OpenSpec.

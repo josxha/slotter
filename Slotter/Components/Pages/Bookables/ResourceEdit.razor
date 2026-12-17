@@ -23,7 +23,7 @@ else if (resource is not null)
             <MudStack Spacing="2">
                 <MudTextField @bind-Value="resource.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="Resource.NameMaxLength"
                               Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="resource.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                <MudTextField @bind-Value="resource.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
                               MaxLength="Resource.DescriptionMaxLength"
                               Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
                 <MudSelect T="int?" @bind-Value="resource.GroupId" Label="@L["Res_Form_Group"]" Clearable="true" ToStringFunc="GroupName"

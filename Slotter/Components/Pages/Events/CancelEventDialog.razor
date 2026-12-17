@@ -6,7 +6,7 @@
             {
                 <MudAlert Severity="Severity.Warning" Dense="true" data-testid="cancel-participants">@L["Event_Cancel_Participants", Registered]</MudAlert>
             }
-            <MudTextField @bind-Value="reason" Label="@L["Event_Field_CancellationReason"]" Required="true" Lines="2" AutoGrow="true"
+            <MudTextField @bind-Value="reason" Label="@L["Event_Field_CancellationReason"]" Required="true" Lines="2" Sizing="InputSizing.Auto"
                           MaxLength="Event.CancellationReasonMaxLength" Counter="Event.CancellationReasonMaxLength"
                           Error="@(error is not null)" ErrorText="@error" data-testid="cancel-reason"/>
         </MudStack>

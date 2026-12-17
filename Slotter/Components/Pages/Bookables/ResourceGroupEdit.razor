@@ -22,7 +22,7 @@ else if (group is not null)
             <MudStack Spacing="2">
                 <MudTextField @bind-Value="group.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"
                               Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="group.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                <MudTextField @bind-Value="group.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
                               MaxLength="ResourceGroup.DescriptionMaxLength"
                               Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
             </MudStack>
