@@ -2,12 +2,17 @@
   <!-- Generates the feature files from the OpenSpec specs before Reqnroll generates their code-behind (see docs/development). -->
   <ItemGroup>
     <SpecFile Include="$(MSBuildThisFileDirectory)../../openspec/specs/*/spec.md" />
-    <UpToDateCheckInput Include="@(SpecFile)" />
+    <!-- Spec deltas of open changes; archived changes live one level deeper and do not match. -->
+    <SpecDelta Include="$(MSBuildThisFileDirectory)../../openspec/changes/*/specs/*/spec.md" />
+    <UpToDateCheckInput Include="@(SpecFile);@(SpecDelta)" />
+    <!-- Reqnroll finds *.feature in the project folder, obj included; the target below adds the generated ones once they exist. -->
+    <ReqnrollFeatureFile Remove="$(BaseIntermediateOutputPath)**" />
   </ItemGroup>
 
   <UsingTask TaskName="SpecToFeature" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Specs ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Deltas ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
       <OutputDirectory Required="true" />
       <Features ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
@@ -21,7 +26,7 @@
     <PropertyGroup>
       <SpecFeatureDirectory>$(IntermediateOutputPath)SpecFeatures/</SpecFeatureDirectory>
     </PropertyGroup>
-    <SpecToFeature Specs="@(SpecFile)" OutputDirectory="$(SpecFeatureDirectory)">
+    <SpecToFeature Specs="@(SpecFile)" Deltas="@(SpecDelta)" OutputDirectory="$(SpecFeatureDirectory)">
       <Output TaskParameter="Features" ItemName="_SpecFeature" />
     </SpecToFeature>
 

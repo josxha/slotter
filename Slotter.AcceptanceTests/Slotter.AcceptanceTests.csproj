@@ -19,6 +19,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="covered-scenarios.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Import Project="Build/SpecFeatures.targets" />
 
   <ItemGroup>

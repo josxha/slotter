@@ -12,11 +12,20 @@ public sealed class NavigationSteps(SlotterDriver driver)
 {
     private string? _group;
 
-    /// <summary>Signs the named user in first; a user no step arranged holds "book resources".</summary>
+    /// <summary>
+    /// Signs the named user in first; a user no step arranged holds "book resources". The calendar shows the resources "Laser cutter"
+    /// and "Prusa MK4" if no step arranged any, so "all resources" means something.
+    /// </summary>
     [When(@"^""(\w+)"" opens `([^`]+)`$")]
     public async Task UserOpens(string userName, string path)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        if (path.StartsWith("/calendar") && driver.ResourceNames.Count == 0)
+        {
+            await driver.CreateResourceAsync("Laser cutter");
+            await driver.CreateResourceAsync("Prusa MK4");
+        }
+
         await driver.SignInAsync(userName);
         await driver.GotoAsync(path);
     }
@@ -37,7 +46,11 @@ public sealed class NavigationSteps(SlotterDriver driver)
     public async Task OpensResourcePages()
     {
         await driver.SignInAsync(driver.Actor ?? AccountSteps.DefaultUser);
-        driver.OpenedPages.AddRange(["/resources", "/resource-groups", "/resource-options"]);
+        foreach (var path in new[] { "/resources", "/resource-groups", "/resource-options" })
+        {
+            await driver.GotoAsync(path);
+            driver.ShownPages.Add((path, await driver.IsAccessDeniedAsync()));
+        }
     }
 
     [When(@"^the user opens the ""([^""]+)"" group$")]
@@ -64,7 +77,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [Then(@"^the access denied page is shown and the navigation has no ""([^""]+)"" entry$")]
     public async Task AccessDeniedWithoutEntry(string entry)
     {
-        await new AccountSteps(driver).AccessDeniedShown();
+        await driver.ExpectAccessDeniedAsync();
         await EntryNotShown(entry);
     }
 
@@ -108,6 +121,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
 
     private async Task EntryAndTitleRead(string title)
     {
+        await driver.ExpectNoAccessDeniedAsync();
         var page = await driver.PageAsync();
         await Expect(page).ToHaveTitleAsync($"{title} | Slotter");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();

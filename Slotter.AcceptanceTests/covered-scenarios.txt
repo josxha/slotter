@@ -1,0 +1,22 @@
+# Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
+# A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
+access-control: Page of the app
+announcements-ui: Without permission
+blocked-time-management-ui: German page
+booking-calendar: German calendar
+booking-calendar: Not signed in
+booking-calendar: Open the calendar
+booking-ui: Foreign booking
+booking-ui: German page
+booking-ui: Navigation entry and title
+booking-ui: Only bookable resources
+booking-ui: Save
+booking-ui: User without booking permission
+event-management-ui: German page
+resource-management-ui: Anonymous visitor
+resource-management-ui: Unauthorized user
+resource-management-ui: Without permission
+role-management-ui: Create a role
+role-management-ui: Current page inside the group
+role-management-ui: No management permission
+role-management-ui: Permission-filtered menu

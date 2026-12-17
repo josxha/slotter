@@ -11,7 +11,7 @@ namespace Slotter.AcceptanceTests.Support;
 
 /// <summary>
 /// Slotter on Kestrel at a free local port with its own test database (see <see cref="SlotterWebFactory"/>), so a browser can open it.
-/// The clock stands still at <see cref="Today"/> 09:00 local time, the next Monday after the real date.
+/// The clock stands still at <see cref="Today"/> 09:00 local time.
 /// </summary>
 public sealed class SlotterServer : SlotterWebFactory
 {
@@ -22,16 +22,17 @@ public sealed class SlotterServer : SlotterWebFactory
 
     public SlotterServer() : base(new Dictionary<string, string> { ["Serilog:MinimumLevel:Default"] = "Warning" })
     {
-        var today = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, TimeZone).Date;
-        Today = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         StartServer();
         BaseUrl = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
     }
 
-    /// <summary>Local date the app's clock shows; always a Monday.</summary>
-    public DateTime Today { get; }
+    /// <summary>
+    /// Local date the app's clock shows: a fixed Monday in mid-month, so every run sees the same dates and the date picker shows no
+    /// days of a neighbouring month with the same number.
+    /// </summary>
+    public DateTime Today { get; } = new(2030, 1, 14);
 
     /// <summary>Address of the app, e.g. <c>http://127.0.0.1:41234</c>.</summary>
     public string BaseUrl { get; }

@@ -88,12 +88,14 @@ public sealed class AccountSteps(SlotterDriver driver)
     [Then(@"^the access denied page is shown$")]
     public async Task AccessDeniedShown()
     {
-        var pages = driver.OpenedPages.Count > 0 ? driver.OpenedPages.ToList() : [null];
-        foreach (var path in pages)
+        if (driver.ShownPages.Count == 0)
         {
-            var page = path is null ? await driver.PageAsync() : await driver.GotoAsync(path);
-            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Access denied" })).ToBeVisibleAsync();
+            await driver.ExpectAccessDeniedAsync();
+            return;
         }
+
+        var shown = driver.ShownPages.Where(p => !p.Denied).Select(p => p.Path).ToList();
+        Assert.True(shown.Count == 0, $"Not denied: {string.Join(", ", shown)}");
     }
 
     private static List<string> Permissions(string list) => Patterns.Quoted(list).Select(SlotterDriver.Permission).ToList();

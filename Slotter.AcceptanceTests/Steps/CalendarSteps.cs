@@ -10,17 +10,13 @@ namespace Slotter.AcceptanceTests.Steps;
 [Binding]
 public sealed class CalendarSteps(SlotterDriver driver)
 {
-    /// <summary>Without resources arranged by a step, creates two and reloads, so "all resources" means something.</summary>
+    /// <summary>All resources arranged by steps; see <see cref="NavigationSteps.UserOpens"/> for the default ones.</summary>
     [Then(@"^today's calendar with all resources is shown$")]
     public async Task TodaysCalendar()
     {
+        await driver.ExpectNoAccessDeniedAsync();
         var page = await driver.PageAsync();
-        if (driver.ResourceNames.Count == 0)
-        {
-            await driver.CreateResourceAsync("Laser cutter");
-            await driver.CreateResourceAsync("Prusa MK4");
-            await driver.GotoAsync(new Uri(page.Url).PathAndQuery);
-        }
+        Assert.NotEmpty(driver.ResourceNames);
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Calendar", Exact = true })).ToBeVisibleAsync();
         await Expect(page.GetByText(driver.Server.Today.ToString("D", driver.Culture), new() { Exact = true })).ToBeVisibleAsync();

@@ -20,7 +20,7 @@ public sealed class RoleSteps(SlotterDriver driver)
         await driver.EnsureUserAsync(AccountSteps.DefaultUser, Permissions.ManageRoles, SlotterDriver.Permission(permission));
         await driver.SignInAsync(driver.Actor!);
         var page = await driver.GotoAsync("/roles/new");
-        await page.GetByLabel("Name").FillAsync(name);
+        await SlotterDriver.FillAsync(page.GetByLabel("Name"), name);
         await page.GetByRole(AriaRole.Checkbox, new() { NameRegex = Patterns.IgnoreCase(permission) }).CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }

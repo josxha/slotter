@@ -4,7 +4,7 @@ using Reqnroll;
 namespace Slotter.AcceptanceTests.Support;
 
 [Binding]
-public sealed class Hooks(ScenarioContext scenario, SlotterDriver driver)
+public sealed class Hooks(FeatureContext feature, ScenarioContext scenario, SlotterDriver driver)
 {
     /// <summary>Path of a Chromium-based browser to use instead of the one installed by Playwright.</summary>
     public const string BrowserVariable = "SLOTTER_TEST_BROWSER";
@@ -30,7 +30,30 @@ public sealed class Hooks(ScenarioContext scenario, SlotterDriver driver)
         _playwright?.Dispose();
     }
 
-    [AfterScenario]
+    /// <summary>
+    /// A listed scenario must run; a scenario whose steps all have bindings must be listed, so new coverage shows in review.
+    /// See <see cref="Coverage"/>.
+    /// </summary>
+    [AfterScenario(Order = 0)]
+    public void CheckCoverage()
+    {
+        var name = Coverage.Name(feature.FeatureInfo, scenario.ScenarioInfo);
+        var listed = Coverage.Listed.Contains(name);
+        var undefined = scenario.ScenarioExecutionStatus is ScenarioExecutionStatus.UndefinedStep or ScenarioExecutionStatus.StepDefinitionPending;
+        if (listed && undefined)
+        {
+            throw new InvalidOperationException(
+                $"\"{name}\" is in {Coverage.FileName} but has steps without binding; a spec change may have reworded a step.");
+        }
+
+        if (!listed && scenario.ScenarioExecutionStatus == ScenarioExecutionStatus.OK)
+        {
+            throw new InvalidOperationException(
+                $"\"{name}\" has bindings for all steps but is not in {Coverage.FileName}. Check that the bindings test what the scenario says, then add it.");
+        }
+    }
+
+    [AfterScenario(Order = 10)]
     public async Task StopAsync()
     {
         try

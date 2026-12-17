@@ -38,8 +38,11 @@ public sealed class SlotterDriver
     /// <summary>The user signed in in the browser, null if none.</summary>
     public string? SignedIn { get; private set; }
 
-    /// <summary>Further pages a step opened for the next assertion, e.g. "the resource, group or option page".</summary>
-    public List<string> OpenedPages { get; } = [];
+    /// <summary>
+    /// Pages a <c>When</c> step opened one after another, e.g. "the resource, group or option page", with whether the access denied
+    /// page was shown, for the <c>Then</c> step to check.
+    /// </summary>
+    public List<(string Path, bool Denied)> ShownPages { get; } = [];
 
     /// <summary>UI language of the browser; only settable before the first <see cref="PageAsync"/>.</summary>
     public string Locale
@@ -81,14 +84,15 @@ public sealed class SlotterDriver
     {
         var page = await PageAsync();
         var rendered = new TaskCompletionSource();
-        var lastFrame = DateTime.UtcNow;
+        // Written on Playwright's event thread.
+        long lastFrame = DateTime.UtcNow.Ticks;
         void OnWebSocket(object? sender, IWebSocket socket)
         {
             if (socket.Url.Contains("/_blazor"))
             {
                 socket.FrameReceived += (_, frame) =>
                 {
-                    lastFrame = DateTime.UtcNow;
+                    Interlocked.Exchange(ref lastFrame, DateTime.UtcNow.Ticks);
                     if (frame.Binary is { } data && data.AsSpan().IndexOf("JS.RenderBatch"u8) >= 0)
                     {
                         rendered.TrySetResult();
@@ -100,14 +104,15 @@ public sealed class SlotterDriver
         page.WebSocket += OnWebSocket;
         try
         {
-            await page.GotoAsync(path);
-            // Prerendered interactive components leave markers for the circuit.
-            if (await page.EvaluateAsync<bool>("() => document.documentElement.innerHTML.includes('Blazor:{\"type\":\"server\"')"))
+            var response = await page.GotoAsync(path);
+            // Prerendered interactive components leave markers for the circuit in the HTML the server sent; the DOM may have
+            // replaced them already.
+            if (response is not null && (await response.TextAsync()).Contains("Blazor:{\"type\":\"server\""))
             {
                 await rendered.Task.WaitAsync(TimeSpan.FromSeconds(30));
                 // Components that load data render again; wait until the circuit is quiet, so input is not overwritten.
                 var deadline = DateTime.UtcNow.AddSeconds(10);
-                while (DateTime.UtcNow - lastFrame < QuietTime && DateTime.UtcNow < deadline)
+                while (DateTime.UtcNow - new DateTime(Interlocked.Read(ref lastFrame)) < QuietTime && DateTime.UtcNow < deadline)
                 {
                     await Task.Delay(50);
                 }
@@ -122,6 +127,26 @@ public sealed class SlotterDriver
     }
 
     private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// Fills <paramref name="input"/> and checks that the value stayed, so input lost to a late render fails here and not in a later
+    /// step.
+    /// </summary>
+    public static async Task FillAsync(ILocator input, string value)
+    {
+        await input.FillAsync(value);
+        await Assertions.Expect(input).ToHaveValueAsync(value);
+    }
+
+    /// <summary>Whether the current page is the access denied page.</summary>
+    public async Task<bool> IsAccessDeniedAsync() => AccessDenied.IsMatch(new Uri((await PageAsync()).Url).AbsolutePath);
+
+    public async Task ExpectAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).ToHaveURLAsync(AccessDenied);
+
+    /// <summary>For checks of a page's content: a step that opened a page the user may not see fails here and not by accident.</summary>
+    public async Task ExpectNoAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).Not.ToHaveURLAsync(AccessDenied);
+
+    private static readonly System.Text.RegularExpressions.Regex AccessDenied = new("/account/access-denied");
 
     /// <summary>
     /// Writes the page as accessibility tree to the test output and saves the trace of a failed scenario to

@@ -42,7 +42,7 @@ public sealed class BookingSteps(SlotterDriver driver)
         var page = await driver.GotoAsync("/book");
         await page.GetByTestId("resource-chips").GetByText(DefaultResource, new() { Exact = true }).ClickAsync();
         await page.GetByTestId("duration-chips").GetByText("1 h", new() { Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = driver.Server.Today.Day.ToString(), Exact = true }).ClickAsync();
+        await page.GetByTestId("day-picker").GetByRole(AriaRole.Button, new() { Name = driver.Server.Today.Day.ToString(), Exact = true }).ClickAsync();
         await page.GetByTestId("start-times").GetByRole(AriaRole.Button, new() { NameRegex = Patterns.StartsWith(Time(At("13:00"))) }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Book", Exact = true }).ClickAsync();
     }
@@ -55,19 +55,21 @@ public sealed class BookingSteps(SlotterDriver driver)
         await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
     }
 
+    /// <summary>The user holds every permission, so the page itself is shown and not the access denied page.</summary>
     [When(@"^a user with German UI opens `([^`]+)`$")]
     public async Task GermanUserOpens(string path)
     {
         driver.Locale = "de-DE";
-        await driver.EnsureUserAsync(AccountSteps.DefaultUser, Permissions.BookResources);
+        await driver.EnsureUserAsync(AccountSteps.DefaultUser, [.. Permissions.All]);
         await driver.CreateResourceAsync(DefaultResource);
         await driver.SignInAsync(AccountSteps.DefaultUser);
         await driver.GotoAsync(path);
     }
 
-    [Then(@"^""([^""]+)"" is shown as chip and ""([^""]+)"" is not$")]
+    [Then(@"^""([^""]+)"" is offered and ""([^""]+)"" is not$")]
     public async Task ChipShown(string shown, string hidden)
     {
+        await driver.ExpectNoAccessDeniedAsync();
         var chips = (await driver.PageAsync()).GetByTestId("resource-chips");
         await Expect(chips.GetByText(shown, new() { Exact = true })).ToBeVisibleAsync();
         await Expect(chips.GetByText(hidden, new() { Exact = true })).ToHaveCountAsync(0);
