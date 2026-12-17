@@ -51,6 +51,9 @@
   <data name="Common_VerificationEmailSent" xml:space="preserve">
     <value>Verification email sent. Please check your email.</value>
   </data>
+  <data name="ConfirmEmailChange_InUse" xml:space="preserve">
+    <value>Error: This email address is used by another account. Your email address was not changed.</value>
+  </data>
   <data name="ConfirmEmailChange_Error" xml:space="preserve">
     <value>Error changing email.</value>
   </data>
@@ -74,6 +77,12 @@
   </data>
   <data name="ConfirmEmail_Title" xml:space="preserve">
     <value>Confirm email</value>
+  </data>
+  <data name="DeletePersonalData_LastAdministrator" xml:space="preserve">
+    <value>Error: At least one administrator is required. Make another active user an administrator before deleting your account.</value>
+  </data>
+  <data name="DeletePersonalData_Failed" xml:space="preserve">
+    <value>Error: Your account could not be deleted.</value>
   </data>
   <data name="DeletePersonalData_IncorrectPassword" xml:space="preserve">
     <value>Error: Incorrect password.</value>
@@ -533,9 +542,6 @@
   </data>
   <data name="RegisterConfirmation_Title" xml:space="preserve">
     <value>Register confirmation</value>
-  </data>
-  <data name="RegisterConfirmation_UserNotFound" xml:space="preserve">
-    <value>Error: No user found for this email.</value>
   </data>
   <data name="Register_CreateAccount" xml:space="preserve">
     <value>Create a new account.</value>
@@ -1630,6 +1636,21 @@ an account with user name {UserName} was created for you in {ProductName}. Set y
 an account with user name {UserName} was created for you in {ProductName}. Sign in with the password you received from the administrator.</value>
   </data>
   <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Subject" xml:space="preserve">
+    <value>Registration attempt for your {ProductName} account</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Body" xml:space="preserve">
+    <value>Hello {Name},
+
+someone tried to register a new account with this email address. It already belongs to your account with user name {UserName}, so no new account was created.
+
+If it was you, sign in with your account. If you forgot your password, use "Forgot your password?" on the sign-in page.
+
+If it was not you, you can ignore this email.</value>
+  </data>
+  <data name="Email_RegistrationAttempt_Action" xml:space="preserve">
     <value>Sign in</value>
   </data>
   <data name="EventDetail_EmailType" xml:space="preserve">
@@ -3019,7 +3040,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Blocks</value>
   </data>
   <data name="Event_Mode_Use_Help" xml:space="preserve">
-    <value>Booked for the responsible user; counts as usage.</value>
+    <value>Resources used in the event.</value>
   </data>
   <data name="Event_Mode_Block_Help" xml:space="preserve">
     <value>Cannot be booked during the event.</value>
