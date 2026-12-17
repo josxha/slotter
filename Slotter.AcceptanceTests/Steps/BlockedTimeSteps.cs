@@ -267,8 +267,13 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     private async Task SelectResourceAsync(IPage page, string resource)
     {
         await page.GetByTestId("resources").ClickAsync();
-        await page.GetByRole(AriaRole.Option, new() { Name = resource, Exact = true }).ClickAsync();
+        var option = page.GetByRole(AriaRole.Option, new() { Name = resource, Exact = true });
+        await option.ClickAsync();
+        // Close the list only after the server rendered the choice; an Escape during that render can be lost and leave the list over
+        // the next field.
+        await Expect(option).ToHaveAttributeAsync("aria-selected", "true");
         await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator(".mud-popover-open")).ToHaveCountAsync(0);
     }
 
 }
