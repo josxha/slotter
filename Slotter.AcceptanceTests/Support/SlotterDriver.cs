@@ -352,7 +352,7 @@ public sealed class SlotterDriver
         {
             using var scope = Server.Services.CreateScope();
             var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
-            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}"))}");
             id = result.Id;
         });
         return id!.Value;
