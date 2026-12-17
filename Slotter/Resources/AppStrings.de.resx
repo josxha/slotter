@@ -3019,7 +3019,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Blockiert</value>
   </data>
   <data name="Event_Mode_Use_Help" xml:space="preserve">
-    <value>Für die verantwortliche Person gebucht; zählt als Nutzung.</value>
+    <value>Ressourcen, die in der Veranstaltung verwendet werden.</value>
   </data>
   <data name="Event_Mode_Block_Help" xml:space="preserve">
     <value>Während der Veranstaltung nicht buchbar.</value>
