@@ -1,6 +1,7 @@
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -11,13 +12,16 @@ public sealed class RoleSteps(SlotterDriver driver)
 {
     private string? _role;
 
+    /// <summary>A user no step arranged holds "manage roles" and the permission to grant.</summary>
     [When(@"^the user creates ""([^""]+)"", checks ""([^""]+)"" and saves$")]
     public async Task CreateRole(string name, string permission)
     {
         _role = name;
+        await driver.EnsureUserAsync(AccountSteps.DefaultUser, Permissions.ManageRoles, SlotterDriver.Permission(permission));
+        await driver.SignInAsync(driver.Actor!);
         var page = await driver.GotoAsync("/roles/new");
         await page.GetByLabel("Name").FillAsync(name);
-        await page.GetByRole(AriaRole.Checkbox, new() { Name = permission }).CheckAsync();
+        await page.GetByRole(AriaRole.Checkbox, new() { NameRegex = Patterns.IgnoreCase(permission) }).CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 

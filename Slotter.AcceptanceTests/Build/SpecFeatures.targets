@@ -1,0 +1,39 @@
+<Project>
+  <!-- Generates the feature files from the OpenSpec specs before Reqnroll generates their code-behind (see docs/development). -->
+  <ItemGroup>
+    <SpecFile Include="$(MSBuildThisFileDirectory)../../openspec/specs/*/spec.md" />
+    <UpToDateCheckInput Include="@(SpecFile)" />
+  </ItemGroup>
+
+  <UsingTask TaskName="SpecToFeature" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Specs ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory Required="true" />
+      <Features ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)SpecToFeature.cs" />
+    </Task>
+  </UsingTask>
+
+  <Target Name="GenerateSpecFeatures" BeforeTargets="ReqnrollCreateProcessFeatureFileInputsCacheFile;CoreProcessReqnrollFeatureFilesInProject"
+          DependsOnTargets="PrepareForBuild">
+    <PropertyGroup>
+      <SpecFeatureDirectory>$(IntermediateOutputPath)SpecFeatures/</SpecFeatureDirectory>
+    </PropertyGroup>
+    <SpecToFeature Specs="@(SpecFile)" OutputDirectory="$(SpecFeatureDirectory)">
+      <Output TaskParameter="Features" ItemName="_SpecFeature" />
+    </SpecToFeature>
+
+    <!-- Same metadata as Reqnroll gives feature files found in the project folder. -->
+    <ItemGroup>
+      <ReqnrollFeatureFile Include="@(_SpecFeature)">
+        <NormalizedLogicalName>SpecFeatures/%(Filename)%(Extension)</NormalizedLogicalName>
+        <CodeBehindFile>$(SpecFeatureDirectory)%(Filename)%(Extension)$(DefaultLanguageSourceExtension)</CodeBehindFile>
+        <MessagesFile>$(SpecFeatureDirectory)%(Filename)%(Extension).ndjson</MessagesFile>
+        <MessagesResourceName>SpecFeatures/%(Filename)%(Extension).ndjson</MessagesResourceName>
+        <FeatureFileResourceName>SpecFeatures/%(Filename)%(Extension)</FeatureFileResourceName>
+      </ReqnrollFeatureFile>
+    </ItemGroup>
+  </Target>
+</Project>

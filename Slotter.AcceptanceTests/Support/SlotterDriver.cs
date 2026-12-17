@@ -12,8 +12,9 @@ using Slotter.Tests.Authorization;
 namespace Slotter.AcceptanceTests.Support;
 
 /// <summary>
-/// State of one scenario: the running app, the browser page and the test data created by steps.
-/// Steps arrange data through the app's services and act and assert only through the browser.
+/// State of one scenario: the running app, the browser page, the acting user and the test data created by steps.
+/// Steps arrange data through the app's services and act and assert only through the browser. The app starts on first use, so
+/// scenarios without bound steps cost nothing.
 /// </summary>
 public sealed class SlotterDriver
 {
@@ -27,7 +28,18 @@ public sealed class SlotterDriver
     private int? _schedule;
     private ApplicationUser? _admin;
 
-    public SlotterServer Server { get; } = new();
+    private SlotterServer? _server;
+
+    public SlotterServer Server => _server ??= new SlotterServer();
+
+    /// <summary>The user the spec means with "the user"; the last user a step named or created.</summary>
+    public string? Actor { get; set; }
+
+    /// <summary>The user signed in in the browser, null if none.</summary>
+    public string? SignedIn { get; private set; }
+
+    /// <summary>Further pages a step opened for the next assertion, e.g. "the resource, group or option page".</summary>
+    public List<string> OpenedPages { get; } = [];
 
     /// <summary>UI language of the browser; only settable before the first <see cref="PageAsync"/>.</summary>
     public string Locale
@@ -63,18 +75,20 @@ public sealed class SlotterDriver
 
     /// <summary>
     /// Opens <paramref name="path"/> and, if the page has interactive components, waits until the server rendered them over the
-    /// Blazor circuit. Input into the prerendered page before that is lost.
+    /// Blazor circuit and sent nothing for <see cref="QuietTime"/>. Input into the prerendered page before that is lost.
     /// </summary>
     public async Task<IPage> GotoAsync(string path)
     {
         var page = await PageAsync();
         var rendered = new TaskCompletionSource();
+        var lastFrame = DateTime.UtcNow;
         void OnWebSocket(object? sender, IWebSocket socket)
         {
             if (socket.Url.Contains("/_blazor"))
             {
                 socket.FrameReceived += (_, frame) =>
                 {
+                    lastFrame = DateTime.UtcNow;
                     if (frame.Binary is { } data && data.AsSpan().IndexOf("JS.RenderBatch"u8) >= 0)
                     {
                         rendered.TrySetResult();
@@ -91,6 +105,12 @@ public sealed class SlotterDriver
             if (await page.EvaluateAsync<bool>("() => document.documentElement.innerHTML.includes('Blazor:{\"type\":\"server\"')"))
             {
                 await rendered.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                // Components that load data render again; wait until the circuit is quiet, so input is not overwritten.
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (DateTime.UtcNow - lastFrame < QuietTime && DateTime.UtcNow < deadline)
+                {
+                    await Task.Delay(50);
+                }
             }
         }
         finally
@@ -100,6 +120,8 @@ public sealed class SlotterDriver
 
         return page;
     }
+
+    private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(300);
 
     /// <summary>
     /// Writes the page as accessibility tree to the test output and saves the trace of a failed scenario to
@@ -126,6 +148,65 @@ public sealed class SlotterDriver
 
     internal static IBrowser Browser { get; set; } = null!;
 
+    public bool HasUser(string userName) => _users.ContainsKey(userName);
+
+    /// <summary>Creates <paramref name="userName"/> with <paramref name="permissions"/> unless a step created it already.</summary>
+    public async Task EnsureUserAsync(string userName, params string[] permissions)
+    {
+        if (!HasUser(userName))
+        {
+            await CreateUserAsync(userName, permissions);
+        }
+
+        Actor = userName;
+    }
+
+    /// <summary>Signs <paramref name="userName"/> in through the login page unless already signed in; signs out another user first.</summary>
+    public async Task SignInAsync(string userName)
+    {
+        Actor = userName;
+        if (SignedIn == userName)
+        {
+            return;
+        }
+
+        var page = await PageAsync();
+        await _context!.ClearCookiesAsync();
+        await page.GotoAsync("/account/login");
+        await SubmitLoginAsync(userName);
+        await Assertions.Expect(page).Not.ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/account/login"));
+    }
+
+    /// <summary>Fills and submits the login form on the current page; by field name, so it works in every UI language.</summary>
+    public async Task SubmitLoginAsync(string userName)
+    {
+        var page = await PageAsync();
+        var form = page.Locator("form").Filter(new() { Has = page.Locator("input[name='Input.UserName']") });
+        await form.Locator("input[name='Input.UserName']").FillAsync(userName);
+        await form.Locator("input[name='Input.Password']").FillAsync(Password);
+        await form.Locator("button[type='submit']").ClickAsync();
+        SignedIn = userName;
+    }
+
+    /// <summary>Opens a new browser context in <paramref name="locale"/> and signs the same user in again.</summary>
+    public async Task SwitchLocaleAsync(string locale)
+    {
+        var user = SignedIn;
+        if (_context is not null)
+        {
+            await _context.DisposeAsync();
+        }
+
+        _context = null;
+        _page = null;
+        SignedIn = null;
+        Locale = locale;
+        if (user is not null)
+        {
+            await SignInAsync(user);
+        }
+    }
+
     public ApplicationUser User(string userName) =>
         _users.TryGetValue(userName, out var user) ? user : throw new InvalidOperationException($"User \"{userName}\" was not created by a step.");
 
@@ -148,6 +229,7 @@ public sealed class SlotterDriver
         var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
         Check((await users.CreateAsync(user, Password)).Succeeded, $"create user {userName}");
         _users[userName] = user;
+        Actor = userName;
         if (permissions.Count > 0)
         {
             var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
@@ -175,6 +257,11 @@ public sealed class SlotterDriver
     /// </remarks>
     public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null)
     {
+        if (_resources.TryGetValue(name, out var existing))
+        {
+            return existing;
+        }
+
         var admin = await AdminAsync();
         using var scope = Server.Services.CreateScope();
         List<ResourceRole> roles = [];
@@ -270,6 +357,9 @@ public sealed class SlotterDriver
             await _context.DisposeAsync();
         }
 
-        await Server.DisposeAsync();
+        if (_server is not null)
+        {
+            await _server.DisposeAsync();
+        }
     }
 }

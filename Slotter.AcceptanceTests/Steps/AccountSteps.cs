@@ -7,24 +7,24 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
 
-/// <summary>Accounts, permissions and sign-in.</summary>
+/// <summary>Users, permissions and sign-in. Users the specs name without arranging them hold "book resources".</summary>
 [Binding]
 public sealed class AccountSteps(SlotterDriver driver)
 {
-    /// <summary>The user acting in steps that say "the user" or "a user".</summary>
-    private const string DefaultUser = "user";
+    /// <summary>Name of the account behind "a user" and "the user".</summary>
+    public const string DefaultUser = "user";
 
-    // "jdoe" holds "book resources"; "max" holds "book for others" but not "book resources";
-    // "desk" holds "View bookings" and "book resources".
-    [Given(@"^""([^""]+)"" holds ((?:(?! but not ).)+)$")]
+    /// <summary>"book resources", "manage roles" and "manage users", "a", "b" and "c".</summary>
+    private const string PermissionList = @"(""[^""]+""(?:(?:, | and )""[^""]+"")*)";
+
+    [Given(@"^""(\w+)"" holds " + PermissionList + "$")]
     public Task UserHolds(string userName, string permissions) => UserHoldsButNot(userName, permissions, "");
 
-    [Given(@"^""([^""]+)"" holds (.+) but not (.+)$")]
+    [Given(@"^""(\w+)"" holds " + PermissionList + " but not " + PermissionList + "$")]
     public Task UserHoldsButNot(string userName, string permissions, string notHeld)
     {
-        var held = Quoted(permissions).Select(SlotterDriver.Permission).ToList();
-        var excluded = Quoted(notHeld).Select(SlotterDriver.Permission).ToList();
-        if (held.Intersect(excluded).Any())
+        var held = Permissions(permissions);
+        if (held.Intersect(Permissions(notHeld)).Any())
         {
             throw new ArgumentException($"\"{userName}\" cannot hold and not hold the same permission.");
         }
@@ -32,77 +32,69 @@ public sealed class AccountSteps(SlotterDriver driver)
         return driver.CreateUserAsync(userName, held);
     }
 
-    [Given(@"^""([^""]+)"" (?:has an account|is a user) without any permission$")]
-    public Task UserWithoutPermission(string userName) => driver.CreateUserAsync(userName, []);
-
-    [Given(@"^""([^""]+)"" is signed in without any permission$")]
+    [Given(@"^""(\w+)"" is signed in without any permission$")]
     public async Task SignedInWithoutPermission(string userName)
     {
         await driver.CreateUserAsync(userName, []);
-        await SignInAsync(userName);
+        await driver.SignInAsync(userName);
     }
 
-    [Given(@"^a signed-in user without (?:roles|any permission)$")]
-    public Task SignedInUserWithoutPermission() => SignedInWithoutPermission(DefaultUser);
+    [Given(@"^a signed-in user$")]
+    public Task SignedInUser() => SignedInWithoutPermission(DefaultUser);
 
     /// <summary>The user holds every other permission, so a check of the wrong permission shows up.</summary>
     [Given(@"^a signed-in user without ""([^""]+)""$")]
     public async Task SignedInUserWithout(string permission)
     {
-        await driver.CreateUserAsync(DefaultUser, Permissions.All.Except([SlotterDriver.Permission(permission)]).ToList());
-        await SignInAsync(DefaultUser);
+        await driver.CreateUserAsync(DefaultUser, Slotter.Authorization.Permissions.All.Except([SlotterDriver.Permission(permission)]).ToList());
+        await driver.SignInAsync(DefaultUser);
     }
 
-    [Given(@"^a (?:signed-in )?user whose only (?:role has|permission is) ""([^""]+)""$")]
-    public async Task UserWithOnlyPermission(string permission)
+    [Given(@"^a user whose only (?:role has|permission is) ""([^""]+)""$")]
+    public Task UserWithOnlyPermission(string permission) => driver.CreateUserAsync(DefaultUser, [SlotterDriver.Permission(permission)]);
+
+    [When(@"^a signed-in user without roles views the navigation$")]
+    public async Task UserWithoutRolesViewsNavigation()
     {
-        await driver.CreateUserAsync(DefaultUser, [SlotterDriver.Permission(permission)]);
-        await SignInAsync(DefaultUser);
+        await SignedInWithoutPermission(DefaultUser);
+        await driver.GotoAsync("/");
     }
 
-    [Given(@"^""([^""]+)"" is signed in$")]
-    [When(@"^""([^""]+)"" signs in$")]
-    public async Task SignInAsync(string userName)
+    [Given(@"^an anonymous visitor who opened the booking calendar and was redirected to sign-in$")]
+    public async Task VisitorRedirectedFromCalendar()
     {
-        var page = await driver.GotoAsync("/account/login");
-        await SubmitLoginAsync(page, userName);
-        await Expect(page).Not.ToHaveURLAsync(new Regex("/account/login"));
+        var page = await driver.GotoAsync("/calendar");
+        await Expect(page).ToHaveURLAsync(new Regex("/account/login"));
     }
 
-    [When(@"^the visitor signs in as ""([^""]+)""$")]
-    public async Task VisitorSignsIn(string userName)
+    /// <summary>Continues on the sign-in page the visitor was redirected to, so the return URL is kept.</summary>
+    [When(@"^the visitor signs in$")]
+    public async Task VisitorSignsIn()
     {
-        // Continues on the sign-in page the visitor was redirected to, so the return URL is kept.
-        var page = await driver.PageAsync();
-        await SubmitLoginAsync(page, userName);
+        await driver.EnsureUserAsync("visitor");
+        await driver.SubmitLoginAsync("visitor");
     }
-
-    [Given(@"^the UI language is (English|German)$")]
-    public void UiLanguage(string language) => driver.Locale = language == "German" ? "de-DE" : "en-US";
 
     [Then(@"^the sign-in page is shown$")]
+    [Then(@"^the visitor is redirected to the sign-in page$")]
     public async Task SignInPageShown()
     {
         var page = await driver.PageAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/account/login"));
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true })).ToBeVisibleAsync();
+        await Expect(page.Locator("input[name='Input.UserName']")).ToBeVisibleAsync();
     }
 
+    /// <summary>Checks the current page and every page a step opened for this assertion.</summary>
     [Then(@"^the access denied page is shown$")]
     public async Task AccessDeniedShown()
     {
-        var page = await driver.PageAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Access denied" })).ToBeVisibleAsync();
+        var pages = driver.OpenedPages.Count > 0 ? driver.OpenedPages.ToList() : [null];
+        foreach (var path in pages)
+        {
+            var page = path is null ? await driver.PageAsync() : await driver.GotoAsync(path);
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Access denied" })).ToBeVisibleAsync();
+        }
     }
 
-    private static async Task SubmitLoginAsync(IPage page, string userName)
-    {
-        // Field names instead of labels, so signing in works in every UI language.
-        var form = page.Locator("form").Filter(new() { Has = page.Locator("input[name='Input.UserName']") });
-        await form.Locator("input[name='Input.UserName']").FillAsync(userName);
-        await form.Locator("input[name='Input.Password']").FillAsync(SlotterDriver.Password);
-        await form.Locator("button[type='submit']").ClickAsync();
-    }
-
-    internal static IEnumerable<string> Quoted(string text) => Regex.Matches(text, "\"([^\"]+)\"").Select(m => m.Groups[1].Value);
+    private static List<string> Permissions(string list) => Patterns.Quoted(list).Select(SlotterDriver.Permission).ToList();
 }

@@ -19,6 +19,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <Import Project="Build/SpecFeatures.targets" />
+
+  <ItemGroup>
+    <Compile Remove="Build/**" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Reuses the test database and web factory of the integration tests. -->
     <ProjectReference Include="..\Slotter.Tests\Slotter.Tests.csproj" />

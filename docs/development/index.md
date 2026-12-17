@@ -27,10 +27,13 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 
 ### Acceptance tests
 
-`Slotter.AcceptanceTests` checks spec scenarios in a browser: [Reqnroll](https://reqnroll.net) runs Gherkin feature files, [Playwright](https://playwright.dev/dotnet/) drives Chromium against the app started on a local port with its own test database.
+`Slotter.AcceptanceTests` checks spec scenarios in a browser: [Reqnroll](https://reqnroll.net) runs Gherkin scenarios, [Playwright](https://playwright.dev/dotnet/) drives Chromium against the app started on a local port with its own test database.
 
-- One feature file per spec capability in `Features/`, e.g. `booking-ui.feature` for `openspec/specs/booking-ui/spec.md`. `Rule` is the requirement, `Scenario` the scenario name from the spec.
-- Steps in `Steps/` arrange data through the app's services and act and check only through the browser. The app's clock stands still on the next Monday, 09:00.
+- The build generates one feature per capability from `openspec/specs/*/spec.md` into `obj/.../SpecFeatures/`. `Rule` is the requirement, `Scenario` the scenario, steps are the GIVEN/WHEN/THEN/AND/BUT bullets word for word. There are no hand-written feature files.
+- A scenario runs when step bindings in `Steps/` match all its steps; otherwise it is reported as skipped. The skipped count shows which scenarios have no acceptance test.
+- To cover a scenario, add bindings for its wording. Prefer patterns that fit many scenarios (e.g. `"(\w+)" opens `(.+)``) over one binding per sentence. A spec change that rewords a covered step makes the scenario skipped until a binding matches again.
+- Scenarios of open changes in `openspec/changes/` run after the change is archived.
+- Steps arrange data through the app's services and act and check only through the browser. Defaults for what a scenario leaves open: a user it names but does not arrange may book resources; the resource is "Prusa MK4"; the clock stands still on the next Monday, 09:00 (Europe/Berlin), so "Monday" is today.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
 - A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 

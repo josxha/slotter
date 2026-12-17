@@ -1,6 +1,7 @@
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -9,50 +10,69 @@ namespace Slotter.AcceptanceTests.Steps;
 [Binding]
 public sealed class NavigationSteps(SlotterDriver driver)
 {
-    [When(@"^(?:""[^""]+""|the user|an anonymous visitor|a visitor who is not signed in) opens `([^`]+)`(?: by URL)?$")]
-    [Given(@"^an anonymous visitor who opened `([^`]+)`$")]
-    public async Task Open(string path)
+    private string? _group;
+
+    /// <summary>Signs the named user in first; a user no step arranged holds "book resources".</summary>
+    [When(@"^""(\w+)"" opens `([^`]+)`$")]
+    public async Task UserOpens(string userName, string path)
     {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SignInAsync(userName);
         await driver.GotoAsync(path);
     }
 
-    [When(@"^the user opens the ""([^""]+)"" group$")]
-    public async Task OpenNavGroup(string group)
+    [When(@"^the user opens `([^`]+)`$")]
+    public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
+
+    [When(@"^the user opens any page$")]
+    public Task TheUserOpensAnyPage() => TheUserOpens("/");
+
+    [When(@"^an anonymous visitor opens `([^`]+)`$")]
+    public Task AnonymousOpens(string path) => driver.GotoAsync(path);
+
+    [When(@"^a visitor who is not signed in opens the resource page by URL$")]
+    public Task AnonymousOpensResources() => driver.GotoAsync("/resources");
+
+    [When(@"^the user opens the resource, group or option page by URL$")]
+    public async Task OpensResourcePages()
     {
-        var page = await driver.GotoAsync("/");
+        await driver.SignInAsync(driver.Actor ?? AccountSteps.DefaultUser);
+        driver.OpenedPages.AddRange(["/resources", "/resource-groups", "/resource-options"]);
+    }
+
+    [When(@"^the user opens the ""([^""]+)"" group$")]
+    public async Task OpenGroup(string group)
+    {
+        var page = await OpenHomeAsync();
         await Navigation(page).GetByRole(AriaRole.Button, new() { Name = group }).ClickAsync();
     }
 
-    [Then(@"^the administration navigation shows ""([^""]+)""$")]
-    public async Task AdministrationEntryShown(string entry)
+    /// <summary>The roles page needs "manage roles", which a user no step arranged gets.</summary>
+    [When(@"^a user opens a page of the ""([^""]+)"" group$")]
+    public async Task OpenPageOfGroup(string group)
     {
-        var page = await driver.PageAsync();
-        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" }).ClickAsync();
-        await EntryShown(entry);
+        _group = group;
+        await driver.EnsureUserAsync(AccountSteps.DefaultUser, Permissions.ManageRoles);
+        await driver.SignInAsync(AccountSteps.DefaultUser);
+        await driver.GotoAsync("/roles");
     }
 
-    [Then(@"^the navigation has an? ""([^""]+)"" entry$")]
-    public async Task EntryShown(string entry) =>
-        await Expect(NavLink(await driver.PageAsync(), entry)).ToBeVisibleAsync();
+    [Then(@"^the group is expanded$")]
+    public async Task GroupExpanded() =>
+        await Expect(Navigation(await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = _group, Expanded = true })).ToBeVisibleAsync();
 
-    [Then(@"^the navigation has no ""([^""]+)"" entry$")]
-    public async Task EntryNotShown(string entry) =>
-        await Expect(NavLink(await driver.PageAsync(), entry)).ToHaveCountAsync(0);
+    [Then(@"^the access denied page is shown and the navigation has no ""([^""]+)"" entry$")]
+    public async Task AccessDeniedWithoutEntry(string entry)
+    {
+        await new AccountSteps(driver).AccessDeniedShown();
+        await EntryNotShown(entry);
+    }
 
-    [Then(@"^the ""([^""]+)"" entry is shown and the ""([^""]+)"" entry is not$")]
+    [Then(@"^the (.+) entry is shown and the (.+) entry is not$")]
     public async Task OneEntryShownOtherNot(string shown, string hidden)
     {
-        await EntryShown(shown);
+        await Expect(NavLink(await driver.PageAsync(), shown)).ToBeVisibleAsync();
         await EntryNotShown(hidden);
-    }
-
-    [Then(@"^the navigation shows none of (.+)$")]
-    public async Task EntriesNotShown(string entries)
-    {
-        foreach (var entry in AccountSteps.Quoted(entries))
-        {
-            await EntryNotShown(entry);
-        }
     }
 
     [Then(@"^no ""([^""]+)"" group is shown$")]
@@ -63,25 +83,48 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
     }
 
-    [Then(@"^the ""([^""]+)"" group is expanded$")]
-    public async Task GroupExpanded(string group)
+    [Then(@"^the administration navigation shows ""([^""]+)"" and none of the resource entries$")]
+    public async Task AdministrationShowsOnly(string entry)
     {
         var page = await driver.PageAsync();
-        await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group, Expanded = true })).ToBeVisibleAsync();
+        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" }).ClickAsync();
+        await Expect(NavLink(page, entry)).ToBeVisibleAsync();
+        foreach (var resourceEntry in new[] { "Resources", "Resource groups", "Options" })
+        {
+            await EntryNotShown(resourceEntry);
+        }
     }
 
-    /// <summary>Browser tab title ("{title} | Slotter") and a heading of the page.</summary>
-    [Then(@"^the page title is ""([^""]+)""$")]
-    public async Task PageTitle(string title)
+    /// <summary>English, then the same page in German.</summary>
+    [Then(@"^the navigation entry and the page title read ""([^""]+)"" \(German ""([^""]+)""\)$")]
+    public async Task EntryAndTitle(string english, string german)
+    {
+        var path = new Uri((await driver.PageAsync()).Url).PathAndQuery;
+        await EntryAndTitleRead(english);
+        await driver.SwitchLocaleAsync("de-DE");
+        await driver.GotoAsync(path);
+        await EntryAndTitleRead(german);
+    }
+
+    private async Task EntryAndTitleRead(string title)
     {
         var page = await driver.PageAsync();
         await Expect(page).ToHaveTitleAsync($"{title} | Slotter");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();
+        await Expect(NavLink(page, title)).ToBeVisibleAsync();
+    }
+
+    private async Task EntryNotShown(string entry) => await Expect(NavLink(await driver.PageAsync(), entry)).ToHaveCountAsync(0);
+
+    private async Task<IPage> OpenHomeAsync()
+    {
+        await driver.SignInAsync(driver.Actor ?? AccountSteps.DefaultUser);
+        return await driver.GotoAsync("/");
     }
 
     /// <summary>The main navigation; the administration group is a navigation nested in it.</summary>
-    private static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
+    internal static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
 
     private static ILocator NavLink(IPage page, string name) =>
-        Navigation(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+        Navigation(page).GetByRole(AriaRole.Link, new() { NameRegex = Patterns.IgnoreCase(name) });
 }
