@@ -44,6 +44,13 @@ public static class Permissions
 
     public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements];
 
+    /// <summary>
+    /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
+    /// <see cref="BookForOthers"/> (booking for others includes booking for oneself).
+    /// </summary>
+    public static IReadOnlyList<string> GrantedBy(string permission) =>
+        permission == BookResources ? [BookResources, BookForOthers] : [permission];
+
     /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [

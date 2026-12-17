@@ -214,7 +214,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant))));
         Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(Assistant), Jdoe.Id)));
         Assert.Equal(["Laser cutter", "Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(Admin, Jdoe.Id)));
-        Assert.Empty(await Bookings.GetBookableResourcesAsync(P(staffOnly)));
+        Assert.Equal(["Prusa MK4"], Names(await Bookings.GetBookableResourcesAsync(P(staffOnly))));
         Assert.Empty(await Bookings.GetBookableResourcesAsync(P(Jdoe), Anna.Id));
         Assert.Empty(await Bookings.GetBookableResourcesAsync(P(max)));
         var laser = (await Resources.GetAllAsync()).Single(r => r.Name == "Laser cutter").Id;
@@ -403,6 +403,37 @@ public sealed class BookingServiceTests() : BookingTestBase
 
         Assert.Equal([BookingProblemCode.OwnBookingCannotBeChanged], Codes(result));
         Assert.False((await Bookings.GetAsync(P(Jdoe), id))!.CanChange);
+    }
+
+    [Fact]
+    public async Task Staff_without_book_resources_book_for_themselves()
+    {
+        await InitAsync();
+        var roles = F.Roles(Scope);
+        var role = (await roles.SaveAsync(Admin, null, "Desk", [Permissions.BookForOthers])).Id!;
+        var desk = await F.CreateUserAsync("desk");
+        Assert.True((await roles.AddMemberAsync(Admin, role, desk.Id)).Succeeded);
+        var printer = await CreateResourceAsync("Prusa MK4");
+
+        var result = await Bookings.CreateAsync(P(desk), Request(desk, At(Monday, "13:00"), At(Monday, "14:00"), printer));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        Assert.Equal(["Prusa MK4"], (await Bookings.GetBookableResourcesAsync(P(desk))).Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task Staff_changes_an_own_booking_and_price_is_recomputed()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 1m);
+        var id = await BookAsync(Assistant, Request(Assistant, At(Monday, "13:00"), At(Monday, "15:00"), printer));
+        Assert.True((await Bookings.GetAsync(P(Assistant), id))!.CanChange);
+
+        var result = await ChangeAsync(Assistant, id, Request(Assistant, At(Monday, "13:00"), At(Monday, "16:00"), printer));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((At(Monday, "16:00"), 3m, Assistant.Id, Assistant.Id), (booking.End, booking.Total, booking.ChangedById, booking.UserId));
     }
 
     [Fact]

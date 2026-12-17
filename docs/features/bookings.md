@@ -4,7 +4,7 @@ Book one or more resources for one time range, see your upcoming bookings, cance
 
 ## Book
 
-Path: **Book** (`/book`). Shown to holders of "Book resources". Holders of "Book for others" first choose in **Book for** whom the booking is for (**For me** fills in yourself). Resources, options and free times then follow that user's access and opening hours ("Book without access" offers all resources). Holders of only "Book for others" do not see the page; they change bookings of other users from the booking page. A link `/book?resource=<id>` preselects a resource; `&start=<yyyy-MM-ddTHH:mm>&end=<yyyy-MM-ddTHH:mm>` also preselects day, duration and start time and opens the details step if that time is free ([Booking calendar](booking-calendar.md) uses this).
+Path: **Book** (`/book`). Shown to holders of "Book resources" or "Book for others". Holders of "Book for others" first choose in **Book for** whom the booking is for (**For me** fills in yourself). Resources, options and free times then follow that user's access and opening hours ("Book without access" offers all resources). A link `/book?resource=<id>` preselects a resource; `&start=<yyyy-MM-ddTHH:mm>&end=<yyyy-MM-ddTHH:mm>` also preselects day, duration and start time and opens the details step if that time is free ([Booking calendar](booking-calendar.md) uses this).
 
 The page shows one step after the other:
 
@@ -49,7 +49,7 @@ The deadline is set per resource ([Resources](resources.md)), default one day.
 
 ## Change (staff)
 
-Holders of "Book for others" and "View bookings" change bookings of other users with **Edit** (`/bookings/<id>/edit`) until the end: resources, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers the resources and option values the booking's user may use (all with "Book without access"). Prices are recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Nobody changes their own bookings: cancel and book again.
+Holders of "Book for others" change their own bookings and, with "View bookings", bookings of other users with **Edit** (`/bookings/<id>/edit`) until the end: resources, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers the resources and option values the booking's user may use (for other users: all with "Book without access"). Prices are recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Other users cannot change their own bookings: cancel and book again.
 
 ## Emails
 
