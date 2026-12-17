@@ -32,6 +32,13 @@ public sealed class SlotterDriver
 
     public SlotterServer Server => _server ??= new SlotterServer(_settings, UseSmtp);
 
+    /// <summary>
+    /// A client for the app's account forms without a browser: keeps cookies, does not follow redirects. Post forms with
+    /// <c>Slotter.Tests.Web.FormPosts.PostFormAsync</c>.
+    /// </summary>
+    public HttpClient HttpClient() =>
+        new(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new System.Net.CookieContainer() }) { BaseAddress = new Uri(Server.BaseUrl) };
+
     /// <summary>Sends email through the app's SMTP service instead of <see cref="SlotterServer.Emails"/>; only before the app starts.</summary>
     public bool UseSmtp { get; set; }
 

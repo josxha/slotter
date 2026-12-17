@@ -274,6 +274,15 @@ data-cleanup: Preview does not change data
 data-cleanup: Recent booking untouched
 data-cleanup: Recent cutoff for accounts
 data-cleanup: Without permission
+email-delivery: Disabled
+email-delivery: Failed confirmation email
+email-delivery: Implicit TLS
+email-delivery: Message accepted
+email-delivery: Missing host
+email-delivery: No authentication
+email-delivery: STARTTLS not offered
+email-delivery: Server unreachable
+email-delivery: Undefined security value
 event-log-ui: Administrator
 event-log-ui: Entry hidden
 event-log-ui: Expand entry
