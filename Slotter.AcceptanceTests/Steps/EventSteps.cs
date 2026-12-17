@@ -350,8 +350,13 @@ public sealed class EventSteps(SlotterDriver driver)
     private async Task SelectAsync(IPage page, EventResourceMode mode, string resource)
     {
         await page.GetByTestId($"resources-{mode.ToString().ToLowerInvariant()}").ClickAsync();
-        await page.GetByRole(AriaRole.Option, new() { Name = resource, Exact = true }).ClickAsync();
+        var option = page.GetByRole(AriaRole.Option, new() { Name = resource, Exact = true });
+        await option.ClickAsync();
+        // Close the list only after the server rendered the choice; an Escape during that render can be lost and leave the list over
+        // the next field.
+        await Expect(option).ToHaveAttributeAsync("aria-selected", "true");
         await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator(".mud-popover-open")).ToHaveCountAsync(0);
     }
 
     private async Task SelectEntryAsync(IPage page, string title)

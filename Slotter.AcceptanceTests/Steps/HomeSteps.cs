@@ -71,11 +71,10 @@ public sealed class HomeSteps(SlotterDriver driver)
         await Expect(booking).ToHaveAttributeAsync("data-kind", nameof(AgendaKind.Booking));
         var registeredItem = Item(page, registered);
         await Expect(registeredItem).ToHaveAttributeAsync("data-kind", nameof(AgendaKind.Registered));
-        await Expect(registeredItem.Locator(".mud-chip-filled")).ToHaveTextAsync(driver.Text("Home_Kind_Registered"));
+        await Expect(registeredItem.Locator("[data-highlighted='true']")).ToHaveTextAsync(driver.Text("Home_Kind_Registered"));
         var openItem = Item(page, open);
         await Expect(openItem).ToHaveAttributeAsync("data-kind", nameof(AgendaKind.Open));
-        await Expect(openItem.Locator(".mud-chip")).ToHaveTextAsync(driver.Text("Home_Kind_Open"));
-        await Expect(openItem.Locator(".mud-chip-filled")).ToHaveCountAsync(0);
+        await Expect(openItem.Locator("[data-highlighted='false']")).ToHaveTextAsync(driver.Text("Home_Kind_Open"));
     }
 
     [Given(@"^""(\w+)"" has a booking in (\d+) days$")]
@@ -123,7 +122,7 @@ public sealed class HomeSteps(SlotterDriver driver)
     public async Task NotListed(string name)
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByTestId("home-agenda").GetByRole(AriaRole.Heading)).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("home-agenda").GetByRole(AriaRole.Heading, new() { Name = driver.Text("Home_Agenda") })).ToBeVisibleAsync();
         await Expect(Item(page, name)).ToHaveCountAsync(0);
     }
 

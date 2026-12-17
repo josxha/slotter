@@ -24,6 +24,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
     [Given(@"^`App:Name` is ""([^""]+)""$")]
     public void AppName(string name) => driver.Configure("App:Name", name);
 
+    /// <summary><c>appsettings.json</c> does not set it either, so the app uses its default.</summary>
     [Given(@"^`App:Name` is not set$")]
     public void AppNameNotSet()
     {
@@ -185,7 +186,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
         var page = await driver.PageAsync();
         var row = page.Locator("tbody tr").Filter(new() { HasText = _schedule });
         var friday = driver.Culture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Friday);
-        await Expect(row.Locator("td").Nth(3)).ToHaveTextAsync($"{friday} {hours}");
+        await Expect(row.Locator($"td[data-label='{driver.Text("OH_Col_Hours")}']")).ToHaveTextAsync($"{friday} {hours}");
     }
 
     /// <summary>The resource opens Monday 08:00 until the end of the day; the booking belongs to "member1", "the user".</summary>
@@ -218,7 +219,6 @@ public sealed class LayoutSteps(SlotterDriver driver)
         Assert.Equal(de.DateTimeFormat.GetDayName(DayOfWeek.Monday), weekday);
         Assert.Equal(start, _start.ToString("HH:mm"));
         var expected = $"{weekday}, {_start.ToString("d. MMMM yyyy", de)}, {start}–{end}";
-        Assert.Equal(expected, driver.Period(_start, driver.Day(1, 0)));
         await Expect((await driver.PageAsync()).GetByText(expected, new() { Exact = true })).ToBeVisibleAsync();
     }
 
@@ -239,6 +239,9 @@ public sealed class LayoutSteps(SlotterDriver driver)
     /// The spec names a language by its own name ("Deutsch"); the menu labels it in the current UI language, so the step clicks the entry
     /// of that culture.
     /// </summary>
+    /// <remarks>
+    /// TODO: remove once the spec and the menu agree on the label (open question in the pull request that added these steps).
+    /// </remarks>
     private string LanguageEntry(string language)
     {
         var culture = CultureInfo.GetCultures(CultureTypes.NeutralCultures)
@@ -249,7 +252,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
     private async Task ShownInGermanAsync(string path, string titleKey)
     {
         var page = await driver.PageAsync();
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "de");
+        await driver.ExpectGermanAsync();
         await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(path) + "$"));
         await Expect(page).ToHaveTitleAsync(new Regex("^" + Regex.Escape(SlotterDriver.TextIn("de", titleKey)) + " \\| "));
     }

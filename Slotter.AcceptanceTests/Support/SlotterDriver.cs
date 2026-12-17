@@ -157,6 +157,10 @@ public sealed class SlotterDriver
     public async Task ExpectAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).ToHaveURLAsync(AccessDenied);
 
     /// <summary>For checks of a page's content: a step that opened a page the user may not see fails here and not by accident.</summary>
+    /// <summary>The page's language is German (<c>de</c> or a regional variant such as <c>de-DE</c>).</summary>
+    public async Task ExpectGermanAsync() =>
+        await Assertions.Expect((await PageAsync()).Locator("html")).ToHaveAttributeAsync("lang", new System.Text.RegularExpressions.Regex("^de(-|$)"));
+
     public async Task ExpectNoAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).Not.ToHaveURLAsync(AccessDenied);
 
     private static readonly System.Text.RegularExpressions.Regex AccessDenied = new("/account/access-denied");

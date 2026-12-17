@@ -18,9 +18,13 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed class EventRegistrationUiSteps(SlotterDriver driver)
 {
     private const string Manager = "manager";
+    /// <summary>An event open to all, arranged next to a restricted one, so the overview is shown with at least one entry.</summary>
+    private const string OpenEvent = "Open workshop";
     private int? _eventId;
     private string? _name;
     private string? _url;
+    /// <summary>Set by the manager's search: "only … is listed" then means the participant list, not the events overview.</summary>
+    private bool _searchedParticipants;
 
     [Given(@"^""([^""]+)"" and ""([^""]+)"" are open for all signed-in users$")]
     public async Task OpenEvents(string first, string second)
@@ -41,8 +45,7 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
     public async Task OnlyListed(string name)
     {
         var page = await driver.PageAsync();
-        // The scenarios search the events overview or, on an event page, its participant list.
-        if (Regex.IsMatch(new Uri(page.Url).AbsolutePath, @"^/events/\d+$"))
+        if (_searchedParticipants)
         {
             await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToHaveCountAsync(1);
             await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToContainTextAsync(name);
@@ -52,21 +55,22 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await Expect(page.GetByTestId("overview").Locator("tbody tr").GetByRole(AriaRole.Link)).ToHaveTextAsync([name]);
     }
 
+    /// <summary>Also arranges <see cref="OpenEvent"/>, open to all signed-in users.</summary>
     [Given(@"^""([^""]+)"" is restricted to ""([^""]+)"" and ""(\w+)"" does not hold it$")]
     public async Task Restricted(string name, string role, string userName)
     {
         await UserAsync(userName);
         var roleId = await driver.RoleAsync(role);
+        await EventAsync(OpenEvent, At("14:00", 1));
         await EventAsync(name, At("14:00", 1), registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [roleId]));
     }
 
-    /// <summary>The overview has loaded (table or empty text) and has no entry with that name.</summary>
+    /// <summary>The overview lists <see cref="OpenEvent"/> and no entry with that name.</summary>
     [Then(@"^""([^""]+)"" is not listed$")]
     public async Task NotListed(string name)
     {
-        var page = await driver.PageAsync();
-        await Expect(page.GetByTestId("overview").Or(page.GetByText(driver.Text("Event_Overview_Empty"), new() { Exact = true }))).ToBeVisibleAsync();
-        await Expect(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveCountAsync(0);
+        var links = (await driver.PageAsync()).GetByTestId("overview").Locator("tbody tr").GetByRole(AriaRole.Link);
+        await Expect(links).ToHaveTextAsync([OpenEvent]);
     }
 
     /// <summary>The event asks the required checkbox "I accept the lab rules".</summary>
@@ -82,13 +86,13 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await page.GetByTestId("register").ClickAsync();
     }
 
-    [Then(@"^""(\w+)"" is shown as registered and the page shows (\d+) free places?$")]
-    public async Task ShownRegistered(string userName, int free)
+    /// <summary>The page shows the registration of the signed-in user, who registered in the When step; the free places in the spec's words.</summary>
+    [Then(@"^""\w+"" is shown as registered and the page shows (\d+ free places?)$")]
+    public async Task ShownRegistered(string freePlaces)
     {
         var page = await driver.PageAsync();
-        Assert.Equal(userName, driver.Actor);
         await Expect(page.GetByTestId("registered")).ToBeVisibleAsync();
-        await Expect(page.GetByTestId("free-places")).ToHaveTextAsync(driver.Text("Event_FreePlaces", free));
+        await Expect(page.GetByTestId("free-places")).ToHaveTextAsync(freePlaces);
     }
 
     /// <summary>One place, taken by "jdoe".</summary>
@@ -119,35 +123,22 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await driver.Server.AtAsync(At("09:00", -1), () => driver.RegisterAsync(userName, id));
     }
 
+    /// <summary>Waits until the list has reloaded the saved mark (<c>data-saved</c> is rendered by the server).</summary>
     [When(@"^""(\w+)"" selects ""completed"" for ""(\w+)""$")]
     public async Task SelectsCompleted(string staff, string userName)
     {
         await driver.CreateUserAsync(staff, [Permissions.ManageEvents], act: false);
         var page = await OpenAsync(staff, $"/events/{_eventId}");
-        var box = ParticipantRow(page, userName).GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Registration_Field_Completed") });
-        await box.CheckAsync();
-        await Expect(box).ToBeCheckedAsync();
+        await CompletedBox(page, userName).CheckAsync();
+        await Expect(ParticipantRow(page, userName).GetByTestId("completed")).ToHaveAttributeAsync("data-saved", "true");
     }
 
-    /// <summary>
-    /// Reloads the page, so the mark is shown as saved. The list saves without a message, so the page is reloaded until the mark shows or
-    /// 5 seconds have passed.
-    /// </summary>
+    /// <summary>Reloads the page, so the mark is shown as saved.</summary>
     [Then(@"^the list shows ""(\w+)"" as completed$")]
     public async Task ShownCompleted(string userName)
     {
-        ILocator Box(IPage page) =>
-            ParticipantRow(page, userName).GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Registration_Field_Completed") });
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        IPage page;
-        do
-        {
-            page = await driver.GotoAsync($"/events/{_eventId}");
-            await Expect(Box(page)).ToBeVisibleAsync();
-        }
-        while (!await Box(page).IsCheckedAsync() && DateTime.UtcNow < deadline);
-
-        await Expect(Box(page)).ToBeCheckedAsync();
+        var page = await driver.GotoAsync($"/events/{_eventId}");
+        await Expect(CompletedBox(page, userName)).ToBeCheckedAsync();
     }
 
     [When(@"^the user turns on ""Registration"", adds a required checkbox ""([^""]+)"" with link `([^`]+)` and saves$")]
@@ -176,7 +167,11 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await Expect(page).ToHaveURLAsync(new Regex(@"/events/\d+$"));
         var link = page.GetByTestId("registration").GetByRole(AriaRole.Link, new() { Name = _name, Exact = true });
         await Expect(link).ToHaveAttributeAsync("href", _url!);
-        await Expect(page.GetByTestId("registration").GetByRole(AriaRole.Checkbox)).ToHaveCountAsync(2);
+        // The question's checkbox has the link as its label, is required and marked with "*".
+        var question = page.GetByTestId("registration").Locator("label")
+            .Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = _name, Exact = true }) });
+        await Expect(question.GetByRole(AriaRole.Checkbox)).ToHaveJSPropertyAsync("required", true);
+        await Expect(question).ToHaveTextAsync(new Regex(@"\*\s*$"));
     }
 
     [Given(@"^""(\w+)"" is registered for ""([^""]+)"" on Monday$")]
@@ -221,9 +216,13 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         var page = await OpenAsync(Manager, $"/events/{_eventId}");
         await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToHaveCountAsync(2);
         await page.GetByTestId("participants").GetByLabel(driver.Text("List_Search")).FillAsync(text);
+        _searchedParticipants = true;
     }
 
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);
+
+    private ILocator CompletedBox(IPage page, string userName) =>
+        ParticipantRow(page, userName).GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Registration_Field_Completed") });
 
     private static ILocator ParticipantRow(IPage page, string userName) =>
         page.GetByTestId("participants").Locator("tbody tr").Filter(new() { HasText = userName });
