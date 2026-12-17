@@ -101,7 +101,7 @@ public sealed class SignInEventTests : IDisposable
     {
         var user = await CreateAsync("anna", "Secret-123");
         await _users.SetLockoutEnabledAsync(user, true);
-        await _users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddDays(1));
+        await _users.SetLockoutEndDateAsync(user, _f.Time.GetUtcNow().AddDays(1));
 
         Assert.True((await _signIn.PasswordSignInAsync(user, "Secret-123", false, false)).IsLockedOut);
         var e = Assert.Single(await SignInEventsAsync());

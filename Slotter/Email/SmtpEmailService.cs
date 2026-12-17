@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -41,7 +42,7 @@ public sealed class SmtpEmailService(
                 await client.AuthenticateAsync(o.UserName, o.Password, timeout.Token);
             }
 
-            await client.SendAsync(ToMime(message, o), timeout.Token);
+            await client.SendAsync(new SendRequest(ToMime(message, o)), timeout.Token);
             await client.DisconnectAsync(quit: true, timeout.Token);
             logger.LogDebug("Sent {Type} email to {Recipient}.", message.Type, message.To.Address);
             return true;

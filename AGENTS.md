@@ -1,6 +1,6 @@
 # Slotter – Agent Instructions
 
-Open source booking system for shared resources such as machines and rooms. .NET 10 Blazor Web App (Interactive Server), MudBlazor, EF Core with PostgreSQL, ASP.NET Core Identity with optional LDAP and OpenID Connect.
+Open source booking system for shared resources such as machines and rooms. .NET 11 Blazor Web App (Interactive Server), MudBlazor, EF Core with PostgreSQL, ASP.NET Core Identity with optional LDAP and OpenID Connect.
 
 ## Writing style
 

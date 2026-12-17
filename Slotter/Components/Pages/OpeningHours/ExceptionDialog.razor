@@ -39,10 +39,10 @@
 
     private void Apply()
     {
-        reasonError = Model.HasReason ? null : L["OH_Err_ExceptionReasonRequired"];
-        dateError = Model.StartDate is null ? L["OH_Ex_DateRequired"] : null;
+        reasonError = Model.HasReason ? null : L["OH_Err_ExceptionReasonRequired"].Value;
+        dateError = Model.StartDate is null ? L["OH_Ex_DateRequired"].Value : null;
         timeError = !Model.IsClosed && Model.Windows.Any(w => !w.IsComplete)
-            ? L["OH_Err_TimeMissing", Model.Reason]
+            ? L["OH_Err_TimeMissing", Model.Reason].Value
             : null;
         if (reasonError is not null || dateError is not null || timeError is not null)
         {

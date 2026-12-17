@@ -28,7 +28,7 @@
                    Style="max-width: 14rem" data-testid="calendar-date"/>
     @if (ViewParameter is not null)
     {
-        <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true" Dense="true"
+        <MudToggleGroup T="bool" Value="Week" ValueChanged="ViewChanged" Color="Color.Primary" Outlined="true"
                         data-testid="calendar-view">
             <MudToggleItem Value="false" Text="@L["Calendar_Day"]"/>
             <MudToggleItem Value="true" Text="@L["Calendar_Week"]"/>

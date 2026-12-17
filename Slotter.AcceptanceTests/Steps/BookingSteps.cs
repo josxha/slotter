@@ -42,7 +42,9 @@ public sealed class BookingSteps(SlotterDriver driver)
         var page = await driver.GotoAsync("/book");
         await page.GetByTestId("resource-chips").GetByText(DefaultResource, new() { Exact = true }).ClickAsync();
         await page.GetByTestId("duration-chips").GetByText("1 h", new() { Exact = true }).ClickAsync();
-        await page.GetByTestId("day-picker").GetByRole(AriaRole.Button, new() { Name = driver.Server.Today.Day.ToString(), Exact = true }).ClickAsync();
+        // Day buttons are named by the full date; match the shown day number instead.
+        await page.GetByTestId("day-picker").GetByRole(AriaRole.Button)
+            .Filter(new() { HasTextRegex = new Regex($"^{driver.Server.Today.Day}$") }).ClickAsync();
         await page.GetByTestId("start-times").GetByRole(AriaRole.Button, new() { NameRegex = Patterns.StartsWith(Time(At("13:00"))) }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Book", Exact = true }).ClickAsync();
     }

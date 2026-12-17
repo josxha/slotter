@@ -25,7 +25,7 @@ else if (option is not null)
                 <MudTextField @bind-Value="option.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
                               HelperText="@L["ResOpt_Form_NameHelp"]"
                               Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="option.Description" Label="@L["Res_Form_Description"]" Lines="3" AutoGrow="true"
+                <MudTextField @bind-Value="option.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
                               MaxLength="ResourceOption.DescriptionMaxLength"
                               Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
             </MudStack>
