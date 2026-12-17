@@ -19,6 +19,8 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Every pull request that adds or changes scenarios adds their acceptance tests: it binds the steps and lists the scenarios in `covered-scenarios.txt`.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development). Feature pages describe and showcase features; they do not explain every fix or rule detail (those are in the specs).
+- A pull request that changes the UI shows screenshots in its description (see [change workflow](docs/development/index.md#change-workflow), step 4): before and after if the change is subtle, generic demo data, 1× scale, cropped to the changed area.
+  - Agents that cannot upload images and have push access commit them to a temporary branch (e.g. `screenshots/<pull request number>`) and embed them by raw URL with the commit SHA (`https://raw.githubusercontent.com/josxha/slotter/<sha>/<name>.png`); never commit them to the feature branch. Delete the temporary branch after the merge. See decision 042.
 - Follow the [change workflow](docs/development/index.md#change-workflow).
 - Draft means steps are missing: mark a pull request ready only when review and merge are left. For a spec change that is after human approval and archiving, so the review can still change the spec deltas.
 - OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
