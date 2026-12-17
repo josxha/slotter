@@ -32,6 +32,15 @@ access-control: Role used by an upcoming event
 access-control: Scheme differs behind a proxy
 access-control: Second account
 access-control: Union of permissions
+account-emails: Account without password
+account-emails: Confirmation link works
+account-emails: Externally managed account
+account-emails: Forged Host header
+account-emails: German confirmation
+account-emails: Name with markup
+account-emails: Registration with email enabled
+account-emails: Reset requested
+account-emails: Unknown address
 announcements-ui: Expired listed
 announcements-ui: German
 announcements-ui: Save

@@ -40,6 +40,9 @@ public sealed class AccountClient(SlotterDriver driver) : IDisposable
     public async Task<HttpResponseMessage> PostRawAsync(string action, string formPage) =>
         await Client.PostFormAsync(action, null, [], formPage);
 
+    /// <summary>Headers sent with every request of this client, e.g. Accept-Language or Host.</summary>
+    public System.Net.Http.Headers.HttpRequestHeaders Headers => Client.DefaultRequestHeaders;
+
     /// <summary>Signs out through the form in the account menu.</summary>
     public async Task SignOutAsync() =>
         await Client.PostFormAsync("/account/logout", null, new() { ["ReturnUrl"] = "" }, "/account/manage");
