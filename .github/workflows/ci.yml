@@ -17,10 +17,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - run: dotnet test Slotter.Tests
 
   acceptance:
@@ -29,16 +29,16 @@ jobs:
     env:
       SLOTTER_TEST_TRACES: ${{ github.workspace }}/playwright-traces
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
-      - uses: actions/cache@v5
+          dotnet-version: 11.0.x
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ hashFiles('**/*.csproj') }}
       - run: dotnet build Slotter.AcceptanceTests
-      - run: pwsh Slotter.AcceptanceTests/bin/Debug/net10.0/playwright.ps1 install --with-deps --only-shell chromium
+      - run: pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install --with-deps --only-shell chromium
       - run: dotnet test Slotter.AcceptanceTests --no-build
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -52,8 +52,8 @@ jobs:
     env:
       OPENSPEC_TELEMETRY: "0"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - run: npx -y @fission-ai/openspec@2.3.0 validate --all --strict --no-interactive

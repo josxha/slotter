@@ -161,7 +161,7 @@ public sealed class OidcUserSyncTests : IDisposable
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var stored = (await users.FindByIdAsync(user.Id))!;
             await users.SetLockoutEnabledAsync(stored, true);
-            await users.SetLockoutEndDateAsync(stored, DateTimeOffset.UtcNow.AddDays(1));
+            await users.SetLockoutEndDateAsync(stored, _f.Time.GetUtcNow().AddDays(1));
         }
 
         var result = await SyncAsync(Anna(lastName: "Neu"));

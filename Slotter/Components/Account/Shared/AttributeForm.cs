@@ -47,7 +47,7 @@ public static class AttributeForm
             if (index >= 0)
             {
                 var item = values[index];
-                messages.Add(() => item.Value, UserText.Issue(issue, l));
+                messages.Add(() => item.Value!, UserText.Issue(issue, l));
             }
         }
 

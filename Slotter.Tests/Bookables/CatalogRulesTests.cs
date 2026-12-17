@@ -1,3 +1,4 @@
+using System.Globalization;
 using Slotter.Bookables;
 
 namespace Slotter.Tests.Bookables;
@@ -40,15 +41,18 @@ public class CatalogRulesTests
     }
 
     [Theory]
-    [InlineData(-0.5, PriceMode.Adds, true)]
-    [InlineData(-9_999_999.99, PriceMode.Adds, true)]
-    [InlineData(-10_000_000, PriceMode.Adds, false)]
-    [InlineData(-0.005, PriceMode.Adds, false)]
-    [InlineData(-0.5, PriceMode.Replaces, false)]
-    [InlineData(0, PriceMode.Replaces, true)]
-    public void Adding_values_may_be_discounts(double price, PriceMode mode, bool valid)
+    [InlineData("-0.5", PriceMode.Adds, true)]
+    [InlineData("-9999999.99", PriceMode.Adds, true)]
+    [InlineData("-10000000", PriceMode.Adds, false)]
+    [InlineData("-0.005", PriceMode.Adds, false)]
+    [InlineData("-0.5", PriceMode.Replaces, false)]
+    [InlineData("0", PriceMode.Replaces, true)]
+    public void Adding_values_may_be_discounts(string price, PriceMode mode, bool valid)
     {
-        var o = Material(new ResourceOptionValue { Name = "Member", PricePerHour = (decimal)price, PriceMode = mode });
+        var o = Material(new ResourceOptionValue
+        {
+            Name = "Member", PricePerHour = decimal.Parse(price, CultureInfo.InvariantCulture), PriceMode = mode,
+        });
         Assert.Equal(valid, !ResourceOptionRules.NormalizeAndValidate(o).Any(i => i.Code == ResourceIssueCodes.ValuePriceInvalid));
     }
 
