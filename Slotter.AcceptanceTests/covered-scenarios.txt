@@ -292,6 +292,18 @@ event-log-ui: German text
 event-log-ui: No match
 event-log-ui: Paging
 event-log-ui: User without permission
+event-log: Account created through LDAP
+event-log: Event with actor and affected object
+event-log: Event without actor
+event-log: Failed local sign-in
+event-log: Failed sign-in with other casing
+event-log: Invalid retention
+event-log: LDAP sign-in
+event-log: Names stay after account deletion
+event-log: Old events deleted
+event-log: Permission removed
+event-log: Renamed account
+event-log: Schedule deleted
 event-management-ui: Abort
 event-management-ui: Cancel from the list
 event-management-ui: Cancelled event
