@@ -69,6 +69,7 @@ booking-calendar: Partial block
 booking-calendar: Range from opening hours
 booking-calendar: Resource without access
 booking-calendar: Schedule without colour
+booking-calendar: Two coloured schedules
 booking-calendar: Selection stops at a booking
 booking-calendar: Shared link
 booking-calendar: Skip the weekend
