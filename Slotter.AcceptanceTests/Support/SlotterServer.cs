@@ -36,6 +36,21 @@ public sealed class SlotterServer : SlotterWebFactory
     /// </summary>
     public DateTime Today { get; } = new(2030, 1, 14);
 
+    /// <summary>Runs <paramref name="arrange"/> with the clock at <paramref name="local"/>, then sets it back to today 09:00.</summary>
+    /// <remarks>Arranges data the app only accepts ahead of time, e.g. a blocked time that has ended by now.</remarks>
+    public async Task AtAsync(DateTime local, Func<Task> arrange)
+    {
+        _time.SetLocal(local);
+        try
+        {
+            await arrange();
+        }
+        finally
+        {
+            _time.SetLocal(Today.AddHours(9));
+        }
+    }
+
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
 

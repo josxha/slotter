@@ -3,7 +3,17 @@
 access-control: Missing permission
 access-control: Page of the app
 announcements-ui: Without permission
+blocked-time-management-ui: Abort
+blocked-time-management-ui: Blocked time of an event
+blocked-time-management-ui: Blocked time of an event (2)
+blocked-time-management-ui: Default filter
+blocked-time-management-ui: Delete
+blocked-time-management-ui: Entry shown
+blocked-time-management-ui: Filter by group
 blocked-time-management-ui: German page
+blocked-time-management-ui: Maintenance next week
+blocked-time-management-ui: Search by reason
+blocked-time-management-ui: Select a group
 blocked-time-management-ui: Without permission
 booking-calendar: German calendar
 booking-calendar: Not signed in

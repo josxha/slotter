@@ -111,6 +111,18 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
     }
 
+    [Then(@"^the administration navigation shows ""([^""]+)"" only$")]
+    public async Task AdministrationShowsOnlyEntry(string entry)
+    {
+        var page = await driver.PageAsync();
+        var group = Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" });
+        await group.ClickAsync();
+        await Expect(NavLink(page, entry)).ToBeVisibleAsync();
+        // The button controls the collapsible list of the group's entries.
+        var entries = page.Locator($"[id='{await group.GetAttributeAsync("aria-controls")}']").GetByRole(AriaRole.Link);
+        await Expect(entries).ToHaveCountAsync(1);
+    }
+
     [Then(@"^the administration navigation shows ""([^""]+)"" and none of the resource entries$")]
     public async Task AdministrationShowsOnly(string entry)
     {

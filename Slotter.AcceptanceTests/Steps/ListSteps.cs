@@ -21,6 +21,7 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
         "resource-management-ui" => new("/resources", "Res_Form_Name", "Res_Form_Save"),
         "user-management-ui" => new("/users", "User_Field_UserName", "User_Form_Save"),
         "opening-hours-management-ui" => new("/opening-hours", "OH_Form_Name", "OH_Form_Save"),
+        "blocked-time-management-ui" => new("/blocked-times", "Blocked_Field_Reason", "Res_Form_Save"),
         var title => throw new InvalidOperationException($"No list page for {title}."),
     };
 

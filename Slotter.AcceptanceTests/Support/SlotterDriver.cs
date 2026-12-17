@@ -302,6 +302,49 @@ public sealed class SlotterDriver
     /// <summary>Account that arranges the data and is the only member of <c>Administrator</c>.</summary>
     public const string AdminName = "setup-admin";
 
+    /// <summary>
+    /// Blocks <paramref name="resources"/> from <paramref name="start"/> to <paramref name="end"/> (local times) for all instances. A start in
+    /// the past is arranged with the clock set back.
+    /// </summary>
+    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime end, string reason)
+    {
+        var admin = await AdminAsync();
+        var input = new Slotter.BlockedTimes.BlockedTimeInput(resources.Select(Resource).ToList(), start, end, null, reason);
+        int? id = null;
+        await Server.AtAsync(Earlier(start), async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            var result = await scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>().SaveAsync(admin, null, null, input, null);
+            Check(result.Succeeded, $"block {string.Join(", ", resources)}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            id = result.Id;
+        });
+        return id!.Value;
+    }
+
+    /// <summary>Event <paramref name="name"/> that blocks <paramref name="resource"/>; a start in the past is arranged with the clock set back.</summary>
+    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end)
+    {
+        var admin = await AdminAsync();
+        var input = new Slotter.Events.EventInput(name, null, start, end, null, null, _admin!.Id,
+            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]);
+        int? id = null;
+        await Server.AtAsync(Earlier(start), async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
+            Check(result.Succeeded, $"create event {name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            id = result.Id;
+        });
+        return id!.Value;
+    }
+
+    /// <summary>Today 09:00, or a day before <paramref name="start"/> if that is earlier.</summary>
+    private DateTime Earlier(DateTime start)
+    {
+        var now = Server.Today.AddHours(9);
+        return start < now ? start.AddDays(-1) : now;
+    }
+
     /// <summary>Arranges the default data of a capability before a step opens <c>path</c>; set by the capability's steps.</summary>
     public Func<string, Task>? BeforeOpen { get; set; }
 
