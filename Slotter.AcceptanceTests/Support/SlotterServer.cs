@@ -24,11 +24,13 @@ public sealed class SlotterServer : SlotterWebFactory
 
     /// <param name="settings">Configuration on top of the defaults, e.g. <c>App:Currency</c>.</param>
     private readonly bool _smtp;
+    private readonly bool _oidc;
 
     /// <param name="smtp">Keep the app's SMTP service, e.g. to test failed delivery; <see cref="Emails"/> then stays empty.</param>
-    public SlotterServer(IReadOnlyDictionary<string, string> settings, bool smtp = false) : base(Settings(settings))
+    /// <param name="oidc">Register <see cref="Oidc"/> as the OIDC provider.</param>
+    public SlotterServer(IReadOnlyDictionary<string, string> settings, bool smtp = false, bool oidc = false) : base(Settings(settings))
     {
-        _smtp = smtp;
+        (_smtp, _oidc) = (smtp, oidc);
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         StartServer();
@@ -65,6 +67,9 @@ public sealed class SlotterServer : SlotterWebFactory
 
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
+
+    /// <summary>The OIDC provider stand-in: its claims are what the next sign-in through the provider returns.</summary>
+    public Slotter.Tests.Authentication.OidcSignInFactory.TestProvider Oidc { get; } = new();
 
     /// <summary>The LDAP directory the app sees; LDAP sign-in is off unless a step sets <c>Ldap:Enabled</c>.</summary>
     public Slotter.Tests.Authentication.FakeLdapDirectory Ldap { get; } = new();
@@ -115,6 +120,11 @@ public sealed class SlotterServer : SlotterWebFactory
 
             services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
             services.AddSingleton<Slotter.Authentication.ILdapDirectory>(Ldap);
+            if (_oidc)
+            {
+                Slotter.Tests.Authentication.OidcSignInFactory.AddTestProvider(services, Oidc);
+            }
+
         });
     }
 }

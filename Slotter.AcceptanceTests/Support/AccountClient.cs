@@ -45,4 +45,14 @@ public sealed class AccountClient(SlotterDriver driver) : IDisposable
         });
 
     public async Task<string> GetStringAsync(string path) => await Client.GetStringAsync(path);
+
+    public async Task<HttpResponseMessage> GetAsync(string path) => await Client.GetAsync(path);
+
+    /// <summary>Signs in through the OIDC provider from the login page and follows the redirects; the last response.</summary>
+    public async Task<FormOutcome> SignInWithProviderAsync()
+    {
+        var response = await Slotter.Tests.Authentication.OidcSignInFactory.SignInWithProviderAsync(Client);
+        return new FormOutcome(response.StatusCode, response.RequestMessage?.RequestUri?.AbsolutePath, await response.Content.ReadAsStringAsync(),
+            HasSessionCookie);
+    }
 }

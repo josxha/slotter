@@ -30,7 +30,10 @@ public sealed class SlotterDriver
 
     private SlotterServer? _server;
 
-    public SlotterServer Server => _server ??= new SlotterServer(_settings, UseSmtp);
+    public SlotterServer Server => _server ??= new SlotterServer(_settings, UseSmtp, UseOidc);
+
+    /// <summary>Registers <see cref="SlotterServer.Oidc"/> as the OIDC provider; only before the app starts.</summary>
+    public bool UseOidc { get; set; }
 
     /// <summary>
     /// A client for the app's account forms without a browser: keeps cookies, does not follow redirects. Post forms with

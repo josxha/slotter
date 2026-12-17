@@ -403,6 +403,28 @@ ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
 local-accounts: German sign-in page
+oidc-sign-in: Administrator edits user
+oidc-sign-in: Attribute claim no longer released
+oidc-sign-in: Change email
+oidc-sign-in: Custom attribute from a claim
+oidc-sign-in: First account of the installation
+oidc-sign-in: Forgot password
+oidc-sign-in: Incomplete configuration
+oidc-sign-in: Local account with the same user name
+oidc-sign-in: Locked account
+oidc-sign-in: Name changed at the provider
+oidc-sign-in: Name claim not released
+oidc-sign-in: Neither user name nor email
+oidc-sign-in: New user
+oidc-sign-in: OIDC disabled
+oidc-sign-in: OIDC enabled
+oidc-sign-in: Password pages
+oidc-sign-in: Provider returns an error
+oidc-sign-in: Returning user
+oidc-sign-in: Successful sign-in
+oidc-sign-in: Two-factor authentication
+oidc-sign-in: Unverified email
+oidc-sign-in: User name claim missing
 opening-hours-management-ui: Add a holiday
 opening-hours-management-ui: Add a second window to a day
 opening-hours-management-ui: Anonymous user
