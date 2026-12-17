@@ -393,6 +393,14 @@ opening-hours: Two open exceptions on one date
 opening-hours: Weekday without windows is closed
 opening-hours: Window split by parent
 opening-hours: Window until midnight
+resource-groups: Assign a group
+resource-groups: Create a group
+resource-groups: Delete unused group
+resource-groups: Duplicate group name
+resource-groups: Group in use
+resource-groups: List groups
+resource-groups: Log creation
+resource-groups: No group
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion
@@ -409,6 +417,20 @@ resource-management-ui: Sort and search
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resource-options: Create an option
+resource-options: Discount
+resource-options: Duplicate value
+resource-options: Edit values
+resource-options: Log change
+resource-options: Negative price
+resource-options: Option assigned twice
+resource-options: Option in use
+resource-options: Option without values
+resource-options: Restricted value
+resource-options: Reuse an option
+resource-options: Similar material list
+resource-options: Two replacing options
+resource-options: Unrestricted value
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all
