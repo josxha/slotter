@@ -208,7 +208,7 @@ The system SHALL record an event in the event log with acting user and resource 
 - **THEN** the event log contains an entry naming the user and "Old printer"
 
 ### Requirement: Self-booking permission
-The permission catalog SHALL contain "Book resources". A user SHALL be allowed to book a resource for themselves if they hold it (through any role; `Administrator` holds it implicitly) and have booking access to the resource.
+The permission catalog SHALL contain "Book resources". A user SHALL be allowed to book a resource for themselves if they hold "Book resources" or "Book for others" (through any role; `Administrator` holds both implicitly) and have booking access to the resource. "Book for others" SHALL include everything "Book resources" allows.
 
 #### Scenario: Prepayment phase
 - **GIVEN** "Laser cutter" restricted to "Laser"; "jdoe" holds "Laser" and no role with "Book resources"
@@ -218,6 +218,11 @@ The permission catalog SHALL contain "Book resources". A user SHALL be allowed t
 #### Scenario: Self-booking with permission
 - **GIVEN** the same resource; "anna" holds "Laser" and "Staff"; "Staff" holds "Book resources"
 - **WHEN** "anna" checks a booking for themselves
+- **THEN** no access violation is reported
+
+#### Scenario: Staff book for themselves
+- **GIVEN** the same resource; "assistant" holds "Laser" and "Student assistant"; "Student assistant" holds "Book for others" and not "Book resources"
+- **WHEN** "assistant" checks a booking for themselves
 - **THEN** no access violation is reported
 
 #### Scenario: Self-booking requires access

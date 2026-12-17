@@ -7,11 +7,11 @@ Pages to book resources, view a booking, list one's own bookings, and cancel or 
 ## Requirements
 
 ### Requirement: Navigation entry and page access
-Users holding "Book resources" SHALL see the navigation entry "Book" leading to `/book`. Other users, also holders of only "Book for others", SHALL NOT see the entry and SHALL get "access denied" on `/book`.
+Users holding "Book resources" or "Book for others" SHALL see the navigation entry "Book" leading to `/book`. Other users SHALL NOT see the entry and SHALL get "access denied" on `/book`.
 
 #### Scenario: User without booking permission
-- **GIVEN** "max" holds "Book for others" but not "Book resources"
-- **WHEN** "max" opens `/book`
+- **GIVEN** a user who holds every permission but not "Book resources" and "Book for others"
+- **WHEN** the user opens `/book`
 - **THEN** the access denied page is shown
 - **AND** the navigation has no "Book" entry
 
@@ -123,6 +123,12 @@ The details page SHALL show "Cancel" with a confirmation dialog (stating the dea
 #### Scenario: Own booking
 - **GIVEN** "jdoe" opens the details of an own booking within the cancellation deadline
 - **THEN** "Cancel" is shown and "Edit" is not
+
+#### Scenario: Own booking of staff
+- **GIVEN** "assistant" holds "Book for others"
+- **AND** a booking of "assistant"
+- **WHEN** "assistant" opens its details page
+- **THEN** "Edit" is shown
 
 ### Requirement: All bookings
 The view "All bookings" SHALL list bookings of all users with interval, resources, user the booking is for, booking user, total and status. Filters: period (default: from today, open end), resource, text search on username, email and full name, and "show cancelled". The list SHALL be sorted by start and paged.
