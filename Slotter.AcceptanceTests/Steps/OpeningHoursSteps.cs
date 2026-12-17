@@ -347,8 +347,9 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
 
     [Then(@"^the new form has colour (\w+)$")]
     public async Task FormColour(string colour) =>
-        await Expect((await driver.PageAsync()).GetByLabel(driver.Text("OH_Form_Color"), new() { Exact = true }).First)
-            .ToHaveValueAsync(driver.Text($"OH_Color_{Capitalized(colour)}"));
+        // MudSelect shows the chosen value as the text of its combobox; its input is hidden.
+        await Expect((await driver.PageAsync()).GetByRole(AriaRole.Combobox, new() { Name = driver.Text("OH_Form_Color"), Exact = true }))
+            .ToHaveTextAsync(driver.Text($"OH_Color_{Capitalized(colour)}"));
 
     private static string Capitalized(string word) => char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant();
 
