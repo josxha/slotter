@@ -294,3 +294,10 @@ Format:
 - Context: Decision 001 chose .NET 10. .NET 11 and EF Core 11 are released; the dependencies have versions for them.
 - Decision: Target .NET 11 (`net11.0`, SDK and runtime images 11.0) with EF Core 11 and Npgsql 11. Replaces the .NET version in decision 001.
 - Consequences: Contributors need the .NET 11 SDK and `dotnet-ef` 11. EF Core Tools 11 no longer brings `Microsoft.EntityFrameworkCore.Design`, so the app references it.
+
+## 041 – Code coverage with coverlet and Codecov
+- Date: 2026-12-17
+- Status: Accepted
+- Context: Reviewers could not see which code the tests run.
+- Decision: CI collects coverage of the `Slotter` assembly with `coverlet.collector` (`coverage.runsettings`, Cobertura, EF Core migrations and `[GeneratedCode]` excluded; compiler-generated lambda classes stay included so unrun handlers count as uncovered) in the unit and the acceptance test job and uploads both to Codecov with the flags `unit` and `acceptance` (`codecov.yml`). Codecov reports after both uploads; its status checks are informational. Alternative: ReportGenerator with a summary in the job log (no history, no pull request comment).
+- Consequences: The repository needs the secret `CODECOV_TOKEN`; pull requests from forks upload without it. Coverage of acceptance tests includes all code the app runs during a scenario, so it is reported separately from unit coverage. README shows the coverage badge.

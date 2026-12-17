@@ -19,3 +19,6 @@ site/
 
 # Reqnroll code-behind, generated on build
 *.feature.cs
+
+# Code coverage results
+/coverage/

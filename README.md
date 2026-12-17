@@ -2,6 +2,8 @@
 
 # Slotter
 
+[![codecov](https://codecov.io/gh/josxha/slotter/graph/badge.svg)](https://codecov.io/gh/josxha/slotter)
+
 Open source booking system for shared resources such as machines and rooms.
 
 Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, booking calendar, blocked times, events, event log and email are implemented.
