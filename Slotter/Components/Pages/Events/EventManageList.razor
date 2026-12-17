@@ -35,7 +35,7 @@ else
 {
     <MudDataGrid T="EventSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true" data-testid="events">
         <Columns>
-            <TemplateColumn Title="@L["Event_Field_Name"]" SortBy="e => e.Name">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Name"]" SortBy="e => e.Name">
                 <CellTemplate>
                     <MudLink Href="@($"events/{context.Item.Id}")">@context.Item.Name</MudLink>
                     @if (context.Item.IsRunning)
@@ -51,19 +51,19 @@ else
                     }
                 </CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Period"]" SortBy="e => e.Start">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Period"]" SortBy="e => e.Start">
                 <CellTemplate>@BlockedTimeFormat.Period(context.Item.Start, context.Item.End, L)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Resources"]" SortBy="e => ResourcesText(e)">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Resources"]" SortBy="e => ResourcesText(e)">
                 <CellTemplate>@ResourcesText(context.Item)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Registered"]" SortBy="e => ListRows.RegisteredKey(e)">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Registered"]" SortBy="e => ListRows.RegisteredKey(e)">
                 <CellTemplate>@EventFormat.Registered(context.Item.RegistrationEnabled, context.Item.Registered, context.Item.Places, L)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="e => ListRows.FeeKey(e)" HeaderStyle="text-align:right" CellStyle="text-align:right">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Fee"]" SortBy="e => ListRows.FeeKey(e)" HeaderStyle="text-align:right" CellStyle="text-align:right">
                 <CellTemplate>@(context.Item.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Event_Field_Responsible"]" SortBy="e => ListRows.Person(e.Responsible, L)">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Responsible"]" SortBy="e => ListRows.Person(e.Responsible, L)">
                 <CellTemplate>@ListRows.Person(context.Item.Responsible, L)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">

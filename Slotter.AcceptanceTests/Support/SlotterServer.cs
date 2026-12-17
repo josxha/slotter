@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.Email;
 using Slotter.Tests.Web;
 using static Slotter.Tests.Authorization.AccessControlFixture;
 
@@ -20,7 +21,8 @@ public sealed class SlotterServer : SlotterWebFactory
 
     private readonly ManualTimeProvider _time = new();
 
-    public SlotterServer() : base(new Dictionary<string, string> { ["Serilog:MinimumLevel:Default"] = "Warning" })
+    /// <param name="settings">Configuration on top of the defaults, e.g. <c>App:Currency</c>.</param>
+    public SlotterServer(IReadOnlyDictionary<string, string> settings) : base(Settings(settings))
     {
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
@@ -34,6 +36,28 @@ public sealed class SlotterServer : SlotterWebFactory
     /// </summary>
     public DateTime Today { get; } = new(2030, 1, 14);
 
+    /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
+    public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
+
+    private static Dictionary<string, string> Settings(IReadOnlyDictionary<string, string> settings)
+    {
+        var all = new Dictionary<string, string>
+        {
+            ["Serilog:MinimumLevel:Default"] = "Warning",
+            // Email is on, but goes to Emails instead of an SMTP server.
+            ["Email:Enabled"] = "true",
+            ["Email:Host"] = "localhost",
+            ["Email:FromAddress"] = "slotter@example.org",
+            ["App:PublicUrl"] = "https://slotter.example.org",
+        };
+        foreach (var (key, value) in settings)
+        {
+            all[key] = value;
+        }
+
+        return all;
+    }
+
     /// <summary>Address of the app, e.g. <c>http://127.0.0.1:41234</c>.</summary>
     public string BaseUrl { get; }
 
@@ -42,6 +66,10 @@ public sealed class SlotterServer : SlotterWebFactory
         base.ConfigureWebHost(builder);
         // Serves blazor.web.js, MudBlazor and the app's CSS from the build output, as in development.
         builder.UseStaticWebAssets();
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(_time));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(_time);
+            services.AddSingleton<IEmailService>(Emails);
+        });
     }
 }

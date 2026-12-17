@@ -41,7 +41,7 @@ public sealed class RoleSteps(SlotterDriver driver)
     [Given(@"^""([^""]+)"" is restricted to role ""([^""]+)""$")]
     public async Task RestrictedToRole(string resource, string role)
     {
-        await driver.CreateRoleAsync(role, []);
+        await driver.RoleAsync(role);
         await driver.CreateResourceAsync(resource, accessRoles: [role]);
     }
 
@@ -49,6 +49,7 @@ public sealed class RoleSteps(SlotterDriver driver)
     public Task RoleWithMembers(string name, string first, string second)
     {
         _role = name;
+        driver.Subject = name;
         return driver.CreateRoleAsync(name, [SlotterDriver.Permission(first), SlotterDriver.Permission(second)], Members(3));
     }
 
@@ -133,6 +134,7 @@ public sealed class RoleSteps(SlotterDriver driver)
         await Expect(page).ToHaveURLAsync(new Regex("/roles/.+"));
     }
 
+    [Scope(Feature = "role-management-ui")]
     [When(@"^the user deletes ""([^""]+)"" \((\d+) members\) and confirms the dialog stating \d+ members$")]
     public async Task DeleteWithMembers(string role, int members)
     {
@@ -143,6 +145,7 @@ public sealed class RoleSteps(SlotterDriver driver)
             dialogText: driver.Text("Role_Delete_Confirm", role, members));
     }
 
+    [Scope(Feature = "role-management-ui")]
     [When(@"^the user deletes ""([^""]+)"" and cancels$")]
     public async Task DeleteAndCancel(string role)
     {
@@ -153,22 +156,13 @@ public sealed class RoleSteps(SlotterDriver driver)
     }
 
     /// <summary>The role was arranged by a step.</summary>
+    [Scope(Feature = "role-management-ui")]
     [When(@"^the user deletes ""([^""]+)"" and confirms$")]
     public async Task DeleteArranged(string role)
     {
         _role = role;
         var page = await OpenListAsync();
         await Confirm(page, ListRow(page, role), "Role_Delete", confirm: true);
-    }
-
-    [When(@"^the user chooses ""copy"", renames it to ""([^""]+)"" and saves$")]
-    public async Task CopyRenameSave(string name)
-    {
-        var page = await CopyAsync(_role!);
-        await SlotterDriver.FillAsync(NameField(page), name);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-        await Expect(page.GetByText(driver.Text("Role_Form_Saved", name))).ToBeVisibleAsync();
-        _role = name;
     }
 
     [When(@"^the user chooses ""copy"" on ""([^""]+)""$")]

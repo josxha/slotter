@@ -36,6 +36,8 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - Cover scenarios users do in the browser. Rules with many cases stay in `Slotter.Tests`.
 - IDE navigation from steps to bindings does not work for the generated features; search `Steps/` for the step text.
 - Steps arrange data through the app's services and act and check only through the browser. Defaults for what a scenario leaves open: a user it names but does not arrange may book resources; the resource is "Prusa MK4"; a page the user may not open fails checks of its content; the clock stands still on Monday, 14 January 2030, 09:00 (Europe/Berlin), so "Monday" is today.
+- A capability whose scenarios leave the data open uses a fixed catalog, described in the summary of its step class (e.g. `ResourceSteps`). Steps that mean the same in several list pages (search, sort, copy) live in `ListSteps`; the capability of the scenario selects the page.
+- Settings a scenario names (e.g. `App:Currency`) are applied before the app starts. Email is enabled and goes to a fake that records messages or fails on request.
 - `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
 - A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 

@@ -19,7 +19,7 @@
     {
         <MudDataGrid T="Participant" Items="Shown" QuickFilter="Matches" SortMode="SortMode.Single" Dense="true" Hover="true" Elevation="0">
             <Columns>
-                <TemplateColumn Title="@L["Registration_Field_Participant"]" SortBy="p => ListRows.Person(p.User, L)">
+                <TemplateColumn Sortable="true" Title="@L["Registration_Field_Participant"]" SortBy="p => ListRows.Person(p.User, L)">
                     <CellTemplate>
                         @ListRows.Person(context.Item.User, L)
                         @if (context.Item.Email is { Length: > 0 } email)
@@ -36,7 +36,7 @@
                         }
                     </CellTemplate>
                 </TemplateColumn>
-                <TemplateColumn Title="@L["Registration_Field_RegisteredAt"]" SortBy="p => p.RegisteredAt">
+                <TemplateColumn Sortable="true" Title="@L["Registration_Field_RegisteredAt"]" SortBy="p => p.RegisteredAt">
                     <CellTemplate>@Clock.ToLocal(context.Item.RegisteredAt).ToString("g")</CellTemplate>
                 </TemplateColumn>
                 <TemplateColumn Title="@L["Registration_Field_Answers"]" Sortable="false">
@@ -47,7 +47,7 @@
                         }
                     </CellTemplate>
                 </TemplateColumn>
-                <TemplateColumn Title="@L["Event_Field_Fee"]" SortBy="p => p.PaidAt is not null">
+                <TemplateColumn Sortable="true" Title="@L["Event_Field_Fee"]" SortBy="p => p.PaidAt is not null">
                     <CellTemplate>
                         @if (context.Item.Fee is { } fee && fee > 0)
                         {
@@ -61,7 +61,7 @@
                         }
                     </CellTemplate>
                 </TemplateColumn>
-                <TemplateColumn Title="@L["Registration_Field_Completed"]" SortBy="p => p.CompletedAt is not null">
+                <TemplateColumn Sortable="true" Title="@L["Registration_Field_Completed"]" SortBy="p => p.CompletedAt is not null">
                     <CellTemplate>
                         @if (context.Item.Status == EventRegistrationStatus.Registered && Page.HasStarted)
                         {

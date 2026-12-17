@@ -95,6 +95,9 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await EntryNotShown(hidden);
     }
 
+    [Then(@"^the ""([^""]+)"" entry is shown$")]
+    public async Task EntryShown(string entry) => await Expect(NavLink(await driver.PageAsync(), entry)).ToBeVisibleAsync();
+
     [Then(@"^no ""([^""]+)"" group is shown$")]
     public async Task GroupNotShown(string group)
     {

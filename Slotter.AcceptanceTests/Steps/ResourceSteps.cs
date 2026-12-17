@@ -1,0 +1,325 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Reqnroll;
+using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using static Microsoft.Playwright.Assertions;
+
+namespace Slotter.AcceptanceTests.Steps;
+
+/// <summary>
+/// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
+/// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (no group),
+/// all open by the opening hours "Lab", and the option "Material".
+/// </summary>
+[Binding]
+public sealed class ResourceSteps(SlotterDriver driver)
+{
+    private const string Catalog = """
+        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (no group)
+        """;
+
+    /// <summary>Cell texts each arranged resource shows in the list, for "with these values".</summary>
+    private readonly Dictionary<string, List<string>> _values = new();
+
+    private const string Owner = "jdoe";
+
+    [Given(@"^((?:""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
+    public async Task Resources(string list)
+    {
+        foreach (Match item in Regex.Matches(list, @"""([^""]+)"" \(([^)]*)\)"))
+        {
+            await CreateAsync(item.Groups[1].Value, item.Groups[2].Value.Split(", "));
+        }
+    }
+
+    [Given(@"^resources ((?:""[^""]+"", )*""[^""]+"" and ""[^""]+"")$")]
+    public async Task PlainResources(string names)
+    {
+        foreach (var name in Patterns.Quoted(names))
+        {
+            await driver.CreateResourceAsync(name);
+        }
+    }
+
+    [Given(@"^a resource ""([^""]+)"" with the option ""([^""]+)"" and the access role ""([^""]+)""$")]
+    public async Task ResourceWithOptionAndRole(string name, string option, string role)
+    {
+        var optionId = await driver.OptionAsync(option);
+        await driver.RoleAsync(role);
+        await driver.CreateResourceAsync(name, accessRoles: [role],
+            configure: r => r.Options = [new ResourceOptionAssignment { OptionId = optionId }]);
+        driver.Subject = name;
+    }
+
+    [Given(@"^""([^""]+)"" has (\d+) bookings$")]
+    public async Task HasBookings(string name, int count)
+    {
+        await EnsureCatalogAsync();
+        await OwnerAsync();
+        for (var i = 0; i < count; i++)
+        {
+            await driver.BookAsync(Owner, name, Tomorrow(12 + i), Tomorrow(13 + i));
+        }
+    }
+
+    [Given(@"^the setting `([^`]+)` is `([^`]+)`$")]
+    public void Setting(string key, string value) => driver.Configure(key, value);
+
+    [When(@"^the user filters by ""([^""]+)""$")]
+    public async Task FilterByGroup(string group)
+    {
+        var page = await OpenListAsync();
+        await page.GetByLabel(driver.Text("Res_List_FilterGroup")).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = group, Exact = true }).ClickAsync();
+    }
+
+    [When(@"^the user clicks delete on ""([^""]+)""$")]
+    public async Task ClickDelete(string name)
+    {
+        var page = await OpenListAsync();
+        await ListSteps.Row(page, name).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
+    }
+
+    [When(@"^the user clicks delete on ""([^""]+)"" and cancels the dialog$")]
+    public async Task ClickDeleteAndCancel(string name)
+    {
+        await ClickDelete(name);
+        var dialog = (await driver.PageAsync()).GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Cancel"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+    }
+
+    [When(@"^the user changes the price of ""([^""]+)"" to ([\d.]+) and saves$")]
+    public async Task ChangePrice(string name, string price)
+    {
+        var page = await OpenEditAsync(name);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Price")), price);
+        await SaveAsync(page);
+    }
+
+    /// <summary>Edits "Laser cutter": a new name and the invalid slot length.</summary>
+    [When(@"^the user saves a resource with slot length (\d+)$")]
+    public async Task SaveSlotLength(string minutes)
+    {
+        var page = await OpenEditAsync("Laser cutter");
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), "Laser cutter XL");
+        await SlotterDriver.FillAsync(SlotField(page), minutes);
+        await SaveAsync(page);
+    }
+
+    [When(@"^the user assigns ""([^""]+)"" as required to ""([^""]+)"" and saves$")]
+    public async Task AssignOption(string option, string name)
+    {
+        var page = await OpenEditAsync(name);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_AddOption") }).ClickAsync();
+        var select = page.GetByLabel(driver.Text("Res_Form_Option")).Last;
+        await select.ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") }).Last.CheckAsync();
+        await SaveAsync(page);
+    }
+
+    /// <summary>"jdoe", a member of "Laser", has a booking of the resource tomorrow, within the default cancellation deadline.</summary>
+    [When(@"^the user clears the cancellation deadline of ""([^""]+)"" and saves$")]
+    public async Task ClearDeadline(string name)
+    {
+        await EnsureCatalogAsync();
+        await OwnerAsync();
+        await driver.BookAsync(Owner, name, Tomorrow(15), Tomorrow(16));
+        var page = await OpenEditAsync(name);
+        await page.GetByLabel(driver.Text("Res_Form_CancellationDeadline")).ClearAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"))).ToHaveValueAsync("");
+        await SaveAsync(page);
+    }
+
+    [Then(@"^only resources of ""([^""]+)"" are listed$")]
+    public async Task OnlyGroup(string group)
+    {
+        var page = await driver.PageAsync();
+        var expected = _values.Where(v => v.Value.Contains(group)).Select(v => v.Key).ToList();
+        Assert.NotEmpty(expected);
+        await Expect(ListSteps.DataRows(page)).ToHaveCountAsync(expected.Count);
+        foreach (var name in expected)
+        {
+            await Expect(ListSteps.Row(page, name)).ToBeVisibleAsync();
+        }
+    }
+
+    [Then(@"^the dialog states that (\d+) bookings will be deleted$")]
+    public async Task DialogStatesBookings(int count) =>
+        await Expect((await driver.PageAsync()).GetByRole(AriaRole.Dialog))
+            .ToContainTextAsync(driver.Text("Res_Delete_ConfirmBookings", "Laser cutter", count));
+
+    /// <summary>A resource "Price check" at 1.50 per hour, shown in the list after a reload.</summary>
+    [Then(@"^1\.5 is shown as ""([^""]+)""(?: and no amount is converted)?$")]
+    public async Task AmountShownAs(string text)
+    {
+        await driver.CreateResourceAsync("Price check", configure: r => r.PricePerHour = 1.5m);
+        var page = await driver.GotoAsync("/resources");
+        await Expect(ListSteps.Row(page, "Price check")).ToContainTextAsync(text);
+    }
+
+    [Then(@"^a success message is shown and the list shows ([\d.]+)$")]
+    public async Task SavedAndListShows(string price)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/resources$"));
+        await Expect(ListSteps.Row(page, driver.Subject!)).ToContainTextAsync(price);
+    }
+
+    [Then(@"^an error is shown at the slot length and the entered values remain$")]
+    public async Task SlotLengthError()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByText(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes))).ToBeVisibleAsync();
+        await Expect(SlotField(page)).ToHaveValueAsync("25");
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
+    }
+
+    [Then(@"^""([^""]+)"" uses ""([^""]+)"" as required option$")]
+    public async Task UsesOption(string name, string option)
+    {
+        var page = await OpenEditAsync(name);
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") })).ToBeCheckedAsync();
+    }
+
+    [Then(@"^users can no longer cancel their own bookings of ""([^""]+)""$")]
+    public async Task NoSelfCancel(string name)
+    {
+        await driver.SignInAsync(Owner);
+        var page = await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
+        await Expect(page.GetByText(name).First).ToBeVisibleAsync();
+        await Expect(page.GetByText(driver.Text("Booking_NoSelfCancel"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^""([^""]+)"" exists with the option ""([^""]+)"" and the access role ""([^""]+)"", and ""([^""]+)"" is unchanged$")]
+    public async Task CopyExists(string copy, string option, string role, string original)
+    {
+        foreach (var name in new[] { copy, original })
+        {
+            var page = await driver.GotoAsync("/resources");
+            await Expect(ListSteps.Row(page, name)).ToContainTextAsync(role);
+            await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Regex(@"/resources/\d+$"));
+            await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+            await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+        }
+    }
+
+    /// <summary>Creates the catalog unless a step arranged resources.</summary>
+    public async Task EnsureCatalogAsync()
+    {
+        if (driver.ResourceNames.Count == 0)
+        {
+            await Resources(Catalog.Trim());
+            await driver.OptionAsync("Material");
+        }
+    }
+
+    /// <summary>Checks the cells of the arranged resources against their arranged values.</summary>
+    public async Task ExpectArrangedValuesAsync(IPage page, IEnumerable<string> names)
+    {
+        foreach (var name in names.Where(_values.ContainsKey))
+        {
+            foreach (var value in _values[name])
+            {
+                await Expect(ListSteps.Row(page, name)).ToContainTextAsync(value);
+            }
+        }
+    }
+
+    /// <summary>Values: group "X", no group, price (5.00), instances (4), opening hours ("Lab", the only ones), role "X" or all.</summary>
+    private async Task CreateAsync(string name, IReadOnlyList<string> values)
+    {
+        int? groupId = null;
+        decimal? price = null;
+        int? instances = null;
+        string? role = null;
+        var shown = new List<string>();
+        foreach (var value in values)
+        {
+            if (Regex.Match(value, @"^group ""([^""]+)""$") is { Success: true } group)
+            {
+                groupId = await driver.GroupAsync(group.Groups[1].Value);
+                shown.Add(group.Groups[1].Value);
+            }
+            else if (Regex.Match(value, @"^role ""([^""]+)""$") is { Success: true } roleMatch)
+            {
+                role = roleMatch.Groups[1].Value;
+                await driver.RoleAsync(role);
+                shown.Add(role);
+            }
+            else if (value == "all")
+            {
+                shown.Add(driver.Text("Res_Access_All"));
+            }
+            else if (value.Contains('.'))
+            {
+                price = decimal.Parse(value, CultureInfo.InvariantCulture);
+                shown.Add(price.Value.ToString("N2", driver.Culture));
+            }
+            else if (int.TryParse(value, out var count))
+            {
+                instances = count;
+                shown.Add(value);
+            }
+            else if (value is "\"Lab\"" or "no group")
+            {
+                shown.Add(value == "no group" ? "" : "Lab");
+            }
+            else
+            {
+                throw new ArgumentException($"Unknown resource value {value}.");
+            }
+        }
+
+        await driver.CreateResourceAsync(name, accessRoles: role is null ? null : [role], configure: r =>
+        {
+            r.GroupId = groupId;
+            r.PricePerHour = price ?? r.PricePerHour;
+            r.Instances = instances ?? r.Instances;
+        });
+        _values[name] = shown.Where(v => v.Length > 0).ToList();
+        driver.Subject ??= name;
+    }
+
+    private DateTime Tomorrow(int hour) => driver.Server.Today.AddDays(1).AddHours(hour);
+
+    private async Task OwnerAsync()
+    {
+        if (!driver.HasUser(Owner))
+        {
+            var actor = driver.Actor;
+            await driver.CreateUserAsync(Owner, [Permissions.BookResources]);
+            await driver.AddToRoleAsync(Owner, "Laser");
+            driver.Actor = actor;
+        }
+    }
+
+    private ILocator SlotField(IPage page) => page.GetByLabel(driver.Text("Res_Form_SlotMinutes"));
+
+    private async Task<IPage> OpenListAsync()
+    {
+        await EnsureCatalogAsync();
+        await driver.ActAsync();
+        return await driver.GotoAsync("/resources");
+    }
+
+    private async Task<IPage> OpenEditAsync(string name)
+    {
+        await EnsureCatalogAsync();
+        driver.Subject = name;
+        await driver.ActAsync();
+
+        return await driver.GotoAsync($"/resources/{driver.Resource(name)}");
+    }
+
+    private async Task SaveAsync(IPage page) =>
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+}
