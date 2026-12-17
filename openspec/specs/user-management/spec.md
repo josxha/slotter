@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rules for creating, changing and deleting user accounts by users with the permission "manage users".
+Rules for creating, changing and deleting user accounts by users with the permission "Manage users".
 
 ## Requirements
 
@@ -10,7 +10,7 @@ Rules for creating, changing and deleting user accounts by users with the permis
 The permission catalog SHALL contain "Manage users". Every operation in this capability SHALL require it and SHALL be rejected otherwise.
 
 #### Scenario: Missing permission
-- **GIVEN** a user without "manage users"
+- **GIVEN** a user without "Manage users"
 - **WHEN** the user calls any user management operation
 - **THEN** the operation is rejected and nothing changes
 
@@ -22,7 +22,7 @@ An authorized user SHALL create an account with login method "password" from: us
 - **THEN** account "ben" exists, its email is confirmed and "ben" can sign in with that password
 
 ### Requirement: Account field validation
-User name and email SHALL be unique (case-insensitive) and the email SHALL be valid. A given password SHALL satisfy the Identity password rules. The same validation SHALL apply on creation and on change.
+User name and email SHALL each be unique (case-insensitive) across all accounts and login methods; this SHALL hold for every way an account is created or changed (see local-accounts, ldap-sign-in, oidc-sign-in). The email SHALL be valid. Only accounts whose directory or provider supplies no email MAY have none. A given password SHALL satisfy the password rules (see local-accounts, "Password rules"). The same validation SHALL apply on creation and on change.
 
 #### Scenario: Duplicate email
 - **GIVEN** an account with email "ben@example.com"
@@ -60,7 +60,7 @@ An authorized user SHALL change user name, email, first name, last name and attr
 
 #### Scenario: Change name
 - **WHEN** an administrator changes the last name of "ben" to "Miller"
-- **THEN** the account has last name "Miller" and an "account changed" event lists "LastName"
+- **THEN** the account has last name "Miller" and an "account changed" event lists the last name
 
 ### Requirement: Externally managed profile
 For accounts with another login method (LDAP, external providers) the profile fields SHALL NOT be changeable, because sign-in overwrites them. Password actions SHALL NOT be offered for them.
@@ -85,10 +85,10 @@ For a local account an authorized user SHALL set a new password. It SHALL replac
 - **THEN** the old password no longer works and the new one does
 
 ### Requirement: Scope of the permission
-"Manage users" SHALL allow changing the profile of every account, including the own account. A user SHALL NOT delete or deactivate the own account. The last active member of `Administrator` is protected by `access-control`.
+"Manage users" SHALL allow changing the profile of every account, including the own account. A user SHALL NOT delete or deactivate the own account through user management; deleting the own account from the profile follows "Delete the own account". The last active member of `Administrator` is protected by `access-control`.
 
 #### Scenario: Edit own account
-- **WHEN** a user with "manage users" changes the own last name
+- **WHEN** a user with "Manage users" changes the own last name
 - **THEN** the change is saved
 
 #### Scenario: Delete own account
@@ -99,13 +99,13 @@ For a local account an authorized user SHALL set a new password. It SHALL replac
 Changing user name or email of another account, setting a password, sending a set-password email, deactivating, reactivating and deleting SHALL require that the acting user holds every permission the target account holds; otherwise they SHALL be rejected. A changed email allows a password reset and thus a takeover. Accounts of members of `Administrator` SHALL be managed this way only by members of `Administrator`.
 
 #### Scenario: Account with more permissions
-- **GIVEN** "hiwi" holds "manage users" but not `Administrator`
+- **GIVEN** "hiwi" holds "Manage users" but not `Administrator`
 - **WHEN** "hiwi" tries to set the password of an administrator
 - **THEN** the action is rejected
 - **AND** "hiwi" can still change the administrator's last name
 
 #### Scenario: Email of an administrator
-- **GIVEN** "hiwi" holds "manage users" but not `Administrator`
+- **GIVEN** "hiwi" holds "Manage users" but not `Administrator`
 - **WHEN** "hiwi" changes the email of an administrator
 - **THEN** the change is rejected and the email stays unchanged
 
@@ -115,7 +115,7 @@ Changing user name or email of another account, setting a password, sending a se
 - **THEN** the action is rejected
 
 ### Requirement: Role assignment on accounts
-The user form SHALL allow assigning and removing roles only to users who hold "manage roles". Only roles whose permissions the acting user holds SHALL be assignable or removable (`access-control`). Role changes SHALL be recorded by the rules of `access-control`.
+The user form SHALL allow assigning and removing roles only to users who hold "Manage roles". Only roles whose permissions the acting user holds SHALL be assignable or removable (`access-control`). Role changes SHALL be recorded by the rules of `access-control`.
 
 #### Scenario: Assign role on creation
 - **GIVEN** an administrator
@@ -123,7 +123,7 @@ The user form SHALL allow assigning and removing roles only to users who hold "m
 - **THEN** "ben" holds "Student assistant" and a "member added" event is recorded
 
 #### Scenario: Without manage roles
-- **GIVEN** "hiwi" holds "manage users" but not "manage roles"
+- **GIVEN** "hiwi" holds "Manage users" but not "Manage roles"
 - **WHEN** "hiwi" creates an account with role "Student assistant"
 - **THEN** the role assignment is rejected
 
@@ -150,14 +150,14 @@ An authorized user SHALL deactivate and reactivate any account. A deactivated us
 - **THEN** "ben" can sign in again
 
 ### Requirement: Delete an account
-An authorized user SHALL delete an account permanently. The caller SHALL choose whether data owned by the user is deleted or kept anonymized. Every registered deletion participant SHALL run with this choice inside the deletion; if one fails, nothing SHALL be deleted. Role memberships, logins and tokens SHALL always be deleted. Event log entries SHALL be kept (see event-log). The deletion SHALL be recorded as "account deleted" with the chosen option.
+An authorized user SHALL delete an account permanently. The caller SHALL choose whether data owned by the user is deleted or kept anonymized. Owned data SHALL be deleted or anonymized together with the account; if any part fails, nothing SHALL be deleted. Role memberships, external sign-in links and tokens SHALL always be deleted. Event log entries SHALL be kept (see event-log). The deletion SHALL be recorded as "account deleted" with the chosen option.
 
 #### Scenario: Delete and keep data
 - **WHEN** an administrator deletes "ben" and chooses to keep owned data
-- **THEN** account "ben" no longer exists and each participant was called with "keep"
+- **THEN** account "ben" no longer exists and his past bookings and registrations remain anonymized
 
 #### Scenario: Participant fails
-- **GIVEN** a deletion participant throws
+- **GIVEN** the data of "ben" cannot be deleted because of an error
 - **WHEN** an administrator deletes "ben"
 - **THEN** account "ben" still exists and the error is reported
 
@@ -169,7 +169,7 @@ The system SHALL record in the event log: account created by an administrator (a
 - **THEN** an event "account created" with the administrator as actor, "ben" as subject and "invitation sent" is recorded
 
 ### Requirement: Delete the own account
-Users deleting their own account under personal data SHALL get the same deletion as by an administrator, with owned data kept and every deletion participant run.
+Users deleting their own account under personal data SHALL get the same deletion as by an administrator, with owned data kept anonymized.
 
 #### Scenario: Own account deleted
 - **GIVEN** "ben" has a past booking
@@ -177,13 +177,13 @@ Users deleting their own account under personal data SHALL get the same deletion
 - **THEN** account "ben" no longer exists and the booking shows "deleted user"
 
 ### Requirement: Account activity
-Each account SHALL store its creation time and the time of its last activity. Last activity SHALL be set on each successful sign-in with any method and on authenticated requests, at most once per day per account. Accounts that existed before this requirement SHALL get 2026-12-06 as creation time and no last activity.
+Each account SHALL store its creation time and the time of its last activity. Last activity SHALL be set on each successful sign-in with any method and on authenticated requests, at most once per day per account.
 
 #### Scenario: Sign-in sets activity
 - **WHEN** "jdoe" signs in
 - **THEN** the last activity of "jdoe" is the sign-in time
 
 #### Scenario: Remembered session
-- **GIVEN** "jdoe" last signed in 20 days ago and stays signed in with a persistent cookie
+- **GIVEN** "jdoe" last signed in 20 days ago and stays signed in through "remember me"
 - **WHEN** "jdoe" opens a page today
 - **THEN** the last activity of "jdoe" is today

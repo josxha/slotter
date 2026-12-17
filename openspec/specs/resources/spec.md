@@ -80,20 +80,20 @@ A resource SHALL be either bookable by all signed-in users or only by holders of
 - **THEN** the save is rejected with a message at the access setting
 
 ### Requirement: Booking for others
-The permission catalog SHALL contain "book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource unless the booking user also holds "book without access"; the booking user SHALL NOT need access.
+The permission catalog SHALL contain "Book for others". A user holding it (through any role; `Administrator` holds it implicitly) SHALL be allowed to book any resource for another user. The other user SHALL need booking access to the resource unless the booking user also holds "Book without access"; the booking user SHALL NOT need access.
 
 #### Scenario: Student assistant books for a student
-- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
+- **GIVEN** "Laser cutter" restricted to "Laser"; role "Student assistant" holds the permission "Book for others"; "assistant" holds "Student assistant", "jdoe" holds "Laser"
 - **WHEN** "assistant" checks a booking for "jdoe"
 - **THEN** no access violation is reported
 
 #### Scenario: Other user lacks access
-- **GIVEN** the same resource and "max" without "Laser"; "assistant" does not hold "book without access"
+- **GIVEN** the same resource and "max" without "Laser"; "assistant" does not hold "Book without access"
 - **WHEN** "assistant" checks a booking for "max"
 - **THEN** "no permission for this resource" is reported for "max"
 
 #### Scenario: Not allowed to book for others
-- **GIVEN** "jdoe" holds "Laser" and no role with "book for others"
+- **GIVEN** "jdoe" holds "Laser" and no role with "Book for others"
 - **WHEN** "jdoe" checks a booking for "max"
 - **THEN** "not allowed to book for others" is reported
 
@@ -164,7 +164,7 @@ For the booking user, the user the booking is for, a resource, an interval (star
 - **THEN** only "user not found" is reported
 
 #### Scenario: All rules satisfied
-- **GIVEN** "Laser cutter" bookable by all, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00; the user holds "book resources"
+- **GIVEN** "Laser cutter" bookable by all, slot length 30, minimum 60, "Lab" open Monday 12:00–20:00; the user holds "Book resources"
 - **WHEN** Monday 13:00–14:00 is checked
 - **THEN** no violation is reported
 
@@ -208,15 +208,15 @@ The system SHALL record an event in the event log with acting user and resource 
 - **THEN** the event log contains an entry naming the user and "Old printer"
 
 ### Requirement: Self-booking permission
-The permission catalog SHALL contain "book resources". A user SHALL be allowed to book a resource for themselves if they hold it (through any role; `Administrator` holds it implicitly) and have booking access to the resource.
+The permission catalog SHALL contain "Book resources". A user SHALL be allowed to book a resource for themselves if they hold it (through any role; `Administrator` holds it implicitly) and have booking access to the resource.
 
 #### Scenario: Prepayment phase
-- **GIVEN** "Laser cutter" restricted to "Laser"; "jdoe" holds "Laser" and no role with "book resources"
+- **GIVEN** "Laser cutter" restricted to "Laser"; "jdoe" holds "Laser" and no role with "Book resources"
 - **WHEN** "jdoe" checks a booking for themselves
 - **THEN** "self-booking not allowed" is reported
 
 #### Scenario: Self-booking with permission
-- **GIVEN** the same resource; "anna" holds "Laser" and "Staff"; "Staff" holds "book resources"
+- **GIVEN** the same resource; "anna" holds "Laser" and "Staff"; "Staff" holds "Book resources"
 - **WHEN** "anna" checks a booking for themselves
 - **THEN** no access violation is reported
 
@@ -226,10 +226,10 @@ The permission catalog SHALL contain "book resources". A user SHALL be allowed t
 - **THEN** "no permission for this resource" is reported
 
 ### Requirement: Book without access
-The permission catalog SHALL contain "book without access". A user holding it and "book for others" (`Administrator` holds both implicitly) SHALL be allowed to book for another user who has no booking access to the resource or no permission for a selected option value. It SHALL NOT allow booking for oneself without access.
+The permission catalog SHALL contain "Book without access". A user holding it and "Book for others" (`Administrator` holds both implicitly) SHALL be allowed to book for another user who has no booking access to the resource or no permission for a selected option value. It SHALL NOT allow booking for oneself without access.
 
 #### Scenario: Override resource access
-- **GIVEN** "Laser cutter" restricted to "Laser"; "staff" holds "book for others" and "book without access"; "max" does not hold "Laser"
+- **GIVEN** "Laser cutter" restricted to "Laser"; "staff" holds "Book for others" and "Book without access"; "max" does not hold "Laser"
 - **WHEN** "staff" checks a booking for "max"
 - **THEN** no access violation is reported
 
@@ -239,7 +239,7 @@ The permission catalog SHALL contain "book without access". A user holding it an
 - **THEN** no access violation is reported
 
 #### Scenario: Without book for others
-- **GIVEN** "jdoe" holds "book without access" and not "book for others"
+- **GIVEN** "jdoe" holds "Book without access" and not "Book for others"
 - **WHEN** "jdoe" checks a booking for "max"
 - **THEN** "not allowed to book for others" is reported
 

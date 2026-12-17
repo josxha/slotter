@@ -25,7 +25,6 @@ Slotter manages shared resources such as machines and rooms: opening hours, book
 | Users who book | Find free times and book quickly. |
 | Staff and administrators | Manage resources, opening hours, events, roles and accounts. |
 | Operators | Install, configure, update and back up with standard tools. |
-| Contributors | Understand and change Slotter safely. |
 
 ## 2. Constraints
 
@@ -37,6 +36,14 @@ Slotter manages shared resources such as machines and rooms: opening hours, book
 ## 3. Context and Scope
 
 ### 3.1 Business Context
+
+```mermaid
+flowchart LR
+    users([Users, staff, administrators]) -- browser --> slotter[Slotter]
+    slotter -- sign-in, profile --> ldap[(LDAP directory)]
+    slotter -- sign-in, claims --> oidc[OpenID Connect provider]
+    slotter -- emails --> mail[Mail server]
+```
 
 | Partner | Exchange |
 |---|---|
@@ -90,6 +97,26 @@ Modules in `Slotter/`:
 
 ## 6. Runtime View
 
+Booking:
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant P as Booking page
+    participant B as BookingService
+    participant DB as PostgreSQL
+    participant M as Mail server
+    U->>P: Save booking
+    P->>B: Create
+    B->>DB: Begin transaction, take write lock
+    B->>DB: Check rules, opening hours, free instances
+    B->>DB: Save booking, commit
+    B->>DB: Record event
+    B->>M: Send confirmation
+    B-->>P: Result
+    P-->>U: Booking details
+```
+
 | Scenario | Flow |
 |---|---|
 | Booking | Page calls `BookingService`; it takes the write lock, checks rules, opening hours and free instances, saves, records the event, sends the confirmation email. |
@@ -98,6 +125,19 @@ Modules in `Slotter/`:
 | Startup | Migrations run before the app accepts requests ([decision 015](decisions.md#015-apply-migrations-at-startup)). |
 
 ## 7. Deployment View
+
+```mermaid
+flowchart LR
+    browser([Browser]) -- HTTPS --> proxy[Reverse proxy, TLS]
+    subgraph host[Docker host]
+        proxy -- HTTP, WebSocket :8080 --> app[Container ghcr.io/josxha/slotter]
+        app --- vol[(Volume /app/Data: technical log)]
+        app -- TCP 5432 --> db[(PostgreSQL)]
+    end
+    app -. optional .-> ldap[(LDAP)]
+    app -. optional .-> oidc[OIDC provider]
+    app -. optional .-> mail[SMTP server]
+```
 
 - Container `ghcr.io/josxha/slotter` (port 8080) and a PostgreSQL database.
 - Volume `/app/Data` for the technical log.

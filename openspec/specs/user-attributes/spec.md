@@ -33,7 +33,7 @@ An account SHALL hold at most one text value per defined attribute, not longer t
 - **THEN** the value is hidden while undefined and shown again afterwards
 
 ### Requirement: Editing by user managers
-Holders of "manage users" SHALL edit every attribute of an account in the user form unless the value comes from a directory source. Required attributes SHALL be required in this form.
+Holders of "Manage users" SHALL edit every attribute of an account in the user form unless the value comes from a directory source. Required attributes SHALL be required in this form.
 
 #### Scenario: Set student number
 - **WHEN** an administrator sets "student-number" of "ben" to "12345"

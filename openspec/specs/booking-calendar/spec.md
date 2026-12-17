@@ -37,7 +37,7 @@ The page SHALL offer previous, next, today and a date picker. In the day view, p
 - **THEN** Sunday is shown with "No resource is open on this day."
 
 ### Requirement: Week view
-The page SHALL switch between "Day" and "Week". The week view SHALL show the week of the shown date, starting on the first day of the week of the UI language, as one grid per day below each other with the date as heading. It SHALL show only days on which a shown resource is open for any role or has a booking. All grids of the week SHALL use the same hours. Without such a day the page SHALL say "No resource is open in this week."
+The page SHALL switch between "Day" and "Week". The week view SHALL show the week of the shown date, starting on the first day of the week of the UI language, as one grid per day with the date as heading. It SHALL show only days on which a shown resource is open for any role or has a booking. All grids of the week SHALL use the same hours. Without such a day the page SHALL say "No resource is open in this week."
 
 #### Scenario: Week without weekend
 - **GIVEN** the shown resources open Monday to Friday for some role and no booking exists on the weekend
@@ -47,7 +47,7 @@ The page SHALL switch between "Day" and "Week". The week view SHALL show the wee
 #### Scenario: Day open only for another role
 - **GIVEN** "Laser cutter" opens Saturday 10:00–14:00 only for role "Staff" and "jdoe" is not in "Staff"
 - **WHEN** "jdoe" opens the week view
-- **THEN** Saturday is shown and "Laser cutter" is shaded on Saturday
+- **THEN** Saturday is shown and "Laser cutter" is marked as closed on Saturday
 
 #### Scenario: Next week
 - **GIVEN** the week view shows the week of Monday 2 March 2026
@@ -55,20 +55,20 @@ The page SHALL switch between "Day" and "Week". The week view SHALL show the wee
 - **THEN** the week of Monday 9 March 2026 is shown
 
 ### Requirement: Group filter
-Above the grid the page SHALL show one chip per resource group that has resources. Selecting chips SHALL limit the rows to the resources of the selected groups; without selection all resources SHALL be shown.
+The page SHALL offer to select one or more resource groups that have resources. Selecting groups SHALL limit the rows to the resources of the selected groups; without selection all resources SHALL be shown.
 
 #### Scenario: Filter by group
 - **GIVEN** "Prusa MK4" in group "3D printing" and "Laser cutter" in group "Laser"
-- **WHEN** the user selects the chip "Laser"
+- **WHEN** the user selects the group "Laser"
 - **THEN** only the row "Laser cutter" is shown
 
 ### Requirement: Shown time range
-The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role, extended to every booking on that day. Periods outside the opening hours that apply to the viewer SHALL be shaded per row, and on today time before now SHALL be shaded. Without opening hours and bookings the page SHALL say "No resource is open on this day."
+The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role, extended to every booking on that day. Periods outside the opening hours that apply to the viewer SHALL be marked as closed per row, and on today time before now SHALL be marked as past. Without opening hours and bookings the page SHALL say "No resource is open on this day."
 
 #### Scenario: Range from opening hours
 - **GIVEN** "Laser cutter" opens Monday 12:00–18:00 and "Prusa MK4" Monday 09:30–16:00
 - **WHEN** the user opens Monday
-- **THEN** the columns span 09:00–18:00 and "Laser cutter" is shaded 09:00–12:00
+- **THEN** the columns span 09:00–18:00 and "Laser cutter" is marked as closed 09:00–12:00
 
 #### Scenario: Closed day
 - **GIVEN** no resource opens on Sunday and no booking exists on Sunday
@@ -137,7 +137,7 @@ Bookings of a resource SHALL be placed on as few rows as possible, so that overl
 - **THEN** "Laser cutter" has one row with the booking and free slots before and after it
 
 ### Requirement: Details only for viewers
-Bookings of events follow "Events in the grid". Without "View bookings" and not administrator, other bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" and administrators SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL have their own colour.
+Bookings of events follow "Events in the grid". Without "View bookings", bookings of other users SHALL show only "Booked" with the interval (no user, note, attribute, option value or price) and SHALL NOT open; own bookings SHALL show "My booking" and open their details page. Holders of "View bookings" SHALL see the user's name on every booking, own ones included, and open every booking. Own bookings SHALL be visually distinguishable from other bookings.
 
 #### Scenario: Booking of another user
 - **GIVEN** "anna" booked "Laser cutter" Monday 13:00–14:00 and "jdoe" does not hold "View bookings"
@@ -147,7 +147,7 @@ Bookings of events follow "Events in the grid". Without "View bookings" and not 
 #### Scenario: Own booking
 - **GIVEN** "jdoe" booked "Laser cutter" Monday 13:00–14:00 and does not hold "View bookings"
 - **WHEN** "jdoe" opens Monday and selects the booking
-- **THEN** "My booking" is shown in the colour of own bookings and the details page of the booking opens
+- **THEN** "My booking" is shown distinguishable as own booking and the details page of the booking opens
 
 #### Scenario: Viewer
 - **GIVEN** "desk" holds "View bookings" and "anna" booked "Laser cutter" Monday 13:00–14:00
@@ -157,7 +157,7 @@ Bookings of events follow "Events in the grid". Without "View bookings" and not 
 #### Scenario: Own booking of a viewer
 - **GIVEN** "desk" holds "View bookings", is named "Dana Desk" and booked "Laser cutter" Monday 15:00–16:00
 - **WHEN** "desk" opens Monday
-- **THEN** the booking shows "Dana Desk" in the colour of own bookings
+- **THEN** the booking shows "Dana Desk" distinguishable as own booking
 
 ### Requirement: Book from the calendar
 The resource name SHALL link to `/book?resource={id}` when the viewer may book the resource for themselves; otherwise it SHALL be plain text.
@@ -188,7 +188,7 @@ In every row of a resource the viewer may book for themselves, the viewer SHALL 
 #### Scenario: Highlight shows the booked interval
 - **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:00–14:00
 - **WHEN** "jdoe" presses the slot 13:00
-- **THEN** the slots 13:00 and 13:30 are highlighted
+- **THEN** the slots 13:00 and 13:30 are marked as selected
 
 #### Scenario: Minimum duration reaches a taken slot
 - **GIVEN** "Laser cutter" with slot 30 and minimum duration 60 minutes is free Monday 13:30–14:00 and booked 14:00–15:00
@@ -231,18 +231,18 @@ An open calendar SHALL show changes to bookings, blocked times, resources, openi
 #### Scenario: Time passes
 - **GIVEN** "jdoe" has today's calendar open at 13:00
 - **WHEN** it is 13:31
-- **THEN** the slot 13:00–13:30 is shaded as past and can no longer be selected
+- **THEN** the slot 13:00–13:30 is marked as past and can no longer be selected
 
 ### Requirement: Remembered view
-The page SHALL store the view chosen with "Day" or "Week" on the device and show it when the calendar is opened without a view in the URL. Without a stored choice it SHALL show the week on screens at least 960 px wide and the day on narrower screens, and store this. A view in the URL SHALL be shown without being stored.
+The page SHALL store the view chosen with "Day" or "Week" on the device and show it when the calendar is opened without a view in the URL. Without a stored choice it SHALL show the week if the browser window is at least 960 CSS pixels wide and the day otherwise, and store this. A view in the URL SHALL be shown without being stored.
 
 #### Scenario: First visit on a wide screen
-- **GIVEN** a browser 1280 px wide without a stored view
+- **GIVEN** a browser window 1280 CSS pixels wide without a stored view
 - **WHEN** the user opens `/calendar`
 - **THEN** the week view is shown and the URL contains `view=week`
 
 #### Scenario: First visit on a phone
-- **GIVEN** a browser 400 px wide without a stored view
+- **GIVEN** a browser window 400 CSS pixels wide without a stored view
 - **WHEN** the user opens `/calendar`
 - **THEN** the day view is shown
 
@@ -257,7 +257,7 @@ The page SHALL store the view chosen with "Day" or "Week" on the device and show
 - **THEN** the week view is shown and the stored view stays "Day"
 
 ### Requirement: Events in the grid
-Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL keep the blocked style. Selecting such an entry SHALL open the event page if the viewer may view the event (see event-registration, "Viewing an event"); otherwise a booking SHALL open its details page if the viewer may open it (own booking, "View bookings" or administrator) and other entries SHALL NOT open.
+Bookings and blocked times of an event SHALL show the event name to every viewer, without the responsible user. Blocked times of an event SHALL be shown as blocked. Selecting such an entry SHALL open the event page if the viewer may view the event (see event-registration, "Viewing an event"); otherwise a booking SHALL open its details page if the viewer may open it (own booking or "View bookings") and other entries SHALL NOT open.
 
 #### Scenario: Viewer without permissions
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" Monday 09:45–11:15 with responsible "assistant", has registration off, and "jdoe" holds neither "View bookings" nor "Manage events"
@@ -277,10 +277,10 @@ Bookings and blocked times of an event SHALL show the event name to every viewer
 #### Scenario: Blocked resource of an event
 - **GIVEN** the event also blocks "3D printer"
 - **WHEN** "jdoe" opens Monday
-- **THEN** the row "3D printer" shows "Laser cutter introduction" in the blocked style
+- **THEN** the row "3D printer" shows "Laser cutter introduction" as blocked
 
 ### Requirement: Blocked instances in rows
-Each blocked instance SHALL be shown on a row that has no booking at that time, on a new row while the resource has fewer rows than instances, else on top of the row with the fewest blocked entries at that time. Blocked times SHALL NOT raise the number of rows above the number of instances; a booking kept during a blocked time SHALL be shown on top of the blocked bar.
+Each blocked instance SHALL be shown on a row that has no booking at that time, on a new row while the resource has fewer rows than instances, else on top of the row with the fewest blocked entries at that time. Blocked times SHALL NOT raise the number of rows above the number of instances; a booking kept during a blocked time SHALL stay visible on top of the blocked time.
 
 #### Scenario: Booking kept during a full block
 - **GIVEN** "Prusa MK4" with 5 instances has all instances blocked Monday 08:00–18:00 and a booking 13:00–14:00 was kept
@@ -288,14 +288,14 @@ Each blocked instance SHALL be shown on a row that has no booking at that time, 
 - **THEN** "Prusa MK4" has 5 rows with the blocked time, the booking is shown on top of one of them, and there is no free row
 
 ### Requirement: Coloured opening hours
-For each schedule of a resource (default and role-specific) that has a colour, each row of the resource SHALL show the schedule's effective open windows of the day as a background band in that colour, for every viewer; the tooltip of a slot SHALL name the coloured schedules open at that time. Below the grid the calendar SHALL show a legend with name and colour of each coloured schedule in the shown days.
+For each schedule of a resource (default and role-specific) that has a colour, each row of the resource SHALL mark the schedule's effective open windows of the day in that colour, for every viewer; each slot SHALL name the coloured schedules open at that time on hover or focus. The calendar SHALL show a legend with name and colour of each coloured schedule in the shown days.
 
 #### Scenario: Two coloured schedules
 - **GIVEN** "Laser cutter" uses "Lab" (green, Monday 12:30–18:30) and, for role "Staff", "Staff hours" (blue, Monday 08:00–12:30)
 - **WHEN** "jdoe" without role "Staff" opens Monday
-- **THEN** the row "Laser cutter" shows a blue band 08:00–12:30 and a green band 12:30–18:30, the legend shows "Lab" and "Staff hours", and the slot 12:00 names "Lab"
+- **THEN** the row "Laser cutter" is marked blue 08:00–12:30 and green 12:30–18:30, the legend shows "Lab" and "Staff hours", and the slot 12:00 names "Lab"
 
 #### Scenario: Schedule without colour
 - **GIVEN** "Prusa MK4" uses only "Building" without a colour
 - **WHEN** the user opens the calendar
-- **THEN** no band is shown for "Prusa MK4" and "Building" is not in the legend
+- **THEN** no opening hours are marked for "Prusa MK4" and "Building" is not in the legend

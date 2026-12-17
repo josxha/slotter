@@ -1,14 +1,28 @@
-## ADDED Requirements
+# ldap-sign-in Specification
+
+## Purpose
+
+Defines sign-in against an LDAP directory and how directory entries become and update accounts.
+
+## Requirements
 
 ### Requirement: LDAP configuration
-The system SHALL offer sign-in against one LDAP directory when `Ldap:Enabled` is true and `Ldap:Host` is set. Section `Ldap` SHALL configure connection (`Host`, `Port` 636, `UseSsl` true, `StartTls`, `TimeoutSeconds` 10), search (`BindDn`, `BindPassword`, empty = anonymous; `BaseDn`; `Filter`; `UserIdAttribute` `uid`), access (`RequiredGroup`, `FallbackToLocalWhenUserNotFound` true) and `AttributeMapping`; values are defaults.
+The system SHALL offer sign-in against one LDAP directory when `Ldap:Enabled` is true and `Ldap:Host` is set. Section `Ldap` SHALL configure connection (`Host`, `Port` 636, `UseSsl` true, `StartTls`, `TimeoutSeconds` 10), search (`BindDn`, `BindPassword`, empty = anonymous; `BaseDn`; `Filter`; `UserIdAttribute` `uid`), access (`RequiredGroup`, `FallbackToLocalWhenUserNotFound` true); values are defaults.
 
 #### Scenario: Disabled
 - **WHEN** `Ldap:Enabled` is false
 - **THEN** sign-in checks only local accounts
 
+### Requirement: LDAP attribute mapping
+`Ldap:AttributeMapping` SHALL name the directory attributes for `FirstName` (default `givenName`), `LastName` (default `sn`) and `Email` (default `mail`), and in `Attributes` map user attribute keys (see user-attributes) to directory attributes.
+
+#### Scenario: Student number from the directory
+- **GIVEN** `Ldap:AttributeMapping:Attributes` maps "student-number" to "employeeNumber"
+- **WHEN** "jdoe" signs in through LDAP
+- **THEN** "student-number" of "jdoe" is the directory's "employeeNumber"
+
 ### Requirement: LDAP configuration validation
-The start SHALL fail with a message naming the setting if LDAP is enabled without `Host` or `BaseDn`, `Port` is outside 1–65535, `UseSsl` and `StartTls` are both true, or `Attributes` maps an attribute not defined in `Users:Attributes`.
+The start SHALL fail with a message naming the setting if LDAP is enabled without `Host` or `BaseDn`, `Port` is outside 1–65535, `UseSsl` and `StartTls` are both true, or `Ldap:AttributeMapping:Attributes` maps an attribute not defined in `Users:Attributes`.
 
 #### Scenario: Both TLS modes
 - **GIVEN** `Ldap:Enabled`, `Ldap:UseSsl` and `Ldap:StartTls` are true
@@ -16,7 +30,7 @@ The start SHALL fail with a message naming the setting if LDAP is enabled withou
 - **THEN** the start fails with a message naming `Ldap:UseSsl` and `Ldap:StartTls`
 
 ### Requirement: Sign in with directory credentials
-With LDAP enabled, the sign-in form SHALL first look up the entered name in the directory by `UserIdAttribute` or the email attribute and check the password against the directory. An empty password SHALL be rejected without contacting the directory. If `RequiredGroup` is set, the user SHALL be a member of that group. A wrong password or a missing group membership SHALL be rejected with the same message as any invalid sign-in.
+With LDAP enabled, the sign-in form SHALL first look up the entered name in the directory by `UserIdAttribute` or the email attribute, combined with `Filter` if set, and check the password against the directory. An empty password SHALL be rejected without contacting the directory. If `RequiredGroup` is set, the entry's `memberOf` SHALL contain that group DN (case-insensitive). A wrong password or a missing group membership SHALL be rejected with the same message as any invalid sign-in.
 
 #### Scenario: Sign in with the user id
 - **GIVEN** the directory has "jdoe" with mail "jdoe@example.org"
@@ -62,17 +76,23 @@ On each successful directory sign-in the system SHALL create the account (login 
 - **WHEN** directory user "jdoe" signs in through LDAP
 - **THEN** the sign-in is rejected and the local account is unchanged
 
+### Requirement: Directory email used by another account
+If the directory email of an LDAP account is used by another account, the stored email SHALL stay unchanged and the sign-in SHALL succeed. A directory entry without email SHALL leave the account without email.
+
+#### Scenario: Email used by another account
+- **GIVEN** the LDAP account "jdoe" has email "jdoe@example.org" and the account "ben" has email "ben@example.org"
+- **WHEN** the directory email of "jdoe" changes to "ben@example.org" and "jdoe" signs in
+- **THEN** the sign-in succeeds and "jdoe" keeps "jdoe@example.org"
+
+#### Scenario: Directory without email
+- **GIVEN** the directory entry of "jdoe" has no `mail`
+- **WHEN** "jdoe" signs in
+- **THEN** the sign-in succeeds and the account has no email
+
 ### Requirement: Deactivated and locked LDAP accounts
-Deactivated and locked-out LDAP accounts SHALL NOT be signed in, even with the correct directory password. A deactivated account SHALL see that it is deactivated; a locked-out account SHALL see the lockout page.
+Deactivated accounts follow user-management, "Deactivate an account"; with LDAP the deactivation message SHALL appear only after a correct directory password. A locked-out LDAP account SHALL see the lockout page.
 
 #### Scenario: Deactivated
 - **GIVEN** the LDAP account "jdoe" is deactivated
 - **WHEN** "jdoe" signs in with the correct directory password
 - **THEN** the sign-in is rejected with the message that the account is deactivated
-
-### Requirement: LDAP sign-in events
-Successful and rejected LDAP sign-ins SHALL be recorded as sign-in events with method LDAP (see event-log, "Authentication events"). Passwords SHALL NOT be recorded.
-
-#### Scenario: Wrong password
-- **WHEN** "jdoe" enters a wrong directory password
-- **THEN** a Warning event "sign-in failed" with method LDAP and user name "jdoe" is stored

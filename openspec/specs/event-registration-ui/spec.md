@@ -20,7 +20,7 @@ Pages for event registration: events overview, event page, participant list, reg
 - **THEN** "Advanced 3D printing" is not listed
 
 ### Requirement: Event page
-`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the "send reminder" switch and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list and the history.
+`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the option "send reminder" and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list and the history.
 
 #### Scenario: Register from the event page
 - **GIVEN** "Laser cutter introduction" has 2 free places
@@ -41,7 +41,7 @@ The participant list SHALL show per registration the participant's name and emai
 - **THEN** the list shows "jdoe" as completed
 
 ### Requirement: Registration settings in the event form
-The event form SHALL offer the switch "Registration", registration access ("all signed-in users" or selected roles), completion role (roles the user may pass on, without `Administrator`) and a list of questions with label, type, choices or maximum length, required and link, which can be added, removed and reordered. Settings SHALL be hidden while registration is off.
+The event form SHALL offer to turn "Registration" on or off, registration access ("all signed-in users" or selected roles), completion role (roles the user may pass on, without `Administrator`) and a list of questions with label, type, choices or maximum length, required and link, which can be added, removed and reordered. Settings SHALL be hidden while registration is off.
 
 #### Scenario: Add a quiz question
 - **WHEN** the user turns on "Registration", adds a required checkbox "I passed the online quiz" with link `https://example.org/quiz` and saves
@@ -63,7 +63,7 @@ All texts of the registration pages and emails SHALL be available in English and
 - **THEN** all fixed labels are German
 
 ### Requirement: Sort and search participants
-The participant list SHALL be sorted by registration time and sortable by clicking the column header of name, registration time, paid or completed. A search field SHALL filter it by name and email, case-insensitive.
+The participant list SHALL be sorted by registration time and sortable by name, registration time, paid or completed. A search field SHALL filter it by name and email, case-insensitive.
 
 #### Scenario: Search a participant
 - **GIVEN** "jdoe" and "anna" are registered

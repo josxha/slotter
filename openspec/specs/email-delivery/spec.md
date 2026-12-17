@@ -41,19 +41,19 @@ When `Email:Enabled` is true, startup SHALL fail if `Host` or `FromAddress` is e
 - **THEN** startup fails with a message naming `Email:Security`
 
 ### Requirement: Sending API
-The system SHALL provide one service to send an email with one recipient, a subject, an HTML body and a plain-text body. Sender address and name SHALL come from configuration. The service SHALL send immediately and return whether the server accepted the message. It SHALL NOT throw for delivery errors (connection, TLS, authentication, rejected recipient, timeout); it SHALL throw only on cancellation.
+Every email SHALL have one recipient, a subject, an HTML body and a plain-text body. Sender address and name SHALL come from configuration. Emails SHALL be sent immediately; the feature that sends one SHALL learn whether the server accepted it. Delivery errors (connection, TLS, authentication, rejected recipient, timeout) SHALL NOT make the feature fail.
 
 #### Scenario: Message accepted
 - **WHEN** a feature sends an email to "anna@example.com" and the server accepts it
-- **THEN** the service returns success and the server received one message from the configured sender with both HTML and plain-text parts
+- **THEN** the feature learns that it was sent and the server received one message from the configured sender with both HTML and plain-text parts
 
 #### Scenario: Server unreachable
 - **GIVEN** the SMTP server is not reachable
 - **WHEN** a feature sends an email
-- **THEN** the service returns failure after at most `TimeoutSeconds` and does not throw
+- **THEN** the feature learns after at most `TimeoutSeconds` that the email was not sent, and continues
 
 ### Requirement: Delivery failures
-When a delivery fails, the system SHALL log the error with the exception and SHALL record event `Email.DeliveryFailed` with level Error. The event SHALL name the recipient (the user, if the address belongs to one, else the address), the email type and the failure reason (exception type and message, without credentials). The operation that triggered the email SHALL NOT fail because of the delivery. The system SHALL NOT retry.
+When a delivery fails, the system SHALL write the error to the technical log and SHALL record the event "email could not be sent" with level Error. The event SHALL name the recipient (the user, if the address belongs to one, else the address), the email type and the failure reason (without credentials). The operation that triggered the email SHALL NOT fail because of the delivery. The system SHALL NOT retry.
 
 #### Scenario: Failed confirmation email
 - **GIVEN** the SMTP server rejects the login
@@ -62,17 +62,9 @@ When a delivery fails, the system SHALL log the error with the exception and SHA
 - **AND** an Error event "Email to anna@example.com could not be sent" with email type "ConfirmEmail" and the reason is stored
 
 ### Requirement: Email disabled
-When `Email:Enabled` is false, the system SHALL NOT open SMTP connections. Sending SHALL return failure, log at Information level and record no event. Outside the Development environment, startup SHALL log a warning that email is disabled.
+When `Email:Enabled` is false, the system SHALL NOT open SMTP connections. Features SHALL learn that the email was not sent; the technical log SHALL note it at Information level and no event SHALL be recorded. Outside the Development environment, startup SHALL log a warning that email is disabled.
 
 #### Scenario: Disabled
 - **GIVEN** `Email:Enabled` is false
 - **WHEN** a feature sends an email
-- **THEN** no connection is opened, the service returns failure and no event is recorded
-
-### Requirement: Development mail server
-`compose.yaml` (test operation) SHALL start a Mailpit container next to Slotter and configure Slotter to send to it without encryption and without authentication. Mailpit's web UI SHALL be reachable on port 8025 of the host.
-
-#### Scenario: Mail visible in Mailpit
-- **GIVEN** the stack is started with `docker compose up`
-- **WHEN** a user registers
-- **THEN** the confirmation email appears in the Mailpit web UI
+- **THEN** no connection is opened, the feature learns that the email was not sent and no event is recorded

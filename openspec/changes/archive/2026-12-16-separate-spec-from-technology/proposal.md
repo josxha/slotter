@@ -6,7 +6,7 @@ The specs are the source of Slotter and should stay valid if Slotter is implemen
 
 - Specs state intent: what users can do and perceive, required distinctions and quality constraints. Concrete design lives in the theme and components of the code.
 - `app-layout`: "Neutral colours" is removed; user menu, language selection and tab title no longer name app bar, dropdown, drawer or placement.
-- `booking-calendar`, `booking-ui`, `event-management-ui`, `event-registration-ui`, `opening-hours-management-ui`, `resource-management-ui`, `user-management-ui`, `blocked-time-management-ui`: chips, tabs, switches, swatches, column headers, colours of entries and diffs, 960 px and "below the grid" become neutral wording (selection, views, marked, distinguishable not by colour alone, wide and narrow screens).
+- `booking-calendar`, `booking-ui`, `event-management-ui`, `event-registration-ui`, `opening-hours-management-ui`, `resource-management-ui`, `user-management-ui`, `blocked-time-management-ui`: chips, tabs, switches, swatches, column headers, colours of entries and diffs and "below the grid" become neutral wording (selection, views, marked, distinguishable); the 960 px threshold stays as a viewport width.
 - `data-cleanup`: "one transaction" becomes "atomic". `user-management`: "persistent cookie" becomes "remember me". `event-log`: the purpose no longer names the database.
 - `email-delivery`: "Development mail server" is removed; the test stack with a mail catcher is deployment tooling, documented in the get-started docs.
 - Kept in the specs: texts, URLs, configuration keys and the schedule colour, because it is data the user enters.

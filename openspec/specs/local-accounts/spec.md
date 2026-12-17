@@ -1,7 +1,13 @@
-## ADDED Requirements
+# local-accounts Specification
+
+## Purpose
+
+Defines registration, sign-in, two-factor authentication and the own profile for accounts with a password stored in Slotter.
+
+## Requirements
 
 ### Requirement: Self-registration
-Visitors SHALL register a local account at `/account/register` with email, password, password confirmation and the user attributes editable by users (see user-attributes). The email SHALL become the user name. An email already used as user name SHALL be rejected. The account SHALL get the confirmation email (see account-emails) and SHALL NOT sign in before the address is confirmed.
+Visitors SHALL register a local account at `/account/register` with email, password, password confirmation and the user attributes editable by users (see user-attributes). The email SHALL become the user name. The account SHALL get the confirmation email (see account-emails) and SHALL NOT sign in before the address is confirmed.
 
 #### Scenario: Register
 - **WHEN** a visitor registers "anna@example.org" with a valid password
@@ -12,8 +18,16 @@ Visitors SHALL register a local account at `/account/register` with email, passw
 - **WHEN** she signs in with the correct password
 - **THEN** the sign-in is rejected with the invalid sign-in message
 
+### Requirement: Registration with a used email
+If the email is already used by another account as user name or email, registration SHALL NOT create an account and SHALL NOT reveal that the address is in use: the same confirmation page SHALL be shown, and the address SHALL get an email that a registration was attempted.
+
+#### Scenario: Register with a used email
+- **GIVEN** an account with email "ben@example.org"
+- **WHEN** a visitor registers "BEN@example.org"
+- **THEN** no account is created, the confirmation page is shown and "ben@example.org" gets an email about the attempt
+
 ### Requirement: Password rules
-A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. Registration SHALL also limit it to 100 characters and require the confirmation to match. Violations SHALL be shown with each broken rule.
+A password of a local account SHALL have at least 6 characters and contain a digit, a lowercase letter, an uppercase letter and a character that is neither letter nor digit. When users set their own password (registration, reset, change, set), it SHALL be at most 100 characters and the confirmation SHALL match. Violations SHALL be shown with each broken rule.
 
 #### Scenario: Weak password
 - **WHEN** a visitor registers with password "secret"
@@ -32,16 +46,27 @@ The sign-in page `/account/login` SHALL accept the user name or the email and th
 - **THEN** the invalid sign-in message is shown and a "sign-in failed" event with the entered name is recorded
 
 ### Requirement: Two-factor authentication
-Local accounts SHALL be able to turn on two-factor authentication with an authenticator app at `/account/manage/two-factor-authentication`, get 10 one-time recovery codes, generate new codes, reset the authenticator key and turn it off. With it on, sign-in SHALL ask for a code from the app or a recovery code after the password. 5 wrong codes in a row SHALL lock the account for 5 minutes; a locked account SHALL see the lockout page `/account/lockout`.
+Local accounts SHALL be able to turn on two-factor authentication with an authenticator app at `/account/manage/two-factor-authentication`, get 10 one-time recovery codes, generate new codes, reset the authenticator key and turn it off. With it on, sign-in SHALL ask for a code from the app or a recovery code after the password. LDAP and OIDC accounts cannot use it (see oidc-sign-in, "Provider-managed profile fields").
 
 #### Scenario: Sign in with a code
 - **GIVEN** "ben" turned on two-factor authentication
 - **WHEN** "ben" enters the password and a valid code from the app
 - **THEN** "ben" is signed in
 
+### Requirement: Lockout after wrong codes
+5 wrong two-factor codes in a row SHALL lock the account for 5 minutes; a locked account SHALL see the lockout page `/account/lockout`.
+
 #### Scenario: Locked after wrong codes
 - **WHEN** "ben" enters 5 wrong codes in a row
 - **THEN** "ben" sees the lockout page and cannot sign in for 5 minutes
+
+### Requirement: Remember this machine
+When entering a two-factor code, the user SHALL be able to choose "remember this machine"; later sign-ins on that browser SHALL NOT ask for a code until the user chooses "forget this browser" on the two-factor page.
+
+#### Scenario: Remembered browser
+- **GIVEN** "ben" chose "remember this machine" at the last sign-in
+- **WHEN** "ben" signs in again on the same browser with the password
+- **THEN** "ben" is signed in without a code
 
 ### Requirement: Profile page
 `/account/manage` SHALL show the signed-in user's user name and full name read-only and the user attributes (see user-attributes, "Editing by the user").
@@ -52,7 +77,7 @@ Local accounts SHALL be able to turn on two-factor authentication with an authen
 - **THEN** user name and name are read-only and "department" can be changed
 
 ### Requirement: Change email and password
-Local accounts SHALL change the email at `/account/manage/email`; the new address SHALL take effect only after its confirmation link is opened (see account-emails). Local accounts SHALL change the password at `/account/manage/change-password` with the current password. Accounts managed by a directory or provider follow oidc-sign-in, "Provider-managed profile fields".
+Local accounts SHALL change the email at `/account/manage/email`; an address used by another account SHALL be rejected; the new address SHALL take effect only after its confirmation link is opened (see account-emails). Local accounts SHALL change the password at `/account/manage/change-password` with the current password. Accounts managed by a directory or provider follow oidc-sign-in, "Provider-managed profile fields".
 
 #### Scenario: Change email
 - **WHEN** "ben" enters "ben.new@example.org" on the email page

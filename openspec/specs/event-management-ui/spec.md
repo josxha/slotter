@@ -7,7 +7,7 @@ Defines the pages to list, create, copy, change, cancel and delete events, their
 ## Requirements
 
 ### Requirement: Manage events permission
-The permission catalog SHALL contain "Manage events". Only signed-in users holding it SHALL access `/events/new`, `/events/{id}/edit` and the management functions of `/events` and `/events/{id}`. `/events` and `/events/{id}` SHALL be open to all signed-in users (see event-registration-ui). It SHALL be independent of "Manage blocked times" and "manage resources".
+The permission catalog SHALL contain "Manage events". Only signed-in users holding it SHALL access `/events/new`, `/events/{id}/edit` and the management functions of `/events` and `/events/{id}`. `/events` and `/events/{id}` SHALL be open to all signed-in users (see event-registration-ui). It SHALL be independent of "Manage blocked times" and "Manage resources".
 
 #### Scenario: Without permission
 - **GIVEN** a signed-in user with "Manage blocked times" but not "Manage events"
@@ -33,11 +33,11 @@ The main navigation SHALL show "Events" as a top-level entry after "Bookings" to
 - **THEN** the main navigation shows "Events"
 
 ### Requirement: Event list
-For users with "Manage events" `/events` SHALL offer a second tab "Manage" listing events with name, start, end, used and blocked resources with instances if not all, places, registered participants, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
+For users with "Manage events" `/events` SHALL offer a second view "Manage" listing events with name, start, end, used and blocked resources with instances if not all, places, registered participants, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
 
 #### Scenario: Default filter
 - **GIVEN** an event that ended yesterday, a cancelled event tomorrow and a scheduled event tomorrow
-- **WHEN** an authorized user opens the tab "Manage"
+- **WHEN** an authorized user opens the view "Manage"
 - **THEN** only the scheduled event tomorrow is listed
 
 #### Scenario: Show cancelled
@@ -87,12 +87,12 @@ All texts of the event pages and emails SHALL be available in English and German
 - **THEN** all labels are German
 
 ### Requirement: History on the event page
-`/events/{id}` SHALL list the event's history entries newest first, each with time, acting user and a summary ("interval and resources changed"). Selecting a change entry SHALL show each changed field as lines like the booking history: unchanged lines plain, removed lines red with "−", added lines green with "+". Resources SHALL use one line per resource with mode and, if not all, the number of instances.
+`/events/{id}` SHALL list the event's history entries newest first, each with time, acting user and a summary ("interval and resources changed"). Selecting a change entry SHALL show each changed field as lines like the booking history: unchanged lines plain, removed lines marked with "−", added lines marked with "+". Resources SHALL use one line per resource with mode and, if not all, the number of instances.
 
 #### Scenario: Show a resource change
 - **GIVEN** a history entry where the event blocked 2 instances of "Prusa MK4" before and all instances after
 - **WHEN** the user selects the entry
-- **THEN** "− Blocks: Prusa MK4 (2 instances)" is shown in red and "+ Blocks: Prusa MK4" in green
+- **THEN** "− Blocks: Prusa MK4 (2 instances)" is shown as removed and "+ Blocks: Prusa MK4" as added
 
 ### Requirement: Cancellation in the history
 Selecting a cancelled entry SHALL show the cancellation reason. The history SHALL also be shown for cancelled and ended events.
@@ -103,9 +103,9 @@ Selecting a cancelled entry SHALL show the cancellation reason. The history SHAL
 - **THEN** "Trainer ill" is shown
 
 ### Requirement: Sort and search the event list
-The "Manage" tab SHALL be sortable by clicking the column header of name, period (by start), resources, registered participants, fee or responsible user. A search field SHALL filter the loaded events by name, resources and responsible user, case-insensitive.
+The view "Manage" SHALL be sortable by name, period (by start), resources, registered participants, fee or responsible user. A search field SHALL filter the loaded events by name, resources and responsible user, case-insensitive.
 
 #### Scenario: Sort by name
 - **GIVEN** upcoming events "Resin workshop" and "Laser introduction"
-- **WHEN** the user sorts the "Manage" tab by name
+- **WHEN** the user sorts the view "Manage" by name
 - **THEN** "Laser introduction" is listed first
