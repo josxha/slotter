@@ -743,12 +743,9 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await field.PressAsync("Tab");
     }
 
-    /// <summary>
-    /// The day button of the shown month, found by its text: newer MudBlazor versions name day buttons by the full date.
-    /// </summary>
-    // MudBlazor names day buttons by the full date in the UI culture.
+    /// <summary>The day button of the shown month, found by its accessible name: MudBlazor names day buttons by the full date ("D") in the UI culture.</summary>
     private ILocator DayButton(IPage page, DateTime day) =>
-        page.GetByTestId("day-picker").GetByRole(AriaRole.Button, new() { Name = day.ToString("D", driver.Culture), Exact = true });
+        page.GetByTestId("day-picker").GetByRole(AriaRole.Button, new() { Name = day.ToString("D", driver.UiCulture), Exact = true });
 
     private async Task DayAsync(IPage page, DateTime day) => await DayButton(page, day).ClickAsync();
 

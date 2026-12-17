@@ -67,6 +67,9 @@ public sealed class SlotterDriver
     /// <summary>Culture of <see cref="Locale"/>, to format dates and times as the app shows them.</summary>
     public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Locale);
 
+    /// <summary>The culture the app resolves <see cref="Locale"/> to (only neutral cultures are supported), to format text as the app does.</summary>
+    public System.Globalization.CultureInfo UiCulture => System.Globalization.CultureInfo.GetCultureInfo(Culture.TwoLetterISOLanguageName);
+
     /// <summary>Id of the last booking created by a step.</summary>
     public int? LastBookingId { get; private set; }
 
