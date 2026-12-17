@@ -20,6 +20,8 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
         "role-management-ui" => new("/roles", "Role_Form_Name", "Role_Form_Save"),
         "resource-management-ui" => new("/resources", "Res_Form_Name", "Res_Form_Save"),
         "user-management-ui" => new("/users", "User_Field_UserName", "User_Form_Save"),
+        "opening-hours-management-ui" => new("/opening-hours", "OH_Form_Name", "OH_Form_Save"),
+        "blocked-time-management-ui" => new("/blocked-times", "Blocked_Field_Reason", "Res_Form_Save"),
         var title => throw new InvalidOperationException($"No list page for {title}."),
     };
 
@@ -62,9 +64,21 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
             page = await CurrentOrOpenAsync();
         }
 
+        await SortAsync(page, column, direction);
+        if (!string.IsNullOrEmpty(text))
+        {
+            await SearchField(page).FillAsync(text);
+        }
+    }
+
+    /// <summary>Sorts the grid on <paramref name="page"/> by the column titled <paramref name="column"/> (case ignored).</summary>
+    public static async Task SortAsync(IPage page, string column, string direction)
+    {
         var title = new Regex("^" + Regex.Escape(column) + "$", RegexOptions.IgnoreCase);
         var header = page.Locator("thead th").Filter(new() { Has = page.GetByText(title) });
         var icon = header.Locator(".sort-direction-icon");
+        // A server-side grid ignores sorting until its first load has finished; the rows show that it has.
+        await Expect(DataRows(page).First).ToBeVisibleAsync();
         // The first click sorts ascending, the second descending.
         await header.GetByText(title).ClickAsync();
         await Expect(icon).ToHaveClassAsync(new Regex("mud-direction-asc"));
@@ -73,23 +87,25 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
             await header.GetByText(title).ClickAsync();
             await Expect(icon).ToHaveClassAsync(new Regex("mud-direction-desc"));
         }
-
-        if (!string.IsNullOrEmpty(text))
-        {
-            await SearchField(page).FillAsync(text);
-        }
     }
 
     /// <summary>"It" is the entry the scenario arranged last.</summary>
     [When(@"^the user chooses ""copy"", renames it to ""([^""]+)"" and saves$")]
     public async Task CopyRenameSave(string name)
     {
-        var page = await OpenAsync();
-        await Row(page, driver.Subject!).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
+        var page = await OpenCopyAsync(driver.Subject!);
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text(List.NameLabel)), name);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text(List.Save), Exact = true }).ClickAsync();
         await Expect(page).Not.ToHaveURLAsync(new Regex("/new"));
+    }
+
+    /// <summary>Opens the list and chooses "copy" on <paramref name="name"/>.</summary>
+    public async Task<IPage> OpenCopyAsync(string name)
+    {
+        var page = await OpenAsync();
+        await Row(page, name).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
+        return page;
     }
 
     [Then(@"^the order is ((?:""[^""]+"", )*""[^""]+"")(?: with these values)?$")]

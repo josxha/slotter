@@ -152,8 +152,11 @@ public sealed class ResourceSteps(SlotterDriver driver)
         await Expect(booking.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToBeVisibleAsync();
         driver.Actor = null;
         var page = await OpenEditAsync(name);
-        await page.GetByLabel(driver.Text("Res_Form_CancellationDeadline")).ClearAsync();
-        await Expect(page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"))).ToHaveValueAsync("");
+        var deadline = page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"));
+        await Expect(deadline).Not.ToHaveValueAsync("");
+        await deadline.ClearAsync();
+        await deadline.BlurAsync();
+        await Expect(deadline).ToHaveValueAsync("");
         await SaveSuccessfullyAsync(page);
     }
 
@@ -352,7 +355,10 @@ public sealed class ResourceSteps(SlotterDriver driver)
         driver.Subject = name;
         await driver.ActAsync();
 
-        return await driver.GotoAsync($"/resources/{driver.Resource(name)}");
+        var page = await driver.GotoAsync($"/resources/{driver.Resource(name)}");
+        // The form renders the resource after loading it; input before that is overwritten.
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+        return page;
     }
 
     private async Task SaveAsync(IPage page) =>
