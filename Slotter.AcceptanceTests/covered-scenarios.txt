@@ -1,7 +1,38 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
+access-control: Administrator adds an administrator
+access-control: Catalog lists permissions
+access-control: Concurrent first accounts
+access-control: Create a role
+access-control: Delete a role with more permissions
+access-control: Delete rejected
+access-control: Delete role with members
+access-control: Delete the last administrator's account
+access-control: Duplicate name rejected
+access-control: Empty name rejected
+access-control: Existing installation
+access-control: First account
+access-control: First account through OIDC
+access-control: Grant a permission not held
 access-control: Missing permission
+access-control: New permission
+access-control: No roles
+access-control: Only deactivated administrators would remain
 access-control: Page of the app
+access-control: Pass on own permissions
+access-control: Permission removed while signed in
+access-control: Remove last administrator
+access-control: Remove one of two administrators
+access-control: Return URL outside the app
+access-control: Role granted while signed in
+access-control: Role manager adds themselves to Administrator
+access-control: Role used by a resource
+access-control: Role used by an ended event
+access-control: Role used by an option value
+access-control: Role used by an upcoming event
+access-control: Scheme differs behind a proxy
+access-control: Second account
+access-control: Union of permissions
 announcements-ui: Expired listed
 announcements-ui: German
 announcements-ui: Save
