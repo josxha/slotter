@@ -236,6 +236,44 @@ opening-hours-management-ui: Preview shows parent limit and holiday
 opening-hours-management-ui: Remove an exception
 opening-hours-management-ui: Unauthorized user
 opening-hours-management-ui: Validation error keeps the form
+opening-hours: Adjacent windows merged
+opening-hours: Before the validity period
+opening-hours: Building holiday closes the lab
+opening-hours: Create two schedules
+opening-hours: Daylight saving time change
+opening-hours: Delete parent rejected
+opening-hours: Delete schedule used by a resource rejected
+opening-hours: Delete unused schedule
+opening-hours: Deviating hours on one day
+opening-hours: Duplicate name rejected
+opening-hours: Empty name rejected
+opening-hours: Exception on a normally closed day
+opening-hours: Exception outside validity has no effect
+opening-hours: Exception over a date range
+opening-hours: Hint when own hours exceed the parent
+opening-hours: Holiday closes the schedule
+opening-hours: Indirect cycle
+opening-hours: Inside the validity period
+opening-hours: Interval across midnight
+opening-hours: Interval crossing a closed gap
+opening-hours: Interval inside one window
+opening-hours: Inverted period rejected
+opening-hours: Lab limited by building
+opening-hours: No colour
+opening-hours: Open-ended validity
+opening-hours: Overlapping exceptions rejected
+opening-hours: Overlapping windows on one date rejected
+opening-hours: Overlapping windows rejected
+opening-hours: Same hours for all users
+opening-hours: Save a colour
+opening-hours: Self as parent
+opening-hours: Several windows on one day
+opening-hours: Single day inside a date range
+opening-hours: Start not before end rejected
+opening-hours: Two open exceptions on one date
+opening-hours: Weekday without windows is closed
+opening-hours: Window split by parent
+opening-hours: Window until midnight
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion
