@@ -20,6 +20,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development). Feature pages describe and showcase features; they do not explain every fix or rule detail (those are in the specs).
 - Follow the [change workflow](docs/development/index.md#change-workflow).
 - Archive an OpenSpec change only after the human reviewer approved the pull request, so the review can still change the spec deltas.
+- Keep a pull request a draft through AI and human review. Mark it ready only after approval and, for a spec change, after archiving: ready means it can be merged (auto-merge once CI passes).
 - OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
 
 ## Guiding contributors
