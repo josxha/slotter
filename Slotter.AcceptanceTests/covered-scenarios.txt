@@ -87,6 +87,13 @@ blocked-times: Number above instances
 blocked-times: One of two printers blocked
 blocked-times: Two partial blocks
 blocked-times: Until further notice
+booking-attributes: Definition removed
+booking-attributes: Localized label
+booking-attributes: Required checkbox not checked
+booking-attributes: Required select
+booking-attributes: Select without choices
+booking-attributes: Terms of use link
+booking-attributes: Value not a choice
 booking-calendar: Adjacent bookings share a row
 booking-calendar: All instances blocked
 booking-calendar: All instances blocked for some hours

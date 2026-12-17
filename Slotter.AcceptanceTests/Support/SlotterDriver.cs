@@ -32,6 +32,9 @@ public sealed class SlotterDriver
 
     public SlotterServer Server => _server ??= new SlotterServer(_settings);
 
+    /// <summary>Whether <see cref="Server"/> was started; <see cref="Configure"/> works only before.</summary>
+    public bool HasServerStarted => _server is not null;
+
     private readonly Dictionary<string, string> _settings = new();
 
     /// <summary>Sets configuration <paramref name="key"/>; only before the app starts.</summary>
