@@ -1,13 +1,13 @@
 ## REMOVED Requirements
 
 ### Requirement: Navigation follows permissions
-**Reason**: The collapsible group is replaced by top-level entries under a heading.
-**Migration**: See "Administration heading".
+**Reason**: The collapsible group is replaced by top-level entries under category headings.
+**Migration**: See "Navigation categories".
 
 ## ADDED Requirements
 
-### Requirement: Administration heading
-The navigation SHALL show all its entries on the top level, without submenus. Entries of management pages SHALL follow the entries for daily work under the heading "Administration"; the heading only labels this category and cannot be collapsed. Each page entry SHALL be shown only to users who hold its permission. The heading SHALL be hidden when the user holds none of them.
+### Requirement: Navigation categories
+The navigation SHALL show all entries on the top level, without submenus. Entries for daily work SHALL come first without a heading. Management entries SHALL follow under the headings "Resources" (resources, resource groups, options, opening hours), "Users and roles" (users, roles) and "System" (announcements, event log, data cleanup). Each entry SHALL be shown only to users who hold its permission; a heading SHALL be hidden when none of its entries is shown.
 
 #### Scenario: Permission-filtered menu
 - **GIVEN** a user who holds only "Manage opening hours"
@@ -17,9 +17,9 @@ The navigation SHALL show all its entries on the top level, without submenus. En
 #### Scenario: No management permission
 - **GIVEN** a user who holds no permission
 - **WHEN** the user opens `/`
-- **THEN** no "Administration" heading is shown
+- **THEN** no category heading is shown
 
 #### Scenario: Entries without opening a group
 - **GIVEN** a user who holds "Manage roles"
 - **WHEN** the user opens `/`
-- **THEN** the "Roles" entry is shown
+- **THEN** the "Roles" entry is shown under the heading "Users and roles"
