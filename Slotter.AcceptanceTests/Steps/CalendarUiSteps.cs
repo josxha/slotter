@@ -31,6 +31,8 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     private int? _bookingId;
     private int? _eventId;
     private string? _resource;
+    private (DateTime Start, DateTime End) _booked;
+    private DateTime? _dragStart;
 
     // --- Navigation and views ---
 
@@ -114,7 +116,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await driver.GotoAsync(Url(driver.Day(0, 0), "week"));
     }
 
-    /// <summary>Saturday is the sixth day of the app's week; its grid covers only the Saturday window, all of it closed for the user.</summary>
+    /// <summary>Saturday is the sixth day of the app's week; its grid uses the hours of the whole week, all of them closed for the user.</summary>
     [Then(@"^Saturday is shown and ""([^""]+)"" is marked as closed on Saturday$")]
     public async Task SaturdayClosed(string resource)
     {
@@ -252,6 +254,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         await InstancesAsync(resource, 1);
         await BookAsync(resource, start, end);
+        _booked = (At(start), At(end));
     }
 
     [Given(@"^""([^""]+)"" with (\d+) instances has (\d+) instances? blocked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
@@ -313,7 +316,9 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         await RowsWithOneBookingEach(resource, 2, freeRow);
         var free = Rows(await driver.PageAsync(), resource).Nth(2);
-        for (var at = At(start); at < At(end); at = at.AddMinutes(30))
+        var starts = await SlotStartsAsync(free, At(start), At(end));
+        Assert.NotEmpty(starts);
+        foreach (var at in starts)
         {
             await Expect(Slot(free, at)).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
         }
@@ -366,7 +371,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         for (var i = 0; i < count; i++)
         {
             await Expect(Slot(rows.Nth(i), At(from))).ToHaveClassAsync(new Regex(@"\bfree\b"));
-            await Expect(Slot(rows.Nth(i), At(from).AddMinutes(-30))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
+            await Expect(SlotBefore(rows.Nth(i), At(from))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
         }
     }
 
@@ -376,9 +381,9 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         var rows = Rows(await driver.PageAsync(), resource);
         await Expect(rows).ToHaveCountAsync(1);
         await Expect(Entries(rows)).ToHaveCountAsync(1);
-        await Expect(Slot(rows, At("12:30"))).ToHaveClassAsync(new Regex(@"\bfree\b"));
-        await Expect(Slot(rows, At("13:00"))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
-        await Expect(Slot(rows, At("14:00"))).ToHaveClassAsync(new Regex(@"\bfree\b"));
+        await Expect(SlotBefore(rows, _booked.Start)).ToHaveClassAsync(new Regex(@"\bfree\b"));
+        await Expect(Slot(rows, _booked.Start)).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
+        await Expect(Slot(rows, _booked.End)).ToHaveClassAsync(new Regex(@"\bfree\b"));
     }
 
     [Then(@"^""([^""]+)"" has (\d+) rows with the blocked time, the booking is shown on top of one of them, and there is no free row$")]
@@ -392,6 +397,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         }
 
         await Expect(rows.Locator(".cal-booked, .cal-own")).ToHaveCountAsync(1);
+        await Expect(rows.Locator(".cal-booked, .cal-own")).ToBeVisibleAsync();
     }
 
     // --- Details only for viewers ---
@@ -552,14 +558,19 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     public async Task Drags(string userName, string from, string to)
     {
         var page = await OpenAsUserAsync(userName);
+        _dragStart = At(from);
         await PressAsync(page, from);
         await MoveToAsync(page, to);
         await page.Mouse.UpAsync();
     }
 
     [When(@"^""(\w+)"" selects (\d\d:\d\d)–(\d\d:\d\d) and releases$")]
-    public async Task SelectsAndReleases(string userName, string start, string end) =>
-        await Drags(userName, start, At(end).AddMinutes(-30).ToString("HH:mm"));
+    public async Task SelectsAndReleases(string userName, string start, string end)
+    {
+        var page = await OpenAsUserAsync(userName);
+        var last = await SlotStartsAsync(Rows(page, _resource!), At(start), At(end));
+        await Drags(userName, start, last[^1].ToString("HH:mm"));
+    }
 
     [When(@"^""(\w+)"" clicks the slot (\d\d:\d\d)$")]
     public async Task ClicksSlot(string userName, string time)
@@ -578,6 +589,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         var page = await OpenAsUserAsync(userName);
         await Expect(Entries(Rows(page, resource))).ToHaveCountAsync(0);
+        await ExpectSelectableAsync(page);
         var column = (await Slot(Rows(page, Prusa), At("13:00")).BoundingBoxAsync())!;
         var row = (await Rows(page, resource).Locator(".cal-track").BoundingBoxAsync())!;
         await page.Mouse.MoveAsync(column.X + (column.Width / 2), row.Y + (row.Height / 2));
@@ -596,7 +608,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     [Then(@"^the selection ends at (\d\d:\d\d)$")]
     public async Task SelectionEnds(string end) =>
-        await Expect(await driver.PageAsync()).ToHaveURLAsync(new Regex(Regex.Escape(BookUrl(_resource!, "13:00", end)) + "$"));
+        await Expect(await driver.PageAsync()).ToHaveURLAsync(new Regex(Regex.Escape(BookUrl(_resource!, _dragStart!.Value.ToString("HH:mm"), end)) + "$"));
 
     [Then(@"^the slots ((?:\d\d:\d\d(?:, | and )?)+) are marked as selected$")]
     public async Task SlotsSelected(string list)
@@ -612,11 +624,15 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await (await driver.PageAsync()).Mouse.UpAsync();
     }
 
-    /// <summary>A selection would open the booking page; after a second the calendar is still shown without selected slots.</summary>
+    /// <summary>
+    /// The press steps wait until the selection script is attached, so "nothing" means the rule held. A selection would open the booking
+    /// page; after a second the calendar is still shown without selected slots.
+    /// </summary>
     [Then(@"^nothing is selected$")]
     public async Task NothingSelected()
     {
         var page = await driver.PageAsync();
+        await ExpectSelectableAsync(page);
         await page.WaitForTimeoutAsync(1000);
         await Expect(page).ToHaveURLAsync(new Regex("/calendar\\?"));
         await Expect(page.Locator(".cal-slot.selected")).ToHaveCountAsync(0);
@@ -705,8 +721,10 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         var row = Rows(await driver.PageAsync(), _resource!);
         await Expect(Slot(row, At(start))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"), new() { Timeout = 75_000 });
         await Expect(Slot(row, At(end))).ToHaveClassAsync(new Regex(@"\bfree\b"));
-        var (_, width) = Position(await row.Locator(".cal-past").GetAttributeAsync("style"));
-        Assert.True(width > 0);
+        // The past mark now reaches the end of the slot; before, it ended at the slot's start.
+        var past = (await row.Locator(".cal-past").BoundingBoxAsync())!;
+        var next = (await Slot(row, At(end)).BoundingBoxAsync())!;
+        Assert.True(past.X + past.Width >= next.X - 1, $"The past mark ends at {past.X + past.Width}, the slot {end} starts at {next.X}.");
     }
 
     // --- Remembered view ---
@@ -746,7 +764,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(page).ToHaveURLAsync(new Regex("view=day"));
     }
 
-    /// <summary>A new page of the same browser context: same device storage, nothing of the earlier page in memory.</summary>
+    /// <summary>Two full page loads in the same browser context: same device storage, nothing of the earlier page in memory.</summary>
     [When(@"^the user opens `/calendar` again later on the same device$")]
     public async Task OpensAgain()
     {
@@ -778,21 +796,22 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     /// <summary>"Laser cutter" opens Monday 08:00–18:00 here, so the event's booking lies within the opening hours.</summary>
     [Given(@"^the event ""([^""]+)"" uses ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) with responsible ""(\w+)"", has registration off, and ""(\w+)"" holds neither ""View bookings"" nor ""Manage events""$")]
     public async Task EventRegistrationOff(string name, string resource, string start, string end, string responsible, string viewer) =>
-        await EventAsync(registration: false, manager: false, blocks: null);
+        await EventAsync(new EventValues(name, resource, start, end, responsible, viewer), registration: false, manager: null, blocks: null);
 
+    /// <summary>"The same event" is the one of "Event without registration".</summary>
     [Given(@"^the same event with registration on for all signed-in users$")]
-    public Task EventRegistrationOn() => EventAsync(registration: true, manager: false, blocks: null);
+    public Task EventRegistrationOn() => EventAsync(SameEvent, registration: true, manager: null, blocks: null);
 
     [Given(@"^the same event and ""(\w+)"" holds ""Manage events""$")]
-    public Task EventWithManager(string userName) => EventAsync(registration: false, manager: true, blocks: null);
+    public Task EventWithManager(string userName) => EventAsync(SameEvent, registration: false, manager: userName, blocks: null);
 
     [Given(@"^the event also blocks ""([^""]+)""$")]
-    public Task EventBlocks(string resource) => EventAsync(registration: false, manager: false, blocks: resource);
+    public Task EventBlocks(string resource) => EventAsync(SameEvent, registration: false, manager: null, blocks: resource);
 
     [Then(@"^""(?!Booked )([^""]+) (\d\d:\d\d)–(\d\d:\d\d)"" is shown without ""(\w+)"" and without a link$")]
     public async Task EventWithoutLink(string name, string start, string end, string responsible)
     {
-        var entry = Entries(Rows(await driver.PageAsync(), Laser));
+        var entry = Entries(Rows(await driver.PageAsync(), _resource!));
         await Expect(entry).ToHaveTextAsync($"{name} {Interval(start, end)}");
         await Expect(entry).Not.ToContainTextAsync(responsible);
         await Expect(entry).ToHaveJSPropertyAsync("tagName", "DIV");
@@ -823,34 +842,6 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     // --- Coloured opening hours ---
 
-    /// <summary>Slot length 60, so the slot 12:00 lasts until 13:00.</summary>
-    [Given(@"^""([^""]+)"" uses ""([^""]+)"" \((\w+), Monday (\d\d:\d\d)–(\d\d:\d\d)\) and, for role ""([^""]+)"", ""([^""]+)"" \((\w+), Monday (\d\d:\d\d)–(\d\d:\d\d)\)$")]
-    public async Task ColouredSchedules(string resource, string name, string color, string start, string end, string role, string roleName,
-        string roleColor, string roleStart, string roleEnd)
-    {
-        var schedule = new OpeningHoursSchedule { Name = name, Color = Enum.Parse<ScheduleColor>(color, true) };
-        schedule.WeeklyWindows.Add(Window(DayOfWeek.Monday, start, end));
-        var scheduleId = await driver.CreateScheduleAsync(schedule);
-        var roleSchedule = new OpeningHoursSchedule { Name = roleName, Color = Enum.Parse<ScheduleColor>(roleColor, true) };
-        roleSchedule.WeeklyWindows.Add(Window(DayOfWeek.Monday, roleStart, roleEnd));
-        var roleScheduleId = await driver.CreateScheduleAsync(roleSchedule);
-        await driver.CreateRoleAsync(role, []);
-        await driver.CreateResourceAsync(resource, configure: r =>
-        {
-            r.DefaultScheduleId = scheduleId;
-            r.SlotMinutes = 60;
-            r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = roleScheduleId }];
-        });
-        _resource = resource;
-    }
-
-    [When(@"^""(\w+)"" without role ""([^""]+)"" opens Monday$")]
-    public async Task OpensWithoutRole(string userName, string role)
-    {
-        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
-        await UserOpensMonday(userName);
-    }
-
     /// <summary>"Laser cutter" uses the coloured "Lab", so the legend is shown and the check that "Building" is missing means something.</summary>
     [Given(@"^""([^""]+)"" uses only ""([^""]+)"" without a colour$")]
     public async Task UncolouredSchedule(string resource, string name)
@@ -878,24 +869,46 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     // --- Helpers ---
 
-    private async Task EventAsync(bool registration, bool manager, string? blocks)
+    private sealed record EventValues(string Name, string Resource, string Start, string End, string Responsible, string Viewer);
+
+    /// <summary>The event of "Event without registration", which the other event scenarios call "the same event".</summary>
+    private static readonly EventValues SameEvent = new(Event, Laser, "09:45", "11:15", "assistant", "jdoe");
+
+    /// <summary>The resources open Monday 08:00–18:00 here, so the event's booking lies within the opening hours.</summary>
+    private async Task EventAsync(EventValues values, bool registration, string? manager, string? blocks)
     {
-        var laserHours = new OpeningHoursSchedule { Name = "Long day" };
-        laserHours.WeeklyWindows.Add(Window(DayOfWeek.Monday, "08:00", "18:00"));
-        var scheduleId = await driver.CreateScheduleAsync(laserHours);
-        await driver.CreateResourceAsync(Laser, configure: r => r.DefaultScheduleId = scheduleId);
-        List<EventResourceInput> resources = [new(driver.Resource(Laser), EventResourceMode.Use, null)];
+        var hours = new OpeningHoursSchedule { Name = "Long day" };
+        hours.WeeklyWindows.Add(Window(DayOfWeek.Monday, "08:00", "18:00"));
+        var scheduleId = await driver.CreateScheduleAsync(hours);
+        await driver.CreateResourceAsync(values.Resource, configure: r => r.DefaultScheduleId = scheduleId);
+        List<EventResourceInput> resources = [new(driver.Resource(values.Resource), EventResourceMode.Use, null)];
         if (blocks is not null)
         {
             await driver.CreateResourceAsync(blocks, configure: r => r.DefaultScheduleId = scheduleId);
             resources.Add(new(driver.Resource(blocks), EventResourceMode.Block, null));
         }
 
-        await driver.CreateUserAsync("assistant", manager ? [Permissions.BookResources, Permissions.ManageEvents] : [Permissions.BookResources], act: false);
-        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
-        _eventId = await driver.CreateEventAsync(new EventInput(Event, null, At("09:45"), At("11:15"), null, null, driver.User("assistant").Id, resources,
-            registration ? new EventRegistrationInput(true) : null));
-        _resource = Laser;
+        await driver.CreateUserAsync(values.Responsible, [Permissions.BookResources], act: false);
+        if (manager is null || manager != values.Viewer)
+        {
+            await driver.CreateUserAsync(values.Viewer, [Permissions.BookResources], act: false);
+        }
+
+        if (manager is not null)
+        {
+            if (!driver.HasUser(manager))
+            {
+                await driver.CreateUserAsync(manager, [Permissions.BookResources, Permissions.ManageEvents], act: false);
+            }
+            else
+            {
+                await driver.CreateRoleAsync("Event managers", [Permissions.ManageEvents], manager);
+            }
+        }
+
+        _eventId = await driver.CreateEventAsync(new EventInput(values.Name, null, At(values.Start), At(values.End), null, null,
+            driver.User(values.Responsible).Id, resources, registration ? new EventRegistrationInput(true) : null));
+        _resource = values.Resource;
     }
 
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time, CultureInfo.InvariantCulture);
@@ -947,6 +960,21 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     private static ILocator Slot(ILocator row, DateTime at) => row.Locator($".cal-slot[data-start='{at:yyyy-MM-ddTHH:mm}']");
 
+    /// <summary>The slot before the one at <paramref name="at"/>, whatever the resource's slot length.</summary>
+    private static ILocator SlotBefore(ILocator row, DateTime at) => Slot(row, at).Locator("xpath=preceding-sibling::*[contains(@class, 'cal-slot')][1]");
+
+    /// <summary>Starts of the slots of <paramref name="row"/> from <paramref name="from"/> up to before <paramref name="until"/>.</summary>
+    private static async Task<List<DateTime>> SlotStartsAsync(ILocator row, DateTime from, DateTime until)
+    {
+        await Expect(row.Locator(".cal-slot").First).ToBeAttachedAsync();
+        var starts = await row.Locator(".cal-slot").EvaluateAllAsync<string[]>("slots => slots.map(s => s.dataset.start)");
+        return starts.Select(s => DateTime.ParseExact(s, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Where(s => s >= from && s < until).ToList();
+    }
+
+    /// <summary>The selection script has attached its listeners to the grid.</summary>
+    private static async Task ExpectSelectableAsync(IPage page) =>
+        await Expect(page.GetByTestId("calendar")).ToHaveAttributeAsync("data-selectable", "");
+
     private async Task ExpectFreeRowAsync(ILocator row, string name)
     {
         await Expect(row.Locator(".cal-name")).ToHaveTextAsync(name);
@@ -955,6 +983,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     private async Task PressAsync(IPage page, string time)
     {
+        await ExpectSelectableAsync(page);
         var box = (await Slot(Rows(page, _resource!), At(time)).BoundingBoxAsync())!;
         await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
         await page.Mouse.DownAsync();
