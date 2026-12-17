@@ -123,6 +123,28 @@ public sealed class ServiceSteps(SlotterDriver driver)
         return page.Items.Select(e => InEnglish(() => $"{EventText.Format(Localizer, e)} | {EventText.Actor(Localizer, e)} | {EventText.Subject(Localizer, e)}")).ToList();
     }
 
+    /// <summary>The rule violation a spec names, e.g. "outside opening hours" or "option required: Material".</summary>
+    public static BookingIssue Issue(string text)
+    {
+        var subject = Regex.Match(text, @"^(?:option required: (?<s>.+)|more than one value of (?<s>.+)|no permission for value (?<s>.+))$");
+        var name = subject.Success ? text[..text.IndexOf(subject.Groups["s"].Value, StringComparison.Ordinal)] : text;
+        var violation = name.TrimEnd(' ', ':') switch
+        {
+            "user not found" => BookingViolation.UserNotFound,
+            "not allowed to book for others" => BookingViolation.NotAllowedForOthers,
+            "no permission for this resource" => BookingViolation.NoAccess,
+            "self-booking not allowed" => BookingViolation.SelfBookingNotAllowed,
+            "not on a slot boundary" => BookingViolation.NotOnSlotBoundary,
+            "shorter than the minimum duration" => BookingViolation.ShorterThanMinimum,
+            "outside opening hours" => BookingViolation.OutsideOpeningHours,
+            "option required" => BookingViolation.OptionRequired,
+            "more than one value of" => BookingViolation.OptionValueTwice,
+            "no permission for value" => BookingViolation.OptionValueNoPermission,
+            _ => throw new ArgumentException($"Unknown violation \"{text}\"."),
+        };
+        return new BookingIssue(violation, subject.Success ? subject.Groups["s"].Value : null);
+    }
+
     /// <summary>Monday, the app's today, at <paramref name="time"/> plus <paramref name="days"/>.</summary>
     public DateTime At(string time, int days = 0) => driver.Day(days, 0) + TimeSpan.Parse(time, CultureInfo.InvariantCulture);
 

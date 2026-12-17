@@ -252,6 +252,49 @@ resource-management-ui: Sort and search
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resources: 3D printer runs past closing
+resources: All rules satisfied
+resources: Bookable by all
+resources: Create a resource
+resources: Deadline out of range
+resources: Default for new resources
+resources: Default rule
+resources: Delete a blocked resource
+resources: Delete a booked resource
+resources: Delete resource
+resources: Discount
+resources: Discount larger than the price
+resources: Duplicate name
+resources: Invalid slot length
+resources: Loan ending while closed
+resources: Loan over the weekend
+resources: Log deletion
+resources: Material adds
+resources: Material replaces
+resources: Material required
+resources: Minimum duration not a multiple
+resources: Missing schedule
+resources: Negative price
+resources: No value
+resources: Not allowed to book for others
+resources: Other user lacks access
+resources: Override resource access
+resources: Override value access
+resources: Prepayment phase
+resources: Restricted to a role
+resources: Restricted without role
+resources: Role granted
+resources: Role holder books during building hours
+resources: Role schedule applies to holders
+resources: Role schedule does not apply to others
+resources: Same role twice
+resources: Self-booking requires access
+resources: Self-booking with permission
+resources: Several violations
+resources: Student assistant books for a student
+resources: Two values of one option
+resources: Unknown user
+resources: Without book for others
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal
