@@ -44,6 +44,21 @@ public sealed class PermissionTests : IDisposable
     }
 
     [Fact]
+    public async Task Book_for_others_grants_book_resources()
+    {
+        await InitAsync();
+        var staff = await _f.CreateUserAsync("assistant");
+        var member = await _f.CreateUserAsync("jdoe");
+        await AddAsync(await CreateRoleAsync("Staff", Permissions.BookForOthers), staff);
+        await AddAsync(await CreateRoleAsync("Member", Permissions.BookResources), member);
+        using var scope = _f.Services.CreateScope();
+
+        Assert.True(await AllowedAsync(scope, staff, Permissions.BookResources));
+        Assert.False(await AllowedAsync(scope, member, Permissions.BookForOthers));
+        Assert.False(await AllowedAsync(scope, staff, Permissions.ViewBookings));
+    }
+
+    [Fact]
     public async Task User_without_roles_has_no_permission()
     {
         await InitAsync();

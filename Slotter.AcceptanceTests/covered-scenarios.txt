@@ -200,6 +200,7 @@ booking-ui: One of two printers blocked
 booking-ui: Only bookable resources
 booking-ui: Only free resources
 booking-ui: Own booking
+booking-ui: Own booking of staff
 booking-ui: Preselected resource
 booking-ui: Required option
 booking-ui: Save

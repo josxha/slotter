@@ -73,11 +73,11 @@ public static class BookingPolicy
             return new(BookingProblemCode.Ended);
         }
 
-        if (bookingUserId == actor.UserId)
+        if (actor.IsStaff)
         {
-            return new(BookingProblemCode.OwnBookingCannotBeChanged);
+            return null;
         }
 
-        return actor.IsStaff ? null : new(BookingProblemCode.NotAllowed);
+        return bookingUserId == actor.UserId ? new(BookingProblemCode.OwnBookingCannotBeChanged) : new(BookingProblemCode.NotAllowed);
     }
 }

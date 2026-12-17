@@ -270,7 +270,8 @@ public sealed class ResourceServiceTests : IDisposable
         var ben = await _f.CreateUserAsync("ben");
         var carl = await _f.CreateUserAsync("carl");
         var sue = await _f.CreateUserAsync("sue");
-        foreach (var (role, user) in new[] { (laser, anna), (members, anna), (members, ben), (desk, carl), (laser, carl), (supervisor, sue) })
+        var dan = await _f.CreateUserAsync("dan");
+        foreach (var (role, user) in new[] { (laser, anna), (members, anna), (members, ben), (desk, carl), (laser, carl), (supervisor, sue), (laser, dan) })
         {
             Assert.True((await _roles.AddMemberAsync(Admin, role, user.Id)).Succeeded);
         }
@@ -282,7 +283,9 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.Equal([BookingViolation.OptionValueNoPermission], Codes(await _service.CheckBookingAsync(anna.Id, anna.Id, id, start, end, resinValue)));
         Assert.Equal([BookingViolation.NoAccess], Codes(await _service.CheckBookingAsync(ben.Id, ben.Id, id, start, end, pla)));
         Assert.Empty((await _service.CheckBookingAsync(carl.Id, anna.Id, id, start, end, pla))!);
-        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Codes(await _service.CheckBookingAsync(carl.Id, carl.Id, id, start, end, pla)));
+        // "Book for others" includes booking for oneself.
+        Assert.Empty((await _service.CheckBookingAsync(carl.Id, carl.Id, id, start, end, pla))!);
+        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Codes(await _service.CheckBookingAsync(dan.Id, dan.Id, id, start, end, pla)));
         Assert.Equal([BookingViolation.NoAccess], Codes(await _service.CheckBookingAsync(carl.Id, ben.Id, id, start, end, pla)));
         Assert.Empty((await _service.CheckBookingAsync(sue.Id, ben.Id, id, start, end, resinValue))!);
         Assert.Contains(BookingViolation.NotAllowedForOthers, Codes(await _service.CheckBookingAsync(anna.Id, carl.Id, id, start, end, pla))!);
