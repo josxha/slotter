@@ -746,11 +746,11 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     /// <summary>
     /// The day button of the shown month, found by its text: newer MudBlazor versions name day buttons by the full date.
     /// </summary>
-    private static ILocator DayButton(IPage page, DateTime day) =>
-        page.GetByTestId("day-picker").Locator("button.mud-day:not(.mud-hidden)")
-            .Filter(new() { HasTextRegex = new Regex($"^\\s*{day.Day}\\s*$") });
+    // MudBlazor names day buttons by the full date in the UI culture.
+    private ILocator DayButton(IPage page, DateTime day) =>
+        page.GetByTestId("day-picker").GetByRole(AriaRole.Button, new() { Name = day.ToString("D", driver.Culture), Exact = true });
 
-    private static async Task DayAsync(IPage page, DateTime day) => await DayButton(page, day).ClickAsync();
+    private async Task DayAsync(IPage page, DateTime day) => await DayButton(page, day).ClickAsync();
 
     private static ILocator StartButtons(IPage page) => page.GetByTestId("start-times").GetByRole(AriaRole.Button);
 
