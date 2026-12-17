@@ -34,7 +34,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
     | Permission | Effect |
     |---|---|
     | Book resources | Book resources with access for oneself. Without it, staff book for the user. |
-    | Book for others | Book any resource for a user with access. Cancel and change bookings of other users that one can see ("View bookings"). |
+    | Book for others | Includes "Book resources". Book any resource for a user with access. Change own bookings; cancel and change bookings of other users that one can see ("View bookings"). |
     | View bookings | List all bookings and open bookings of other users with all details ([Bookings](bookings.md#all-bookings)). |
     | Book without access | With "Book for others": book for a user without access to the resource or to a restricted option value. |
 

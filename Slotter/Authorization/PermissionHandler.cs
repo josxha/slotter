@@ -10,14 +10,16 @@ public sealed record PermissionRequirement(string Permission) : IAuthorizationRe
 /// <summary>Answers whether a user holds a permission, read from the database.</summary>
 public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory)
 {
+    /// <summary>Whether the user holds <paramref name="permission"/> or a permission that grants it (see <see cref="Permissions.GrantedBy"/>).</summary>
     public async Task<bool> HasPermissionAsync(string userId, string permission, CancellationToken ct = default)
     {
+        var granting = Permissions.GrantedBy(permission);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.UserRoles
             .Where(ur => ur.UserId == userId)
             .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
             .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator
-                           || db.RoleClaims.Any(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType && c.ClaimValue == permission), ct);
+                           || db.RoleClaims.Any(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType && granting.Contains(c.ClaimValue!)), ct);
     }
 
     /// <summary>All permissions the user holds through roles; every catalog permission for administrators.</summary>

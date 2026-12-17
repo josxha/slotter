@@ -1321,7 +1321,7 @@
     <value>Für andere buchen</value>
   </data>
   <data name="Permission_BookForOthers_Description" xml:space="preserve">
-    <value>Buchungen für andere Nutzer anlegen sowie sichtbare Buchungen anderer stornieren und ändern. Der andere Nutzer braucht Buchungszugang, außer mit dem Recht „Ohne Zugang buchen“.</value>
+    <value>Enthält „Ressourcen buchen“. Buchungen für andere Nutzer anlegen, eigene Buchungen ändern sowie sichtbare Buchungen anderer stornieren und ändern. Der andere Nutzer braucht Buchungszugang, außer mit dem Recht „Ohne Zugang buchen“.</value>
   </data>
   <data name="EventCategory_Resources" xml:space="preserve">
     <value>Ressourcen</value>
@@ -1645,7 +1645,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Ressourcen buchen</value>
   </data>
   <data name="Permission_BookResources_Description" xml:space="preserve">
-    <value>Ressourcen für sich selbst buchen. Buchungszugang zur Ressource ist weiterhin nötig.</value>
+    <value>Ressourcen für sich selbst buchen. Buchungszugang zur Ressource ist weiterhin nötig. In „Für andere buchen“ enthalten.</value>
   </data>
   <data name="Permission_BookWithoutAccess" xml:space="preserve">
     <value>Ohne Zugang buchen</value>

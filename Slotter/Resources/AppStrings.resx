@@ -1321,7 +1321,7 @@
     <value>Book for others</value>
   </data>
   <data name="Permission_BookForOthers_Description" xml:space="preserve">
-    <value>Make bookings for other users and cancel or change bookings of others that you can see. The other user needs booking access unless "Book without access" is also held.</value>
+    <value>Includes "Book resources". Make bookings for other users, change own bookings, and cancel or change bookings of others that you can see. The other user needs booking access unless "Book without access" is also held.</value>
   </data>
   <data name="EventCategory_Resources" xml:space="preserve">
     <value>Resources</value>
@@ -1645,7 +1645,7 @@ an account with user name {UserName} was created for you in {ProductName}. Sign 
     <value>Book resources</value>
   </data>
   <data name="Permission_BookResources_Description" xml:space="preserve">
-    <value>Book resources for oneself. Booking access to the resource is still required.</value>
+    <value>Book resources for oneself. Booking access to the resource is still required. Included in "Book for others".</value>
   </data>
   <data name="Permission_BookWithoutAccess" xml:space="preserve">
     <value>Book without access</value>
