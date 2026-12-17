@@ -5,7 +5,7 @@
 
 ## 2. Row labels
 
-- [ ] 2.1 Name only the top row "{name} ({n}×)" with n instances (one instance: "{name}"), free row without name; verified by updated steps for the "Compact rows for instances" scenarios
+- [ ] 2.1 Name only the top row "{name} ({n}×)" with n instances (one instance: "{name}"), free row without name and only if the rows with entries are fewer than the instances; verified by updated steps for the "Compact rows for instances" scenarios
 
 ## 3. Related entries and legend
 
