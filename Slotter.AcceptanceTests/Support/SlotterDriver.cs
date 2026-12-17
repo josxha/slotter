@@ -384,13 +384,16 @@ public sealed class SlotterDriver
     public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
 
     /// <summary>The interval as the app shows it in the UI language.</summary>
-    public string Period(DateTime start, DateTime end)
+    public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
+
+    /// <summary>Runs <paramref name="format"/> with the browser's UI culture, for app formatters that read the current culture.</summary>
+    public string InUiCulture(Func<string> format)
     {
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         System.Globalization.CultureInfo.CurrentCulture = Culture;
         try
         {
-            return BookingFormat.Interval(start, end);
+            return format();
         }
         finally
         {
