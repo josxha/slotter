@@ -21,7 +21,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      - run: dotnet test Slotter.Tests
+      - run: dotnet test Slotter.Tests --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory coverage/unit
+      - uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: coverage/unit
+          flags: unit
 
   acceptance:
     runs-on: ubuntu-latest
@@ -39,7 +44,12 @@ jobs:
           key: nuget-${{ hashFiles('**/*.csproj') }}
       - run: dotnet build Slotter.AcceptanceTests
       - run: pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install --with-deps --only-shell chromium
-      - run: dotnet test Slotter.AcceptanceTests --no-build
+      - run: dotnet test Slotter.AcceptanceTests --no-build --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory coverage/acceptance
+      - uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: coverage/acceptance
+          flags: acceptance
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
