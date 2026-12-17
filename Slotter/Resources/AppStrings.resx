@@ -76,7 +76,7 @@
     <value>Confirm email</value>
   </data>
   <data name="DeletePersonalData_LastAdministrator" xml:space="preserve">
-    <value>Error: At least one administrator is required. Make another user an administrator before deleting your account.</value>
+    <value>Error: At least one administrator is required. Make another active user an administrator before deleting your account.</value>
   </data>
   <data name="DeletePersonalData_Failed" xml:space="preserve">
     <value>Error: Your account could not be deleted.</value>

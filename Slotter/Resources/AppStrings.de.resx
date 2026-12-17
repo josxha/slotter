@@ -76,7 +76,7 @@
     <value>E-Mail bestätigen</value>
   </data>
   <data name="DeletePersonalData_LastAdministrator" xml:space="preserve">
-    <value>Fehler: Mindestens ein Administrator ist erforderlich. Machen Sie zuerst einen anderen Nutzer zum Administrator, bevor Sie Ihr Konto löschen.</value>
+    <value>Fehler: Mindestens ein Administrator ist erforderlich. Machen Sie zuerst einen anderen aktiven Nutzer zum Administrator, bevor Sie Ihr Konto löschen.</value>
   </data>
   <data name="DeletePersonalData_Failed" xml:space="preserve">
     <value>Fehler: Ihr Konto konnte nicht gelöscht werden.</value>
