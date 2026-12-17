@@ -12,6 +12,7 @@ booking-ui: Foreign booking
 booking-ui: German page
 booking-ui: Navigation entry and title
 booking-ui: Only bookable resources
+booking-ui: Own booking of staff
 booking-ui: Save
 booking-ui: User without booking permission
 data-cleanup-ui: No permission

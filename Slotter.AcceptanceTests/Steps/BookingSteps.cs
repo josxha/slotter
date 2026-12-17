@@ -73,6 +73,16 @@ public sealed class BookingSteps(SlotterDriver driver)
         await Expect(page.GetByText(message)).ToBeVisibleAsync();
     }
 
+    /// <summary>An action of the details page; the page is the booking's, not the "not found" message.</summary>
+    [Then(@"^""(Edit|Cancel)"" is shown$")]
+    public async Task ActionShown(string action)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($@"/bookings/{driver.LastBookingId}$"));
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = action, Exact = true })
+            .Or(page.GetByRole(AriaRole.Link, new() { Name = action, Exact = true }))).ToBeVisibleAsync();
+    }
+
     /// <summary>The booking page's own message, not the generic page for unknown URLs, and nothing of the booking.</summary>
     [Then(@"^""not found"" is shown$")]
     public async Task NotFoundShown()

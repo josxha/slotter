@@ -22,3 +22,4 @@
 ## Risks / Trade-offs
 
 - Staff can extend an own running booking. Accepted: the same rules apply as for bookings of other users, and the history records the change.
+- Staff can move an own booking after the cancellation deadline, which frees the original slot like a late cancellation. Accepted for the same reason: staff may already do this for bookings of other users.

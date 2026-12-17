@@ -78,6 +78,8 @@ public class BookingPolicyTests
         Assert.Null(BookingPolicy.ChangeProblem(Admin, "admin", End, false, Start.AddDays(-1)));
         Assert.Null(BookingPolicy.ChangeProblem(Assistant, Assistant.UserId, End, false, Start.AddMinutes(30)));
         Assert.Equal(BookingProblemCode.Ended, BookingPolicy.ChangeProblem(Assistant, Assistant.UserId, End, false, End)?.Code);
+        var withoutViewing = Assistant with { MayViewAll = false };
+        Assert.Null(BookingPolicy.ChangeProblem(withoutViewing, withoutViewing.UserId, End, false, Start));
     }
 
     [Fact]

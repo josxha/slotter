@@ -8,5 +8,7 @@ The details page SHALL show "Cancel" with a confirmation dialog (stating the dea
 - **THEN** "Cancel" is shown and "Edit" is not
 
 #### Scenario: Own booking of staff
-- **GIVEN** "assistant" holds "Book for others" and opens the details of an own booking that has not ended
+- **GIVEN** "assistant" holds "Book for others" and "Book resources"
+- **AND** a booking of "assistant"
+- **WHEN** "assistant" opens its details page
 - **THEN** "Edit" is shown
