@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Code coverage of the app assembly, used by CI: dotnet test <project> --settings coverage.runsettings -->
+<!-- Code coverage of the app assembly, used by CI and the coverage command in docs/development/index.md. -->
 <RunSettings>
   <DataCollectionRunSettings>
     <DataCollectors>
