@@ -36,6 +36,14 @@ public sealed class AccountClient(SlotterDriver driver) : IDisposable
         return new FormOutcome(response.StatusCode, response.Headers.Location?.ToString(), await response.Content.ReadAsStringAsync(), HasSessionCookie);
     }
 
+    /// <summary>Posts a form without a form name, e.g. a plain HTML form, with the antiforgery token of <paramref name="formPage"/>.</summary>
+    public async Task<HttpResponseMessage> PostRawAsync(string action, string formPage) =>
+        await Client.PostFormAsync(action, null, [], formPage);
+
+    /// <summary>Signs out through the form in the account menu.</summary>
+    public async Task SignOutAsync() =>
+        await Client.PostFormAsync("/account/logout", null, new() { ["ReturnUrl"] = "" }, "/account/manage");
+
     public Task<FormOutcome> SignInAsync(string userName, string password, bool remember = false) =>
         PostAsync("/account/login", "login", new()
         {

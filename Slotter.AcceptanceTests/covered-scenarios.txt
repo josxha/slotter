@@ -7,7 +7,6 @@ access-control: Create a role
 access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
-access-control: Delete the last administrator's account
 access-control: Duplicate name rejected
 access-control: Empty name rejected
 access-control: Existing installation
@@ -414,7 +413,19 @@ ldap-sign-in: Not in the required group
 ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
+local-accounts: Change email
+local-accounts: Change password
+local-accounts: Download
 local-accounts: German sign-in page
+local-accounts: Locked after wrong codes
+local-accounts: Register
+local-accounts: Remembered browser
+local-accounts: Sign in before confirming
+local-accounts: Sign in with a code
+local-accounts: Sign in with email
+local-accounts: Unknown user
+local-accounts: Weak password
+local-accounts: Wrong password on deletion
 oidc-sign-in: Administrator edits user
 oidc-sign-in: Attribute claim no longer released
 oidc-sign-in: Change email

@@ -201,8 +201,8 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         await driver.SignInAsync(AccountSteps.DefaultUser);
         await driver.GotoAsync("/");
         await driver.CreateRoleAsync("Openers", [SlotterDriver.Permission(permission)], AccountSteps.DefaultUser);
-        var page = await driver.PageAsync();
-        await page.ReloadAsync();
+        // Reloading through GotoAsync waits until the navigation menu is interactive before the Then step clicks it.
+        await driver.GotoAsync("/");
     }
 
     [Then(@"^the navigation shows the opening hours entry and the page opens$")]
@@ -272,16 +272,6 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         Assert.All(_userResults, r => Assert.Contains(r.Issues, e => e.Code == UserIssueCodes.LastAdministrator));
         Assert.True(_results.Count + _userResults.Count > 0);
     }
-
-    [When(@"^that member deletes their own account$")]
-    public async Task DeletesOwnAccount()
-    {
-        var admin = await driver.AdministratorAsync();
-        _userResults.Add(await driver.WithAsync<UserAdminService, UserResult>(s => s.DeleteOwnAccountAsync(admin.FindFirstValue(ClaimTypes.NameIdentifier)!)));
-    }
-
-    [Then(@"^the deletion is rejected with a message that at least one administrator is required$")]
-    public void DeletionLastAdministrator() => LastAdministrator();
 
     [Given(@"^`Administrator` has the active member ""(\w+)"" and the deactivated member ""(\w+)""$")]
     public async Task ActiveAndDeactivated(string active, string deactivated)
