@@ -51,6 +51,9 @@
   <data name="Common_VerificationEmailSent" xml:space="preserve">
     <value>Verification email sent. Please check your email.</value>
   </data>
+  <data name="ConfirmEmailChange_InUse" xml:space="preserve">
+    <value>Error: This email address is used by another account. Your email address was not changed.</value>
+  </data>
   <data name="ConfirmEmailChange_Error" xml:space="preserve">
     <value>Error changing email.</value>
   </data>
@@ -101,9 +104,6 @@
   </data>
   <data name="Email_ChangeLinkSent" xml:space="preserve">
     <value>Confirmation link to change email sent. Please check your email.</value>
-  </data>
-  <data name="Email_InUse" xml:space="preserve">
-    <value>Error: This email address is used by another account.</value>
   </data>
   <data name="Email_SendVerification" xml:space="preserve">
     <value>Send verification email</value>

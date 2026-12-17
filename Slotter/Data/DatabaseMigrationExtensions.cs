@@ -44,9 +44,14 @@ public static class DatabaseMigrationExtensions
                 return;
             }
 
-            if (pending.Contains(UniqueEmailMigration) && !pending.Contains(InitialMigration))
+            // On a new database the checked tables do not exist yet and hold no data.
+            if (!pending.Contains(InitialMigration))
             {
-                await EnsureNoDuplicateEmailsAsync(lockConnection, logger, cts.Token);
+                foreach (var (migration, check) in PreChecks.Where(c => pending.Contains(c.Key)))
+                {
+                    logger.LogInformation("Checking data before migration {Migration}", migration);
+                    await check(lockConnection, logger, cts.Token);
+                }
             }
 
             logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
@@ -68,6 +73,15 @@ public static class DatabaseMigrationExtensions
     }
 
     private const string InitialMigration = "20261206165841_InitialCreate";
+
+    /// <summary>
+    /// Checks that run before a pending migration on an existing database. A check throws when the data does not allow the
+    /// migration; then nothing is migrated and the operator fixes the data (see docs/get-started, "Update").
+    /// </summary>
+    private static readonly Dictionary<string, Func<NpgsqlConnection, ILogger, CancellationToken, Task>> PreChecks = new()
+    {
+        [UniqueEmailMigration] = EnsureNoDuplicateEmailsAsync,
+    };
 
     /// <summary>Makes the normalized email unique; fails on existing duplicates.</summary>
     internal const string UniqueEmailMigration = "20261217142858_UniqueAccountEmail";

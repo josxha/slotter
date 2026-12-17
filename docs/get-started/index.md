@@ -43,7 +43,11 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 
 If the start fails before migrating, the log names the reason and nothing was changed. Start the previous image, fix the data and update again. Such checks:
 
-- Accounts with the same email (case-insensitive): the log lists each email with its user names. An email belongs to at most one account, so change or remove it on all but one account (Administration → Users).
+- Accounts with the same email (case-insensitive): the log lists each email with its user names. An email belongs to at most one account, so change or remove it on all but one account (Administration → Users). LDAP and OIDC accounts get their email from the directory or provider, and the previous version writes it back on every sign-in. For them, stop Slotter and remove the email in the database, then start the new image, which keeps the email empty while another account uses it:
+
+    ```sql
+    UPDATE "AspNetUsers" SET "Email" = NULL, "NormalizedEmail" = NULL WHERE "UserName" = 'jdoe';
+    ```
 
 ## Logs
 

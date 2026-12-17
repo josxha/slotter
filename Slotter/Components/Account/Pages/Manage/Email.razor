@@ -5,7 +5,6 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using Slotter.Data
-@using Slotter.Users
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
@@ -96,13 +95,7 @@ else
             return;
         }
 
-        if (await UniqueEmailValidator.IsEmailTakenAsync(UserManager, Input.NewEmail, user.Id)
-            || await UserManager.FindByNameAsync(Input.NewEmail) is { } owner && owner.Id != user.Id)
-        {
-            message = L["Email_InUse"];
-            return;
-        }
-
+        // A used address is rejected when the link is opened (ConfirmEmailChange), so this page does not reveal which addresses are in use.
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateChangeEmailTokenAsync(user, Input.NewEmail);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

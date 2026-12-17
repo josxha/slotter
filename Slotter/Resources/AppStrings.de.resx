@@ -51,6 +51,9 @@
   <data name="Common_VerificationEmailSent" xml:space="preserve">
     <value>Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihr Postfach.</value>
   </data>
+  <data name="ConfirmEmailChange_InUse" xml:space="preserve">
+    <value>Fehler: Diese E-Mail-Adresse wird von einem anderen Konto verwendet. Ihre E-Mail-Adresse wurde nicht geändert.</value>
+  </data>
   <data name="ConfirmEmailChange_Error" xml:space="preserve">
     <value>Fehler beim Ändern der E-Mail-Adresse.</value>
   </data>
@@ -101,9 +104,6 @@
   </data>
   <data name="Email_ChangeLinkSent" xml:space="preserve">
     <value>Bestätigungslink zur Änderung der E-Mail-Adresse gesendet. Bitte prüfen Sie Ihr Postfach.</value>
-  </data>
-  <data name="Email_InUse" xml:space="preserve">
-    <value>Fehler: Diese E-Mail-Adresse wird von einem anderen Konto verwendet.</value>
   </data>
   <data name="Email_SendVerification" xml:space="preserve">
     <value>Bestätigungs-E-Mail senden</value>

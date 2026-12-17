@@ -92,14 +92,27 @@
             return;
         }
 
+        var user = CreateUser();
+
+        // Password rules first, so a weak password gets the same errors whether or not the address is in use.
+        var passwordErrors = new List<IdentityError>();
+        foreach (var validator in UserManager.PasswordValidators)
+        {
+            passwordErrors.AddRange((await validator.ValidateAsync(UserManager, user, Input.Password)).Errors);
+        }
+
+        if (passwordErrors.Count > 0)
+        {
+            identityErrors = passwordErrors;
+            return;
+        }
+
         // A used address gets the same confirmation page as a new one, so registration does not reveal which addresses have an account.
         if (await FindOwnerAsync(Input.Email) is { } owner)
         {
             await ReportUsedEmailAsync(owner);
             return;
         }
-
-        var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
         var emailStore = GetEmailStore();
@@ -157,6 +170,8 @@
     private async Task ReportUsedEmailAsync(ApplicationUser owner)
     {
         Logger.LogInformation("Registration with an email that belongs to account {UserName}; no account created.", owner.UserName);
+        // Hash like the new-account path, so the response time does not tell the two apart.
+        UserManager.PasswordHasher.HashPassword(CreateUser(), Input.Password);
         // Send to the stored spelling of the address; an owner matched by user name gets it at the entered address.
         var address = string.Equals(owner.Email, Input.Email, StringComparison.OrdinalIgnoreCase) ? owner.Email! : Input.Email;
         await AccountEmails.SendRegistrationAttemptAsync(owner, address);

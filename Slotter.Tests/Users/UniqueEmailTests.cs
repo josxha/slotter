@@ -83,6 +83,19 @@ public sealed class UniqueEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Concurrent_creates_with_the_same_email_give_one_account_and_a_duplicate_error()
+    {
+        await _f.CreateUserAsync("setup");
+        for (var i = 0; i < 5; i++)
+        {
+            var results = await Task.WhenAll(CreateAsync($"a{i}", $"race{i}@example.org"), CreateAsync($"b{i}", $"RACE{i}@example.org"));
+
+            Assert.Single(results, r => r.Succeeded);
+            Assert.Equal([nameof(IdentityErrorDescriber.DuplicateEmail)], results.Single(r => !r.Succeeded).Errors.Select(e => e.Code));
+        }
+    }
+
+    [Fact]
     public async Task Ldap_sign_in_keeps_the_stored_email_when_the_directory_email_belongs_to_another_account()
     {
         Assert.NotNull(await SyncLdapAsync("jdoe", "jdoe@example.org"));
