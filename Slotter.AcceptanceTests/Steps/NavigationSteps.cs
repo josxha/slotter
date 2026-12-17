@@ -30,7 +30,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await driver.GotoAsync(path);
     }
 
-    [When(@"^the user opens `([^`]+)`$")]
+    [When(@"^the user opens `(/[^`]*)`$")]
     public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
 
     /// <summary>

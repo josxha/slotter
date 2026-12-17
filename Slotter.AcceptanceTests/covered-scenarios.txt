@@ -26,10 +26,25 @@ opening-hours-management-ui: Unauthorized user
 resource-management-ui: Anonymous visitor
 resource-management-ui: Unauthorized user
 resource-management-ui: Without permission
+role-management-ui: Add a member by full name
+role-management-ui: Administrator read-only
+role-management-ui: Cancel member removal
+role-management-ui: Cancelled deletion
+role-management-ui: Confirm member removal
+role-management-ui: Confirmed deletion
 role-management-ui: Create a role
 role-management-ui: Current page inside the group
+role-management-ui: Duplicate name
 role-management-ui: German UI
+role-management-ui: Last administrator
+role-management-ui: List roles
 role-management-ui: No management permission
+role-management-ui: Non-administrator opens Administrator
+role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
+role-management-ui: Permissions by category
+role-management-ui: Role in use
+role-management-ui: Search excludes members
+role-management-ui: Similar role
 user-management-ui: German UI
 user-management-ui: No permission
