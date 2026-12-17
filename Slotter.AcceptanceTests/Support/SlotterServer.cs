@@ -36,6 +36,9 @@ public sealed class SlotterServer : SlotterWebFactory
     /// </summary>
     public DateTime Today { get; } = new(2030, 1, 14);
 
+    /// <summary>Moves the clock to <paramref name="local"/>, e.g. so that a booking is running.</summary>
+    public void SetLocal(DateTime local) => _time.SetLocal(local);
+
     /// <summary>Runs <paramref name="arrange"/> with the clock at <paramref name="local"/>, then sets it back to the time it showed.</summary>
     /// <remarks>
     /// Arranges data the app only accepts ahead of time, e.g. a blocked time that has ended by now. Open pages see the moved clock while
