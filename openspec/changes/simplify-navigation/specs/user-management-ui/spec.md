@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Navigation entry
-The "Administration" section SHALL contain an entry "Users" shown only to users with "Manage users".
+Under the heading "Administration", the navigation SHALL show an entry "Users" shown only to users with "Manage users".
 
 #### Scenario: Entry visible
 - **GIVEN** a user who holds only "Manage users"
