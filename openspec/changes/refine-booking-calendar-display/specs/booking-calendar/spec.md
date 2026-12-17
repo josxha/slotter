@@ -66,7 +66,7 @@ The columns SHALL span the full hours from the earliest opening to the latest cl
 - **THEN** the page shows "No resource is open on this day."
 
 ### Requirement: Compact rows for instances
-Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row named "{name}". A resource with several instances SHALL get one more free row only if its rows with entries are fewer than its instances, so that it never has more rows than instances; without a free row, the free slots of the other rows stay selectable. Only its top row SHALL be named, "{name} ({n}×)" with n its instances. Rows SHALL NOT represent specific instances.
+Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row named "{name}". A resource with several instances SHALL get one more free row only while its rows with entries are fewer than its instances. Only its top row SHALL be named, "{name} ({n}×)" with n its instances. Rows SHALL NOT represent specific instances.
 
 #### Scenario: Four laser cutters, two bookings at once
 - **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
