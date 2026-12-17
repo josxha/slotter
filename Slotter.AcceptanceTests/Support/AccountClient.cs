@@ -1,0 +1,48 @@
+using System.Net;
+using Slotter.Tests.Web;
+
+namespace Slotter.AcceptanceTests.Support;
+
+/// <summary>Outcome of a form post: whether the account is signed in afterwards, the redirect target and the page text.</summary>
+public sealed record FormOutcome(HttpStatusCode Status, string? Location, string Html, bool SignedIn)
+{
+    /// <summary>Whether the page shows <paramref name="text"/> (HTML entities decoded).</summary>
+    public bool Shows(string text) => WebUtility.HtmlDecode(Html).Contains(text, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// The app's account forms (sign-in, registration, password reset) posted over HTTP without a browser. Each instance is one browser
+/// session with its own cookies.
+/// </summary>
+public sealed class AccountClient(SlotterDriver driver) : IDisposable
+{
+    private readonly CookieContainer _cookies = new();
+    private HttpClient? _client;
+
+    private HttpClient Client => _client ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = _cookies })
+    {
+        BaseAddress = new Uri(driver.Server.BaseUrl),
+    };
+
+    public void Dispose() => _client?.Dispose();
+
+    public bool HasSessionCookie =>
+        _cookies.GetCookies(Client.BaseAddress!).Any(c => c.Name == ".AspNetCore.Identity.Application");
+
+    /// <summary>Posts form <paramref name="formName"/> of <paramref name="path"/> with <paramref name="fields"/>.</summary>
+    public async Task<FormOutcome> PostAsync(string path, string formName, Dictionary<string, string> fields)
+    {
+        var response = await Client.PostFormAsync(path, formName, fields);
+        return new FormOutcome(response.StatusCode, response.Headers.Location?.ToString(), await response.Content.ReadAsStringAsync(), HasSessionCookie);
+    }
+
+    public Task<FormOutcome> SignInAsync(string userName, string password, bool remember = false) =>
+        PostAsync("/account/login", "login", new()
+        {
+            ["Input.UserName"] = userName,
+            ["Input.Password"] = password,
+            ["Input.RememberMe"] = remember ? "true" : "false",
+        });
+
+    public async Task<string> GetStringAsync(string path) => await Client.GetStringAsync(path);
+}

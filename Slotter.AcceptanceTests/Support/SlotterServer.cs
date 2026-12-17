@@ -66,6 +66,9 @@ public sealed class SlotterServer : SlotterWebFactory
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
 
+    /// <summary>The LDAP directory the app sees; LDAP sign-in is off unless a step sets <c>Ldap:Enabled</c>.</summary>
+    public Slotter.Tests.Authentication.FakeLdapDirectory Ldap { get; } = new();
+
     /// <summary>User name whose account deletion fails in a deletion participant, e.g. to test that nothing is deleted.</summary>
     public string? FailDeletionOf { get; set; }
 
@@ -111,6 +114,7 @@ public sealed class SlotterServer : SlotterWebFactory
             }
 
             services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
+            services.AddSingleton<Slotter.Authentication.ILdapDirectory>(Ldap);
         });
     }
 }

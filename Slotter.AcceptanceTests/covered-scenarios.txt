@@ -389,6 +389,19 @@ home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor
 home-page: Without book resources
+ldap-sign-in: Both TLS modes
+ldap-sign-in: Deactivated
+ldap-sign-in: Directory down
+ldap-sign-in: Directory without email
+ldap-sign-in: Disabled
+ldap-sign-in: First sign-in
+ldap-sign-in: Local account with the same name
+ldap-sign-in: Local administrator
+ldap-sign-in: Name changed in the directory
+ldap-sign-in: Not in the required group
+ldap-sign-in: Sign in with the email
+ldap-sign-in: Sign in with the user id
+ldap-sign-in: Student number from the directory
 local-accounts: German sign-in page
 opening-hours-management-ui: Add a holiday
 opening-hours-management-ui: Add a second window to a day
