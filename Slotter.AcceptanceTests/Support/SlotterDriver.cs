@@ -321,21 +321,100 @@ public sealed class SlotterDriver
     }
 
     /// <summary>Event <paramref name="name"/> that blocks <paramref name="resource"/>; a start in the past is arranged with the clock set back.</summary>
-    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end)
+    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end) =>
+        await CreateEventAsync(new Slotter.Events.EventInput(name, null, start, end, null, null, await AdminIdAsync(),
+            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]));
+
+    /// <summary>Saves a new event as the administrator; a start in the past is arranged with the clock set back.</summary>
+    public async Task<int> CreateEventAsync(Slotter.Events.EventInput input)
     {
         var admin = await AdminAsync();
-        var input = new Slotter.Events.EventInput(name, null, start, end, null, null, _admin!.Id,
-            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]);
         int? id = null;
-        await Server.AtAsync(Earlier(start), async () =>
+        await Server.AtAsync(Earlier(input.Start), async () =>
         {
             using var scope = Server.Services.CreateScope();
             var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
-            Check(result.Succeeded, $"create event {name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
             id = result.Id;
         });
         return id!.Value;
     }
+
+    /// <summary>Replaces the values of event <paramref name="id"/> with <paramref name="input"/>, as the administrator.</summary>
+    public async Task ChangeEventAsync(int id, Slotter.Events.EventInput input)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.SaveAsync(admin, id, current!.ChangedAt, input, null);
+        Check(result.Succeeded, $"change event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Cancels event <paramref name="id"/> with <paramref name="reason"/>, as the administrator.</summary>
+    public async Task CancelEventAsync(int id, string reason)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.CancelAsync(admin, id, current!.ChangedAt, reason);
+        Check(result.Succeeded, $"cancel event {current.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Registers <paramref name="userName"/> for event <paramref name="id"/> without answers.</summary>
+    public async Task RegisterAsync(string userName, int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
+            .RegisterAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+        Check(result.Succeeded, $"register {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Id of <see cref="AdminName"/>, created on first use.</summary>
+    public async Task<string> AdminIdAsync()
+    {
+        await AdminAsync();
+        return _admin!.Id;
+    }
+
+    /// <summary>The local time <paramref name="offset"/> days from the app's today at <paramref name="hour"/>:<paramref name="minute"/>.</summary>
+    public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
+
+    /// <summary>The interval as the app shows it in the UI language.</summary>
+    public string Period(DateTime start, DateTime end)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = Culture;
+        try
+        {
+            return BookingFormat.Interval(start, end);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    /// <summary>Types the date of <paramref name="at"/> into the date picker labelled with resx key <paramref name="label"/>.</summary>
+    public async Task SetDateAsync(IPage page, string label, DateTime at)
+    {
+        var date = page.GetByLabel(Text(label));
+        await date.FillAsync(at.ToString("d", Culture));
+        await date.PressAsync("Tab");
+    }
+
+    /// <summary>Types <paramref name="at"/> into a date and a time picker, labelled with resx keys.</summary>
+    public async Task SetDateTimeAsync(IPage page, string dateLabel, string timeLabel, DateTime at)
+    {
+        await SetDateAsync(page, dateLabel, at);
+        var time = page.GetByLabel(Text(timeLabel));
+        await time.FillAsync(at.ToString("HH:mm"));
+        await time.PressAsync("Tab");
+    }
+
+    /// <summary>The panel that lists bookings in conflict with a blocked time or an event.</summary>
+    public static ILocator Conflicts(IPage page) => page.GetByTestId("conflicts");
 
     /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>
     public async Task<int> CreateAnnouncementAsync(Slotter.Announcements.Announcement announcement)
@@ -345,6 +424,31 @@ public sealed class SlotterDriver
         var result = await scope.ServiceProvider.GetRequiredService<Slotter.Announcements.AnnouncementService>().SaveAsync(admin, announcement);
         Check(result.Succeeded, $"create announcement {announcement.Title}");
         return result.Id!.Value;
+    }
+
+    /// <summary>Records <paramref name="record"/> in the event log as if it happened at <paramref name="local"/>.</summary>
+    public async Task RecordEventAsync(DateTime local, Slotter.EventLog.EventRecord record) =>
+        await Server.AtAsync(local, async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<Slotter.EventLog.IEventRecorder>().RecordAsync(record);
+        });
+
+    /// <summary>Replaces the permissions of role <paramref name="name"/>, as the administrator.</summary>
+    public async Task SetRolePermissionsAsync(string name, IReadOnlyCollection<string> permissions)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>().SaveAsync(await AdminAsync(), RoleId(name), name, permissions);
+        Check(result.Succeeded, $"change role {name}");
+    }
+
+    /// <summary>Adds <paramref name="userName"/> to <paramref name="role"/> on behalf of <paramref name="actor"/>.</summary>
+    public async Task AddToRoleAsAsync(string actor, string userName, string role)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>()
+            .AddMemberAsync(AccessControlFixture.Principal(User(actor)), RoleId(role), User(userName).Id);
+        Check(result.Succeeded, $"{actor} adds {userName} to {role}");
     }
 
     /// <summary>Today 09:00, or a day before <paramref name="start"/> if that is earlier.</summary>

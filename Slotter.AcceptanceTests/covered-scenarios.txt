@@ -35,9 +35,29 @@ data-cleanup-ui: Entry visible
 data-cleanup-ui: German
 data-cleanup-ui: No permission
 data-cleanup-ui: Section needs a further permission
+event-log-ui: Administrator
 event-log-ui: Entry hidden
+event-log-ui: Expand entry
+event-log-ui: Filter by time range and level
+event-log-ui: Filter by user
+event-log-ui: German text
+event-log-ui: No match
+event-log-ui: Paging
 event-log-ui: User without permission
+event-management-ui: Abort
+event-management-ui: Cancel from the list
+event-management-ui: Cancelled event
+event-management-ui: Default filter
+event-management-ui: Entry for participants
+event-management-ui: Entry shown
 event-management-ui: German page
+event-management-ui: Instances per resource
+event-management-ui: Next introduction date
+event-management-ui: Odd end time
+event-management-ui: Participant opens the overview
+event-management-ui: Show a resource change
+event-management-ui: Show cancelled
+event-management-ui: Sort by name
 event-management-ui: Without permission
 local-accounts: German sign-in page
 opening-hours-management-ui: Add a holiday
