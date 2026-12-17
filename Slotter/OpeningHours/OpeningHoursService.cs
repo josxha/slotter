@@ -24,7 +24,7 @@ public sealed class OpeningHoursService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     IOptions<OpeningHoursOptions> options,
     IEventRecorder events,
-    TimeProvider time)
+    Slotter.Bookings.LocalClock clock)
 {
     /// <summary>All schedules with windows, exceptions and parent navigations, sorted by name.</summary>
     public async Task<List<OpeningHoursSchedule>> GetAllAsync(CancellationToken ct = default)
@@ -61,11 +61,7 @@ public sealed class OpeningHoursService(
     }
 
     /// <summary>Today's date in the installation time zone.</summary>
-    public DateOnly Today()
-    {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone));
-    }
+    public DateOnly Today() => DateOnly.FromDateTime(clock.Now);
 
     /// <summary>Effective opening hours of the 7 days starting at <paramref name="weekStart"/>.</summary>
     public async Task<List<DayOpeningHours>> GetWeekAsync(int id, DateOnly weekStart, CancellationToken ct = default)

@@ -13,6 +13,7 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed class AnnouncementSteps(SlotterDriver driver)
 {
     private string? _title;
+    private string[] _lines = [];
 
     [Given(@"^an announcement visible until yesterday$")]
     public async Task Expired()
@@ -29,6 +30,7 @@ public sealed class AnnouncementSteps(SlotterDriver driver)
     public async Task TwoLines(string first, string second)
     {
         _title = "Notice";
+        _lines = [first, second];
         await driver.CreateAnnouncementAsync(new Announcement { Title = _title, Text = $"{first}\n{second}", Audience = AnnouncementAudience.Everyone });
     }
 
@@ -61,10 +63,8 @@ public sealed class AnnouncementSteps(SlotterDriver driver)
     public async Task BothLines()
     {
         var page = await driver.PageAsync();
-        var shown = page.GetByText(new Regex("Line 1"));
-        await Expect(shown).ToBeVisibleAsync();
-        var text = await shown.InnerTextAsync();
-        Assert.Matches(new Regex(@"Line 1\s*\n\s*Line 2"), text);
+        var shown = page.GetByText(new Regex(Regex.Escape(_lines[0])));
+        await Expect(shown).ToHaveTextAsync(new Regex(string.Join(@"\s*\n\s*", _lines.Select(Regex.Escape))), new() { UseInnerText = true });
     }
 
     private static ILocator Row(IPage page, string title) => page.Locator("tbody tr").Filter(new() { HasText = title });

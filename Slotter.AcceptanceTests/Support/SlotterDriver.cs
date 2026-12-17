@@ -25,7 +25,6 @@ public sealed class SlotterDriver
     private readonly Dictionary<string, int> _resources = new();
     private IBrowserContext? _context;
     private IPage? _page;
-    private int? _schedule;
     private ApplicationUser? _admin;
 
     private SlotterServer? _server;
@@ -458,7 +457,8 @@ public sealed class SlotterDriver
     /// Creates an account <paramref name="userName"/> (password <see cref="Password"/>, email <c>{userName}@example.org</c>) with a
     /// role "{userName} role" that holds <paramref name="permissions"/>; no role if there are none.
     /// </summary>
-    public async Task<ApplicationUser> CreateUserAsync(string userName, IReadOnlyCollection<string> permissions)
+    /// <param name="act">False arranges an account without making it the user who acts.</param>
+    public async Task<ApplicationUser> CreateUserAsync(string userName, IReadOnlyCollection<string> permissions, bool act = true)
     {
         // The first account becomes administrator; create the setup account first.
         var admin = await AdminAsync();
@@ -467,7 +467,10 @@ public sealed class SlotterDriver
         var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
         Check((await users.CreateAsync(user, Password)).Succeeded, $"create user {userName}");
         _users[userName] = user;
-        Actor = userName;
+        if (act)
+        {
+            Actor = userName;
+        }
         if (permissions.Count > 0)
         {
             var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
@@ -563,18 +566,13 @@ public sealed class SlotterDriver
         using var scope = Server.Services.CreateScope();
         var result = await scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(await AdminAsync(), schedule);
         Check(result.Succeeded, $"create opening hours {schedule.Name}");
-        if (schedule.Name == "Lab")
-        {
-            _schedule = result.Id!.Value;
-        }
-
         return _schedules[schedule.Name] = result.Id!.Value;
     }
 
-    /// <summary>Opening hours "Lab": Monday–Friday 12:00–18:00, created on first use.</summary>
+    /// <summary>Opening hours "Lab", the default of resources: Monday–Friday 12:00–18:00, created on first use unless a step created "Lab".</summary>
     public async Task<int> ScheduleAsync()
     {
-        if (_schedule is { } id)
+        if (_schedules.TryGetValue("Lab", out var id))
         {
             return id;
         }

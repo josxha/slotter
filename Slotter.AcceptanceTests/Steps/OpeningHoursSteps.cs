@@ -16,13 +16,18 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
 {
     private const string Lab = "Lab";
 
+    private DateOnly? _validFrom;
+    private string? _exceptionReason;
+    private DateOnly? _exceptionDate;
+
     [Given(@"^the schedules ""([^""]+)"" \(parent ""([^""]+)"", valid from (\d{4}-\d{2}-\d{2})\) and ""([^""]+)""$")]
     public async Task SchedulesWithParent(string child, string parent, string validFrom, string other)
     {
         await driver.CreateScheduleAsync(new OpeningHoursSchedule { Name = other, WeeklyWindows = Weekly("Monday–Friday", "07:00–20:00") });
+        _validFrom = DateOnly.Parse(validFrom);
         await driver.CreateScheduleAsync(new OpeningHoursSchedule
         {
-            Name = child, ValidFrom = DateOnly.Parse(validFrom), WeeklyWindows = Weekly("Monday–Friday", "12:00–18:00"),
+            Name = child, ValidFrom = _validFrom, WeeklyWindows = Weekly("Monday–Friday", "12:00–18:00"),
         }, parent);
     }
 
@@ -108,7 +113,8 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
         await SetWindowAsync(page, DayOfWeek.Monday, 0, "12:00–14:00");
         await DaySection(page, DayOfWeek.Monday).GetByRole(AriaRole.Button, new() { Name = driver.Text("OH_Form_AddWindow") }).ClickAsync();
         await SetWindowAsync(page, DayOfWeek.Monday, 1, "13:00–15:00");
-        await SaveAsync(page);
+        await ClickSaveAsync(page);
+        await Expect(DaySection(page, DayOfWeek.Monday).Locator(".mud-alert")).ToContainTextAsync(OverlapMessage);
     }
 
     /// <summary>Monday first gets 08:00–12:00, so the copies differ from what Tuesday–Thursday had.</summary>
@@ -116,7 +122,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     public async Task CopyWindows(string source, string from, string to)
     {
         var page = await OpenLabAsync();
-        await SetWindowAsync(page, Day(source), 0, "08:00–12:00");
+        await SetWindowAsync(page, Day(source), 0, CopiedWindow);
         foreach (var day in Days(from, to))
         {
             await CopyAsync(page, Day(source), day);
@@ -126,6 +132,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     [When(@"^the user adds a closed exception ""([^""]+)"" on (\d{4}-\d{2}-\d{2}) and saves$")]
     public async Task AddException(string reason, string date)
     {
+        (_exceptionReason, _exceptionDate) = (reason, DateOnly.Parse(date));
         var page = await OpenLabAsync();
         var dialog = await OpenExceptionDialogAsync(page);
         await SlotterDriver.FillAsync(dialog.GetByLabel(driver.Text("OH_Ex_Reason")), reason);
@@ -138,10 +145,12 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
         await SaveAsync(page);
     }
 
+    /// <summary>"Lab" has the closed exception on 1 May 2027.</summary>
     [When(@"^the user removes the exception ""([^""]+)"" and saves$")]
     public async Task RemoveException(string reason)
     {
         var date = new DateOnly(2027, 5, 1);
+        _exceptionDate = date;
         await driver.CreateScheduleAsync(new OpeningHoursSchedule
         {
             Name = Lab,
@@ -167,6 +176,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     [When(@"^the user deletes ""([^""]+)"" and (confirms|cancels the dialog)$")]
     public async Task Delete(string name, string answer)
     {
+        Assert.True(name == Lab, $"Only \"{Lab}\", the default schedule, is arranged here, not \"{name}\".");
         await driver.ScheduleAsync();
         await driver.ActAsync();
         var page = await driver.GotoAsync("/opening-hours");
@@ -204,10 +214,9 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     public async Task ListedBefore(string first, string second, string child, string parent)
     {
         var page = await driver.PageAsync();
-        var names = (await ListSteps.DataRows(page).Locator("td:first-child a").AllInnerTextsAsync()).Select(n => n.Trim()).ToList();
-        Assert.Equal([first, second], names);
+        await Expect(ListSteps.DataRows(page).Locator("td:first-child a")).ToHaveTextAsync([first, second]);
         await Expect(ListSteps.Row(page, child)).ToContainTextAsync(parent);
-        await Expect(ListSteps.Row(page, child)).ToContainTextAsync(driver.Text("OH_Validity_From", new DateOnly(2027, 3, 1).ToString("d", driver.Culture)));
+        await Expect(ListSteps.Row(page, child)).ToContainTextAsync(driver.Text("OH_Validity_From", _validFrom!.Value.ToString("d", driver.Culture)));
     }
 
     [Then(@"^the schedule is saved, a success message is shown and the list contains ""([^""]+)""$")]
@@ -224,7 +233,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     public async Task BothSaved(string day)
     {
         var page = await ReopenAsync();
-        Assert.Equal(["12:30–13:15", "13:45–18:30"], await WindowsAsync(page, Day(day)));
+        await ExpectWindowsAsync(page, Day(day), "12:30–13:15", "13:45–18:30");
     }
 
     [Then(@"^(\w+) has no windows$")]
@@ -232,7 +241,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     {
         var page = await ReopenAsync();
         await Expect(page.GetByLabel(DayName(Day(day)), new() { Exact = true })).Not.ToBeCheckedAsync();
-        Assert.Empty(await WindowsAsync(page, Day(day)));
+        await ExpectWindowsAsync(page, Day(day));
         await Expect(DaySection(page, Day(day))).ToContainTextAsync(driver.Text("OH_Closed"));
     }
 
@@ -240,29 +249,28 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     public async Task OverlapError()
     {
         var page = await driver.PageAsync();
-        await Expect(DaySection(page, DayOfWeek.Monday).Locator(".mud-alert-text-error, .mud-alert-filled-error, .mud-alert")).Not.ToHaveCountAsync(0);
+        await Expect(DaySection(page, DayOfWeek.Monday).Locator(".mud-alert")).ToHaveTextAsync(OverlapMessage);
         await Expect(DaySection(page, DayOfWeek.Tuesday).Locator(".mud-alert")).ToHaveCountAsync(0);
-        Assert.Equal(["12:00–14:00", "13:00–15:00"], await WindowsAsync(page, DayOfWeek.Monday));
+        await ExpectWindowsAsync(page, DayOfWeek.Monday, "12:00–14:00", "13:00–15:00");
         page = await ReopenAsync();
-        Assert.Equal(["12:00–18:00"], await WindowsAsync(page, DayOfWeek.Monday));
+        await ExpectWindowsAsync(page, DayOfWeek.Monday, "12:00–18:00");
     }
 
     [Then(@"^(\w+)–(\w+) show the same windows as (\w+) \(saved with the form\)$")]
     public async Task SameWindows(string from, string to, string source)
     {
         var page = await driver.PageAsync();
-        var expected = await WindowsAsync(page, Day(source));
-        Assert.Equal(["08:00–12:00"], expected);
+        await ExpectWindowsAsync(page, Day(source), CopiedWindow);
         foreach (var day in Days(from, to))
         {
-            Assert.Equal(expected, await WindowsAsync(page, day));
+            await ExpectWindowsAsync(page, day, CopiedWindow);
         }
 
         await SaveAsync(page);
         page = await ReopenAsync();
         foreach (var day in Days(from, to))
         {
-            Assert.Equal(expected, await WindowsAsync(page, day));
+            await ExpectWindowsAsync(page, day, CopiedWindow);
         }
     }
 
@@ -270,7 +278,8 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     public async Task ExceptionListed(string date)
     {
         var page = await ReopenAsync();
-        var row = ExceptionRow(page, "Labour Day");
+        Assert.Equal(DateOnly.Parse(date), _exceptionDate);
+        var row = ExceptionRow(page, _exceptionReason!);
         await Expect(row).ToContainTextAsync(DateOnly.Parse(date).ToString("d", driver.Culture));
         await Expect(row).ToContainTextAsync(driver.Text("OH_Closed"));
     }
@@ -278,6 +287,7 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
     [Then(@"^(\d{4}-\d{2}-\d{2}) follows the weekly windows again$")]
     public async Task NoException(string date)
     {
+        Assert.Equal(DateOnly.Parse(date), _exceptionDate);
         var page = await ReopenAsync();
         await Expect(page.GetByText(driver.Text("OH_Form_NoExceptions"))).ToBeVisibleAsync();
         await Expect(page.GetByText(DateOnly.Parse(date).ToString("d", driver.Culture))).ToHaveCountAsync(0);
@@ -397,18 +407,23 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
         }
     }
 
-    private async Task<List<string>> WindowsAsync(IPage page, DayOfWeek day)
+    private const string CopiedWindow = "08:00–12:00";
+
+    private string OverlapMessage => driver.Text("OH_Err_WindowsOverlap", DayName(DayOfWeek.Monday), "12:00–14:00", "13:00–15:00");
+
+    /// <summary>Waits until the day's time inputs show exactly <paramref name="windows"/> ("HH:mm–HH:mm").</summary>
+    private async Task ExpectWindowsAsync(IPage page, DayOfWeek day, params string[] windows)
     {
         var section = DaySection(page, day);
-        var from = await section.GetByLabel(driver.Text("OH_Form_From"), new() { Exact = true }).AllAsync();
-        var to = await section.GetByLabel(driver.Text("OH_Form_To"), new() { Exact = true }).AllAsync();
-        var windows = new List<string>();
-        for (var i = 0; i < from.Count; i++)
+        foreach (var (label, part) in new[] { ("OH_Form_From", 0), ("OH_Form_To", 1) })
         {
-            windows.Add($"{await from[i].InputValueAsync()}–{await to[i].InputValueAsync()}");
+            var inputs = section.GetByLabel(driver.Text(label), new() { Exact = true });
+            await Expect(inputs).ToHaveCountAsync(windows.Length);
+            for (var i = 0; i < windows.Length; i++)
+            {
+                await Expect(inputs.Nth(i)).ToHaveValueAsync(windows[i].Split('–')[part]);
+            }
         }
-
-        return windows;
     }
 
     private async Task CopyAsync(IPage page, DayOfWeek source, DayOfWeek target)
@@ -436,6 +451,14 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ListSteps list)
 
     private async Task<IPage> ReopenAsync() => await driver.GotoAsync($"/opening-hours/{driver.Schedule(driver.Subject!)}");
 
-    private async Task SaveAsync(IPage page) =>
+    private async Task ClickSaveAsync(IPage page) =>
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("OH_Form_Save"), Exact = true }).ClickAsync();
+
+    /// <summary>Saves and waits until the app saved and returned to the list.</summary>
+    private async Task SaveAsync(IPage page)
+    {
+        await ClickSaveAsync(page);
+        await Expect(page.GetByText(driver.Text("OH_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/opening-hours$"));
+    }
 }

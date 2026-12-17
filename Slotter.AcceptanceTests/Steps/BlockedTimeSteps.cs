@@ -19,6 +19,14 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
 {
     private const string Laser = "Laser cutter";
     private int? _bookingId;
+    private string? _reason;
+
+    /// <summary>Resources per group, as <see cref="ResourcesAsync"/> arranges them.</summary>
+    private static readonly Dictionary<string, string[]> Groups = new()
+    {
+        ["3D printing"] = ["Prusa MK4", "Ultimaker"],
+        ["Laser"] = [Laser],
+    };
 
     [Given(@"^a blocked time that ended yesterday and one that starts tomorrow$")]
     public async Task EndedAndUpcoming()
@@ -57,9 +65,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task DialogListsOneBooking()
     {
         await ResourcesAsync();
-        var actor = driver.Actor;
-        await driver.CreateUserAsync("jdoe", [Permissions.BookResources]);
-        driver.Actor = actor;
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
         _bookingId = await driver.BookAsync("jdoe", Laser, Day(1, 13), Day(1, 14));
         var page = await OpenAsync("/blocked-times/new");
         await SelectResourceAsync(page, Laser);
@@ -68,15 +74,16 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", Day(1, 15));
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Maintenance");
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
-        var conflicts = page.GetByText(driver.Text("Blocked_Conflicts_Title"));
-        await Expect(conflicts).ToBeVisibleAsync();
-        await Expect(page.Locator("tbody tr").Filter(new() { HasText = "jdoe" })).ToHaveCountAsync(1);
+        var conflicts = page.Locator(".mud-paper").Filter(new() { Has = page.GetByText(driver.Text("Blocked_Conflicts_Title"), new() { Exact = true }) });
+        await Expect(conflicts.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(conflicts.Locator("tbody tr")).ToContainTextAsync("jdoe");
     }
 
     [Given(@"^a blocked time ""([^""]+)"" for ""([^""]+)"" on Monday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
     public async Task BlockedTimeOnMonday(string reason, string resource, int startHour, int startMinute, int endHour, int endMinute)
     {
         await ResourcesAsync();
+        _reason = reason;
         await driver.CreateBlockedTimeAsync([resource], Day(0, startHour, startMinute), Day(0, endHour, endMinute), reason);
     }
 
@@ -135,7 +142,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task CopyToNextMonday()
     {
         var page = await OpenAsync("/blocked-times");
-        await Row(page, "Maintenance").GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
+        await Row(page, _reason!).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
         foreach (var field in new[] { "Blocked_StartDate", "Blocked_EndDate" })
         {
@@ -173,10 +180,15 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         var select = page.GetByLabel(driver.Text("Booking_Field_Resources")).First;
-        await Expect(select).ToHaveValueAsync("Prusa MK4, Ultimaker");
+        var members = Groups[group].ToList();
+        await Expect(select).ToHaveValueAsync(string.Join(", ", members));
         await page.GetByTestId("resources").ClickAsync();
-        await page.GetByRole(AriaRole.Option, new() { Name = "Prusa MK4", Exact = true }).ClickAsync();
-        await Expect(select).ToHaveValueAsync("Ultimaker");
+        while (members.Count > 0)
+        {
+            await page.GetByRole(AriaRole.Option, new() { Name = members[0], Exact = true }).ClickAsync();
+            members.RemoveAt(0);
+            await Expect(select).ToHaveValueAsync(string.Join(", ", members));
+        }
     }
 
     [Then(@"^neither the blocked time nor the booking changes$")]
@@ -206,15 +218,15 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         var row = Row(await driver.PageAsync(), "Laser cutter introduction");
         await Expect(row).ToContainTextAsync(driver.Text("Blocked_Running"));
-        await Expect(row.GetByRole(AriaRole.Button, new() { Name = driver.Text("Blocked_EndNow") })).ToHaveCountAsync(0);
-        await Expect(row.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") })).ToHaveCountAsync(0);
+        // No action button at all, so a renamed "end now" cannot slip through; the event name may link to the event.
+        await Expect(row.GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
     }
 
     [Then(@"^a second blocked time exists on the next Monday (\d\d):(\d\d)–(\d\d):(\d\d), and the first is unchanged$")]
     public async Task CopyExists(int startHour, int startMinute, int endHour, int endMinute)
     {
         var page = await driver.GotoAsync("/blocked-times");
-        var rows = Row(page, "Maintenance");
+        var rows = Row(page, _reason!);
         await Expect(rows).ToHaveCountAsync(2);
         foreach (var days in new[] { 0, 7 })
         {
@@ -256,9 +268,13 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
 
     private async Task ResourcesAsync()
     {
-        await ResourceAsync("Prusa MK4", "3D printing");
-        await ResourceAsync("Ultimaker", "3D printing");
-        await ResourceAsync(Laser, "Laser");
+        foreach (var (group, resources) in Groups)
+        {
+            foreach (var resource in resources)
+            {
+                await ResourceAsync(resource, group);
+            }
+        }
     }
 
     private async Task<IPage> OpenAsync(string path)

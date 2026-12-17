@@ -36,10 +36,14 @@ public sealed class SlotterServer : SlotterWebFactory
     /// </summary>
     public DateTime Today { get; } = new(2030, 1, 14);
 
-    /// <summary>Runs <paramref name="arrange"/> with the clock at <paramref name="local"/>, then sets it back to today 09:00.</summary>
-    /// <remarks>Arranges data the app only accepts ahead of time, e.g. a blocked time that has ended by now.</remarks>
+    /// <summary>Runs <paramref name="arrange"/> with the clock at <paramref name="local"/>, then sets it back to the time it showed.</summary>
+    /// <remarks>
+    /// Arranges data the app only accepts ahead of time, e.g. a blocked time that has ended by now. Open pages see the moved clock while
+    /// <paramref name="arrange"/> runs, so arrange such data before the first page is opened.
+    /// </remarks>
     public async Task AtAsync(DateTime local, Func<Task> arrange)
     {
+        var before = _time.GetUtcNow();
         _time.SetLocal(local);
         try
         {
@@ -47,7 +51,7 @@ public sealed class SlotterServer : SlotterWebFactory
         }
         finally
         {
-            _time.SetLocal(Today.AddHours(9));
+            _time.Advance(before - _time.GetUtcNow());
         }
     }
 

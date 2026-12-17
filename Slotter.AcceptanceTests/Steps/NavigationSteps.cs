@@ -119,7 +119,12 @@ public sealed class NavigationSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         var group = Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" });
-        await group.ClickAsync();
+        // A page of the group opens it expanded; a click would collapse it.
+        if (await group.GetAttributeAsync("aria-expanded") != "true")
+        {
+            await group.ClickAsync();
+        }
+
         await Expect(NavLink(page, entry)).ToBeVisibleAsync();
         // The button controls the collapsible list of the group's entries.
         var entries = page.Locator($"[id='{await group.GetAttributeAsync("aria-controls")}']").GetByRole(AriaRole.Link);

@@ -20,9 +20,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver)
     public async Task BookingsYearsAgo(int first, int second)
     {
         await driver.CreateResourceAsync(Laser);
-        var actor = driver.Actor;
-        await driver.CreateUserAsync("jdoe", [Permissions.BookResources]);
-        driver.Actor = actor;
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
         foreach (var years in new[] { first, second })
         {
             var day = Monday(driver.Server.Today.AddYears(-years));
