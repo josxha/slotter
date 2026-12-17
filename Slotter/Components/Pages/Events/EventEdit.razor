@@ -36,7 +36,7 @@ else if (loaded)
             <MudStack Spacing="3">
                 <MudTextField @bind-Value="name" Label="@L["Event_Field_Name"]" Required="true" MaxLength="Event.NameMaxLength" Disabled="Locked"
                               Error="@HasError(EventFields.Name)" ErrorText="@ErrorText(EventFields.Name)" data-testid="name"/>
-                <MudTextField @bind-Value="description" Label="@L["Event_Field_Description"]" Lines="3" Sizing="InputSizing.Auto"
+                <MudTextField @bind-Value="description" Label="@L["Event_Field_Description"]" Lines="3" MaxLines="12" Sizing="InputSizing.Auto"
                               MaxLength="Event.DescriptionMaxLength" Disabled="Locked"
                               Error="@HasError(EventFields.Description)" ErrorText="@ErrorText(EventFields.Description)"/>
 
@@ -195,7 +195,7 @@ else if (loaded)
                                 else if (q.Type == BookingAttributeType.Select)
                                 {
                                     <MudTextField @bind-Value="q.Choices" Label="@L["Event_Question_Choices"]" HelperText="@L["Event_Question_ChoicesHelp"]"
-                                                  Lines="3" Sizing="InputSizing.Auto" Disabled="Locked" data-testid="question-choices"/>
+                                                  Lines="3" MaxLines="12" Sizing="InputSizing.Auto" Disabled="Locked" data-testid="question-choices"/>
                                 }
                                 <MudTextField @bind-Value="q.Url" Label="@L["Event_Question_Url"]" HelperText="@L["Event_Question_UrlHelp"]"
                                               MaxLength="EventQuestion.UrlMaxLength" Disabled="Locked" data-testid="question-url"/>

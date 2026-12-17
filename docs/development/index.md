@@ -7,6 +7,7 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 - A [GitHub account](https://github.com/signup).
 - [Git](https://git-scm.com/downloads).
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
+- The EF Core CLI in the same major version, for schema changes: `dotnet tool install -g dotnet-ef` (or `dotnet tool update -g dotnet-ef`).
 - [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS): runs the database for development and tests.
 - [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell): installs the browser for the acceptance tests.
 - [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](https://github.com/josxha/slotter/blob/main/.github/workflows/ci.yml).
