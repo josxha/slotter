@@ -1,5 +1,6 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
+access-control: Delete the last administrator's account
 access-control: Missing permission
 access-control: Page of the app
 announcements-ui: Expired listed

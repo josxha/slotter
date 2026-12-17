@@ -91,5 +91,28 @@ public sealed class AccountSteps(SlotterDriver driver)
         Assert.True(shown.Count == 0, $"Not denied: {string.Join(", ", shown)}");
     }
 
+    /// <summary>The administrator who arranges the data is the only member, and the one acting.</summary>
+    [Given(@"^`Administrator` has exactly one member$")]
+    public Task AdministratorHasExactlyOneMember() => driver.ActAsAdministratorAsync();
+
+    [When(@"^that member deletes their own account$")]
+    public async Task DeletesOwnAccount()
+    {
+        await driver.ActAsync();
+        var page = await driver.GotoAsync("/account/manage/delete-personal-data");
+        await page.GetByLabel(driver.Text("Field_Password")).FillAsync(SlotterDriver.Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("DeletePersonalData_Submit") }).ClickAsync();
+    }
+
+    /// <summary>The message is shown on the page and the account still signs in.</summary>
+    [Then(@"^the deletion is rejected with a message that at least one administrator is required$")]
+    public async Task DeletionRejectedLastAdministrator()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("DeletePersonalData_LastAdministrator") })).ToBeVisibleAsync();
+        await driver.GotoAsync("/account/manage");
+        await Expect(page).Not.ToHaveURLAsync(new Regex("/account/login"));
+    }
+
     private static List<string> Permissions(string list) => Patterns.Quoted(list).Select(SlotterDriver.Permission).ToList();
 }

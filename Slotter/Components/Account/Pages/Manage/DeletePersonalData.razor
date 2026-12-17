@@ -74,7 +74,10 @@
         var result = await UserAdmin.DeleteOwnAccountAsync(userId);
         if (!result.Succeeded)
         {
-            throw new InvalidOperationException("Unexpected error occurred deleting user.");
+            message = result.Issues.Any(i => i.Code == Slotter.Users.UserIssueCodes.LastAdministrator)
+                ? L["DeletePersonalData_LastAdministrator"]
+                : L["DeletePersonalData_Failed"];
+            return;
         }
 
         await SignInManager.SignOutAsync();

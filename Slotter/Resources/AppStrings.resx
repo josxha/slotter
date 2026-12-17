@@ -75,6 +75,12 @@
   <data name="ConfirmEmail_Title" xml:space="preserve">
     <value>Confirm email</value>
   </data>
+  <data name="DeletePersonalData_LastAdministrator" xml:space="preserve">
+    <value>Error: At least one administrator is required. Make another user an administrator before deleting your account.</value>
+  </data>
+  <data name="DeletePersonalData_Failed" xml:space="preserve">
+    <value>Error: Your account could not be deleted.</value>
+  </data>
   <data name="DeletePersonalData_IncorrectPassword" xml:space="preserve">
     <value>Error: Incorrect password.</value>
   </data>
