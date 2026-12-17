@@ -80,7 +80,7 @@ The system SHALL record an event in the event log with acting user and option na
 - **THEN** the event log contains an entry naming the user and "Material"
 
 ### Requirement: Option pages
-Users with "manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price modes and access. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency.
+Users with "Manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price modes and access. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency.
 
 #### Scenario: Edit values
 - **WHEN** the user restricts "Resin" to role "Resin trained" and saves

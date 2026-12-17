@@ -34,7 +34,7 @@ An event SHALL have zero to 10 registration questions, each with a label (at mos
 - **THEN** the registration is rejected with a message at the question
 
 ### Requirement: Who may register
-A signed-in user SHALL register for an event if it is scheduled, has registration on, has not started, has a place left, the user is not registered for it and the user has registration access (holds a selected role, or access is "all signed-in users"; `Administrator` always has access). The permission "book resources" SHALL NOT be required. Otherwise the registration SHALL be rejected with the reason; users who may not view the event (see "Viewing an event") SHALL get "not found".
+A signed-in user SHALL register for an event if it is scheduled, has registration on, has not started, has a place left, the user is not registered for it and the user has registration access (holds a selected role, or access is "all signed-in users"; `Administrator` always has access). The permission "Book resources" SHALL NOT be required. Otherwise the registration SHALL be rejected with the reason; users who may not view the event (see "Viewing an event") SHALL get "not found".
 
 #### Scenario: Missing prerequisite role
 - **GIVEN** "Advanced 3D printing" is restricted to "3D printing basics" and "jdoe" does not hold it

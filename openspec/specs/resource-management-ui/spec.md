@@ -7,10 +7,10 @@ Defines the pages to manage resources, their access control and navigation entry
 ## Requirements
 
 ### Requirement: Permission for resource pages
-The permission catalog SHALL contain "manage resources". Only signed-in users holding it SHALL access the resource, group and option pages. Anonymous visitors SHALL be redirected to sign-in.
+The permission catalog SHALL contain "Manage resources". Only signed-in users holding it SHALL access the resource pages (`/resources`), group pages (`/resource-groups`) and option pages (`/resource-options`), each with `/new` and `/{id}`. Anonymous visitors SHALL be redirected to sign-in.
 
 #### Scenario: Unauthorized user
-- **GIVEN** a signed-in user without "manage resources"
+- **GIVEN** a signed-in user without "Manage resources"
 - **WHEN** the user opens the resource, group or option page by URL
 - **THEN** the access denied page is shown
 
@@ -19,10 +19,10 @@ The permission catalog SHALL contain "manage resources". Only signed-in users ho
 - **THEN** the visitor is redirected to the sign-in page
 
 ### Requirement: Navigation entry
-The administration navigation SHALL show "Resources", "Resource groups" and "Options" to users with "manage resources".
+The administration navigation SHALL show "Resources", "Resource groups" and "Options" to users with "Manage resources".
 
 #### Scenario: Without permission
-- **GIVEN** a user whose only permission is "manage roles"
+- **GIVEN** a user whose only permission is "Manage roles"
 - **WHEN** the user opens any page
 - **THEN** the administration navigation shows "Roles" and none of the resource entries
 
@@ -91,7 +91,7 @@ The resource list SHALL offer "copy" for every resource. It SHALL open the new r
 - **THEN** "Laser cutter 2" exists with the option "Material" and the access role "Laser", and "Laser cutter" is unchanged
 
 ### Requirement: Sort and search the resource list
-The resource list SHALL be sortable by clicking the column header of name, group, price, instances, default schedule or booking access, ascending or descending. A search field SHALL filter it by name, group and default schedule, case-insensitive. Without a sorted column the order of "Resource list" applies.
+The resource list SHALL be sortable by name, group, price, instances, default schedule or booking access, ascending or descending. A search field SHALL filter it by name, group and default schedule, case-insensitive. Without a sorted column the order of "Resource list" applies.
 
 #### Scenario: Sort and search
 - **GIVEN** resources "Laser cutter", "Prusa MK4" and "Coffee machine"

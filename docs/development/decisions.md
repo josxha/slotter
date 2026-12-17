@@ -273,3 +273,10 @@ Format:
 - Context: Administrators need to sort and search the resource, blocked time, event, participant and user lists.
 - Decision: These lists use `MudDataGrid` with single-column sort and one search field; the server-paged user list sorts in the query. Short and time-ordered lists stay `MudTable`. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-07-add-sortable-lists/design.md).
 - Consequences: Without a chosen column each list keeps its service order.
+
+## 038 – Specs state intent, design and technology live elsewhere
+- Date: 2026-12-16
+- Status: Accepted
+- Context: Specs are the source of Slotter and should hold if it is implemented with other architecture decisions. Some requirements named colours, component types, placement or technology, so a design change such as a button colour became a spec change.
+- Decision: Specs describe what users and operators can do and perceive: rules, texts, URLs, configuration keys, required distinctions and quality constraints. Concrete design lives in the theme (`SlotterTheme`) and components; technical choices in `design.md` of a change and in this log. Rule in `openspec/config.yaml`; details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-16-separate-spec-from-technology/design.md).
+- Consequences: Design changes need no spec change as long as the specs stay true. The look is reviewed through screenshots in the docs and the pull request.

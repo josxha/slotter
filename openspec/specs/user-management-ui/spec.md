@@ -7,7 +7,7 @@ Pages to list, create, edit and delete user accounts, in English and German.
 ## Requirements
 
 ### Requirement: User list
-Users with "manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method, status, roles and last activity (date, or "never"), 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
+Users with "Manage users" SHALL see page `/users` listing accounts sorted by user name with user name, full name, email, login method, status, roles and last activity (date, or "never"), 50 per page, and a search over user name, email and full name (case-insensitive, as the role member search). The page SHALL require the permission; others get the access denied page.
 
 #### Scenario: Search
 - **GIVEN** accounts "jdoe" (Jane Doe) and "ben"
@@ -15,11 +15,11 @@ Users with "manage users" SHALL see page `/users` listing accounts sorted by use
 - **THEN** only "jdoe" is listed
 
 #### Scenario: No permission
-- **WHEN** a user without "manage users" opens `/users`
+- **WHEN** a user without "Manage users" opens `/users`
 - **THEN** the access denied page is shown
 
 ### Requirement: Create form
-The page SHALL offer "New user" with fields user name, email, first name, last name, one field per defined attribute, role checkboxes (only with "manage roles"; roles with permissions the user does not hold are disabled), and a choice "Send invitation" (default) or "Set password"; "Set password" shows the password field. A hint SHALL state that the invitation asks the user to set a password.
+The page SHALL offer "New user" with fields user name, email, first name, last name, one field per defined attribute, a role selection (only with "Manage roles"; roles with permissions the user does not hold cannot be selected), and a choice "Send invitation" (default) or "Set password"; "Set password" shows the password field. A hint SHALL state that the invitation asks the user to set a password.
 
 #### Scenario: Create with invitation
 - **WHEN** the user fills user name and email, keeps "Send invitation" and saves
@@ -66,10 +66,10 @@ Deleting an account SHALL require confirming a dialog that names the account, st
 - **THEN** "ben" still exists
 
 ### Requirement: Navigation entry
-The "Administration" group SHALL contain an entry "Users" shown only to users with "manage users".
+The "Administration" group SHALL contain an entry "Users" shown only to users with "Manage users".
 
 #### Scenario: Entry visible
-- **GIVEN** a user whose role has "manage users"
+- **GIVEN** a user whose role has "Manage users"
 - **WHEN** the user opens the "Administration" group
 - **THEN** the "Users" entry is shown
 
@@ -82,7 +82,7 @@ All texts of the user pages, including login method names, hints, dialogs and me
 - **THEN** all labels, buttons and messages are German
 
 ### Requirement: Sort the user list
-The user list SHALL be sortable by clicking the column header of user name, full name, email or last activity, ascending or descending, across all pages. Accounts without the value SHALL come last in both directions; ties SHALL be ordered by user name.
+The user list SHALL be sortable by user name, full name, email or last activity, ascending or descending, across all pages. Accounts without the value SHALL come last in both directions; ties SHALL be ordered by user name.
 
 #### Scenario: Sort by last activity
 - **GIVEN** "zoe" was last active on 2027-01-01, "admin" on 2027-02-01 and "bob" never

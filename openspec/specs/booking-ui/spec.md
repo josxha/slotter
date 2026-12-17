@@ -7,24 +7,24 @@ Pages to book resources, view a booking, list one's own bookings, and cancel or 
 ## Requirements
 
 ### Requirement: Navigation entry and page access
-Users holding "book resources" SHALL see the navigation entry "Book" leading to `/book`. Other users, also holders of only "book for others", SHALL NOT see the entry and SHALL get "access denied" on `/book`.
+Users holding "Book resources" SHALL see the navigation entry "Book" leading to `/book`. Other users, also holders of only "Book for others", SHALL NOT see the entry and SHALL get "access denied" on `/book`.
 
 #### Scenario: User without booking permission
-- **GIVEN** "max" holds "book for others" but not "book resources"
+- **GIVEN** "max" holds "Book for others" but not "Book resources"
 - **WHEN** "max" opens `/book`
 - **THEN** the access denied page is shown and the navigation has no "Book" entry
 
 ### Requirement: Resource selection
-The booking page SHALL show the resources the user the booking is for may book as selectable chips (several selectable), with group filter chips above; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "book without access"; resources already on the booking SHALL stay selectable.
+The booking page SHALL show the resources the user the booking is for may book for selection (several selectable), with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "Book without access"; resources already on the booking SHALL stay selectable.
 
 #### Scenario: Only bookable resources
-- **GIVEN** "jdoe" holds "book resources" and has access to "Prusa MK4" but not to "Laser cutter"
+- **GIVEN** "jdoe" holds "Book resources" and has access to "Prusa MK4" but not to "Laser cutter"
 - **WHEN** "jdoe" opens `/book`
-- **THEN** "Prusa MK4" is shown as chip and "Laser cutter" is not
+- **THEN** "Prusa MK4" is offered and "Laser cutter" is not
 
 #### Scenario: Group filter
 - **GIVEN** "Prusa MK4" in group "3D printing" and "Laser cutter" in group "Laser"
-- **WHEN** the user selects the group chip "Laser"
+- **WHEN** the user selects the group "Laser"
 - **THEN** only "Laser cutter" is shown
 
 #### Scenario: Values of the booking's user
@@ -37,7 +37,7 @@ The booking page SHALL show the resources the user the booking is for may book a
 - **THEN** the resource with id 3 is selected
 
 ### Requirement: Booking form fields
-After resources, the page SHALL ask for the duration in hours in steps of the common slot grid, at least the longest minimum duration of the selected resources. After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and the checkbox "send reminder", on by default.
+After resources, the page SHALL ask for the duration in hours in steps of the common slot grid, at least the longest minimum duration of the selected resources. After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
 
 #### Scenario: Required option
 - **GIVEN** "Prusa MK4" with required option "Material"
@@ -76,7 +76,7 @@ The edit form SHALL show the result of the rule and conflict check for the curre
 - **THEN** Monday's start times are shown again without 13:00 and no error message is shown
 
 ### Requirement: After saving
-After a successful save the user SHALL be taken to the booking details page with a success message.
+After a successful save the user SHALL be taken to the booking details page with a success message. If the user may not open the booking (see bookings, "View bookings permission"), the calendar SHALL open instead (see "Book for another user").
 
 #### Scenario: Save
 - **WHEN** "jdoe" saves a valid booking
@@ -98,7 +98,7 @@ All texts of the booking pages SHALL be available in English and German. Dates a
 - **THEN** all labels are German
 
 ### Requirement: Bookings page
-`/bookings` SHALL list the current user's bookings that have not ended, sorted by start, and their event registrations (see event-registration-ui, "Registrations in my bookings"). Cancelled bookings SHALL be shown only with the filter "show cancelled". Holders of "View bookings" SHALL get a second tab "All bookings" (see below). The navigation entry and the page title SHALL be "Bookings" for signed-in users; the tab of the own bookings SHALL be "My bookings".
+`/bookings` SHALL list the current user's bookings that have not ended, sorted by start, and their event registrations (see event-registration-ui, "Registrations in my bookings"). Cancelled bookings SHALL be shown only with the filter "show cancelled". Holders of "View bookings" SHALL get a second view "All bookings" (see below). The navigation entry and the page title SHALL be "Bookings" for signed-in users; the view of the own bookings SHALL be "My bookings".
 
 #### Scenario: Upcoming bookings
 - **GIVEN** "jdoe" has bookings on Monday and Wednesday and one that ended yesterday
@@ -106,9 +106,9 @@ All texts of the booking pages SHALL be available in English and German. Dates a
 - **THEN** the Monday and Wednesday bookings are listed in this order
 
 #### Scenario: No tab for bookings made for others
-- **GIVEN** "assistant" holds "book for others" but not "View bookings"
+- **GIVEN** "assistant" holds "Book for others" but not "View bookings"
 - **WHEN** "assistant" opens `/bookings`
-- **THEN** only the bookings for "assistant" are listed and there are no tabs
+- **THEN** only the bookings for "assistant" are listed and there is no view "All bookings"
 
 #### Scenario: Navigation entry and title
 - **GIVEN** a signed-in user
@@ -123,7 +123,7 @@ The details page SHALL show "Cancel" with a confirmation dialog (stating the dea
 - **THEN** "Cancel" is shown and "Edit" is not
 
 ### Requirement: All bookings
-The tab "All bookings" SHALL list bookings of all users with interval, resources, user the booking is for, booking user, total and status. Filters: period (default: from today, open end), resource, text search on username, email and full name, and "show cancelled". The list SHALL be sorted by start and paged.
+The view "All bookings" SHALL list bookings of all users with interval, resources, user the booking is for, booking user, total and status. Filters: period (default: from today, open end), resource, text search on username, email and full name, and "show cancelled". The list SHALL be sorted by start and paged.
 
 #### Scenario: Filter by resource
 - **GIVEN** "desk" holds "View bookings"; bookings exist for "Laser cutter" and "Prusa MK4"
@@ -131,15 +131,15 @@ The tab "All bookings" SHALL list bookings of all users with interval, resources
 - **THEN** only bookings with "Laser cutter" are listed
 
 ### Requirement: History on the details page
-The details page SHALL list the history entries newest first, each with time, acting user and a summary ("note and interval changed"). Selecting a change entry SHALL show each changed field as lines: unchanged lines plain, removed lines red with "−", added lines green with "+". Multi-line notes SHALL be compared line by line; resources and attributes SHALL use one line per item.
+The details page SHALL list the history entries newest first, each with time, acting user and a summary ("note and interval changed"). Selecting a change entry SHALL show each changed field as lines: unchanged lines plain, removed lines marked with "−", added lines marked with "+"; removed and added lines SHALL be distinguishable not only by the sign. Multi-line notes SHALL be compared line by line; resources and attributes SHALL use one line per item.
 
 #### Scenario: Show a note change
 - **GIVEN** a history entry where the note changed from "PLA\nRoom 2" to "PETG\nRoom 2"
 - **WHEN** the user selects the entry
-- **THEN** "− PLA" is shown in red, "+ PETG" in green and "Room 2" plain
+- **THEN** "− PLA" is shown as removed, "+ PETG" as added and "Room 2" plain
 
 ### Requirement: Day selection
-After the duration, the page SHALL show a month calendar starting with the current month. Days with at least one free start time SHALL be selectable; past days and days without free start time SHALL be disabled. The user SHALL move between months. If the shown month has no free start time, the page SHALL say so.
+After the duration, the page SHALL show the days of a month, starting with the current month. Days with at least one free start time SHALL be selectable; past days and days without free start time SHALL be disabled. The user SHALL move between months. If the shown month has no free start time, the page SHALL say so.
 
 #### Scenario: Fully booked day
 - **GIVEN** "Laser cutter" with 1 instance is booked Monday 12:00–18:00 and opening hours are Monday 12:00–18:00
@@ -168,12 +168,12 @@ After a day is selected, the page SHALL show every free start time of that day o
 - **THEN** the form shows the check result and the new price
 
 ### Requirement: Any of a group
-For each selected group with at least two resources the user the booking is for may book, the booking page SHALL offer a chip "any" directly before the group's resources. Selecting it SHALL deselect single resources of that group, and selecting a single resource of the group SHALL deselect it. It can be combined with resources of other groups.
+For each selected group with at least two resources the user the booking is for may book, the booking page SHALL offer the choice "any" together with the group's resources. Selecting it SHALL deselect single resources of that group, and selecting a single resource of the group SHALL deselect it. It can be combined with resources of other groups.
 
 #### Scenario: Any chip for a selected group
 - **GIVEN** "Prusa MK4", "Prusa XL" and "Bambu X1" in group "3D printing"; "jdoe" has access to "Prusa MK4" and "Prusa XL" only
-- **WHEN** "jdoe" selects the group chip "3D printing"
-- **THEN** the chip "any" is shown directly before "Prusa MK4" and "Prusa XL"
+- **WHEN** "jdoe" selects the group "3D printing"
+- **THEN** "any" is offered together with "Prusa MK4" and "Prusa XL"
 
 #### Scenario: Any deselects single resources of the group
 - **GIVEN** "Prusa MK4" is selected
@@ -187,8 +187,8 @@ For each selected group with at least two resources the user the booking is for 
 
 #### Scenario: No any with one resource
 - **GIVEN** "jdoe" may book only one resource of group "Laser"
-- **WHEN** "jdoe" selects the group chip "Laser"
-- **THEN** no chip "any" is shown for "Laser"
+- **WHEN** "jdoe" selects the group "Laser"
+- **THEN** no "any" is offered for "Laser"
 
 ### Requirement: Resource choice
 For each "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resources. The booking SHALL contain the chosen resource. If no resource of a group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
@@ -243,15 +243,15 @@ Booking lists and the booking details page SHALL show "Event" and the event name
 - **THEN** the booking of "Laser cutter" shows "Event: Laser cutter introduction" without "Cancel"
 
 ### Requirement: Book for another user
-For holders of "book for others" and administrators, the booking page SHALL show a required field "Book for" that searches active users, and a button "For me" that fills in the signed-in user. The resources and later steps SHALL be shown only after a user is chosen. Choosing a user SHALL restart the booking at the resources and offer what may be booked for that user. The booking SHALL be saved for that user.
+For holders of "Book for others" and administrators, the booking page SHALL show a required field "Book for" that searches active users, and a button "For me" that fills in the signed-in user. The resources and later steps SHALL be shown only after a user is chosen. Choosing a user SHALL restart the booking at the resources and offer what may be booked for that user. The booking SHALL be saved for that user.
 
 #### Scenario: Staff book for a member
-- **GIVEN** "assistant" holds "book resources" and "book for others", and "Laser cutter" is bookable only by role "Laser", which "jdoe" holds and "assistant" does not
+- **GIVEN** "assistant" holds "Book resources" and "Book for others", and "Laser cutter" is bookable only by role "Laser", which "jdoe" holds and "assistant" does not
 - **WHEN** "assistant" chooses "jdoe" in "Book for"
 - **THEN** "Laser cutter" is offered with the start times of the opening hours that apply to "jdoe", and the saved booking is for "jdoe"
 
 #### Scenario: Book without access
-- **GIVEN** "assistant" holds "book for others" and "book without access"
+- **GIVEN** "assistant" holds "Book for others" and "Book without access"
 - **WHEN** "assistant" chooses "jdoe" in "Book for"
 - **THEN** all resources are offered, including those "jdoe" has no access to
 
@@ -261,21 +261,21 @@ For holders of "book for others" and administrators, the booking page SHALL show
 - **THEN** "bsmith" is not offered, and a new booking for "bsmith" is rejected
 
 #### Scenario: Calendar after saving without view bookings
-- **GIVEN** "assistant" holds "book for others" but not "view bookings"
+- **GIVEN** "assistant" holds "Book for others" but not "View bookings"
 - **WHEN** "assistant" saves a booking for "jdoe"
 - **THEN** the calendar opens instead of the booking
 
 #### Scenario: User required first
-- **GIVEN** "assistant" holds "book resources" and "book for others"
+- **GIVEN** "assistant" holds "Book resources" and "Book for others"
 - **WHEN** "assistant" opens `/book`
 - **THEN** only "Book for" and "For me" are shown, and the resources appear after "assistant" chooses a user or selects "For me"
 
 #### Scenario: From the calendar
-- **GIVEN** "assistant" holds "book for others" and opens `/book?resource=3&start=2027-01-04T10:00&end=2027-01-04T11:00` from the calendar
+- **GIVEN** "assistant" holds "Book for others" and opens `/book?resource=3&start=2027-01-04T10:00&end=2027-01-04T11:00` from the calendar
 - **WHEN** "assistant" chooses "jdoe" in "Book for"
 - **THEN** before the choice only "Book for", "For me" and a hint to choose the user are shown, and after it resource 3 and the time are preselected if "jdoe" may book them
 
 #### Scenario: Without book for others
-- **GIVEN** "jdoe" holds "book resources" but not "book for others"
+- **GIVEN** "jdoe" holds "Book resources" but not "Book for others"
 - **WHEN** "jdoe" opens `/book`
 - **THEN** no "Book for" field is shown

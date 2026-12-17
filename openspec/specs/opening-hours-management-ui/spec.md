@@ -7,10 +7,10 @@ Defines the opening hours management pages and who may use them.
 ## Requirements
 
 ### Requirement: Permission to manage opening hours
-Only signed-in users with the permission "manage opening hours" SHALL access the opening hours management pages and change schedules. A user SHALL have this permission if any of their roles holds it.
+Only signed-in users with the permission "Manage opening hours" SHALL access `/opening-hours`, `/opening-hours/new` and `/opening-hours/{id}` and change schedules. A user SHALL have this permission if any of their roles holds it.
 
 #### Scenario: Authorized user
-- **GIVEN** a user who holds a role with the permission "manage opening hours"
+- **GIVEN** a user who holds a role with the permission "Manage opening hours"
 - **WHEN** the user signs in and opens the opening hours page
 - **THEN** the list of schedules is shown
 
@@ -32,7 +32,7 @@ The management page SHALL list all schedules sorted by name, showing name, paren
 - **THEN** "Building" is listed before "Lab" and "Lab" shows parent "Building" and the validity start
 
 ### Requirement: Create and edit a schedule
-An authorized user SHALL create and edit a schedule in one form: name, optional parent, optional validity period, per weekday an open/closed switch with one or more time windows, and the list of exceptions. Validation errors SHALL be shown next to the affected field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a schedule in one form: name, optional parent, optional validity period, per weekday open or closed with one or more time windows, and the list of exceptions. Validation errors SHALL be shown next to the affected field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Create the lab schedule
 - **WHEN** an authorized user creates "Lab" with Monday–Thursday 12:30–18:30 and Friday 12:30–15:30 and saves
@@ -89,7 +89,7 @@ An authorized user SHALL delete a schedule only after confirming a dialog. If th
 - **THEN** "Lab" still exists
 
 ### Requirement: Localized UI
-All texts of the opening hours pages, including validation messages, SHALL be available in English and German following the active UI culture. Times SHALL be shown in 24-hour format `HH:mm`; dates in the culture's short date format.
+All texts of the opening hours pages, including validation messages, SHALL be available in English and German following the active UI culture. Opening times SHALL be shown in 24-hour format `HH:mm` in every language, with midnight as "00:00"; dates in the culture's short date format.
 
 #### Scenario: German UI
 - **GIVEN** the UI culture is German
@@ -105,12 +105,12 @@ The schedule list SHALL offer "copy" for every schedule. It SHALL open the new s
 - **THEN** a second schedule "Summer semester" exists with the same hours and exception, and "Winter semester" is unchanged
 
 ### Requirement: Choose a schedule colour
-The schedule form SHALL offer the colour of the schedule, with an empty choice for no colour. The list SHALL show the colour of each schedule as a swatch. Copying a schedule SHALL copy its colour.
+The schedule form SHALL offer the colour of the schedule, with an empty choice for no colour. The list SHALL show the colour of each schedule. Copying a schedule SHALL copy its colour.
 
 #### Scenario: Colour in the list
 - **GIVEN** "Lab" has colour green
 - **WHEN** an authorized user opens the opening hours page
-- **THEN** "Lab" is listed with a green swatch
+- **THEN** "Lab" is listed with colour green
 
 #### Scenario: Copy keeps the colour
 - **GIVEN** "Lab" has colour green

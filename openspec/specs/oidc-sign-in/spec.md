@@ -64,7 +64,7 @@ The system SHALL find the account of an OIDC user only by provider and subject. 
 
 ### Requirement: Profile update on every sign-in
 
-On every OIDC sign-in, the system SHALL overwrite email, first name and last name of the account with the claims; a missing or empty claim SHALL leave the stored value unchanged. Mapped custom attributes SHALL be set to the claim value; a missing or empty claim SHALL clear the attribute, because the provider is its only source. A changed user name or email that collides with another account SHALL leave that field unchanged and be logged as a warning.
+On every OIDC sign-in, the system SHALL overwrite user name, email, first name and last name of the account with the claims; a missing or empty claim SHALL leave the stored value unchanged. Mapped custom attributes SHALL be set to the claim value; a missing or empty claim SHALL clear the attribute, because the provider is its only source. A changed user name or email that collides with another account SHALL leave that field unchanged; the sign-in SHALL succeed.
 
 #### Scenario: Name changed at the provider
 - **WHEN** a linked user signs in and the provider returns a new last name

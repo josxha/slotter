@@ -7,23 +7,23 @@ Defines the pages to manage roles, their permissions and members, and how naviga
 ## Requirements
 
 ### Requirement: Role list
-Users with "manage roles" SHALL see a page listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
+Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
 
 #### Scenario: List roles
-- **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "manage opening hours")
+- **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
 - **WHEN** an authorized user opens the role page
-- **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "manage opening hours"
+- **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "Manage opening hours"
 
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and one checkbox per permission with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only.
 
 #### Scenario: Create a role
-- **WHEN** the user creates "Student assistant", checks "manage opening hours" and saves
+- **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
 - **THEN** the role is saved and a success message is shown
 
 #### Scenario: Permissions by category
 - **WHEN** the user opens the role form
-- **THEN** "book for others" is listed under "Bookings" and "manage opening hours" under "Resources"
+- **THEN** "Book for others" is listed under "Bookings" and "Manage opening hours" under "Resources"
 
 #### Scenario: Duplicate name
 - **WHEN** the user saves a role with the name of an existing role
@@ -31,7 +31,7 @@ An authorized user SHALL create and edit a role in one form: name and one checkb
 
 #### Scenario: Administrator read-only
 - **WHEN** the user opens `Administrator`
-- **THEN** the name field and permission checkboxes are disabled and all permissions are checked
+- **THEN** name and permissions cannot be changed and all permissions are selected
 
 ### Requirement: Manage members of a role
 The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role.
@@ -54,7 +54,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** "jdoe" still holds the role
 
 #### Scenario: Non-administrator opens Administrator
-- **GIVEN** a user who holds "manage roles" but not `Administrator`
+- **GIVEN** a user who holds "Manage roles" but not `Administrator`
 - **WHEN** the user opens `Administrator`
 - **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
 
@@ -64,7 +64,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** the rejection message is shown and the member remains
 
 ### Requirement: Delete a role from the UI
-An authorized user SHALL delete a role other than `Administrator` only after confirming a dialog that states the number of members who lose the role. `Administrator` SHALL offer no delete action. A rejection because resources or option values use the role SHALL be shown with their names.
+An authorized user SHALL delete a role other than `Administrator` only after confirming a dialog that states the number of members who lose the role. `Administrator` SHALL offer no delete action. A rejection because resources, role schedules, option values or events use the role (see access-control, "Delete a role") SHALL be shown with their names.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "Student assistant" (3 members) and confirms the dialog stating 3 members
@@ -83,7 +83,7 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 The navigation SHALL group management pages under an entry "Administration". Each page entry SHALL be shown only to users who hold its permission. The group SHALL be hidden when the user holds none of them.
 
 #### Scenario: Permission-filtered menu
-- **GIVEN** a user whose only role has "manage opening hours"
+- **GIVEN** a user whose only role has "Manage opening hours"
 - **WHEN** the user opens the "Administration" group
 - **THEN** the opening hours entry is shown and the roles entry is not
 
