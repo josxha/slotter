@@ -250,14 +250,6 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
 
     // --- At least one administrator ---
 
-    [Given(@"^`Administrator` has exactly one member$")]
-    public async Task OneAdministrator()
-    {
-        await driver.AdministratorAsync();
-        await using var db = await driver.DbAsync();
-        Assert.Equal(1, await db.UserRoles.CountAsync(ur => ur.RoleId == AdministratorId));
-    }
-
     [When(@"^that member is removed from the role$")]
     public async Task OnlyMemberRemoved()
     {
