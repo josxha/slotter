@@ -305,9 +305,11 @@ public sealed class SlotterDriver
 
     /// <summary>
     /// Blocks <paramref name="resources"/> from <paramref name="start"/> to <paramref name="end"/> (local times; null = until further notice)
-    /// for <paramref name="instances"/> (null = all). A start in the past is arranged with the clock set back.
+    /// for <paramref name="instances"/> (null = all); <paramref name="cancel"/> decides per conflicting booking id. A start in the past is
+    /// arranged with the clock set back.
     /// </summary>
-    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime? end, string reason, int? instances = null)
+    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime? end, string reason, int? instances = null,
+        IReadOnlyDictionary<int, bool>? cancel = null)
     {
         var admin = await AdminAsync();
         var input = new Slotter.BlockedTimes.BlockedTimeInput(resources.Select(Resource).ToList(), start, end, instances, reason);
@@ -315,7 +317,7 @@ public sealed class SlotterDriver
         await Server.AtAsync(Earlier(start), async () =>
         {
             using var scope = Server.Services.CreateScope();
-            var result = await scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>().SaveAsync(admin, null, null, input, null);
+            var result = await scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>().SaveAsync(admin, null, null, input, cancel);
             Check(result.Succeeded, $"block {string.Join(", ", resources)}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
             id = result.Id;
         });
@@ -667,6 +669,15 @@ public sealed class SlotterDriver
         Check(result!.Succeeded, $"book {string.Join(", ", resources)}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
+    }
+
+    /// <summary>Cancels booking <paramref name="id"/>, as the administrator.</summary>
+    public async Task CancelBookingAsync(int id)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<BookingService>().CancelAsync(admin, id);
+        Check(result.Succeeded, $"cancel booking {id}: {string.Join(", ", result.Problems)}");
     }
 
     /// <summary>Replaces the note of booking <paramref name="id"/>, as the administrator.</summary>

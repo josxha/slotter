@@ -125,7 +125,10 @@ export function attach(handle, root, dotnet) {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", cancel);
     root.addEventListener("touchmove", onTouchMove, { passive: false });
+    // Marks the grid as ready for selection, e.g. for tests that must not press before the listeners exist.
+    root.dataset.selectable = "";
     handlers.set(handle, () => {
+        delete root.dataset.selectable;
         root.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);

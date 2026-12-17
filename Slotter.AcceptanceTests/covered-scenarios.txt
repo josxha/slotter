@@ -19,9 +19,54 @@ blocked-time-management-ui: Maintenance next week
 blocked-time-management-ui: Search by reason
 blocked-time-management-ui: Select a group
 blocked-time-management-ui: Without permission
+booking-calendar: Adjacent bookings share a row
+booking-calendar: All instances blocked
+booking-calendar: All instances blocked for some hours
+booking-calendar: All instances used at one moment
+booking-calendar: Blocked resource of an event
+booking-calendar: Blocked time
+booking-calendar: Booking by another user
+booking-calendar: Booking kept during a full block
+booking-calendar: Booking of another user
+booking-calendar: Cancelled booking
+booking-calendar: Choice is kept
+booking-calendar: Click uses the minimum duration
+booking-calendar: Closed day
+booking-calendar: Day open only for another role
+booking-calendar: Drag over free slots
+booking-calendar: Filter by group
+booking-calendar: First visit on a phone
+booking-calendar: First visit on a wide screen
+booking-calendar: Four laser cutters, two bookings at once
 booking-calendar: German calendar
+booking-calendar: Highlight shows the booked interval
+booking-calendar: Interval rejected by the booking rules
+booking-calendar: Minimum duration reaches a taken slot
+booking-calendar: Next day
+booking-calendar: Next week
+booking-calendar: No bookings
+booking-calendar: No selection without access
 booking-calendar: Not signed in
+booking-calendar: One instance
+booking-calendar: Open for registration
 booking-calendar: Open the calendar
+booking-calendar: Organizer
+booking-calendar: Own booking
+booking-calendar: Own booking of a viewer
+booking-calendar: Partial block
+booking-calendar: Range from opening hours
+booking-calendar: Resource without access
+booking-calendar: Schedule without colour
+booking-calendar: Selection stops at a booking
+booking-calendar: Shared link
+booking-calendar: Skip the weekend
+booking-calendar: Time passes
+booking-calendar: Today on a closed day
+booking-calendar: Two blocked times together
+booking-calendar: Valid selection opens the booking page
+booking-calendar: Viewer
+booking-calendar: Viewer without permissions
+booking-calendar: Week without weekend
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
 booking-ui: Book without access
