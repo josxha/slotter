@@ -13,14 +13,14 @@ public sealed class NavigationSteps(SlotterDriver driver)
     private string? _group;
 
     /// <summary>
-    /// Signs the named user in first; a user no step arranged holds "book resources". The calendar shows the resources "Laser cutter"
+    /// Signs the named user in first; a user no step arranged holds "book resources". Pages that list resources show "Laser cutter"
     /// and "Prusa MK4" if no step arranged any, so "all resources" means something.
     /// </summary>
     [When(@"^""(\w+)"" opens `([^`]+)`$")]
     public async Task UserOpens(string userName, string path)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
-        if (path.StartsWith("/calendar") && driver.ResourceNames.Count == 0)
+        if ((path.StartsWith("/calendar") || path.StartsWith("/book")) && driver.ResourceNames.Count == 0)
         {
             await driver.CreateResourceAsync("Laser cutter");
             await driver.CreateResourceAsync("Prusa MK4");
@@ -33,14 +33,19 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [When(@"^the user opens `([^`]+)`$")]
     public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
 
+    /// <summary>The user holds every permission, so the page itself is shown and not the access denied page.</summary>
+    [When(@"^an authorized user opens `([^`]+)`$")]
+    public async Task AuthorizedUserOpens(string path)
+    {
+        await driver.EnsureUserAsync(AccountSteps.DefaultUser, [.. Permissions.All]);
+        await UserOpens(AccountSteps.DefaultUser, path);
+    }
+
     [When(@"^the user opens any page$")]
     public Task TheUserOpensAnyPage() => TheUserOpens("/");
 
-    [When(@"^an anonymous visitor opens `([^`]+)`$")]
-    public Task AnonymousOpens(string path) => driver.GotoAsync(path);
-
-    [When(@"^a visitor who is not signed in opens the resource page by URL$")]
-    public Task AnonymousOpensResources() => driver.GotoAsync("/resources");
+    [When(@"^a visitor who is not signed in opens `([^`]+)`$")]
+    public Task VisitorOpens(string path) => driver.GotoAsync(path);
 
     [When(@"^the user opens the resource, group or option page by URL$")]
     public async Task OpensResourcePages()
@@ -74,12 +79,8 @@ public sealed class NavigationSteps(SlotterDriver driver)
     public async Task GroupExpanded() =>
         await Expect(Navigation(await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = _group, Expanded = true })).ToBeVisibleAsync();
 
-    [Then(@"^the access denied page is shown and the navigation has no ""([^""]+)"" entry$")]
-    public async Task AccessDeniedWithoutEntry(string entry)
-    {
-        await driver.ExpectAccessDeniedAsync();
-        await EntryNotShown(entry);
-    }
+    [Then(@"^the navigation has no ""([^""]+)"" entry$")]
+    public Task NoEntry(string entry) => EntryNotShown(entry);
 
     [Then(@"^the (.+) entry is shown and the (.+) entry is not$")]
     public async Task OneEntryShownOtherNot(string shown, string hidden)

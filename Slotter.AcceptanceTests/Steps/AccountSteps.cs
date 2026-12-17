@@ -32,33 +32,22 @@ public sealed class AccountSteps(SlotterDriver driver)
         return driver.CreateUserAsync(userName, held);
     }
 
-    [Given(@"^""(\w+)"" is signed in without any permission$")]
-    public async Task SignedInWithoutPermission(string userName)
-    {
-        await driver.CreateUserAsync(userName, []);
-        await driver.SignInAsync(userName);
-    }
+    [Given(@"^""(\w+)"" holds no permission$")]
+    public Task UserHoldsNothing(string userName) => driver.CreateUserAsync(userName, []);
 
-    [Given(@"^a signed-in user$")]
-    public Task SignedInUser() => SignedInWithoutPermission(DefaultUser);
+    [Given(@"^a user who holds " + PermissionList + "$")]
+    [Given(@"^a user who holds only (""[^""]+"")$")]
+    public Task AUserHolds(string permissions) => UserHolds(DefaultUser, permissions);
 
-    /// <summary>The user holds every other permission, so a check of the wrong permission shows up.</summary>
-    [Given(@"^a signed-in user without ""([^""]+)""$")]
-    public async Task SignedInUserWithout(string permission)
-    {
-        await driver.CreateUserAsync(DefaultUser, Slotter.Authorization.Permissions.All.Except([SlotterDriver.Permission(permission)]).ToList());
-        await driver.SignInAsync(DefaultUser);
-    }
+    [Given(@"^a user who holds " + PermissionList + " but not " + PermissionList + "$")]
+    public Task AUserHoldsButNot(string permissions, string notHeld) => UserHoldsButNot(DefaultUser, permissions, notHeld);
 
-    [Given(@"^a user whose only (?:role has|permission is) ""([^""]+)""$")]
-    public Task UserWithOnlyPermission(string permission) => driver.CreateUserAsync(DefaultUser, [SlotterDriver.Permission(permission)]);
+    [Given(@"^a user who holds no permission$")]
+    public Task AUserHoldsNothing() => UserHoldsNothing(DefaultUser);
 
-    [When(@"^a signed-in user without roles views the navigation$")]
-    public async Task UserWithoutRolesViewsNavigation()
-    {
-        await SignedInWithoutPermission(DefaultUser);
-        await driver.GotoAsync("/");
-    }
+    /// <summary>Applies to the browser opened by the next step.</summary>
+    [Given(@"^the UI language is German$")]
+    public void UiLanguageGerman() => driver.Locale = "de-DE";
 
     [Given(@"^an anonymous visitor who opened the booking calendar and was redirected to sign-in$")]
     public async Task VisitorRedirectedFromCalendar()
@@ -76,7 +65,6 @@ public sealed class AccountSteps(SlotterDriver driver)
     }
 
     [Then(@"^the sign-in page is shown$")]
-    [Then(@"^the visitor is redirected to the sign-in page$")]
     public async Task SignInPageShown()
     {
         var page = await driver.PageAsync();

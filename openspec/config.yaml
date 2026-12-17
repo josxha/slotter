@@ -18,7 +18,7 @@ rules:
     - Keep design and technology out: no colours, component types (chip, dropdown, tab, switch), placement or pixel values (viewport widths that switch behavior are allowed), and no language, framework, library, class, table, transaction or cookie names. Design lives in the code's theme and components, technical choices in design.md and the decision log.
     - Keep each requirement under 500 characters; split it or move details into scenarios.
     - Write MODIFIED requirements against the current text in openspec/specs/ and include the full new version.
-    - Scenario steps run as acceptance tests (docs/development/index.md#acceptance-tests). One action or check per step. Reuse the phrasing of existing steps, e.g. `"jdoe" holds "Book resources"`, `"jdoe" opens `/book``, `a user with German UI opens `/book``, `the access denied page is shown`, `all labels are German`.
+    - Scenario steps run as acceptance tests (docs/development/index.md#acceptance-tests). One action or check per step; pages are named by URL. Cross-cutting steps use these phrasings - `"jdoe" holds "Book resources"` (with `and "…"`, `but not "…"`), `"jdoe" holds no permission`, `a user who holds "…"`, `a user who holds only "…"`, `a user who holds no permission`, `"jdoe" opens `/book``, `the user opens `/book``, `an authorized user opens `/book``, `a visitor who is not signed in opens `/book``, `the UI language is German`, `the access denied page is shown`, `the sign-in page is shown`, `the navigation has no "Book" entry`, `all labels are German`.
   tasks:
     - State how each task is verified, preferably by a named unit or integration test.
     - Include tasks to update docs/ (user guide, operations, development) where the change affects them.
