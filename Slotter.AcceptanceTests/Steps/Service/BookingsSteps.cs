@@ -358,7 +358,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     public async Task ResourceDeleted(string resource)
     {
         var admin = await driver.AdministratorAsync();
-        var result = await driver.WithAsync<BookingService, ResourceResult>(s => s.DeleteResourceAsync(admin, driver.Resource(resource)));
+        var result = await driver.WithAsync<EventService, ResourceResult>(s => s.DeleteResourceAsync(admin, driver.Resource(resource)));
         Assert.True(result.Succeeded);
     }
 

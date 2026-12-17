@@ -522,7 +522,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     private async Task DeleteAsync(string name)
     {
-        _save = await driver.WithAsync<ResourceService, ResourceResult>(async s => await s.DeleteAsync(await driver.AdministratorAsync(), driver.Resource(name)));
+        _save = await driver.WithAsync<Slotter.Events.EventService, ResourceResult>(async s => await s.DeleteResourceAsync(await driver.AdministratorAsync(), driver.Resource(name)));
         Assert.True(_save.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
     }
 

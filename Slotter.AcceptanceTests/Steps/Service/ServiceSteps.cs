@@ -76,10 +76,22 @@ public sealed class ServiceSteps(SlotterDriver driver)
     }
 
     /// <summary>Like <see cref="Matches(BookingProblem, string)"/> for a problem of an event save.</summary>
-    public bool Matches(EventProblem problem, string message) =>
-        problem.Detail is { } detail
-            ? Matches(problem.Resource is not null && detail.Resource is null ? detail with { Resource = problem.Resource } : detail, message)
-            : Text(problem).Contains(message, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(EventProblem problem, string message)
+    {
+        if (problem.Detail is { } detail)
+        {
+            return Matches(problem.Resource is not null && detail.Resource is null ? detail with { Resource = problem.Resource } : detail, message);
+        }
+
+        var code = message switch
+        {
+            "ended events cannot be changed" => EventProblemCode.Ended,
+            "changed in the meantime" => EventProblemCode.ChangedMeanwhile,
+            "cancel the event first" => EventProblemCode.CancelFirst,
+            _ => (EventProblemCode?)null,
+        };
+        return code is not null ? problem.Code == code : Text(problem).Contains(message, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Asserts that <paramref name="problems"/> has one that <see cref="Matches(BookingProblem, string)"/> the message.</summary>
     public void AssertReported(IReadOnlyList<BookingProblem> problems, string message) =>

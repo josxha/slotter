@@ -206,6 +206,42 @@ event-registration-ui: Restricted event hidden
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration
+events: Actor deleted
+events: Assigned by someone else
+events: Book during an event
+events: Booking in the period
+events: Cancel an introduction
+events: Cancelled by someone else
+events: Changed in the meantime
+events: Create an introduction
+events: Deactivated account
+events: Delete a cancelled event
+events: Delete an upcoming event
+events: End before start
+events: Ended event
+events: Event cancelled
+events: Event moved
+events: Log a cancellation
+events: Log a new responsible user
+events: Machine out of order
+events: Missing name
+events: Missing reason
+events: Move an event
+events: Odd times
+events: Own event
+events: Printer blocked during a workshop
+events: Question added
+events: Resource deleted
+events: Resource deleted (2)
+events: Responsible account deleted
+events: Responsible user in history
+events: Running event changed
+events: Saved without changes
+events: Second event at the same time
+events: Start in the past
+events: Two of four printers used
+events: Use the lasers, block the printer
+events: Without permission
 home-page: Booking made for another user
 home-page: Cancelled registration
 home-page: German
