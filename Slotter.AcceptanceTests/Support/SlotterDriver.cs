@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Slotter.Authorization;
 using Slotter.Bookables;
@@ -25,12 +26,24 @@ public sealed class SlotterDriver
     private readonly Dictionary<string, int> _resources = new();
     private IBrowserContext? _context;
     private IPage? _page;
-    private int? _schedule;
     private ApplicationUser? _admin;
 
     private SlotterServer? _server;
 
-    public SlotterServer Server => _server ??= new SlotterServer();
+    public SlotterServer Server => _server ??= new SlotterServer(_settings);
+
+    private readonly Dictionary<string, string> _settings = new();
+
+    /// <summary>Sets configuration <paramref name="key"/>; only before the app starts.</summary>
+    public void Configure(string key, string value)
+    {
+        if (_server is not null)
+        {
+            throw new InvalidOperationException($"Set {key} before a step arranges data or opens a page.");
+        }
+
+        _settings[key] = value;
+    }
 
     /// <summary>The user the spec means with "the user"; the last user a step named or created.</summary>
     public string? Actor { get; set; }
@@ -175,6 +188,316 @@ public sealed class SlotterDriver
 
     public bool HasUser(string userName) => _users.ContainsKey(userName);
 
+    /// <summary>The app's text for <paramref name="key"/> in the browser's UI language, as the page shows it.</summary>
+    public string Text(string key, params object[] args)
+    {
+        var text = Texts.GetString(key, Culture) ?? throw new ArgumentException($"No text \"{key}\".");
+        return args.Length == 0 ? text : string.Format(Culture, text, args);
+    }
+
+    private static readonly System.Resources.ResourceManager Texts = new("Slotter.Resources.AppStrings", typeof(Slotter.Resources.AppStrings).Assembly);
+
+    /// <summary>Role <paramref name="name"/> without permissions, created unless a step created it.</summary>
+    public async Task<string> RoleAsync(string name) =>
+        _namedRoles.TryGetValue(name, out var id) ? id : await CreateRoleAsync(name, []);
+
+    /// <summary>The entry a scenario means with "it", e.g. the role or resource it arranged last.</summary>
+    public string? Subject { get; set; }
+
+    /// <summary>Id of a role created by <see cref="CreateRoleAsync"/>.</summary>
+    public string RoleId(string name) =>
+        _namedRoles.TryGetValue(name, out var id) ? id : throw new InvalidOperationException($"Role \"{name}\" was not created by a step.");
+
+    private readonly Dictionary<string, string> _namedRoles = new();
+
+    /// <summary>Whether a step created role <paramref name="name"/>.</summary>
+    public bool HasRole(string name) => _namedRoles.ContainsKey(name);
+
+    /// <summary>Creates role <paramref name="name"/> with <paramref name="permissions"/> and <paramref name="members"/> (created if needed).</summary>
+    public async Task<string> CreateRoleAsync(string name, IReadOnlyCollection<string> permissions, params string[] members)
+    {
+        var admin = await AdminAsync();
+        var actor = Actor;
+        using var scope = Server.Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
+        var role = await roles.SaveAsync(admin, null, name, permissions);
+        Check(role.Succeeded, $"create role {name}");
+        foreach (var member in members)
+        {
+            if (!HasUser(member))
+            {
+                await CreateUserAsync(member, []);
+            }
+
+            Check((await roles.AddMemberAsync(admin, role.Id!, User(member).Id)).Succeeded, $"add {member} to {name}");
+        }
+
+        // Members are arranged data, not the user who acts.
+        Actor = actor;
+        return _namedRoles[name] = role.Id!;
+    }
+
+    /// <summary>Sets first and last name of <paramref name="userName"/>.</summary>
+    public Task SetNameAsync(string userName, string firstName, string lastName) =>
+        UpdateUserAsync(userName, user => (user.FirstName, user.LastName) = (firstName, lastName));
+
+    /// <summary>Changes the stored account <paramref name="userName"/>.</summary>
+    public async Task UpdateUserAsync(string userName, Action<ApplicationUser> change)
+    {
+        using var scope = Server.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByNameAsync(userName) ?? throw new InvalidOperationException($"No user {userName}.");
+        change(user);
+        Check((await users.UpdateAsync(user)).Succeeded, $"update {userName}");
+    }
+
+    /// <summary>Adds <paramref name="userName"/> to role <paramref name="role"/> created by <see cref="CreateRoleAsync"/>.</summary>
+    public async Task AddToRoleAsync(string userName, string role)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
+        Check((await roles.AddMemberAsync(admin, RoleId(role), User(userName).Id)).Succeeded, $"add {userName} to {role}");
+    }
+
+    private readonly Dictionary<string, int> _groups = new();
+    private readonly Dictionary<string, int> _options = new();
+
+    /// <summary>Resource group <paramref name="name"/>, created on first use.</summary>
+    public async Task<int> GroupAsync(string name)
+    {
+        if (_groups.TryGetValue(name, out var id))
+        {
+            return id;
+        }
+
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(admin, new ResourceGroup { Name = name });
+        Check(result.Succeeded, $"create group {name}");
+        return _groups[name] = result.Id!.Value;
+    }
+
+    /// <summary>Resource option <paramref name="name"/> with the values "Standard" and "Premium" (+2.00 per hour), created on first use.</summary>
+    public Task<int> OptionAsync(string name) =>
+        OptionAsync(name,
+            new ResourceOptionValue { Name = "Standard", PricePerHour = 0m, PriceMode = PriceMode.Adds },
+            new ResourceOptionValue { Name = "Premium", PricePerHour = 2m, PriceMode = PriceMode.Adds });
+
+    /// <summary>Resource option <paramref name="name"/> with <paramref name="values"/>, created on first use.</summary>
+    public async Task<int> OptionAsync(string name, params ResourceOptionValue[] values)
+    {
+        if (_options.TryGetValue(name, out var id))
+        {
+            return id;
+        }
+
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var option = new ResourceOption { Name = name, Values = [.. values] };
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(admin, option);
+        Check(result.Succeeded, $"create option {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+        return _options[name] = result.Id!.Value;
+    }
+
+    /// <summary>Account that arranges the data and is the only member of <c>Administrator</c>.</summary>
+    public const string AdminName = "setup-admin";
+
+    /// <summary>
+    /// Blocks <paramref name="resources"/> from <paramref name="start"/> to <paramref name="end"/> (local times; null = until further notice)
+    /// for <paramref name="instances"/> (null = all); <paramref name="cancel"/> decides per conflicting booking id. A start in the past is
+    /// arranged with the clock set back.
+    /// </summary>
+    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime? end, string reason, int? instances = null,
+        IReadOnlyDictionary<int, bool>? cancel = null)
+    {
+        var admin = await AdminAsync();
+        var input = new Slotter.BlockedTimes.BlockedTimeInput(resources.Select(Resource).ToList(), start, end, instances, reason);
+        int? id = null;
+        await Server.AtAsync(Earlier(start), async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            var result = await scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>().SaveAsync(admin, null, null, input, cancel);
+            Check(result.Succeeded, $"block {string.Join(", ", resources)}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            id = result.Id;
+        });
+        return id!.Value;
+    }
+
+    /// <summary>Event <paramref name="name"/> that blocks <paramref name="resource"/>; a start in the past is arranged with the clock set back.</summary>
+    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end) =>
+        await CreateEventAsync(new Slotter.Events.EventInput(name, null, start, end, null, null, await AdminIdAsync(),
+            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]));
+
+    /// <summary>Saves a new event as the administrator; a start in the past is arranged with the clock set back.</summary>
+    public async Task<int> CreateEventAsync(Slotter.Events.EventInput input)
+    {
+        var admin = await AdminAsync();
+        int? id = null;
+        await Server.AtAsync(Earlier(input.Start), async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
+            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            id = result.Id;
+        });
+        return id!.Value;
+    }
+
+    /// <summary>Replaces the values of event <paramref name="id"/> with <paramref name="input"/>, as the administrator.</summary>
+    public async Task ChangeEventAsync(int id, Slotter.Events.EventInput input)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.SaveAsync(admin, id, current!.ChangedAt, input, null);
+        Check(result.Succeeded, $"change event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Cancels event <paramref name="id"/> with <paramref name="reason"/>, as the administrator.</summary>
+    public async Task CancelEventAsync(int id, string reason)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.CancelAsync(admin, id, current!.ChangedAt, reason);
+        Check(result.Succeeded, $"cancel event {current.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Registers <paramref name="userName"/> for event <paramref name="id"/> without answers.</summary>
+    public async Task RegisterAsync(string userName, int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
+            .RegisterAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+        Check(result.Succeeded, $"register {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Id of <see cref="AdminName"/>, created on first use.</summary>
+    public async Task<string> AdminIdAsync()
+    {
+        await AdminAsync();
+        return _admin!.Id;
+    }
+
+    /// <summary>The local time <paramref name="offset"/> days from the app's today at <paramref name="hour"/>:<paramref name="minute"/>.</summary>
+    public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
+
+    /// <summary>The interval as the app shows it in the UI language.</summary>
+    public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
+
+    /// <summary>Runs <paramref name="format"/> with the browser's UI culture, for app formatters that read the current culture.</summary>
+    public string InUiCulture(Func<string> format)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = Culture;
+        try
+        {
+            return format();
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    /// <summary>Types the date of <paramref name="at"/> into the date picker labelled with resx key <paramref name="label"/>.</summary>
+    public async Task SetDateAsync(IPage page, string label, DateTime at)
+    {
+        var date = page.GetByLabel(Text(label));
+        await date.FillAsync(at.ToString("d", Culture));
+        await date.PressAsync("Tab");
+    }
+
+    /// <summary>Types <paramref name="at"/> into a date and a time picker, labelled with resx keys.</summary>
+    public async Task SetDateTimeAsync(IPage page, string dateLabel, string timeLabel, DateTime at)
+    {
+        await SetDateAsync(page, dateLabel, at);
+        var time = page.GetByLabel(Text(timeLabel));
+        await time.FillAsync(at.ToString("HH:mm"));
+        await time.PressAsync("Tab");
+    }
+
+    /// <summary>The panel that lists bookings in conflict with a blocked time or an event.</summary>
+    public static ILocator Conflicts(IPage page) => page.GetByTestId("conflicts");
+
+    /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>
+    public async Task<int> CreateAnnouncementAsync(Slotter.Announcements.Announcement announcement)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Announcements.AnnouncementService>().SaveAsync(admin, announcement);
+        Check(result.Succeeded, $"create announcement {announcement.Title}");
+        return result.Id!.Value;
+    }
+
+    /// <summary>Records <paramref name="record"/> in the event log as if it happened at <paramref name="local"/>.</summary>
+    public async Task RecordEventAsync(DateTime local, Slotter.EventLog.EventRecord record) =>
+        await Server.AtAsync(local, async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<Slotter.EventLog.IEventRecorder>().RecordAsync(record);
+        });
+
+    /// <summary>Replaces the permissions of role <paramref name="name"/>, as the administrator.</summary>
+    public async Task SetRolePermissionsAsync(string name, IReadOnlyCollection<string> permissions)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>().SaveAsync(await AdminAsync(), RoleId(name), name, permissions);
+        Check(result.Succeeded, $"change role {name}");
+    }
+
+    /// <summary>Adds <paramref name="userName"/> to <paramref name="role"/> on behalf of <paramref name="actor"/>.</summary>
+    public async Task AddToRoleAsAsync(string actor, string userName, string role)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>()
+            .AddMemberAsync(AccessControlFixture.Principal(User(actor)), RoleId(role), User(userName).Id);
+        Check(result.Succeeded, $"{actor} adds {userName} to {role}");
+    }
+
+    /// <summary>Today 09:00, or a day before <paramref name="start"/> if that is earlier.</summary>
+    private DateTime Earlier(DateTime start)
+    {
+        var now = Server.Today.AddHours(9);
+        return start < now ? start.AddDays(-1) : now;
+    }
+
+    /// <summary>Arranges the default data of a capability before a step opens <c>path</c>; set by the capability's steps.</summary>
+    public Func<string, Task>? BeforeOpen { get; set; }
+
+    /// <summary>The error text MudBlazor shows under the form field <paramref name="field"/>.</summary>
+    public static ILocator FieldError(IPage page, ILocator field) =>
+        page.Locator(".mud-input-control").Filter(new() { Has = field }).Locator(".mud-input-helper-text.mud-input-error");
+
+    /// <summary>Accounts steps create as a side effect: the data arranger, acting users, role members and resource owners.</summary>
+    public bool IsIncidental(string userName) =>
+        userName == AdminName || userName == Actor || userName == SignedIn || System.Text.RegularExpressions.Regex.IsMatch(userName, "^(member\\d+|authorized|jdoe|user)$");
+
+    /// <summary>Makes <see cref="AdminName"/> the user who acts.</summary>
+    public async Task ActAsAdministratorAsync()
+    {
+        await AdminAsync();
+        Actor = AdminName;
+    }
+
+    /// <summary>
+    /// Signs in the user the scenario means with "the user"; if no step named one, <see cref="AccountSteps.DefaultUser"/> with every
+    /// permission.
+    /// </summary>
+    public async Task<IPage> ActAsync()
+    {
+        if (Actor is null)
+        {
+            await EnsureUserAsync(Steps.AccountSteps.DefaultUser, [.. Permissions.All]);
+        }
+
+        await SignInAsync(Actor!);
+        return await PageAsync();
+    }
+
     /// <summary>Creates <paramref name="userName"/> with <paramref name="permissions"/> unless a step created it already.</summary>
     public async Task EnsureUserAsync(string userName, params string[] permissions)
     {
@@ -245,7 +568,8 @@ public sealed class SlotterDriver
     /// Creates an account <paramref name="userName"/> (password <see cref="Password"/>, email <c>{userName}@example.org</c>) with a
     /// role "{userName} role" that holds <paramref name="permissions"/>; no role if there are none.
     /// </summary>
-    public async Task<ApplicationUser> CreateUserAsync(string userName, IReadOnlyCollection<string> permissions)
+    /// <param name="act">False arranges an account without making it the user who acts.</param>
+    public async Task<ApplicationUser> CreateUserAsync(string userName, IReadOnlyCollection<string> permissions, bool act = true)
     {
         // The first account becomes administrator; create the setup account first.
         var admin = await AdminAsync();
@@ -254,7 +578,10 @@ public sealed class SlotterDriver
         var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
         Check((await users.CreateAsync(user, Password)).Succeeded, $"create user {userName}");
         _users[userName] = user;
-        Actor = userName;
+        if (act)
+        {
+            Actor = userName;
+        }
         if (permissions.Count > 0)
         {
             var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
@@ -280,7 +607,8 @@ public sealed class SlotterDriver
     /// With <paramref name="accessFor"/> only these users (through the role of <see cref="CreateUserAsync"/>) may book it; an empty list
     /// leaves only a role "{name} access" without members.
     /// </remarks>
-    public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null)
+    public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null, IReadOnlyCollection<string>? accessRoles = null,
+        Action<Resource>? configure = null)
     {
         if (_resources.TryGetValue(name, out var existing))
         {
@@ -303,6 +631,8 @@ public sealed class SlotterDriver
             roles.AddRange(roleIds.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }));
         }
 
+        roles.AddRange((accessRoles ?? []).Select(r => new ResourceRole { RoleId = RoleId(r), Kind = ResourceRoleKind.Access }));
+
         var resource = new Resource
         {
             Name = name,
@@ -310,30 +640,83 @@ public sealed class SlotterDriver
             Instances = 1,
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
-            BookableByAll = accessFor is null,
+            BookableByAll = accessFor is null && accessRoles is null,
             Roles = roles,
         };
+        configure?.Invoke(resource);
         var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
         Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
         return _resources[name] = result.Id!.Value;
     }
 
     /// <summary>Books <paramref name="resource"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times).</summary>
-    public async Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end)
+    public Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end) => BookAsync(userName, [resource], start, end);
+
+    /// <summary>
+    /// Books <paramref name="resources"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times),
+    /// booked by <paramref name="bookedBy"/> (default: the user).
+    /// </summary>
+    public async Task<int> BookAsync(string userName, IReadOnlyList<string> resources, DateTime start, DateTime end, string? bookedBy = null,
+        string? note = null)
     {
         using var scope = Server.Services.CreateScope();
-        var user = User(userName);
-        var request = new BookingRequest(user.Id, start, end, [new BookingRequestItem(Resource(resource), [])]);
-        var result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(AccessControlFixture.Principal(user), request);
-        Check(result.Succeeded, $"book {resource}: {string.Join(", ", result.Problems)}");
+        var request = new BookingRequest(User(userName).Id, start, end, resources.Select(r => new BookingRequestItem(Resource(r), [])).ToList(), note);
+        var booker = bookedBy is null ? User(userName) : User(bookedBy);
+        // A booking in the past is arranged with the clock set back.
+        BookingResult? result = null;
+        await Server.AtAsync(Earlier(start), async () =>
+            result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(AccessControlFixture.Principal(booker), request));
+        Check(result!.Succeeded, $"book {string.Join(", ", resources)}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
     }
 
-    /// <summary>Opening hours "Lab": Monday–Friday 12:00–18:00, created on first use.</summary>
-    private async Task<int> ScheduleAsync()
+    /// <summary>Cancels booking <paramref name="id"/>, as the administrator.</summary>
+    public async Task CancelBookingAsync(int id)
     {
-        if (_schedule is { } id)
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<BookingService>().CancelAsync(admin, id);
+        Check(result.Succeeded, $"cancel booking {id}: {string.Join(", ", result.Problems)}");
+    }
+
+    /// <summary>Replaces the note of booking <paramref name="id"/>, as the administrator.</summary>
+    public async Task ChangeBookingNoteAsync(int id, string note)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Slotter.Data.ApplicationDbContext>();
+        var booking = await db.Bookings.Include(b => b.Items).ThenInclude(i => i.Values).AsNoTracking().SingleAsync(b => b.Id == id);
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End,
+            booking.Items.Select(i => new BookingRequestItem(i.ResourceId, i.Values.Where(v => v.ValueId != null).Select(v => v.ValueId!.Value).ToList())).ToList(), note);
+        var result = await scope.ServiceProvider.GetRequiredService<BookingService>().ChangeAsync(admin, id, null, request);
+        Check(result.Succeeded, $"change booking {id}: {string.Join(", ", result.Problems)}");
+    }
+
+    /// <summary>Id of the role <see cref="CreateUserAsync"/> created for <paramref name="userName"/>.</summary>
+    public string UserRoleId(string userName) =>
+        _roles.TryGetValue(userName, out var id) ? id : throw new InvalidOperationException($"\"{userName}\" has no role.");
+
+    private readonly Dictionary<string, int> _schedules = new();
+
+    /// <summary>Id of opening hours created by a step.</summary>
+    public int Schedule(string name) =>
+        _schedules.TryGetValue(name, out var id) ? id : throw new InvalidOperationException($"Opening hours \"{name}\" were not created by a step.");
+
+    /// <summary>Creates opening hours <paramref name="schedule"/>; the parent is given by name.</summary>
+    public async Task<int> CreateScheduleAsync(OpeningHoursSchedule schedule, string? parent = null)
+    {
+        schedule.ParentScheduleId = parent is null ? null : Schedule(parent);
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(await AdminAsync(), schedule);
+        Check(result.Succeeded, $"create opening hours {schedule.Name}");
+        return _schedules[schedule.Name] = result.Id!.Value;
+    }
+
+    /// <summary>Opening hours "Lab", the default of resources: Monday–Friday 12:00–18:00, created on first use unless a step created "Lab".</summary>
+    public async Task<int> ScheduleAsync()
+    {
+        if (_schedules.TryGetValue("Lab", out var id))
         {
             return id;
         }
@@ -344,21 +727,19 @@ public sealed class SlotterDriver
             schedule.WeeklyWindows.Add(new WeeklyTimeWindow { DayOfWeek = day, StartMinute = 12 * 60, EndMinute = 18 * 60 });
         }
 
-        using var scope = Server.Services.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(await AdminAsync(), schedule);
-        Check(result.Succeeded, "create opening hours");
-        return (_schedule = result.Id!.Value).Value;
+        return await CreateScheduleAsync(schedule);
     }
 
-    /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator. Not meant to sign in.</summary>
+    /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>
     private async Task<ClaimsPrincipal> AdminAsync()
     {
         if (_admin is null)
         {
             using var scope = Server.Services.CreateScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = new ApplicationUser { UserName = "setup-admin", Email = "setup-admin@example.org", EmailConfirmed = true };
-            Check((await users.CreateAsync(admin)).Succeeded, "create setup-admin");
+            var admin = new ApplicationUser { UserName = AdminName, Email = $"{AdminName}@example.org", EmailConfirmed = true };
+            Check((await users.CreateAsync(admin, Password)).Succeeded, "create setup-admin");
+            _users[AdminName] = admin;
             Check(await users.IsInRoleAsync(admin, Roles.Administrator), "setup-admin is administrator");
             _admin = admin;
         }

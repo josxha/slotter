@@ -2,35 +2,211 @@
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
 access-control: Missing permission
 access-control: Page of the app
+announcements-ui: Expired listed
+announcements-ui: German
+announcements-ui: Save
+announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+blocked-time-management-ui: Abort
+blocked-time-management-ui: Blocked time of an event
+blocked-time-management-ui: Blocked time of an event (2)
+blocked-time-management-ui: Default filter
+blocked-time-management-ui: Delete
+blocked-time-management-ui: Entry shown
+blocked-time-management-ui: Filter by group
 blocked-time-management-ui: German page
+blocked-time-management-ui: Maintenance next week
+blocked-time-management-ui: Search by reason
+blocked-time-management-ui: Select a group
 blocked-time-management-ui: Without permission
+booking-calendar: Adjacent bookings share a row
+booking-calendar: All instances blocked
+booking-calendar: All instances blocked for some hours
+booking-calendar: All instances used at one moment
+booking-calendar: Blocked resource of an event
+booking-calendar: Blocked time
+booking-calendar: Booking by another user
+booking-calendar: Booking kept during a full block
+booking-calendar: Booking of another user
+booking-calendar: Cancelled booking
+booking-calendar: Choice is kept
+booking-calendar: Click uses the minimum duration
+booking-calendar: Closed day
+booking-calendar: Day open only for another role
+booking-calendar: Drag over free slots
+booking-calendar: Filter by group
+booking-calendar: First visit on a phone
+booking-calendar: First visit on a wide screen
+booking-calendar: Four laser cutters, two bookings at once
 booking-calendar: German calendar
+booking-calendar: Highlight shows the booked interval
+booking-calendar: Interval rejected by the booking rules
+booking-calendar: Minimum duration reaches a taken slot
+booking-calendar: Next day
+booking-calendar: Next week
+booking-calendar: No bookings
+booking-calendar: No selection without access
 booking-calendar: Not signed in
+booking-calendar: One instance
+booking-calendar: Open for registration
 booking-calendar: Open the calendar
+booking-calendar: Organizer
+booking-calendar: Own booking
+booking-calendar: Own booking of a viewer
+booking-calendar: Partial block
+booking-calendar: Range from opening hours
+booking-calendar: Resource without access
+booking-calendar: Schedule without colour
+booking-calendar: Selection stops at a booking
+booking-calendar: Shared link
+booking-calendar: Skip the weekend
+booking-calendar: Time passes
+booking-calendar: Today on a closed day
+booking-calendar: Two blocked times together
+booking-calendar: Valid selection opens the booking page
+booking-calendar: Viewer
+booking-calendar: Viewer without permissions
+booking-calendar: Week without weekend
+booking-ui: Any chip for a selected group
+booking-ui: Any deselects single resources of the group
+booking-ui: Book without access
+booking-ui: Booking stores the chosen resource
+booking-ui: Broken machine
+booking-ui: Calendar after saving without view bookings
+booking-ui: Conflict shown before saving
+booking-ui: Deactivated users are not offered
+booking-ui: Duration steps
+booking-ui: Extend a running booking
+booking-ui: Filter by resource
 booking-ui: Foreign booking
+booking-ui: Free interval
+booking-ui: From the calendar
+booking-ui: Fully booked day
 booking-ui: German page
+booking-ui: Group filter
+booking-ui: My bookings of the responsible user
 booking-ui: Navigation entry and title
+booking-ui: No any with one resource
+booking-ui: No tab for bookings made for others
+booking-ui: One free resource of a group is enough
+booking-ui: One of two printers blocked
 booking-ui: Only bookable resources
+booking-ui: Only free resources
+booking-ui: Own booking
 booking-ui: Own booking of staff
+booking-ui: Preselected resource
+booking-ui: Required option
 booking-ui: Save
+booking-ui: Show a note change
+booking-ui: Single resource deselects any
+booking-ui: Staff book for a member
+booking-ui: Start times around a booking
+booking-ui: Taken in the meantime
+booking-ui: Taken in the meantime (2)
+booking-ui: Taken meanwhile
+booking-ui: Terms checkbox
+booking-ui: Time choices follow the slot grid
+booking-ui: Upcoming bookings
+booking-ui: User required first
 booking-ui: User without booking permission
+booking-ui: Values of the booking's user
+booking-ui: Without book for others
+data-cleanup-ui: Cancelled cleanup
+data-cleanup-ui: Confirmed cleanup
+data-cleanup-ui: Count follows the cutoff
+data-cleanup-ui: Entry visible
+data-cleanup-ui: German
 data-cleanup-ui: No permission
+data-cleanup-ui: Section needs a further permission
+event-log-ui: Administrator
 event-log-ui: Entry hidden
+event-log-ui: Expand entry
+event-log-ui: Filter by time range and level
+event-log-ui: Filter by user
+event-log-ui: German text
+event-log-ui: No match
+event-log-ui: Paging
 event-log-ui: User without permission
+event-management-ui: Abort
+event-management-ui: Cancel from the list
+event-management-ui: Cancelled event
+event-management-ui: Default filter
+event-management-ui: Entry for participants
+event-management-ui: Entry shown
 event-management-ui: German page
+event-management-ui: Instances per resource
+event-management-ui: Next introduction date
+event-management-ui: Odd end time
+event-management-ui: Participant opens the overview
+event-management-ui: Show a resource change
+event-management-ui: Show cancelled
+event-management-ui: Sort by name
 event-management-ui: Without permission
 local-accounts: German sign-in page
+opening-hours-management-ui: Add a holiday
+opening-hours-management-ui: Add a second window to a day
 opening-hours-management-ui: Anonymous user
+opening-hours-management-ui: Authorized user
+opening-hours-management-ui: Cancelled deletion
+opening-hours-management-ui: Closing a weekday removes its windows
+opening-hours-management-ui: Colour in the list
+opening-hours-management-ui: Confirmed deletion
+opening-hours-management-ui: Copy keeps the colour
+opening-hours-management-ui: Copy windows to other weekdays
+opening-hours-management-ui: Create the lab schedule
+opening-hours-management-ui: Exception without reason
 opening-hours-management-ui: German UI
+opening-hours-management-ui: List shows schedules
+opening-hours-management-ui: Next semester
+opening-hours-management-ui: Preview shows parent limit and holiday
+opening-hours-management-ui: Remove an exception
 opening-hours-management-ui: Unauthorized user
+opening-hours-management-ui: Validation error keeps the form
 resource-management-ui: Anonymous visitor
+resource-management-ui: Assign an option
+resource-management-ui: Cancel deletion
+resource-management-ui: Configured currency
+resource-management-ui: Dialog names bookings
+resource-management-ui: Disable self-cancellation
+resource-management-ui: Edit a resource
+resource-management-ui: Filter by group
+resource-management-ui: German UI
+resource-management-ui: List resources
+resource-management-ui: No match
+resource-management-ui: Second machine of the same kind
+resource-management-ui: Sort and search
 resource-management-ui: Unauthorized user
+resource-management-ui: Validation error
 resource-management-ui: Without permission
+role-management-ui: Add a member by full name
+role-management-ui: Administrator read-only
+role-management-ui: Cancel member removal
+role-management-ui: Cancelled deletion
+role-management-ui: Confirm member removal
+role-management-ui: Confirmed deletion
 role-management-ui: Create a role
 role-management-ui: Current page inside the group
+role-management-ui: Duplicate name
 role-management-ui: German UI
+role-management-ui: Last administrator
+role-management-ui: List roles
 role-management-ui: No management permission
+role-management-ui: Non-administrator opens Administrator
+role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
+role-management-ui: Permissions by category
+role-management-ui: Role in use
+role-management-ui: Search excludes members
+role-management-ui: Similar role
+user-management-ui: Cancelled deletion
+user-management-ui: Confirmed deletion
+user-management-ui: Create with invitation
+user-management-ui: Deactivate from the form
+user-management-ui: Email failed
+user-management-ui: Entry visible
 user-management-ui: German UI
+user-management-ui: LDAP account read-only
 user-management-ui: No permission
+user-management-ui: Search
+user-management-ui: Send set-password email
+user-management-ui: Sort by last activity

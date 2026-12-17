@@ -55,7 +55,7 @@ else
     <MudDataGrid T="BlockedTimeSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
                  data-testid="blocked-times">
         <Columns>
-            <TemplateColumn Title="@L["Blocked_Field_Period"]" SortBy="b => b.Start">
+            <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Period"]" SortBy="b => b.Start">
                 <CellTemplate>
                     @if (context.Item.Event is null)
                     {
@@ -71,13 +71,13 @@ else
                     }
                 </CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Booking_Field_Resources"]" SortBy="b => ListRows.Resources(b)">
+            <TemplateColumn Sortable="true" Title="@L["Booking_Field_Resources"]" SortBy="b => ListRows.Resources(b)">
                 <CellTemplate>@ListRows.Resources(context.Item)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_Instances"]" SortBy="b => ListRows.InstancesKey(b)">
+            <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Instances"]" SortBy="b => ListRows.InstancesKey(b)">
                 <CellTemplate>@InstancesText(context.Item.Instances)</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_Reason"]" SortBy="b => ListRows.Reason(b)">
+            <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Reason"]" SortBy="b => ListRows.Reason(b)">
                 <CellTemplate>
                     @if (context.Item.Event is { } ev)
                     {
@@ -97,7 +97,7 @@ else
                     }
                 </CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@L["Blocked_Field_CreatedBy"]" SortBy="b => ListRows.Person(b.CreatedBy, L)">
+            <TemplateColumn Sortable="true" Title="@L["Blocked_Field_CreatedBy"]" SortBy="b => ListRows.Person(b.CreatedBy, L)">
                 <CellTemplate>@ListRows.Person(context.Item.CreatedBy, L)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">

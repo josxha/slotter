@@ -79,8 +79,9 @@ public sealed class BookingSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(page).ToHaveURLAsync(new Regex($@"/bookings/{driver.LastBookingId}$"));
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = action, Exact = true })
-            .Or(page.GetByRole(AriaRole.Link, new() { Name = action, Exact = true }))).ToBeVisibleAsync();
+        var name = driver.Text($"Booking_{action}");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true })
+            .Or(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }))).ToBeVisibleAsync();
     }
 
     /// <summary>The booking page's own message, not the generic page for unknown URLs, and nothing of the booking.</summary>

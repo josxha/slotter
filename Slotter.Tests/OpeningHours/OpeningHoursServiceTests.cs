@@ -26,7 +26,8 @@ public sealed class OpeningHoursServiceTests : IDisposable
         _services = TestDatabase.Services(_database.ConnectionString);
         _factory = new Factory(_services);
         _service = new OpeningHoursService(_factory, Options.Create(new OpeningHoursOptions()),
-            new EventRecorder(_factory, TimeProvider.System, NullLogger<EventRecorder>.Instance));
+            new EventRecorder(_factory, TimeProvider.System, NullLogger<EventRecorder>.Instance),
+            new Slotter.Bookings.LocalClock(TimeProvider.System, Options.Create(new OpeningHoursOptions())));
     }
 
     public void Dispose()

@@ -20,6 +20,11 @@ public sealed class NavigationSteps(SlotterDriver driver)
     public async Task UserOpens(string userName, string path)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        if (driver.BeforeOpen is { } arrange)
+        {
+            await arrange(path);
+        }
+
         if ((path.StartsWith("/calendar") || path.StartsWith("/book")) && driver.ResourceNames.Count == 0)
         {
             await driver.CreateResourceAsync("Laser cutter");
@@ -30,7 +35,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await driver.GotoAsync(path);
     }
 
-    [When(@"^the user opens `([^`]+)`$")]
+    [When(@"^the user opens `(/[^`]*)`$")]
     public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
 
     /// <summary>
@@ -95,12 +100,45 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await EntryNotShown(hidden);
     }
 
+    [Then(@"^the ""([^""]+)"" entry is shown$")]
+    public async Task EntryShown(string entry) => await Expect(NavLink(await driver.PageAsync(), entry)).ToBeVisibleAsync();
+
+    [Then(@"^the main navigation shows ""([^""]+)""$")]
+    public Task MainNavigationShows(string entry) => EntryShown(entry);
+
+    [Then(@"^the main navigation shows ""([^""]+)"" and no administration group is shown$")]
+    public async Task MainNavigationShowsWithoutAdministration(string entry)
+    {
+        await EntryShown(entry);
+        await GroupNotShown("Administration");
+    }
+
     [Then(@"^no ""([^""]+)"" group is shown$")]
     public async Task GroupNotShown(string group)
     {
         var page = await driver.PageAsync();
         await Expect(NavLink(page, "Home")).ToBeVisibleAsync();
         await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the page title is ""([^""]+)""$")]
+    public Task PageTitle(string title) => EntryAndTitleRead(title);
+
+    [Then(@"^the administration navigation shows ""([^""]+)"" only$")]
+    public async Task AdministrationShowsOnlyEntry(string entry)
+    {
+        var page = await driver.PageAsync();
+        var group = Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" });
+        // A page of the group opens it expanded; a click would collapse it.
+        if (await group.GetAttributeAsync("aria-expanded") != "true")
+        {
+            await group.ClickAsync();
+        }
+
+        await Expect(NavLink(page, entry)).ToBeVisibleAsync();
+        // The button controls the collapsible list of the group's entries.
+        var entries = page.Locator($"[id='{await group.GetAttributeAsync("aria-controls")}']").GetByRole(AriaRole.Link);
+        await Expect(entries).ToHaveCountAsync(1);
     }
 
     [Then(@"^the administration navigation shows ""([^""]+)"" and none of the resource entries$")]
