@@ -321,20 +321,61 @@ public sealed class SlotterDriver
     }
 
     /// <summary>Event <paramref name="name"/> that blocks <paramref name="resource"/>; a start in the past is arranged with the clock set back.</summary>
-    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end)
+    public async Task<int> CreateEventAsync(string name, string resource, DateTime start, DateTime end) =>
+        await CreateEventAsync(new Slotter.Events.EventInput(name, null, start, end, null, null, await AdminIdAsync(),
+            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]));
+
+    /// <summary>Saves a new event as the administrator; a start in the past is arranged with the clock set back.</summary>
+    public async Task<int> CreateEventAsync(Slotter.Events.EventInput input)
     {
         var admin = await AdminAsync();
-        var input = new Slotter.Events.EventInput(name, null, start, end, null, null, _admin!.Id,
-            [new Slotter.Events.EventResourceInput(Resource(resource), Slotter.Events.EventResourceMode.Block, null)]);
         int? id = null;
-        await Server.AtAsync(Earlier(start), async () =>
+        await Server.AtAsync(Earlier(input.Start), async () =>
         {
             using var scope = Server.Services.CreateScope();
             var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
-            Check(result.Succeeded, $"create event {name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
             id = result.Id;
         });
         return id!.Value;
+    }
+
+    /// <summary>Replaces the values of event <paramref name="id"/> with <paramref name="input"/>, as the administrator.</summary>
+    public async Task ChangeEventAsync(int id, Slotter.Events.EventInput input)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.SaveAsync(admin, id, current!.ChangedAt, input, null);
+        Check(result.Succeeded, $"change event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Cancels event <paramref name="id"/> with <paramref name="reason"/>, as the administrator.</summary>
+    public async Task CancelEventAsync(int id, string reason)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>();
+        var current = await service.GetAsync(admin, id);
+        var result = await service.CancelAsync(admin, id, current!.ChangedAt, reason);
+        Check(result.Succeeded, $"cancel event {current.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Registers <paramref name="userName"/> for event <paramref name="id"/> without answers.</summary>
+    public async Task RegisterAsync(string userName, int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
+            .RegisterAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+        Check(result.Succeeded, $"register {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
+    /// <summary>Id of <see cref="AdminName"/>, created on first use.</summary>
+    public async Task<string> AdminIdAsync()
+    {
+        await AdminAsync();
+        return _admin!.Id;
     }
 
     /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>

@@ -64,6 +64,16 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
             page = await CurrentOrOpenAsync();
         }
 
+        await SortAsync(page, column, direction);
+        if (!string.IsNullOrEmpty(text))
+        {
+            await SearchField(page).FillAsync(text);
+        }
+    }
+
+    /// <summary>Sorts the grid on <paramref name="page"/> by the column titled <paramref name="column"/> (case ignored).</summary>
+    public static async Task SortAsync(IPage page, string column, string direction)
+    {
         var title = new Regex("^" + Regex.Escape(column) + "$", RegexOptions.IgnoreCase);
         var header = page.Locator("thead th").Filter(new() { Has = page.GetByText(title) });
         var icon = header.Locator(".sort-direction-icon");
@@ -74,11 +84,6 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
         {
             await header.GetByText(title).ClickAsync();
             await Expect(icon).ToHaveClassAsync(new Regex("mud-direction-desc"));
-        }
-
-        if (!string.IsNullOrEmpty(text))
-        {
-            await SearchField(page).FillAsync(text);
         }
     }
 
