@@ -15,12 +15,13 @@ Users with "Clean up data" SHALL see page `/data-cleanup` with one section each 
 - **THEN** the section shows 1 affected booking
 
 #### Scenario: Section needs a further permission
-- **GIVEN** a user with "Clean up data" but without "View event log"
+- **GIVEN** a user who holds "Clean up data" but not "View event log"
 - **WHEN** the user opens `/data-cleanup`
 - **THEN** the event log section is not shown
 
 #### Scenario: No permission
-- **WHEN** a user without "Clean up data" opens `/data-cleanup`
+- **GIVEN** a user who holds every permission but not "Clean up data"
+- **WHEN** the user opens `/data-cleanup`
 - **THEN** the access denied page is shown
 
 ### Requirement: Confirm a cleanup
@@ -38,7 +39,7 @@ Running a section SHALL require confirming a dialog that names the section, mode
 The "Administration" group SHALL contain an entry "Data cleanup" shown only to users with "Clean up data".
 
 #### Scenario: Entry visible
-- **GIVEN** a user whose role has "Clean up data"
+- **GIVEN** a user who holds only "Clean up data"
 - **WHEN** the user opens the "Administration" group
 - **THEN** the "Data cleanup" entry is shown
 
@@ -46,5 +47,6 @@ The "Administration" group SHALL contain an entry "Data cleanup" shown only to u
 All texts of the page SHALL be available in English and German.
 
 #### Scenario: German
-- **WHEN** a user with German as language opens `/data-cleanup`
+- **GIVEN** the UI language is German
+- **WHEN** an authorized user opens `/data-cleanup`
 - **THEN** the page title is "Daten aufräumen"

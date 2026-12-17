@@ -102,5 +102,6 @@ Local accounts SHALL change the email at `/account/manage/email`; an address use
 All texts of the sign-in, registration and profile pages SHALL be available in English and German.
 
 #### Scenario: German sign-in page
-- **WHEN** a visitor with German UI opens `/account/login`
+- **GIVEN** the UI language is German
+- **WHEN** a visitor who is not signed in opens `/account/login`
 - **THEN** all labels are German

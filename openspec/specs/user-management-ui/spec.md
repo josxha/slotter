@@ -15,7 +15,8 @@ Users with "Manage users" SHALL see page `/users` listing accounts sorted by use
 - **THEN** only "jdoe" is listed
 
 #### Scenario: No permission
-- **WHEN** a user without "Manage users" opens `/users`
+- **GIVEN** a user who holds every permission but not "Manage users"
+- **WHEN** the user opens `/users`
 - **THEN** the access denied page is shown
 
 ### Requirement: Create form
@@ -69,7 +70,7 @@ Deleting an account SHALL require confirming a dialog that names the account, st
 The "Administration" group SHALL contain an entry "Users" shown only to users with "Manage users".
 
 #### Scenario: Entry visible
-- **GIVEN** a user whose role has "Manage users"
+- **GIVEN** a user who holds only "Manage users"
 - **WHEN** the user opens the "Administration" group
 - **THEN** the "Users" entry is shown
 
@@ -77,9 +78,9 @@ The "Administration" group SHALL contain an entry "Users" shown only to users wi
 All texts of the user pages, including login method names, hints, dialogs and messages, SHALL be available in English and German following the active UI culture.
 
 #### Scenario: German UI
-- **GIVEN** the UI culture is German
+- **GIVEN** the UI language is German
 - **WHEN** an authorized user opens `/users`
-- **THEN** all labels, buttons and messages are German
+- **THEN** all labels are German
 
 ### Requirement: Sort the user list
 The user list SHALL be sortable by user name, full name, email or last activity, ascending or descending, across all pages. Accounts without the value SHALL come last in both directions; ties SHALL be ordered by user name.

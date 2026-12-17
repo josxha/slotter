@@ -15,7 +15,7 @@ The home page SHALL show buttons to the main tasks. Signed-in users SHALL see "B
 
 #### Scenario: Without book resources
 - **GIVEN** "jdoe" does not hold "Book resources"
-- **WHEN** "jdoe" opens the home page
+- **WHEN** "jdoe" opens `/`
 - **THEN** "Book a resource" is not shown
 
 ### Requirement: Agenda of the next 4 weeks
@@ -23,17 +23,17 @@ For signed-in users the home page SHALL list, grouped by day from today for 28 d
 
 #### Scenario: Own items
 - **GIVEN** "jdoe" has a booking of "Laser cutter" tomorrow 10:00–11:00, is registered for "Laser introduction" in 3 days and may register for "Resin workshop" in 10 days
-- **WHEN** "jdoe" opens the home page
+- **WHEN** "jdoe" opens `/`
 - **THEN** the agenda lists the booking under tomorrow, "Laser introduction" highlighted as registered and "Resin workshop" as open for registration
 
 #### Scenario: Outside the period
 - **GIVEN** "jdoe" has a booking in 30 days
-- **WHEN** "jdoe" opens the home page
+- **WHEN** "jdoe" opens `/`
 - **THEN** the booking is not listed
 
 #### Scenario: Cancelled registration
 - **GIVEN** "jdoe" cancelled the registration for "Laser introduction"
-- **WHEN** "jdoe" opens the home page
+- **WHEN** "jdoe" opens `/`
 - **THEN** "Laser introduction" is not listed
 
 ### Requirement: Events in the agenda
@@ -41,12 +41,12 @@ Open events without free places SHALL be listed as fully booked. An event the us
 
 #### Scenario: Running or full event
 - **GIVEN** "Running workshop" has started and "Full workshop" next week has no free places, "jdoe" is registered for neither
-- **WHEN** "jdoe" opens the home page
+- **WHEN** "jdoe" opens `/`
 - **THEN** "Running workshop" is not listed and "Full workshop" is listed as fully booked
 
 #### Scenario: Responsible for an event
 - **GIVEN** "assistant" is responsible for "Laser introduction", which uses "Laser cutter"
-- **WHEN** "assistant" opens the home page
+- **WHEN** "assistant" opens `/`
 - **THEN** "Laser introduction" is listed once, as a booking of "Laser cutter"
 
 ### Requirement: Only own bookings in the agenda
@@ -54,7 +54,7 @@ The agenda SHALL NOT list bookings of other users, including bookings the user m
 
 #### Scenario: Booking made for another user
 - **GIVEN** "assistant" booked "Laser cutter" for "jdoe" tomorrow
-- **WHEN** "assistant" opens the home page
+- **WHEN** "assistant" opens `/`
 - **THEN** the booking is not listed
 - **AND** "jdoe" sees it in the agenda
 
@@ -63,12 +63,13 @@ For visitors who are not signed in the home page SHALL list the scheduled events
 
 #### Scenario: Restricted event hidden
 - **GIVEN** "Open workshop" for all signed-in users and "Staff training" for role "Staff", both next week
-- **WHEN** a visitor opens the home page
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** only "Open workshop" is listed
 
 ### Requirement: Localized home page
 All texts of the home page SHALL be available in English and German.
 
 #### Scenario: German
-- **WHEN** a visitor with German UI opens the home page
+- **GIVEN** the UI language is German
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the button "Für eine Veranstaltung anmelden" and the heading "Kommende Veranstaltungen" are shown

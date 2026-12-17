@@ -16,7 +16,8 @@ Operators SHALL define attributes in configuration with key, label, optional lab
 
 #### Scenario: Localized label
 - **GIVEN** attribute "student-number" with label "Student number" and German label "Matrikelnummer"
-- **WHEN** a user with German UI opens a form showing the attribute
+- **AND** the UI language is German
+- **WHEN** the user opens `/account/manage`
 - **THEN** the field is labeled "Matrikelnummer"
 
 ### Requirement: Attribute values
@@ -44,7 +45,7 @@ A user SHALL edit the own values of attributes marked editable by the user on th
 
 #### Scenario: Not editable by user
 - **GIVEN** attribute "student-number" is not editable by the user
-- **WHEN** "ben" opens the profile page
+- **WHEN** "ben" opens `/account/manage`
 - **THEN** the student number is shown read-only
 
 ### Requirement: Attributes at registration

@@ -164,13 +164,13 @@ See the [decision log](decisions.md).
 
 ## 10. Quality Requirements
 
-Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on every pull request. There are no separate quality scenarios yet. Where the quality goals are checked:
+Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on every pull request, acceptance tests in `Slotter.AcceptanceTests` check scenarios in the browser ([decision 039](decisions.md#039-acceptance-tests-with-reqnroll-and-playwright)). There are no separate quality scenarios yet. Where the quality goals are checked:
 
 | Goal | Check |
 |---|---|
 | Correctness | Concurrency tests in `BookingServiceTests` (e.g. `Concurrent_requests_for_the_last_instance`). |
-| Maintainability | CI: `dotnet test`, `openspec validate --all --strict`, strict docs build. |
-| Usability | Manual checks in English and German; no automated checks. |
+| Maintainability | CI: `dotnet test` (unit, integration and acceptance tests), `openspec validate --all --strict`, strict docs build. |
+| Usability | Acceptance tests run main pages in a browser, some in German; other checks are manual. |
 | Data protection | `PermissionTests`, `DataCleanupServiceTests`. |
 | Operability | Tests run all migrations on PostgreSQL (template database); CI builds the Docker image. |
 

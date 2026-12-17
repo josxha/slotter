@@ -10,12 +10,12 @@ Defines the pages to list, create, copy, change, cancel and delete events, their
 The permission catalog SHALL contain "Manage events". Only signed-in users holding it SHALL access `/events/new`, `/events/{id}/edit` and the management functions of `/events` and `/events/{id}`. `/events` and `/events/{id}` SHALL be open to all signed-in users (see event-registration-ui). It SHALL be independent of "Manage blocked times" and "Manage resources".
 
 #### Scenario: Without permission
-- **GIVEN** a signed-in user with "Manage blocked times" but not "Manage events"
+- **GIVEN** a user who holds "Manage blocked times" but not "Manage events"
 - **WHEN** the user opens `/events/new`
 - **THEN** the access denied page is shown
 
 #### Scenario: Participant opens the overview
-- **GIVEN** a signed-in user without permissions
+- **GIVEN** a user who holds no permission
 - **WHEN** the user opens `/events`
 - **THEN** the events overview is shown without management functions
 
@@ -23,12 +23,12 @@ The permission catalog SHALL contain "Manage events". Only signed-in users holdi
 The main navigation SHALL show "Events" as a top-level entry after "Bookings" to all signed-in users. The administration navigation SHALL NOT list it.
 
 #### Scenario: Entry shown
-- **GIVEN** a user whose only permission is "Manage events"
+- **GIVEN** a user who holds only "Manage events"
 - **WHEN** the user opens any page
 - **THEN** the main navigation shows "Events" and no administration group is shown
 
 #### Scenario: Entry for participants
-- **GIVEN** a signed-in user without permissions
+- **GIVEN** a user who holds no permission
 - **WHEN** the user opens any page
 - **THEN** the main navigation shows "Events"
 
@@ -83,7 +83,8 @@ The list and the event page SHALL offer "cancel" for scheduled events that have 
 All texts of the event pages and emails SHALL be available in English and German. Dates and times SHALL be local wall-clock times of the installation.
 
 #### Scenario: German page
-- **WHEN** a user with German UI opens `/events`
+- **GIVEN** the UI language is German
+- **WHEN** an authorized user opens `/events`
 - **THEN** all labels are German
 
 ### Requirement: History on the event page

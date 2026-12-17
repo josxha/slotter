@@ -2,6 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="compose.yaml" />
   </Folder>
+  <Project Path="Slotter.AcceptanceTests/Slotter.AcceptanceTests.csproj" />
   <Project Path="Slotter.Tests/Slotter.Tests.csproj" />
   <Project Path="Slotter/Slotter.csproj" />
 </Solution>

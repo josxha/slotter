@@ -8,6 +8,7 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 - [Git](https://git-scm.com/downloads).
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 - [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS): runs the database for development and tests.
+- [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell): installs the browser for the acceptance tests.
 - [Node.js](https://nodejs.org/en/download) and the OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](https://github.com/josxha/slotter/blob/main/.github/workflows/ci.yml).
 - Optional: an AI coding agent.
 
@@ -16,12 +17,27 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 ```sh
 docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
+dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net10.0/playwright.ps1 install chromium   # once
 dotnet test                     # starts its own PostgreSQL container (Testcontainers)
 ```
 
 - Tests clone a migrated template database per test class instance, so each test starts with an empty database.
 - Without Docker, set `SLOTTER_TEST_POSTGRES` to the connection string of a PostgreSQL user that may create databases; the tests then use that server. Each run creates a `slotter_test_template_<process id>` database and one `slotter_test_<guid>` database per test, and drops them; an aborted run may leave some behind.
 - After changing the model: `dotnet ef migrations add <Name>` in `Slotter/`.
+
+### Acceptance tests
+
+`Slotter.AcceptanceTests` checks spec scenarios in a browser: [Reqnroll](https://reqnroll.net) runs Gherkin scenarios, [Playwright](https://playwright.dev/dotnet/) drives Chromium against the app started on a local port with its own test database.
+
+- The build generates one feature per capability from `openspec/specs/*/spec.md` into `obj/.../SpecFeatures/`, with the spec deltas of open changes in `openspec/changes/` applied. `Rule` is the requirement with its statement, `Scenario` the scenario, steps are the GIVEN/WHEN/THEN/AND/BUT bullets word for word. There are no hand-written feature files. The build fails if two open changes change the same requirement.
+- `covered-scenarios.txt` lists the scenarios with acceptance tests (`capability: scenario`). A listed scenario fails when one of its steps has no binding, e.g. after a spec change reworded it. An unlisted scenario whose steps all have bindings fails too, so new coverage shows in review. All other scenarios are skipped.
+- To cover a scenario, add bindings for its wording in `Steps/`, reusing existing ones where the meaning is the same, and add the scenario to the list. When a new binding makes other scenarios pass, check that the bindings test what each of them says before you list it.
+- Cross-cutting steps (permissions, opening a page, German UI, access denied, sign-in page) use the standard phrasings in the spec rules of [`openspec/config.yaml`](https://github.com/josxha/slotter/blob/main/openspec/config.yaml), so their bindings cover new scenarios without new code.
+- Cover scenarios users do in the browser. Rules with many cases stay in `Slotter.Tests`.
+- IDE navigation from steps to bindings does not work for the generated features; search `Steps/` for the step text.
+- Steps arrange data through the app's services and act and check only through the browser. Defaults for what a scenario leaves open: a user it names but does not arrange may book resources; the resource is "Prusa MK4"; a page the user may not open fails checks of its content; the clock stands still on Monday, 14 January 2030, 09:00 (Europe/Berlin), so "Monday" is today.
+- `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
+- A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net10.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI uploads the traces as artifact `playwright-traces`.
 
 ## Change workflow
 
@@ -45,13 +61,13 @@ Concrete design (colours, components) lives in the theme and components in the c
 2. **Branch**: create a branch from `main`.
 3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
 4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. For a spec change, ask a maintainer in the pull request to review the proposal before you implement it.
-5. **Implement**: code, tests in `Slotter.Tests`, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test` and `openspec validate --all --strict`.
+5. **Implement**: code, tests in `Slotter.Tests` and, for scenarios done in the browser, in `Slotter.AcceptanceTests`, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test` and `openspec validate --all --strict`.
 6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
 7. **Human review**: mark the pull request ready for review. A maintainer reviews it and may request changes to code, docs and the OpenSpec change.
 8. **Spec change only – archive**: after approval, the author archives the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`. The reviewer checks only this commit; CI must pass again.
 9. **Merge**: a maintainer merges into `main`.
 
-CI (`.github/workflows/ci.yml`) runs `dotnet test` and `openspec validate --all --strict` on every pull request. Rules for code, commits and docs: [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md). Architecture: [arc42 documentation](architecture.md).
+CI (`.github/workflows/ci.yml`) runs the tests, the acceptance tests and `openspec validate --all --strict` on every pull request. Rules for code, commits and docs: [`AGENTS.md`](https://github.com/josxha/slotter/blob/main/AGENTS.md). Architecture: [arc42 documentation](architecture.md).
 
 ## Documentation
 
