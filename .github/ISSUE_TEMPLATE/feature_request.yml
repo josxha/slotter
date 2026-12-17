@@ -13,11 +13,8 @@ body:
     id: use-case
     attributes:
       label: Use case
-      description: A real scenario in which you need the feature. Who does what, in which situation, step by step, and what is the outcome?
-      placeholder: |
-        1. A workshop offers an induction for the laser cutter every month.
-        2. Before registering, a member ...
-        3. ...
+      description: One real use case as a user story.
+      placeholder: As a <type of user>, I want to <goal> so that <reason>.
     validations:
       required: true
   - type: textarea
