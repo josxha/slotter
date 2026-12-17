@@ -189,7 +189,7 @@ public sealed class AccessControlFixture : IDisposable
         public List<(string UserName, string Email, string? Link)> Sent { get; } = [];
         public bool Succeed { get; set; } = true;
 
-        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default)
+        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string setPasswordLink, CancellationToken ct = default)
         {
             if (Succeed)
             {

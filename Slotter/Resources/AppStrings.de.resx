@@ -1627,17 +1627,6 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
   <data name="Email_Invitation_Action" xml:space="preserve">
     <value>Passwort festlegen</value>
   </data>
-  <data name="Email_InvitationWithPassword_Subject" xml:space="preserve">
-    <value>Ihr Konto bei {ProductName}</value>
-  </data>
-  <data name="Email_InvitationWithPassword_Body" xml:space="preserve">
-    <value>Hallo {Name},
-
-für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angelegt. Melden Sie sich mit dem Passwort an, das Sie vom Administrator erhalten haben.</value>
-  </data>
-  <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
-    <value>Anmelden</value>
-  </data>
   <data name="Email_RegistrationAttempt_Subject" xml:space="preserve">
     <value>Registrierungsversuch für Ihr {ProductName}-Konto</value>
   </data>
