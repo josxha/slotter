@@ -26,13 +26,13 @@ The views "My bookings" and "All bookings" SHALL show the ID of each booking. Th
 - **THEN** the booking shows "14.01.2030 09:00 – 15.01.2030 11:00"
 
 ### Requirement: Start times over several days
-A start time whose end lies on a later day SHALL show the end with abbreviated weekday and date without year, e.g. "09:00–Mi. 16.01. 09:00" in German. Start times that end on the same day SHALL show only the times.
+A start time whose end lies on a later day SHALL show the end with abbreviated weekday and date without year, e.g. "09:00 – Mi. 16.01. 09:00" in German. Start times that end on the same day SHALL show only the times, without spaces around the dash; an end with a date SHALL be set off by spaces around the dash, as in the lists.
 
 #### Scenario: Two-day lending
 - **GIVEN** the UI language is German
 - **AND** "Camera" (slot 60) is open around the clock
 - **WHEN** the user selects "Camera", 48 hours and Monday 14 January 2030
-- **THEN** the start time 09:00 reads "09:00–Mi. 16.01. 09:00"
+- **THEN** the start time 09:00 reads "09:00 – Mi. 16.01. 09:00"
 
 ### Requirement: Notices on the booking page
 Blocked times and events shown on the booking page (see "Blocked times on the booking page") SHALL be shown as information. A notice SHALL be shown as a warning only while the selected start time and duration overlap it.
