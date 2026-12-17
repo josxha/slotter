@@ -292,12 +292,6 @@ public sealed class EventSteps(SlotterDriver driver)
         await SelectEntryAsync(page, driver.Text("Event_History_Cancelled"));
     }
 
-    /// <summary>Looks in the event history only, so the binding is limited to the one scenario that means it.</summary>
-    [Then(@"^""([^""]+)"" is shown$")]
-    [Scope(Feature = "event-management-ui", Scenario = "Cancelled event")]
-    public async Task ReasonShownInHistory(string text) =>
-        await Expect((await driver.PageAsync()).GetByTestId("event-history").GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
-
     /// <summary>The first event starts earlier, so the default order by start lists it first.</summary>
     [Given(@"^upcoming events ""([^""]+)"" and ""([^""]+)""$")]
     public async Task UpcomingEvents(string first, string second)
@@ -388,4 +382,17 @@ public sealed class EventSteps(SlotterDriver driver)
             await driver.CreateResourceAsync(Laser);
         }
     }
+}
+
+/// <summary>
+/// "Cancelled event" only: the step looks in the event history. A class without a class-level scope, because a method's scenario scope
+/// in a feature-scoped class would not narrow the binding.
+/// </summary>
+[Binding]
+public sealed class CancelledEventSteps(SlotterDriver driver)
+{
+    [Then(@"^""([^""]+)"" is shown$")]
+    [Scope(Feature = "event-management-ui", Scenario = "Cancelled event")]
+    public async Task ReasonShownInHistory(string text) =>
+        await Expect((await driver.PageAsync()).GetByTestId("event-history").GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
 }
