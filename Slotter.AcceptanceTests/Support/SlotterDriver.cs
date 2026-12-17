@@ -605,6 +605,13 @@ public sealed class SlotterDriver
         return user;
     }
 
+    /// <summary>Makes account <paramref name="userName"/>, created through the app rather than by a step, known to the driver.</summary>
+    public async Task AddExistingUserAsync(string userName)
+    {
+        await using var db = await DbAsync();
+        _users[userName] = await db.Users.AsNoTracking().SingleAsync(u => u.UserName == userName);
+    }
+
     /// <summary>The permission constant for a name as the specs write it, e.g. "book resources" or "View bookings".</summary>
     public static string Permission(string name)
     {

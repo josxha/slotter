@@ -157,6 +157,14 @@ public sealed class ServiceSteps(SlotterDriver driver)
         return new BookingIssue(violation, subject.Success ? subject.Groups["s"].Value : null);
     }
 
+    /// <summary>The event log entries, newest first, with their details.</summary>
+    public async Task<IReadOnlyList<EventLogEntry>> EventEntriesAsync()
+    {
+        var admin = await driver.AdministratorAsync();
+        var page = await driver.WithAsync<EventLogQueryService, EventPage>(s => s.SearchAsync(admin, new EventFilter(MinimumLevel: EventLevel.Information), 0, 500));
+        return page.Items;
+    }
+
     /// <summary>Monday, the app's today, at <paramref name="time"/> plus <paramref name="days"/>.</summary>
     public DateTime At(string time, int days = 0) => driver.Day(days, 0) + TimeSpan.Parse(time, CultureInfo.InvariantCulture);
 

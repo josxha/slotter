@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Email;
 using Slotter.Tests.Web;
+using Slotter.Users;
 using static Slotter.Tests.Authorization.AccessControlFixture;
 
 namespace Slotter.AcceptanceTests.Support;
@@ -61,6 +62,15 @@ public sealed class SlotterServer : SlotterWebFactory
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
 
+    /// <summary>User name whose account deletion fails in a deletion participant, e.g. to test that nothing is deleted.</summary>
+    public string? FailDeletionOf { get; set; }
+
+    private sealed class FailingDeletionParticipant(SlotterServer server) : IUserDeletionParticipant
+    {
+        public Task OnDeletingAsync(Slotter.Data.ApplicationDbContext db, Slotter.Data.ApplicationUser user, bool deleteOwnedData, CancellationToken ct) =>
+            user.UserName == server.FailDeletionOf ? throw new InvalidOperationException("Test failure of a deletion participant.") : Task.CompletedTask;
+    }
+
     private static Dictionary<string, string> Settings(IReadOnlyDictionary<string, string> settings)
     {
         var all = new Dictionary<string, string>
@@ -92,6 +102,7 @@ public sealed class SlotterServer : SlotterWebFactory
         {
             services.AddSingleton<TimeProvider>(_time);
             services.AddSingleton<IEmailService>(Emails);
+            services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
         });
     }
 }
