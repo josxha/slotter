@@ -111,6 +111,9 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
     }
 
+    [Then(@"^the page title is ""([^""]+)""$")]
+    public Task PageTitle(string title) => EntryAndTitleRead(title);
+
     [Then(@"^the administration navigation shows ""([^""]+)"" only$")]
     public async Task AdministrationShowsOnlyEntry(string entry)
     {

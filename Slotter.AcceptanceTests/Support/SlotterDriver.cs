@@ -338,6 +338,16 @@ public sealed class SlotterDriver
         return id!.Value;
     }
 
+    /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>
+    public async Task<int> CreateAnnouncementAsync(Slotter.Announcements.Announcement announcement)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Announcements.AnnouncementService>().SaveAsync(admin, announcement);
+        Check(result.Succeeded, $"create announcement {announcement.Title}");
+        return result.Id!.Value;
+    }
+
     /// <summary>Today 09:00, or a day before <paramref name="start"/> if that is earlier.</summary>
     private DateTime Earlier(DateTime start)
     {
@@ -531,8 +541,11 @@ public sealed class SlotterDriver
         using var scope = Server.Services.CreateScope();
         var user = User(userName);
         var request = new BookingRequest(user.Id, start, end, [new BookingRequestItem(Resource(resource), [])]);
-        var result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(AccessControlFixture.Principal(user), request);
-        Check(result.Succeeded, $"book {resource}: {string.Join(", ", result.Problems)}");
+        // A booking in the past is arranged with the clock set back.
+        BookingResult? result = null;
+        await Server.AtAsync(Earlier(start), async () =>
+            result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(AccessControlFixture.Principal(user), request));
+        Check(result!.Succeeded, $"book {resource}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
     }

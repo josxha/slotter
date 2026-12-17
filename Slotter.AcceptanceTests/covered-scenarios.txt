@@ -2,6 +2,10 @@
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
 access-control: Missing permission
 access-control: Page of the app
+announcements-ui: Expired listed
+announcements-ui: German
+announcements-ui: Save
+announcements-ui: Shown with line breaks
 announcements-ui: Without permission
 blocked-time-management-ui: Abort
 blocked-time-management-ui: Blocked time of an event
@@ -24,8 +28,13 @@ booking-ui: Navigation entry and title
 booking-ui: Only bookable resources
 booking-ui: Save
 booking-ui: User without booking permission
+data-cleanup-ui: Cancelled cleanup
+data-cleanup-ui: Confirmed cleanup
+data-cleanup-ui: Count follows the cutoff
 data-cleanup-ui: Entry visible
+data-cleanup-ui: German
 data-cleanup-ui: No permission
+data-cleanup-ui: Section needs a further permission
 event-log-ui: Entry hidden
 event-log-ui: User without permission
 event-management-ui: German page
