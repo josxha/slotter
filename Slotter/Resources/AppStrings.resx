@@ -3040,7 +3040,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Blocks</value>
   </data>
   <data name="Event_Mode_Use_Help" xml:space="preserve">
-    <value>Booked for the responsible user; counts as usage.</value>
+    <value>Resources used in the event.</value>
   </data>
   <data name="Event_Mode_Block_Help" xml:space="preserve">
     <value>Cannot be booked during the event.</value>
