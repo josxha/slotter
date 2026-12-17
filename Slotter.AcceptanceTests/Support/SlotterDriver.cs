@@ -30,7 +30,10 @@ public sealed class SlotterDriver
 
     private SlotterServer? _server;
 
-    public SlotterServer Server => _server ??= new SlotterServer(_settings);
+    public SlotterServer Server => _server ??= new SlotterServer(_settings, UseSmtp);
+
+    /// <summary>Sends email through the app's SMTP service instead of <see cref="SlotterServer.Emails"/>; only before the app starts.</summary>
+    public bool UseSmtp { get; set; }
 
     /// <summary>Whether <see cref="Server"/> was started; <see cref="Configure"/> works only before.</summary>
     public bool HasServerStarted => _server is not null;

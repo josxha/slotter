@@ -23,8 +23,12 @@ public sealed class SlotterServer : SlotterWebFactory
     private readonly ManualTimeProvider _time = new();
 
     /// <param name="settings">Configuration on top of the defaults, e.g. <c>App:Currency</c>.</param>
-    public SlotterServer(IReadOnlyDictionary<string, string> settings) : base(Settings(settings))
+    private readonly bool _smtp;
+
+    /// <param name="smtp">Keep the app's SMTP service, e.g. to test failed delivery; <see cref="Emails"/> then stays empty.</param>
+    public SlotterServer(IReadOnlyDictionary<string, string> settings, bool smtp = false) : base(Settings(settings))
     {
+        _smtp = smtp;
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         StartServer();
@@ -101,7 +105,11 @@ public sealed class SlotterServer : SlotterWebFactory
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(_time);
-            services.AddSingleton<IEmailService>(Emails);
+            if (!_smtp)
+            {
+                services.AddSingleton<IEmailService>(Emails);
+            }
+
             services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
         });
     }

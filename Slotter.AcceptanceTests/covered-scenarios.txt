@@ -152,6 +152,20 @@ booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
+booking-emails: Booked by someone else
+booking-emails: Booked shortly before the start
+booking-emails: Cancelled because of a blocked time
+booking-emails: Cancelled by staff
+booking-emails: Cancelled while reminders are sent
+booking-emails: Confirmation for oneself
+booking-emails: Delivery fails
+booking-emails: Email disabled
+booking-emails: Event saved
+booking-emails: German booking
+booking-emails: Reminder switched off
+booking-emails: Reminder the day before
+booking-emails: Server was down at the reminder time
+booking-emails: Start moved
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
 booking-ui: Book without access
