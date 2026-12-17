@@ -10,7 +10,8 @@ Lets users with the matching permission view and filter the event log in the adm
 The permission catalog SHALL contain "View event log". The event log page `/event-log` SHALL require it. Users without it SHALL get the access denied page.
 
 #### Scenario: User without permission
-- **WHEN** a user without "View event log" opens the event log page
+- **GIVEN** a user who holds every permission but not "View event log"
+- **WHEN** the user opens `/event-log`
 - **THEN** the access denied page is shown
 
 #### Scenario: Administrator
@@ -21,8 +22,9 @@ The permission catalog SHALL contain "View event log". The event log page `/even
 The administration menu SHALL show an "Event log" entry only to users with "View event log".
 
 #### Scenario: Entry hidden
-- **WHEN** a user without the permission views the menu
-- **THEN** no "Event log" entry is shown
+- **GIVEN** a user who holds every permission but not "View event log"
+- **WHEN** the user opens `/`
+- **THEN** the navigation has no "Event log" entry
 
 ### Requirement: Event list
 The page SHALL list events newest first, 50 per page, with time in the configured local time zone, level, category, event text, actor and affected object. Event texts SHALL be shown in the user's language.

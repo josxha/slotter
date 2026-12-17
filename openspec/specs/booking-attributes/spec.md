@@ -16,7 +16,8 @@ Operators SHALL define booking attributes in configuration (`Bookings:Attributes
 
 #### Scenario: Localized label
 - **GIVEN** attribute "terms" with label "I accept the terms of use" and German label "Ich akzeptiere die Nutzungsbedingungen"
-- **WHEN** a user with German UI opens the booking page
+- **AND** the UI language is German
+- **WHEN** the user opens `/book`
 - **THEN** the checkbox is labeled "Ich akzeptiere die Nutzungsbedingungen"
 
 ### Requirement: Booking attribute values
@@ -49,5 +50,5 @@ If an attribute has a link URL, the form SHALL show its label as a link to that 
 
 #### Scenario: Terms of use link
 - **GIVEN** attribute "terms" with link `https://example.org/lab-rules`
-- **WHEN** the user opens the booking page
+- **WHEN** the user opens `/book`
 - **THEN** the label of the "terms" checkbox links to `https://example.org/lab-rules`

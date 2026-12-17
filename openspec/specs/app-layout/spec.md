@@ -11,11 +11,12 @@ The browser tab title SHALL be "{page name} | {instance name}". The instance nam
 
 #### Scenario: Resource list
 - **GIVEN** `App:Name` is "Lab booking"
-- **WHEN** a user opens the resource list
+- **WHEN** an authorized user opens `/resources`
 - **THEN** the tab title is "Resources | Lab booking"
 
 #### Scenario: Default name
-- **WHEN** `App:Name` is not set and a user opens the home page
+- **GIVEN** `App:Name` is not set
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the tab title is "Home | Slotter"
 
 ### Requirement: User menu
@@ -27,11 +28,11 @@ Every page, including sign-in, registration and profile pages, SHALL offer a use
 - **THEN** the page header shows "Jane Doe", the menu shows "Profile" and "Log out" and the navigation has no profile or log-out entry
 
 #### Scenario: Anonymous visitor
-- **WHEN** an anonymous visitor opens the user menu
+- **WHEN** a visitor who is not signed in opens the user menu
 - **THEN** it shows "Log in" and "Register"
 
 #### Scenario: Sign-in page
-- **WHEN** an anonymous visitor opens the sign-in page
+- **WHEN** a visitor who is not signed in opens `/account/login`
 - **THEN** the page header offers the user menu and the language selection like every other page
 
 ### Requirement: Language selection
@@ -65,10 +66,12 @@ Times SHALL be shown in the time format of the current language; opening times u
 
 #### Scenario: Opening hours until midnight
 - **GIVEN** a schedule open Friday 18:00 until the end of the day
-- **WHEN** a German user opens the schedule list
+- **AND** the UI language is German
+- **WHEN** an authorized user opens `/opening-hours`
 - **THEN** Friday shows "18:00–00:00"
 
 #### Scenario: Booking until midnight
 - **GIVEN** a booking Monday 22:00 until the end of the day
-- **WHEN** a German user opens the booking
+- **AND** the UI language is German
+- **WHEN** the user opens the details page of the booking
 - **THEN** the interval reads "Montag, 4. Januar 2027, 22:00–00:00"

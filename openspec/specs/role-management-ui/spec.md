@@ -11,7 +11,7 @@ Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, w
 
 #### Scenario: List roles
 - **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
-- **WHEN** an authorized user opens the role page
+- **WHEN** an authorized user opens `/roles`
 - **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "Manage opening hours"
 
 ### Requirement: Create and edit a role
@@ -83,12 +83,13 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 The navigation SHALL group management pages under an entry "Administration". Each page entry SHALL be shown only to users who hold its permission. The group SHALL be hidden when the user holds none of them.
 
 #### Scenario: Permission-filtered menu
-- **GIVEN** a user whose only role has "Manage opening hours"
+- **GIVEN** a user who holds only "Manage opening hours"
 - **WHEN** the user opens the "Administration" group
 - **THEN** the opening hours entry is shown and the roles entry is not
 
 #### Scenario: No management permission
-- **WHEN** a signed-in user without roles views the navigation
+- **GIVEN** a user who holds no permission
+- **WHEN** the user opens `/`
 - **THEN** no "Administration" group is shown
 
 #### Scenario: Current page inside the group
@@ -99,9 +100,9 @@ The navigation SHALL group management pages under an entry "Administration". Eac
 All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The role name `Administrator` SHALL be shown as stored, not translated.
 
 #### Scenario: German UI
-- **GIVEN** the UI culture is German
-- **WHEN** an authorized user opens the role page
-- **THEN** all labels, buttons, permission names and messages are German
+- **GIVEN** the UI language is German
+- **WHEN** an authorized user opens `/roles`
+- **THEN** all labels are German
 
 ### Requirement: Copy a role
 The role list SHALL offer "copy" for every role that is not built in. It SHALL open the new role form filled with the permissions of that role that the user holds, with a hint if some were left out, and the name followed by "(copy)", without members. Nothing SHALL be saved until the user saves the form.

@@ -27,7 +27,7 @@ The audience SHALL be one of "Everyone" (also visitors who are not signed in), "
 
 #### Scenario: Visitors
 - **GIVEN** announcements "Closed on Friday" for everyone and "New resin" for all signed-in users
-- **WHEN** a visitor who is not signed in opens the home page
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** only "Closed on Friday" is shown
 
 #### Scenario: Last role deleted
@@ -40,12 +40,14 @@ An announcement SHALL be shown from its first day to its last day inclusive, in 
 
 #### Scenario: Not yet visible
 - **GIVEN** an announcement visible from 2027-03-10
-- **WHEN** a user opens the home page on 2027-03-09
+- **AND** today is 2027-03-09
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the announcement is not shown
 
 #### Scenario: Last day included
 - **GIVEN** an announcement visible until 2027-03-10
-- **WHEN** a user opens the home page on 2027-03-10
+- **AND** today is 2027-03-10
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the announcement is shown
 
 ### Requirement: Order and new mark
@@ -53,7 +55,8 @@ Shown announcements SHALL be sorted pinned first, then by first day of visibilit
 
 #### Scenario: Pinned on top
 - **GIVEN** a pinned announcement from 2027-01-01 and an unpinned one from 2027-03-01
-- **WHEN** a user opens the home page on 2027-03-02
+- **AND** today is 2027-03-02
+- **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the pinned announcement is shown first, and only the one from 2027-03-01 is marked "New"
 
 ### Requirement: Log announcement changes

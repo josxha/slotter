@@ -59,8 +59,9 @@ The event form SHALL offer to turn "Registration" on or off, registration access
 All texts of the registration pages and emails SHALL be available in English and German. Question labels and choices SHALL be shown as entered.
 
 #### Scenario: German event page
-- **WHEN** a user with German UI opens an event page
-- **THEN** all fixed labels are German
+- **GIVEN** the UI language is German
+- **WHEN** "jdoe" opens an event page
+- **THEN** all labels are German
 
 ### Requirement: Sort and search participants
 The participant list SHALL be sorted by registration time and sortable by name, registration time, paid or completed. A search field SHALL filter it by name and email, case-insensitive.

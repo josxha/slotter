@@ -12,7 +12,8 @@ Users holding "Book resources" SHALL see the navigation entry "Book" leading to 
 #### Scenario: User without booking permission
 - **GIVEN** "max" holds "Book for others" but not "Book resources"
 - **WHEN** "max" opens `/book`
-- **THEN** the access denied page is shown and the navigation has no "Book" entry
+- **THEN** the access denied page is shown
+- **AND** the navigation has no "Book" entry
 
 ### Requirement: Resource selection
 The booking page SHALL show the resources the user the booking is for may book for selection (several selectable), with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "Book without access"; resources already on the booking SHALL stay selectable.
@@ -94,7 +95,8 @@ After a successful save the user SHALL be taken to the booking details page with
 All texts of the booking pages SHALL be available in English and German. Dates and times SHALL be shown as local wall-clock times of the installation.
 
 #### Scenario: German page
-- **WHEN** a user with German UI opens `/book`
+- **GIVEN** the UI language is German
+- **WHEN** an authorized user opens `/book`
 - **THEN** all labels are German
 
 ### Requirement: Bookings page
@@ -111,7 +113,7 @@ All texts of the booking pages SHALL be available in English and German. Dates a
 - **THEN** only the bookings for "assistant" are listed and there is no view "All bookings"
 
 #### Scenario: Navigation entry and title
-- **GIVEN** a signed-in user
+- **GIVEN** a user who holds no permission
 - **WHEN** the user opens `/bookings`
 - **THEN** the navigation entry and the page title read "Bookings" (German "Buchungen")
 
