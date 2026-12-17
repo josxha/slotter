@@ -1,12 +1,20 @@
 name: Feature request
 description: Suggest a new feature or a change to existing behavior.
-labels: [enhancement]
+labels: [feature]
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
       description: What you want to achieve and why it is not possible or hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: One real use case as a user story.
+      placeholder: As a <type of user>, I want to <goal> so that <reason>.
     validations:
       required: true
   - type: textarea
