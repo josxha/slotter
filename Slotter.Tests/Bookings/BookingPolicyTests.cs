@@ -67,10 +67,17 @@ public class BookingPolicyTests
     }
 
     [Fact]
-    public void Own_booking_cannot_be_changed()
+    public void Own_booking_cannot_be_changed_without_book_for_others()
     {
         Assert.Equal(BookingProblemCode.OwnBookingCannotBeChanged, BookingPolicy.ChangeProblem(Jdoe, "jdoe", End, false, Start.AddDays(-1))?.Code);
-        Assert.Equal(BookingProblemCode.OwnBookingCannotBeChanged, BookingPolicy.ChangeProblem(Admin, "admin", End, false, Start.AddDays(-1))?.Code);
+    }
+
+    [Fact]
+    public void Staff_changes_own_bookings_until_the_end()
+    {
+        Assert.Null(BookingPolicy.ChangeProblem(Admin, "admin", End, false, Start.AddDays(-1)));
+        Assert.Null(BookingPolicy.ChangeProblem(Assistant, Assistant.UserId, End, false, Start.AddMinutes(30)));
+        Assert.Equal(BookingProblemCode.Ended, BookingPolicy.ChangeProblem(Assistant, Assistant.UserId, End, false, End)?.Code);
     }
 
     [Fact]

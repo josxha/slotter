@@ -49,7 +49,7 @@ The deadline is set per resource ([Resources](resources.md)), default one day.
 
 ## Change (staff)
 
-Holders of "Book for others" and "View bookings" change bookings of other users with **Edit** (`/bookings/<id>/edit`) until the end: resources, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers the resources and option values the booking's user may use (all with "Book without access"). Prices are recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Nobody changes their own bookings: cancel and book again.
+Holders of "Book for others" and "View bookings" change bookings of other users and their own with **Edit** (`/bookings/<id>/edit`) until the end: resources, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers the resources and option values the booking's user may use (all with "Book without access"). Prices are recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Other users cannot change their own bookings: cancel and book again.
 
 ## Emails
 
@@ -67,4 +67,4 @@ Bookings that an [event](events.md) makes for its responsible user show "Event: 
 
 ## Rules
 
-[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).
+[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md) (changed by [allow-staff-to-change-own-bookings](https://github.com/josxha/slotter/tree/main/openspec/changes/allow-staff-to-change-own-bookings/specs)), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).

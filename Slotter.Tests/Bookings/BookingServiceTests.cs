@@ -406,6 +406,21 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Staff_changes_an_own_booking_and_price_is_recomputed()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 1m);
+        var id = await BookAsync(Assistant, Request(Assistant, At(Monday, "13:00"), At(Monday, "15:00"), printer));
+        Assert.True((await Bookings.GetAsync(P(Assistant), id))!.CanChange);
+
+        var result = await ChangeAsync(Assistant, id, Request(Assistant, At(Monday, "13:00"), At(Monday, "16:00"), printer));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((At(Monday, "16:00"), 3m, Assistant.Id, Assistant.Id), (booking.End, booking.Total, booking.ChangedById, booking.UserId));
+    }
+
+    [Fact]
     public async Task Staff_extends_a_running_booking_and_price_is_recomputed()
     {
         await InitAsync();
