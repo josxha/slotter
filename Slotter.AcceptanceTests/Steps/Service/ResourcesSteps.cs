@@ -611,6 +611,14 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         await driver.AddToRoleAsync("anna", "Staff");
     }
 
+    [Given(@"^the same resource; ""(\w+)"" holds ""Laser"" and ""([^""]+)""; ""\2"" holds ""Book for others"" and not ""Book resources""$")]
+    public async Task StaffArranged(string userName, string role)
+    {
+        await LaserRoleAsync(userName);
+        await RoleAsync(role, Permissions.BookForOthers);
+        await driver.AddToRoleAsync(userName, role);
+    }
+
     [Given(@"^the same resource; ""max"" holds ""Staff"" and not ""Laser""$")]
     public async Task MaxArranged()
     {

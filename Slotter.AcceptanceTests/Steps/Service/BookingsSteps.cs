@@ -620,6 +620,14 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         driver.Server.SetLocal(service.At(now));
     }
 
+    [Given(@"^""(\w+)"" holds ""Book for others"" and has ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task StaffOwnBooking(string staff, string resource, string start, string end)
+    {
+        await driver.CreateUserAsync(staff, [Permissions.BookForOthers], act: false);
+        await ResourceAsync(resource);
+        _booking = await driver.BookAsync(staff, resource, service.At(start), service.At(end));
+    }
+
     [When(@"^""(\w+)"" changes the end to (\d\d:\d\d) and ""([^""]+)"" is free until (\d\d:\d\d)$")]
     public async Task ChangesEnd(string staff, string end, string resource, string until)
     {

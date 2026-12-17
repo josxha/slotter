@@ -251,6 +251,7 @@ bookings: Second instance free
 bookings: Self-cancellation disabled
 bookings: Several resources
 bookings: Staff cancels after the deadline
+bookings: Staff changes an own booking
 bookings: Staff extends a running booking
 bookings: Staff without view permission
 bookings: Start in an ended slot
@@ -592,6 +593,7 @@ resources: Same role twice
 resources: Self-booking requires access
 resources: Self-booking with permission
 resources: Several violations
+resources: Staff book for themselves
 resources: Student assistant books for a student
 resources: Two values of one option
 resources: Unknown user
