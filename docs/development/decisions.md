@@ -301,3 +301,10 @@ Format:
 - Context: Reviewers could not see which code the tests run.
 - Decision: CI collects coverage of the `Slotter` assembly with `coverlet.collector` (`coverage.runsettings`, Cobertura, EF Core migrations and `[GeneratedCode]` excluded; compiler-generated lambda classes stay included so unrun handlers count as uncovered) in the unit and the acceptance test job and uploads both to Codecov with the flags `unit` and `acceptance` (`codecov.yml`). Codecov reports after both uploads; its status checks are informational. Alternative: ReportGenerator with a summary in the job log (no history, no pull request comment).
 - Consequences: The repository needs the secret `CODECOV_TOKEN`; pull requests from forks upload without it. Coverage of acceptance tests includes all code the app runs during a scenario, so it is reported separately from unit coverage. README shows the coverage badge.
+
+## 042 – Screenshots in pull requests from agents
+- Date: 2026-12-17
+- Status: Accepted
+- Context: Pull requests that change the UI show screenshots so the look can be reviewed without running the app (see 038). GitHub has no API to upload images to a pull request description, so agents cannot use the browser upload.
+- Decision: Agents with push access push screenshots to the orphan branch `pr-screenshots`, one folder per pull request number, and embed their `raw.githubusercontent.com` URL. A changed image gets a new file name, because raw URLs are cached for a few minutes. Contributors in the browser, including forks, upload images into the description. Alternatives: release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
+- Consequences: Every full clone fetches the branch; images are kept small (1× scale, cropped) and the branch is not rewritten, so embeds in old pull requests keep working.
