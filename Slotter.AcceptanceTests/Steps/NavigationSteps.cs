@@ -20,6 +20,11 @@ public sealed class NavigationSteps(SlotterDriver driver)
     public async Task UserOpens(string userName, string path)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        if (driver.BeforeOpen is { } arrange)
+        {
+            await arrange(path);
+        }
+
         if ((path.StartsWith("/calendar") || path.StartsWith("/book")) && driver.ResourceNames.Count == 0)
         {
             await driver.CreateResourceAsync("Laser cutter");
@@ -30,7 +35,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await driver.GotoAsync(path);
     }
 
-    [When(@"^the user opens `([^`]+)`$")]
+    [When(@"^the user opens `(/[^`]*)`$")]
     public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
 
     /// <summary>
@@ -94,6 +99,9 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await Expect(NavLink(await driver.PageAsync(), shown)).ToBeVisibleAsync();
         await EntryNotShown(hidden);
     }
+
+    [Then(@"^the ""([^""]+)"" entry is shown$")]
+    public async Task EntryShown(string entry) => await Expect(NavLink(await driver.PageAsync(), entry)).ToBeVisibleAsync();
 
     [Then(@"^no ""([^""]+)"" group is shown$")]
     public async Task GroupNotShown(string group)

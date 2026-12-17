@@ -14,6 +14,7 @@ booking-ui: Navigation entry and title
 booking-ui: Only bookable resources
 booking-ui: Save
 booking-ui: User without booking permission
+data-cleanup-ui: Entry visible
 data-cleanup-ui: No permission
 event-log-ui: Entry hidden
 event-log-ui: User without permission
@@ -24,12 +25,50 @@ opening-hours-management-ui: Anonymous user
 opening-hours-management-ui: German UI
 opening-hours-management-ui: Unauthorized user
 resource-management-ui: Anonymous visitor
+resource-management-ui: Assign an option
+resource-management-ui: Cancel deletion
+resource-management-ui: Configured currency
+resource-management-ui: Dialog names bookings
+resource-management-ui: Disable self-cancellation
+resource-management-ui: Edit a resource
+resource-management-ui: Filter by group
+resource-management-ui: German UI
+resource-management-ui: List resources
+resource-management-ui: No match
+resource-management-ui: Second machine of the same kind
+resource-management-ui: Sort and search
 resource-management-ui: Unauthorized user
+resource-management-ui: Validation error
 resource-management-ui: Without permission
+role-management-ui: Add a member by full name
+role-management-ui: Administrator read-only
+role-management-ui: Cancel member removal
+role-management-ui: Cancelled deletion
+role-management-ui: Confirm member removal
+role-management-ui: Confirmed deletion
 role-management-ui: Create a role
 role-management-ui: Current page inside the group
+role-management-ui: Duplicate name
 role-management-ui: German UI
+role-management-ui: Last administrator
+role-management-ui: List roles
 role-management-ui: No management permission
+role-management-ui: Non-administrator opens Administrator
+role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
+role-management-ui: Permissions by category
+role-management-ui: Role in use
+role-management-ui: Search excludes members
+role-management-ui: Similar role
+user-management-ui: Cancelled deletion
+user-management-ui: Confirmed deletion
+user-management-ui: Create with invitation
+user-management-ui: Deactivate from the form
+user-management-ui: Email failed
+user-management-ui: Entry visible
 user-management-ui: German UI
+user-management-ui: LDAP account read-only
 user-management-ui: No permission
+user-management-ui: Search
+user-management-ui: Send set-password email
+user-management-ui: Sort by last activity

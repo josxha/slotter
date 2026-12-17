@@ -30,7 +30,20 @@ public sealed class SlotterDriver
 
     private SlotterServer? _server;
 
-    public SlotterServer Server => _server ??= new SlotterServer();
+    public SlotterServer Server => _server ??= new SlotterServer(_settings);
+
+    private readonly Dictionary<string, string> _settings = new();
+
+    /// <summary>Sets configuration <paramref name="key"/>; only before the app starts.</summary>
+    public void Configure(string key, string value)
+    {
+        if (_server is not null)
+        {
+            throw new InvalidOperationException($"Set {key} before a step arranges data or opens a page.");
+        }
+
+        _settings[key] = value;
+    }
 
     /// <summary>The user the spec means with "the user"; the last user a step named or created.</summary>
     public string? Actor { get; set; }
@@ -175,6 +188,153 @@ public sealed class SlotterDriver
 
     public bool HasUser(string userName) => _users.ContainsKey(userName);
 
+    /// <summary>The app's text for <paramref name="key"/> in the browser's UI language, as the page shows it.</summary>
+    public string Text(string key, params object[] args)
+    {
+        var text = Texts.GetString(key, Culture) ?? throw new ArgumentException($"No text \"{key}\".");
+        return args.Length == 0 ? text : string.Format(Culture, text, args);
+    }
+
+    private static readonly System.Resources.ResourceManager Texts = new("Slotter.Resources.AppStrings", typeof(Slotter.Resources.AppStrings).Assembly);
+
+    /// <summary>Role <paramref name="name"/> without permissions, created unless a step created it.</summary>
+    public async Task<string> RoleAsync(string name) =>
+        _namedRoles.TryGetValue(name, out var id) ? id : await CreateRoleAsync(name, []);
+
+    /// <summary>The entry a scenario means with "it", e.g. the role or resource it arranged last.</summary>
+    public string? Subject { get; set; }
+
+    /// <summary>Id of a role created by <see cref="CreateRoleAsync"/>.</summary>
+    public string RoleId(string name) =>
+        _namedRoles.TryGetValue(name, out var id) ? id : throw new InvalidOperationException($"Role \"{name}\" was not created by a step.");
+
+    private readonly Dictionary<string, string> _namedRoles = new();
+
+    /// <summary>Creates role <paramref name="name"/> with <paramref name="permissions"/> and <paramref name="members"/> (created if needed).</summary>
+    public async Task<string> CreateRoleAsync(string name, IReadOnlyCollection<string> permissions, params string[] members)
+    {
+        var admin = await AdminAsync();
+        var actor = Actor;
+        using var scope = Server.Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
+        var role = await roles.SaveAsync(admin, null, name, permissions);
+        Check(role.Succeeded, $"create role {name}");
+        foreach (var member in members)
+        {
+            if (!HasUser(member))
+            {
+                await CreateUserAsync(member, []);
+            }
+
+            Check((await roles.AddMemberAsync(admin, role.Id!, User(member).Id)).Succeeded, $"add {member} to {name}");
+        }
+
+        // Members are arranged data, not the user who acts.
+        Actor = actor;
+        return _namedRoles[name] = role.Id!;
+    }
+
+    /// <summary>Sets first and last name of <paramref name="userName"/>.</summary>
+    public Task SetNameAsync(string userName, string firstName, string lastName) =>
+        UpdateUserAsync(userName, user => (user.FirstName, user.LastName) = (firstName, lastName));
+
+    /// <summary>Changes the stored account <paramref name="userName"/>.</summary>
+    public async Task UpdateUserAsync(string userName, Action<ApplicationUser> change)
+    {
+        using var scope = Server.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByNameAsync(userName) ?? throw new InvalidOperationException($"No user {userName}.");
+        change(user);
+        Check((await users.UpdateAsync(user)).Succeeded, $"update {userName}");
+    }
+
+    /// <summary>Adds <paramref name="userName"/> to role <paramref name="role"/> created by <see cref="CreateRoleAsync"/>.</summary>
+    public async Task AddToRoleAsync(string userName, string role)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleService>();
+        Check((await roles.AddMemberAsync(admin, RoleId(role), User(userName).Id)).Succeeded, $"add {userName} to {role}");
+    }
+
+    private readonly Dictionary<string, int> _groups = new();
+    private readonly Dictionary<string, int> _options = new();
+
+    /// <summary>Resource group <paramref name="name"/>, created on first use.</summary>
+    public async Task<int> GroupAsync(string name)
+    {
+        if (_groups.TryGetValue(name, out var id))
+        {
+            return id;
+        }
+
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(admin, new ResourceGroup { Name = name });
+        Check(result.Succeeded, $"create group {name}");
+        return _groups[name] = result.Id!.Value;
+    }
+
+    /// <summary>Resource option <paramref name="name"/> with the values "Standard" and "Premium" (+2.00 per hour), created on first use.</summary>
+    public async Task<int> OptionAsync(string name)
+    {
+        if (_options.TryGetValue(name, out var id))
+        {
+            return id;
+        }
+
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var option = new ResourceOption
+        {
+            Name = name,
+            Values =
+            [
+                new ResourceOptionValue { Name = "Standard", PricePerHour = 0m, PriceMode = PriceMode.Adds },
+                new ResourceOptionValue { Name = "Premium", PricePerHour = 2m, PriceMode = PriceMode.Adds },
+            ],
+        };
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(admin, option);
+        Check(result.Succeeded, $"create option {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+        return _options[name] = result.Id!.Value;
+    }
+
+    /// <summary>Account that arranges the data and is the only member of <c>Administrator</c>.</summary>
+    public const string AdminName = "setup-admin";
+
+    /// <summary>Arranges the default data of a capability before a step opens <c>path</c>; set by the capability's steps.</summary>
+    public Func<string, Task>? BeforeOpen { get; set; }
+
+    /// <summary>The error text MudBlazor shows under the form field <paramref name="field"/>.</summary>
+    public static ILocator FieldError(IPage page, ILocator field) =>
+        page.Locator(".mud-input-control").Filter(new() { Has = field }).Locator(".mud-input-helper-text.mud-input-error");
+
+    /// <summary>Accounts steps create as a side effect: the data arranger, acting users, role members and resource owners.</summary>
+    public bool IsIncidental(string userName) =>
+        userName == AdminName || userName == Actor || userName == SignedIn || System.Text.RegularExpressions.Regex.IsMatch(userName, "^(member\\d+|authorized|jdoe|user)$");
+
+    /// <summary>Makes <see cref="AdminName"/> the user who acts.</summary>
+    public async Task ActAsAdministratorAsync()
+    {
+        await AdminAsync();
+        Actor = AdminName;
+    }
+
+    /// <summary>
+    /// Signs in the user the scenario means with "the user"; if no step named one, <see cref="AccountSteps.DefaultUser"/> with every
+    /// permission.
+    /// </summary>
+    public async Task<IPage> ActAsync()
+    {
+        if (Actor is null)
+        {
+            await EnsureUserAsync(Steps.AccountSteps.DefaultUser, [.. Permissions.All]);
+        }
+
+        await SignInAsync(Actor!);
+        return await PageAsync();
+    }
+
     /// <summary>Creates <paramref name="userName"/> with <paramref name="permissions"/> unless a step created it already.</summary>
     public async Task EnsureUserAsync(string userName, params string[] permissions)
     {
@@ -280,7 +440,8 @@ public sealed class SlotterDriver
     /// With <paramref name="accessFor"/> only these users (through the role of <see cref="CreateUserAsync"/>) may book it; an empty list
     /// leaves only a role "{name} access" without members.
     /// </remarks>
-    public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null)
+    public async Task<int> CreateResourceAsync(string name, IReadOnlyCollection<string>? accessFor = null, IReadOnlyCollection<string>? accessRoles = null,
+        Action<Resource>? configure = null)
     {
         if (_resources.TryGetValue(name, out var existing))
         {
@@ -303,6 +464,8 @@ public sealed class SlotterDriver
             roles.AddRange(roleIds.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }));
         }
 
+        roles.AddRange((accessRoles ?? []).Select(r => new ResourceRole { RoleId = RoleId(r), Kind = ResourceRoleKind.Access }));
+
         var resource = new Resource
         {
             Name = name,
@@ -310,9 +473,10 @@ public sealed class SlotterDriver
             Instances = 1,
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
-            BookableByAll = accessFor is null,
+            BookableByAll = accessFor is null && accessRoles is null,
             Roles = roles,
         };
+        configure?.Invoke(resource);
         var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
         Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
         return _resources[name] = result.Id!.Value;
@@ -350,15 +514,16 @@ public sealed class SlotterDriver
         return (_schedule = result.Id!.Value).Value;
     }
 
-    /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator. Not meant to sign in.</summary>
+    /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>
     private async Task<ClaimsPrincipal> AdminAsync()
     {
         if (_admin is null)
         {
             using var scope = Server.Services.CreateScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = new ApplicationUser { UserName = "setup-admin", Email = "setup-admin@example.org", EmailConfirmed = true };
-            Check((await users.CreateAsync(admin)).Succeeded, "create setup-admin");
+            var admin = new ApplicationUser { UserName = AdminName, Email = $"{AdminName}@example.org", EmailConfirmed = true };
+            Check((await users.CreateAsync(admin, Password)).Succeeded, "create setup-admin");
+            _users[AdminName] = admin;
             Check(await users.IsInRoleAsync(admin, Roles.Administrator), "setup-admin is administrator");
             _admin = admin;
         }
