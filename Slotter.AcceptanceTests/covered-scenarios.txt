@@ -237,6 +237,33 @@ event-registration-ui: Restricted event hidden
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration
+event-registration: Already started
+event-registration: Before the start
+event-registration: Cancel and register again
+event-registration: Completion role with permissions the organizer lacks
+event-registration: Confirmation and notice
+event-registration: Event cancelled
+event-registration: Event moved
+event-registration: Fee changed later
+event-registration: Fewer places than participants
+event-registration: German participant
+event-registration: Introduction completed
+event-registration: Introduction for a trained group
+event-registration: Last place taken concurrently
+event-registration: Log a removal
+event-registration: Manager without the role
+event-registration: Missing prerequisite role
+event-registration: New user without permissions
+event-registration: Not allowed to register
+event-registration: Paid at the desk
+event-registration: Paid, cancelled and registered again
+event-registration: Participant deleted
+event-registration: Participant did not pass the quiz
+event-registration: Participant of a past event deleted
+event-registration: Reminder the day before
+event-registration: Required checkbox
+event-registration: Restricted without role
+event-registration: Role with more permissions than the organizer
 events: Actor deleted
 events: Assigned by someone else
 events: Book during an event
