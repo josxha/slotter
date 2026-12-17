@@ -6,8 +6,8 @@
 
 ## 2. Completion
 
-- [ ] 2.1 Permission "Complete bookings" (resx en, de), completion fields and service with unit/integration tests (before end, required, cancelled, event booking)
-- [ ] 2.2 Details page: "Complete" dialog and user fields; event type "booking completed"; verified by bindings for the booking-completion scenarios
+- [ ] 2.1 Permission "Complete bookings" (resx en, de), feedback fields (checklist type, separate answers for "both") and completion service with unit/integration tests (before end, required, cancelled, event booking, checklist, both sides)
+- [ ] 2.2 Details page: "Complete" dialog and user feedback form; event type "booking completed"; verified by bindings for the booking-completion scenarios
 
 ## 3. Docs
 

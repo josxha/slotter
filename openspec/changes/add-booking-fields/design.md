@@ -4,9 +4,9 @@ Booking attributes come from configuration (`Bookings:Attributes`) and are store
 
 ## Decisions
 
-- **Definitions**: one entity `BookingField` with either `ResourceId` or `ResourceGroupId`, position, label, type, max length, choices, required, link, `Phase` (Booking, Completion) and `FilledBy` (User, Staff, Both). The editor component of event questions is generalized and reused in the resource and group forms. Alternative: separate tables for resource and group fields → duplicate code.
-- **Values**: `BookingFieldValue` on the booking with label, type, value, `Phase` and `FieldId` (nullable, set null when the field is deleted). Validation reuses the attribute value rules.
-- **Completion**: `CompletedAt`, `CompletedById` on the booking. "Complete" is a dialog on the details page for holders of the permission; user fields are an inline form for the booking's user. Event bookings are excluded (completion of events is the registration "completed" mark).
+- **Definitions**: one entity `BookingField` with either `ResourceId` or `ResourceGroupId`, position, label, type, max length, choices, required, link, `Phase` (Booking, Feedback), `FilledBy` (User, Staff, Both) and, for `checklist`, the items (stored like select choices). The editor component of event questions is generalized and reused in the resource and group forms. Alternative: separate tables for resource and group fields → duplicate code.
+- **Values**: `BookingFieldValue` on the booking with label, type, value, `Phase`, `GivenBy` (User, Staff) and `FieldId` (nullable, set null when the field is deleted). A "both" field has up to two rows, one per side, so neither answer overwrites the other. A checklist value stores the checked items (JSON array) plus the item list at answering time. Validation reuses the attribute value rules.
+- **Completion**: `CompletedAt`, `CompletedById` on the booking. "Complete" is a dialog on the details page for holders of the permission; user feedback is an inline form for the booking's user. Event bookings are included: their user is the responsible user. This is separate from the "completed" mark of event registrations, which concerns participants.
 - **Permission**: `Permissions.CompleteBookings` in category Bookings.
 
 ## Risks / Trade-offs
