@@ -55,17 +55,6 @@ public sealed class BookingSteps(SlotterDriver driver)
         await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
     }
 
-    /// <summary>The user holds every permission, so the page itself is shown and not the access denied page.</summary>
-    [When(@"^a user with German UI opens `([^`]+)`$")]
-    public async Task GermanUserOpens(string path)
-    {
-        driver.Locale = "de-DE";
-        await driver.EnsureUserAsync(AccountSteps.DefaultUser, [.. Permissions.All]);
-        await driver.CreateResourceAsync(DefaultResource);
-        await driver.SignInAsync(AccountSteps.DefaultUser);
-        await driver.GotoAsync(path);
-    }
-
     [Then(@"^""([^""]+)"" is offered and ""([^""]+)"" is not$")]
     public async Task ChipShown(string shown, string hidden)
     {
