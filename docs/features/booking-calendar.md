@@ -19,7 +19,7 @@ Schedules with a colour (see [Opening hours](opening-hours.md)) show their open 
 
 ## Rows
 
-Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row, e.g. "Prusa MK4 (2×)" for two instances without any booking that day. If a blocked time blocks all instances, the free row is left out. The rows do not stand for physical instances; they show how much capacity is still free.
+Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row, e.g. "Prusa MK4 (2×)" for two instances without any booking that day. If a blocked time blocks all instances, the free row is left out. The rows do not stand for physical instances; they show how much capacity is still free. Rows of the same resource are separated by a dashed line, different resources by a solid line.
 
 Entries in the grid:
 
