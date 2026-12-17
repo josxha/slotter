@@ -311,7 +311,19 @@ public sealed class LdapSignInSteps(SlotterDriver driver) : IDisposable
         Assert.Equal(otherMail, (await AccountAsync(other))!.Email);
     }
 
-    // "Email used by another account" stays unbound until issue #91 keeps the stored email (LDAP sync copies the directory email).
+    [When(@"^the directory email of ""(\w+)"" changes to ""([^""]+)"" and ""\1"" signs in$")]
+    public async Task DirectoryEmailChanges(string uid, string mail)
+    {
+        Directory(uid, mail);
+        await SignInAsync(uid, DirectoryPassword);
+    }
+
+    [Then(@"^the sign-in succeeds and ""(\w+)"" keeps ""([^""]+)""$")]
+    public async Task KeepsEmail(string uid, string mail)
+    {
+        ExpectSignedIn();
+        Assert.Equal(mail, (await AccountAsync(uid))!.Email);
+    }
 
     [Given(@"^the directory entry of ""(\w+)"" has no `mail`$")]
     public void NoMail(string uid) => Directory(uid, mail: null);

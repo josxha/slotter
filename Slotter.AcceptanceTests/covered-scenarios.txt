@@ -417,6 +417,7 @@ ldap-sign-in: Deactivated
 ldap-sign-in: Directory down
 ldap-sign-in: Directory without email
 ldap-sign-in: Disabled
+ldap-sign-in: Email used by another account
 ldap-sign-in: First sign-in
 ldap-sign-in: Local account with the same name
 ldap-sign-in: Local administrator
