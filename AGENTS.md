@@ -16,6 +16,7 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Conventional Commits for commit messages and pull request titles, e.g. `feat: add resource management`, `fix(roles): ...`, `docs: ...`.
 - Cover behavior with unit or integration tests in `Slotter.Tests`; use manual or UI checks only for what tests cannot reach.
 - Acceptance tests are generated from the spec scenarios, open changes included, at build time. A spec change that rewords a step of a scenario in `Slotter.AcceptanceTests/covered-scenarios.txt` updates the step bindings in `Slotter.AcceptanceTests/Steps` (see [Acceptance tests](docs/development/index.md#acceptance-tests)). Reuse the wording of existing steps in new scenarios.
+- Every pull request that adds or changes scenarios adds their acceptance tests: it binds the steps and lists the scenarios in `covered-scenarios.txt`.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, get started, development). Feature pages describe and showcase features; they do not explain every fix or rule detail (those are in the specs).
 - Follow the [change workflow](docs/development/index.md#change-workflow).
