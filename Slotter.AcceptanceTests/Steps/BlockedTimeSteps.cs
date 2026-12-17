@@ -32,8 +32,8 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task EndedAndUpcoming()
     {
         await ResourcesAsync();
-        await driver.CreateBlockedTimeAsync([Laser], Day(-1, 8), Day(-1, 10), "Yesterday");
-        await driver.CreateBlockedTimeAsync([Laser], Day(1, 8), Day(1, 10), "Tomorrow");
+        await driver.CreateBlockedTimeAsync([Laser], driver.Day(-1, 8), driver.Day(-1, 10), "Yesterday");
+        await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 10), "Tomorrow");
     }
 
     [Given(@"^blocked times for ""([^""]+)"" \(group ""([^""]+)""\) and ""([^""]+)"" \(group ""([^""]+)""\)$")]
@@ -41,15 +41,15 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         await ResourceAsync(first, firstGroup);
         await ResourceAsync(second, secondGroup);
-        await driver.CreateBlockedTimeAsync([first], Day(1, 8), Day(1, 10), $"Block {first}");
-        await driver.CreateBlockedTimeAsync([second], Day(1, 8), Day(1, 10), $"Block {second}");
+        await driver.CreateBlockedTimeAsync([first], driver.Day(1, 8), driver.Day(1, 10), $"Block {first}");
+        await driver.CreateBlockedTimeAsync([second], driver.Day(1, 8), driver.Day(1, 10), $"Block {second}");
     }
 
     [Given(@"^the event ""([^""]+)"" occupies ""([^""]+)"" tomorrow$")]
     public async Task EventTomorrow(string name, string resource)
     {
         await ResourcesAsync();
-        await driver.CreateEventAsync(name, resource, Day(1, 8), Day(1, 10));
+        await driver.CreateEventAsync(name, resource, driver.Day(1, 8), driver.Day(1, 10));
     }
 
     /// <summary>Today 08:00–12:00 on "Laser cutter"; the clock stands at 09:00.</summary>
@@ -57,7 +57,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task EventRunning(string name)
     {
         await ResourcesAsync();
-        await driver.CreateEventAsync(name, Laser, Day(0, 8), Day(0, 12));
+        await driver.CreateEventAsync(name, Laser, driver.Day(0, 8), driver.Day(0, 12));
     }
 
     /// <summary>A booking of "Laser cutter" tomorrow 13:00–14:00; the user enters a blocked time 12:00–15:00 and saves.</summary>
@@ -66,15 +66,15 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         await ResourcesAsync();
         await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
-        _bookingId = await driver.BookAsync("jdoe", Laser, Day(1, 13), Day(1, 14));
+        _bookingId = await driver.BookAsync("jdoe", Laser, driver.Day(1, 13), driver.Day(1, 14));
         var page = await OpenAsync("/blocked-times/new");
         await SelectResourceAsync(page, Laser);
-        await SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", Day(1, 12));
+        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", driver.Day(1, 12));
         await page.GetByLabel(driver.Text("Blocked_OpenEnd")).UncheckAsync();
-        await SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", Day(1, 15));
+        await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", driver.Day(1, 15));
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Maintenance");
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
-        var conflicts = page.Locator(".mud-paper").Filter(new() { Has = page.GetByText(driver.Text("Blocked_Conflicts_Title"), new() { Exact = true }) });
+        var conflicts = SlotterDriver.Conflicts(page);
         await Expect(conflicts.Locator("tbody tr")).ToHaveCountAsync(1);
         await Expect(conflicts.Locator("tbody tr")).ToContainTextAsync("jdoe");
     }
@@ -84,7 +84,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         await ResourcesAsync();
         _reason = reason;
-        await driver.CreateBlockedTimeAsync([resource], Day(0, startHour, startMinute), Day(0, endHour, endMinute), reason);
+        await driver.CreateBlockedTimeAsync([resource], driver.Day(0, startHour, startMinute), driver.Day(0, endHour, endMinute), reason);
     }
 
     [Given(@"^blocked times with reasons ((?:""[^""]+""(?:, | and )?)+)$")]
@@ -93,7 +93,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await ResourcesAsync();
         foreach (var reason in Patterns.Quoted(reasons))
         {
-            await driver.CreateBlockedTimeAsync([Laser], Day(1, 8), Day(1, 10), reason);
+            await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 10), reason);
         }
     }
 
@@ -130,7 +130,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task Delete()
     {
         await ResourcesAsync();
-        await driver.CreateBlockedTimeAsync([Laser], Day(1, 8), Day(1, 10), "Maintenance");
+        await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 10), "Maintenance");
         var page = await OpenAsync("/blocked-times");
         await Row(page, "Maintenance").GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog);
@@ -144,12 +144,8 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         var page = await OpenAsync("/blocked-times");
         await Row(page, _reason!).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
-        foreach (var field in new[] { "Blocked_StartDate", "Blocked_EndDate" })
-        {
-            var input = page.GetByLabel(driver.Text(field));
-            await input.FillAsync(Day(7, 0).ToString("d", driver.Culture));
-            await input.PressAsync("Tab");
-        }
+        await driver.SetDateAsync(page, "Blocked_StartDate", driver.Day(7, 0));
+        await driver.SetDateAsync(page, "Blocked_EndDate", driver.Day(7, 0));
 
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
         await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
@@ -195,7 +191,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task NothingChanged()
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByText(driver.Text("Blocked_Conflicts_Title"))).ToHaveCountAsync(0);
+        await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
         await Expect(page).ToHaveURLAsync(new Regex("/blocked-times/new"));
         page = await driver.GotoAsync("/blocked-times");
         await Expect(page.GetByText(driver.Text("Blocked_List_Empty"))).ToBeVisibleAsync();
@@ -230,26 +226,11 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await Expect(rows).ToHaveCountAsync(2);
         foreach (var days in new[] { 0, 7 })
         {
-            await Expect(rows.Filter(new() { HasText = Period(Day(days, startHour, startMinute), Day(days, endHour, endMinute)) })).ToHaveCountAsync(1);
+            await Expect(rows.Filter(new() { HasText = driver.Period(driver.Day(days, startHour, startMinute), driver.Day(days, endHour, endMinute)) })).ToHaveCountAsync(1);
         }
     }
 
-    /// <summary>The period as the app shows it in the UI language.</summary>
-    private string Period(DateTime start, DateTime end)
-    {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        System.Globalization.CultureInfo.CurrentCulture = driver.Culture;
-        try
-        {
-            return BookingFormat.Interval(start, end);
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentCulture = culture;
-        }
-    }
 
-    private DateTime Day(int offset, int hour, int minute = 0) => driver.Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
 
     private static ILocator Row(IPage page, string text) => page.Locator("tbody tr").Filter(new() { HasText = text });
 
@@ -290,13 +271,4 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await page.Keyboard.PressAsync("Escape");
     }
 
-    private async Task SetDateTimeAsync(IPage page, string dateLabel, string timeLabel, DateTime at)
-    {
-        var date = page.GetByLabel(driver.Text(dateLabel));
-        await date.FillAsync(at.ToString("d", driver.Culture));
-        await date.PressAsync("Tab");
-        var time = page.GetByLabel(driver.Text(timeLabel));
-        await time.FillAsync(at.ToString("HH:mm"));
-        await time.PressAsync("Tab");
-    }
 }

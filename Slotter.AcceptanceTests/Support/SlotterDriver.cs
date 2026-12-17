@@ -378,6 +378,44 @@ public sealed class SlotterDriver
         return _admin!.Id;
     }
 
+    /// <summary>The local time <paramref name="offset"/> days from the app's today at <paramref name="hour"/>:<paramref name="minute"/>.</summary>
+    public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
+
+    /// <summary>The interval as the app shows it in the UI language.</summary>
+    public string Period(DateTime start, DateTime end)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = Culture;
+        try
+        {
+            return BookingFormat.Interval(start, end);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    /// <summary>Types the date of <paramref name="at"/> into the date picker labelled with resx key <paramref name="label"/>.</summary>
+    public async Task SetDateAsync(IPage page, string label, DateTime at)
+    {
+        var date = page.GetByLabel(Text(label));
+        await date.FillAsync(at.ToString("d", Culture));
+        await date.PressAsync("Tab");
+    }
+
+    /// <summary>Types <paramref name="at"/> into a date and a time picker, labelled with resx keys.</summary>
+    public async Task SetDateTimeAsync(IPage page, string dateLabel, string timeLabel, DateTime at)
+    {
+        await SetDateAsync(page, dateLabel, at);
+        var time = page.GetByLabel(Text(timeLabel));
+        await time.FillAsync(at.ToString("HH:mm"));
+        await time.PressAsync("Tab");
+    }
+
+    /// <summary>The panel that lists bookings in conflict with a blocked time or an event.</summary>
+    public static ILocator Conflicts(IPage page) => page.GetByTestId("conflicts");
+
     /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>
     public async Task<int> CreateAnnouncementAsync(Slotter.Announcements.Announcement announcement)
     {
@@ -396,7 +434,7 @@ public sealed class SlotterDriver
             await scope.ServiceProvider.GetRequiredService<Slotter.EventLog.IEventRecorder>().RecordAsync(record);
         });
 
-    /// <summary>Replaces the permissions of role <paramref name="name"/>, as <paramref name="actor"/> or the administrator.</summary>
+    /// <summary>Replaces the permissions of role <paramref name="name"/>, as the administrator.</summary>
     public async Task SetRolePermissionsAsync(string name, IReadOnlyCollection<string> permissions)
     {
         using var scope = Server.Services.CreateScope();
