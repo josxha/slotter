@@ -77,6 +77,8 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
         var title = new Regex("^" + Regex.Escape(column) + "$", RegexOptions.IgnoreCase);
         var header = page.Locator("thead th").Filter(new() { Has = page.GetByText(title) });
         var icon = header.Locator(".sort-direction-icon");
+        // A server-side grid ignores sorting until its first load has finished; the rows show that it has.
+        await Expect(DataRows(page).First).ToBeVisibleAsync();
         // The first click sorts ascending, the second descending.
         await header.GetByText(title).ClickAsync();
         await Expect(icon).ToHaveClassAsync(new Regex("mud-direction-asc"));
