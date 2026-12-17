@@ -100,10 +100,14 @@ public sealed class RoleSteps(SlotterDriver driver)
         await page.GetByRole(AriaRole.Option).First.ClickAsync();
     }
 
+    /// <summary>"jdoe" holds the role, "jdoe2" matches the search too but does not hold it.</summary>
     [When(@"^the user searches for a user who already holds the role$")]
     public async Task SearchMember()
     {
         var page = await OpenRoleAsync("Student assistant", "jdoe");
+        var actor = driver.Actor;
+        await driver.CreateUserAsync("jdoe2", []);
+        driver.Actor = actor;
         await page.GetByLabel(driver.Text("Role_Members_Add")).FillAsync("jdoe");
     }
 
@@ -190,19 +194,16 @@ public sealed class RoleSteps(SlotterDriver driver)
     [Then(@"^""([^""]+)"" is listed under ""([^""]+)"" and ""([^""]+)"" under ""([^""]+)""$")]
     public async Task ListedUnder(string first, string firstCategory, string second, string secondCategory)
     {
-        var text = await (await driver.PageAsync()).Locator("body").InnerTextAsync();
-        var categories = new[] { "Bookings", "Resources", "UsersAndRoles", "System" }.Select(c => driver.Text($"PermissionCategory_{c}")).ToList();
-        string CategoryOf(string permission)
-        {
-            var at = text.IndexOf(permission, StringComparison.Ordinal);
-            Assert.True(at >= 0, $"\"{permission}\" is not on the page.");
-            // The nearest category heading above the permission; the navigation may use the same words earlier.
-            return categories.MaxBy(c => text.LastIndexOf(c, at, StringComparison.Ordinal))!;
-        }
-
-        Assert.Equal(firstCategory, CategoryOf(first));
-        Assert.Equal(secondCategory, CategoryOf(second));
+        var page = await driver.PageAsync();
+        await Expect(CategoryOf(page, first)).ToHaveTextAsync(firstCategory);
+        await Expect(CategoryOf(page, second)).ToHaveTextAsync(secondCategory);
     }
+
+    /// <summary>The category heading above the permission's checkbox: the form lists each category's heading, then its permissions.</summary>
+    private static ILocator CategoryOf(IPage page, string permission) =>
+        page.GetByRole(AriaRole.Checkbox, new() { NameRegex = Patterns.IgnoreCase(permission) })
+            .Locator("xpath=ancestor::div[preceding-sibling::*[contains(@class,'mud-typography-subtitle1')]][1]" +
+                     "/preceding-sibling::*[contains(@class,'mud-typography-subtitle1')][1]");
 
     [Then(@"^name and permissions cannot be changed and all permissions are selected$")]
     public async Task AdministratorReadOnly()
@@ -210,7 +211,7 @@ public sealed class RoleSteps(SlotterDriver driver)
         var page = await driver.PageAsync();
         await Expect(NameField(page)).Not.ToBeEditableAsync();
         var boxes = page.GetByRole(AriaRole.Checkbox);
-        Assert.Equal(Permissions.All.Count, await boxes.CountAsync());
+        await Expect(boxes).ToHaveCountAsync(Permissions.All.Count);
         foreach (var box in await boxes.AllAsync())
         {
             await Expect(box).ToBeCheckedAsync();
@@ -222,7 +223,7 @@ public sealed class RoleSteps(SlotterDriver driver)
     public async Task NameError()
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByText(driver.Text("Role_Err_NameInUse")).First).ToBeVisibleAsync();
+        await Expect(SlotterDriver.FieldError(page, NameField(page))).ToHaveTextAsync(driver.Text("Role_Err_NameInUse"));
         await Expect(NameField(page)).ToHaveValueAsync(_role!);
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { NameRegex = Patterns.IgnoreCase("Manage opening hours") })).ToBeCheckedAsync();
     }
@@ -239,15 +240,24 @@ public sealed class RoleSteps(SlotterDriver driver)
     public async Task NotOffered()
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByText(driver.Text("Role_Members_NoResults"))).ToBeVisibleAsync();
-        await Expect(page.GetByRole(AriaRole.Option, new() { Name = "jdoe" })).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Option, new() { NameRegex = new Regex("jdoe2") })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Option, new() { NameRegex = new Regex(@"jdoe(?!2)") })).ToHaveCountAsync(0);
     }
 
     [Then(@"^""(\w+)"" no longer holds the role$")]
-    public async Task NoLongerMember(string member) => await Expect(MemberRow(await ReloadAsync(), member)).ToHaveCountAsync(0);
+    public async Task NoLongerMember(string member)
+    {
+        await Expect(MemberRow(await driver.PageAsync(), member)).ToHaveCountAsync(0);
+        await Expect(MemberRow(await ReloadAsync(), member)).ToHaveCountAsync(0);
+    }
 
     [Then(@"^""(\w+)"" still holds the role$")]
-    public async Task StillMember(string member) => await Expect(MemberRow(await ReloadAsync(), member)).ToBeVisibleAsync();
+    public async Task StillMember(string member)
+    {
+        // No message follows a cancel; the live page keeps the row, then the stored role keeps the member.
+        await Expect(MemberRow(await driver.PageAsync(), member)).ToBeVisibleAsync();
+        await Expect(MemberRow(await ReloadAsync(), member)).ToBeVisibleAsync();
+    }
 
     [Then(@"^the members are listed without add and remove actions and a hint states that only administrators can change them$")]
     public async Task MembersReadOnly()
@@ -282,7 +292,7 @@ public sealed class RoleSteps(SlotterDriver driver)
     public async Task RoleInUse(string resource, string role)
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByText(new Regex(Regex.Escape(driver.Text("Role_Err_RoleUsedByResource", "")[..20]) + ".*" + Regex.Escape(resource)))).ToBeVisibleAsync();
+        await Expect(page.GetByText(driver.Text("Role_Err_RoleUsedByResource", resource), new() { Exact = true })).ToBeVisibleAsync();
         await Expect(ListRow(await ReloadAsync(), role)).ToBeVisibleAsync();
     }
 
@@ -350,6 +360,11 @@ public sealed class RoleSteps(SlotterDriver driver)
     {
         var page = await OpenRoleAsync(role, member);
         await Confirm(page, MemberRow(page, member), "Role_Members_Remove", confirm);
+        if (confirm)
+        {
+            // Wait for the app to finish before the Then step reloads.
+            await Expect(page.GetByText(driver.Text("Role_Members_Removed", member, role))).ToBeVisibleAsync();
+        }
     }
 
     private async Task<IPage> CopyAsync(string role)

@@ -12,6 +12,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// ben@example.com. The user who acts holds every permission unless a step names one.
 /// </summary>
 [Binding]
+[Scope(Feature = "user-management-ui")]
 public sealed class UserSteps(SlotterDriver driver)
 {
     private const string NewUser = "newuser";
@@ -79,6 +80,7 @@ public sealed class UserSteps(SlotterDriver driver)
         var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ClickAsync();
         await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(page.GetByText(driver.Text("User_Deactivated", userName))).ToBeVisibleAsync();
     }
 
     [When(@"^the user deletes ""(\w+)"", keeps the default and confirms$")]
@@ -142,6 +144,7 @@ public sealed class UserSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(page.GetByText(driver.Text("User_EmailSent", address))).ToBeVisibleAsync();
+        Assert.Contains(driver.Server.Emails.Sent, mail => mail.To.Address == address);
     }
 
     [Then(@"^""(\w+)"" is shown as deactivated in the list$")]

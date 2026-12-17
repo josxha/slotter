@@ -15,16 +15,25 @@ namespace Slotter.AcceptanceTests.Steps;
 /// all open by the opening hours "Lab", and the option "Material".
 /// </summary>
 [Binding]
+[Scope(Feature = "resource-management-ui")]
 public sealed class ResourceSteps(SlotterDriver driver)
 {
     private const string Catalog = """
         "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (no group)
         """;
 
+    /// <summary>List columns by resx key of their title, in the order of a value list.</summary>
+    private static readonly string[] Columns = ["Res_Col_Group", "Res_Col_Price", "Res_Col_Instances", "Res_Col_Schedule", "Res_Col_Access"];
+
     /// <summary>Cell texts each arranged resource shows in the list, for "with these values".</summary>
-    private readonly Dictionary<string, List<string>> _values = new();
+    private readonly Dictionary<string, string[]> _values = new();
 
     private const string Owner = "jdoe";
+
+    /// <summary>Opening the resource list shows the catalog if no step arranged resources.</summary>
+    [BeforeScenario]
+    public void ArrangeCatalogOnOpen() =>
+        driver.BeforeOpen = path => path == "/resources" ? EnsureCatalogAsync() : Task.CompletedTask;
 
     [Given(@"^((?:""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
     public async Task Resources(string list)
@@ -65,8 +74,15 @@ public sealed class ResourceSteps(SlotterDriver driver)
         }
     }
 
-    [Given(@"^the setting `([^`]+)` is `([^`]+)`$")]
-    public void Setting(string key, string value) => driver.Configure(key, value);
+    /// <summary>Scenarios about the currency price "Coffee machine" at 1.50.</summary>
+    [Given(@"^the setting `App:Currency` is `([^`]+)`$")]
+    public void Currency(string currency)
+    {
+        driver.Configure("App:Currency", currency);
+        _coffeePrice = 1.5m;
+    }
+
+    private decimal? _coffeePrice;
 
     [When(@"^the user filters by ""([^""]+)""$")]
     public async Task FilterByGroup(string group)
@@ -119,27 +135,39 @@ public sealed class ResourceSteps(SlotterDriver driver)
         await select.ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") }).Last.CheckAsync();
-        await SaveAsync(page);
+        await SaveSuccessfullyAsync(page);
     }
 
-    /// <summary>"jdoe", a member of "Laser", has a booking of the resource tomorrow, within the default cancellation deadline.</summary>
+    /// <summary>
+    /// "jdoe", a member of "Laser", has a booking of the resource tomorrow 15:00, 30 hours ahead: before the change the default
+    /// deadline of 24 hours lets them cancel it, which the step checks first.
+    /// </summary>
     [When(@"^the user clears the cancellation deadline of ""([^""]+)"" and saves$")]
     public async Task ClearDeadline(string name)
     {
         await EnsureCatalogAsync();
         await OwnerAsync();
         await driver.BookAsync(Owner, name, Tomorrow(15), Tomorrow(16));
+        var booking = await OpenOwnBookingAsync();
+        await Expect(booking.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToBeVisibleAsync();
+        driver.Actor = null;
         var page = await OpenEditAsync(name);
         await page.GetByLabel(driver.Text("Res_Form_CancellationDeadline")).ClearAsync();
         await Expect(page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"))).ToHaveValueAsync("");
-        await SaveAsync(page);
+        await SaveSuccessfullyAsync(page);
+    }
+
+    private async Task<IPage> OpenOwnBookingAsync()
+    {
+        await driver.SignInAsync(Owner);
+        return await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
     }
 
     [Then(@"^only resources of ""([^""]+)"" are listed$")]
     public async Task OnlyGroup(string group)
     {
         var page = await driver.PageAsync();
-        var expected = _values.Where(v => v.Value.Contains(group)).Select(v => v.Key).ToList();
+        var expected = _values.Where(v => v.Value[0] == group).Select(v => v.Key).ToList();
         Assert.NotEmpty(expected);
         await Expect(ListSteps.DataRows(page)).ToHaveCountAsync(expected.Count);
         foreach (var name in expected)
@@ -153,13 +181,15 @@ public sealed class ResourceSteps(SlotterDriver driver)
         await Expect((await driver.PageAsync()).GetByRole(AriaRole.Dialog))
             .ToContainTextAsync(driver.Text("Res_Delete_ConfirmBookings", "Laser cutter", count));
 
-    /// <summary>A resource "Price check" at 1.50 per hour, shown in the list after a reload.</summary>
+    /// <summary>
+    /// The list shows "Coffee machine" of the catalog, priced 1.50 in these scenarios. "No amount is converted" follows from the
+    /// same number with the other currency.
+    /// </summary>
     [Then(@"^1\.5 is shown as ""([^""]+)""(?: and no amount is converted)?$")]
     public async Task AmountShownAs(string text)
     {
-        await driver.CreateResourceAsync("Price check", configure: r => r.PricePerHour = 1.5m);
-        var page = await driver.GotoAsync("/resources");
-        await Expect(ListSteps.Row(page, "Price check")).ToContainTextAsync(text);
+        Assert.Equal(1.5m, _coffeePrice);
+        await Expect(Cell(await driver.PageAsync(), "Coffee machine", "Res_Col_Price")).ToHaveTextAsync(text);
     }
 
     [Then(@"^a success message is shown and the list shows ([\d.]+)$")]
@@ -175,7 +205,8 @@ public sealed class ResourceSteps(SlotterDriver driver)
     public async Task SlotLengthError()
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByText(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes))).ToBeVisibleAsync();
+        await Expect(SlotterDriver.FieldError(page, SlotField(page)))
+            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
         await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
     }
@@ -191,8 +222,7 @@ public sealed class ResourceSteps(SlotterDriver driver)
     [Then(@"^users can no longer cancel their own bookings of ""([^""]+)""$")]
     public async Task NoSelfCancel(string name)
     {
-        await driver.SignInAsync(Owner);
-        var page = await driver.GotoAsync($"/bookings/{driver.LastBookingId}");
+        var page = await OpenOwnBookingAsync();
         await Expect(page.GetByText(name).First).ToBeVisibleAsync();
         await Expect(page.GetByText(driver.Text("Booking_NoSelfCancel"), new() { Exact = true })).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToHaveCountAsync(0);
@@ -227,53 +257,53 @@ public sealed class ResourceSteps(SlotterDriver driver)
     {
         foreach (var name in names.Where(_values.ContainsKey))
         {
-            foreach (var value in _values[name])
+            for (var i = 0; i < Columns.Length; i++)
             {
-                await Expect(ListSteps.Row(page, name)).ToContainTextAsync(value);
+                var cell = Cell(page, name, Columns[i]);
+                if (Columns[i] == "Res_Col_Price")
+                {
+                    await Expect(cell).ToContainTextAsync(_values[name][i]);
+                }
+                else
+                {
+                    await Expect(cell).ToHaveTextAsync(_values[name][i]);
+                }
             }
         }
     }
 
-    /// <summary>Values: group "X", no group, price (5.00), instances (4), opening hours ("Lab", the only ones), role "X" or all.</summary>
+    /// <summary>
+    /// Values: group "X" or no group, price (5.00), instances (4), opening hours ("Lab", the only ones), role "X" or all. Values left
+    /// out get the defaults of <see cref="SlotterDriver.CreateResourceAsync"/>: 5.00, 1 instance, "Lab", all users.
+    /// </summary>
     private async Task CreateAsync(string name, IReadOnlyList<string> values)
     {
         int? groupId = null;
-        decimal? price = null;
-        int? instances = null;
+        var price = name == "Coffee machine" && _coffeePrice is { } coffee ? coffee : 5m;
+        var instances = 1;
         string? role = null;
-        var shown = new List<string>();
+        var group = "";
         foreach (var value in values)
         {
-            if (Regex.Match(value, @"^group ""([^""]+)""$") is { Success: true } group)
+            if (Regex.Match(value, @"^group ""([^""]+)""$") is { Success: true } groupMatch)
             {
-                groupId = await driver.GroupAsync(group.Groups[1].Value);
-                shown.Add(group.Groups[1].Value);
+                group = groupMatch.Groups[1].Value;
+                groupId = await driver.GroupAsync(group);
             }
             else if (Regex.Match(value, @"^role ""([^""]+)""$") is { Success: true } roleMatch)
             {
                 role = roleMatch.Groups[1].Value;
                 await driver.RoleAsync(role);
-                shown.Add(role);
-            }
-            else if (value == "all")
-            {
-                shown.Add(driver.Text("Res_Access_All"));
             }
             else if (value.Contains('.'))
             {
                 price = decimal.Parse(value, CultureInfo.InvariantCulture);
-                shown.Add(price.Value.ToString("N2", driver.Culture));
             }
             else if (int.TryParse(value, out var count))
             {
                 instances = count;
-                shown.Add(value);
             }
-            else if (value is "\"Lab\"" or "no group")
-            {
-                shown.Add(value == "no group" ? "" : "Lab");
-            }
-            else
+            else if (value is not ("all" or "no group" or "\"Lab\""))
             {
                 throw new ArgumentException($"Unknown resource value {value}.");
             }
@@ -282,12 +312,17 @@ public sealed class ResourceSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(name, accessRoles: role is null ? null : [role], configure: r =>
         {
             r.GroupId = groupId;
-            r.PricePerHour = price ?? r.PricePerHour;
-            r.Instances = instances ?? r.Instances;
+            r.PricePerHour = price;
+            r.Instances = instances;
         });
-        _values[name] = shown.Where(v => v.Length > 0).ToList();
+        // Price: "5.00" in "€5.00"; the currency format itself is checked by the currency scenarios.
+        _values[name] = [group, price.ToString("N2", driver.Culture), instances.ToString(), "Lab", role ?? driver.Text("Res_Access_All")];
         driver.Subject ??= name;
     }
+
+    /// <summary>The cell of <paramref name="name"/>'s row in the column titled <paramref name="column"/> (resx key).</summary>
+    private ILocator Cell(IPage page, string name, string column) =>
+        ListSteps.Row(page, name).Locator($"td[data-label='{driver.Text(column)}']");
 
     private DateTime Tomorrow(int hour) => driver.Server.Today.AddDays(1).AddHours(hour);
 
@@ -322,4 +357,12 @@ public sealed class ResourceSteps(SlotterDriver driver)
 
     private async Task SaveAsync(IPage page) =>
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+
+    /// <summary>Saves and waits until the app saved and returned to the list.</summary>
+    private async Task SaveSuccessfullyAsync(IPage page)
+    {
+        await SaveAsync(page);
+        await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/resources$"));
+    }
 }

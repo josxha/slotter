@@ -302,6 +302,17 @@ public sealed class SlotterDriver
     /// <summary>Account that arranges the data and is the only member of <c>Administrator</c>.</summary>
     public const string AdminName = "setup-admin";
 
+    /// <summary>Arranges the default data of a capability before a step opens <c>path</c>; set by the capability's steps.</summary>
+    public Func<string, Task>? BeforeOpen { get; set; }
+
+    /// <summary>The error text MudBlazor shows under the form field <paramref name="field"/>.</summary>
+    public static ILocator FieldError(IPage page, ILocator field) =>
+        page.Locator(".mud-input-control").Filter(new() { Has = field }).Locator(".mud-input-helper-text.mud-input-error");
+
+    /// <summary>Accounts steps create as a side effect: the data arranger, acting users, role members and resource owners.</summary>
+    public bool IsIncidental(string userName) =>
+        userName == AdminName || userName == Actor || userName == SignedIn || System.Text.RegularExpressions.Regex.IsMatch(userName, "^(member\\d+|authorized|jdoe|user)$");
+
     /// <summary>Makes <see cref="AdminName"/> the user who acts.</summary>
     public async Task ActAsAdministratorAsync()
     {

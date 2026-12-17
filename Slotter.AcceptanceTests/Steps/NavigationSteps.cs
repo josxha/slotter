@@ -20,6 +20,11 @@ public sealed class NavigationSteps(SlotterDriver driver)
     public async Task UserOpens(string userName, string path)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        if (driver.BeforeOpen is { } arrange)
+        {
+            await arrange(path);
+        }
+
         if ((path.StartsWith("/calendar") || path.StartsWith("/book")) && driver.ResourceNames.Count == 0)
         {
             await driver.CreateResourceAsync("Laser cutter");

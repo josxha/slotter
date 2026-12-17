@@ -50,12 +50,18 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
     [When(@"^(the user|an administrator) sorts by ([\w ]+) (ascending|descending) and searches ""([^""]+)""$")]
     public async Task SortAndSearch(string who, string column, string direction, string? text)
     {
+        // Another user may have opened the list before; the administrator opens it again.
+        IPage page;
         if (who == "an administrator")
         {
             await driver.ActAsAdministratorAsync();
+            page = await OpenAsync();
+        }
+        else
+        {
+            page = await CurrentOrOpenAsync();
         }
 
-        var page = await CurrentOrOpenAsync();
         var title = new Regex("^" + Regex.Escape(column) + "$", RegexOptions.IgnoreCase);
         var header = page.Locator("thead th").Filter(new() { Has = page.GetByText(title) });
         var icon = header.Locator(".sort-direction-icon");
@@ -91,8 +97,21 @@ public sealed class ListSteps(SlotterDriver driver, FeatureContext feature, Reso
     {
         var expected = Patterns.Quoted(names).ToList();
         var page = await driver.PageAsync();
-        // Entries other steps needed, e.g. the acting user, may lie in between.
-        var listed = (await DataRows(page).Locator("td:first-child").AllInnerTextsAsync()).Select(t => t.Trim()).Where(expected.Contains).ToList();
+        // Accounts other steps needed, e.g. the acting user, may lie in between; every other row must be expected.
+        // The list updates after the search debounce; retry until it shows the expected rows.
+        List<string> listed = [];
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            listed = (await DataRows(page).Locator("td:first-child").AllInnerTextsAsync()).Select(t => t.Trim())
+                .Where(t => expected.Contains(t) || !driver.IsIncidental(t)).ToList();
+            if (listed.SequenceEqual(expected))
+            {
+                break;
+            }
+
+            await page.WaitForTimeoutAsync(100);
+        }
+
         Assert.Equal(expected, listed);
         if (feature.FeatureInfo.Title == "resource-management-ui")
         {
