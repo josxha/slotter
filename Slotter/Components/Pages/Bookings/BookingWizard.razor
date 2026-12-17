@@ -287,6 +287,12 @@
     /// </summary>
     private async Task ForUserChangedAsync(BookingPerson? value)
     {
+        // The field can report the same choice again (e.g. when it loses focus); starting again would drop the preselection.
+        if (value is not null && value.Id == forUser?.Id)
+        {
+            return;
+        }
+
         forUser = value;
         if (canBookForOthers && value is null)
         {
