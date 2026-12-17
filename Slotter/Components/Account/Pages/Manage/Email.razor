@@ -95,6 +95,7 @@ else
             return;
         }
 
+        // A used address is rejected when the link is opened (ConfirmEmailChange), so this page does not reveal which addresses are in use.
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateChangeEmailTokenAsync(user, Input.NewEmail);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

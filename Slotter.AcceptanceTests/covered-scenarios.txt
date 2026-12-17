@@ -175,6 +175,8 @@ home-page: Running or full event
 home-page: Visitor
 home-page: Without book resources
 local-accounts: German sign-in page
+local-accounts: Register
+local-accounts: Register with a used email
 opening-hours-management-ui: Add a holiday
 opening-hours-management-ui: Add a second window to a day
 opening-hours-management-ui: Anonymous user
