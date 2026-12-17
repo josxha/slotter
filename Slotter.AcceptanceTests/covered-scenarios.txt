@@ -7,6 +7,7 @@ access-control: Create a role
 access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
+access-control: Delete the last administrator's account
 access-control: Duplicate name rejected
 access-control: Empty name rejected
 access-control: Existing installation
