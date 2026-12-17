@@ -292,9 +292,11 @@ public sealed class EventSteps(SlotterDriver driver)
         await SelectEntryAsync(page, driver.Text("Event_History_Cancelled"));
     }
 
-    /// <summary>Looks in the event history only, so the binding is limited to the one scenario that means it.</summary>
+    /// <summary>
+    /// Looks in the event history only; "Cancelled event" is the one scenario of the feature with this wording. A scenario scope here would
+    /// not narrow it: Reqnroll combines a method's scope with the class's feature scope as alternatives.
+    /// </summary>
     [Then(@"^""([^""]+)"" is shown$")]
-    [Scope(Feature = "event-management-ui", Scenario = "Cancelled event")]
     public async Task ReasonShownInHistory(string text) =>
         await Expect((await driver.PageAsync()).GetByTestId("event-history").GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
 
