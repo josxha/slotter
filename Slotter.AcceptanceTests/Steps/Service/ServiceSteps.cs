@@ -45,13 +45,15 @@ public sealed class ServiceSteps(SlotterDriver driver)
                 && problem.From == At(conflict.Groups[2].Value) && problem.To == At(conflict.Groups[3].Value);
         }
 
-        var blocked = Regex.Match(message, @"^(.+) is blocked (\w+) (\d\d:\d\d)–(\d\d:\d\d): (.+)$");
+        // "X is blocked Monday 08:00–17:00: reason" or, over several days, "X is blocked Monday 08:00–Friday 18:00: reason".
+        var blocked = Regex.Match(message, @"^(.+) is blocked (\w+) (\d\d:\d\d)–(?:(\w+) )?(\d\d:\d\d): (.+)$");
         if (blocked.Success)
         {
             var day = Offset(blocked.Groups[2].Value);
+            var endDay = blocked.Groups[4].Success ? Offset(blocked.Groups[4].Value) : day;
             return problem is { Code: BookingProblemCode.Blocked } && problem.Resource == blocked.Groups[1].Value
-                && problem.From == At(blocked.Groups[3].Value, day) && problem.To == At(blocked.Groups[4].Value, day)
-                && problem.Reason == blocked.Groups[5].Value;
+                && problem.From == At(blocked.Groups[3].Value, day) && problem.To == At(blocked.Groups[5].Value, endDay)
+                && problem.Reason == blocked.Groups[6].Value;
         }
 
         var deadline = Regex.Match(message, @"^cancellation was possible until (\w+) (\d\d:\d\d)$");

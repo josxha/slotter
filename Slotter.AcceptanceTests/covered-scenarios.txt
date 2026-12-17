@@ -62,6 +62,31 @@ blocked-time-management-ui: Maintenance next week
 blocked-time-management-ui: Search by reason
 blocked-time-management-ui: Select a group
 blocked-time-management-ui: Without permission
+blocked-times: Administrator
+blocked-times: Book a blocked resource
+blocked-times: Booking in the period
+blocked-times: Cancel a booking
+blocked-times: Create a blocked time
+blocked-times: Creator deleted
+blocked-times: Edit an event's blocked time
+blocked-times: End before start
+blocked-times: Event block
+blocked-times: Event cancelled
+blocked-times: Extend into a booking
+blocked-times: Free instance left
+blocked-times: Kept booking not listed again
+blocked-times: Last resource deleted
+blocked-times: Log creation
+blocked-times: Machine repaired
+blocked-times: Missing reason
+blocked-times: Move a kept booking
+blocked-times: New booking meanwhile
+blocked-times: No interval changes
+blocked-times: Note of a kept booking
+blocked-times: Number above instances
+blocked-times: One of two printers blocked
+blocked-times: Two partial blocks
+blocked-times: Until further notice
 booking-calendar: Adjacent bookings share a row
 booking-calendar: All instances blocked
 booking-calendar: All instances blocked for some hours
