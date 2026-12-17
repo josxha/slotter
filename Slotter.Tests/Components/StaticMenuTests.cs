@@ -36,7 +36,7 @@ public sealed class StaticMenuTests : IAsyncLifetime
         var language = Popover(appBar, "language-menu");
         var german = Assert.Single(language.QuerySelectorAll("a"), a => a.GetAttribute("href")!.Contains("culture=de"));
         Assert.Equal("false", german.GetAttribute("data-enhance-nav"));
-        Assert.Contains("German", german.TextContent);
+        Assert.Contains("Deutsch", german.TextContent);
         // The current language is listed, but disabled and without link.
         var english = Assert.Single(language.Children, e => e.TextContent.Contains("English"));
         Assert.True(english.HasAttribute("disabled"));

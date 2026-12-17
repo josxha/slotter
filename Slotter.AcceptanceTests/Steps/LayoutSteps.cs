@@ -98,7 +98,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await driver.SignInAsync(AuthorizedUser);
         var page = await driver.GotoAsync(path);
         await page.Locator($".mud-appbar button[title='{driver.Text("Language_Switch")}']").ClickAsync();
-        await page.GetByRole(AriaRole.Menuitem).Filter(new() { HasText = LanguageEntry(language) }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem).Filter(new() { HasText = language }).ClickAsync();
     }
 
     [Then(@"^`/resources` is shown in German$")]
@@ -109,7 +109,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
     {
         var page = await driver.GotoAsync("/account/register");
         await page.GetByTestId("language-menu-button").ClickAsync();
-        await page.Locator("#language-menu").GetByRole(AriaRole.Link, new() { Name = LanguageEntry(language) }).ClickAsync();
+        await page.Locator("#language-menu").GetByRole(AriaRole.Link, new() { Name = language, Exact = true }).ClickAsync();
     }
 
     [Then(@"^the registration page is shown in German$")]
@@ -234,20 +234,6 @@ public sealed class LayoutSteps(SlotterDriver driver)
 
     private static ILocator MenuEntry(IPage page, string text) =>
         page.Locator(".mud-popover-open").GetByText(text, new() { Exact = true });
-
-    /// <summary>
-    /// The spec names a language by its own name ("Deutsch"); the menu labels it in the current UI language, so the step clicks the entry
-    /// of that culture.
-    /// </summary>
-    /// <remarks>
-    /// TODO: remove once the spec and the menu agree on the label (open question in the pull request that added these steps).
-    /// </remarks>
-    private string LanguageEntry(string language)
-    {
-        var culture = CultureInfo.GetCultures(CultureTypes.NeutralCultures)
-            .Single(c => c.NativeName.Equals(language, StringComparison.OrdinalIgnoreCase) && c.TwoLetterISOLanguageName is "de" or "en");
-        return driver.Text($"Language_{culture.TwoLetterISOLanguageName}");
-    }
 
     private async Task ShownInGermanAsync(string path, string titleKey)
     {
