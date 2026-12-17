@@ -4,7 +4,7 @@
 The permission catalog SHALL contain "Manage announcements" in the category "System". Only signed-in users holding it SHALL access `/announcements`, `/announcements/new` and `/announcements/{id}`. The administration navigation SHALL show "Announcements" to them.
 
 #### Scenario: Without permission
-- **GIVEN** a user who holds no permission
+- **GIVEN** a user who holds every permission but not "Manage announcements"
 - **WHEN** the user opens `/announcements`
 - **THEN** the access denied page is shown
 

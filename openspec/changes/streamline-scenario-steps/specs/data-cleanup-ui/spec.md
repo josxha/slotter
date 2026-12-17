@@ -14,7 +14,7 @@ Users with "Clean up data" SHALL see page `/data-cleanup` with one section each 
 - **THEN** the event log section is not shown
 
 #### Scenario: No permission
-- **GIVEN** a user who holds no permission
+- **GIVEN** a user who holds every permission but not "Clean up data"
 - **WHEN** the user opens `/data-cleanup`
 - **THEN** the access denied page is shown
 

@@ -4,17 +4,16 @@ Scenario steps run as acceptance tests: each distinct phrasing needs its own ste
 
 ## What Changes
 
-Cross-cutting steps use these phrasings:
+Cross-cutting steps use the phrasings listed in the spec rules of `openspec/config.yaml`:
 
-- `"<user>" holds "<permission>"` (also `and "<permission>"`, `but not "<permission>"`), `"<user>" holds no permission`
-- `a user who holds "<permission>"`, `a user who holds only "<permission>"`, `a user who holds no permission`, with `but not "<permission>"`
-- `"<user>" opens `<path>``, `the user opens `<path>``, `an authorized user opens `<path>`` (holds the permissions the page needs), `a visitor who is not signed in opens `<path>``
-- `the UI language is German`
-- `the access denied page is shown`, `the sign-in page is shown`, `the navigation has no "<entry>" entry`, `all labels are German`
+- Permissions: `"jdoe" holds "…"` (`and`, `but not`), `"jdoe" holds no permission`, `a user who holds "…"`, `a user who holds only "…"`, `a user who holds every permission but not "…"`, `a user who holds no permission`.
+- Pages by URL: `"jdoe" opens `/book``, `the user opens `/book`` (or several URLs), `an authorized user opens `/book``, `a visitor who is not signed in opens `/book``.
+- `the UI language is German`, `all labels are German`, `the access denied page is shown`, `the sign-in page is shown`, `the navigation has no "…" entry`.
+- A step that combines an action with a check, or two checks, is split. A date in an action becomes a step `today is <date>`.
 
-Pages are named by URL. A step that combines an action with a check, or two checks, is split into separate steps.
+Kept on purpose: domain steps, steps about role membership (e.g. "a member of Administrator", "the only role with …"), and actions that are not opening a page (e.g. opening the user menu).
 
-Domain steps keep their wording. Behavior does not change; scenario titles stay.
+Requirement texts, scenario titles and app behavior do not change. Preconditions are stated more exactly in some scenarios: "without "X"" becomes "holds every permission but not "X"", and the announcement visibility scenarios use a visitor, who sees announcements for everyone.
 
 ## Capabilities
 
@@ -24,7 +23,7 @@ None.
 
 ### Modified Capabilities
 
-`access-control`, `account-emails`, `announcements`, `announcements-ui`, `app-layout`, `blocked-time-management-ui`, `booking-attributes`, `booking-calendar`, `booking-ui`, `data-cleanup-ui`, `event-log-ui`, `event-management-ui`, `home-page`, `local-accounts`, `opening-hours-management-ui`, `resource-groups`, `resource-management-ui`, `role-management-ui`, `user-management-ui`: scenario steps reworded, requirement texts unchanged.
+`access-control`, `account-emails`, `announcements`, `announcements-ui`, `app-layout`, `blocked-time-management-ui`, `booking-attributes`, `booking-calendar`, `booking-ui`, `data-cleanup-ui`, `event-log-ui`, `event-management-ui`, `event-registration-ui`, `home-page`, `local-accounts`, `opening-hours-management-ui`, `resource-groups`, `resource-management-ui`, `role-management-ui`, `user-attributes`, `user-management-ui`: scenario steps reworded, requirement texts unchanged.
 
 ## Impact
 

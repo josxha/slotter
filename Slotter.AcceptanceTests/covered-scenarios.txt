@@ -15,6 +15,7 @@ booking-ui: Only bookable resources
 booking-ui: Save
 booking-ui: User without booking permission
 data-cleanup-ui: No permission
+event-log-ui: Entry hidden
 event-log-ui: User without permission
 event-management-ui: German page
 event-management-ui: Without permission

@@ -4,8 +4,8 @@
 The permission catalog SHALL contain "Manage resources". Only signed-in users holding it SHALL access the resource pages (`/resources`), group pages (`/resource-groups`) and option pages (`/resource-options`), each with `/new` and `/{id}`. Anonymous visitors SHALL be redirected to sign-in.
 
 #### Scenario: Unauthorized user
-- **GIVEN** a user who holds no permission
-- **WHEN** the user opens the resource, group or option page by URL
+- **GIVEN** a user who holds every permission but not "Manage resources"
+- **WHEN** the user opens `/resources`, `/resource-groups` or `/resource-options`
 - **THEN** the access denied page is shown
 
 #### Scenario: Anonymous visitor

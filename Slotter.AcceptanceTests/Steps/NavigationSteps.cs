@@ -33,13 +33,18 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [When(@"^the user opens `([^`]+)`$")]
     public Task TheUserOpens(string path) => UserOpens(driver.Actor ?? AccountSteps.DefaultUser, path);
 
-    /// <summary>The user holds every permission, so the page itself is shown and not the access denied page.</summary>
+    /// <summary>
+    /// Account "authorized" with every permission, so the page itself is shown and not the access denied page. Its own account,
+    /// so a user arranged with fewer permissions is not reused.
+    /// </summary>
     [When(@"^an authorized user opens `([^`]+)`$")]
     public async Task AuthorizedUserOpens(string path)
     {
-        await driver.EnsureUserAsync(AccountSteps.DefaultUser, [.. Permissions.All]);
-        await UserOpens(AccountSteps.DefaultUser, path);
+        await driver.EnsureUserAsync(AuthorizedUser, [.. Permissions.All]);
+        await UserOpens(AuthorizedUser, path);
     }
+
+    private const string AuthorizedUser = "authorized";
 
     [When(@"^the user opens any page$")]
     public Task TheUserOpensAnyPage() => TheUserOpens("/");
@@ -47,11 +52,12 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [When(@"^a visitor who is not signed in opens `([^`]+)`$")]
     public Task VisitorOpens(string path) => driver.GotoAsync(path);
 
-    [When(@"^the user opens the resource, group or option page by URL$")]
-    public async Task OpensResourcePages()
+    /// <summary>Opens each page and records whether it showed the access denied page.</summary>
+    [When(@"^the user opens ((?:`[^`]+`, )*`[^`]+` or `[^`]+`)$")]
+    public async Task OpensPages(string paths)
     {
         await driver.SignInAsync(driver.Actor ?? AccountSteps.DefaultUser);
-        foreach (var path in new[] { "/resources", "/resource-groups", "/resource-options" })
+        foreach (var path in System.Text.RegularExpressions.Regex.Matches(paths, "`([^`]+)`").Select(m => m.Groups[1].Value))
         {
             await driver.GotoAsync(path);
             driver.ShownPages.Add((path, await driver.IsAccessDeniedAsync()));

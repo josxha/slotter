@@ -42,6 +42,11 @@ public sealed class AccountSteps(SlotterDriver driver)
     [Given(@"^a user who holds " + PermissionList + " but not " + PermissionList + "$")]
     public Task AUserHoldsButNot(string permissions, string notHeld) => UserHoldsButNot(DefaultUser, permissions, notHeld);
 
+    /// <summary>Every other permission, so a page that checks the wrong permission shows up.</summary>
+    [Given(@"^a user who holds every permission but not " + PermissionList + "$")]
+    public Task AUserHoldsAllBut(string notHeld) =>
+        driver.CreateUserAsync(DefaultUser, Slotter.Authorization.Permissions.All.Except(Permissions(notHeld)).ToList());
+
     [Given(@"^a user who holds no permission$")]
     public Task AUserHoldsNothing() => UserHoldsNothing(DefaultUser);
 

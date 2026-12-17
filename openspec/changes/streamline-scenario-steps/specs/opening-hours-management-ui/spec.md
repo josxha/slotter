@@ -9,7 +9,7 @@ Only signed-in users with the permission "Manage opening hours" SHALL access `/o
 - **THEN** the list of schedules is shown
 
 #### Scenario: Unauthorized user
-- **GIVEN** a user who holds no permission
+- **GIVEN** a user who holds every permission but not "Manage opening hours"
 - **WHEN** the user opens `/opening-hours`
 - **THEN** the access denied page is shown
 - **AND** the navigation has no "Opening hours" entry

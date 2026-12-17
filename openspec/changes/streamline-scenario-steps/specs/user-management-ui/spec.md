@@ -9,7 +9,7 @@ Users with "Manage users" SHALL see page `/users` listing accounts sorted by use
 - **THEN** only "jdoe" is listed
 
 #### Scenario: No permission
-- **GIVEN** a user who holds no permission
+- **GIVEN** a user who holds every permission but not "Manage users"
 - **WHEN** the user opens `/users`
 - **THEN** the access denied page is shown
 

@@ -31,6 +31,6 @@ All texts of the booking pages SHALL be available in English and German. Dates a
 - **THEN** only the bookings for "assistant" are listed and there is no view "All bookings"
 
 #### Scenario: Navigation entry and title
-- **GIVEN** a user who holds "Book resources"
+- **GIVEN** a user who holds no permission
 - **WHEN** the user opens `/bookings`
 - **THEN** the navigation entry and the page title read "Bookings" (German "Buchungen")
