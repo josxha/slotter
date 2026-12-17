@@ -473,6 +473,15 @@ else
                          data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
                          style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }
+                @foreach (var entry in entries.Where(e => e.Kind != CalendarEntryKind.Blocked))
+                {
+                    foreach (var (start, end) in new[] { (entry.BufferFrom ?? entry.Start, entry.Start), (entry.End, entry.BufferTo ?? entry.End) }.Where(b => b.Item1 < b.Item2))
+                    {
+                        <div class="cal-buffer" style="left: @Pct(day, start); width: @Width(day, start, end)" title="@L["Calendar_Buffer"]"
+                             data-testid="calendar-buffer" data-start="@start.ToString(SlotFormat, CultureInfo.InvariantCulture)"
+                             data-end="@end.ToString(SlotFormat, CultureInfo.InvariantCulture)"></div>
+                    }
+                }
                 @foreach (var entry in entries)
                 {
                     var style = $"left: {Pct(day, entry.Start)}; width: {Width(day, entry.Start, entry.End)}";

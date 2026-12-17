@@ -19,6 +19,7 @@ public static class BookingProblemText
                 ? blocked || problem.To is null ? BookingFormat.DayTime(from) : from.ToString(sameDay ? "t" : "g", culture)
                 : "",
             ["To"] = problem.To is { } to ? sameDay ? to.ToString("t", culture) : blocked ? BookingFormat.DayTime(to) : to.ToString("g", culture) : "",
+            ["Until"] = problem.Until is { } until ? until.ToString(problem.To is { } end && end.Date == until.Date ? "t" : "g", culture) : "",
             ["Reason"] = problem.Reason ?? "",
             ["Issue"] = problem.Issue is { } issue ? localizer[$"Booking_Violation_{issue.Violation}", issue.Subject ?? ""] : "",
         };

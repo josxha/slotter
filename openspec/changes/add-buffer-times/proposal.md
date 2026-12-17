@@ -9,8 +9,6 @@ Some devices need time before or after each booking for setup, cooling or cleani
 - New permission "Ignore buffer times": holders book into buffers and only get a warning.
 - New permission "Ignore minimum duration": holders book shorter than the minimum duration and only get a warning.
 
-Depends on `one-resource-per-booking` (#78) for the booking model; merge that change first.
-
 ## Capabilities
 
 ### New Capabilities

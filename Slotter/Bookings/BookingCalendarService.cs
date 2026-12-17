@@ -140,10 +140,12 @@ public sealed class BookingCalendarService(
             .ToList();
         var ids = list.Select(r => r.Id).ToList();
 
+        // A day around the range for buffers that reach into it.
+        var (queryFirst, queryLast) = (first.AddMinutes(-Resource.MaxBufferMinutes), last.AddMinutes(Resource.MaxBufferMinutes));
         var bookings = await db.BookingItems.AsNoTracking()
             .Where(i => ids.Contains(i.ResourceId))
             .Join(db.Bookings, i => i.BookingId, b => b.Id, (i, b) => new { i.ResourceId, Booking = b })
-            .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < last && first < x.Booking.End)
+            .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < queryLast && queryFirst < x.Booking.End)
             .Select(x => new BookingRow(x.ResourceId, x.Booking.Id, x.Booking.Start, x.Booking.End, x.Booking.UserId, x.Booking.EventId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
@@ -212,7 +214,7 @@ public sealed class BookingCalendarService(
                 any.AddRange(await WindowsAsync(AllScheduleIds(resource), day));
             }
 
-            var (from, to) = CalendarLayout.Range(day, any, bookings.Select(b => (b.Start, b.End)));
+            var (from, to) = CalendarLayout.Range(day, any, bookings.Where(b => b.Start < last && first < b.End).Select(b => (b.Start, b.End)));
             if (!onlyOpenDays || from < to)
             {
                 shown.Add((day, open, colored, from, to));
@@ -245,7 +247,9 @@ public sealed class BookingCalendarService(
                         BookingId: own || mayViewAll ? b.BookingId : null,
                         UserName: mayViewAll && b.EventId is null ? Name(names, b.UserId) : null,
                         EventName: eventName,
-                        EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null));
+                        EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
+                        BufferFrom: Clip(b.Start.AddMinutes(-resource.BufferBeforeMinutes), from, to),
+                        BufferTo: Clip(b.End.AddMinutes(resource.BufferAfterMinutes), from, to)));
                 }
 
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
@@ -271,10 +275,16 @@ public sealed class BookingCalendarService(
                 var (rows, freeCount) = CalendarLayout.Rows(resource.Instances, entries.Where(e => e.Start < e.End));
                 var canBook = mayBookSelf && BookingRules.HasAccess(resource, party);
                 var slots = canBook ? CalendarLayout.Slots(from, to, resource.SlotMinutes) : [];
-                var booked = dayBookings.Where(b => b.ResourceId == resource.Id).Select(b => new BookedInterval(b.Start, b.End)).ToList();
+                // Bookings around the day count too: their buffers may reach into it.
+                var booked = bookings
+                    .Where(b => b.ResourceId == resource.Id && b.Start < dayEnd.AddMinutes(Resource.MaxBufferMinutes)
+                                && day.AddMinutes(-Resource.MaxBufferMinutes) < b.End)
+                    .Select(b => new BookedInterval(b.Start, b.End))
+                    .ToList();
                 booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
                 var freeSlots = slots
-                    .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now))
+                    .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,
+                        party.IgnoresBuffers ? 0 : resource.BufferBeforeMinutes, party.IgnoresBuffers ? 0 : resource.BufferAfterMinutes))
                     .ToList();
 
                 result.Add(new CalendarResource(resource.Id, resource.Name, resource.GroupId, resource.Group?.Name, resource.Instances,

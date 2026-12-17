@@ -41,4 +41,33 @@ public static class BookingConflicts
 
         return conflicting.OrderBy(b => b.Start).ThenBy(b => b.End).ToList();
     }
+
+    /// <summary>
+    /// The interval a booking counts on for the instance limit once buffers apply: from start minus the part of
+    /// <paramref name="beforeMinutes"/> that exceeds <paramref name="afterMinutes"/>, until end plus <paramref name="afterMinutes"/>.
+    /// Consecutive bookings on one instance are then at least the larger buffer apart, without adding both.
+    /// </summary>
+    public static BookedInterval Counting(DateTime start, DateTime end, int beforeMinutes, int afterMinutes) =>
+        new(start.AddMinutes(-Math.Max(0, beforeMinutes - afterMinutes)), end.AddMinutes(afterMinutes));
+
+    /// <summary>
+    /// The existing bookings (not blocked times) that leave no instance free for the new booking once the buffers of the resource
+    /// count (see <see cref="Counting"/>); empty if it fits. Blocked times are not checked against buffers.
+    /// </summary>
+    public static IReadOnlyList<BookedInterval> CheckBuffers(int instances, int beforeMinutes, int afterMinutes, DateTime start, DateTime end,
+        IEnumerable<BookedInterval> existing)
+    {
+        if (beforeMinutes == 0 && afterMinutes == 0)
+        {
+            return [];
+        }
+
+        var counted = Counting(start, end, beforeMinutes, afterMinutes);
+        var bookings = existing
+            .Where(b => b.BlockedTimeId is null)
+            .Select(b => (Booking: b, Counted: Counting(b.Start, b.End, beforeMinutes, afterMinutes) with { EventId = b.EventId }))
+            .ToList();
+        var conflicting = Check(instances, counted.Start, counted.End, bookings.Select(b => b.Counted)).ToHashSet();
+        return bookings.Where(b => conflicting.Contains(b.Counted)).Select(b => b.Booking).Distinct().OrderBy(b => b.Start).ThenBy(b => b.End).ToList();
+    }
 }
