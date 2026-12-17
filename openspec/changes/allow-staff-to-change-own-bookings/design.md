@@ -1,0 +1,24 @@
+## Context
+
+`BookingPolicy.ChangeProblem` rejects every booking whose user is the actor with `OwnBookingCannotBeChanged` before it checks `IsStaff`. The details page and the edit page use the same check.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Staff change own bookings like bookings of other users.
+
+**Non-Goals:**
+
+- Cancellation rules. Staff cancel own bookings within the resource's cancellation deadline, as before.
+- Changes by users without "Book for others".
+
+## Decisions
+
+- `ChangeProblem` returns `OwnBookingCannotBeChanged` only for own bookings of non-staff actors. The code and its message stay for users without "Book for others", so they still learn to cancel and book again.
+- The change is checked like a new booking with the actor as both booking user and user the booking is for, as the requirement already states. No separate path for own bookings.
+- The change email still goes to the user the booking is for; it names no acting user when that user changed it.
+
+## Risks / Trade-offs
+
+- Staff can extend an own running booking. Accepted: the same rules apply as for bookings of other users, and the history records the change.
