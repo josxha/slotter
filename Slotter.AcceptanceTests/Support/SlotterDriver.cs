@@ -67,6 +67,9 @@ public sealed class SlotterDriver
     /// <summary>Culture of <see cref="Locale"/>, to format dates and times as the app shows them.</summary>
     public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Locale);
 
+    /// <summary>The culture the app resolves <see cref="Locale"/> to (only neutral cultures are supported), to format text as the app does.</summary>
+    public System.Globalization.CultureInfo UiCulture => System.Globalization.CultureInfo.GetCultureInfo(Culture.TwoLetterISOLanguageName);
+
     /// <summary>Id of the last booking created by a step.</summary>
     public int? LastBookingId { get; private set; }
 
@@ -157,6 +160,10 @@ public sealed class SlotterDriver
     public async Task ExpectAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).ToHaveURLAsync(AccessDenied);
 
     /// <summary>For checks of a page's content: a step that opened a page the user may not see fails here and not by accident.</summary>
+    /// <summary>The page's language is German (<c>de</c> or a regional variant such as <c>de-DE</c>).</summary>
+    public async Task ExpectGermanAsync() =>
+        await Assertions.Expect((await PageAsync()).Locator("html")).ToHaveAttributeAsync("lang", new System.Text.RegularExpressions.Regex("^de(-|$)"));
+
     public async Task ExpectNoAccessDeniedAsync() => await Assertions.Expect(await PageAsync()).Not.ToHaveURLAsync(AccessDenied);
 
     private static readonly System.Text.RegularExpressions.Regex AccessDenied = new("/account/access-denied");
@@ -194,6 +201,10 @@ public sealed class SlotterDriver
         var text = Texts.GetString(key, Culture) ?? throw new ArgumentException($"No text \"{key}\".");
         return args.Length == 0 ? text : string.Format(Culture, text, args);
     }
+
+    /// <summary>The app's text for <paramref name="key"/> in <paramref name="culture"/>, e.g. after the user switched the language.</summary>
+    public static string TextIn(string culture, string key) =>
+        Texts.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(culture)) ?? throw new ArgumentException($"No text \"{key}\".");
 
     private static readonly System.Resources.ResourceManager Texts = new("Slotter.Resources.AppStrings", typeof(Slotter.Resources.AppStrings).Assembly);
 

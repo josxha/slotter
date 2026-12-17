@@ -1,0 +1,245 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Reqnroll;
+using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
+using Slotter.Bookings;
+using Slotter.OpeningHours;
+using static Microsoft.Playwright.Assertions;
+
+namespace Slotter.AcceptanceTests.Steps;
+
+/// <summary>Page header (title, user menu, language selection), save behavior of forms and midnight in times.</summary>
+[Binding]
+[Scope(Feature = "app-layout")]
+public sealed class LayoutSteps(SlotterDriver driver)
+{
+    private const string AuthorizedUser = "authorized";
+    private string? _name;
+    private string? _schedule;
+    private int? _bookingId;
+    private DateTime _start;
+
+    [Given(@"^`App:Name` is ""([^""]+)""$")]
+    public void AppName(string name) => driver.Configure("App:Name", name);
+
+    /// <summary><c>appsettings.json</c> does not set it either, so the app uses its default.</summary>
+    [Given(@"^`App:Name` is not set$")]
+    public void AppNameNotSet()
+    {
+    }
+
+    /// <summary>The header shows the instance name from the title too.</summary>
+    [Then(@"^the tab title is ""([^""]+)""$")]
+    public async Task TabTitle(string title)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveTitleAsync(title);
+        var instance = title[(title.LastIndexOf(" | ", StringComparison.Ordinal) + 3)..];
+        await Expect(page.Locator(".mud-appbar").GetByText(instance, new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Given(@"^signed-in user ""(\w+)"" is named (\w+) (\w+)$")]
+    public async Task SignedInUserNamed(string userName, string firstName, string lastName)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookResources]);
+        await driver.SetNameAsync(userName, firstName, lastName);
+        await driver.SignInAsync(userName);
+    }
+
+    [When(@"^""(\w+)"" opens the user menu$")]
+    public async Task UserOpensMenu(string userName)
+    {
+        await driver.SignInAsync(userName);
+        await OpenUserMenuAsync(await driver.GotoAsync("/"));
+    }
+
+    [Then(@"^the page header shows ""([^""]+)"", the menu shows ""Profile"" and ""Log out"" and the navigation has no profile or log-out entry$")]
+    public async Task SignedInMenu(string name)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.Locator(".mud-appbar").GetByText(name, new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("UserMenu_Profile"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Logout"))).ToBeVisibleAsync();
+        var nav = page.Locator("#nav-drawer");
+        await Expect(nav.GetByRole(AriaRole.Link).First).ToBeVisibleAsync();
+        await Expect(nav.GetByText(driver.Text("UserMenu_Profile"), new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(nav.GetByText(driver.Text("Nav_Logout"), new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [When(@"^a visitor who is not signed in opens the user menu$")]
+    public async Task VisitorOpensMenu() => await OpenUserMenuAsync(await driver.GotoAsync("/"));
+
+    [Then(@"^it shows ""Log in"" and ""Register""$")]
+    public async Task VisitorMenu()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Login"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Register"))).ToBeVisibleAsync();
+    }
+
+    /// <summary>The sign-in page is static, so both menus are HTML popovers; the check opens them like on every other page.</summary>
+    [Then(@"^the page header offers the user menu and the language selection like every other page$")]
+    public async Task HeaderOnSignIn()
+    {
+        var page = await driver.PageAsync();
+        await page.GetByTestId("user-menu-button").ClickAsync();
+        await Expect(page.Locator("#user-menu").GetByRole(AriaRole.Link, new() { Name = driver.Text("Nav_Register") })).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByTestId("language-menu-button").ClickAsync();
+        await Expect(page.Locator("#language-menu").GetByRole(AriaRole.Link, new() { Name = driver.Text("Language_de") })).ToBeVisibleAsync();
+    }
+
+    [When(@"^a user on `([^`]+)` chooses ""([^""]+)""$")]
+    public async Task UserChoosesLanguage(string path, string language)
+    {
+        await driver.EnsureUserAsync(AuthorizedUser, [.. Permissions.All]);
+        await driver.SignInAsync(AuthorizedUser);
+        var page = await driver.GotoAsync(path);
+        await page.Locator($".mud-appbar button[title='{driver.Text("Language_Switch")}']").ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem).Filter(new() { HasText = language }).ClickAsync();
+    }
+
+    [Then(@"^`/resources` is shown in German$")]
+    public async Task ResourcesInGerman() => await ShownInGermanAsync("/resources", "Res_List_Title");
+
+    [When(@"^a visitor on the registration page chooses ""([^""]+)"" in the language selection$")]
+    public async Task VisitorChoosesLanguage(string language)
+    {
+        var page = await driver.GotoAsync("/account/register");
+        await page.GetByTestId("language-menu-button").ClickAsync();
+        await page.Locator("#language-menu").GetByRole(AriaRole.Link, new() { Name = language, Exact = true }).ClickAsync();
+    }
+
+    [Then(@"^the registration page is shown in German$")]
+    public async Task RegistrationInGerman() => await ShownInGermanAsync("/account/register", "Register_Title");
+
+    [When(@"^a user saves the resource group ""([^""]+)""$")]
+    public async Task SavesGroup(string name)
+    {
+        _name = name;
+        var page = await OpenAsAuthorizedAsync("/resource-groups/new");
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), name);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ClickAsync();
+    }
+
+    [Then(@"^the resource group list is shown with a success message$")]
+    public async Task GroupListShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/resource-groups$"));
+        await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Cell).Filter(new() { HasText = _name })).Not.ToHaveCountAsync(0);
+    }
+
+    [When(@"^a user creates the role ""([^""]+)""$")]
+    public async Task CreatesRole(string name)
+    {
+        _name = name;
+        var page = await OpenAsAuthorizedAsync("/roles/new");
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Role_Form_Name")), name);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Role_Form_Save") }).ClickAsync();
+    }
+
+    [Then(@"^the page of ""([^""]+)"" is shown with a success message$")]
+    public async Task RolePageShown(string name)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/roles/(?!new$)[^/]+$"));
+        await Expect(page.GetByText(driver.Text("Role_Form_Saved", name), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByLabel(driver.Text("Role_Form_Name"))).ToHaveValueAsync(name);
+    }
+
+    [When(@"^a user saves a resource without name$")]
+    public async Task SavesResourceWithoutName()
+    {
+        var page = await OpenAsAuthorizedAsync("/resources/new");
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ClickAsync();
+    }
+
+    /// <summary>The error message of the save shows first, so the check of the URL runs after the save was handled.</summary>
+    [Then(@"^the form stays open with an error at the name$")]
+    public async Task FormStaysOpen()
+    {
+        var page = await driver.PageAsync();
+        var name = page.GetByLabel(driver.Text("Res_Form_Name"));
+        await Expect(SlotterDriver.FieldError(page, name)).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/resources/new$"));
+    }
+
+    [Given(@"^a schedule open Friday (\d\d:\d\d) until the end of the day$")]
+    public async Task ScheduleUntilMidnight(string start)
+    {
+        _schedule = "Friday evening";
+        var schedule = new OpeningHoursSchedule { Name = _schedule };
+        schedule.WeeklyWindows.Add(new WeeklyTimeWindow
+        {
+            DayOfWeek = DayOfWeek.Friday, StartMinute = (int)TimeSpan.Parse(start).TotalMinutes, EndMinute = 24 * 60,
+        });
+        await driver.CreateScheduleAsync(schedule);
+    }
+
+    [Then(@"^Friday shows ""([^""]+)""$")]
+    public async Task FridayShows(string hours)
+    {
+        var page = await driver.PageAsync();
+        var row = page.Locator("tbody tr").Filter(new() { HasText = _schedule });
+        var friday = driver.Culture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Friday);
+        await Expect(row.Locator($"td[data-label='{driver.Text("OH_Col_Hours")}']")).ToHaveTextAsync($"{friday} {hours}");
+    }
+
+    /// <summary>The resource opens Monday 08:00 until the end of the day; the booking belongs to "member1", "the user".</summary>
+    [Given(@"^a booking Monday (\d\d:\d\d) until the end of the day$")]
+    public async Task BookingUntilMidnight(string start)
+    {
+        var schedule = new OpeningHoursSchedule { Name = "Until midnight" };
+        schedule.WeeklyWindows.Add(new WeeklyTimeWindow { DayOfWeek = DayOfWeek.Monday, StartMinute = 8 * 60, EndMinute = 24 * 60 });
+        var scheduleId = await driver.CreateScheduleAsync(schedule);
+        await driver.CreateResourceAsync("Laser cutter", configure: r => r.DefaultScheduleId = scheduleId);
+        await driver.EnsureUserAsync("member1", Permissions.BookResources);
+        _start = driver.Day(0, 0) + TimeSpan.Parse(start);
+        _bookingId = await driver.BookAsync("member1", ["Laser cutter"], _start, driver.Day(1, 0));
+    }
+
+    [When(@"^the user opens the details page of the booking$")]
+    public async Task OpensDetails()
+    {
+        await driver.SignInAsync("member1");
+        await driver.GotoAsync($"/bookings/{_bookingId}");
+    }
+
+    /// <summary>The spec's date names a Monday; the check uses the app's Monday in the same format.</summary>
+    [Then(@"^the interval reads ""(\w+), (\d+\. \w+ \d{4}), (\d\d:\d\d)–(\d\d:\d\d)""$")]
+    public async Task IntervalReads(string weekday, string date, string start, string end)
+    {
+        var de = CultureInfo.GetCultureInfo("de-DE");
+        var specDay = DateTime.ParseExact(date, "d. MMMM yyyy", de);
+        Assert.Equal(DayOfWeek.Monday, specDay.DayOfWeek);
+        Assert.Equal(de.DateTimeFormat.GetDayName(DayOfWeek.Monday), weekday);
+        Assert.Equal(start, _start.ToString("HH:mm"));
+        var expected = $"{weekday}, {_start.ToString("d. MMMM yyyy", de)}, {start}–{end}";
+        await Expect((await driver.PageAsync()).GetByText(expected, new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    private async Task<IPage> OpenAsAuthorizedAsync(string path)
+    {
+        await driver.EnsureUserAsync(AuthorizedUser, [.. Permissions.All]);
+        await driver.SignInAsync(AuthorizedUser);
+        return await driver.GotoAsync(path);
+    }
+
+    private async Task OpenUserMenuAsync(IPage page) =>
+        await page.Locator($".mud-appbar button[title='{driver.Text("UserMenu_Open")}']").ClickAsync();
+
+    private static ILocator MenuEntry(IPage page, string text) =>
+        page.Locator(".mud-popover-open").GetByText(text, new() { Exact = true });
+
+    private async Task ShownInGermanAsync(string path, string titleKey)
+    {
+        var page = await driver.PageAsync();
+        await driver.ExpectGermanAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(path) + "$"));
+        await Expect(page).ToHaveTitleAsync(new Regex("^" + Regex.Escape(SlotterDriver.TextIn("de", titleKey)) + " \\| "));
+    }
+}

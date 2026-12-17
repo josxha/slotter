@@ -7,6 +7,18 @@ announcements-ui: German
 announcements-ui: Save
 announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+app-layout: Anonymous visitor
+app-layout: Booking until midnight
+app-layout: Create a role
+app-layout: Default name
+app-layout: Errors keep the form
+app-layout: Opening hours until midnight
+app-layout: Resource list
+app-layout: Save a resource group
+app-layout: Sign-in page
+app-layout: Signed-in user
+app-layout: Switch on the registration page
+app-layout: Switch to German
 blocked-time-management-ui: Abort
 blocked-time-management-ui: Blocked time of an event
 blocked-time-management-ui: Blocked time of an event (2)
@@ -141,6 +153,25 @@ event-management-ui: Show a resource change
 event-management-ui: Show cancelled
 event-management-ui: Sort by name
 event-management-ui: Without permission
+event-registration-ui: Add a quiz question
+event-registration-ui: Full event
+event-registration-ui: German event page
+event-registration-ui: Mark completed
+event-registration-ui: Register from the event page
+event-registration-ui: Restricted event hidden
+event-registration-ui: Search a participant
+event-registration-ui: Search an introduction
+event-registration-ui: Upcoming registration
+home-page: Booking made for another user
+home-page: Cancelled registration
+home-page: German
+home-page: Outside the period
+home-page: Own items
+home-page: Responsible for an event
+home-page: Restricted event hidden
+home-page: Running or full event
+home-page: Visitor
+home-page: Without book resources
 local-accounts: German sign-in page
 opening-hours-management-ui: Add a holiday
 opening-hours-management-ui: Add a second window to a day

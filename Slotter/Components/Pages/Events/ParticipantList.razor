@@ -66,7 +66,8 @@
                         @if (context.Item.Status == EventRegistrationStatus.Registered && Page.HasStarted)
                         {
                             <MudCheckBox T="bool" Value="context.Item.CompletedAt is not null" ValueChanged="v => SetCompletedAsync(context.Item, v)"
-                                         Color="Color.Primary" Dense="true" aria-label="@L["Registration_Field_Completed"]" data-testid="completed"/>
+                                         Color="Color.Primary" Dense="true" aria-label="@L["Registration_Field_Completed"]" data-testid="completed"
+                                         data-saved="@(context.Item.CompletedAt is not null ? "true" : "false")"/>
                         }
                         else if (context.Item.CompletedAt is not null)
                         {

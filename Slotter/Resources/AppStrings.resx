@@ -319,7 +319,7 @@
     <value>Change language</value>
   </data>
   <data name="Language_de" xml:space="preserve">
-    <value>German</value>
+    <value>Deutsch</value>
   </data>
   <data name="Language_en" xml:space="preserve">
     <value>English</value>
@@ -3295,6 +3295,9 @@ this is a reminder of an event you registered for.
   <data name="Event_FreePlaces" xml:space="preserve">
     <value>{0} free places</value>
   </data>
+  <data name="Event_FreePlace" xml:space="preserve">
+    <value>{0} free place</value>
+  </data>
   <data name="Event_Tab_Upcoming" xml:space="preserve">
     <value>Upcoming</value>
   </data>
@@ -3843,6 +3846,9 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Home_FreePlaces" xml:space="preserve">
     <value>{0} places free</value>
+  </data>
+  <data name="Home_FreePlace" xml:space="preserve">
+    <value>{0} place free</value>
   </data>
   <data name="Home_Kind_Booking" xml:space="preserve">
     <value>Booking</value>
