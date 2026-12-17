@@ -86,7 +86,7 @@ else
                         var first = true;
                         @foreach (var row in resource.Rows)
                         {
-                            @Row(day, resource, row, first ? resource.Name : null, true)
+                            @Row(day, resource, row, first ? resource.Name : null, first)
                             first = false;
                         }
                         @if (resource.FreeRowCount is { } count)
