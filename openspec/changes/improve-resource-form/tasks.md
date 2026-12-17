@@ -5,8 +5,8 @@
 
 ## 2. New option from the resource form
 
-- [ ] 2.1 Extract the option form into a component; option page unchanged (existing option scenarios pass)
-- [ ] 2.2 "New option" dialog in the resource form; verified by bindings for "Create an option while editing" and "Cancel the new option"
+- [ ] 2.1 Resource input with new options; resource service validates them with the option rules and creates and assigns them in the save transaction; unit tests (created and assigned, duplicate name rejects the whole save, no value rejected)
+- [ ] 2.2 Inline "New option" rows in the resource form (name, value chips), issues at the row, resx (en, de); verified by bindings for "Create an option while editing", "Leave without saving" and "Option name already used"
 
 ## 3. Docs
 
