@@ -69,13 +69,13 @@ booking-calendar: Partial block
 booking-calendar: Range from opening hours
 booking-calendar: Resource without access
 booking-calendar: Schedule without colour
-booking-calendar: Two coloured schedules
 booking-calendar: Selection stops at a booking
 booking-calendar: Shared link
 booking-calendar: Skip the weekend
 booking-calendar: Time passes
 booking-calendar: Today on a closed day
 booking-calendar: Two blocked times together
+booking-calendar: Two coloured schedules
 booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
@@ -123,6 +123,49 @@ booking-ui: User required first
 booking-ui: User without booking permission
 booking-ui: Values of the booking's user
 booking-ui: Without book for others
+bookings: Adjacent booking
+bookings: Booking and blocked instance
+bookings: Booking made for another user
+bookings: Cancel an event booking directly
+bookings: Cancelled booking frees the resource
+bookings: Change into a conflict
+bookings: Concurrent requests for the last instance
+bookings: Deadline passed
+bookings: Delete bookings
+bookings: Event moved
+bookings: Instances free at every moment
+bookings: Instances full at one moment
+bookings: Keep bookings
+bookings: Log a booking for oneself
+bookings: Log cancellation
+bookings: Note changed
+bookings: Note too long
+bookings: Odd times inside opening hours
+bookings: One resource violates a rule
+bookings: Outside the responsible user's opening hours
+bookings: Own booking
+bookings: Price changed later
+bookings: Price with material
+bookings: Resource already booked
+bookings: Resource deleted
+bookings: Resource of a two-resource booking deleted
+bookings: Responsible user without access
+bookings: Running slot
+bookings: Same resource twice
+bookings: Second instance free
+bookings: Self-cancellation disabled
+bookings: Several resources
+bookings: Staff cancels after the deadline
+bookings: Staff extends a running booking
+bookings: Staff without view permission
+bookings: Start in an ended slot
+bookings: Two resources in one booking
+bookings: Two staff members edit the same booking
+bookings: Upcoming booking
+bookings: Upcoming single-resource booking deleted
+bookings: Value deleted
+bookings: Viewer
+bookings: Within the deadline
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff

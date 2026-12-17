@@ -741,6 +741,23 @@ public sealed class SlotterDriver
         return await CreateScheduleAsync(schedule);
     }
 
+    /// <summary>The administrator that arranges the data, as signed-in principal for service calls.</summary>
+    public Task<ClaimsPrincipal> AdministratorAsync() => AdminAsync();
+
+    /// <summary><paramref name="userName"/> as signed-in principal for service calls.</summary>
+    public ClaimsPrincipal Principal(string userName) => AccessControlFixture.Principal(User(userName));
+
+    /// <summary>Runs <paramref name="action"/> with service <typeparamref name="T"/> of a new scope of the app.</summary>
+    public async Task<TResult> WithAsync<T, TResult>(Func<T, Task<TResult>> action) where T : notnull
+    {
+        using var scope = Server.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<T>());
+    }
+
+    /// <summary>A new database context of the app; the caller disposes it.</summary>
+    public Task<ApplicationDbContext> DbAsync() =>
+        Server.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+
     /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>
     private async Task<ClaimsPrincipal> AdminAsync()
     {
