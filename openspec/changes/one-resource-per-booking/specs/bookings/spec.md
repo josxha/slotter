@@ -1,20 +1,5 @@
 ## MODIFIED Requirements
 
-### Requirement: Booking data
-A booking SHALL have the user it is for, the booking user, a start and an end (local wall-clock times, start inclusive, end exclusive), an optional note (at most 2000 characters), the values of the booking attributes (see booking-attributes), the time of creation, and exactly one booked resource with the selected option values. A booking with no or several resources SHALL be rejected with the message that a booking holds exactly one resource.
-
-#### Scenario: Two resources in one booking
-- **WHEN** a booking with "Prusa MK4" and "Laser cutter" for Monday 13:00–14:00 is saved
-- **THEN** the booking is rejected with the message that a booking holds exactly one resource
-
-#### Scenario: Same resource twice
-- **WHEN** a booking lists "Prusa MK4" twice
-- **THEN** the booking is rejected with the message that a booking holds exactly one resource
-
-#### Scenario: Note too long
-- **WHEN** a booking is saved with a note of 2001 characters
-- **THEN** the booking is rejected with a message at the note
-
 ### Requirement: Rules checked when booking
 Creating a booking SHALL check the booked resource with the resource rule check (access, self-booking, booking for others, slot boundary, minimum duration, opening hours, options) for the booking user and the user the booking is for. If it violates a rule, nothing SHALL be saved and every violation SHALL be reported with the resource name.
 
@@ -48,52 +33,6 @@ For the booked resource the system SHALL store the price per hour (resource rule
 - **GIVEN** the same booking
 - **WHEN** an administrator changes the price of "PLA" to 0.80
 - **THEN** the booking still shows 2.25
-
-### Requirement: Bookings of deleted resources and options
-Deleting a resource SHALL delete every booking of that resource. For bookings that have not ended and are not cancelled, the user SHALL get the cancellation email and the system SHALL record "booking cancelled". Deleting an option or value SHALL keep bookings with the stored value name and price.
-
-#### Scenario: Resource of a two-resource booking deleted
-- **GIVEN** upcoming bookings of "anna" for "Prusa MK4" and for "Laser cutter" at the same time
-- **WHEN** "Laser cutter" is deleted
-- **THEN** the booking of "Prusa MK4" still exists and "anna" gets the cancellation email for "Laser cutter"
-
-#### Scenario: Upcoming single-resource booking deleted
-- **GIVEN** an upcoming booking of "jdoe" with "Laser cutter" only
-- **WHEN** "Laser cutter" is deleted
-- **THEN** the booking no longer exists and "jdoe" gets the cancellation email
-
-#### Scenario: Value deleted
-- **GIVEN** a booking with "Material: PETG"
-- **WHEN** the value "PETG" is removed from "Material"
-- **THEN** the booking still shows "PETG" with its stored price
-
-### Requirement: Who may cancel
-The user a booking is for SHALL cancel it until the cancellation deadline of its resource (see resources) before the start; if the resource has no deadline, the user SHALL NOT cancel. Holders of "Book for others" SHALL cancel bookings for other users until their end. Holders of `Administrator` SHALL cancel any booking until its end.
-
-#### Scenario: Within the deadline
-- **GIVEN** "Laser cutter" with cancellation deadline 1440 minutes and a booking of "jdoe" for Wednesday 13:00
-- **WHEN** "jdoe" cancels it Monday 12:00
-- **THEN** the booking is cancelled
-
-#### Scenario: Deadline passed
-- **GIVEN** the same booking
-- **WHEN** "jdoe" cancels it Tuesday 14:00
-- **THEN** the cancellation is rejected with "cancellation was possible until Tuesday 13:00"
-
-#### Scenario: Self-cancellation disabled
-- **GIVEN** "Laser cutter" has no cancellation deadline
-- **WHEN** "jdoe" cancels a booking of it
-- **THEN** the cancellation is rejected with "this booking cannot be cancelled by you"
-
-#### Scenario: Several resources
-- **GIVEN** "jdoe" has bookings of "Prusa MK4" (deadline 60) and "Laser cutter" (deadline 1440) at the same time
-- **WHEN** "jdoe" cancels both 120 minutes before the start
-- **THEN** the booking of "Prusa MK4" is cancelled and the cancellation of "Laser cutter" is rejected
-
-#### Scenario: Staff cancels after the deadline
-- **GIVEN** "assistant" holds "Book for others" and "jdoe" has a booking starting in 30 minutes
-- **WHEN** "assistant" cancels it
-- **THEN** the booking is cancelled
 
 ### Requirement: Change a booking
 Holders of "Book for others" (`Administrator` included) SHALL change bookings until their end, for other users and for themselves: interval, resource, option values, note, attribute values and "send reminder". Other users SHALL NOT change bookings, also not their own. A change SHALL be checked like a new booking for the booking's user with the changing user as booking user, excluding the booking itself from conflicts; an unchanged start in the past SHALL be allowed. Prices SHALL be recomputed.
@@ -130,3 +69,76 @@ Each booking SHALL keep a history entry when it is created, changed or cancelled
 - **GIVEN** a booking of "anna" with "Laser cutter"
 - **WHEN** "Laser cutter" is deleted
 - **THEN** the booking and its history no longer exist
+
+## REMOVED Requirements
+
+### Requirement: Booking data
+**Reason**: Its scenarios described several resources per booking.
+**Migration**: See "Booking content".
+
+### Requirement: Bookings of deleted resources and options
+**Reason**: Its scenarios described several resources per booking.
+**Migration**: See "Deleted resources and options".
+
+### Requirement: Who may cancel
+**Reason**: Its scenarios described several resources per booking.
+**Migration**: See "Cancellation rights".
+
+## ADDED Requirements
+
+### Requirement: Booking content
+A booking SHALL have the user it is for, the booking user, a start and an end (local wall-clock times, start inclusive, end exclusive), an optional note (at most 2000 characters), the values of the booking attributes (see booking-attributes), the time of creation, and exactly one booked resource with the selected option values.
+
+#### Scenario: Two resources at the same time
+- **WHEN** "jdoe" books "Prusa MK4" and then "Laser cutter" for Monday 13:00–14:00
+- **THEN** two bookings exist for "jdoe", each with one resource
+
+#### Scenario: Note too long
+- **WHEN** a booking is saved with a note of 2001 characters
+- **THEN** the booking is rejected with a message at the note
+
+### Requirement: Deleted resources and options
+Deleting a resource SHALL delete every booking of that resource. For bookings that have not ended and are not cancelled, the user SHALL get the cancellation email and the system SHALL record "booking cancelled". Deleting an option or value SHALL keep bookings with the stored value name and price.
+
+#### Scenario: Booking of another resource stays
+- **GIVEN** upcoming bookings of "anna" for "Prusa MK4" and for "Laser cutter" at the same time
+- **WHEN** "Laser cutter" is deleted
+- **THEN** the booking of "Prusa MK4" still exists and "anna" gets the cancellation email for "Laser cutter"
+
+#### Scenario: Upcoming booking deleted
+- **GIVEN** an upcoming booking of "jdoe" with "Laser cutter" only
+- **WHEN** "Laser cutter" is deleted
+- **THEN** the booking no longer exists and "jdoe" gets the cancellation email
+
+#### Scenario: Value deleted
+- **GIVEN** a booking with "Material: PETG"
+- **WHEN** the value "PETG" is removed from "Material"
+- **THEN** the booking still shows "PETG" with its stored price
+
+### Requirement: Cancellation rights
+The user a booking is for SHALL cancel it until the cancellation deadline of its resource (see resources) before the start; if the resource has no deadline, the user SHALL NOT cancel. Holders of "Book for others" SHALL cancel bookings for other users until their end. Holders of `Administrator` SHALL cancel any booking until its end.
+
+#### Scenario: Within the deadline
+- **GIVEN** "Laser cutter" with cancellation deadline 1440 minutes and a booking of "jdoe" for Wednesday 13:00
+- **WHEN** "jdoe" cancels it Monday 12:00
+- **THEN** the booking is cancelled
+
+#### Scenario: Deadline passed
+- **GIVEN** the same booking
+- **WHEN** "jdoe" cancels it Tuesday 14:00
+- **THEN** the cancellation is rejected with "cancellation was possible until Tuesday 13:00"
+
+#### Scenario: Self-cancellation disabled
+- **GIVEN** "Laser cutter" has no cancellation deadline
+- **WHEN** "jdoe" cancels a booking of it
+- **THEN** the cancellation is rejected with "this booking cannot be cancelled by you"
+
+#### Scenario: Deadline of the booked resource
+- **GIVEN** "jdoe" has bookings of "Prusa MK4" (deadline 60) and "Laser cutter" (deadline 1440) at the same time
+- **WHEN** "jdoe" cancels both 120 minutes before the start
+- **THEN** the booking of "Prusa MK4" is cancelled and the cancellation of "Laser cutter" is rejected
+
+#### Scenario: Staff cancels after the deadline
+- **GIVEN** "assistant" holds "Book for others" and "jdoe" has a booking starting in 30 minutes
+- **WHEN** "assistant" cancels it
+- **THEN** the booking is cancelled

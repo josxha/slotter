@@ -4,24 +4,25 @@
 
 ## Goals / Non-Goals
 
-**Goals:** one resource per booking in data, services and UI; no data loss for existing bookings.
+**Goals:** one resource per booking in data, services and UI; no leftovers of the old model in specs, code, tests and docs.
 
 **Non-Goals:** a "book several resources at once" shortcut that creates several bookings in one step (can follow later as UI convenience); changing booking IDs of existing single-resource bookings.
 
 ## Decisions
 
 - **Data model**: move the item fields onto `Booking` (`ResourceId` required FK, `ResourceName`, `PricePerHour`) and rename `BookingItemValue` to `BookingValue` with `BookingId`. Alternative: keep `BookingItem` with a unique index on `BookingId` → keeps the join and code paths for a 1:1 relation.
-- **Migration**: EF Core operations add the columns, then SQL in the migration copies the first item per booking onto the booking and, for each further item, inserts a copy of the booking (with attributes, history entries and values) for that item. The rule "no handwritten SQL" in migrations is broken here because EF Core has no data-copy operation; the SQL stays in the migration and is covered by a migration test on a database seeded before the migration. Down migration: not supported (data split cannot be undone); throws.
+- **Migration**: no data migration. Bookings with more than one item are deleted (cascade: attributes, history, values); for the rest, the item's resource, name, price and values move onto the booking. Deleting and copying the single item needs two short SQL statements in the migration, because EF Core has no data-copy operation. Down migration: not supported; throws. Alternative: split into one booking per resource → more code and a migration test for data the maintainer does not need to keep.
+- **Cleanup**: code paths, tests and acceptance steps for several resources per booking (combined slot grid, longest deadline, all-or-nothing save, partial deletion) are removed, not kept behind checks. Scenarios that only made sense with several resources are removed or rewritten.
 - **Resource deletion**: `BookingDeletionParticipant`/resource service deletes bookings of the resource (cascade), sends cancellation for upcoming ones.
 - **History**: the field "resources" becomes "resource"; old history entries keep their stored text.
 - **Decision log**: new entry "One resource per booking" superseding the several-resources part of 023; conflict check under write lock and reminders stay.
 
 ## Risks / Trade-offs
 
-- [Split bookings get new IDs; IDs on cost centre forms refer to the original] → the first resource keeps the original booking ID.
+- [Bookings with several resources are lost] → accepted by the maintainer; the release notes say so.
 - [Several bookings no longer saved atomically] → accepted (issue #78); each booking is checked and saved under the write lock.
 - [Large diff touching booking code paths] → acceptance and unit tests for bookings cover the behavior before and after.
 
 ## Migration Plan
 
-Back up the database before updating (as for every update). The migration runs on start; no downgrade.
+Back up the database before updating (as for every update). The migration runs on start and deletes bookings with several resources; no downgrade.
