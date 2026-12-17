@@ -1,0 +1,254 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Reqnroll;
+using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
+using Slotter.Bookings;
+using Slotter.Events;
+using static Microsoft.Playwright.Assertions;
+
+namespace Slotter.AcceptanceTests.Steps;
+
+/// <summary>
+/// Events overview, event page, participant list and registrations in "my bookings". Events start today (Monday) or later at 14:00 and
+/// last two hours unless a step says otherwise; registration is open to all signed-in users.
+/// </summary>
+[Binding]
+[Scope(Feature = "event-registration-ui")]
+public sealed class EventRegistrationUiSteps(SlotterDriver driver)
+{
+    private const string Manager = "manager";
+    private int? _eventId;
+    private string? _name;
+    private string? _url;
+
+    [Given(@"^""([^""]+)"" and ""([^""]+)"" are open for all signed-in users$")]
+    public async Task OpenEvents(string first, string second)
+    {
+        await EventAsync(first, At("14:00", 1));
+        await EventAsync(second, At("14:00", 2));
+    }
+
+    [When(@"^""(\w+)"" searches ""([^""]+)""$")]
+    public async Task UserSearches(string userName, string text)
+    {
+        var page = await OpenAsync(userName, "/events");
+        await Expect(page.GetByTestId("overview")).ToBeVisibleAsync();
+        await page.GetByLabel(driver.Text("Event_Filter_Search")).FillAsync(text);
+    }
+
+    [Then(@"^only ""([^""]+)"" is listed$")]
+    public async Task OnlyListed(string name)
+    {
+        var page = await driver.PageAsync();
+        // The scenarios search the events overview or, on an event page, its participant list.
+        if (Regex.IsMatch(new Uri(page.Url).AbsolutePath, @"^/events/\d+$"))
+        {
+            await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToHaveCountAsync(1);
+            await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToContainTextAsync(name);
+            return;
+        }
+
+        await Expect(page.GetByTestId("overview").Locator("tbody tr").GetByRole(AriaRole.Link)).ToHaveTextAsync([name]);
+    }
+
+    [Given(@"^""([^""]+)"" is restricted to ""([^""]+)"" and ""(\w+)"" does not hold it$")]
+    public async Task Restricted(string name, string role, string userName)
+    {
+        await UserAsync(userName);
+        var roleId = await driver.RoleAsync(role);
+        await EventAsync(name, At("14:00", 1), registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [roleId]));
+    }
+
+    /// <summary>The overview has loaded (table or empty text) and has no entry with that name.</summary>
+    [Then(@"^""([^""]+)"" is not listed$")]
+    public async Task NotListed(string name)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("overview").Or(page.GetByText(driver.Text("Event_Overview_Empty"), new() { Exact = true }))).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveCountAsync(0);
+    }
+
+    /// <summary>The event asks the required checkbox "I accept the lab rules".</summary>
+    [Given(@"^""([^""]+)"" has (\d+) free places$")]
+    public async Task FreePlaces(string name, int places) =>
+        await EventAsync(name, At("14:00", 1), places, questions: [new EventQuestionInput("I accept the lab rules", BookingAttributeType.Checkbox, true)]);
+
+    [When(@"^""(\w+)"" opens it, checks the required question and selects ""Register""$")]
+    public async Task RegistersOnPage(string userName)
+    {
+        var page = await OpenAsync(userName, $"/events/{_eventId}");
+        await page.GetByLabel("I accept the lab rules").CheckAsync();
+        await page.GetByTestId("register").ClickAsync();
+    }
+
+    [Then(@"^""(\w+)"" is shown as registered and the page shows (\d+) free places?$")]
+    public async Task ShownRegistered(string userName, int free)
+    {
+        var page = await driver.PageAsync();
+        Assert.Equal(userName, driver.Actor);
+        await Expect(page.GetByTestId("registered")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("free-places")).ToHaveTextAsync(driver.Text("Event_FreePlaces", free));
+    }
+
+    /// <summary>One place, taken by "jdoe".</summary>
+    [Given(@"^the event has no free place$")]
+    public async Task NoFreePlace()
+    {
+        await UserAsync("jdoe");
+        await driver.RegisterAsync("jdoe", await EventAsync("Laser cutter introduction", At("14:00", 1), 1));
+    }
+
+    [When(@"^""(\w+)"" opens it$")]
+    public async Task OpensIt(string userName) => await OpenAsync(userName, $"/events/{_eventId}");
+
+    [Then(@"^""Register"" is disabled and ""no places left"" is shown$")]
+    public async Task RegisterDisabled()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("register")).ToBeDisabledAsync();
+        await Expect(page.GetByTestId("register-problem")).ToHaveTextAsync(driver.Text("Registration_Problem_NoPlacesLeft"));
+    }
+
+    /// <summary>The event runs today 08:00–12:00 (the clock is at 09:00); "jdoe" registered the day before.</summary>
+    [Given(@"^the event started and ""(\w+)"" is registered$")]
+    public async Task StartedAndRegistered(string userName)
+    {
+        await UserAsync(userName);
+        var id = await EventAsync("Laser cutter introduction", At("08:00"), end: At("12:00"));
+        await driver.Server.AtAsync(At("09:00", -1), () => driver.RegisterAsync(userName, id));
+    }
+
+    [When(@"^""(\w+)"" selects ""completed"" for ""(\w+)""$")]
+    public async Task SelectsCompleted(string staff, string userName)
+    {
+        await driver.CreateUserAsync(staff, [Permissions.ManageEvents], act: false);
+        var page = await OpenAsync(staff, $"/events/{_eventId}");
+        var box = ParticipantRow(page, userName).GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Registration_Field_Completed") });
+        await box.CheckAsync();
+        await Expect(box).ToBeCheckedAsync();
+    }
+
+    /// <summary>
+    /// Reloads the page, so the mark is shown as saved. The list saves without a message, so the page is reloaded until the mark shows or
+    /// 5 seconds have passed.
+    /// </summary>
+    [Then(@"^the list shows ""(\w+)"" as completed$")]
+    public async Task ShownCompleted(string userName)
+    {
+        ILocator Box(IPage page) =>
+            ParticipantRow(page, userName).GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Registration_Field_Completed") });
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        IPage page;
+        do
+        {
+            page = await driver.GotoAsync($"/events/{_eventId}");
+            await Expect(Box(page)).ToBeVisibleAsync();
+        }
+        while (!await Box(page).IsCheckedAsync() && DateTime.UtcNow < deadline);
+
+        await Expect(Box(page)).ToBeCheckedAsync();
+    }
+
+    [When(@"^the user turns on ""Registration"", adds a required checkbox ""([^""]+)"" with link `([^`]+)` and saves$")]
+    public async Task AddsQuizQuestion(string label, string url)
+    {
+        await driver.EnsureUserAsync(Manager, Permissions.ManageEvents);
+        var page = await OpenAsync(Manager, "/events/new");
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Event_Field_Name")), "Resin workshop");
+        await page.GetByLabel(driver.Text("Event_Field_Registration")).CheckAsync();
+        await page.GetByTestId("add-question").ClickAsync();
+        var question = page.GetByTestId("question");
+        await SlotterDriver.FillAsync(question.GetByLabel(driver.Text("Event_Question_Label")), label);
+        await question.Locator(".mud-select").Filter(new() { Has = page.GetByTestId("question-type") }).First.ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = driver.Text("Event_QuestionType_Checkbox"), Exact = true }).ClickAsync();
+        await question.GetByLabel(driver.Text("Event_Question_Required")).CheckAsync();
+        await SlotterDriver.FillAsync(question.GetByLabel(driver.Text("Event_Question_Url")), url);
+        await page.GetByTestId("save").ClickAsync();
+        await Expect(page.GetByText(driver.Text("Event_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        (_name, _url) = (label, url);
+    }
+
+    [Then(@"^the event page shows the question with the label as link$")]
+    public async Task QuestionWithLink()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/events/\d+$"));
+        var link = page.GetByTestId("registration").GetByRole(AriaRole.Link, new() { Name = _name, Exact = true });
+        await Expect(link).ToHaveAttributeAsync("href", _url!);
+        await Expect(page.GetByTestId("registration").GetByRole(AriaRole.Checkbox)).ToHaveCountAsync(2);
+    }
+
+    [Given(@"^""(\w+)"" is registered for ""([^""]+)"" on Monday$")]
+    public async Task RegisteredMonday(string userName, string name)
+    {
+        await UserAsync(userName);
+        await driver.RegisterAsync(userName, await EventAsync(name, At("14:00")));
+    }
+
+    [Then(@"^the section ""Events"" lists ""([^""]+)"" with a link to its page$")]
+    public async Task SectionListsEvent(string name)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = driver.Text("MyBookings_Events"), Exact = true })).ToBeVisibleAsync();
+        var link = page.GetByTestId("my-registrations").GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+        await Expect(link).ToHaveAttributeAsync("href", $"events/{_eventId}");
+    }
+
+    [When(@"^""(\w+)"" opens an event page$")]
+    public async Task OpensEventPage(string userName)
+    {
+        await EventAsync("Laser cutter introduction", At("14:00", 1));
+        await UserAsync(userName);
+        var page = await OpenAsync(userName, $"/events/{_eventId}");
+        await Expect(page.GetByTestId("register")).ToBeVisibleAsync();
+    }
+
+    [Given(@"^""(\w+)"" and ""(\w+)"" are registered$")]
+    public async Task BothRegistered(string first, string second)
+    {
+        await UserAsync(first);
+        await UserAsync(second);
+        var id = await EventAsync("Laser cutter introduction", At("14:00", 1));
+        await driver.RegisterAsync(first, id);
+        await driver.RegisterAsync(second, id);
+    }
+
+    [When(@"^the manager searches ""([^""]+)""$")]
+    public async Task ManagerSearches(string text)
+    {
+        await driver.EnsureUserAsync(Manager, Permissions.ManageEvents);
+        var page = await OpenAsync(Manager, $"/events/{_eventId}");
+        await Expect(page.GetByTestId("participants").Locator("tbody tr")).ToHaveCountAsync(2);
+        await page.GetByTestId("participants").GetByLabel(driver.Text("List_Search")).FillAsync(text);
+    }
+
+    private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);
+
+    private static ILocator ParticipantRow(IPage page, string userName) =>
+        page.GetByTestId("participants").Locator("tbody tr").Filter(new() { HasText = userName });
+
+    private async Task<IPage> OpenAsync(string userName, string path)
+    {
+        await UserAsync(userName);
+        await driver.SignInAsync(userName);
+        return await driver.GotoAsync(path);
+    }
+
+    private async Task UserAsync(string userName)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        }
+    }
+
+    private async Task<int> EventAsync(string name, DateTime start, int? places = null, DateTime? end = null, EventRegistrationInput? registration = null,
+        IReadOnlyList<EventQuestionInput>? questions = null)
+    {
+        registration ??= new EventRegistrationInput(true, Questions: questions);
+        _eventId = await driver.CreateEventAsync(new EventInput(name, null, start, end ?? start.AddHours(2), places, null, await driver.AdminIdAsync(), [],
+            registration));
+        return _eventId.Value;
+    }
+}

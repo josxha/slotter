@@ -195,6 +195,10 @@ public sealed class SlotterDriver
         return args.Length == 0 ? text : string.Format(Culture, text, args);
     }
 
+    /// <summary>The app's text for <paramref name="key"/> in <paramref name="culture"/>, e.g. after the user switched the language.</summary>
+    public static string TextIn(string culture, string key) =>
+        Texts.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(culture)) ?? throw new ArgumentException($"No text \"{key}\".");
+
     private static readonly System.Resources.ResourceManager Texts = new("Slotter.Resources.AppStrings", typeof(Slotter.Resources.AppStrings).Assembly);
 
     /// <summary>Role <paramref name="name"/> without permissions, created unless a step created it.</summary>
