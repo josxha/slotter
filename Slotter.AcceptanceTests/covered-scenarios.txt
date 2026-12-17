@@ -35,7 +35,14 @@ data-cleanup-ui: Entry visible
 data-cleanup-ui: German
 data-cleanup-ui: No permission
 data-cleanup-ui: Section needs a further permission
+event-log-ui: Administrator
 event-log-ui: Entry hidden
+event-log-ui: Expand entry
+event-log-ui: Filter by time range and level
+event-log-ui: Filter by user
+event-log-ui: German text
+event-log-ui: No match
+event-log-ui: Paging
 event-log-ui: User without permission
 event-management-ui: German page
 event-management-ui: Without permission

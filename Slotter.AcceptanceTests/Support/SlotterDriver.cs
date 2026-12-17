@@ -347,6 +347,31 @@ public sealed class SlotterDriver
         return result.Id!.Value;
     }
 
+    /// <summary>Records <paramref name="record"/> in the event log as if it happened at <paramref name="local"/>.</summary>
+    public async Task RecordEventAsync(DateTime local, Slotter.EventLog.EventRecord record) =>
+        await Server.AtAsync(local, async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<Slotter.EventLog.IEventRecorder>().RecordAsync(record);
+        });
+
+    /// <summary>Replaces the permissions of role <paramref name="name"/>, as <paramref name="actor"/> or the administrator.</summary>
+    public async Task SetRolePermissionsAsync(string name, IReadOnlyCollection<string> permissions)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>().SaveAsync(await AdminAsync(), RoleId(name), name, permissions);
+        Check(result.Succeeded, $"change role {name}");
+    }
+
+    /// <summary>Adds <paramref name="userName"/> to <paramref name="role"/> on behalf of <paramref name="actor"/>.</summary>
+    public async Task AddToRoleAsAsync(string actor, string userName, string role)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RoleService>()
+            .AddMemberAsync(AccessControlFixture.Principal(User(actor)), RoleId(role), User(userName).Id);
+        Check(result.Succeeded, $"{actor} adds {userName} to {role}");
+    }
+
     /// <summary>Today 09:00, or a day before <paramref name="start"/> if that is earlier.</summary>
     private DateTime Earlier(DateTime start)
     {
