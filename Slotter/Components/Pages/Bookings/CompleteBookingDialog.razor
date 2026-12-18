@@ -27,7 +27,8 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
 
-    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+    /// <summary>The user who completes the booking.</summary>
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = new();
 
     [Parameter] public int BookingId { get; set; }
 
@@ -50,7 +51,7 @@
         saving = true;
         try
         {
-            var result = await Service.CompleteAsync((await AuthState).User, BookingId, values);
+            var result = await Service.CompleteAsync(Actor, BookingId, values);
             if (result.Succeeded)
             {
                 MudDialog.Close(DialogResult.Ok(true));

@@ -242,6 +242,7 @@ else
         var parameters = new DialogParameters<CompleteBookingDialog>
         {
             { d => d.BookingId, Id },
+            { d => d.Actor, (await AuthState).User },
             { d => d.Fields, details!.Completion.StaffFields },
             { d => d.UserFeedback, details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, L, L["Booking_DeletedUser"]) },
         };
