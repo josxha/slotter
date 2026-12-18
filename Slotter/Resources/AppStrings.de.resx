@@ -3989,6 +3989,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Booking_Missing" xml:space="preserve">
     <value>Fehlt: {0}</value>
     </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
   <data name="Email_Announcement_Subject" xml:space="preserve">
     <value>{Title}</value>
   </data>
