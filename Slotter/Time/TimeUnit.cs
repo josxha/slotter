@@ -14,9 +14,6 @@ public static class TimeUnits
     /// <summary>Minutes, hours and days.</summary>
     public static IReadOnlyList<TimeUnit> All { get; } = [TimeUnit.Minutes, TimeUnit.Hours, TimeUnit.Days];
 
-    /// <summary>The units not longer than <paramref name="maxMinutes"/>, at least minutes: a field up to 240 minutes gets minutes and hours.</summary>
-    public static IReadOnlyList<TimeUnit> UpTo(int maxMinutes) => [.. All.Where(u => u == TimeUnit.Minutes || (int)u <= maxMinutes)];
-
     /// <summary>
     /// <paramref name="minutes"/> in the largest of <paramref name="units"/> (default: all) that divides it without remainder;
     /// 0 is 0 minutes. Minutes are used if no other unit divides it.

@@ -1522,7 +1522,7 @@
     <value>Gib eine Zahl von {0} bis {1} ein.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Gib {0} bis {1} Minuten ein, die einen Tag ohne Rest teilen (z. B. 15, 30, 60).</value>
+    <value>Gib {0} bis {1} Minuten (1 Tag) ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
     <value>Gib ein Vielfaches des Zeitrasters ({0} Minuten) ein.</value>

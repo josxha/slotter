@@ -118,22 +118,12 @@ public sealed partial class ResourceSteps
     {
         await Expect((await driver.PageAsync()).GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
         var page = await OpenEditAsync(name);
-        var (value, unit) = TimeUnits.Split(minutes, Units(field));
+        var (value, unit) = TimeUnits.Split(minutes);
         await ExpectDurationAsync(page, field, value, unit);
     }
 
     [Then(@"^the " + Duration + @" shows (\d+) (minutes?|hours?|days?)$")]
     public async Task DurationShows(string field, int value, string unit) => await ExpectDurationAsync(_form!, field, value, ParseUnit(unit));
-
-    [Then(@"^the " + Duration + @" offers the units (\w+) and (\w+)$")]
-    public async Task OffersUnits(string field, string first, string second)
-    {
-        var page = _form!;
-        await UnitField(page, field).ClickAsync();
-        var options = page.GetByRole(AriaRole.Option);
-        await Expect(options).ToHaveTextAsync([UnitText(ParseUnit(first)), UnitText(ParseUnit(second))]);
-        await page.Keyboard.PressAsync("Escape");
-    }
 
     [Then(@"^an error is shown at the cancellation deadline$")]
     public async Task DeadlineError()
@@ -205,8 +195,6 @@ public sealed partial class ResourceSteps
     /// <summary>The unit select in the field of the number; it has no label of its own.</summary>
     private ILocator UnitField(IPage page, string field) => page.Locator(".duration-field").Filter(new() { Has = NumberField(page, field) })
         .GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Duration_Unit"), Exact = true });
-
-    private static IReadOnlyList<TimeUnit> Units(string field) => field == "slot length" ? TimeUnits.UpTo(Resource.MaxSlotMinutes) : TimeUnits.All;
 
     private string UnitText(TimeUnit unit) => driver.Text($"TimeUnit_{unit}");
 

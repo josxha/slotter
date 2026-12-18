@@ -36,7 +36,7 @@ public class Resource
     public const int DescriptionMaxLength = 2000;
     public const int MaxInstances = 100;
     public const int MinSlotMinutes = 5;
-    public const int MaxSlotMinutes = 240;
+    public const int MaxSlotMinutes = 1440;
     public const int DefaultCancellationDeadlineMinutes = 1440;
     public const int MaxCancellationDeadlineMinutes = 525_600;
     public const int MaxBufferMinutes = 1440;

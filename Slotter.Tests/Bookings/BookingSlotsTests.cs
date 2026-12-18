@@ -90,4 +90,49 @@ public sealed class BookingSlotsTests
         Assert.Contains("12:00", AnyStarts(60, item));
         Assert.Equal(["Prusa XL"], BookingSlots.FreeCandidates(item, At("12:00"), At("13:00"), At("09:00")).Select(r => r.Name));
     }
+
+    private static readonly OpeningHoursSchedule AllDay =
+        ScheduleBuilder.Schedule("All day").OpenWeekdays(DayOfWeek.Sunday, DayOfWeek.Saturday, "00:00", "24:00");
+
+    private static SlotResource DaySlot(int? minDuration = null, int bufferAfter = 0, params (DateTime Start, DateTime End)[] booked) =>
+        new(new Resource { Name = "Sewing machine", SlotMinutes = 1440, MinDurationMinutes = minDuration, BufferAfterMinutes = bufferAfter },
+            [AllDay], booked.Select(b => new BookedInterval(b.Start, b.End)).ToList());
+
+    [Fact]
+    public void Day_slot_starts_at_midnight_and_lasts_whole_days()
+    {
+        Assert.Equal(["00:00"], Starts(1440, EarlyMonday, DaySlot()));
+        Assert.Equal(["00:00"], Starts(2880, EarlyMonday, DaySlot()));
+        Assert.Empty(Starts(720, EarlyMonday, DaySlot()));
+        Assert.Empty(Starts(1440, EarlyMonday, DaySlot(minDuration: 2880)));
+        // Running day is offered, an ended one is not.
+        Assert.Empty(BookingSlots.FreeStarts(Monday.AddDays(-1), 1440, new SlotItem([DaySlot()]), EarlyMonday));
+    }
+
+    [Fact]
+    public void Day_slot_is_taken_by_a_booking_or_its_buffer_on_that_day()
+    {
+        Assert.Empty(Starts(1440, EarlyMonday, DaySlot(booked: (At("20:00"), At("21:00")))));
+        Assert.Empty(Starts(2880, EarlyMonday, DaySlot(booked: (Monday.AddDays(1), Monday.AddDays(2)))));
+        Assert.Empty(Starts(1440, EarlyMonday, DaySlot(bufferAfter: 1440, booked: (Monday.AddDays(-1), Monday))));
+        Assert.Equal(["00:00"], Starts(1440, EarlyMonday, DaySlot(booked: (Monday.AddDays(-1), Monday))));
+    }
+
+    [Fact]
+    public void Day_slot_does_not_fit_shorter_opening_hours()
+    {
+        var resource = new SlotResource(new Resource { Name = "Sewing machine", SlotMinutes = 1440 }, [Lab], []);
+        Assert.Empty(Starts(1440, EarlyMonday, resource));
+    }
+
+    [Fact]
+    public void Group_with_a_day_slot_uses_the_day_grid()
+    {
+        var any = new SlotItem([Slot("Laser cutter"), DaySlot()]);
+
+        Assert.Equal(1440, BookingSlots.Grid(any.Candidates.Select(c => c.Resource)));
+        Assert.Equal(1440, BookingSlots.MinDuration(any.Candidates.Select(c => c.Resource).ToList()));
+        Assert.Equal(["00:00"], AnyStarts(1440, any));
+        Assert.Equal(["Sewing machine"], BookingSlots.FreeCandidates(any, Monday, Monday.AddDays(1), EarlyMonday).Select(r => r.Name));
+    }
 }

@@ -30,14 +30,11 @@
 @code {
     private readonly string inputId = $"duration-{Guid.NewGuid():N}";
     private string helperId => $"{inputId}-helper";
-    private DurationInput input = new(TimeUnits.All);
+    private readonly DurationInput input = new(TimeUnits.All);
 
     [Parameter] public int? Minutes { get; set; }
 
     [Parameter] public EventCallback<int?> MinutesChanged { get; set; }
-
-    /// <summary>Units to choose from, minutes included; see <see cref="TimeUnits.UpTo"/>.</summary>
-    [Parameter] public IReadOnlyList<TimeUnit> Units { get; set; } = TimeUnits.All;
 
     [Parameter] public string? Label { get; set; }
 
@@ -52,15 +49,7 @@
     private string InputClass => "mud-input mud-input-text mud-input-underline mud-shrink mud-typography-subtitle1"
                                  + (string.IsNullOrEmpty(Label) ? "" : " mud-input-text-with-label") + (Error ? " mud-input-error" : "");
 
-    protected override void OnParametersSet()
-    {
-        if (!input.Units.SequenceEqual(Units))
-        {
-            input = new DurationInput(Units);
-        }
-
-        input.Show(Minutes);
-    }
+    protected override void OnParametersSet() => input.Show(Minutes);
 
     private string UnitName(TimeUnit value) => L[$"TimeUnit_{value}"];
 }

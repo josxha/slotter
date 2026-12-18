@@ -20,14 +20,6 @@ public class TimeUnitsTests
         Assert.Equal((90, TimeUnit.Minutes), TimeUnits.Split(90, [TimeUnit.Hours]));
     }
 
-    [Fact]
-    public void UpTo_offers_the_units_not_longer_than_the_maximum()
-    {
-        Assert.Equal([TimeUnit.Minutes], TimeUnits.UpTo(30));
-        Assert.Equal([TimeUnit.Minutes, TimeUnit.Hours], TimeUnits.UpTo(240));
-        Assert.Equal(TimeUnits.All, TimeUnits.UpTo(1440));
-    }
-
     [Theory]
     [InlineData(1, TimeUnit.Days, 1440)]
     [InlineData(90, TimeUnit.Minutes, 90)]

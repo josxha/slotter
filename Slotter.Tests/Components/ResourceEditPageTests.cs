@@ -118,18 +118,30 @@ public sealed class ResourceEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Slot_length_offers_no_days_and_cleared_fields_are_validated()
+    public async Task Slot_length_of_one_day_is_saved()
     {
         var page = Render(_existing);
         var slotUnit = page.FindAll("[role='combobox']").First(i => i.GetAttribute("aria-label") == "Unit");
         await page.InvokeAsync(() => slotUnit.Closest(".mud-input-control")!.MouseDownAsync(new()));
-        Popovers!.WaitForAssertion(() => Assert.Equal(["minutes", "hours"], Popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())));
+        var popovers = Popovers!;
+        popovers.WaitForAssertion(() => Assert.Equal(["minutes", "hours", "days"], popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())));
+        await page.InvokeAsync(() => popovers.FindAll(".mud-list-item").Single(i => i.TextContent.Trim() == "days").ClickAsync(new()));
+        await FillAsync(page, "Slot length", "1");
+        await ClickAsync(page, "Save");
 
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        Assert.Equal(1440, (await LoadAsync("Laser cutter")).SlotMinutes);
+    }
+
+    [Fact]
+    public async Task Cleared_fields_are_validated()
+    {
+        var page = Render(_existing);
         await FillAsync(page, "Slot length", "");
         await FillAsync(page, "Cancellation deadline", "");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Enter 5 to 240 minutes", page.Find(".duration-field.mud-input-error").TextContent));
+        page.WaitForAssertion(() => Assert.Contains("Enter 5 to 1440 minutes (1 day)", page.Find(".duration-field.mud-input-error").TextContent));
         Assert.Equal(30, (await LoadAsync("Laser cutter")).SlotMinutes);
     }
 

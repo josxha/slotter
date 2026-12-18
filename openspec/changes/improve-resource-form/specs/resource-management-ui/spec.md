@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Durations with unit
-The resource form SHALL take the slot length, minimum duration, buffer before, buffer after and cancellation deadline each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days"; a field SHALL offer only the units not longer than its maximum (see resources). A stored value SHALL be shown in the largest offered unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
+The resource form SHALL take the slot length, minimum duration, buffer before, buffer after and cancellation deadline each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest offered unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
 
 #### Scenario: Two days
 - **WHEN** the user enters the cancellation deadline 2 days for "Laser cutter" and saves
@@ -33,10 +33,6 @@ The resource form SHALL take the slot length, minimum duration, buffer before, b
 - **GIVEN** "Laser cutter" has the buffer after 60 minutes
 - **WHEN** the user opens the form of "Laser cutter"
 - **THEN** the buffer after shows 1 hour
-
-#### Scenario: Units up to the maximum
-- **WHEN** the user opens the form of "Laser cutter"
-- **THEN** the slot length offers the units minutes and hours
 
 ### Requirement: New option from the resource form
 The resource form SHALL offer "New option", which adds an option with a name and one or more value names directly in the resource form, without another form. The values SHALL get the defaults of "Option value data" and be usable by all. The option SHALL be created and assigned, not required, only in the same save as the resource; the rules of "Option data" and "Option value data" (see resource-options) SHALL apply.

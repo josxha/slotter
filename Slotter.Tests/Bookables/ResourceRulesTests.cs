@@ -71,9 +71,12 @@ public class ResourceRulesTests
     [InlineData(5, true)]
     [InlineData(15, true)]
     [InlineData(240, true)]
+    [InlineData(480, true)]
+    [InlineData(1440, true)]
     [InlineData(4, false)]
     [InlineData(25, false)]
-    [InlineData(480, false)]
+    [InlineData(1000, false)]
+    [InlineData(2880, false)]
     public void Slot_length_divides_the_day(int minutes, bool valid)
     {
         var r = Valid();

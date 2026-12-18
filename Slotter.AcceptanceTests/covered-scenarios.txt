@@ -576,7 +576,6 @@ resource-management-ui: Sort and search
 resource-management-ui: Too long
 resource-management-ui: Two days
 resource-management-ui: Unauthorized user
-resource-management-ui: Units up to the maximum
 resource-management-ui: Validation error
 resource-management-ui: Without permission
 resource-options: Create an option
@@ -598,6 +597,7 @@ resources: All rules satisfied
 resources: Bookable by all
 resources: Buffer not on the slot grid
 resources: Create a resource
+resources: Day slots start at midnight
 resources: Deadline out of range
 resources: Default for new resources
 resources: Default rule
@@ -608,6 +608,7 @@ resources: Discount
 resources: Discount larger than the price
 resources: Duplicate name
 resources: Invalid slot length
+resources: Lent by the day
 resources: Loan ending while closed
 resources: Loan over the weekend
 resources: Log deletion
@@ -633,6 +634,7 @@ resources: Same role twice
 resources: Self-booking requires access
 resources: Self-booking with permission
 resources: Several violations
+resources: Slot length of one day
 resources: Staff book for themselves
 resources: Student assistant books for a student
 resources: Two values of one option

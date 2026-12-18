@@ -1522,7 +1522,7 @@
     <value>Enter a number from {0} to {1}.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Enter {0} to {1} minutes that divide a day evenly (e.g. 15, 30, 60).</value>
+    <value>Enter {0} to {1} minutes (1 day) that divide a day evenly (e.g. 15 minutes, 2 hours, 1 day).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
     <value>Enter a multiple of the slot length ({0} minutes).</value>
