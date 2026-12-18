@@ -894,34 +894,31 @@ public sealed class BookingService(
             return problems;
         }
 
+        var existing = await db.Bookings
+            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
+            .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
+            .ToListAsync(ct);
+        var blocked = unblocked
+            ? []
+            : await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, end, excludeId: null, ct);
+        existing.AddRange(BlockedTimeQueries.Intervals(blocked, resource.Instances));
+        var conflicting = BookingConflicts.Check(resource.Instances, start, end, existing);
+        if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
         {
-            var resourceId = resource.Id;
-            var existing = await db.Bookings
-                .Where(b => b.ResourceId == resourceId && b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
-                .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
-                .ToListAsync(ct);
-            var blocked = unblocked
-                ? []
-                : await BlockedTimeQueries.OverlappingAsync(db, resourceId, start, end, excludeId: null, ct);
-            existing.AddRange(BlockedTimeQueries.Intervals(blocked, resource.Instances));
-            var conflicting = BookingConflicts.Check(resource.Instances, start, end, existing);
-            if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
-            {
-                var block = blocked.First(b => b.Id == blockedId);
-                problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.Name,
-                    Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
-            }
-            else if (conflicting.FirstOrDefault(c => c.EventId is not null) is { EventId: { } eventId })
-            {
-                var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId, ct);
-                problems.Add(new(BookingProblemCode.UsedByEvent, resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
-                    Reason: ev.Name));
-            }
-            else if (conflicting.Count > 0)
-            {
-                problems.Add(new(BookingProblemCode.Conflict, resource.Name, Field: BookingFields.Interval,
-                    From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
-            }
+            var block = blocked.First(b => b.Id == blockedId);
+            problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.Name,
+                Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
+        }
+        else if (conflicting.FirstOrDefault(c => c.EventId is not null) is { EventId: { } eventId })
+        {
+            var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId, ct);
+            problems.Add(new(BookingProblemCode.UsedByEvent, resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
+                Reason: ev.Name));
+        }
+        else if (conflicting.Count > 0)
+        {
+            problems.Add(new(BookingProblemCode.Conflict, resource.Name, Field: BookingFields.Interval,
+                From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
         }
 
         return problems;

@@ -112,8 +112,14 @@ public sealed class DatabaseMigrationTests : IDisposable
                        (3, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true);
                 INSERT INTO "BookingItems" ("Id", "BookingId", "ResourceId", "ResourceName", "PricePerHour")
                 VALUES (1, 1, 1, 'Laser cutter', 2), (2, 1, 2, 'Prusa MK4', 1), (3, 2, 2, 'Prusa MK4 (old name)', 1.5);
-                INSERT INTO "BookingItemValues" ("BookingItemId", "OptionName", "ValueName", "PricePerHour", "PriceMode")
-                VALUES (2, 'Material', 'PETG', 0.7, 'Adds'), (3, 'Material', 'PLA', 0.5, 'Adds');
+                INSERT INTO "ResourceOptions" ("Id", "Name", "NormalizedName") VALUES (1, 'Material', 'MATERIAL');
+                INSERT INTO "ResourceOptionValues" ("Id", "OptionId", "Name", "NormalizedName", "PriceMode", "PricePerHour", "UsableByAll")
+                VALUES (1, 1, 'PLA', 'PLA', 'Adds', 0.5, true);
+                INSERT INTO "BookingItemValues" ("BookingItemId", "ValueId", "OptionName", "ValueName", "PricePerHour", "PriceMode")
+                VALUES (2, 1, 'Material', 'PETG', 0.7, 'Adds'), (3, 1, 'Material', 'PLA', 0.5, 'Adds');
+                INSERT INTO "BookingChanges" ("BookingId", "At", "Kind", "Fields") VALUES (1, now(), 'Created', '[]'), (2, now(), 'Created', '[]');
+                INSERT INTO "BookingAttributeValues" ("BookingId", "Key", "Label", "Position", "Type", "Value")
+                VALUES (1, 'terms', 'Terms', 0, 'Checkbox', 'true');
                 """);
         }
 
@@ -125,7 +131,10 @@ public sealed class DatabaseMigrationTests : IDisposable
             var booking = Assert.Single(await db.Bookings.AsNoTracking().Include(b => b.Values).ToListAsync());
             Assert.Equal((2, 2, "Prusa MK4 (old name)", 1.5m), (booking.Id, booking.ResourceId, booking.ResourceName, booking.PricePerHour));
             var value = Assert.Single(booking.Values);
-            Assert.Equal(("Material", "PLA", 0.5m), (value.OptionName, value.ValueName, value.PricePerHour));
+            Assert.Equal(("Material", "PLA", 0.5m, (int?)1), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+            // History and attributes of the deleted booking go with it; those of the kept booking stay.
+            Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
+            Assert.Empty(await db.BookingAttributeValues.ToListAsync());
         }
     }
 

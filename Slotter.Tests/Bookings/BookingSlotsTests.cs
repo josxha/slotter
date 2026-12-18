@@ -81,12 +81,13 @@ public sealed class BookingSlotsTests
     }
 
     [Fact]
-    public void Any_needs_the_longest_minimum_of_its_resources()
+    public void Any_needs_the_shortest_minimum_of_its_resources()
     {
-        var item = new SlotItem([Slot("Prusa MK4", minDuration: 120), Slot("Prusa XL", booked: ("12:00", "18:00"))]);
+        var item = new SlotItem([Slot("Prusa MK4", minDuration: 120), Slot("Prusa XL", minDuration: 30)]);
 
-        Assert.Equal(120, BookingSlots.MinDuration(item.Candidates.Select(c => c.Resource).ToList()));
-        Assert.Empty(AnyStarts(60, item));
-        Assert.Contains("12:00", AnyStarts(120, item));
+        Assert.Equal(30, BookingSlots.MinDuration(item.Candidates.Select(c => c.Resource).ToList()));
+        // 60 minutes fit only the XL, which has the shorter minimum.
+        Assert.Contains("12:00", AnyStarts(60, item));
+        Assert.Equal(["Prusa XL"], BookingSlots.FreeCandidates(item, At("12:00"), At("13:00"), At("09:00")).Select(r => r.Name));
     }
 }

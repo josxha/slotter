@@ -28,7 +28,7 @@ The booking page SHALL offer the resources the user the booking is for may book,
 - **THEN** the resource with id 3 is selected
 
 ### Requirement: Booking form fields
-After the resource, the page SHALL ask for the duration in hours in steps of the slot grid, at least the minimum duration of the selected resource (for "any" of a group: the common slot grid and the longest minimum duration of its resources). After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
+After the resource, the page SHALL ask for the duration in hours in steps of the slot grid, at least the minimum duration of the selected resource (for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
 
 #### Scenario: Required option
 - **GIVEN** "Prusa MK4" with required option "Material"

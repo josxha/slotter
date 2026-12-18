@@ -106,9 +106,12 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     {
         await ResourceAsync(first);
         await ResourceAsync(second);
+        _sameTime = ([first, second], service.At(start), service.At(end));
         await BookAsync(userName, first, service.At(start), service.At(end));
         await BookAsync(userName, second, service.At(start), service.At(end));
     }
+
+    private (string[] Resources, DateTime Start, DateTime End) _sameTime;
 
     [Then(@"^two bookings exist for ""(\w+)"", each with one resource$")]
     public async Task TwoBookings(string userName)
@@ -116,8 +119,10 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.All(_results, r => Assert.True(r.Succeeded, string.Join(", ", service.Texts(r.Problems))));
         await using var db = await driver.DbAsync();
         var id = driver.User(userName).Id;
-        var names = await db.Bookings.Where(b => b.UserId == id).OrderBy(b => b.Id).Select(b => b.ResourceName).ToListAsync();
-        Assert.Equal(["Prusa MK4", "Laser cutter"], names);
+        var bookings = await db.Bookings.Where(b => b.UserId == id).OrderBy(b => b.Id)
+            .Select(b => new { b.ResourceName, b.Start, b.End }).ToListAsync();
+        Assert.Equal(_sameTime.Resources, bookings.Select(b => b.ResourceName));
+        Assert.All(bookings, b => Assert.Equal((_sameTime.Start, _sameTime.End), (b.Start, b.End)));
     }
 
     [When(@"^a booking is saved with a note of (\d+) characters$")]
@@ -568,10 +573,12 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     public async Task OneCancelled(string cancelled, string kept)
     {
         Assert.True(_otherCancel!.Succeeded, string.Join(", ", service.Texts(_otherCancel.Problems)));
-        Assert.Equal(cancelled, (await FindAsync(_other!.Value))!.ResourceName);
+        var other = (await FindAsync(_other!.Value))!;
+        Assert.Equal((cancelled, true), (other.ResourceName, other.IsCancelled));
         ExpectCancelRejected();
         Assert.Contains(_cancel!.Problems, p => p.Code == BookingProblemCode.CancellationDeadlinePassed);
-        Assert.Equal(kept, (await FindAsync(_booking!.Value))!.ResourceName);
+        var booking = (await FindAsync(_booking!.Value))!;
+        Assert.Equal((kept, false), (booking.ResourceName, booking.IsCancelled));
     }
 
     [Given(@"^""(\w+)"" holds ""Book for others"" and ""(\w+)"" has a booking starting in (\d+) minutes$")]

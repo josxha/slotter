@@ -21,11 +21,14 @@ public static class BookingSlots
     public static int Grid(IEnumerable<Resource> candidates) =>
         candidates.Select(r => r.SlotMinutes).DefaultIfEmpty(30).Aggregate(Lcm);
 
-    /// <summary>Shortest allowed duration: the longest effective minimum of the candidates, rounded up to their grid.</summary>
+    /// <summary>
+    /// Shortest allowed duration: the shortest effective minimum of the candidates (one fitting candidate is enough), rounded up to
+    /// their grid.
+    /// </summary>
     public static int MinDuration(IReadOnlyCollection<Resource> candidates)
     {
         var grid = Grid(candidates);
-        var min = candidates.Select(r => r.EffectiveMinDurationMinutes).DefaultIfEmpty(grid).Max();
+        var min = candidates.Select(r => r.EffectiveMinDurationMinutes).DefaultIfEmpty(grid).Min();
         return (int)Math.Ceiling((double)min / grid) * grid;
     }
 

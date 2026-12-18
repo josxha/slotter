@@ -3,8 +3,7 @@
 @* One selection per option assigned to the selected resource, with the values the booking's user may use. *@
 @if (Input is { } item && item.Resource.Options.Where(a => a.Option is not null).ToList() is { Count: > 0 } options)
 {
-    <MudText Typo="Typo.subtitle1" Class="mt-4">@item.Resource.Name</MudText>
-    <MudGrid Spacing="2">
+    <MudGrid Spacing="2" Class="mt-2">
         @foreach (var assignment in options)
         {
             var option = assignment.Option!;
