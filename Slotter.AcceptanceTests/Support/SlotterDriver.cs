@@ -30,7 +30,23 @@ public sealed class SlotterDriver
 
     private SlotterServer? _server;
 
-    public SlotterServer Server => _server ??= new SlotterServer(_settings);
+    public SlotterServer Server => _server ??= new SlotterServer(_settings, UseSmtp, UseOidc);
+
+    /// <summary>Registers <see cref="SlotterServer.Oidc"/> as the OIDC provider; only before the app starts.</summary>
+    public bool UseOidc { get; set; }
+
+    /// <summary>
+    /// A client for the app's account forms without a browser: keeps cookies, does not follow redirects. Post forms with
+    /// <c>Slotter.Tests.Web.FormPosts.PostFormAsync</c>.
+    /// </summary>
+    public HttpClient HttpClient() =>
+        new(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new System.Net.CookieContainer() }) { BaseAddress = new Uri(Server.BaseUrl) };
+
+    /// <summary>Sends email through the app's SMTP service instead of <see cref="SlotterServer.Emails"/>; only before the app starts.</summary>
+    public bool UseSmtp { get; set; }
+
+    /// <summary>Whether <see cref="Server"/> was started; <see cref="Configure"/> works only before.</summary>
+    public bool HasServerStarted => _server is not null;
 
     private readonly Dictionary<string, string> _settings = new();
 
@@ -349,7 +365,7 @@ public sealed class SlotterDriver
         {
             using var scope = Server.Services.CreateScope();
             var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventService>().SaveAsync(admin, null, null, input, null);
-            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+            Check(result.Succeeded, $"create event {input.Name}: {string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}"))}");
             id = result.Id;
         });
         return id!.Value;
@@ -605,6 +621,13 @@ public sealed class SlotterDriver
         return user;
     }
 
+    /// <summary>Makes account <paramref name="userName"/>, created through the app rather than by a step, known to the driver.</summary>
+    public async Task AddExistingUserAsync(string userName)
+    {
+        await using var db = await DbAsync();
+        _users[userName] = await db.Users.AsNoTracking().SingleAsync(u => u.UserName == userName);
+    }
+
     /// <summary>The permission constant for a name as the specs write it, e.g. "book resources" or "View bookings".</summary>
     public static string Permission(string name)
     {
@@ -740,6 +763,23 @@ public sealed class SlotterDriver
 
         return await CreateScheduleAsync(schedule);
     }
+
+    /// <summary>The administrator that arranges the data, as signed-in principal for service calls.</summary>
+    public Task<ClaimsPrincipal> AdministratorAsync() => AdminAsync();
+
+    /// <summary><paramref name="userName"/> as signed-in principal for service calls.</summary>
+    public ClaimsPrincipal Principal(string userName) => AccessControlFixture.Principal(User(userName));
+
+    /// <summary>Runs <paramref name="action"/> with service <typeparamref name="T"/> of a new scope of the app.</summary>
+    public async Task<TResult> WithAsync<T, TResult>(Func<T, Task<TResult>> action) where T : notnull
+    {
+        using var scope = Server.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<T>());
+    }
+
+    /// <summary>A new database context of the app; the caller disposes it.</summary>
+    public Task<ApplicationDbContext> DbAsync() =>
+        Server.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
 
     /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>
     private async Task<ClaimsPrincipal> AdminAsync()
