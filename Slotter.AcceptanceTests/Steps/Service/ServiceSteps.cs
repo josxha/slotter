@@ -38,6 +38,15 @@ public sealed class ServiceSteps(SlotterDriver driver)
                 && problem.Issue?.Violation == violation;
         }
 
+        var buffer = Regex.Match(message, @"^(.+) is already booked (\d\d:\d\d)–(\d\d:\d\d) \(with buffer (until|from) (\d\d:\d\d)\)$");
+        if (buffer.Success)
+        {
+            var edge = At(buffer.Groups[5].Value);
+            return problem is { Code: BookingProblemCode.BufferConflict } && problem.Resource == buffer.Groups[1].Value
+                && problem.From == At(buffer.Groups[2].Value) && problem.To == At(buffer.Groups[3].Value)
+                && (buffer.Groups[4].Value == "until" ? problem.Until == edge : problem.BufferFrom == edge);
+        }
+
         var conflict = Regex.Match(message, @"^(.+) is already booked (\d\d:\d\d)–(\d\d:\d\d)$");
         if (conflict.Success)
         {

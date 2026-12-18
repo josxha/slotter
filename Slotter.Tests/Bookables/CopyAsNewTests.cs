@@ -20,7 +20,7 @@ public class CopyAsNewTests
     {
         {
             typeof(Resource),
-            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId", "EndRule",
+            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"],
             ["Id", "NormalizedName", "DefaultSchedule", "Group", "NewOptions"]
         },

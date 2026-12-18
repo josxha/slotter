@@ -4,8 +4,14 @@ using Slotter.OpeningHours;
 namespace Slotter.Bookings;
 
 /// <param name="Schedules">The schedules that apply to the user the booking is for, with parents loaded.</param>
-/// <param name="Booked">Uncancelled bookings of the resource around the days in question.</param>
-public sealed record SlotResource(Resource Resource, IReadOnlyList<OpeningHoursSchedule> Schedules, IReadOnlyList<BookedInterval> Booked);
+/// <param name="Booked">Uncancelled bookings and blocked instances of the resource around the days in question, bookings including those
+/// whose buffers reach the days.</param>
+/// <param name="Overrides">Rules the booking user may override; times that only violate them are offered.</param>
+public sealed record SlotResource(Resource Resource, IReadOnlyList<OpeningHoursSchedule> Schedules, IReadOnlyList<BookedInterval> Booked,
+    RuleOverrides Overrides = default);
+
+/// <summary>Rules the booking user may override: violations are warnings (see "Ignore buffer times", "Ignore minimum duration").</summary>
+public readonly record struct RuleOverrides(bool Buffers, bool MinimumDuration);
 
 /// <summary>One requested resource: a single resource, or any one of several candidates (e.g. any resource of a group).</summary>
 public sealed record SlotItem(IReadOnlyList<SlotResource> Candidates);
@@ -25,9 +31,15 @@ public static class BookingSlots
     /// Shortest allowed duration of items with candidates: per item the smallest effective minimum of its candidates, of these the
     /// longest, rounded up to the grid of all candidates.
     /// </summary>
-    public static int MinDuration(IReadOnlyList<IReadOnlyCollection<Resource>> items)
+    /// <remarks>With <paramref name="ignoreMinimum"/> (the booking user holds "Ignore minimum duration") the grid.</remarks>
+    public static int MinDuration(IReadOnlyList<IReadOnlyCollection<Resource>> items, bool ignoreMinimum = false)
     {
         var grid = Grid(items.SelectMany(i => i));
+        if (ignoreMinimum)
+        {
+            return grid;
+        }
+
         var min = items.Where(i => i.Count > 0).Select(i => i.Min(r => r.EffectiveMinDurationMinutes)).DefaultIfEmpty(grid).Max();
         return (int)Math.Ceiling((double)min / grid) * grid;
     }
@@ -42,7 +54,8 @@ public static class BookingSlots
         var all = items.SelectMany(i => i.Candidates).Select(c => c.Resource).ToList();
         var grid = Grid(all);
         if (items.Count == 0 || items.Any(i => i.Candidates.Count == 0) || durationMinutes <= 0 || durationMinutes % grid != 0
-            || durationMinutes < MinDuration(items.Select(i => (IReadOnlyCollection<Resource>)i.Candidates.Select(c => c.Resource).ToList()).ToList()))
+            || durationMinutes < MinDuration(items.Select(i => (IReadOnlyCollection<Resource>)i.Candidates.Select(c => c.Resource).ToList()).ToList(),
+                items.SelectMany(i => i.Candidates).All(c => c.Overrides.MinimumDuration)))
         {
             return [];
         }
@@ -71,9 +84,12 @@ public static class BookingSlots
         && BookingRules.IsOnSlotBoundary(start, slot.Resource.SlotMinutes)
         // The end can miss the slot grid after midnight if the grid does not divide a day (e.g. 50 minutes).
         && BookingRules.IsOnSlotBoundary(end, slot.Resource.SlotMinutes)
-        && (end - start).TotalMinutes >= slot.Resource.EffectiveMinDurationMinutes
+        && (slot.Overrides.MinimumDuration || (end - start).TotalMinutes >= slot.Resource.EffectiveMinDurationMinutes)
         && slot.Schedules.Any(s => BookingRules.FitsOpeningHours(slot.Resource.EndRule, s, start, end))
-        && BookingConflicts.Check(slot.Resource.Instances, start, end, slot.Booked).Count == 0;
+        && BookingConflicts.Check(slot.Resource.Instances, start, end, slot.Booked).Count == 0
+        && (slot.Overrides.Buffers
+            || BookingConflicts.CheckBuffers(slot.Resource.Instances, slot.Resource.BufferBeforeMinutes, slot.Resource.BufferAfterMinutes, start, end,
+                slot.Booked).Count == 0);
 
     private static int Lcm(int a, int b) => a / Gcd(a, b) * b;
 

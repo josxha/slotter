@@ -87,6 +87,24 @@ public class ResourceRulesTests
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(30, true)]
+    [InlineData(1440, true)]
+    [InlineData(20, false)]
+    [InlineData(-30, false)]
+    [InlineData(1470, false)]
+    public void Buffers_lie_on_the_slot_grid(int minutes, bool valid)
+    {
+        var before = Valid();
+        before.BufferBeforeMinutes = minutes;
+        var after = Valid();
+        after.BufferAfterMinutes = minutes;
+
+        Assert.Equal(valid, !ResourceRules.NormalizeAndValidate(before).Any(e => e.Field == ResourceFields.BufferBefore));
+        Assert.Equal(valid, !ResourceRules.NormalizeAndValidate(after).Any(e => e.Field == ResourceFields.BufferAfter && e.Code == ResourceIssueCodes.BufferInvalid));
+    }
+
+    [Theory]
     [InlineData(null, true)]
     [InlineData(60, true)]
     [InlineData(45, false)]

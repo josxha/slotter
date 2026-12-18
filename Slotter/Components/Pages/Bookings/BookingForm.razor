@@ -85,6 +85,10 @@
                 {
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1">@message</MudAlert>
                 }
+                @foreach (var warning in check?.Warnings ?? [])
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1" data-testid="booking-warning">@BookingProblemText.Format(L, warning)</MudAlert>
+                }
                 <BookingPriceTable Check="check" Duration="Duration()"/>
                 @if (!GeneralMessages().Any())
                 {
@@ -320,7 +324,7 @@
                 return;
             }
 
-            check = new BookingCheck(result.Problems, check?.Lines ?? []);
+            check = new BookingCheck(result.Problems, check?.Lines ?? [], result.Warnings);
         }
         finally
         {

@@ -347,7 +347,9 @@ public sealed class ResourceService(
             isAdministrator,
             MayBookSelf: await permissionStore.HasPermissionAsync(userId, Permissions.BookResources, ct),
             MayBookForOthers: await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct),
-            MayBookWithoutAccess: await permissionStore.HasPermissionAsync(userId, Permissions.BookWithoutAccess, ct));
+            MayBookWithoutAccess: await permissionStore.HasPermissionAsync(userId, Permissions.BookWithoutAccess, ct),
+            MayIgnoreBuffers: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreBufferTimes, ct),
+            MayIgnoreMinimumDuration: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreMinimumDuration, ct));
     }
 
     /// <summary>Error if a referenced role, schedule, group or option does not exist, otherwise null.</summary>
@@ -402,6 +404,8 @@ public sealed class ResourceService(
         to.Instances = from.Instances;
         to.SlotMinutes = from.SlotMinutes;
         to.MinDurationMinutes = from.MinDurationMinutes;
+        to.BufferBeforeMinutes = from.BufferBeforeMinutes;
+        to.BufferAfterMinutes = from.BufferAfterMinutes;
         to.DefaultScheduleId = from.DefaultScheduleId;
         to.EndRule = from.EndRule;
         to.CancellationDeadlineMinutes = from.CancellationDeadlineMinutes;
