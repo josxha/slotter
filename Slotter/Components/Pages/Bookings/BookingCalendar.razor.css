@@ -9,6 +9,7 @@
     min-height: 34px;
 }
 
+/* Rows of the same resource: dashed; the first row of each resource: solid. */
 .cal-row + .cal-row {
     border-top: 1px dashed var(--mud-palette-lines-default);
 }
@@ -111,7 +112,8 @@
     font-size: 0.75rem;
     line-height: 22px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    /* Cut at the edge: an ellipsis would hide about two more characters; the tooltip has the full text. */
+    text-overflow: clip;
     white-space: nowrap;
 }
 

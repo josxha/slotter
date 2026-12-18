@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Email;
 using Slotter.Tests.Web;
+using Slotter.Users;
 using static Slotter.Tests.Authorization.AccessControlFixture;
 
 namespace Slotter.AcceptanceTests.Support;
@@ -22,8 +23,14 @@ public sealed class SlotterServer : SlotterWebFactory
     private readonly ManualTimeProvider _time = new();
 
     /// <param name="settings">Configuration on top of the defaults, e.g. <c>App:Currency</c>.</param>
-    public SlotterServer(IReadOnlyDictionary<string, string> settings) : base(Settings(settings))
+    private readonly bool _smtp;
+    private readonly bool _oidc;
+
+    /// <param name="smtp">Keep the app's SMTP service, e.g. to test failed delivery; <see cref="Emails"/> then stays empty.</param>
+    /// <param name="oidc">Register <see cref="Oidc"/> as the OIDC provider.</param>
+    public SlotterServer(IReadOnlyDictionary<string, string> settings, bool smtp = false, bool oidc = false) : base(Settings(settings))
     {
+        (_smtp, _oidc) = (smtp, oidc);
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         StartServer();
@@ -61,6 +68,21 @@ public sealed class SlotterServer : SlotterWebFactory
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
 
+    /// <summary>The OIDC provider stand-in: its claims are what the next sign-in through the provider returns.</summary>
+    public Slotter.Tests.Authentication.OidcSignInFactory.TestProvider Oidc { get; } = new();
+
+    /// <summary>The LDAP directory the app sees; LDAP sign-in is off unless a step sets <c>Ldap:Enabled</c>.</summary>
+    public Slotter.Tests.Authentication.FakeLdapDirectory Ldap { get; } = new();
+
+    /// <summary>User name whose account deletion fails in a deletion participant, e.g. to test that nothing is deleted.</summary>
+    public string? FailDeletionOf { get; set; }
+
+    private sealed class FailingDeletionParticipant(SlotterServer server) : IUserDeletionParticipant
+    {
+        public Task OnDeletingAsync(Slotter.Data.ApplicationDbContext db, Slotter.Data.ApplicationUser user, bool deleteOwnedData, CancellationToken ct) =>
+            user.UserName == server.FailDeletionOf ? throw new InvalidOperationException("Test failure of a deletion participant.") : Task.CompletedTask;
+    }
+
     private static Dictionary<string, string> Settings(IReadOnlyDictionary<string, string> settings)
     {
         var all = new Dictionary<string, string>
@@ -91,7 +113,18 @@ public sealed class SlotterServer : SlotterWebFactory
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(_time);
-            services.AddSingleton<IEmailService>(Emails);
+            if (!_smtp)
+            {
+                services.AddSingleton<IEmailService>(Emails);
+            }
+
+            services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
+            services.AddSingleton<Slotter.Authentication.ILdapDirectory>(Ldap);
+            if (_oidc)
+            {
+                Slotter.Tests.Authentication.OidcSignInFactory.AddTestProvider(services, Oidc);
+            }
+
         });
     }
 }

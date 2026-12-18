@@ -294,7 +294,7 @@ For each schedule of a resource (default and role-specific) that has a colour, e
 #### Scenario: Two coloured schedules
 - **GIVEN** "Laser cutter" uses "Lab" (green, Monday 12:30–18:30) and, for role "Staff", "Staff hours" (blue, Monday 08:00–12:30)
 - **WHEN** "jdoe" without role "Staff" opens Monday
-- **THEN** the row "Laser cutter" is marked blue 08:00–12:30 and green 12:30–18:30, the legend shows "Lab" and "Staff hours", and the slot 12:00 names "Lab"
+- **THEN** the row "Laser cutter" is marked blue 08:00–12:30 and green 12:30–18:30, the legend shows "Lab" and "Staff hours", and the slot 13:00 names "Lab"
 
 #### Scenario: Schedule without colour
 - **GIVEN** "Prusa MK4" uses only "Building" without a colour

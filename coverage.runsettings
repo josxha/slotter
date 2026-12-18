@@ -8,7 +8,7 @@
           <Format>cobertura</Format>
           <Include>[Slotter]*</Include>
           <ExcludeByFile>**/Data/Migrations/*.cs</ExcludeByFile>
-          <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
+          <ExcludeByAttribute>GeneratedCodeAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
         </Configuration>
       </DataCollector>
     </DataCollectors>
