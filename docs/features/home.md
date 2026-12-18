@@ -16,4 +16,4 @@ The home page (`/`) is the starting point for everyone.
 
 ## Rules
 
-Exact rules: [home page spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/home-page/spec.md).
+Exact rules: [home page spec](https://github.com/josxha/slotter/blob/main/openspec/specs/home-page/spec.md).
