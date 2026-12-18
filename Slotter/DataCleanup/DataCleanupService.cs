@@ -143,7 +143,7 @@ public sealed class DataCleanupService(
         {
             DataCleanupSection.Bookings when anonymize => await BookingAnonymizer.WithPersonalData(db, Bookings(db, request)).CountAsync(ct),
             DataCleanupSection.Bookings => await Bookings(db, request).CountAsync(ct),
-            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.WithPersonalData(Registrations(db, request)).CountAsync(ct)
+            DataCleanupSection.Events when anonymize => await RegistrationAnonymizer.WithPersonalData(db, Registrations(db, request)).CountAsync(ct)
                                                          + await BookingAnonymizer.WithPersonalData(db, EventBookings(db, request)).CountAsync(ct),
             DataCleanupSection.Events => await Events(db, request).CountAsync(ct),
             DataCleanupSection.BlockedTimes => await BlockedTimes(db, request).CountAsync(ct),
