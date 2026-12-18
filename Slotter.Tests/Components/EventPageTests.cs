@@ -1,0 +1,165 @@
+using Bunit;
+using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
+using Slotter.Bookings;
+using Slotter.Components.Pages.Events;
+using Slotter.Data;
+using Slotter.Events;
+using Slotter.Tests.Authorization;
+
+namespace Slotter.Tests.Components;
+
+/// <summary>The event page: own registration with questions, participant list for managers, cancel and delete (event-registration-ui, events).</summary>
+public sealed class EventPageTests : PageTestContext
+{
+    private ApplicationUser _admin = default!;
+    private ApplicationUser _ben = default!;
+    private int _laser;
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        UseOnRendererSide<EventActions>();
+        _admin = await SignInAsync("admin", [.. Permissions.All]);
+        _ben = await App.CreateUserAsync("ben", Permissions.BookResources);
+        _laser = await ResourceAsync("Laser cutter");
+    }
+
+    private async Task<int> EventAsync(int? places = 8, decimal? fee = null, bool question = false, DateTime? start = null)
+    {
+        var from = start ?? Monday.AddDays(1).AddHours(13);
+        EventQuestionInput[] questions = question ? [new("Material", BookingAttributeType.Text, true, 50, [], null)] : [];
+        var input = new EventInput("Laser introduction", "About lasers", from, from.AddHours(2), places, fee, _admin.Id,
+            [new EventResourceInput(_laser, EventResourceMode.Use, null)], new EventRegistrationInput(true, Questions: questions));
+        var result = await WithAsync<EventService, EventResult>(s => s.SaveAsync(User, null, null, input, null));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        return result.Id!.Value;
+    }
+
+    private async Task RegisterAsync(ApplicationUser user, int id)
+    {
+        var result = await WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.RegisterAsync(AccessControlFixture.Principal(user), id, new Dictionary<string, string?>(), true));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+    }
+
+    private Task<List<EventRegistration>> RegistrationsAsync() => DbAsync(db => db.EventRegistrations.AsNoTracking().ToListAsync());
+
+    private IRenderedComponent<EventPage> Render(int id)
+    {
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='registration']");
+        return page;
+    }
+
+    [Fact]
+    public async Task Participant_answers_the_question_registers_and_cancels()
+    {
+        var id = await EventAsync(fee: 15m, question: true);
+        await ActAsAsync(_ben);
+        var page = Render(id);
+
+        await ClickAsync(page, "Register");
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        await FillAsync(page, "Material", "Wood");
+        await ClickAsync(page, "Register");
+
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='registered']")));
+        Assert.Contains("You are registered.", Snackbars());
+        Assert.Contains("Wood", page.Markup);
+
+        var cancel = ClickAsync(page, "Cancel registration");
+        await AnswerDialogAsync("Cancel registration");
+        await cancel;
+
+        page.WaitForAssertion(() => Assert.Contains("Your registration is cancelled.", page.Markup));
+        Assert.Equal(EventRegistrationStatus.Cancelled, Assert.Single(await RegistrationsAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Full_event_offers_no_registration()
+    {
+        var id = await EventAsync(places: 1);
+        await RegisterAsync(_admin, id);
+        await ActAsAsync(_ben);
+
+        var page = Render(id);
+
+        Assert.Contains("No places left.", page.Find("[data-testid='register-problem']").TextContent);
+        Assert.True(page.Find("[data-testid='register']").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task Manager_marks_paid_and_removes_a_participant()
+    {
+        var id = await EventAsync(fee: 15m);
+        await RegisterAsync(_ben, id);
+        var page = Render(id);
+        page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='participants']").TextContent));
+
+        await page.InvokeAsync(() => page.Find("input[data-testid='paid']").ChangeAsync(new() { Value = true }));
+        await EventuallyAsync(async () => (await RegistrationsAsync()).Single().PaidAt is not null);
+
+        var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
+        await AnswerDialogAsync("Remove participant");
+        await remove;
+
+        page.WaitForAssertion(() => Assert.Contains("No participants yet.", page.Markup));
+        Assert.Contains("Participant removed.", Snackbars());
+        var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
+        await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
+        page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));
+    }
+
+    [Fact]
+    public async Task Manager_marks_completed_after_the_start()
+    {
+        var id = await EventAsync(start: Monday.AddHours(13));
+        await RegisterAsync(_ben, id);
+        Clock.SetLocal(Monday.AddHours(14));
+        var page = Render(id);
+        page.WaitForElement("input[data-testid='completed']");
+
+        await page.InvokeAsync(() => page.Find("input[data-testid='completed']").ChangeAsync(new() { Value = true }));
+
+        await EventuallyAsync(async () => (await RegistrationsAsync()).Single().CompletedAt is not null);
+    }
+
+    [Fact]
+    public async Task Manager_cancels_the_event()
+    {
+        var id = await EventAsync();
+        var page = Render(id);
+
+        var cancel = ClickAsync(page, "Cancel event");
+        Dialogs!.WaitForElement("textarea");
+        await FillAsync(Dialogs!, "Reason for cancellation", "Teacher ill");
+        await ClickAsync(Dialogs!, "Cancel event");
+        await cancel;
+
+        page.WaitForAssertion(() => Assert.Contains("This event is cancelled: Teacher ill", page.Markup));
+    }
+
+    [Fact]
+    public async Task Ended_event_can_be_deleted()
+    {
+        var id = await EventAsync(start: Monday.AddHours(12));
+        Clock.SetLocal(Monday.AddHours(15));
+        var page = Render(id);
+
+        var delete = ClickAsync(page, "Delete");
+        await AnswerDialogAsync("Delete");
+        await delete;
+
+        page.WaitForAssertion(() => Assert.EndsWith("/events?tab=manage", Navigation.Uri));
+        Assert.False(await DbAsync(db => db.Events.AnyAsync()));
+    }
+
+    [Fact]
+    public void Unknown_event_shows_not_found()
+    {
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, 999));
+
+        page.WaitForAssertion(() => Assert.Contains("Event not found.", page.Markup));
+    }
+}
