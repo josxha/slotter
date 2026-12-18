@@ -389,13 +389,15 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         Assert.Empty(EventService.ValidateRegistration(new(false, EventRegistrationAccess.Roles, Questions: tooMany)));
         Assert.Equal(
             [(EventProblemCode.QuestionLabelRequired, "Question0"), (EventProblemCode.QuestionMaxLengthOutOfRange, "Question1"),
-                (EventProblemCode.QuestionChoicesInvalid, "Question2"), (EventProblemCode.QuestionUrlInvalid, "Question3")],
+                (EventProblemCode.QuestionChoicesInvalid, "Question2"), (EventProblemCode.QuestionUrlInvalid, "Question3"),
+                (EventProblemCode.QuestionChoicesInvalid, "Question4")],
             EventService.ValidateRegistration(new(true, Questions:
             [
                 new(" ", BookingAttributeType.Checkbox, false),
                 new("Text", BookingAttributeType.Text, false, MaxLength: 0),
                 new("Choice", BookingAttributeType.Select, false, Choices: ["A", "A"]),
                 new("Link", BookingAttributeType.Checkbox, false, Url: "ftp://example.org"),
+                new("Parts", BookingAttributeType.Checklist, false, Choices: ["Body"]),
             ])).Select(p => (p.Code, p.Field)));
         Assert.Equal([EventProblemCode.RoleNotFound],
             (await _events.SaveAsync(Admin, null, null, Input(registration: new(true, EventRegistrationAccess.Roles, ["missing"])) with { ResponsibleUserId = Assistant.Id }, null))

@@ -31,6 +31,14 @@ hide:
 
     [Bookings](features/bookings.md)
 
+-   **Booking fields and feedback**
+
+    ---
+
+    Ask questions per resource when booking and collect feedback after use.
+
+    [Booking fields and feedback](features/booking-fields.md)
+
 -   **Booking calendar**
 
     ---

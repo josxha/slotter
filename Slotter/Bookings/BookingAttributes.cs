@@ -9,6 +9,9 @@ public enum BookingAttributeType
     Text,
     Checkbox,
     Select,
+
+    /// <summary>Items to check, e.g. parts of a lent device; only for feedback fields (see <see cref="BookingField"/>).</summary>
+    Checklist,
 }
 
 /// <summary>A choice of a <see cref="BookingAttributeType.Select"/> attribute.</summary>
@@ -98,7 +101,7 @@ public static class BookingAttributeRules
                 errors.Add($"Bookings:Attributes: attribute \"{d.Key}\" needs a Label.");
             }
 
-            if (!Enum.IsDefined(d.Type))
+            if (!Enum.IsDefined(d.Type) || d.Type == BookingAttributeType.Checklist)
             {
                 errors.Add($"Bookings:Attributes: Type of \"{d.Key}\" must be text, checkbox or select.");
             }
@@ -154,6 +157,13 @@ public static class BookingAttributeRules
                     else if (d.Required && value != True)
                     {
                         problems.Add(new(BookingProblemCode.AttributeRequired, Field: field));
+                    }
+
+                    break;
+                case BookingAttributeType.Checklist:
+                    if (value is not null && (ChecklistItems(value) is not { } items || items.Any(i => !d.Choices.Any(c => c.Value == i))))
+                    {
+                        problems.Add(new(BookingProblemCode.AttributeInvalid, Field: field));
                     }
 
                     break;
@@ -223,6 +233,31 @@ public static class BookingAttributeRules
         }
 
         return result;
+    }
+
+    /// <summary>Checked items of a checklist value (JSON array of strings); null if it is no such array.</summary>
+    public static List<string>? ChecklistItems(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return [];
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(value) is { } items && items.All(i => i is not null) ? items : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Checklist value of <paramref name="checkedItems"/> in the order of <paramref name="items"/>.</summary>
+    public static string ChecklistValue(IEnumerable<string> items, IEnumerable<string> checkedItems)
+    {
+        var set = checkedItems.ToHashSet(StringComparer.Ordinal);
+        return System.Text.Json.JsonSerializer.Serialize(items.Where(set.Contains).Distinct().ToList());
     }
 
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -13,7 +13,7 @@
         <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
             @foreach (var entry in Entries)
             {
-                var changed = entry.Kind == BookingChangeKind.Changed && entry.Fields.Count > 0;
+                var changed = entry.Fields.Count > 0;
                 <MudExpansionPanel Disabled="!changed" HideIcon="!changed" Dense="true">
                     <TitleContent>
                         <MudText Typo="Typo.body2">
@@ -43,6 +43,8 @@
     {
         BookingChangeKind.Created => L["Booking_History_Created"],
         BookingChangeKind.Cancelled => L["Booking_History_Cancelled"],
+        BookingChangeKind.Completed => L["Booking_History_Completed"],
+        BookingChangeKind.Feedback => L["Booking_History_Feedback"],
         _ => L["Booking_History_Changed", string.Join(", ", entry.Fields.Select(f => FieldLabel(f.Field)))],
     };
 
@@ -53,6 +55,7 @@
         BookingFields.Note => L["Booking_Field_Note"],
         BookingFields.Attributes => L["Booking_Field_Attributes"],
         BookingFields.Reminder => L["Book_SendReminder"],
+        BookingFields.Feedback => L["Booking_Feedback"],
         BookingFields.Payment => L["Booking_Payment"],
         _ => field,
     };

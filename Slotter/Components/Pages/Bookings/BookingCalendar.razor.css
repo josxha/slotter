@@ -74,7 +74,8 @@
 }
 
 .cal-closed {
-    background: repeating-linear-gradient(135deg, var(--mud-palette-action-disabled-background) 0 4px, transparent 4px 8px);
+    background: repeating-linear-gradient(135deg, var(--mud-palette-action-disabled-background) 0 2px, transparent 2px 10px);
+    opacity: 0.7;
 }
 
 .cal-buffer {
@@ -157,6 +158,19 @@
     border-left: 3px solid color-mix(in srgb, var(--mud-palette-error) 65%, white);
 }
 
+.cal-event {
+    background: color-mix(in srgb, var(--mud-palette-warning) 14%, white);
+    color: color-mix(in srgb, var(--mud-palette-warning) 45%, black);
+    border-left: 3px solid var(--mud-palette-warning);
+}
+
+/* Entries of the same booking, event or blocked time while one of them is pointed at or focused. */
+.cal-entry.cal-related {
+    z-index: 3;
+    outline: 2px solid var(--mud-palette-text-primary);
+    outline-offset: -1px;
+}
+
 @media (max-width: 600px) {
     .cal-name {
         flex-basis: 120px;
@@ -169,4 +183,13 @@
     align-items: center;
     gap: 6px;
     font-size: 0.875rem;
+}
+
+.cal-legend-sample {
+    position: static;
+    display: inline-block;
+    width: 28px;
+    height: 14px;
+    padding: 0;
+    border-radius: 3px;
 }

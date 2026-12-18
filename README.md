@@ -20,6 +20,7 @@ Documentation: https://josxha.github.io/slotter/
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Resources with prices, opening hours per role and booking access by role; resource groups and reusable options such as materials.
 - Bookings of one resource in steps (a resource or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per resource, changes by staff, list of all bookings and change history per booking.
+- Booking fields per resource or group, asked when booking or as feedback after the booking (e.g. a checklist of returned parts); staff complete bookings.
 - Booking calendar: one day of all resources with bookings, blocked times and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
 - Blocked times: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy and cancel with reason. Users register themselves, optionally restricted to roles and with questions; organizers mark payments and completion, which can grant a role.

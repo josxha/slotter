@@ -16,7 +16,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// </summary>
 [Binding]
 [Scope(Feature = "resource-management-ui")]
-public sealed class ResourceSteps(SlotterDriver driver)
+public sealed partial class ResourceSteps(SlotterDriver driver)
 {
     private const string Catalog = """
         "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (no group)

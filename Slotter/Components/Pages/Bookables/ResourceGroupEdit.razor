@@ -28,6 +28,22 @@ else if (group is not null)
             </MudStack>
         </MudPaper>
 
+        <MudPaper Class="pa-4" Outlined="true" data-testid="booking-fields">
+            <MudText Typo="Typo.h6" Class="mb-1">@L["Field_Title"]</MudText>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Field_HelpGroup"]</MudText>
+            <MudStack Spacing="2">
+                @foreach (var message in Messages(ResourceFields.BookingFields))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+                }
+                <FieldListEditor Fields="fields" WithPhase="true" MaxCount="BookingField.MaxCount" MaxLabelLength="BookingField.LabelMaxLength"
+                                 MaxTextLength="BookingField.MaxTextLength" MaxUrlLength="BookingField.UrlMaxLength" TestId="booking-field"
+                                 Error="i => HasError(ResourceFields.BookingField(i)) ? ErrorText(ResourceFields.BookingField(i)) : null"
+                                 LabelText="@L["Field_Label"]" AddText="@L["Field_Add"]" UrlHelp="@L["Field_UrlHelp"]"
+                                 OnRowsChanged="() => ClearFieldErrors()"/>
+            </MudStack>
+        </MudPaper>
+
         @foreach (var message in Messages(ResourceFields.General))
         {
             <MudAlert Severity="Severity.Error">@message</MudAlert>
@@ -47,6 +63,7 @@ else if (group is not null)
 
     private ResourceGroup? group;
     private List<ResourceIssue> errors = [];
+    private List<FieldModel> fields = [];
     private bool notFound;
     private bool saving;
 
@@ -69,6 +86,7 @@ else if (group is not null)
             group = new ResourceGroup();
         }
 
+        fields = group?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
     }
 
@@ -77,6 +95,7 @@ else if (group is not null)
         saving = true;
         try
         {
+            group!.BookingFields = fields.Select((f, i) => f.ToField(i + 1)).ToList();
             var result = await Service.SaveAsync((await AuthState).User, group!);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
@@ -100,4 +119,7 @@ else if (group is not null)
 
     private IEnumerable<string> Messages(string field) =>
         errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
+
+    private void ClearFieldErrors() =>
+        errors = errors.Where(e => !e.Field.StartsWith(ResourceFields.BookingFieldPrefix, StringComparison.Ordinal)).ToList();
 }

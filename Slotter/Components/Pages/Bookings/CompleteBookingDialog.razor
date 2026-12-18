@@ -1,0 +1,79 @@
+@inject BookingService Service
+
+@* Completes a booking with the staff answers to its feedback fields; shows the user's feedback given so far. Shared answers to fields for
+   either side are prefilled, so staff keep or change them. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2" data-testid="complete-dialog">
+            <MudText>@L["Booking_CompleteHelp"]</MudText>
+            @foreach (var row in UserFeedback)
+            {
+                <MudText Typo="Typo.body2"><strong>@row.Label:</strong> @string.Join("; ", row.Answers)</MudText>
+            }
+            <AttributeInputs Definitions="definitions" Values="values" Errors="errors" ShowErrors="true"/>
+            @foreach (var message in general)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CompleteAsync" Disabled="saving" data-testid="complete-confirm">
+            @L["Booking_Complete"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>The user who completes the booking.</summary>
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = new();
+
+    [Parameter] public int BookingId { get; set; }
+
+    /// <summary>Feedback fields staff answer.</summary>
+    [Parameter] public IReadOnlyList<BookingField> Fields { get; set; } = [];
+
+    /// <summary>Feedback the user gave so far, without the shared answers, which are prefilled.</summary>
+    [Parameter] public IReadOnlyList<BookingFieldRow> UserFeedback { get; set; } = [];
+
+    /// <summary>
+    /// Raw input values to start with (key → value): the shared answers to fields for either side. Sent with the edited copy, so the service
+    /// keeps an answer the user changed meanwhile where staff kept the value shown.
+    /// </summary>
+    [Parameter] public Dictionary<string, string?> Values { get; set; } = [];
+
+    private List<BookingAttributeDefinition> definitions = [];
+    private Dictionary<string, string?> values = [];
+    private Dictionary<string, string> errors = [];
+    private List<string> general = [];
+    private bool saving;
+
+    protected override void OnInitialized() => values = new Dictionary<string, string?>(Values);
+
+    protected override void OnParametersSet() => definitions = BookingFieldRules.Definitions(Fields, BookingFieldGiver.Staff);
+
+    private async Task CompleteAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.CompleteAsync(Actor, BookingId, values, Values);
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            errors = result.Problems.Where(p => p.Field.Length > 0).GroupBy(p => p.Field)
+                .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
+            general = result.Problems.Where(p => p.Field.Length == 0).Select(p => BookingProblemText.Format(L, p)).ToList();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

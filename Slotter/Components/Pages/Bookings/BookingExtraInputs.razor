@@ -1,12 +1,13 @@
 @inject IOptionsMonitor<BookingsOptions> Options
 
-@* Note, booking attributes and reminder of a booking. Errors show for the note at once, for attributes after the first save. *@
+@* Note, booking attributes, booking fields and reminder of a booking. Errors show for the note at once, for attributes after the first save. *@
 <MudStack Spacing="2">
     <MudTextField T="string" Value="Note" ValueChanged="NoteChangedAsync" Label="@L["Booking_Field_Note"]" Lines="3"
                   MaxLength="Booking.NoteMaxLength" Counter="Booking.NoteMaxLength" Immediate="false"
                   Error="@HasError(BookingFields.Note)" ErrorText="@ErrorText(BookingFields.Note)"/>
     <AttributeInputs Definitions="Options.CurrentValue.Attributes" Values="Attributes" Errors="AttributeErrors" ShowErrors="Submitted"
                      OnChanged="OnChanged"/>
+    <AttributeInputs Definitions="FieldDefinitions" Values="Fields" Errors="AttributeErrors" ShowErrors="Submitted" OnChanged="OnChanged"/>
     @if (Options.CurrentValue.ReminderLeadMinutes > 0)
     {
         <div>
@@ -23,6 +24,12 @@
 
     /// <summary>Attribute key → raw value; changed in place.</summary>
     [Parameter, EditorRequired] public Dictionary<string, string?> Attributes { get; set; } = [];
+
+    /// <summary>Booking fields of the resources asked when booking (see <see cref="BookingFieldRules.Definitions"/>).</summary>
+    [Parameter] public IReadOnlyList<BookingAttributeDefinition> FieldDefinitions { get; set; } = [];
+
+    /// <summary>Field key → raw value; changed in place.</summary>
+    [Parameter] public Dictionary<string, string?> Fields { get; set; } = [];
 
     [Parameter] public bool SendReminder { get; set; }
 

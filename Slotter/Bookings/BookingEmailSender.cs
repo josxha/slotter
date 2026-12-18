@@ -22,7 +22,7 @@ public sealed class BookingEmailSender(
     IOptionsMonitor<AppOptions> app,
     IOptionsMonitor<EmailOptions> emailOptions)
 {
-    /// <param name="booking">With items, values and attributes.</param>
+    /// <param name="booking">With items, values, attributes and field values.</param>
     /// <param name="actedBy">Display name of the user who booked, changed or cancelled, if not the recipient.</param>
     /// <param name="blockedTime">The blocked time that caused a cancellation, if any.</param>
     public async Task<bool> SendAsync(string type, Booking booking, ApplicationUser recipient, string? actedBy,
@@ -71,6 +71,7 @@ public sealed class BookingEmailSender(
         }
 
         lines.AddRange(booking.Attributes.Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}"));
+        lines.AddRange(BookingFieldRules.Lines(booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Booking), localizer));
         if (actedBy is not null)
         {
             lines.Add($"{localizer[$"Email_{type}_ActedBy"]}: {actedBy}");
