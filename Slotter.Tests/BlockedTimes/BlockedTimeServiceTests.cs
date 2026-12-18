@@ -79,6 +79,24 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Unknown_blocked_time_or_resource_and_missing_permission_are_refused()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await BlockAsync(Input(At(Monday, "08:00"), null, "Broken", laser));
+
+        Assert.Null(await _service.GetAsync(P(Anna), id));
+        Assert.Equal(BlockedTimeProblemCode.NotAllowed, Assert.Single((await _service.EndNowAsync(P(Anna), id)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.NotAllowed, Assert.Single((await _service.DeleteAsync(P(Anna), id)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.NotFound, Assert.Single((await _service.EndNowAsync(Admin, 999)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.NotFound, Assert.Single((await _service.DeleteAsync(Admin, 999)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.NotFound,
+            Assert.Single((await _service.SaveAsync(Admin, 999, Monday, Input(At(Monday, "08:00"), null, "x", laser), null)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.ResourceNotFound,
+            Assert.Single((await _service.SaveAsync(Admin, null, null, Input(At(Monday, "08:00"), null, "x", 999), null)).Problems).Code);
+    }
+
+    [Fact]
     public async Task Requires_permission_independent_of_manage_resources()
     {
         await InitAsync();

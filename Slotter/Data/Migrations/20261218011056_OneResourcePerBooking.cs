@@ -10,7 +10,7 @@ public partial class OneResourcePerBooking : Migration
 {
     /// <summary>
     /// Moves the resource of each booking from its single item onto the booking. Bookings with several (or no) resources are deleted,
-    /// with their history, attributes and values (one-time exception to data migration, see decision 044).
+    /// with their history, attributes and values (one-time exception to data migration, see decision 045).
     /// </summary>
     protected override void Up(MigrationBuilder migrationBuilder)
     {

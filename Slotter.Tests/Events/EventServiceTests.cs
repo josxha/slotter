@@ -188,6 +188,68 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Without_permission_every_operation_is_refused()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input("x", At(Monday, "12:00"), At(Monday, "13:00")));
+        var changedAt = (await _service.GetAsync(Admin, id))!.ChangedAt;
+        var member = P(Assistant);
+
+        Assert.Null(await _service.GetAsync(member, id));
+        Assert.Equal(EventProblemCode.NotAllowed, Assert.Single((await _service.CancelAsync(member, id, changedAt, "r")).Problems).Code);
+        Assert.Equal(EventProblemCode.NotAllowed, Assert.Single((await _service.DeleteAsync(member, id)).Problems).Code);
+        Assert.Empty(await _service.GetRoleChoicesAsync(member));
+        Assert.Null(await _service.GetPersonAsync(member, Assistant.Id));
+        Assert.Empty(await _service.SearchUsersAsync(member, "sam"));
+    }
+
+    [Fact]
+    public async Task Unknown_event_or_resource()
+    {
+        await InitAsync();
+        var input = Input("x", At(Monday, "12:00"), At(Monday, "13:00"));
+
+        Assert.Equal(EventProblemCode.NotFound, Assert.Single((await _service.SaveAsync(Admin, 999, Monday, input, null)).Problems).Code);
+        Assert.Equal(EventProblemCode.NotFound, Assert.Single((await _service.CancelAsync(Admin, 999, Monday, "r")).Problems).Code);
+        Assert.Equal(EventProblemCode.NotFound, Assert.Single((await _service.DeleteAsync(Admin, 999)).Problems).Code);
+        Assert.Equal(EventProblemCode.ResourceNotFound,
+            Assert.Single((await _service.SaveAsync(Admin, null, null, input with { Resources = [Use(999)] }, null)).Problems).Code);
+        Assert.Equal(EventProblemCode.ResourceNotFound,
+            Assert.Single((await _service.SaveAsync(Admin, null, null, input with { Resources = [Block(999)] }, null)).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Cancel_checks_the_version()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input("x", At(Monday, "12:00"), At(Monday, "13:00")));
+        var stale = (await _service.GetAsync(Admin, id))!.ChangedAt;
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await ChangeAsync(id, Input("y", At(Monday, "12:00"), At(Monday, "13:00")))).Succeeded);
+
+        Assert.Equal(EventProblemCode.ChangedMeanwhile, Assert.Single((await _service.CancelAsync(Admin, id, stale, "r")).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Responsible_user_lookup_and_role_choices()
+    {
+        await InitAsync();
+
+        Assert.Equal("assistant", (await _service.GetPersonAsync(Admin, Assistant.Id))!.UserName);
+        Assert.Null(await _service.GetPersonAsync(Admin, "missing"));
+        Assert.Contains(await _service.SearchUsersAsync(Admin, "assist"), p => p.Id == Assistant.Id);
+        Assert.Empty(await _service.SearchUsersAsync(Admin, " "));
+        var choices = await _service.GetRoleChoicesAsync(Admin);
+        Assert.Contains(choices, c => c.Id == MemberRole);
+        Assert.DoesNotContain(choices, c => c.Name == Roles.Administrator);
+    }
+
+    [Fact]
+    public void Question_label_too_long() =>
+        Assert.Equal([EventProblemCode.QuestionLabelTooLong], EventService.ValidateRegistration(new(true, Questions:
+            [new EventQuestionInput(new string('x', EventQuestion.LabelMaxLength + 1), BookingAttributeType.Checkbox, false)])).Select(p => p.Code));
+
+    [Fact]
     public async Task Used_resource_outside_the_responsible_users_opening_hours()
     {
         await InitAsync();

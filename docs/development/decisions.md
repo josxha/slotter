@@ -171,7 +171,7 @@ Format:
 
 ## 023 – Bookings with several resources, conflict check under write lock, reminders by polling
 - Date: 2026-12-05
-- Status: Accepted; partly superseded by 035, 044
+- Status: Accepted; partly superseded by 035, 045
 - Context: Users book a machine together with a second device for the same time; partial bookings are useless. Resources have several instances. SQLite has no row locks, so two requests can both see the last free instance. Reminders must survive restarts.
 - Decision: One booking holds one or more resources for one interval (all or nothing) with price snapshots. Create and change check instances inside a `BEGIN IMMEDIATE` transaction. Cancelling sets a status. Booking fields come from configuration (`Bookings:Attributes`, like decision 020). A background service polls every minute for due reminders and claims each before sending. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-resource-booking/design.md).
 - Consequences: All booking writes are serialized; fine for one site. Booking emails are sent synchronously after the commit; a failed reminder is not retried.
@@ -316,7 +316,14 @@ Format:
 - Decision: Scenarios of capabilities that state rules (bookings, events, access control, …) are bound to steps that call the app's services in the running app; UI capabilities stay in the browser (amends 039). Account pages are posted over HTTP. Test doubles replace only systems outside Slotter: clock, email, OpenID Connect provider and the LDAP directory, which moves behind `ILdapDirectory`; the real `LdapDirectory` is excluded from coverage. Slotter's own services are never mocked, so a scenario tests the same code a user reaches. Scenarios that would need much more test code than the behavior is worth stay unbound and show as skipped. The coverage goal is 90 % of the lines; Codecov fails a pull request that lowers project coverage. Alternatives: mocking internal services (tests the mock's assumptions, not the app), browser tests for every scenario (slow, rules repeat through the UI).
 - Consequences: Each pull request adds the acceptance tests of the scenarios it adds or changes. A new external system gets an interface with a fake. Project coverage was 82.9 % with this change; page code (edit forms, two-factor account pages) needs further unit and browser tests to reach the goal.
 
-## 044 – One resource per booking
+## 044 – bUnit for page components
+- Date: 2026-12-18
+- Status: Accepted
+- Context: After decision 043, page code (edit forms, lists, dialogs) held most uncovered lines. Its branches (validation messages, removed rows, conflicts) are too many to cover with spec scenarios in the browser. Decision 027 named bUnit as a candidate.
+- Decision: `Slotter.Tests` renders page components with bUnit. `PageTestContext` falls back to a service scope of the real app (`SlotterWebFactory` with a fixed clock), registers MudBlazor services on bUnit's side, uses the app's `IAuthorizationService` and renders the popover, dialog and snackbar providers. Tests find fields and buttons by label, as a user would, and check results in the database. Static account pages stay HTTP tests with the real form mapping. The project coverage goal is 85 % of the lines (supersedes the 90 % of 043); Codecov reports it as the separate check `codecov/project/minimum`, which the `main` ruleset has to require. Alternatives: more Playwright scenarios (slow, need a spec scenario per branch), prerendered HTML only (no interaction).
+- Consequences: Page tests run in seconds without a browser. JS interop runs in loose mode, so browser-only behavior (calendar drag, focus) still needs acceptance tests. Project coverage is about 90 % with this change (local measurement).
+
+## 045 – One resource per booking
 - Date: 2026-12-18
 - Status: Accepted
 - Context: Bookings with several resources made the conflict check, price, cancellation deadline, calendar and emails iterate over items, and the booking page needed a combined slot grid. Users rarely booked several resources at once (issue #78).
