@@ -1110,9 +1110,6 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Only administrators can change the members of this role.</value>
   </data>
-  <data name="Nav_Administration" xml:space="preserve">
-    <value>Administration</value>
-  </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Event log</value>
   </data>
@@ -2158,14 +2155,8 @@ If it was not you, you can ignore this email.</value>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
     <value>Enter minutes from {0} to {1}, or leave empty.</value>
   </data>
-  <data name="Booking_Problem_NoResource" xml:space="preserve">
-    <value>Select at least one resource.</value>
-  </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>A selected resource no longer exists.</value>
-  </data>
-  <data name="Booking_Problem_ResourceTwice" xml:space="preserve">
-    <value>{Resource} is selected twice.</value>
   </data>
   <data name="Booking_Problem_ResourceRule" xml:space="preserve">
     <value>{Resource}: {Issue}</value>
@@ -2220,6 +2211,9 @@ If it was not you, you can ignore this email.</value>
   </data>
   <data name="Booking_Field_Interval" xml:space="preserve">
     <value>Time</value>
+  </data>
+  <data name="Booking_Field_Resource" xml:space="preserve">
+    <value>Resource</value>
   </data>
   <data name="Booking_Field_Resources" xml:space="preserve">
     <value>Resources</value>
@@ -2354,9 +2348,6 @@ your booking was cancelled.
   <data name="Book_EditTitle" xml:space="preserve">
     <value>Change booking</value>
   </data>
-  <data name="Book_Resources" xml:space="preserve">
-    <value>Resources</value>
-  </data>
   <data name="Book_NoResources" xml:space="preserve">
     <value>There are no resources you can book.</value>
   </data>
@@ -2418,7 +2409,7 @@ your booking was cancelled.
     <value>End</value>
   </data>
   <data name="Book_GridHelp" xml:space="preserve">
-    <value>Times follow the slot grid of the selected resources ({0} minutes).</value>
+    <value>Times follow the slot grid of the resource ({0} minutes).</value>
   </data>
   <data name="Book_Details" xml:space="preserve">
     <value>Details</value>
@@ -2816,8 +2807,17 @@ your booking was cancelled.
   <data name="Calendar_DeletedUser" xml:space="preserve">
     <value>Deleted user</value>
   </data>
-  <data name="Calendar_FreeRow" xml:space="preserve">
+  <data name="Calendar_ResourceInstances" xml:space="preserve">
     <value>{0} ({1}×)</value>
+  </data>
+  <data name="Calendar_Legend_Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Calendar_Legend_Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="Calendar_Resources" xml:space="preserve">
+    <value>Resources</value>
   </data>
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Resource</value>
@@ -3874,5 +3874,120 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
+  </data>
+  <data name="Booking_Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Booking_Payment_Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Booking_Payment_NotPaid" xml:space="preserve">
+    <value>not paid</value>
+  </data>
+  <data name="Booking_Payment_MarkPaid" xml:space="preserve">
+    <value>Mark as paid</value>
+  </data>
+  <data name="Booking_Payment_MarkNotPaid" xml:space="preserve">
+    <value>Mark as not paid</value>
+  </data>
+  <data name="AllBookings_PaymentAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="Booking_Problem_NoPayment" xml:space="preserve">
+    <value>This booking has no payment status because its total is 0.</value>
+  </data>
+  <data name="Event_Bookings_PaymentChanged" xml:space="preserve">
+    <value>{Actor} set the payment of the booking of {Subject} for {UserName} ({Interval}) to {Payment}.</value>
+  </data>
+  <data name="EventDetail_Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="EventValue_Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="EventValue_NotPaid" xml:space="preserve">
+    <value>not paid</value>
+    </data>
+  <data name="Res_Form_BufferBefore" xml:space="preserve">
+    <value>Buffer before (minutes)</value>
+  </data>
+  <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
+    <value>Kept free before each booking, e.g. for setup.</value>
+  </data>
+  <data name="Res_Form_BufferAfter" xml:space="preserve">
+    <value>Buffer after (minutes)</value>
+  </data>
+  <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
+    <value>Kept free after each booking, e.g. for cooling or cleaning.</value>
+  </data>
+  <data name="Res_Err_BufferInvalid" xml:space="preserve">
+    <value>Enter minutes from 0 to {0} on the slot grid ({1} minutes).</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
+    <value>Ignore buffer times</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes_Description" xml:space="preserve">
+    <value>Book into the buffers of a resource; only a warning is shown.</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration" xml:space="preserve">
+    <value>Ignore minimum duration</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration_Description" xml:space="preserve">
+    <value>Book shorter than the minimum duration of a resource; only a warning is shown.</value>
+  </data>
+  <data name="Booking_Problem_BufferConflict" xml:space="preserve">
+    <value>{Resource} is already booked {From}–{To} (with buffer until {Until}).</value>
+  </data>
+  <data name="Calendar_Buffer" xml:space="preserve">
+    <value>Buffer</value>
+  </data>
+  <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
+    <value>{Resource} is already booked {From}–{To} (with buffer from {BufferFrom}).</value>
+  </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Search members</value>
+  </data>
+  <data name="Email_Announcement_Subject" xml:space="preserve">
+    <value>{Title}</value>
+  </data>
+  <data name="Email_Announcement_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+{Text}
+
+Visible: {Visible}</value>
+  </data>
+  <data name="Email_Announcement_Action" xml:space="preserve">
+    <value>Open home page</value>
+  </data>
+  <data name="Event_Announcements_Sent" xml:space="preserve">
+    <value>{Actor} sent announcement {Subject} by email to {Count} accounts.</value>
+  </data>
+  <data name="Ann_Issue_ActiveDaysInvalid" xml:space="preserve">
+    <value>Enter between 1 and 3650 days.</value>
+  </data>
+  <data name="Ann_Form_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Ann_Form_SendEmail" xml:space="preserve">
+    <value>Send by email</value>
+  </data>
+  <data name="Ann_Form_SendEmailHelp" xml:space="preserve">
+    <value>Sent once when saving, to the accounts in the audience.</value>
+  </data>
+  <data name="Ann_Form_ActiveOnly" xml:space="preserve">
+    <value>Only users active in the last N days</value>
+  </data>
+  <data name="Ann_Form_ActiveDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Ann_Form_ActiveDaysHelp" xml:space="preserve">
+    <value>Sign-in or use of the app, a booking made for them or an attended event in this period.</value>
+  </data>
+  <data name="Ann_Form_EmailSent" xml:space="preserve">
+    <value>Sent by email on {0} to {1} accounts.</value>
+  </data>
+  <data name="Ann_Form_EmailNotSent" xml:space="preserve">
+    <value>Not sent by email.</value>
   </data>
 </root>

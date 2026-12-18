@@ -171,7 +171,7 @@ Format:
 
 ## 023 – Bookings with several resources, conflict check under write lock, reminders by polling
 - Date: 2026-12-05
-- Status: Accepted; partly superseded by 035
+- Status: Accepted; partly superseded by 035, 045
 - Context: Users book a machine together with a second device for the same time; partial bookings are useless. Resources have several instances. SQLite has no row locks, so two requests can both see the last free instance. Reminders must survive restarts.
 - Decision: One booking holds one or more resources for one interval (all or nothing) with price snapshots. Create and change check instances inside a `BEGIN IMMEDIATE` transaction. Cancelling sets a status. Booking fields come from configuration (`Bookings:Attributes`, like decision 020). A background service polls every minute for due reminders and claims each before sending. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-resource-booking/design.md).
 - Consequences: All booking writes are serialized; fine for one site. Booking emails are sent synchronously after the commit; a failed reminder is not retried.
@@ -304,7 +304,7 @@ Format:
 
 ## 042 – Screenshots in pull requests from agents
 - Date: 2026-12-17
-- Status: Accepted
+- Status: Superseded by 047
 - Context: Pull requests that change the UI show screenshots so the look can be reviewed without running the app (see 038). GitHub has no API to upload images to a pull request description, so agents cannot use the browser upload.
 - Decision: Agents with push access commit screenshots to a temporary branch per pull request and embed their `raw.githubusercontent.com` URL with the commit SHA. The branch is deleted after the merge. Contributors in the browser, including forks, upload images into the description. Alternatives: a permanent screenshot branch (every clone fetches all images), release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
 - Consequences: Clones stay small. Embeds use the commit SHA, so they keep working after the branch is deleted until GitHub removes the unreachable commit; old pull requests may then lose their images.
@@ -322,3 +322,17 @@ Format:
 - Context: After decision 043, page code (edit forms, lists, dialogs) held most uncovered lines. Its branches (validation messages, removed rows, conflicts) are too many to cover with spec scenarios in the browser. Decision 027 named bUnit as a candidate.
 - Decision: `Slotter.Tests` renders page components with bUnit. `PageTestContext` falls back to a service scope of the real app (`SlotterWebFactory` with a fixed clock), registers MudBlazor services on bUnit's side, uses the app's `IAuthorizationService` and renders the popover, dialog and snackbar providers. Tests find fields and buttons by label, as a user would, and check results in the database. Static account pages stay HTTP tests with the real form mapping. The project coverage goal is 85 % of the lines (supersedes the 90 % of 043); Codecov reports it as the separate check `codecov/project/minimum`, which the `main` ruleset has to require. Alternatives: more Playwright scenarios (slow, need a spec scenario per branch), prerendered HTML only (no interaction).
 - Consequences: Page tests run in seconds without a browser. JS interop runs in loose mode, so browser-only behavior (calendar drag, focus) still needs acceptance tests. Project coverage is about 90 % with this change (local measurement).
+
+## 045 – One resource per booking
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Bookings with several resources made the conflict check, price, cancellation deadline, calendar and emails iterate over items, and the booking page needed a combined slot grid. Users rarely booked several resources at once (issue #78).
+- Decision: A booking has exactly one resource; the resource, its name, its price per hour and the option values move onto `Booking` (`BookingItem` is removed, `BookingItemValue` becomes `BookingValue`). Several resources at the same time are several bookings, each checked and saved under the write lock. The migration `OneResourcePerBooking` deletes bookings with several resources and moves the single item onto the booking; its down migration is not supported. Deleting a resource deletes its bookings and sends the cancellation email for upcoming ones. History entries keep their stored field name. Supersedes the several-resources part of 023; the conflict check under the write lock and polled reminders stay. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md). Alternative: keep `BookingItem` with a unique index on `BookingId` (keeps the join and code paths for a 1:1 relation).
+- Consequences: Bookings with several resources are lost on update; this is a one-time exception, other schema changes migrate existing data. Booking several resources at once is no longer atomic.
+
+## 047 – One orphan branch for pull request screenshots
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Decision 042 gave every pull request with UI changes its own temporary screenshot branch. With many pull requests at once the branch list filled with `screenshots/<number>` branches that had to be deleted by hand after each merge.
+- Decision: Agents with push access commit screenshots to the orphan branch `pr-screenshots`, one folder per pull request (`<number>/<name>.png`), and embed their `raw.githubusercontent.com` URL with the commit SHA. A changed image gets a new file name, so older embeds keep showing what was reviewed. Agents working from a fork without write access use an orphan branch `pr-screenshots` in the fork and embed the fork's raw URL. Contributors in the browser upload images into the description, as before. The branch is only appended to; nobody force-pushes or rewrites it. Supersedes 042. Alternatives: a branch per pull request (042; many branches to delete), release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
+- Consequences: One branch instead of one per pull request, nothing to delete after a merge, and embeds stay valid as long as the branch is only appended to. Parallel pushes can be rejected; the pusher rebases and pushes again. A full clone also fetches the screenshots; they stay small (1× scale, cropped), and `git clone --single-branch` skips them. Pruning the branch rewrites its history and breaks embeds in old pull requests. Embeds from a fork break when its owner deletes the fork or the branch; the maintainers cannot prevent that.

@@ -5,9 +5,7 @@ namespace Slotter.Bookings;
 /// <summary>Reason a booking request, change or cancellation is rejected. UI text from resx <c>Booking_Problem_{name}</c>.</summary>
 public enum BookingProblemCode
 {
-    NoResource,
     ResourceNotFound,
-    ResourceTwice,
 
     /// <summary>A resource rule is violated; see <see cref="BookingProblem.Issue"/>.</summary>
     ResourceRule,
@@ -19,6 +17,13 @@ public enum BookingProblemCode
 
     /// <summary>No instance free; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting bookings.</summary>
     Conflict,
+
+    /// <summary>
+    /// No instance free once the buffers count; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting
+    /// bookings. <see cref="BookingProblem.Until"/> is the end of their buffer after, or, if the new booking ends before them,
+    /// <see cref="BookingProblem.BufferFrom"/> is the start of their buffer before. A warning for holders of "Ignore buffer times".
+    /// </summary>
+    BufferConflict,
 
     /// <summary>
     /// A blocked time takes the last instance; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> is its period,
@@ -42,6 +47,9 @@ public enum BookingProblemCode
     /// <summary>A new booking for another user whose account is deactivated.</summary>
     UserDeactivated,
     BookingNotFound,
+
+    /// <summary>Only bookings with a total above 0 have a payment status.</summary>
+    NoPayment,
     NotAllowed,
     OwnBookingCannotBeChanged,
     Cancelled,
@@ -67,25 +75,36 @@ public sealed record BookingProblem(
     DateTime? From = null,
     DateTime? To = null,
     int? Count = null,
-    string? Reason = null);
+    string? Reason = null,
+    DateTime? Until = null,
+    DateTime? BufferFrom = null);
 
 public static class BookingFields
 {
     public const string General = "";
-    public const string Resources = "Resources";
+    public const string Resource = "Resource";
+
+    /// <summary>Field of history entries written while a booking could have several resources; shown like <see cref="Resource"/>.</summary>
+    public const string LegacyResources = "Resources";
     public const string Interval = "Interval";
     public const string Note = "Note";
     public const string Attributes = "Attributes";
     public const string Reminder = "Reminder";
+    public const string Payment = "Payment";
     public const string AttributePrefix = "Attribute:";
 
     public static string Attribute(string key) => AttributePrefix + key;
 }
 
-/// <summary>Outcome of a create, change or cancel. Empty <see cref="Problems"/> = success.</summary>
-public sealed record BookingResult(IReadOnlyList<BookingProblem> Problems, int? Id = null)
+/// <summary>
+/// Outcome of a create, change or cancel. Empty <see cref="Problems"/> = success. <see cref="Warnings"/>: violated rules the booking
+/// user may override (buffers, minimum duration); they do not prevent saving.
+/// </summary>
+public sealed record BookingResult(IReadOnlyList<BookingProblem> Problems, int? Id = null, IReadOnlyList<BookingProblem>? Warnings = null)
 {
     public bool Succeeded => Problems.Count == 0;
+
+    public IReadOnlyList<BookingProblem> Warnings { get; init; } = Warnings ?? [];
 
     public static BookingResult Fail(BookingProblemCode code) => new([new BookingProblem(code)]);
 

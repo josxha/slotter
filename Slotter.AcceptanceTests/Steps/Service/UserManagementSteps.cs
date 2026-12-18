@@ -517,7 +517,7 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
         await BenAsync();
         await driver.AddExistingUserAsync("ben");
         await driver.CreateResourceAsync("Laser cutter");
-        _booking = await driver.BookAsync("ben", ["Laser cutter"], driver.Day(-7, 13), driver.Day(-7, 14), bookedBy: SlotterDriver.AdminName);
+        _booking = await driver.BookAsync("ben", "Laser cutter", driver.Day(-7, 13), driver.Day(-7, 14), bookedBy: SlotterDriver.AdminName);
         if (registration)
         {
             _event = await driver.CreateEventAsync(new EventInput("Laser cutter introduction", null, driver.Day(-6, 13), driver.Day(-6, 14), null, null,

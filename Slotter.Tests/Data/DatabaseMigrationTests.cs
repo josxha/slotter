@@ -93,6 +93,128 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task One_resource_per_booking_keeps_single_resource_bookings_and_deletes_the_others()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_OneResourcePerBooking")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "PricePerHour", "SlotMinutes")
+                VALUES (1, 'Laser cutter', 'LASER CUTTER', true, 1, 'WithinOpeningHours', 1, 2, 30),
+                       (2, 'Prusa MK4', 'PRUSA MK4', true, 1, 'WithinOpeningHours', 1, 1, 30);
+                INSERT INTO "Bookings" ("Id", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder")
+                VALUES (1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true),
+                       (2, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true),
+                       (3, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true);
+                INSERT INTO "BookingItems" ("Id", "BookingId", "ResourceId", "ResourceName", "PricePerHour")
+                VALUES (1, 1, 1, 'Laser cutter', 2), (2, 1, 2, 'Prusa MK4', 1), (3, 2, 2, 'Prusa MK4 (old name)', 1.5);
+                INSERT INTO "ResourceOptions" ("Id", "Name", "NormalizedName") VALUES (1, 'Material', 'MATERIAL');
+                INSERT INTO "ResourceOptionValues" ("Id", "OptionId", "Name", "NormalizedName", "PriceMode", "PricePerHour", "UsableByAll")
+                VALUES (1, 1, 'PLA', 'PLA', 'Adds', 0.5, true);
+                INSERT INTO "BookingItemValues" ("BookingItemId", "ValueId", "OptionName", "ValueName", "PricePerHour", "PriceMode")
+                VALUES (2, 1, 'Material', 'PETG', 0.7, 'Adds'), (3, 1, 'Material', 'PLA', 0.5, 'Adds');
+                INSERT INTO "BookingChanges" ("BookingId", "At", "Kind", "Fields") VALUES (1, now(), 'Created', '[]'), (2, now(), 'Created', '[]');
+                INSERT INTO "BookingAttributeValues" ("BookingId", "Key", "Label", "Position", "Type", "Value")
+                VALUES (1, 'terms', 'Terms', 0, 'Checkbox', 'true');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var booking = Assert.Single(await db.Bookings.AsNoTracking().Include(b => b.Values).ToListAsync());
+            Assert.Equal((2, 2, "Prusa MK4 (old name)", 1.5m), (booking.Id, booking.ResourceId, booking.ResourceName, booking.PricePerHour));
+            var value = Assert.Single(booking.Values);
+            Assert.Equal(("Material", "PLA", 0.5m, (int?)1), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+            // History and attributes of the deleted booking go with it; those of the kept booking stay.
+            Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
+            Assert.Empty(await db.BookingAttributeValues.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Moves_payment_marks_of_registrations_to_the_payment_table()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.IndexOf("20261218123000_BookingPayments") - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed",
+                    "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+                VALUES ('desk', 'desk', 'DESK', true, false, false, true, 0, 'Local', now(), false);
+                INSERT INTO "Events" ("Id", "Name", "Start", "End", "Status", "RegistrationAccess", "RegistrationEnabled", "CreatedAt", "ChangedAt")
+                VALUES (1, 'Workshop', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now());
+                INSERT INTO "EventRegistrations" ("Id", "EventId", "Answers", "Culture", "RegisteredAt", "ScheduledAt", "SendReminder", "Status", "PaidAt", "PaidById")
+                VALUES (1, 1, '{{}}', 'en', now(), now(), false, 'Registered', '2030-01-10 10:00', 'desk'),
+                       (2, 1, '{{}}', 'en', now(), now(), false, 'Registered', NULL, NULL);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var payment = await db.Payments.SingleAsync();
+            Assert.Equal((1, Slotter.Payments.PaymentStatus.Paid, new DateTime(2030, 1, 10, 10, 0, 0), "desk"),
+                (payment.EventRegistrationId, payment.Status, payment.At, payment.ById));
+            Assert.Null(payment.BookingId);
+        }
+    }
+
+    [Fact]
+    public async Task Down_migration_restores_marks_whose_latest_payment_is_paid_and_drops_the_payment_table()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var index = migrations.IndexOf("20261218123000_BookingPayments");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(migrations[index]);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed",
+                "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+            VALUES ('desk', 'desk', 'DESK', true, false, false, true, 0, 'Local', now(), false);
+            INSERT INTO "Events" ("Id", "Name", "Start", "End", "Status", "RegistrationAccess", "RegistrationEnabled", "CreatedAt", "ChangedAt")
+            VALUES (1, 'Workshop', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now());
+            INSERT INTO "EventRegistrations" ("Id", "EventId", "Answers", "Culture", "RegisteredAt", "ScheduledAt", "SendReminder", "Status")
+            VALUES (1, 1, '{{}}', 'en', now(), now(), false, 'Registered'),
+                   (2, 1, '{{}}', 'en', now(), now(), false, 'Registered'),
+                   (3, 1, '{{}}', 'en', now(), now(), false, 'Registered');
+            INSERT INTO "Payments" ("EventRegistrationId", "Status", "At", "ById")
+            VALUES (1, 'Paid', '2030-01-10 10:00', 'desk'),
+                   (2, 'Paid', '2030-01-10 10:00', 'desk'), (2, 'NotPaid', '2030-01-11 10:00', 'desk'),
+                   (3, 'NotPaid', '2030-01-10 10:00', 'desk'), (3, 'Paid', '2030-01-12 10:00', NULL);
+            """);
+
+        await migrator.MigrateAsync(migrations[index - 1]);
+
+        await using var connection = new NpgsqlConnection(_database.ConnectionString);
+        await connection.OpenAsync();
+        var rows = new List<(int, DateTime?, string?)>();
+        await using (var command = new NpgsqlCommand("""SELECT "Id", "PaidAt", "PaidById" FROM "EventRegistrations" ORDER BY "Id" """, connection))
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                rows.Add((reader.GetInt32(0), reader.IsDBNull(1) ? null : reader.GetDateTime(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
+        }
+
+        Assert.Equal([(1, new DateTime(2030, 1, 10, 10, 0, 0), "desk"), (2, null, null), (3, new DateTime(2030, 1, 12, 10, 0, 0), null)], rows);
+        await using var table = new NpgsqlCommand("""SELECT to_regclass('"Payments"') IS NULL""", connection);
+        Assert.True((bool)(await table.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();

@@ -143,7 +143,7 @@ public abstract class PageTestContext : IAsyncLifetime
     /// <summary>Books <paramref name="resourceId"/> for <paramref name="user"/> from <paramref name="start"/> to <paramref name="end"/> (local times).</summary>
     protected async Task<int> BookAsync(ApplicationUser user, int resourceId, DateTime start, DateTime end)
     {
-        var request = new BookingRequest(user.Id, start, end, [new BookingRequestItem(resourceId, [])]);
+        var request = new BookingRequest(user.Id, start, end, resourceId, []);
         var result = await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(user), request));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
         return result.Id!.Value;
@@ -184,6 +184,10 @@ public abstract class PageTestContext : IAsyncLifetime
     protected static Task FillAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value, int? nth = null)
         where TComponent : IComponent =>
         cut.InvokeAsync(() => Field(cut, label, nth).ChangeAsync(new ChangeEventArgs { Value = value }));
+
+    /// <summary>Types <paramref name="value"/> into the immediate (search) field labelled <paramref name="label"/>.</summary>
+    protected static Task TypeAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value) where TComponent : IComponent =>
+        cut.InvokeAsync(() => Field(cut, label).InputAsync(new ChangeEventArgs { Value = value }));
 
     /// <summary>Chooses the radio button or check box with the text <paramref name="text"/>; <paramref name="nth"/> as for <see cref="Field{TComponent}"/>.</summary>
     protected static Task ChooseAsync<TComponent>(IRenderedComponent<TComponent> cut, string text, int? nth = null) where TComponent : IComponent

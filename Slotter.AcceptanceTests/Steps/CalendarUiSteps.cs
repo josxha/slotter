@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -169,6 +170,54 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(names).ToHaveTextAsync([resource]);
     }
 
+    [Given(@"^""([^""]+)"" and ""([^""]+)"" in group ""([^""]+)"" and ""([^""]+)"" in group ""([^""]+)""$")]
+    public async Task ThreeResourcesInGroups(string first, string second, string group, string third, string thirdGroup)
+    {
+        await ResourceInGroupAsync(first, group);
+        await ResourceInGroupAsync(second, group);
+        await ResourceInGroupAsync(third, thirdGroup);
+    }
+
+    [When(@"^the user selects the resource ""([^""]+)""$")]
+    public async Task SelectResource(string resource)
+    {
+        _resource = resource;
+        var page = await OpenAsync(driver.Day(0, 0), "day");
+        await Expect(page.Locator(".cal-name")).ToHaveCountAsync(1 + driver.ResourceNames.Count);
+        await ChooseResourceAsync(page, resource);
+    }
+
+    [When(@"^the user selects the group ""([^""]+)"" and the resource ""([^""]+)""$")]
+    public async Task SelectGroupAndResource(string group, string resource)
+    {
+        await SelectGroup(group);
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"group={await driver.GroupAsync(group)}"));
+        await ChooseResourceAsync(page, resource);
+    }
+
+    [Then(@"^the URL contains the resource$")]
+    public async Task UrlContainsResource() =>
+        await Expect(await driver.PageAsync()).ToHaveURLAsync(new Regex($"resource={driver.Resource(_resource!)}"));
+
+    [Then(@"^the rows ""([^""]+)"" and ""([^""]+)"" are shown and ""([^""]+)"" is not$")]
+    public async Task RowsShown(string first, string second, string hidden)
+    {
+        var names = (await driver.PageAsync()).GetByTestId("calendar-row").Locator(".cal-name");
+        await Expect(names).ToHaveTextAsync([first, second]);
+        await Expect(names.Filter(new() { HasText = hidden })).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Searches <paramref name="resource"/> in the resource filter and picks it.</summary>
+    private async Task ChooseResourceAsync(IPage page, string resource)
+    {
+        await page.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Calendar_Resources") }).FillAsync(resource);
+        await page.Locator(".mud-popover-open .mud-list-item").Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(resource) + "$") })
+            .ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"resource={driver.Resource(resource)}"));
+        await Expect(page.GetByTestId("calendar-resource").Filter(new() { HasText = resource })).ToHaveCountAsync(1);
+    }
+
     // --- Time range and entries ---
 
     [Given(@"^""([^""]+)"" opens Monday 12:00–18:00 and ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
@@ -192,6 +241,47 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         var (left, width) = Position(await closed.GetAttributeAsync("style"));
         Assert.Equal(100.0 * (closedFrom - from) / (to - from), left, 1);
         Assert.Equal(100.0 * (closedTo - closedFrom) / (to - from), width, 1);
+    }
+
+    [Given(@"^""([^""]+)"" is the only resource, opens Monday 12:00–18:00 and is booked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task OnlyResourceBooked(string resource, string start, string end)
+    {
+        _resource = resource;
+        if (At(start).Hour >= 18)
+        {
+            // Booked while the resource was open longer; the opening hours changed afterwards.
+            await ResourceWithHoursAsync(resource, DayOfWeek.Monday, "12:00", end, scheduleName: "Long hours");
+            _booked = (At(start), At(end));
+            await BookAsync(resource, start, end);
+            using var scope = driver.Server.Services.CreateScope();
+            var hours = scope.ServiceProvider.GetRequiredService<OpeningHoursService>();
+            var schedule = (await hours.GetAsync(driver.Schedule("Long hours")))!;
+            schedule.WeeklyWindows.Single().EndMinute = 18 * 60;
+            Assert.True((await hours.SaveAsync(await driver.AdminAsync(), schedule)).Succeeded);
+            return;
+        }
+
+        await driver.CreateResourceAsync(resource, configure: r => r.EndRule = EndRule.EndMayExceed);
+        _booked = (At(start), At(end));
+        await BookAsync(resource, start, end);
+    }
+
+    [Given(@"^""([^""]+)"" is the only resource, opens Monday 12:00–18:00 and is blocked Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task OnlyResourceBlocked(string resource, string start, string end, string reason) =>
+        await Blocked(resource, start, end, reason);
+
+    [Then(@"^the columns span (\d\d):00–(\d\d):00$")]
+    public async Task ColumnsSpan(int from, int to)
+    {
+        var hours = Enumerable.Range(from, to - from).Select(h => driver.Day(0, h).ToString("t", driver.Culture)).ToArray();
+        await Expect((await driver.PageAsync()).Locator(".cal-head .cal-hour")).ToHaveTextAsync(hours);
+    }
+
+    [Then(@"^the columns span (\d\d):00–(\d\d):00 and the booking shows ""(\d\d:\d\d)–(\d\d:\d\d)""$")]
+    public async Task ColumnsSpanAndBooking(int from, int to, string start, string end)
+    {
+        await ColumnsSpan(from, to);
+        await Expect(Entries(await driver.PageAsync()).Locator(".cal-time")).ToHaveTextAsync(Interval(start, end));
     }
 
     [Given(@"^no resource opens on Sunday and no booking exists on Sunday$")]
@@ -257,6 +347,35 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         _booked = (At(start), At(end));
     }
 
+    [Given(@"^""([^""]+)"" with 1 instance, buffer after (\d+), is booked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BookedWithBufferAfter(string resource, int after, string start, string end)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.BufferAfterMinutes = after);
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        _resource = resource;
+        await BookAsync(resource, start, end);
+        _booked = (At(start), At(end));
+    }
+
+    [Then(@"^the row ""([^""]+)"" marks (\d\d:\d\d)–(\d\d:\d\d) as buffer$")]
+    public async Task MarksBuffer(string resource, string start, string end)
+    {
+        var buffers = Rows(await driver.PageAsync(), resource).GetByTestId("calendar-buffer");
+        await Expect(buffers).ToHaveCountAsync(1);
+        await Expect(buffers).ToHaveAttributeAsync("data-start", $"{At(start):yyyy-MM-ddTHH:mm}");
+        await Expect(buffers).ToHaveAttributeAsync("data-end", $"{At(end):yyyy-MM-ddTHH:mm}");
+    }
+
+    [Then(@"^the slot (\d\d:\d\d) is not free$")]
+    public async Task SlotNotFree(string time)
+    {
+        var row = Rows(await driver.PageAsync(), _resource!);
+        await Expect(Slot(row, At(time))).ToBeAttachedAsync();
+        await Expect(Slot(row, At(time))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
+        // The slot after the buffer is free again, so the mark is the buffer and not a closed or past slot.
+        await Expect(Slot(row, _booked.End.AddMinutes(30))).ToHaveClassAsync(new Regex(@"\bfree\b"));
+    }
+
     [Given(@"^""([^""]+)"" with (\d+) instances has (\d+) instances? blocked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task PartlyBlocked(string resource, int instances, int blocked, string start, string end)
     {
@@ -298,58 +417,90 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], At(start), At(end), "Maintenance", cancel: new Dictionary<int, bool> { [booking] = false });
     }
 
-    [Then(@"^""([^""]+)"" has (\d+) rows with one booking each and a free row ""([^""]+)""$")]
-    public async Task RowsWithOneBookingEach(string resource, int count, string freeRow)
+    [Then(@"^""([^""]+)"" has (\d+) rows: (\d+) with one booking each and a free row$")]
+    public async Task RowsWithOneBookingEach(string resource, int count, int booked)
     {
+        _resource = resource;
         var rows = Rows(await driver.PageAsync(), resource);
-        await Expect(rows).ToHaveCountAsync(count + 1);
-        for (var i = 0; i < count; i++)
+        await Expect(rows).ToHaveCountAsync(count);
+        for (var i = 0; i < booked; i++)
         {
             await Expect(Entries(rows.Nth(i))).ToHaveCountAsync(1);
         }
 
-        await ExpectFreeRowAsync(rows.Nth(count), freeRow);
+        await Expect(Entries(rows.Nth(count - 1))).ToHaveCountAsync(0);
     }
 
-    [Then(@"^""([^""]+)"" has 2 rows with one booking each and a free row ""([^""]+)"" whose slots (\d\d:\d\d)–(\d\d:\d\d) are not free$")]
-    public async Task FullRowNotFree(string resource, string freeRow, string start, string end)
-    {
-        await RowsWithOneBookingEach(resource, 2, freeRow);
-        var free = Rows(await driver.PageAsync(), resource).Nth(2);
-        var starts = await SlotStartsAsync(free, At(start), At(end));
-        Assert.NotEmpty(starts);
-        foreach (var at in starts)
-        {
-            await Expect(Slot(free, at)).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
-        }
-
-        await Expect(Slot(free, At(end))).ToHaveClassAsync(new Regex(@"\bfree\b"));
-    }
-
-    [Then(@"^both bookings are in one row and the free row is ""([^""]+)""$")]
-    public async Task BothInOneRow(string freeRow)
+    /// <summary>Also checks that the other rows have no name.</summary>
+    [Then(@"^only the top row is named ""([^""]+)""$")]
+    public async Task OnlyTopRowNamed(string name)
     {
         var rows = Rows(await driver.PageAsync(), _resource!);
+        await Expect(rows.First.Locator(".cal-name")).ToHaveTextAsync(name);
+        var count = await rows.CountAsync();
+        Assert.True(count > 1);
+        for (var i = 1; i < count; i++)
+        {
+            await Expect(rows.Nth(i).Locator(".cal-name")).ToHaveTextAsync("");
+        }
+    }
+
+    [Then(@"^""([^""]+)"" has 2 rows: 1 with both bookings and a free row$")]
+    public async Task BothInOneRow(string resource)
+    {
+        _resource = resource;
+        var rows = Rows(await driver.PageAsync(), resource);
         await Expect(rows).ToHaveCountAsync(2);
         await Expect(Entries(rows.Nth(0))).ToHaveCountAsync(2);
-        await ExpectFreeRowAsync(rows.Nth(1), freeRow);
+        await Expect(Entries(rows.Nth(1))).ToHaveCountAsync(0);
     }
 
-    [Then(@"^""([^""]+)"" has only the free row ""([^""]+)""$")]
-    public async Task OnlyFreeRow(string resource, string freeRow)
+    [Then(@"^""([^""]+)"" has 1 row named ""([^""]+)""$")]
+    public async Task OnlyFreeRow(string resource, string name)
     {
+        _resource = resource;
         var rows = Rows(await driver.PageAsync(), resource);
         await Expect(rows).ToHaveCountAsync(1);
-        await ExpectFreeRowAsync(rows, freeRow);
+        await ExpectFreeRowAsync(rows, name);
     }
 
-    [Then(@"^one row shows the blocked time and the free row is ""([^""]+)""$")]
-    public async Task OneBlockedRow(string freeRow)
+    [Then(@"^""([^""]+)"" has (\d+) rows with one booking each and no free row$")]
+    public async Task RowsFullNoFree(string resource, int count)
+    {
+        _resource = resource;
+        var rows = Rows(await driver.PageAsync(), resource);
+        await Expect(rows).ToHaveCountAsync(count);
+        for (var i = 0; i < count; i++)
+        {
+            await Expect(Entries(rows.Nth(i))).ToHaveCountAsync(1);
+        }
+    }
+
+    [Then(@"^the slots outside (\d\d:\d\d)–(\d\d:\d\d) are selectable in both rows$")]
+    public async Task SelectableOutside(string start, string end)
     {
         var rows = Rows(await driver.PageAsync(), _resource!);
+        for (var i = 0; i < 2; i++)
+        {
+            var row = rows.Nth(i);
+            await Expect(SlotBefore(row, At(start))).ToHaveClassAsync(new Regex(@"\bfree\b"));
+            foreach (var at in await SlotStartsAsync(row, At(start), At(end)))
+            {
+                await Expect(Slot(row, at)).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
+            }
+
+            await Expect(Slot(row, At(end))).ToHaveClassAsync(new Regex(@"\bfree\b"));
+        }
+    }
+
+    [Then(@"^""([^""]+)"" has 2 rows: 1 with the blocked time and a free row$")]
+    public async Task OneBlockedRow(string resource)
+    {
+        _resource = resource;
+        var rows = Rows(await driver.PageAsync(), resource);
         await Expect(rows).ToHaveCountAsync(2);
         await Expect(rows.Nth(0).Locator(".cal-blocked")).ToHaveCountAsync(1);
-        await ExpectFreeRowAsync(rows.Nth(1), freeRow);
+        await Expect(Entries(rows.Nth(1))).ToHaveCountAsync(0);
     }
 
     [Then(@"^""([^""]+)"" has (\d+) rows with the blocked times? and no free row$")]
@@ -363,12 +514,18 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         }
     }
 
-    [Then(@"^""([^""]+)"" has (\d+) rows without free row, and the slots from (\d\d:\d\d) are selectable in both rows$")]
-    public async Task SelectableAfterBlock(string resource, int count, string from)
+    [Then(@"^""([^""]+)"" has (\d+) rows without free row$")]
+    public async Task RowsWithoutFree(string resource, int count)
     {
-        var rows = Rows(await driver.PageAsync(), resource);
-        await Expect(rows).ToHaveCountAsync(count);
-        for (var i = 0; i < count; i++)
+        _resource = resource;
+        await Expect(Rows(await driver.PageAsync(), resource)).ToHaveCountAsync(count);
+    }
+
+    [Then(@"^the slots from (\d\d:\d\d) are selectable in both rows$")]
+    public async Task SelectableFrom(string from)
+    {
+        var rows = Rows(await driver.PageAsync(), _resource!);
+        for (var i = 0; i < 2; i++)
         {
             await Expect(Slot(rows.Nth(i), At(from))).ToHaveClassAsync(new Regex(@"\bfree\b"));
             await Expect(SlotBefore(rows.Nth(i), At(from))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
@@ -789,6 +946,96 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         await WeekViewWithUrl();
         Assert.Equal(view.ToLowerInvariant(), await (await driver.PageAsync()).EvaluateAsync<string>("key => localStorage.getItem(key)", ViewKey));
+    }
+
+    // --- Related entries and legend ---
+
+    [Given(@"^""(\w+)"" booked ""([^""]+)"" Monday (\d\d:\d\d) to Tuesday (\d\d:\d\d) and ""(\w+)"" booked it Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BookedOverTwoDays(string userName, string resource, string start, string end, string other, string otherStart,
+        string otherEnd)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.EndRule = EndRule.EndMayExceed);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        await driver.CreateUserAsync(other, [Permissions.BookResources], act: false);
+        await driver.BookAsync(userName, resource, At(start), At(end, 1));
+        await driver.BookAsync(other, resource, At(otherStart), At(otherEnd));
+        _resource = resource;
+    }
+
+    [When(@"^the user opens the week view$")]
+    public async Task UserOpensWeek() => await OpenAsync(driver.Day(0, 0), "week");
+
+    /// <summary>The entries on Monday of the booking that continues on Tuesday, and the other entries on Monday.</summary>
+    private async Task<(ILocator Related, ILocator Others)> TwoDayEntriesAsync()
+    {
+        var grids = (await driver.PageAsync()).Locator(".cal-scroll");
+        await Expect(Entries(grids.Nth(1))).ToHaveCountAsync(1);
+        var key = await Entries(grids.Nth(1)).GetAttributeAsync("data-key");
+        var monday = Entries(grids.Nth(0));
+        await Expect(monday).ToHaveCountAsync(2);
+        return (grids.Locator($".cal-entry[data-key='{key}']"), monday.Locator($":scope:not([data-key='{key}'])"));
+    }
+
+    [When(@"^the user points at the booking on Monday$")]
+    public async Task PointAtMonday()
+    {
+        var page = await driver.PageAsync();
+        await ExpectSelectableAsync(page);
+        var (related, _) = await TwoDayEntriesAsync();
+        await related.First.HoverAsync();
+    }
+
+    [Then(@"^the booking is highlighted on Monday and Tuesday$")]
+    public async Task HighlightedTwoDays()
+    {
+        var (related, _) = await TwoDayEntriesAsync();
+        await Expect(related).ToHaveCountAsync(2);
+        await Expect(related.Nth(0)).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+        await Expect(related.Nth(1)).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+    }
+
+    [Then(@"^no other entry is highlighted$")]
+    public async Task NoOtherHighlighted()
+    {
+        var (_, others) = await TwoDayEntriesAsync();
+        await Expect(others).ToHaveCountAsync(1);
+        await Expect(others).Not.ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+    }
+
+    [Given(@"^""(\w+)"" booked ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) and ""(\w+)"" booked it (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task TwoUsersBooked(string first, string resource, string start1, string end1, string second, string start2, string end2)
+    {
+        await driver.CreateResourceAsync(resource);
+        await driver.CreateUserAsync(first, [Permissions.BookResources], act: false);
+        await driver.CreateUserAsync(second, [Permissions.BookResources], act: false);
+        await driver.BookAsync(first, resource, At(start1), At(end1));
+        await driver.BookAsync(second, resource, At(start2), At(end2));
+        _resource = resource;
+    }
+
+    [Given(@"^the event ""([^""]+)"" uses ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) and ""([^""]+)"" is blocked Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task EventAndBlocked(string name, string resource, string start, string end, string blocked, string blockStart,
+        string blockEnd, string reason)
+    {
+        await EventAsync(new EventValues(name, resource, start, end, "asmith", "jdoe"), registration: false, manager: null, blocks: null);
+        await Blocked(blocked, blockStart, blockEnd, reason);
+    }
+
+    [Then(@"^the legend shows ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task LegendShows(string first, string second)
+    {
+        var legend = (await driver.PageAsync()).GetByTestId("calendar-legend").Locator(".cal-legend");
+        await Expect(legend.Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(first) + "$") })).ToHaveCountAsync(1);
+        await Expect(legend.Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(second) + "$") })).ToHaveCountAsync(1);
+    }
+
+    [Then(@"^the legend does not show ""([^""]+)"" or ""([^""]+)""$")]
+    public async Task LegendDoesNotShow(string first, string second)
+    {
+        var legend = (await driver.PageAsync()).GetByTestId("calendar-legend").Locator(".cal-legend");
+        await Expect(legend).Not.ToHaveCountAsync(0);
+        await Expect(legend.Filter(new() { HasTextRegex = new Regex("^(" + Regex.Escape(first) + "|" + Regex.Escape(second) + ")$") }))
+            .ToHaveCountAsync(0);
     }
 
     // --- Events ---

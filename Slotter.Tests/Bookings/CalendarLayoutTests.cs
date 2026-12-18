@@ -20,7 +20,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(4, [E("13:00", "14:00"), E("13:30", "15:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Equal(2, free);
+        Assert.True(free);
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class CalendarLayoutTests
 
         var row = Assert.Single(rows);
         Assert.Equal([At("13:00"), At("14:00")], row.Select(e => e.Start));
-        Assert.Equal(3, free);
+        Assert.True(free);
     }
 
     [Fact]
@@ -39,16 +39,16 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(4, []);
 
         Assert.Empty(rows);
-        Assert.Equal(4, free);
+        Assert.True(free);
     }
 
     [Fact]
-    public void All_instances_used_gives_free_row_without_count()
+    public void All_instances_used_gives_no_free_row()
     {
         var (rows, free) = CalendarLayout.Rows(2, [E("13:00", "14:00"), E("13:00", "14:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Equal(0, free);
+        Assert.False(free); // no free instance left
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked, E("13:00", "14:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Null(free); // all instances blocked
+        Assert.False(free); // all instances blocked
         Assert.Equal([CalendarEntryKind.Blocked, CalendarEntryKind.Booking], rows[0].Select(e => e.Kind));
     }
 
@@ -69,7 +69,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(5, [blocked, blocked, blocked, E("13:00", "14:00")]);
 
         Assert.Equal(4, rows.Count);
-        Assert.Equal(1, free);
+        Assert.True(free);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class CalendarLayoutTests
 
         var row = Assert.Single(rows);
         Assert.Equal(2, row.Count);
-        Assert.Null(free);
+        Assert.False(free);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class CalendarLayoutTests
 
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r => Assert.Single(r, e => e.Kind == CalendarEntryKind.Blocked));
-        Assert.Null(free); // all instances blocked
+        Assert.False(free); // all instances blocked
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Null(free);
+        Assert.False(free);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [blocked, blocked, E("12:00", "13:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Null(free);
+        Assert.False(free);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [first, second]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Null(free);
+        Assert.False(free);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [first, second]);
 
         Assert.Single(rows);
-        Assert.Equal(1, free);
+        Assert.True(free);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(2, [blocked]);
 
         Assert.Single(rows);
-        Assert.Equal(1, free);
+        Assert.True(free);
     }
 
     [Fact]
@@ -152,16 +152,36 @@ public sealed class CalendarLayoutTests
         var (rows, free) = CalendarLayout.Rows(1, [E("13:00", "14:00"), E("13:30", "15:00")]);
 
         Assert.Equal(2, rows.Count);
-        Assert.Null(free);
+        Assert.False(free);
     }
 
     [Fact]
     public void One_instance_has_one_row_and_no_free_row()
     {
-        Assert.Equal((1, (int?)null), Count(CalendarLayout.Rows(1, [])));
-        Assert.Equal((1, (int?)null), Count(CalendarLayout.Rows(1, [E("13:00", "14:00")])));
+        Assert.Equal((1, false), Count(CalendarLayout.Rows(1, [])));
+        Assert.Equal((1, false), Count(CalendarLayout.Rows(1, [E("13:00", "14:00")])));
 
-        static (int, int?) Count((List<List<CalendarEntry>> Rows, int? Free) r) => (r.Rows.Count, r.Free);
+        static (int, bool) Count((List<List<CalendarEntry>> Rows, bool Free) r) => (r.Rows.Count, r.Free);
+    }
+
+    [Fact]
+    public void Range_cuts_bookings_that_overlap_the_opening_hours()
+    {
+        Assert.Equal((At("12:00"), At("18:00")), CalendarLayout.Range(Monday, [W("12:00", "18:00")], [(At("17:00"), At("22:00"))]));
+        Assert.Equal((At("12:00"), At("18:00")), CalendarLayout.Range(Monday, [W("12:00", "18:00")], [(At("08:00"), At("20:00"))]));
+        Assert.Equal((At("08:00"), At("18:00")), CalendarLayout.Range(Monday, [W("12:00", "18:00")], [(At("08:00"), At("12:00"))]));
+    }
+
+    [Fact]
+    public void Entry_kinds_in_legend_order()
+    {
+        CalendarResource Resource(params CalendarEntryKind[] kinds) =>
+            new(1, "Laser cutter", null, null, 1, 30, 30, true, [kinds.Select(k => E("13:00", "14:00", k)).ToList()], false, [], [], [], []);
+        var day = new CalendarDay(Monday, At("12:00"), At("18:00"),
+            [Resource(CalendarEntryKind.Blocked, CalendarEntryKind.Booking), Resource(CalendarEntryKind.Event, CalendarEntryKind.Booking)]);
+
+        Assert.Equal([CalendarEntryKind.Booking, CalendarEntryKind.Event, CalendarEntryKind.Blocked], CalendarLayout.EntryKinds([day]));
+        Assert.Empty(CalendarLayout.EntryKinds([new CalendarDay(Monday, Monday, Monday, [])]));
     }
 
     [Fact]
@@ -208,7 +228,7 @@ public sealed class CalendarLayoutTests
     [Fact]
     public void Selection_spans_slots_with_minimum_duration_and_free_slots_only()
     {
-        var resource = new CalendarResource(1, "Laser cutter", null, null, 1, 30, 60, true, [], null, [],
+        var resource = new CalendarResource(1, "Laser cutter", null, null, 1, 30, 60, true, [], false, [],
             [At("13:00"), At("13:30"), At("14:00"), At("14:30")], [true, true, false, true], []);
 
         Assert.Equal((At("13:00"), At("14:00")), CalendarLayout.Selection(resource, 0, 0)); // minimum duration
@@ -255,5 +275,17 @@ public sealed class CalendarLayoutTests
     }
 
     private static CalendarResource Resource(params CalendarHighlight[] highlights) =>
-        new(1, "Laser cutter", null, null, 1, 30, 30, true, [], null, [], [], [], highlights);
+        new(1, "Laser cutter", null, null, 1, 30, 30, true, [], false, [], [], [], highlights);
+
+    [Fact]
+    public void A_buffer_does_not_share_its_row_with_the_next_booking()
+    {
+        var first = E("13:00", "14:00") with { BufferFrom = At("13:00"), BufferTo = At("14:30") };
+        var second = E("14:00", "15:00") with { BufferFrom = At("14:00"), BufferTo = At("15:30") };
+        var third = E("14:30", "15:30") with { BufferFrom = At("14:30"), BufferTo = At("16:00") };
+
+        var rows = CalendarLayout.Assign([first, second, third]);
+
+        Assert.Equal([[first, third], [second]], rows);
+    }
 }

@@ -29,12 +29,10 @@ public static class BookingFormat
             : string.Create(CultureInfo.InvariantCulture, $"{start:yyyy-MM-dd HH:mm} – {end:yyyy-MM-dd HH:mm}");
 
     /// <summary>"Prusa MK4 (Material: PLA)" or the resource name alone.</summary>
-    public static string Item(BookingItem item) =>
-        item.Values.Count == 0
-            ? item.ResourceName
-            : $"{item.ResourceName} ({string.Join(", ", item.Values.OrderBy(v => v.OptionName, StringComparer.CurrentCultureIgnoreCase).Select(v => $"{v.OptionName}: {v.ValueName}"))})";
-
-    public static string Resources(Booking booking) => string.Join(", ", booking.Items.Select(i => i.ResourceName));
+    public static string Resource(Booking booking) =>
+        booking.Values.Count == 0
+            ? booking.ResourceName
+            : $"{booking.ResourceName} ({string.Join(", ", booking.Values.OrderBy(v => v.OptionName, StringComparer.CurrentCultureIgnoreCase).Select(v => $"{v.OptionName}: {v.ValueName}"))})";
 
     /// <summary>Display value of a stored attribute: Yes/No for checkboxes, the choice label for selects.</summary>
     public static string Attribute(BookingAttributeValue value, IStringLocalizer localizer) => value.Type switch

@@ -1,6 +1,6 @@
 # Event log
 
-The event log shows what happened in Slotter: sign-ins, changes to roles and opening hours, email delivery failures and errors. Path: **Administration → Event log** (`/event-log`). Requires the permission "View event log".
+The event log shows what happened in Slotter: sign-ins, changes to roles and opening hours, email delivery failures and errors. Path: **System → Event log** (`/event-log`). Requires the permission "View event log".
 
 ## Use the list
 

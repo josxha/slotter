@@ -18,7 +18,7 @@ public class CopyAsNewTests
     {
         {
             typeof(Resource),
-            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId", "EndRule",
+            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"],
             ["Id", "NormalizedName", "DefaultSchedule", "Group"]
         },
@@ -28,7 +28,7 @@ public class CopyAsNewTests
         { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
-        { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt"] },
+        { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
         { typeof(AnnouncementRole), ["RoleId"], ["AnnouncementId"] },
     };
 

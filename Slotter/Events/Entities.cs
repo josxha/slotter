@@ -176,10 +176,6 @@ public class EventRegistration
 
     public string? CompletedById { get; set; }
 
-    public DateTime? PaidAt { get; set; }
-
-    public string? PaidById { get; set; }
-
     /// <summary>Answers with the question labels at registration time, in question order; stored as JSON.</summary>
     public List<EventAnswer> Answers { get; set; } = [];
 }
