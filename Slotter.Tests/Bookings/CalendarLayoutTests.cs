@@ -257,7 +257,7 @@ public sealed class CalendarLayoutTests
         // A buffer of one day after Sunday's loan takes Monday.
         Assert.False(CalendarLayout.IsFree(Monday, 1440, 1, allDay, [new(Monday.AddDays(-1), Monday)], At("07:00"), bufferAfter: 1440));
 
-        var resource = new CalendarResource(1, "Sewing machine", null, null, 1, 1440, 1440, true, [], null, [], [Monday], [true], []);
+        var resource = new CalendarResource(1, "Sewing machine", null, null, 1, 1440, 1440, true, [], false, [], [Monday], [true], []);
         Assert.Equal((Monday, day), CalendarLayout.Selection(resource, 0, 0));
         Assert.Null(CalendarLayout.Selection(resource with { MinDurationMinutes = 2880 }, 0, 0)); // two days do not fit one day's grid
     }
