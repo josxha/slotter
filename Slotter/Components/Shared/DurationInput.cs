@@ -1,15 +1,18 @@
-using Slotter.Bookables;
+using Slotter.Time;
 
-namespace Slotter.Components.Pages.Bookables;
+namespace Slotter.Components.Shared;
 
-/// <summary>State of the cancellation deadline field: a number and a unit for the stored minutes. Empty number = no deadline.</summary>
-public sealed class DeadlineInput
+/// <summary>State of a duration field: a number and a unit for the stored minutes. Empty number = no value.</summary>
+public sealed class DurationInput(IReadOnlyList<TimeUnit> units)
 {
+    public IReadOnlyList<TimeUnit> Units { get; } = units.Contains(TimeUnit.Minutes) ? units : throw new ArgumentException("Minutes are required.", nameof(units));
+
     public int? Number { get; private set; }
 
-    public DeadlineUnit Unit { get; private set; } = DeadlineUnit.Hours;
+    /// <summary>The unit; hours for an empty field if allowed, else minutes.</summary>
+    public TimeUnit Unit { get; private set; } = units.Contains(TimeUnit.Hours) ? TimeUnit.Hours : TimeUnit.Minutes;
 
-    public int? Minutes => Number is { } n ? DeadlineUnits.ToMinutes(n, Unit) : null;
+    public int? Minutes => Number is { } n ? TimeUnits.ToMinutes(n, Unit) : null;
 
     /// <summary>
     /// Shows <paramref name="minutes"/> set from outside in the largest dividing unit. Keeps number and unit if they give these minutes
@@ -24,7 +27,7 @@ public sealed class DeadlineInput
 
         if (minutes is { } value)
         {
-            (Number, Unit) = DeadlineUnits.Split(value);
+            (Number, Unit) = TimeUnits.Split(value, Units);
         }
         else
         {
@@ -40,7 +43,7 @@ public sealed class DeadlineInput
     }
 
     /// <summary>Sets the unit and returns the minutes.</summary>
-    public int? SetUnit(DeadlineUnit unit)
+    public int? SetUnit(TimeUnit unit)
     {
         Unit = unit;
         return Minutes;

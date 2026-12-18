@@ -46,28 +46,31 @@ else if (resource is not null)
                                          Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.SlotMinutes" Label="@L["Res_Form_SlotMinutes"]" HelperText="@L["Res_Form_SlotMinutesHelp"]"
-                                         Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
+                        <DurationField Minutes="resource.SlotMinutes" MinutesChanged="m => resource.SlotMinutes = m ?? 0"
+                                       Units="TimeUnits.UpTo(Resource.MaxSlotMinutes)" Label="@L["Res_Form_SlotMinutes"]"
+                                       HelperText="@L["Res_Form_SlotMinutesHelp"]"
+                                       Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int?" @bind-Value="resource.MinDurationMinutes" Label="@L["Res_Form_MinDuration"]"
-                                         HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
-                                         Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
+                        <DurationField @bind-Minutes="resource.MinDurationMinutes" Label="@L["Res_Form_MinDuration"]"
+                                       HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
+                                       Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <CancellationDeadlineField @bind-Minutes="resource.CancellationDeadlineMinutes"
-                                                   Error="@HasError(ResourceFields.CancellationDeadline)"
-                                                   ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
+                        <DurationField @bind-Minutes="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
+                                       HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true"
+                                       Error="@HasError(ResourceFields.CancellationDeadline)"
+                                       ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.BufferBeforeMinutes" Label="@L["Res_Form_BufferBefore"]"
-                                         HelperText="@L["Res_Form_BufferBeforeHelp"]" Min="0" Max="Resource.MaxBufferMinutes"
-                                         Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
+                        <DurationField Minutes="resource.BufferBeforeMinutes" MinutesChanged="m => resource.BufferBeforeMinutes = m ?? 0"
+                                       Label="@L["Res_Form_BufferBefore"]" HelperText="@L["Res_Form_BufferBeforeHelp"]"
+                                       Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.BufferAfterMinutes" Label="@L["Res_Form_BufferAfter"]"
-                                         HelperText="@L["Res_Form_BufferAfterHelp"]" Min="0" Max="Resource.MaxBufferMinutes"
-                                         Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
+                        <DurationField Minutes="resource.BufferAfterMinutes" MinutesChanged="m => resource.BufferAfterMinutes = m ?? 0"
+                                       Label="@L["Res_Form_BufferAfter"]" HelperText="@L["Res_Form_BufferAfterHelp"]"
+                                       Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
                     </MudItem>
                 </MudGrid>
             </MudStack>

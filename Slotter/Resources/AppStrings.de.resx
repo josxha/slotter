@@ -1417,13 +1417,13 @@
     <value>Anzahl paralleler Buchungen</value>
   </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
-    <value>Zeitraster (Minuten)</value>
+    <value>Zeitraster</value>
   </data>
   <data name="Res_Form_SlotMinutesHelp" xml:space="preserve">
     <value>Buchungen beginnen und enden auf diesem Raster</value>
   </data>
   <data name="Res_Form_MinDuration" xml:space="preserve">
-    <value>Mindestdauer (Minuten)</value>
+    <value>Mindestdauer</value>
   </data>
   <data name="Res_Form_MinDurationHelp" xml:space="preserve">
     <value>Leer = ein Zeitraster</value>
@@ -3860,16 +3860,16 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
-  <data name="Res_Form_DeadlineUnit" xml:space="preserve">
+  <data name="Duration_Unit" xml:space="preserve">
     <value>Einheit</value>
   </data>
-  <data name="Res_DeadlineUnit_Minutes" xml:space="preserve">
+  <data name="TimeUnit_Minutes" xml:space="preserve">
     <value>Minuten</value>
   </data>
-  <data name="Res_DeadlineUnit_Hours" xml:space="preserve">
+  <data name="TimeUnit_Hours" xml:space="preserve">
     <value>Stunden</value>
   </data>
-  <data name="Res_DeadlineUnit_Days" xml:space="preserve">
+  <data name="TimeUnit_Days" xml:space="preserve">
     <value>Tage</value>
   </data>
   <data name="Res_Form_NewOption" xml:space="preserve">
@@ -3921,13 +3921,13 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>nicht bezahlt</value>
   </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
-    <value>Puffer davor (Minuten)</value>
+    <value>Puffer davor</value>
   </data>
   <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
     <value>Bleibt vor jeder Buchung frei, z. B. zum Rüsten.</value>
   </data>
   <data name="Res_Form_BufferAfter" xml:space="preserve">
-    <value>Puffer danach (Minuten)</value>
+    <value>Puffer danach</value>
   </data>
   <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
     <value>Bleibt nach jeder Buchung frei, z. B. zum Abkühlen oder Reinigen.</value>

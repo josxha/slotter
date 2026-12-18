@@ -1,0 +1,66 @@
+@using Slotter.Time
+@*
+    A duration as a number and a unit in one field, bound to minutes. Built like MudField on MudInputControl, which links the
+    label to the number input; the unit select has no label of its own. Empty number = null.
+*@
+
+<MudInputControl Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" ForId="@inputId" HelperId="@helperId"
+                 Class="mud-field duration-field">
+    <InputContent>
+        <div class="@InputClass">
+            <div class="mud-input-slot mud-input-root mud-input-slot-nopadding mud-input-root-text">
+                <div class="d-flex align-end">
+                    <MudInput T="int?" InputType="InputType.Number" InputId="@inputId" Value="input.Number"
+                              ValueChanged="v => MinutesChanged.InvokeAsync(input.SetNumber(v))" Underline="false" Clearable="Clearable"
+                              Error="Error" Class="flex-grow-1" min="0" aria-describedby="@helperId"/>
+                    <MudSelect T="TimeUnit" Value="input.Unit" ValueChanged="u => MinutesChanged.InvokeAsync(input.SetUnit(u))"
+                               Underline="false" ToStringFunc="UnitName" aria-label="@L["Duration_Unit"]"
+                               Style="flex: 0 0 auto; width: 7.5rem">
+                        @foreach (var unit in input.Units)
+                        {
+                            <MudSelectItem T="TimeUnit" Value="unit">@UnitName(unit)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+            </div>
+        </div>
+    </InputContent>
+</MudInputControl>
+
+@code {
+    private readonly string inputId = $"duration-{Guid.NewGuid():N}";
+    private string helperId => $"{inputId}-helper";
+    private DurationInput input = new(TimeUnits.All);
+
+    [Parameter] public int? Minutes { get; set; }
+
+    [Parameter] public EventCallback<int?> MinutesChanged { get; set; }
+
+    /// <summary>Units to choose from, minutes included; see <see cref="TimeUnits.UpTo"/>.</summary>
+    [Parameter] public IReadOnlyList<TimeUnit> Units { get; set; } = TimeUnits.All;
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Clearable { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    private string InputClass => "mud-input mud-input-text mud-input-underline mud-shrink mud-typography-subtitle1"
+                                 + (string.IsNullOrEmpty(Label) ? "" : " mud-input-text-with-label") + (Error ? " mud-input-error" : "");
+
+    protected override void OnParametersSet()
+    {
+        if (!input.Units.SequenceEqual(Units))
+        {
+            input = new DurationInput(Units);
+        }
+
+        input.Show(Minutes);
+    }
+
+    private string UnitName(TimeUnit value) => L[$"TimeUnit_{value}"];
+}

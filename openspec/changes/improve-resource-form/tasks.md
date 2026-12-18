@@ -1,7 +1,7 @@
-## 1. Cancellation deadline
+## 1. Durations with unit
 
-- [x] 1.1 `DeadlineUnit` helpers with unit tests (split 1440 → 1 day, 90 → 90 minutes, 120 → 2 hours, convert back)
-- [x] 1.2 Number + unit input in the resource form, resx (en, de); verified by bindings for the four "Cancellation deadline with unit" scenarios and the existing "Disable self-cancellation"
+- [x] 1.1 `TimeUnit` helpers with unit tests (split 1440 → 1 day, 90 → 90 minutes, 120 → 2 hours, only offered units, units up to a maximum, convert back)
+- [x] 1.2 `DurationField` (number + unit in one field) for slot length, minimum duration, buffers and cancellation deadline in the resource form, resx (en, de); bUnit tests; verified by bindings for the "Durations with unit" scenarios, "Validation error" and "Disable self-cancellation"
 
 ## 2. New option from the resource form
 
@@ -10,7 +10,7 @@
 
 ## 3. Docs
 
-- [x] 3.1 Update `docs/features/` resource page (deadline unit, new option)
+- [x] 3.1 Update `docs/features/` resource page (duration units, new option)
 
 ## Workflow follow-up
 

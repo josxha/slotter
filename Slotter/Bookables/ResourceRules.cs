@@ -1,3 +1,5 @@
+using Slotter.Time;
+
 namespace Slotter.Bookables;
 
 /// <summary>A validation problem. <see cref="Field"/> is one of <see cref="ResourceFields"/>; UI text from resx <c>Res_Err_{Code}</c>.</summary>
@@ -142,7 +144,7 @@ public static class ResourceRules
         if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
         {
             issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
-                Resource.MaxCancellationDeadlineMinutes / (int)DeadlineUnit.Days, Resource.MaxCancellationDeadlineMinutes));
+                Resource.MaxCancellationDeadlineMinutes / (int)TimeUnit.Days, Resource.MaxCancellationDeadlineMinutes));
         }
 
         if (r.DefaultScheduleId <= 0)

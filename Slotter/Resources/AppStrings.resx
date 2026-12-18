@@ -1417,13 +1417,13 @@
     <value>Number of parallel bookings</value>
   </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
-    <value>Slot length (minutes)</value>
+    <value>Slot length</value>
   </data>
   <data name="Res_Form_SlotMinutesHelp" xml:space="preserve">
     <value>Bookings start and end on this grid</value>
   </data>
   <data name="Res_Form_MinDuration" xml:space="preserve">
-    <value>Minimum duration (minutes)</value>
+    <value>Minimum duration</value>
   </data>
   <data name="Res_Form_MinDurationHelp" xml:space="preserve">
     <value>Empty = one slot</value>
@@ -3860,16 +3860,16 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
-  <data name="Res_Form_DeadlineUnit" xml:space="preserve">
+  <data name="Duration_Unit" xml:space="preserve">
     <value>Unit</value>
   </data>
-  <data name="Res_DeadlineUnit_Minutes" xml:space="preserve">
+  <data name="TimeUnit_Minutes" xml:space="preserve">
     <value>minutes</value>
   </data>
-  <data name="Res_DeadlineUnit_Hours" xml:space="preserve">
+  <data name="TimeUnit_Hours" xml:space="preserve">
     <value>hours</value>
   </data>
-  <data name="Res_DeadlineUnit_Days" xml:space="preserve">
+  <data name="TimeUnit_Days" xml:space="preserve">
     <value>days</value>
   </data>
   <data name="Res_Form_NewOption" xml:space="preserve">
@@ -3921,13 +3921,13 @@ this is a reminder of an event you registered for.
     <value>not paid</value>
   </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
-    <value>Buffer before (minutes)</value>
+    <value>Buffer before</value>
   </data>
   <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
     <value>Kept free before each booking, e.g. for setup.</value>
   </data>
   <data name="Res_Form_BufferAfter" xml:space="preserve">
-    <value>Buffer after (minutes)</value>
+    <value>Buffer after</value>
   </data>
   <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
     <value>Kept free after each booking, e.g. for cooling or cleaning.</value>

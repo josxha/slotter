@@ -4,25 +4,37 @@ using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Bookables;
+using Slotter.Time;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
 
-/// <summary>Resource form: cancellation deadline with unit and new options created in the form.</summary>
+/// <summary>Resource form: durations with unit and new options created in the form.</summary>
 public sealed partial class ResourceSteps
 {
     /// <summary>The resource form a step left open for the next step, or null.</summary>
     private IPage? _form;
 
-    [Given(@"^""([^""]+)"" has the cancellation deadline (\d+) minutes$")]
-    public async Task HasDeadline(string name, int minutes)
+    /// <summary>The duration fields of the resource form as the scenarios name them.</summary>
+    private const string Duration = "(cancellation deadline|slot length|minimum duration|buffer before|buffer after)";
+
+    [Given(@"^""([^""]+)"" has the " + Duration + @" (\d+) minutes$")]
+    public async Task HasDuration(string name, string field, int minutes)
     {
         await EnsureCatalogAsync();
         var admin = await driver.AdministratorAsync();
         using var scope = driver.Server.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<ResourceService>();
         var resource = (await service.GetAsync(driver.Resource(name)))!;
-        resource.CancellationDeadlineMinutes = minutes;
+        Action<int> set = field switch
+        {
+            "cancellation deadline" => m => resource.CancellationDeadlineMinutes = m,
+            "slot length" => m => resource.SlotMinutes = m,
+            "minimum duration" => m => resource.MinDurationMinutes = m,
+            "buffer before" => m => resource.BufferBeforeMinutes = m,
+            _ => m => resource.BufferAfterMinutes = m,
+        };
+        set(minutes);
         Assert.True((await service.SaveAsync(admin, resource)).Succeeded);
     }
 
@@ -36,17 +48,17 @@ public sealed partial class ResourceSteps
     [When(@"^the user opens the form of ""([^""]+)""$")]
     public async Task OpenForm(string name) => _form = await OpenEditAsync(name);
 
-    [When(@"^the user enters the cancellation deadline (\d+) (minutes?|hours?|days?) for ""([^""]+)"" and saves$")]
-    public async Task EnterDeadline(string value, string unit, string name)
+    [When(@"^the user enters the " + Duration + @" (\d+) (minutes?|hours?|days?) for ""([^""]+)"" and saves$")]
+    public async Task EnterDuration(string field, string value, string unit, string name)
     {
         var page = await OpenEditAsync(name);
-        await SlotterDriver.FillAsync(DeadlineField(page), value);
-        await UnitField(page).ClickAsync();
-        await page.GetByRole(AriaRole.Option, new() { Name = UnitText(unit), Exact = true }).ClickAsync();
-        await Expect(UnitField(page)).ToHaveValueAsync(UnitText(unit));
+        await SlotterDriver.FillAsync(NumberField(page, field), value);
+        await UnitField(page, field).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = UnitText(ParseUnit(unit)), Exact = true }).ClickAsync();
+        await Expect(UnitField(page, field)).ToHaveValueAsync(UnitText(ParseUnit(unit)));
         await SaveAsync(page);
         await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })
-            .Or(SlotterDriver.FieldError(page, DeadlineField(page)))).ToBeVisibleAsync();
+            .Or(SlotterDriver.FieldError(page, NumberField(page, field)))).ToBeVisibleAsync();
     }
 
     /// <summary>Opens the form of <paramref name="name"/> and changes the price without saving.</summary>
@@ -101,24 +113,34 @@ public sealed partial class ResourceSteps
     }
 
     /// <summary>The form shows the stored minutes; the largest dividing unit is checked by the "Shown in …" scenarios.</summary>
-    [Then(@"^""([^""]+)"" has the cancellation deadline (\d+) minutes$")]
-    public async Task HasDeadlineShown(string name, int minutes)
+    [Then(@"^""([^""]+)"" has the " + Duration + @" (\d+) minutes$")]
+    public async Task HasDurationShown(string name, string field, int minutes)
     {
         await Expect((await driver.PageAsync()).GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
         var page = await OpenEditAsync(name);
-        var (value, unit) = DeadlineUnits.Split(minutes);
-        await ExpectDeadlineAsync(page, value, unit);
+        var (value, unit) = TimeUnits.Split(minutes, Units(field));
+        await ExpectDurationAsync(page, field, value, unit);
     }
 
-    [Then(@"^the cancellation deadline shows (\d+) (minutes?|hours?|days?)$")]
-    public async Task DeadlineShows(int value, string unit) => await ExpectDeadlineAsync(_form!, value, ParseUnit(unit));
+    [Then(@"^the " + Duration + @" shows (\d+) (minutes?|hours?|days?)$")]
+    public async Task DurationShows(string field, int value, string unit) => await ExpectDurationAsync(_form!, field, value, ParseUnit(unit));
+
+    [Then(@"^the " + Duration + @" offers the units (\w+) and (\w+)$")]
+    public async Task OffersUnits(string field, string first, string second)
+    {
+        var page = _form!;
+        await UnitField(page, field).ClickAsync();
+        var options = page.GetByRole(AriaRole.Option);
+        await Expect(options).ToHaveTextAsync([UnitText(ParseUnit(first)), UnitText(ParseUnit(second))]);
+        await page.Keyboard.PressAsync("Escape");
+    }
 
     [Then(@"^an error is shown at the cancellation deadline$")]
     public async Task DeadlineError()
     {
         var page = await driver.PageAsync();
-        await Expect(SlotterDriver.FieldError(page, DeadlineField(page)))
-            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", Resource.MaxCancellationDeadlineMinutes / (int)DeadlineUnit.Days,
+        await Expect(SlotterDriver.FieldError(page, NumberField(page, "cancellation deadline")))
+            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", Resource.MaxCancellationDeadlineMinutes / (int)TimeUnit.Days,
                 Resource.MaxCancellationDeadlineMinutes));
     }
 
@@ -165,22 +187,33 @@ public sealed partial class ResourceSteps
         await Expect(page.GetByText(driver.Text("Res_Form_NoOptions"), new() { Exact = true })).ToBeVisibleAsync();
     }
 
-    private async Task ExpectDeadlineAsync(IPage page, int value, DeadlineUnit unit)
+    private async Task ExpectDurationAsync(IPage page, string field, int value, TimeUnit unit)
     {
-        await Expect(DeadlineField(page)).ToHaveValueAsync(value.ToString(driver.Culture));
-        await Expect(UnitField(page)).ToHaveValueAsync(driver.Text($"Res_DeadlineUnit_{unit}"));
+        await Expect(NumberField(page, field)).ToHaveValueAsync(value.ToString(driver.Culture));
+        await Expect(UnitField(page, field)).ToHaveValueAsync(UnitText(unit));
     }
 
-    private ILocator DeadlineField(IPage page) => page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"), new() { Exact = true });
-
-    private ILocator UnitField(IPage page) => page.GetByLabel(driver.Text("Res_Form_DeadlineUnit"), new() { Exact = true });
-
-    private string UnitText(string unit) => driver.Text($"Res_DeadlineUnit_{ParseUnit(unit)}");
-
-    private static DeadlineUnit ParseUnit(string unit) => unit.TrimEnd('s') switch
+    private ILocator NumberField(IPage page, string field) => page.GetByLabel(driver.Text(field switch
     {
-        "minute" => DeadlineUnit.Minutes,
-        "hour" => DeadlineUnit.Hours,
-        _ => DeadlineUnit.Days,
+        "cancellation deadline" => "Res_Form_CancellationDeadline",
+        "slot length" => "Res_Form_SlotMinutes",
+        "minimum duration" => "Res_Form_MinDuration",
+        "buffer before" => "Res_Form_BufferBefore",
+        _ => "Res_Form_BufferAfter",
+    }), new() { Exact = true });
+
+    /// <summary>The unit select in the field of the number; it has no label of its own.</summary>
+    private ILocator UnitField(IPage page, string field) => page.Locator(".duration-field").Filter(new() { Has = NumberField(page, field) })
+        .GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Duration_Unit"), Exact = true });
+
+    private static IReadOnlyList<TimeUnit> Units(string field) => field == "slot length" ? TimeUnits.UpTo(Resource.MaxSlotMinutes) : TimeUnits.All;
+
+    private string UnitText(TimeUnit unit) => driver.Text($"TimeUnit_{unit}");
+
+    private static TimeUnit ParseUnit(string unit) => unit.TrimEnd('s') switch
+    {
+        "minute" => TimeUnit.Minutes,
+        "hour" => TimeUnit.Hours,
+        _ => TimeUnit.Days,
     };
 }

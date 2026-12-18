@@ -13,10 +13,12 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
     | Group | Optional [resource group](resource-groups.md) for ordering and filtering. |
     | Price per hour | 0 or more, 2 decimals, in the instance currency (see [Configuration](../get-started/configuration.md)). |
     | Instances | Parallel bookings, 1–100. |
-    | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
-    | Minimum duration | Multiple of the slot length. Empty = one slot. |
-    | Buffer before, Buffer after | Minutes kept free before and after each booking, 0–1440, multiple of the slot length. Default 0. |
-    | Cancellation deadline | Time before the start until which users can cancel their own bookings, as a number in minutes, hours or days, at most 365 days. Default 1 day. Empty = users cannot cancel; staff can. |
+    | Slot length | Bookings start and end on this grid. 5–240 minutes, must divide 24 hours. |
+    | Minimum duration | Multiple of the slot length, e.g. 1 day for loans. Empty = one slot. |
+    | Buffer before, Buffer after | Time kept free before and after each booking, at most 1 day, multiple of the slot length. Default 0. |
+    | Cancellation deadline | Time before the start until which users can cancel their own bookings, at most 365 days. Default 1 day. Empty = users cannot cancel; staff can. |
+
+    Durations are entered as a number and a unit (minutes, hours or days) in one field. A saved value is shown in the largest unit that fits evenly.
 
 3. Select the default opening hours and the booking end rule:
     - **Within opening hours**: the whole booking lies in the opening hours.
@@ -54,4 +56,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md) and its [open change](https://github.com/josxha/slotter/blob/main/openspec/changes/improve-resource-form/specs/resource-management-ui/spec.md) (deadline unit, new option).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md) and its [open change](https://github.com/josxha/slotter/blob/main/openspec/changes/improve-resource-form/specs/resource-management-ui/spec.md) (durations with unit, new option).

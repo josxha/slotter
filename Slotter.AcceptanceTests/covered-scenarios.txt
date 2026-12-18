@@ -554,6 +554,8 @@ resource-groups: Log creation
 resource-groups: No group
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
+resource-management-ui: Borrowed by the day
+resource-management-ui: Buffer shown in hours
 resource-management-ui: Cancel deletion
 resource-management-ui: Configured currency
 resource-management-ui: Create an option while editing
@@ -569,10 +571,12 @@ resource-management-ui: Option name already used
 resource-management-ui: Second machine of the same kind
 resource-management-ui: Shown in days
 resource-management-ui: Shown in minutes
+resource-management-ui: Slot length in hours
 resource-management-ui: Sort and search
 resource-management-ui: Too long
 resource-management-ui: Two days
 resource-management-ui: Unauthorized user
+resource-management-ui: Units up to the maximum
 resource-management-ui: Validation error
 resource-management-ui: Without permission
 resource-options: Create an option
