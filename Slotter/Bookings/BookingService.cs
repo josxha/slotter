@@ -42,6 +42,9 @@ public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadO
 public sealed record BookingPerson(string Id, string UserName, string? FullName)
 {
     public string Display => FullName is null ? UserName : $"{FullName} ({UserName})";
+
+    /// <summary>Text of a person in user fields; one delegate for the field text and its search (see SelectedFirstSearch).</summary>
+    public static string Describe(BookingPerson? person) => person?.Display ?? "";
 }
 
 /// <param name="Booking">With items, values and attributes; not tracked.</param>
