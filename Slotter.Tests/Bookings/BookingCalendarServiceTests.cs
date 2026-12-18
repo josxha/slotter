@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Bookables;
@@ -39,6 +40,55 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Equal(["Bambu X1", "Prusa MK4", "Laser cutter", "Zeta"], all.Resources.Select(r => r.Name));
         Assert.Equal(["Laser cutter"], laser.Resources.Select(r => r.Name));
         Assert.Equal(["3D printing", "Laser"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
+    }
+
+    [Fact]
+    public async Task Resource_filter_adds_single_resources_to_the_groups()
+    {
+        await InitAsync();
+        var printing = await GroupAsync("3D printing");
+        var laserGroup = await GroupAsync("Laser");
+        var mk4 = await CreateResourceAsync("Prusa MK4", r => r.GroupId = printing);
+        var xl = await CreateResourceAsync("Prusa XL", r => r.GroupId = printing);
+        await CreateResourceAsync("Laser cutter", r => r.GroupId = laserGroup);
+
+        var single = await _calendar.GetDayAsync(P(Jdoe), Monday, [], [xl]);
+        var both = await _calendar.GetDayAsync(P(Jdoe), Monday, [laserGroup], [xl]);
+        var week = await _calendar.GetWeekAsync(P(Jdoe), Monday, DayOfWeek.Monday, [], [mk4]);
+
+        Assert.Equal(["Prusa XL"], single.Resources.Select(r => r.Name));
+        Assert.Equal(["Prusa XL", "Laser cutter"], both.Resources.Select(r => r.Name));
+        Assert.All(week, d => Assert.Equal(["Prusa MK4"], d.Resources.Select(r => r.Name)));
+        Assert.Equal(["Laser cutter", "Prusa MK4", "Prusa XL"], (await _calendar.GetResourcesAsync()).Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task Range_cuts_bookings_beyond_closing_and_extends_to_bookings_outside()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r => r.EndRule = EndRule.EndMayExceed);
+        await BookAsync(Jdoe, At(Monday, "17:00"), At(Monday, "22:00"), laser);
+        // Outside the opening hours (e.g. kept after the hours changed): stored directly, the rules would reject it.
+        await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<Slotter.Data.ApplicationDbContext>>()
+                         .CreateDbContextAsync())
+        {
+            db.Bookings.Add(new Booking
+            {
+                UserId = Anna.Id, Start = At(Monday.AddDays(1), "19:00"), End = At(Monday.AddDays(1), "20:00"),
+                ResourceId = laser, ResourceName = "Laser cutter",
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var monday = await DayAsync(Jdoe, Monday);
+        var tuesday = await DayAsync(Jdoe, Monday.AddDays(1));
+
+        Assert.Equal((At(Monday, "12:00"), At(Monday, "18:00")), (monday.From, monday.To));
+        var entry = Assert.Single(Assert.Single(monday.Resources).Rows.SelectMany(r => r));
+        Assert.Equal((At(Monday, "17:00"), At(Monday, "18:00")), (entry.Start, entry.End));
+        Assert.Equal((At(Monday, "17:00"), At(Monday, "22:00")), (entry.LabelStart, entry.LabelEnd));
+        Assert.Equal("k0", entry.Key); // a key of the response, not the booking id
+        Assert.Equal((At(Monday.AddDays(1), "12:00"), At(Monday.AddDays(1), "20:00")), (tuesday.From, tuesday.To));
     }
 
     [Fact]
@@ -123,12 +173,13 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var day = await DayAsync(Jdoe, Monday);
 
         var lsRow = day.Resources.Single(r => r.Id == ls);
-        Assert.Equal((2, (int?)2), (lsRow.Rows.Count, lsRow.FreeRowCount));
+        Assert.Equal((2, true), (lsRow.Rows.Count, lsRow.FreeRow));
         var printerRow = day.Resources.Single(r => r.Id == printer);
         var entry = Assert.Single(Assert.Single(printerRow.Rows));
         Assert.Equal((CalendarEntryKind.Blocked, "Maintenance", 1, 2), (entry.Kind, entry.Reason, entry.Blocked, entry.Instances));
         Assert.Equal((At(Monday, "12:00"), At(Monday, "18:00")), (entry.Start, entry.End)); // clipped to the shown range
-        Assert.Equal(1, printerRow.FreeRowCount);
+        Assert.Equal((At(Monday, "08:00"), At(Monday, "18:00")), (entry.LabelStart, entry.LabelEnd)); // label keeps the real period
+        Assert.True(printerRow.FreeRow);
     }
 
     [Fact]
@@ -185,10 +236,11 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var (used, blocked) = await EntriesAsync(Jdoe);
         Assert.Equal(("Laser cutter introduction", (string?)null, (int?)null, (int?)null), (used.EventName, used.UserName, used.BookingId, used.EventId));
         Assert.Equal((CalendarEntryKind.Blocked, "Laser cutter introduction", (int?)null), (blocked.Kind, blocked.EventName, blocked.EventId));
+        Assert.Equal((CalendarEntryKind.Event, "k0", "k0"), (used.Kind, used.Key, blocked.Key)); // same event, no id
 
         // The responsible user without "Manage events" opens the own booking.
         (used, _) = await EntriesAsync(Ben);
-        Assert.Equal((CalendarEntryKind.OwnBooking, "Laser cutter introduction", (int?)null), (used.Kind, used.EventName, used.EventId));
+        Assert.Equal((CalendarEntryKind.Event, "Laser cutter introduction", (int?)null), (used.Kind, used.EventName, used.EventId));
         var bookingId = used.BookingId;
         Assert.NotNull(bookingId);
 

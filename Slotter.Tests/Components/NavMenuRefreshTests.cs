@@ -18,6 +18,8 @@ public sealed class NavMenuRefreshTests : PageTestContext
         await App.CreateUserAsync("admin");
         await SignInAsync("anna");
         var menu = RenderPage<NavMenu>();
+        // Wait for the first check to finish; otherwise it may cache the old permissions after the clock moves.
+        menu.WaitForAssertion(() => Assert.Contains("calendar", Hrefs(menu)));
         Assert.DoesNotContain("blocked-times", Hrefs(menu));
         Assert.Empty(menu.FindAll("[data-testid='nav-category']"));
 
