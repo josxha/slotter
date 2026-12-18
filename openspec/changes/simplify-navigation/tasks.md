@@ -1,6 +1,6 @@
 ## 1. Navigation
 
-- [x] 1.1 Replace the collapsible group by top-level entries under category headings, move "Blocked times" to the daily entries in `NavMenu.razor`/`AdminNavGroup.razor`; update AGENTS.md navigation convention; verified by updated bindings for the navigation scenarios of role-management-ui, data-cleanup-ui, user-management-ui and the "administration navigation" scenarios of other capabilities
+- [x] 1.1 Replace the collapsible group by top-level entries under category headings, move "Blocked times" to the daily entries in `NavMenu.razor` (replaces `AdminNavGroup.razor`); update AGENTS.md navigation convention; verified by updated bindings for the navigation scenarios of role-management-ui, data-cleanup-ui, user-management-ui and the "administration navigation" scenarios of other capabilities
 - [x] 1.2 Update menu descriptions in `docs/features/` and the home page screenshot if the menu is visible (no home page screenshot in `docs/`)
 
 ## 2. Return URL

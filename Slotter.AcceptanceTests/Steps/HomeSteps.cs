@@ -194,7 +194,7 @@ public sealed class HomeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(page.GetByTestId("home-actions").GetByRole(AriaRole.Link, new() { Name = button, Exact = true })).ToBeVisibleAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+        await Expect(NavigationSteps.Content(page).GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
     }
 
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);

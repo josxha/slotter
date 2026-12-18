@@ -28,7 +28,7 @@ None.
 
 ## Impact
 
-- `NavMenu.razor`, `AdminNavGroup.razor`, home page actions (category headings plus top-level entries), AGENTS.md convention for navigation entries.
+- `NavMenu.razor` (replaces `AdminNavGroup.razor`), home page actions (category headings plus top-level entries), AGENTS.md convention for navigation entries.
 - Sign-in redirect (local login, LDAP, OIDC callbacks) checks the target page's authorization.
 - Acceptance steps "opens the "Administration" group"; new scenario for the return URL.
 - `docs/features/` pages that describe the menu.

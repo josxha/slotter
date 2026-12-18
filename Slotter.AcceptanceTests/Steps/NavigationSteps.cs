@@ -141,7 +141,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
         await driver.ExpectNoAccessDeniedAsync();
         var page = await driver.PageAsync();
         await Expect(page).ToHaveTitleAsync($"{title} | Slotter");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();
+        await Expect(Content(page).GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();
         await Expect(NavLink(page, title)).ToBeVisibleAsync();
     }
 
@@ -149,6 +149,9 @@ public sealed class NavigationSteps(SlotterDriver driver)
 
     /// <summary>The main navigation.</summary>
     internal static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
+
+    /// <summary>The page content without the navigation, whose category headings can have the same name as a page heading.</summary>
+    internal static ILocator Content(IPage page) => page.Locator(".mud-main-content");
 
     internal static ILocator NavLink(IPage page, string name) =>
         Navigation(page).GetByRole(AriaRole.Link, new() { NameRegex = Patterns.IgnoreCase(name) });
