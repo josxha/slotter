@@ -87,6 +87,39 @@ public sealed class UserAdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Unknown_account_is_not_found()
+    {
+        await InitAsync();
+
+        Assert.Equal(UserIssueCodes.NotFound, Assert.Single((await _service.UpdateAsync(Admin, "missing", Input("x"))).Issues).Code);
+        Assert.Equal(UserIssueCodes.NotFound, Assert.Single((await _service.SetDeactivatedAsync(Admin, "missing", true)).Issues).Code);
+        Assert.Equal(UserIssueCodes.NotFound, Assert.Single((await _service.DeleteOwnAccountAsync("missing")).Issues).Code);
+        Assert.Equal(UserIssueCodes.NotFound, Assert.Single((await _service.SetPasswordAsync(Admin, "missing", "Other-456")).Issues).Code);
+        Assert.Equal(UserIssueCodes.PasswordRequired, Assert.Single((await _service.SetPasswordAsync(Admin, "missing", "")).Issues).Code);
+    }
+
+    [Fact]
+    public async Task Setting_the_current_state_again_changes_nothing()
+    {
+        await InitAsync();
+        var id = await CreateAsync("ben");
+        Assert.True((await _service.SetDeactivatedAsync(Admin, id, true)).Succeeded);
+        var events = (await _f.EventsAsync()).Count;
+
+        Assert.True((await _service.SetDeactivatedAsync(Admin, id, true)).Succeeded);
+
+        Assert.Equal(events, (await _f.EventsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Own_account_cannot_be_deactivated()
+    {
+        await InitAsync();
+
+        Assert.Equal(UserIssueCodes.OwnAccount, Assert.Single((await _service.SetDeactivatedAsync(Admin, _admin.Id, true)).Issues).Code);
+    }
+
+    [Fact]
     public async Task Create_with_password_sends_no_email()
     {
         await InitAsync();

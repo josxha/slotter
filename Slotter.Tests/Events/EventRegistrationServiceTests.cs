@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,33 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
 
     private async Task<string> CreateRoleAsync(string name, params string[] permissions) =>
         (await F.Roles(Scope).SaveAsync(Admin, null, name, permissions)).Id!;
+
+    [Fact]
+    public async Task Anonymous_user_and_unknown_ids_are_refused()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input());
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+
+        Assert.Empty(await _service.GetOverviewAsync(anonymous, new EventOverviewFilter()));
+        Assert.Null(await _service.GetPageAsync(anonymous, id));
+        Assert.Empty(await _service.GetMineAsync(anonymous, true));
+        Assert.Equal(RegistrationProblemCode.NotAllowed, Assert.Single((await _service.RegisterAsync(anonymous, id, NoAnswers, true)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.NotAllowed, Assert.Single((await _service.CancelOwnAsync(anonymous, id)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.NotFound, Assert.Single((await _service.RegisterAsync(P(Jdoe), 999, NoAnswers, true)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.NotFound, Assert.Single((await _service.SetPaidAsync(Admin, 999, true)).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Overview_search_matches_name_and_description()
+    {
+        await InitAsync();
+        await CreateAsync(Input("Laser cutter introduction"));
+        await CreateAsync(Input("Soldering basics") with { Description = null });
+
+        Assert.Equal(["Laser cutter introduction"], (await _service.GetOverviewAsync(P(Jdoe), new EventOverviewFilter(Search: "safety"))).Select(e => e.Name));
+        Assert.Equal(["Soldering basics"], (await _service.GetOverviewAsync(P(Jdoe), new EventOverviewFilter(Search: "SOLDER"))).Select(e => e.Name));
+    }
 
     [Fact]
     public async Task Register_confirms_notifies_and_logs()

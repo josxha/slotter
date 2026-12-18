@@ -72,6 +72,24 @@ public sealed class ProfilePageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Registration_without_a_required_value_shows_an_error_and_creates_no_account()
+    {
+        using var client = _factory.Client();
+        var response = await client.PostFormAsync("/account/register", "register", new()
+        {
+            ["Input.Email"] = "anna@example.org",
+            ["Input.Password"] = Password,
+            ["Input.ConfirmPassword"] = Password,
+            ["Input.Values[0].Value"] = "",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("This field is required.", await response.Content.ReadAsStringAsync());
+        using var scope = _factory.Services.CreateScope();
+        Assert.Null(await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync("anna@example.org"));
+    }
+
+    [Fact]
     public async Task Personal_data_download_contains_attribute_values()
     {
         var response = await _client.PostFormAsync("/account/manage/download-personal-data", null, [], formPage: "/account/manage/personal-data");
