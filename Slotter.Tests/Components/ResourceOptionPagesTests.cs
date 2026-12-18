@@ -86,15 +86,14 @@ public sealed class ResourceOptionPagesTests : PageTestContext
 
         // The second radio of the first value: usable by the selected roles only.
         await page.InvokeAsync(() => page.FindAll("input[type='radio']")[1].ClickAsync(new()));
-        page.WaitForState(() => page.FindComponents<MudBlazor.MudSelect<string>>().Count == 1);
-        var roles = page.FindComponent<MudBlazor.MudSelect<string>>();
-        var role = await WithAsync<RoleManager<IdentityRole>, IdentityRole?>(r => r.FindByNameAsync("Resin trained"));
-        await roles.InvokeAsync(() => roles.Instance.SelectOption(role!.Id));
+        page.WaitForElement("input[aria-label='Roles']");
+        await SelectAsync(page, "Roles", "Resin trained");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
         var acrylic = Assert.Single((await FindAsync("Material"))!.Values, v => !v.UsableByAll);
-        Assert.Equal(role.Id, Assert.Single(acrylic.Roles).RoleId);
+        var role = await WithAsync<RoleManager<IdentityRole>, IdentityRole?>(r => r.FindByNameAsync("Resin trained"));
+        Assert.Equal(role!.Id, Assert.Single(acrylic.Roles).RoleId);
     }
 
     [Fact]

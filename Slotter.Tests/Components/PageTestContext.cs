@@ -8,6 +8,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Slotter.Bookables;
+using Slotter.Bookings;
+using Slotter.OpeningHours;
+using Slotter.Tests.Authorization;
+using Slotter.Tests.Bookables;
+using Slotter.Tests.OpeningHours;
+using Microsoft.EntityFrameworkCore;
 using Slotter.Data;
 using Slotter.Tests.Web;
 
@@ -22,7 +31,30 @@ public abstract class PageTestContext : IAsyncLifetime
 {
     private IServiceScope? _scope;
 
-    protected SlotterWebFactory App { get; } = new();
+    /// <summary>Monday of the test week; the clock starts at 09:00 local time on this day.</summary>
+    protected static readonly DateTime Monday = new(2027, 1, 4);
+
+    protected AccessControlFixture.ManualTimeProvider Clock { get; } = new();
+
+    protected SlotterWebFactory App { get; }
+
+    private int? _lab;
+
+    protected PageTestContext()
+    {
+        Clock.SetLocal(Monday.AddHours(9));
+        App = new ClockedApp(Clock);
+    }
+
+    /// <summary>The application with the test clock.</summary>
+    private sealed class ClockedApp(TimeProvider clock) : SlotterWebFactory
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
+    }
 
     protected BunitContext Context { get; } = new();
 
@@ -64,8 +96,42 @@ public abstract class PageTestContext : IAsyncLifetime
         return await action(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
+    /// <summary>The popover provider of the last <see cref="RenderPage{TPage}"/>; open select lists and menus render here.</summary>
+    protected IRenderedComponent<MudPopoverProvider>? Popovers { get; private set; }
+
     /// <summary>The dialog provider of the last <see cref="RenderPage{TPage}"/>; dialogs and message boxes render here.</summary>
     protected IRenderedComponent<MudDialogProvider>? Dialogs { get; private set; }
+
+    /// <summary>Runs <paramref name="query"/> on a new database context of the application.</summary>
+    protected async Task<TResult> DbAsync<TResult>(Func<ApplicationDbContext, Task<TResult>> query)
+    {
+        using var scope = App.Services.CreateScope();
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        return await query(db);
+    }
+
+    /// <summary>Creates resource <paramref name="name"/>, bookable by all, with opening hours "Lab" (Monday–Friday 12:00–18:00).</summary>
+    protected async Task<int> ResourceAsync(string name, Action<Resource>? configure = null)
+    {
+        _lab ??= (await WithAsync<OpeningHoursService, OpeningHoursResult>(s =>
+            s.SaveAsync(User, new OpeningHoursSchedule { Name = "Lab" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "12:00", "18:00")))).Id!.Value;
+        var resource = ResourceRulesTests.Valid(name);
+        resource.DefaultScheduleId = _lab.Value;
+        resource.BookableByAll = true;
+        configure?.Invoke(resource);
+        var result = await WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(User, resource));
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return result.Id!.Value;
+    }
+
+    /// <summary>Books <paramref name="resourceId"/> for <paramref name="user"/> from <paramref name="start"/> to <paramref name="end"/> (local times).</summary>
+    protected async Task<int> BookAsync(ApplicationUser user, int resourceId, DateTime start, DateTime end)
+    {
+        var request = new BookingRequest(user.Id, start, end, [new BookingRequestItem(resourceId, [])]);
+        var result = await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(user), request));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        return result.Id!.Value;
+    }
 
     /// <summary>Renders page <typeparamref name="TPage"/> for <see cref="User"/> next to the providers MudBlazor needs.</summary>
     protected IRenderedComponent<TPage> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null)
@@ -73,7 +139,7 @@ public abstract class PageTestContext : IAsyncLifetime
     {
         if (Dialogs is null)
         {
-            Context.Render<MudPopoverProvider>();
+            Popovers = Context.Render<MudPopoverProvider>();
             Dialogs = Context.Render<MudDialogProvider>();
             Context.Render<MudSnackbarProvider>();
         }
@@ -105,6 +171,16 @@ public abstract class PageTestContext : IAsyncLifetime
         cut.InvokeAsync(() => cut.FindAll("button")
             .Single(b => b.TextContent.Trim() == text || b.GetAttribute("aria-label") == text)
             .ClickAsync(new MouseEventArgs()));
+
+    /// <summary>Opens the select labelled <paramref name="label"/> and clicks its item <paramref name="item"/>.</summary>
+    protected async Task SelectAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string item) where TComponent : IComponent
+    {
+        var input = cut.FindAll("input[role='combobox']").Single(i => i.GetAttribute("aria-label") == label);
+        await cut.InvokeAsync(() => input.Closest(".mud-input-control")!.MouseDownAsync(new MouseEventArgs()));
+        var popovers = Popovers!;
+        popovers.WaitForAssertion(() => Assert.Contains(popovers.FindAll(".mud-list-item"), i => i.TextContent.Trim() == item));
+        await popovers.InvokeAsync(() => popovers.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == item).ClickAsync(new MouseEventArgs()));
+    }
 
     /// <summary>Waits for the open dialog's button <paramref name="text"/> and clicks it.</summary>
     protected async Task AnswerDialogAsync(string text)
