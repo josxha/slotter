@@ -50,7 +50,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
     {
         await UserAsync(userName);
         await driver.CreateResourceAsync("Laser cutter");
-        var id = await driver.BookAsync(userName, ["Laser cutter"], driver.Day(days, 13), driver.Day(days, 14), note: note);
+        var id = await driver.BookAsync(userName, "Laser cutter", driver.Day(days, 13), driver.Day(days, 14), note: note);
         _bookings.Add(id);
         return id;
     }
@@ -71,14 +71,14 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
     private async Task SnapshotAsync()
     {
         await using var db = await driver.DbAsync();
-        _before = await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.Items.Count, b.UserId));
+        _before = await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId, b.UserId));
         _before[-1] = (await db.Users.CountAsync(), null);
     }
 
     private async Task ExpectUnchangedAsync()
     {
         await using var db = await driver.DbAsync();
-        Assert.Equal(_before.Where(b => b.Key >= 0).OrderBy(b => b.Key), (await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.Items.Count, b.UserId))).OrderBy(b => b.Key));
+        Assert.Equal(_before.Where(b => b.Key >= 0).OrderBy(b => b.Key), (await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId, b.UserId))).OrderBy(b => b.Key));
         Assert.Equal(_before[-1].Count, await db.Users.CountAsync());
     }
 
@@ -241,7 +241,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         // A change by staff adds a history entry.
         await driver.CreateUserAsync("assistant", [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
         var current = (await BookingAsync(id)).Booking;
-        var request = new BookingRequest(current.UserId!, current.Start, current.End, [new BookingRequestItem(driver.Resource("Laser cutter"), [])], note + ", white");
+        var request = new BookingRequest(current.UserId!, current.Start, current.End, driver.Resource("Laser cutter"), [], note + ", white");
         await driver.Server.AtAsync(driver.Day(TwoYears - 1, 9), async () =>
             Assert.True((await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal("assistant"), id, current.ChangedAt, request))).Succeeded));
         Assert.NotEmpty((await BookingAsync(id)).History);
@@ -257,7 +257,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         Assert.True(_result!.Succeeded);
         var details = await BookingAsync(_bookings.Single());
         var booking = details.Booking;
-        Assert.Equal(("Laser cutter", driver.Day(TwoYears, 13), driver.Day(TwoYears, 14)), (booking.Items.Single().ResourceName, booking.Start, booking.End));
+        Assert.Equal(("Laser cutter", driver.Day(TwoYears, 13), driver.Day(TwoYears, 14)), (booking.ResourceName, booking.Start, booking.End));
         Assert.Null(details.User);
         Assert.Null(booking.Note);
         Assert.Empty(booking.Attributes);
@@ -328,8 +328,8 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
     {
         Assert.True(_result!.Succeeded);
         await using var db = await driver.DbAsync();
-        var booking = await db.Bookings.Include(b => b.Items).SingleAsync(b => b.EventId == _event);
-        Assert.Equal(resource, booking.Items.Single().ResourceName);
+        var booking = await db.Bookings.SingleAsync(b => b.EventId == _event);
+        Assert.Equal(resource, booking.ResourceName);
         Assert.Null((await BookingAsync(booking.Id)).User);
         Assert.True(await UserExistsAsync("assistant"));
     }

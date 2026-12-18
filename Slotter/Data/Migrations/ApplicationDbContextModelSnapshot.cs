@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217142858_UniqueAccountEmail";
+    public override string LastMigrationId => "20261218011056_OneResourcePerBooking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -565,8 +565,20 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
 
+                b.Property<decimal>("PricePerHour")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
                 b.Property<DateTime?>("ReminderSentAt")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ResourceName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
@@ -589,6 +601,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ChangedById");
 
                 b.HasIndex("EventId");
+
+                b.HasIndex("ResourceId");
 
                 b.HasIndex("UserId");
 
@@ -668,7 +682,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("BookingChanges");
             });
 
-        modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
+        modelBuilder.Entity("Slotter.Bookings.BookingValue", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -677,38 +691,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
                 b.Property<int>("BookingId")
-                    .HasColumnType("integer");
-
-                b.Property<decimal>("PricePerHour")
-                    .HasPrecision(9, 2)
-                    .HasColumnType("numeric(9,2)");
-
-                b.Property<int>("ResourceId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("ResourceName")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("BookingId");
-
-                b.HasIndex("ResourceId");
-
-                b.ToTable("BookingItems");
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingItemValue", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int>("BookingItemId")
                     .HasColumnType("integer");
 
                 b.Property<string>("OptionName")
@@ -735,11 +717,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("BookingItemId");
+                b.HasIndex("BookingId");
 
                 b.HasIndex("ValueId");
 
-                b.ToTable("BookingItemValues");
+                b.ToTable("BookingValues");
             });
 
         modelBuilder.Entity("Slotter.Data.ApplicationUser", b =>
@@ -1534,6 +1516,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("EventId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Slotter.Bookables.Resource", null)
+                    .WithMany()
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
@@ -1563,26 +1551,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
+        modelBuilder.Entity("Slotter.Bookings.BookingValue", b =>
             {
                 b.HasOne("Slotter.Bookings.Booking", null)
-                    .WithMany("Items")
-                    .HasForeignKey("BookingId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany()
-                    .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingItemValue", b =>
-            {
-                b.HasOne("Slotter.Bookings.BookingItem", null)
                     .WithMany("Values")
-                    .HasForeignKey("BookingItemId")
+                    .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -1780,11 +1753,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.Navigation("Attributes");
 
-                b.Navigation("Items");
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingItem", b =>
-            {
                 b.Navigation("Values");
             });
 

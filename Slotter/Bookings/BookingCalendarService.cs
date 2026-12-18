@@ -91,10 +91,8 @@ public sealed class BookingCalendarService(
 
         var (first, last) = step > 0 ? (closed[0], closed[^1].AddDays(1)) : (closed[^1], closed[0].AddDays(1));
         var ids = list.Select(r => r.Id).ToList();
-        var bookings = await db.BookingItems.AsNoTracking()
-            .Where(i => ids.Contains(i.ResourceId))
-            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.Start < last && first < b.End)
+        var bookings = await db.Bookings.AsNoTracking()
+            .Where(b => ids.Contains(b.ResourceId) && b.CancelledAt == null && b.Start < last && first < b.End)
             .Select(b => new { b.Start, b.End })
             .ToListAsync(ct);
         var booked = closed.Cast<DateTime?>().FirstOrDefault(d => bookings.Any(b => b.Start < d!.Value.AddDays(1) && d.Value < b.End));
@@ -107,7 +105,7 @@ public sealed class BookingCalendarService(
 
     private static readonly Type[] CalendarTypes =
         // Not ApplicationUser: external sign-ins update the account each time; renamed users appear with the minute refresh.
-        [typeof(Booking), typeof(BookingItem), typeof(BlockedTime), typeof(BlockedTimeResource),
+        [typeof(Booking), typeof(BlockedTime), typeof(BlockedTimeResource),
          typeof(IdentityUserRole<string>), typeof(IdentityRoleClaim<string>), typeof(Events.Event)];
 
     private static IEnumerable<int> AllScheduleIds(Resource resource) =>
@@ -140,11 +138,9 @@ public sealed class BookingCalendarService(
             .ToList();
         var ids = list.Select(r => r.Id).ToList();
 
-        var bookings = await db.BookingItems.AsNoTracking()
-            .Where(i => ids.Contains(i.ResourceId))
-            .Join(db.Bookings, i => i.BookingId, b => b.Id, (i, b) => new { i.ResourceId, Booking = b })
-            .Where(x => x.Booking.CancelledAt == null && x.Booking.Start < last && first < x.Booking.End)
-            .Select(x => new BookingRow(x.ResourceId, x.Booking.Id, x.Booking.Start, x.Booking.End, x.Booking.UserId, x.Booking.EventId))
+        var bookings = await db.Bookings.AsNoTracking()
+            .Where(b => ids.Contains(b.ResourceId) && b.CancelledAt == null && b.Start < last && first < b.End)
+            .Select(b => new BookingRow(b.ResourceId, b.Id, b.Start, b.End, b.UserId, b.EventId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources)

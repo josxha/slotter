@@ -131,7 +131,7 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
     private async Task<BookingResult> BookAsync(string userName, string resource, DateTime start, DateTime end)
     {
         await UserAsync(userName);
-        var request = new BookingRequest(driver.User(userName).Id, start, end, [new BookingRequestItem(driver.Resource(resource), [])]);
+        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), []);
         return _booking = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
     }
 
@@ -289,12 +289,12 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
     {
         ExpectSaved();
         await using var db = await driver.DbAsync();
-        var bookings = await db.Bookings.Include(b => b.Items).Where(b => b.CancelledAt == null).ToListAsync();
+        var bookings = await db.Bookings.Where(b => b.CancelledAt == null).ToListAsync();
         Assert.Equal(2, bookings.Count);
         Assert.All(bookings, b =>
         {
             Assert.Equal((driver.User(userName).Id, service.At(start), service.At(end), _event), (b.UserId, b.Start, b.End, b.EventId));
-            Assert.Equal(driver.Resource(resource), Assert.Single(b.Items).ResourceId);
+            Assert.Equal(driver.Resource(resource), b.ResourceId);
         });
     }
 

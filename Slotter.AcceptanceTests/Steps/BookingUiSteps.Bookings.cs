@@ -110,7 +110,7 @@ public sealed partial class BookingUiSteps
     {
         await driver.CreateResourceAsync(Prusa);
         await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
-        _bookingId = await driver.BookAsync("jdoe", [Prusa], At("13:00"), At("14:00"), note: before.Replace("\\n", "\n"));
+        _bookingId = await driver.BookAsync("jdoe", Prusa, At("13:00"), At("14:00"), note: before.Replace("\\n", "\n"));
         await driver.ChangeBookingNoteAsync(_bookingId.Value, after.Replace("\\n", "\n"));
     }
 
@@ -185,7 +185,7 @@ public sealed class BookingsMadeForOthersHook(SlotterDriver driver)
             await driver.CreateResourceAsync("Prusa MK4");
             await driver.CreateResourceAsync("Laser cutter");
             await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
-            await driver.BookAsync("assistant", ["Prusa MK4"], driver.Day(0, 13), driver.Day(0, 14), bookedBy: SlotterDriver.AdminName);
-            await driver.BookAsync("jdoe", ["Laser cutter"], driver.Day(0, 13), driver.Day(0, 14), bookedBy: "assistant");
+            await driver.BookAsync("assistant", "Prusa MK4", driver.Day(0, 13), driver.Day(0, 14), bookedBy: SlotterDriver.AdminName);
+            await driver.BookAsync("jdoe", "Laser cutter", driver.Day(0, 13), driver.Day(0, 14), bookedBy: "assistant");
         };
 }

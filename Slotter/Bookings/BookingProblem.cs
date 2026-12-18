@@ -5,9 +5,7 @@ namespace Slotter.Bookings;
 /// <summary>Reason a booking request, change or cancellation is rejected. UI text from resx <c>Booking_Problem_{name}</c>.</summary>
 public enum BookingProblemCode
 {
-    NoResource,
     ResourceNotFound,
-    ResourceTwice,
 
     /// <summary>A resource rule is violated; see <see cref="BookingProblem.Issue"/>.</summary>
     ResourceRule,
@@ -72,7 +70,10 @@ public sealed record BookingProblem(
 public static class BookingFields
 {
     public const string General = "";
-    public const string Resources = "Resources";
+    public const string Resource = "Resource";
+
+    /// <summary>Field of history entries written while a booking could have several resources; shown like <see cref="Resource"/>.</summary>
+    public const string LegacyResources = "Resources";
     public const string Interval = "Interval";
     public const string Note = "Note";
     public const string Attributes = "Attributes";

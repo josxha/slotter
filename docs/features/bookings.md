@@ -1,6 +1,6 @@
 # Bookings
 
-Book one or more resources for one time range, see your upcoming bookings, cancel them, and (staff) list all bookings and change bookings of other users.
+Book a resource for one time range, see your upcoming bookings, cancel them, and (staff) list all bookings and change bookings of other users.
 
 ## Book
 
@@ -8,16 +8,16 @@ Path: **Book** (`/book`). Shown to holders of "Book resources" or "Book for othe
 
 The page shows one step after the other:
 
-1. **Resources**: select one or more resources. The list shows the resources you have booking access to. Select **Groups** to show only their resources; selected resources stay shown. For a selected group with at least two resources you have access to, **any** is shown directly before its resources: select it when any resource of the group will do. It replaces the single resources of that group in the selection and the other way round.
-2. **Duration**: enter the hours or select 1 to 4 hours. The duration follows the common slot grid of the selected resources (e.g. 15 and 30 minutes → steps of 30 minutes) and is at least the longest minimum duration. For **any**, the shortest minimum among the resources of the group counts.
-3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, a note lists the [blocked times](blocked-times.md) of the selected resources in the shown month with period and reason.
-4. **Start time**: every free start of the day as "start–end". A start is free if all selected resources are open for the whole time and not booked out or blocked, and the start lies in the running slot or later. For **any**, one resource of the group is enough.
+1. **Resource**: select one resource. The list shows the resources you have booking access to. Select **Groups** to show only their resources; the selected resource stays shown. For a selected group with at least two resources you have access to, **any** is shown directly before its resources: select it when any resource of the group will do. Selecting another resource or **any** replaces the selection. To book several resources at the same time, make one booking per resource.
+2. **Duration**: enter the hours or select 1 to 4 hours. The duration follows the slot length of the resource and is at least its minimum duration. For **any**, it follows the common slot grid of the resources of the group (e.g. 15 and 30 minutes → steps of 30 minutes) and is at least their longest minimum duration.
+3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, a note lists the [blocked times](blocked-times.md) of the selected resource (or the resources of **any**) in the shown month with period and reason.
+4. **Start time**: every free start of the day as "start–end". A start is free if the resource is open for the whole time and not booked out or blocked, and the start lies in the running slot or later. For **any**, one resource of the group is enough.
 5. **Resource** (only with **any**): after selecting a start time, select one of the resources of the group that are free at that time, with price per hour. The first one is preselected. If none is free any more (booked meanwhile), the page returns to the start times.
-6. **Details**: select a value for each option of a selected resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per resource and the total are shown. **Book** is enabled when the booking is possible.
+6. **Details**: select a value for each option of the resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per hour and the total are shown. **Book** is enabled when the booking is possible.
 
 If someone else booked the time in the meantime, saving returns to the start times of the day; the taken time is no longer offered.
 
-All selected resources are booked together or not at all. After saving, the booking page opens and a confirmation email is sent to the user the booking is for.
+After saving, the booking page opens and a confirmation email is sent to the user the booking is for.
 
 ## Bookings
 
@@ -31,17 +31,17 @@ Holders of "View bookings" and administrators see the tabs **My bookings** and *
 
 ## Booking page
 
-`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, resources with option values and prices. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
+`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
 
 **History** lists the creation, every change and the cancellation with time and the user who made it, newest first. Open an entry to see the changed fields: removed lines in red with `−`, added lines in green with `+`. Changes made before the history existed are not listed.
 
 ## Cancel
 
-**Cancel booking** on the booking page, after confirmation. The resources become free; the booking stays visible as cancelled and the user receives an email.
+**Cancel booking** on the booking page, after confirmation. The resource becomes free; the booking stays visible as cancelled and the user receives an email.
 
 | Who | Until |
 |---|---|
-| The user the booking is for | The cancellation deadline of its resources before the start (longest deadline if several). Not at all if a resource has no deadline. |
+| The user the booking is for | The cancellation deadline of its resource before the start. Not at all if the resource has no deadline. |
 | Holders of "Book for others" and "View bookings" (bookings of other users) | The end of the booking. |
 | Administrators | The end of the booking. |
 
@@ -49,7 +49,7 @@ The deadline is set per resource ([Resources](resources.md)), default one day.
 
 ## Change (staff)
 
-Holders of "Book for others" change their own bookings and, with "View bookings", bookings of other users with **Edit** (`/bookings/<id>/edit`) until the end: resources, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers the resources and option values the booking's user may use (for other users: all with "Book without access"). Prices are recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Other users cannot change their own bookings: cancel and book again.
+Holders of "Book for others" change their own bookings and, with "View bookings", bookings of other users with **Edit** (`/bookings/<id>/edit`) until the end: resource, options, time, note, attributes and reminder. The edit form keeps start and end date and time fields, so that a running booking can be extended. The change is checked like a new booking; a start that already passed may stay. The form offers one resource and the option values the booking's user may use (for other users: all with "Book without access"). The price is recomputed and the user receives an email. If someone else changed or cancelled the booking after you opened the form, saving fails: reload and enter the change again. Other users cannot change their own bookings: cancel and book again.
 
 ## Emails
 
@@ -67,4 +67,4 @@ Bookings that an [event](events.md) makes for its responsible user show "Event: 
 
 ## Rules
 
-[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).
+[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/changes/one-resource-per-booking/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/changes/one-resource-per-booking/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/one-resource-per-booking/specs/booking-ui/spec.md).

@@ -58,7 +58,7 @@ public sealed class HomeSteps(SlotterDriver driver)
         await UserAsync(userName);
         await ResourceAsync(resource);
         _bookingStart = At(start, 1);
-        await driver.BookAsync(userName, [resource], _bookingStart, At(end, 1));
+        await driver.BookAsync(userName, resource, _bookingStart, At(end, 1));
         await driver.RegisterAsync(userName, await EventAsync(registered, At("14:00", registeredIn)));
         await EventAsync(open, At("14:00", openIn));
     }
@@ -82,7 +82,7 @@ public sealed class HomeSteps(SlotterDriver driver)
     {
         await UserAsync(userName);
         await ResourceAsync(Laser);
-        await driver.BookAsync(userName, [Laser], At("13:00", days), At("14:00", days));
+        await driver.BookAsync(userName, Laser, At("13:00", days), At("14:00", days));
     }
 
     /// <summary>The agenda has rendered (heading shown) and lists no booking.</summary>
@@ -171,7 +171,7 @@ public sealed class HomeSteps(SlotterDriver driver)
         await UserAsync(userName);
         await ResourceAsync(resource);
         _bookingStart = At("13:00", 1);
-        await driver.BookAsync(userName, [resource], _bookingStart, At("14:00", 1), bookedBy: staff);
+        await driver.BookAsync(userName, resource, _bookingStart, At("14:00", 1), bookedBy: staff);
     }
 
     [Given(@"^""([^""]+)"" for all signed-in users and ""([^""]+)"" for role ""([^""]+)"", both next week$")]

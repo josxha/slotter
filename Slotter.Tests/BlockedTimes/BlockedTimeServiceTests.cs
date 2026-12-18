@@ -119,7 +119,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         await BlockAsync(Input(At(Wednesday, "08:00"), null, "Broken nozzle", printer));
 
         var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Friday.AddDays(7), "13:00"), At(Friday.AddDays(7), "14:00"), printer));
-        var free = await Bookings.GetFreeStartsAsync(P(Jdoe), [[printer]], 60, Monday, Friday);
+        var free = await Bookings.GetFreeStartsAsync(P(Jdoe), [printer], 60, Monday, Friday);
 
         Assert.Equal([BookingProblemCode.BlockedOpenEnd], Codes(result));
         Assert.Null(result.Problems[0].To);
@@ -165,7 +165,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         var conflict = Assert.Single(result.Conflicts);
         Assert.Equal((booking, "jdoe", At(Wednesday, "13:00")), (conflict.BookingId, conflict.User!.UserName, conflict.Start));
-        Assert.Equal(["Laser cutter"], conflict.Resources);
+        Assert.Equal("Laser cutter", conflict.Resource);
         Assert.Null(result.Id);
         Assert.True(partial.Succeeded);
         await using var db = await DbAsync();

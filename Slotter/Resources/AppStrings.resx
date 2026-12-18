@@ -2158,14 +2158,8 @@ If it was not you, you can ignore this email.</value>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
     <value>Enter minutes from {0} to {1}, or leave empty.</value>
   </data>
-  <data name="Booking_Problem_NoResource" xml:space="preserve">
-    <value>Select at least one resource.</value>
-  </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>A selected resource no longer exists.</value>
-  </data>
-  <data name="Booking_Problem_ResourceTwice" xml:space="preserve">
-    <value>{Resource} is selected twice.</value>
   </data>
   <data name="Booking_Problem_ResourceRule" xml:space="preserve">
     <value>{Resource}: {Issue}</value>
@@ -2220,6 +2214,9 @@ If it was not you, you can ignore this email.</value>
   </data>
   <data name="Booking_Field_Interval" xml:space="preserve">
     <value>Time</value>
+  </data>
+  <data name="Booking_Field_Resource" xml:space="preserve">
+    <value>Resource</value>
   </data>
   <data name="Booking_Field_Resources" xml:space="preserve">
     <value>Resources</value>
@@ -2354,9 +2351,6 @@ your booking was cancelled.
   <data name="Book_EditTitle" xml:space="preserve">
     <value>Change booking</value>
   </data>
-  <data name="Book_Resources" xml:space="preserve">
-    <value>Resources</value>
-  </data>
   <data name="Book_NoResources" xml:space="preserve">
     <value>There are no resources you can book.</value>
   </data>
@@ -2418,7 +2412,7 @@ your booking was cancelled.
     <value>End</value>
   </data>
   <data name="Book_GridHelp" xml:space="preserve">
-    <value>Times follow the slot grid of the selected resources ({0} minutes).</value>
+    <value>Times follow the slot grid of the resource ({0} minutes).</value>
   </data>
   <data name="Book_Details" xml:space="preserve">
     <value>Details</value>

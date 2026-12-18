@@ -59,17 +59,12 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         });
     }
 
-    private async Task<BookingResult> BookAsync(string userName, IReadOnlyList<(string Resource, string? Value)> items, DateTime start, DateTime end,
+    private async Task<BookingResult> BookAsync(string userName, (string Resource, string? Value) item, DateTime start, DateTime end,
         string? note = null, string? actor = null)
     {
         await UserAsync(userName);
-        var ids = new List<BookingRequestItem>();
-        foreach (var (resource, value) in items)
-        {
-            ids.Add(new BookingRequestItem(driver.Resource(resource), value is null ? [] : [await ValueIdAsync("Material", value)]));
-        }
-
-        var request = new BookingRequest(driver.User(userName).Id, start, end, ids, note);
+        var values = item.Value is null ? new List<int>() : [await ValueIdAsync("Material", item.Value)];
+        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(item.Resource), values, note);
         var result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(actor ?? userName), request));
         _result = result;
         _results.Add(result);
@@ -82,7 +77,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     }
 
     private Task<BookingResult> BookAsync(string userName, string resource, DateTime start, DateTime end) =>
-        BookAsync(userName, [(resource, null)], start, end);
+        BookAsync(userName, (resource, null), start, end);
 
     private async Task<BookingDetails> DetailsAsync(int id) =>
         await driver.WithAsync<BookingService, BookingDetails?>(async s => await s.GetAsync(await driver.AdministratorAsync(), id))
@@ -91,7 +86,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     private async Task<Booking?> FindAsync(int id)
     {
         await using var db = await driver.DbAsync();
-        return await db.Bookings.Include(b => b.Items).ThenInclude(i => i.Values).AsNoTracking().SingleOrDefaultAsync(b => b.Id == id);
+        return await db.Bookings.Include(b => b.Values).AsNoTracking().SingleOrDefaultAsync(b => b.Id == id);
     }
 
     private void ExpectRejected(params string[] messages)
@@ -104,46 +99,32 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         }
     }
 
-    // --- Booking data ---
+    // --- Booking content ---
 
-    [When(@"^""(\w+)"" books ""([^""]+)"" with ""Material: (\w+)"" and ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task BooksTwoWithValue(string userName, string first, string value, string second, string start, string end)
+    [When(@"^""(\w+)"" books ""([^""]+)"" and then ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BooksOneAfterTheOther(string userName, string first, string second, string start, string end)
     {
-        await ResourceWithValueAsync(first, "Material", value);
+        await ResourceAsync(first);
         await ResourceAsync(second);
-        await BookAsync(userName, [(first, value), (second, null)], service.At(start), service.At(end));
+        await BookAsync(userName, first, service.At(start), service.At(end));
+        await BookAsync(userName, second, service.At(start), service.At(end));
     }
 
-    [Then(@"^one booking exists for ""(\w+)"" with both resources, ""(\w+)"" on ""([^""]+)"" and no value on ""([^""]+)""$")]
-    public async Task OneBookingWithBoth(string userName, string value, string first, string second)
+    [Then(@"^two bookings exist for ""(\w+)"", each with one resource$")]
+    public async Task TwoBookings(string userName)
     {
-        Assert.True(_result!.Succeeded, string.Join(", ", service.Texts(_result.Problems)));
-        var booking = await FindAsync(_result.Id!.Value);
-        Assert.Equal(driver.User(userName).Id, booking!.UserId);
-        Assert.Equal([value], booking.Items.Single(i => i.ResourceName == first).Values.Select(v => v.ValueName));
-        Assert.Empty(booking.Items.Single(i => i.ResourceName == second).Values);
-    }
-
-    [When(@"^a booking lists ""([^""]+)"" twice$")]
-    public async Task ListsTwice(string resource)
-    {
-        await ResourceAsync(resource);
-        await BookAsync("jdoe", [(resource, null), (resource, null)], service.At("13:00"), service.At("14:00"));
-    }
-
-    [Then(@"^the booking is rejected with the message that the resource is selected twice$")]
-    public void RejectedTwice()
-    {
-        ExpectRejected();
-        Assert.Contains(_result!.Problems, p => p.Code == BookingProblemCode.ResourceTwice);
-        Assert.Contains(service.Texts(_result.Problems), t => t.Contains(_resource!));
+        Assert.All(_results, r => Assert.True(r.Succeeded, string.Join(", ", service.Texts(r.Problems))));
+        await using var db = await driver.DbAsync();
+        var id = driver.User(userName).Id;
+        var names = await db.Bookings.Where(b => b.UserId == id).OrderBy(b => b.Id).Select(b => b.ResourceName).ToListAsync();
+        Assert.Equal(["Prusa MK4", "Laser cutter"], names);
     }
 
     [When(@"^a booking is saved with a note of (\d+) characters$")]
     public async Task NoteOfLength(int length)
     {
         await ResourceAsync("Prusa MK4");
-        await BookAsync("jdoe", [("Prusa MK4", null)], service.At("13:00"), service.At("14:00"), note: new string('x', length));
+        await BookAsync("jdoe", ("Prusa MK4", null), service.At("13:00"), service.At("14:00"), note: new string('x', length));
     }
 
     [Then(@"^the booking is rejected with a message at the note$")]
@@ -155,17 +136,16 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
 
     // --- Rules ---
 
-    [Given(@"^""(\w+)"" has access to ""([^""]+)"" but not to ""([^""]+)""$")]
-    public async Task AccessToOne(string userName, string bookable, string notBookable)
+    [Given(@"^""(\w+)"" has no access to ""([^""]+)""$")]
+    public async Task NoAccess(string userName, string resource)
     {
         await UserAsync(userName);
-        await driver.CreateResourceAsync(bookable, accessFor: [userName]);
-        await driver.CreateResourceAsync(notBookable, accessFor: []);
+        await driver.CreateResourceAsync(resource, accessFor: []);
     }
 
-    [When(@"^""(\w+)"" books both for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task BooksBoth(string userName, string start, string end) =>
-        await BookAsync(userName, [("Prusa MK4", null), ("Laser cutter", null)], service.At(start), service.At(end));
+    [When(@"^""(\w+)"" books ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BooksFor(string userName, string resource, string start, string end) =>
+        await BookAsync(userName, resource, service.At(start), service.At(end));
 
     [Then(@"^no booking is saved and ""([^""]+)"" is reported$")]
     public async Task NothingSaved(string message)
@@ -297,14 +277,14 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
 
     [When(@"^""(\w+)"" books it with ""(\w+)"" for (\d+) minutes$")]
     public async Task BooksWithValue(string userName, string value, int minutes) =>
-        await BookAsync(userName, [(_resource!, value)], service.At("13:00"), service.At("13:00").AddMinutes(minutes));
+        await BookAsync(userName, (_resource!, value), service.At("13:00"), service.At("13:00").AddMinutes(minutes));
 
     [Then(@"^the booking shows (\d+\.\d\d) per hour and (\d+\.\d\d) in total$")]
     public async Task ShowsPrice(decimal perHour, decimal total)
     {
         Saved();
         var booking = (await DetailsAsync(_booking!.Value)).Booking;
-        Assert.Equal(perHour, booking.Items.Single().PricePerHour);
+        Assert.Equal(perHour, booking.PricePerHour);
         Assert.Equal(total, booking.Total);
     }
 
@@ -334,17 +314,25 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
 
     // --- Deleting resources, values and accounts ---
 
-    [Given(@"^an upcoming booking of ""(\w+)"" with ""([^""]+)"" and ""([^""]+)""$")]
+    private int? _other;
+
+    [Given(@"^upcoming bookings of ""(\w+)"" for ""([^""]+)"" and for ""([^""]+)"" at the same time$")]
     public async Task UpcomingTwo(string userName, string first, string second)
     {
         await ResourceAsync(first);
         await ResourceAsync(second);
         await UserAsync(userName);
-        _booking = await driver.BookAsync(userName, [first, second], service.At("13:00"), service.At("14:00"));
+        _other = await driver.BookAsync(userName, first, service.At("13:00"), service.At("14:00"));
+        _booking = await driver.BookAsync(userName, second, service.At("13:00"), service.At("14:00"));
     }
 
-    [Given(@"^a booking of ""(\w+)"" with ""([^""]+)"" and ""([^""]+)""$")]
-    public Task BookingWithTwo(string userName, string first, string second) => UpcomingTwo(userName, first, second);
+    [Given(@"^a booking of ""(\w+)"" with ""([^""]+)""$")]
+    public async Task BookingWith(string userName, string resource)
+    {
+        await ResourceAsync(resource);
+        await UserAsync(userName);
+        _booking = await driver.BookAsync(userName, resource, service.At("13:00"), service.At("14:00"));
+    }
 
     [Given(@"^an upcoming booking of ""(\w+)"" with ""([^""]+)"" only$")]
     public async Task UpcomingOne(string userName, string resource)
@@ -362,12 +350,22 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.True(result.Succeeded);
     }
 
-    [Then(@"^the booking still exists with ""([^""]+)"" only and ""(\w+)"" gets the change email$")]
-    public async Task StillExistsWith(string resource, string userName)
+    [Then(@"^the booking of ""([^""]+)"" still exists and ""(\w+)"" gets the cancellation email for ""([^""]+)""$")]
+    public async Task OtherStays(string kept, string userName, string deleted)
     {
-        var booking = await FindAsync(_booking!.Value);
-        Assert.Equal([resource], booking!.Items.Select(i => i.ResourceName));
-        Assert.Contains(driver.Server.Emails.Sent, m => m.Type == EmailTypes.BookingChanged && m.To.Address == driver.User(userName).Email);
+        Assert.Equal(kept, (await FindAsync(_other!.Value))!.ResourceName);
+        Assert.Null(await FindAsync(_booking!.Value));
+        var mail = Assert.Single(driver.Server.Emails.Sent, m => m.Type == EmailTypes.BookingCancelled);
+        Assert.Equal(driver.User(userName).Email, mail.To.Address);
+        Assert.Contains(deleted, mail.TextBody);
+    }
+
+    [Then(@"^the booking and its history no longer exist$")]
+    public async Task GoneWithHistory()
+    {
+        Assert.Null(await FindAsync(_booking!.Value));
+        await using var db = await driver.DbAsync();
+        Assert.False(await db.BookingChanges.AnyAsync(c => c.BookingId == _booking!.Value));
     }
 
     [Then(@"^the booking no longer exists and ""(\w+)"" gets the cancellation email$")]
@@ -382,7 +380,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     public async Task BookingWithValue(string value)
     {
         await ResourceWithValueAsync("Prusa MK4", "Material", "PLA");
-        await BookAsync("jdoe", [("Prusa MK4", value)], service.At("13:00"), service.At("14:00"));
+        await BookAsync("jdoe", ("Prusa MK4", value), service.At("13:00"), service.At("14:00"));
         Saved();
     }
 
@@ -400,8 +398,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     [Then(@"^the booking still shows ""(\w+)"" with its stored price$")]
     public async Task StillShowsValue(string value)
     {
-        var item = (await DetailsAsync(_booking!.Value)).Booking.Items.Single();
-        var stored = Assert.Single(item.Values);
+        var stored = Assert.Single((await DetailsAsync(_booking!.Value)).Booking.Values);
         Assert.Equal(value, stored.ValueName);
         Assert.Equal(1m, stored.PricePerHour);
     }
@@ -411,7 +408,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     {
         await ResourceAsync(resource);
         await UserAsync(userName);
-        _booking = await driver.BookAsync(userName, [resource], service.At("13:00", -7), service.At("14:00", -7), note: note);
+        _booking = await driver.BookAsync(userName, resource, service.At("13:00", -7), service.At("14:00", -7), note: note);
     }
 
     [Given(@"^""(\w+)"" has a booking for ""([^""]+)"" tomorrow$")]
@@ -434,7 +431,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     public async Task KeptAnonymized(string resource)
     {
         var details = await DetailsAsync(_booking!.Value);
-        Assert.Equal([resource], details.Booking.Items.Select(i => i.ResourceName));
+        Assert.Equal(resource, details.Booking.ResourceName);
         Assert.Null(details.User);
         Assert.Null(details.Booking.Note);
         Assert.Empty(details.History);
@@ -539,13 +536,25 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await CancelAsync(userName, _booking.Value);
     }
 
-    [Given(@"^a booking of ""([^""]+)"" \(deadline (\d+)\) and ""([^""]+)"" \(deadline (\d+)\)$")]
-    public async Task TwoDeadlines(string first, int firstDeadline, string second, int secondDeadline)
+    [Given(@"^""(\w+)"" has bookings of ""([^""]+)"" \(deadline (\d+)\) and ""([^""]+)"" \(deadline (\d+)\) at the same time$")]
+    public async Task TwoDeadlines(string userName, string first, int firstDeadline, string second, int secondDeadline)
     {
         await ResourceAsync(first, r => r.CancellationDeadlineMinutes = firstDeadline);
         await ResourceAsync(second, r => r.CancellationDeadlineMinutes = secondDeadline);
-        await UserAsync("jdoe");
-        _booking = await driver.BookAsync("jdoe", [first, second], service.At("13:00", 1), service.At("14:00", 1));
+        await UserAsync(userName);
+        _other = await driver.BookAsync(userName, first, service.At("13:00", 1), service.At("14:00", 1));
+        _booking = await driver.BookAsync(userName, second, service.At("13:00", 1), service.At("14:00", 1));
+    }
+
+    private BookingResult? _otherCancel;
+
+    [When(@"^""(\w+)"" cancels both (\d+) minutes before the start$")]
+    public async Task CancelsBothBefore(string userName, int minutes)
+    {
+        driver.Server.SetLocal(service.At("13:00", 1).AddMinutes(-minutes));
+        await CancelAsync(userName, _other!.Value);
+        _otherCancel = _cancel;
+        await CancelAsync(userName, _booking!.Value);
     }
 
     [When(@"^""(\w+)"" cancels (\d+) minutes before the start$")]
@@ -555,11 +564,14 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await CancelAsync(userName, _booking!.Value);
     }
 
-    [Then(@"^the cancellation is rejected, because the longest deadline applies$")]
-    public void LongestDeadline()
+    [Then(@"^the booking of ""([^""]+)"" is cancelled and the cancellation of ""([^""]+)"" is rejected$")]
+    public async Task OneCancelled(string cancelled, string kept)
     {
+        Assert.True(_otherCancel!.Succeeded, string.Join(", ", service.Texts(_otherCancel.Problems)));
+        Assert.Equal(cancelled, (await FindAsync(_other!.Value))!.ResourceName);
         ExpectCancelRejected();
         Assert.Contains(_cancel!.Problems, p => p.Code == BookingProblemCode.CancellationDeadlinePassed);
+        Assert.Equal(kept, (await FindAsync(_booking!.Value))!.ResourceName);
     }
 
     [Given(@"^""(\w+)"" holds ""Book for others"" and ""(\w+)"" has a booking starting in (\d+) minutes$")]
@@ -582,9 +594,8 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     private async Task<BookingResult> ChangeAsync(string actor, int id, Func<Booking, BookingRequest, BookingRequest> change, (DateTime? Value, bool Set) changedAt = default)
     {
         var booking = (await FindAsync(id))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End,
-            booking.Items.Select(i => new BookingRequestItem(i.ResourceId, i.Values.Where(v => v.ValueId is not null).Select(v => v.ValueId!.Value).ToList()))
-                .ToList(), booking.Note);
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+            booking.Values.Where(v => v.ValueId is not null).Select(v => v.ValueId!.Value).ToList(), booking.Note);
         var at = changedAt.Set ? changedAt.Value : booking.ChangedAt;
         return _change = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), id, at, change(booking, request)));
     }
@@ -680,8 +691,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         // The test clock stands still; time passes between opening and saving.
         driver.Server.SetLocal(driver.Day(0, 9).AddMinutes(1));
         var booking = (await FindAsync(_booking!.Value))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End,
-            booking.Items.Select(i => new BookingRequestItem(i.ResourceId, [])).ToList(), "by admin");
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId, [], "by admin");
         var first = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(admin, booking.Id, _opened, request));
         Assert.True(first.Succeeded);
         await ChangeAsync(staff, _booking.Value, (_, r) => r with { Note = "by staff" }, (_opened, true));
@@ -729,7 +739,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await driver.CreateUserAsync(staff, [Permissions.BookForOthers], act: false);
         await ResourceAsync("Laser cutter");
         await UserAsync(userName);
-        _booking = await driver.BookAsync(userName, ["Laser cutter"], service.At("13:00", 1), service.At("14:00", 1), bookedBy: staff);
+        _booking = await driver.BookAsync(userName, "Laser cutter", service.At("13:00", 1), service.At("14:00", 1), bookedBy: staff);
     }
 
     [Given(@"^""(\w+)"" holds ""View bookings""$")]
@@ -766,7 +776,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await driver.CreateUserAsync("assistant", [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
         await ResourceAsync("Laser cutter");
         await UserAsync(userName);
-        _booking = await driver.BookAsync(userName, ["Laser cutter"], service.At("13:00", 1), service.At("14:00", 1), note: note);
+        _booking = await driver.BookAsync(userName, "Laser cutter", service.At("13:00", 1), service.At("14:00", 1), note: note);
     }
 
     [When(@"^""(\w+)"" changes the note to ""([^""]+)""$")]
@@ -785,16 +795,6 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.Equal(BookingFields.Note, field.Field);
         Assert.Equal([before], field.Before);
         Assert.Equal([after], field.After);
-    }
-
-    [Then(@"^the booking has a history entry ""changed"" with field resources, old value both resources and new value ""([^""]+)""$")]
-    public async Task ResourceHistory(string remaining)
-    {
-        var entry = (await DetailsAsync(_booking!.Value)).History.Single(h => h.Kind == BookingChangeKind.Changed);
-        var field = Assert.Single(entry.Fields);
-        Assert.Equal(BookingFields.Resources, field.Field);
-        Assert.Equal(2, field.Before.Count);
-        Assert.Equal([remaining], field.After);
     }
 
     // --- Event bookings ---

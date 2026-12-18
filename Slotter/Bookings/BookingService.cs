@@ -15,27 +15,26 @@ using Microsoft.Extensions.Localization;
 
 namespace Slotter.Bookings;
 
-public sealed record BookingRequestItem(int ResourceId, IReadOnlyList<int> ValueIds);
-
 /// <summary>Input of a new or changed booking. Times are local; <see cref="Attributes"/> maps attribute keys to raw values.</summary>
 /// <param name="UserId">The user the booking is for. Ignored on change: the booking keeps its user.</param>
 public sealed record BookingRequest(
     string UserId,
     DateTime Start,
     DateTime End,
-    IReadOnlyList<BookingRequestItem> Items,
+    int ResourceId,
+    IReadOnlyList<int> ValueIds,
     string? Note = null,
     IReadOnlyDictionary<string, string?>? Attributes = null,
     bool SendReminder = true);
 
 public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
 
-/// <summary>Result of a check without saving: problems and the prices of the resources that exist.</summary>
-public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadOnlyList<BookingPriceLine> Lines)
+/// <summary>Result of a check without saving: problems and, if the resource exists, its price.</summary>
+public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, BookingPriceLine? Line)
 {
     public bool Succeeded => Problems.Count == 0;
 
-    public decimal Total => Lines.Sum(l => l.Price);
+    public decimal Total => Line?.Price ?? 0m;
 }
 
 /// <summary>A user named on a booking. Null on the booking means the account was deleted.</summary>
@@ -47,7 +46,7 @@ public sealed record BookingPerson(string Id, string UserName, string? FullName)
     public static string Describe(BookingPerson? person) => person?.Display ?? "";
 }
 
-/// <param name="Booking">With items, values and attributes; not tracked.</param>
+/// <param name="Booking">With values and attributes; not tracked.</param>
 /// <param name="CancelProblem">Why the current user cannot cancel; null if they can.</param>
 /// <param name="SelfCancelUntil">Last moment the user the booking is for may cancel it; null if they cannot.</param>
 public sealed record BookingDetails(
@@ -67,7 +66,7 @@ public sealed record BookingDetails(
     public bool IsOwn(string userId) => Booking.UserId == userId;
 }
 
-public sealed record BookingSummary(int Id, DateTime Start, DateTime End, IReadOnlyList<string> Resources, BookingPerson? User,
+public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string Resource, BookingPerson? User,
     BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null);
 
 /// <summary>The event a booking belongs to.</summary>
@@ -108,17 +107,19 @@ public sealed class BookingService(
     OpeningHoursService openingHours,
     ILogger<BookingService> logger)
 {
-    private sealed record PlannedItem(Resource Resource, List<ResourceOptionValue> Values);
-
-    private sealed record Plan(List<PlannedItem> Items, List<BookingProblem> Problems)
+    /// <param name="Resource">Null if the requested resource does not exist.</param>
+    private sealed record Plan(Resource? Resource, List<ResourceOptionValue> Values, List<BookingProblem> Problems)
     {
-        public List<BookingPriceLine> Lines(DateTime start, DateTime end) => Items
-            .Select(i =>
+        public BookingPriceLine? Line(DateTime start, DateTime end)
+        {
+            if (Resource is null)
             {
-                var perHour = PriceCalculator.PerHour(i.Resource, i.Values);
-                return new BookingPriceLine(i.Resource.Id, i.Resource.Name, perHour, end > start ? BookingPrice.For(perHour, start, end) : 0m);
-            })
-            .ToList();
+                return null;
+            }
+
+            var perHour = PriceCalculator.PerHour(Resource, Values);
+            return new BookingPriceLine(Resource.Id, Resource.Name, perHour, end > start ? BookingPrice.For(perHour, start, end) : 0m);
+        }
     }
 
     public IReadOnlyList<BookingAttributeDefinition> Attributes => options.CurrentValue.Attributes;
@@ -128,8 +129,8 @@ public sealed class BookingService(
     {
         var plan = await PlanAsync(UserId(actor), request, unchangedStart: null, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct));
-        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+        plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: false, ct));
+        return new BookingCheck(plan.Problems, plan.Line(request.Start, request.End));
     }
 
     /// <summary>Checks a change of booking <paramref name="id"/> without saving it.</summary>
@@ -138,14 +139,14 @@ public sealed class BookingService(
         var (booking, problem) = await ChangeableAsync(actor, id, ct);
         if (problem is not null)
         {
-            return new BookingCheck([problem], []);
+            return new BookingCheck([problem], null);
         }
 
         request = request with { UserId = booking!.UserId! };
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
-        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+        return new BookingCheck(plan.Problems, plan.Line(request.Start, request.End));
     }
 
     /// <summary>Saves a new booking by <paramref name="actor"/> after all checks, records it and sends the confirmation.</summary>
@@ -161,6 +162,9 @@ public sealed class BookingService(
         var culture = CultureInfo.CurrentUICulture.Name;
         var booking = new Booking
         {
+            ResourceId = plan.Resource!.Id,
+            ResourceName = plan.Resource.Name,
+            PricePerHour = PriceCalculator.PerHour(plan.Resource, plan.Values),
             UserId = request.UserId,
             BookedById = actorId,
             Start = request.Start,
@@ -170,7 +174,7 @@ public sealed class BookingService(
             ScheduledAt = clock.Now,
             SendReminder = request.SendReminder,
             Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
-            Items = Items(plan),
+            Values = Values(plan),
             Attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
                 CultureInfo.CurrentUICulture),
         };
@@ -180,7 +184,7 @@ public sealed class BookingService(
             // The transaction takes the write lock (WriteLock) before the conflict query,
             // so a concurrent request waits and then sees this booking.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct);
+            var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: false, ct);
             if (conflicts.Count > 0)
             {
                 return new BookingResult(conflicts);
@@ -285,8 +289,8 @@ public sealed class BookingService(
             }
 
             booking = loaded;
-            var deadlines = await DeadlinesAsync(db, booking, ct);
-            if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, clock.Now) is { } problem)
+            var deadline = await DeadlineAsync(db, booking, ct);
+            if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, clock.Now) is { } problem)
             {
                 return BookingResult.Fail(problem);
             }
@@ -316,7 +320,7 @@ public sealed class BookingService(
         }
 
         var bookings = await db.Bookings
-            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Values)
             .Include(b => b.Attributes)
             .AsSplitQuery()
             .Where(b => ids.Contains(b.Id))
@@ -341,7 +345,7 @@ public sealed class BookingService(
         DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct)
     {
         var existing = await db.Bookings
-            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Values)
             .Include(b => b.Attributes)
             .AsSplitQuery()
             .Where(b => b.EventId == eventId && b.CancelledAt == null)
@@ -350,8 +354,8 @@ public sealed class BookingService(
         var active = new List<Booking>();
         foreach (var booking in existing)
         {
-            var resourceId = booking.Items.Single().ResourceId;
-            if (active.Count(b => b.Items[0].ResourceId == resourceId) >= counts.GetValueOrDefault(resourceId))
+            var resourceId = booking.ResourceId;
+            if (active.Count(b => b.ResourceId == resourceId) >= counts.GetValueOrDefault(resourceId))
             {
                 booking.CancelledAt = clock.UtcNow;
                 booking.CancelledById = actorId;
@@ -383,7 +387,7 @@ public sealed class BookingService(
         var culture = CultureInfo.CurrentUICulture.Name;
         foreach (var (resourceId, count) in counts)
         {
-            for (var i = active.Count(b => b.Items[0].ResourceId == resourceId); i < count; i++)
+            for (var i = active.Count(b => b.ResourceId == resourceId); i < count; i++)
             {
                 added.Add(new Booking
                 {
@@ -396,7 +400,9 @@ public sealed class BookingService(
                     SendReminder = false,
                     Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
                     EventId = eventId,
-                    Items = [new BookingItem { ResourceId = resourceId, ResourceName = names[resourceId], PricePerHour = 0 }],
+                    ResourceId = resourceId,
+                    ResourceName = names[resourceId],
+                    PricePerHour = 0,
                 });
             }
         }
@@ -445,16 +451,15 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// Deletes a resource with <see cref="ResourceService.DeleteAsync"/>. Users of bookings that have not ended and are not cancelled
-    /// get the cancellation email if the booking had no other resource, otherwise the change email with the remaining resources;
-    /// each is recorded as cancelled or changed.
+    /// Deletes a resource with <see cref="ResourceService.DeleteAsync"/>; its bookings go with it. Users of bookings that have not
+    /// ended and are not cancelled get the cancellation email; each is recorded as cancelled.
     /// </summary>
     /// <param name="beforeDelete">Runs first in the deletion transaction; used by <c>EventService.DeleteResourceAsync</c>.</param>
     public async Task<ResourceResult> DeleteResourceAsync(ClaimsPrincipal actor, int resourceId,
         Func<ApplicationDbContext, Task>? beforeDelete = null, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
-        List<Booking> affected = [];
+        List<Booking> deleted = [];
         var result = await resources.DeleteAsync(actor, resourceId, async db =>
         {
             if (beforeDelete is not null)
@@ -462,40 +467,25 @@ public sealed class BookingService(
                 await beforeDelete(db);
             }
 
-            // Read and write in the deletion transaction, so the history matches what is deleted.
+            // Read in the deletion transaction, so the emails match what is deleted. Bookings of events go with the resource
+            // without email; the event records the change.
             var now = clock.Now;
-            // Bookings of events have one resource and go with it; the event records the change.
-            affected = await db.Bookings.AsNoTracking()
-                .Include(b => b.Items).ThenInclude(i => i.Values)
+            deleted = await db.Bookings.AsNoTracking()
+                .Include(b => b.Values)
                 .Include(b => b.Attributes)
                 .AsSplitQuery()
-                .Where(b => b.CancelledAt == null && b.End > now && b.EventId == null && b.Items.Any(i => i.ResourceId == resourceId))
+                .Where(b => b.CancelledAt == null && b.End > now && b.EventId == null && b.ResourceId == resourceId)
                 .ToListAsync(ct);
-            foreach (var booking in affected.Where(b => b.Items.Any(i => i.ResourceId != resourceId)))
-            {
-                var before = BookingHistory.Snapshot(booking, localizer);
-                booking.Items.RemoveAll(i => i.ResourceId == resourceId);
-                db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed,
-                    BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer))));
-            }
         }, ct);
         if (!result.Succeeded)
         {
             return result;
         }
 
-        foreach (var booking in affected)
+        foreach (var booking in deleted)
         {
-            if (booking.Items.All(i => i.ResourceId == resourceId))
-            {
-                await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
-                await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
-            }
-            else
-            {
-                await RecordAsync(actor, EventTypes.Bookings.Changed, booking, [BookingFields.Resources], ct);
-                await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
-            }
+            await RecordAsync(actor, EventTypes.Bookings.Cancelled, booking, null, ct);
+            await NotifyAsync(EmailTypes.BookingCancelled, booking, actorId, ct);
         }
 
         return result;
@@ -510,7 +500,7 @@ public sealed class BookingService(
         var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var booking = await db.Bookings.AsNoTracking()
-            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Values)
             .Include(b => b.Attributes)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == id, ct);
@@ -520,7 +510,7 @@ public sealed class BookingService(
         }
 
         Sort(booking);
-        var deadlines = await DeadlinesAsync(db, booking, ct);
+        var deadline = await DeadlineAsync(db, booking, ct);
         var history = await db.BookingChanges.AsNoTracking().Where(c => c.BookingId == id)
             .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync(ct);
         var people = await PeopleAsync(db,
@@ -535,10 +525,10 @@ public sealed class BookingService(
             people.GetValueOrDefault(booking.ChangedById ?? ""),
             booking.EventId is not null
                 ? new BookingProblem(BookingProblemCode.BelongsToEvent)
-                : BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadlines, now),
+                : BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
                 && booking.UserId is not null,
-            booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadlines) : null,
+            booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
             link);
     }
@@ -595,7 +585,7 @@ public sealed class BookingService(
 
         if (filter.ResourceId is { } resourceId)
         {
-            query = query.Where(b => b.Items.Any(i => i.ResourceId == resourceId));
+            query = query.Where(b => b.ResourceId == resourceId);
         }
 
         if (UserSearch.NormalizeTerm(filter.Search) is { } term)
@@ -616,11 +606,11 @@ public sealed class BookingService(
 
     private static async Task<List<BookingSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Booking> query, CancellationToken ct)
     {
-        var bookings = await query.Include(b => b.Items).ToListAsync(ct);
+        var bookings = await query.ToListAsync(ct);
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
         var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
         return bookings
-            .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(),
+            .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.ResourceName,
                 people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total,
                 links.GetValueOrDefault(b.EventId ?? 0)))
             .ToList();
@@ -727,16 +717,15 @@ public sealed class BookingService(
     /// <summary>
     /// Free start times per local day from <paramref name="from"/> to <paramref name="to"/> (inclusive) for a booking by
     /// <paramref name="actor"/> for <paramref name="forUserId"/> (default: the actor) with <paramref name="durationMinutes"/>
-    /// (see <see cref="BookingSlots"/>), using that user's schedules. Each item lists candidate resource ids: one id for a single
-    /// resource, several for "any of a group". Candidates that may not be booked for the user are dropped; an item without candidates
-    /// gives no start.
+    /// (see <see cref="BookingSlots"/>), using that user's schedules. <paramref name="candidateIds"/>: one id for a single resource,
+    /// several for "any of a group". Candidates that may not be booked for the user are dropped; without candidates there is no start.
     /// </summary>
     public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor,
-        IReadOnlyList<IReadOnlyCollection<int>> items, int durationMinutes, DateTime from, DateTime to, string? forUserId = null,
+        IReadOnlyCollection<int> candidateIds, int durationMinutes, DateTime from, DateTime to, string? forUserId = null,
         CancellationToken ct = default)
     {
         var rangeStart = from.Date;
-        var slots = await SlotItemsAsync(actor, forUserId, items, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
+        var slots = await SlotItemAsync(actor, forUserId, candidateIds, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
         var result = new Dictionary<DateTime, List<DateTime>>();
         var now = clock.Now;
         for (var day = rangeStart; day <= to.Date; day = day.AddDays(1))
@@ -754,47 +743,35 @@ public sealed class BookingService(
     public async Task<List<Resource>> GetFreeResourcesAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> candidateIds, DateTime start,
         DateTime end, string? forUserId = null, CancellationToken ct = default)
     {
-        var slots = await SlotItemsAsync(actor, forUserId, [candidateIds], start.Date, end, ct);
+        var slots = await SlotItemAsync(actor, forUserId, candidateIds, start.Date, end, ct);
         return slots is null
             ? []
-            : BookingSlots.FreeCandidates(slots[0], start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            : BookingSlots.FreeCandidates(slots, start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
     /// Candidates with the schedules of the user the booking is for and the bookings from <paramref name="rangeStart"/> to
-    /// <paramref name="rangeEnd"/>; null if the actor may not book for that user or there are no items.
+    /// <paramref name="rangeEnd"/>; null if the actor may not book for that user.
     /// </summary>
-    private async Task<List<SlotItem>?> SlotItemsAsync(ClaimsPrincipal actor, string? forUserId, IReadOnlyList<IReadOnlyCollection<int>> items,
+    private async Task<SlotItem?> SlotItemAsync(ClaimsPrincipal actor, string? forUserId, IReadOnlyCollection<int> candidateIds,
         DateTime rangeStart, DateTime rangeEnd, CancellationToken ct)
     {
-        if (items.Count == 0 || await PartiesAsync(actor, forUserId, ct) is not { } parties)
+        if (await PartiesAsync(actor, forUserId, ct) is not { } parties)
         {
             return null;
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var loaded = new Dictionary<int, SlotResource?>();
-        var result = new List<SlotItem>();
-        foreach (var item in items)
+        var candidates = new List<SlotResource>();
+        foreach (var id in candidateIds.Distinct())
         {
-            var candidates = new List<SlotResource>();
-            foreach (var id in item.Distinct())
+            if (await SlotResourceAsync(db, parties, id, rangeStart, rangeEnd, ct) is { } slot)
             {
-                if (!loaded.TryGetValue(id, out var slot))
-                {
-                    loaded[id] = slot = await SlotResourceAsync(db, parties, id, rangeStart, rangeEnd, ct);
-                }
-
-                if (slot is not null)
-                {
-                    candidates.Add(slot);
-                }
+                candidates.Add(slot);
             }
-
-            result.Add(new SlotItem(candidates));
         }
 
-        return result;
+        return new SlotItem(candidates);
     }
 
     /// <summary>The resource with the target's schedules and the bookings, or null if it is missing or may not be booked for the target.</summary>
@@ -815,10 +792,8 @@ public sealed class BookingService(
             }
         }
 
-        var booked = await db.BookingItems
-            .Where(i => i.ResourceId == id)
-            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
+        var booked = await db.Bookings
+            .Where(b => b.ResourceId == id && b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
             .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
@@ -831,7 +806,7 @@ public sealed class BookingService(
     {
         var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var booking = await db.Bookings.AsNoTracking().Include(b => b.Items).FirstOrDefaultAsync(b => b.Id == id, ct);
+        var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
         if (booking is null || !MaySee(who, booking))
         {
             return (null, new(BookingProblemCode.BookingNotFound));
@@ -863,12 +838,6 @@ public sealed class BookingService(
     private async Task<Plan> PlanAsync(string actorId, BookingRequest request, DateTime? unchangedStart, CancellationToken ct)
     {
         var problems = new List<BookingProblem>();
-        var items = new List<PlannedItem>();
-        if (request.Items.Count == 0)
-        {
-            problems.Add(new(BookingProblemCode.NoResource, Field: BookingFields.Resources));
-        }
-
         if (request.Note is { Length: > Booking.NoteMaxLength })
         {
             problems.Add(new(BookingProblemCode.NoteTooLong, Field: BookingFields.Note, Count: Booking.NoteMaxLength));
@@ -882,100 +851,75 @@ public sealed class BookingService(
             problems.Add(new(BookingProblemCode.UserDeactivated));
         }
 
-        var userMissing = false;
-        foreach (var group in request.Items.GroupBy(i => i.ResourceId))
+        var resource = await resources.GetAsync(request.ResourceId, ct);
+        if (resource is null)
         {
-            var item = group.First();
-            var resource = await resources.GetAsync(item.ResourceId, ct);
-            if (resource is null)
-            {
-                problems.Add(new(BookingProblemCode.ResourceNotFound, Field: BookingFields.Resources));
-                continue;
-            }
-
-            if (group.Count() > 1)
-            {
-                problems.Add(new(BookingProblemCode.ResourceTwice, resource.Name, Field: BookingFields.Resources));
-            }
-
-            var issues = await resources.CheckBookingAsync(actorId, request.UserId, resource.Id, request.Start, request.End, item.ValueIds, ct);
-            foreach (var issue in issues ?? [])
-            {
-                if (issue.Violation == BookingViolation.UserNotFound)
-                {
-                    userMissing = true;
-                }
-                else
-                {
-                    problems.Add(new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resources));
-                }
-            }
-
-            items.Add(new PlannedItem(resource, BookingRules.SelectedValues(resource, item.ValueIds)));
+            problems.Add(new(BookingProblemCode.ResourceNotFound, Field: BookingFields.Resource));
+            return new Plan(null, [], problems);
         }
 
-        if (userMissing)
+        var issues = await resources.CheckBookingAsync(actorId, request.UserId, resource.Id, request.Start, request.End, request.ValueIds, ct);
+        foreach (var issue in issues ?? [])
         {
-            problems.Add(new(BookingProblemCode.UserNotFound));
+            problems.Add(issue.Violation == BookingViolation.UserNotFound
+                ? new(BookingProblemCode.UserNotFound)
+                : new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resource));
         }
 
-        if (request.Start != unchangedStart && StartsInPast(request.Start, items.Select(i => i.Resource.SlotMinutes).DefaultIfEmpty(0).Min()))
+        if (request.Start != unchangedStart && StartsInPast(request.Start, resource.SlotMinutes))
         {
             problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
         }
 
-        return new Plan(items, problems);
+        return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems);
     }
 
     /// <summary>
     /// True if the slot that begins at <paramref name="start"/> has already ended. The running slot may still be booked, so a use that
-    /// has just begun can be recorded. <paramref name="slotMinutes"/>: the shortest slot of the selected resources, so the running slot of every resource counts.
+    /// has just begun can be recorded.
     /// </summary>
     private bool StartsInPast(DateTime start, int slotMinutes) => start.AddMinutes(slotMinutes) <= clock.Now;
 
     /// <summary>
-    /// One problem per resource whose instances are taken at some moment of the interval by bookings and blocked times.
-    /// Resources in <paramref name="unblocked"/> are checked against bookings only. A blocked time among the conflicting
+    /// A problem if every instance of the resource is taken at some moment of the interval by bookings and blocked times.
+    /// With <paramref name="unblocked"/>, the resource is checked against bookings only. A blocked time among the conflicting
     /// intervals gives <see cref="BookingProblemCode.Blocked"/> with its period and reason.
     /// </summary>
     private static async Task<List<BookingProblem>> ConflictsAsync(ApplicationDbContext db, Plan plan, DateTime start, DateTime end,
-        int? excludeId, IReadOnlySet<int>? unblocked, CancellationToken ct)
+        int? excludeId, bool unblocked, CancellationToken ct)
     {
         var problems = new List<BookingProblem>();
-        if (end <= start)
+        if (end <= start || plan.Resource is not { } resource)
         {
             return problems;
         }
 
-        foreach (var item in plan.Items)
         {
-            var resourceId = item.Resource.Id;
-            var existing = await db.BookingItems
-                .Where(i => i.ResourceId == resourceId)
-                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-                .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
+            var resourceId = resource.Id;
+            var existing = await db.Bookings
+                .Where(b => b.ResourceId == resourceId && b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
                 .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
                 .ToListAsync(ct);
-            var blocked = unblocked?.Contains(resourceId) == true
+            var blocked = unblocked
                 ? []
                 : await BlockedTimeQueries.OverlappingAsync(db, resourceId, start, end, excludeId: null, ct);
-            existing.AddRange(BlockedTimeQueries.Intervals(blocked, item.Resource.Instances));
-            var conflicting = BookingConflicts.Check(item.Resource.Instances, start, end, existing);
+            existing.AddRange(BlockedTimeQueries.Intervals(blocked, resource.Instances));
+            var conflicting = BookingConflicts.Check(resource.Instances, start, end, existing);
             if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
             {
                 var block = blocked.First(b => b.Id == blockedId);
-                problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, item.Resource.Name,
+                problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.Name,
                     Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
             }
             else if (conflicting.FirstOrDefault(c => c.EventId is not null) is { EventId: { } eventId })
             {
                 var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId, ct);
-                problems.Add(new(BookingProblemCode.UsedByEvent, item.Resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
+                problems.Add(new(BookingProblemCode.UsedByEvent, resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
                     Reason: ev.Name));
             }
             else if (conflicting.Count > 0)
             {
-                problems.Add(new(BookingProblemCode.Conflict, item.Resource.Name, Field: BookingFields.Interval,
+                problems.Add(new(BookingProblemCode.Conflict, resource.Name, Field: BookingFields.Interval,
                     From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
             }
         }
@@ -984,26 +928,20 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// Resources of <paramref name="current"/> not checked against blocked times: a kept booking inside a blocked time stays
-    /// changeable as long as its interval and the resource stay the same. Null if the interval changes.
+    /// True if <paramref name="current"/> is not checked against blocked times: a kept booking inside a blocked time stays
+    /// changeable as long as its interval and resource stay the same.
     /// </summary>
-    private static HashSet<int>? Unblocked(Booking current, BookingRequest request) =>
-        current.Start == request.Start && current.End == request.End ? current.Items.Select(i => i.ResourceId).ToHashSet() : null;
+    private static bool Unblocked(Booking current, BookingRequest request) =>
+        current.Start == request.Start && current.End == request.End && current.ResourceId == request.ResourceId;
 
-    private static List<BookingItem> Items(Plan plan) => plan.Items
-        .Select(i => new BookingItem
+    private static List<BookingValue> Values(Plan plan) => plan.Values
+        .Select(v => new BookingValue
         {
-            ResourceId = i.Resource.Id,
-            ResourceName = i.Resource.Name,
-            PricePerHour = PriceCalculator.PerHour(i.Resource, i.Values),
-            Values = i.Values.Select(v => new BookingItemValue
-            {
-                ValueId = v.Id,
-                OptionName = i.Resource.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
-                ValueName = v.Name,
-                PricePerHour = v.PricePerHour,
-                PriceMode = v.PriceMode,
-            }).ToList(),
+            ValueId = v.Id,
+            OptionName = plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
+            ValueName = v.Name,
+            PricePerHour = v.PricePerHour,
+            PriceMode = v.PriceMode,
         })
         .ToList();
 
@@ -1020,8 +958,11 @@ public sealed class BookingService(
         booking.Start = request.Start;
         booking.End = request.End;
 
-        booking.Items.Clear();
-        booking.Items.AddRange(Items(plan));
+        booking.ResourceId = plan.Resource!.Id;
+        booking.ResourceName = plan.Resource.Name;
+        booking.PricePerHour = PriceCalculator.PerHour(plan.Resource, plan.Values);
+        booking.Values.Clear();
+        booking.Values.AddRange(Values(plan));
 
         booking.Note = BookingAttributeRules.Clean(request.Note);
 
@@ -1066,16 +1007,14 @@ public sealed class BookingService(
 
     private static Task<Booking?> LoadAsync(ApplicationDbContext db, int id, CancellationToken ct) =>
         db.Bookings
-            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Values)
             .Include(b => b.Attributes)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == id, ct);
 
-    private static async Task<List<int?>> DeadlinesAsync(ApplicationDbContext db, Booking booking, CancellationToken ct)
-    {
-        var ids = booking.Items.Select(i => i.ResourceId).ToList();
-        return await db.Resources.Where(r => ids.Contains(r.Id)).Select(r => r.CancellationDeadlineMinutes).ToListAsync(ct);
-    }
+    /// <summary>Cancellation deadline of the booked resource; null if it has none or was deleted meanwhile.</summary>
+    private static Task<int?> DeadlineAsync(ApplicationDbContext db, Booking booking, CancellationToken ct) =>
+        db.Resources.Where(r => r.Id == booking.ResourceId).Select(r => r.CancellationDeadlineMinutes).FirstOrDefaultAsync(ct);
 
     private static async Task<Dictionary<int, EventLink>> EventLinksAsync(ApplicationDbContext db, IEnumerable<int?> ids, CancellationToken ct)
     {
@@ -1109,13 +1048,9 @@ public sealed class BookingService(
     private BookingChange Entry(int bookingId, string actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
         new() { BookingId = bookingId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields ?? [] };
 
-    private void Sort(Booking booking)
+    private static void Sort(Booking booking)
     {
-        booking.Items.Sort((a, b) => a.Id.CompareTo(b.Id));
-        foreach (var item in booking.Items)
-        {
-            item.Values.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.OptionName, b.OptionName));
-        }
+        booking.Values.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.OptionName, b.OptionName));
 
         booking.Attributes.Sort((a, b) => a.Position.CompareTo(b.Position));
     }
@@ -1171,7 +1106,7 @@ public sealed class BookingService(
         }
 
         await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Bookings, type, EventActor.From(actor),
-            new EventSubject(SubjectTypes.Booking, booking.Id.ToString(CultureInfo.InvariantCulture), BookingFormat.Resources(booking)),
+            new EventSubject(SubjectTypes.Booking, booking.Id.ToString(CultureInfo.InvariantCulture), booking.ResourceName),
             details), ct);
     }
 

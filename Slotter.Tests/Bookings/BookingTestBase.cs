@@ -88,8 +88,8 @@ public abstract class BookingTestBase : IDisposable
         return (await options.GetAsync(result.Id!.Value))!;
     }
 
-    protected static BookingRequest Request(ApplicationUser forUser, DateTime start, DateTime end, params int[] resourceIds) =>
-        new(forUser.Id, start, end, resourceIds.Select(id => new BookingRequestItem(id, [])).ToList());
+    protected static BookingRequest Request(ApplicationUser forUser, DateTime start, DateTime end, int resourceId, params int[] valueIds) =>
+        new(forUser.Id, start, end, resourceId, valueIds);
 
     protected async Task<int> BookAsync(ApplicationUser by, BookingRequest request)
     {
@@ -98,13 +98,13 @@ public abstract class BookingTestBase : IDisposable
         return result.Id!.Value;
     }
 
-    protected Task<int> BookAsync(ApplicationUser user, DateTime start, DateTime end, params int[] resourceIds) =>
-        BookAsync(user, Request(user, start, end, resourceIds));
+    protected Task<int> BookAsync(ApplicationUser user, DateTime start, DateTime end, int resourceId) =>
+        BookAsync(user, Request(user, start, end, resourceId));
 
     protected async Task<Booking?> LoadAsync(int id)
     {
         await using var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
-        return await db.Bookings.AsNoTracking().Include(b => b.Items).ThenInclude(i => i.Values).Include(b => b.Attributes)
+        return await db.Bookings.AsNoTracking().Include(b => b.Values).Include(b => b.Attributes)
             .FirstOrDefaultAsync(b => b.Id == id);
     }
 

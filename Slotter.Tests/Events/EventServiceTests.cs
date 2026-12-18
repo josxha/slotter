@@ -53,7 +53,7 @@ public sealed class EventServiceTests : BookingTestBase
     private async Task<List<Booking>> EventBookingsAsync(int id, bool includeCancelled = false)
     {
         await using var db = await DbAsync();
-        return await db.Bookings.AsNoTracking().Include(b => b.Items)
+        return await db.Bookings.AsNoTracking()
             .Where(b => b.EventId == id && (includeCancelled || b.CancelledAt == null)).OrderBy(b => b.Id).ToListAsync();
     }
 
@@ -77,7 +77,7 @@ public sealed class EventServiceTests : BookingTestBase
 
         var booking = Assert.Single(await EventBookingsAsync(id));
         Assert.Equal((Id(Assistant), At(Monday, "12:45"), At(Monday, "14:15"), 0m, false, laser),
-            (booking.UserId, booking.Start, booking.End, booking.Total, booking.SendReminder, Assert.Single(booking.Items).ResourceId));
+            (booking.UserId, booking.Start, booking.End, booking.Total, booking.SendReminder, booking.ResourceId));
         var blocked = Assert.Single(await EventBlockedTimesAsync(id));
         Assert.Equal((printer, (int?)2, "Laser cutter introduction", At(Monday, "12:45"), (DateTime?)At(Monday, "14:15")),
             (Assert.Single(blocked.Resources).ResourceId, blocked.Instances, blocked.Reason, blocked.Start, blocked.End));
@@ -431,7 +431,8 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.DoesNotContain(await F.EventsAsync(), e => e.SubjectType is SubjectTypes.Booking or SubjectTypes.BlockedTime);
         Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await CancelAsync(id, "again")).Problems).Code);
         Assert.Equal(EventProblemCode.Cancelled, Assert.Single((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00")))).Problems).Code);
-        await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), laser, printer);
+        await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), laser);
+        await BookAsync(Jdoe, At(Monday, "12:00"), At(Monday, "13:00"), printer);
     }
 
     [Fact]

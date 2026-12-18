@@ -228,7 +228,7 @@ public sealed class ResourceService(
         }
 
         await db.Bookings
-            .Where(b => b.Items.Any(i => i.ResourceId == id) && b.Items.All(i => i.ResourceId == id))
+            .Where(b => b.ResourceId == id)
             .ExecuteDeleteAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources).ThenInclude(r => r.Resource)
@@ -254,11 +254,11 @@ public sealed class ResourceService(
         return new ResourceResult([]);
     }
 
-    /// <summary>Number of bookings (any state) that contain the resource.</summary>
+    /// <summary>Number of bookings (any state) of the resource.</summary>
     public async Task<int> CountBookingsAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.Bookings.CountAsync(b => b.Items.Any(i => i.ResourceId == id), ct);
+        return await db.Bookings.CountAsync(b => b.ResourceId == id, ct);
     }
 
     /// <summary>

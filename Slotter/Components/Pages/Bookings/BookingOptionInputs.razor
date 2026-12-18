@@ -1,14 +1,8 @@
 @inject IOptions<AppOptions> App
 
-@* One selection per option assigned to the selected resources, with the values the booking's user may use. *@
-@foreach (var item in Items)
+@* One selection per option assigned to the selected resource, with the values the booking's user may use. *@
+@if (Input is { } item && item.Resource.Options.Where(a => a.Option is not null).ToList() is { Count: > 0 } options)
 {
-    var options = item.Resource.Options.Where(a => a.Option is not null).ToList();
-    if (options.Count == 0)
-    {
-        continue;
-    }
-
     <MudText Typo="Typo.subtitle1" Class="mt-4">@item.Resource.Name</MudText>
     <MudGrid Spacing="2">
         @foreach (var assignment in options)
@@ -29,12 +23,12 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<BookingItemInput> Items { get; set; } = [];
+    [Parameter, EditorRequired] public BookingResourceInput? Input { get; set; }
 
     /// <summary>Called after a value changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    private async Task ValueChangedAsync(BookingItemInput item, int optionId, int? valueId)
+    private async Task ValueChangedAsync(BookingResourceInput item, int optionId, int? valueId)
     {
         item.Values[optionId] = valueId;
         await OnChanged.InvokeAsync();
