@@ -196,7 +196,7 @@
 
     private Task<IEnumerable<EventUser>> SearchUsersAsync(string? term, CancellationToken ct) =>
         SelectedFirstSearch.SearchAsync(user, term, Describe,
-            async (t, c) => (IEnumerable<EventUser>)await Service.SearchUsersAsync((await AuthState).User, t, c), ct);
+            async (t, c) => await Service.SearchUsersAsync((await AuthState).User, t, c), ct);
 
     private static string Describe(EventUser? value) =>
         value is null ? "" : value.FullName is null ? value.UserName : $"{value.UserName} – {value.FullName}";

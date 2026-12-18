@@ -9,8 +9,8 @@ public sealed class SelectedFirstSearchTests
     private static readonly BookingPerson Anna = new("2", "anna", null);
 
     private static Task<IEnumerable<BookingPerson>> SearchAsync(BookingPerson? selected, string? term) =>
-        SelectedFirstSearch.SearchAsync(selected, term, p => p?.Display,
-            (t, _) => Task.FromResult<IEnumerable<BookingPerson>>(t == "ann" ? [Anna] : []), CancellationToken.None);
+        SelectedFirstSearch.SearchAsync(selected, term, BookingPerson.Describe,
+            (t, _) => Task.FromResult<List<BookingPerson>>(t == "ann" ? [Anna] : []), CancellationToken.None);
 
     [Fact]
     public async Task Text_of_the_selected_value_lists_the_selected_value() =>
