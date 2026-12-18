@@ -17,7 +17,7 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
 
 4. Save. Removing a value deletes it.
 
-Assign options to resources in the [resource form](resources.md). Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values, at least 0.
+Assign options to resources in the [resource form](resources.md); it can also create an option with value names only. Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values, at least 0.
 
 !!! note
     A resource may use only one option with replacing values. Saving an option is rejected if a replacing value would break this for a resource.

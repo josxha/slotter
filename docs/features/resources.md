@@ -15,7 +15,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
     | Instances | Parallel bookings, 1–100. |
     | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
     | Minimum duration | Multiple of the slot length. Empty = one slot. |
-    | Cancellation deadline | Minutes before the start until which users can cancel their own bookings, 0–525600. Default 1440 (one day). Empty = users cannot cancel; staff can. |
+    | Cancellation deadline | Time before the start until which users can cancel their own bookings, as a number in minutes, hours or days, at most 365 days. Default 1 day. Empty = users cannot cancel; staff can. |
 
 3. Select the default opening hours and the booking end rule:
     - **Within opening hours**: the whole booking lies in the opening hours.
@@ -24,6 +24,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Administr
 4. Optional: add **opening hours per role**. Holders of the role may also book in these hours. A booking must fit one applicable schedule; schedules are not combined.
 5. Set **booking access** (see below).
 6. Optional: add **options** (e.g. "Material") defined on the [options page](resource-options.md). Check **Required** if a value must be chosen when booking. Only one assigned option may contain values that replace the resource price.
+    - **New option** creates an option in the form: enter its name and the values (Enter after each). It is created and assigned when you save the resource. Its values cost 0 and are usable by all; set prices and access on the options page.
 7. Save. Errors are shown at the fields; nothing is saved while errors exist.
 
 ## Who may book
@@ -50,4 +51,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md) and its [open change](https://github.com/josxha/slotter/blob/main/openspec/changes/improve-resource-form/specs/resource-management-ui/spec.md) (deadline unit, new option).
