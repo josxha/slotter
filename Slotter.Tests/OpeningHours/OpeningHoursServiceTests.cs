@@ -164,6 +164,13 @@ public sealed class OpeningHoursServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Unknown_schedule_is_not_found()
+    {
+        Assert.Equal(DeleteIssueCodes.ScheduleNotFound, Assert.Single((await _service.SaveAsync(Actor, new OpeningHoursSchedule { Id = 999, Name = "Lab" })).Errors).Code);
+        Assert.Equal(DeleteIssueCodes.ScheduleNotFound, Assert.Single((await _service.DeleteAsync(Actor, 999)).Errors).Code);
+    }
+
+    [Fact]
     public async Task Delete_unused_removes_schedule_with_children()
     {
         var id = await CreateAsync(New("Lab").Open(DayOfWeek.Monday, "09:00", "12:00").Special("Open day", D("2027-05-07"), D("2027-05-07"), ("10:00", "18:00")));

@@ -61,7 +61,7 @@ else if (loaded)
                 </MudStack>
 
                 <MudAutocomplete T="BookingPerson" @bind-Value="responsible" Label="@L["Event_Field_Responsible"]" HelperText="@L["Event_ResponsibleHelp"]"
-                                 SearchFunc="SearchUsersAsync" ToStringFunc="@(p => p?.Display)" MinCharacters="UserSearch.MinLength"
+                                 SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
                                  DebounceInterval="300" Disabled="Locked" Required="true" data-testid="responsible"
                                  Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
             </MudStack>
@@ -423,8 +423,9 @@ else if (loaded)
 
     private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
-    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
-        await Service.SearchUsersAsync((await AuthState).User, term, ct);
+    private Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(responsible, term, BookingPerson.Describe,
+            async (t, c) => await Service.SearchUsersAsync((await AuthState).User, t, c), ct);
 
     private EventInput Input()
     {

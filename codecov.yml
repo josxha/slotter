@@ -6,12 +6,14 @@ comment:
   after_n_builds: 4
 coverage:
   status:
-    # Unit and acceptance tests together must not cover less than on the base commit
-    # (0.1 % tolerance for rounding). The goal is 90 %.
+    # Unit and acceptance tests together cover at least 85 % of the lines and not less than on the
+    # base commit (0.1 % tolerance for rounding).
     project:
       default:
         target: auto
         threshold: 0.1%
+      minimum:
+        target: 85%
     # Lines a pull request adds or changes must be covered to at least 90 %.
     patch:
       default:
