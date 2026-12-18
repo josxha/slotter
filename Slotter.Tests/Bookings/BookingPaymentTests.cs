@@ -55,6 +55,12 @@ public sealed class BookingPaymentTests : BookingTestBase
         Assert.True((await Bookings.SetPaidAsync(P(Assistant), paid, false)).Succeeded);
         Assert.Equal(PaymentStatus.NotPaid, (await Bookings.GetAsync(P(Assistant), paid))!.Payment!.Status);
         Assert.Equal(2, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Bookings.PaymentChanged));
+        // Both changes are kept in order, as set by hand (no provider).
+        await using var db = await Db.CreateDbContextAsync();
+        var entries = await db.Payments.Where(p => p.BookingId == paid).OrderBy(p => p.Id).ToListAsync();
+        Assert.Equal([PaymentStatus.Paid, PaymentStatus.NotPaid], entries.Select(p => p.Status));
+        Assert.True(entries[0].Id < entries[1].Id);
+        Assert.All(entries, p => Assert.Null(p.Provider));
     }
 
     [Fact]
