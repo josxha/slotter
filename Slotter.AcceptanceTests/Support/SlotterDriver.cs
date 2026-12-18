@@ -399,6 +399,9 @@ public sealed class SlotterDriver
     /// <summary>The interval as the app shows it in the UI language.</summary>
     public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
 
+    /// <summary>The interval as booking lists show it in the UI language.</summary>
+    public string ShortPeriod(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.ShortInterval(start, end));
+
     /// <summary>Runs <paramref name="format"/> with the browser's UI culture, for app formatters that read the current culture.</summary>
     public string InUiCulture(Func<string> format)
     {
@@ -680,6 +683,14 @@ public sealed class SlotterDriver
         Check(result!.Succeeded, $"book {string.Join(", ", resources)}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
+    }
+
+    /// <summary>The next booking gets ID <paramref name="id"/>; IDs of later bookings follow it.</summary>
+    public async Task SetNextBookingIdAsync(int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Slotter.Data.ApplicationDbContext>();
+        await db.Database.ExecuteSqlAsync($"SELECT setval(pg_get_serial_sequence('\"Bookings\"', 'Id'), {id}, false)");
     }
 
     /// <summary>Cancels booking <paramref name="id"/>, as the administrator.</summary>

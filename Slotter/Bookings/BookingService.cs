@@ -85,6 +85,9 @@ public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total)
 public sealed record BlockedTimeNotice(string Resource, DateTime Start, DateTime? End, string Reason, int Blocked, int Instances)
 {
     public bool IsPartial => Blocked < Instances;
+
+    /// <summary>The blocked time overlaps the interval from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    public bool Overlaps(DateTime start, DateTime end) => Start < end && (End is null || start < End);
 }
 
 public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
@@ -567,7 +570,8 @@ public sealed class BookingService(
     /// <summary>
     /// A page of all bookings matching <paramref name="filter"/>, by start; null unless <paramref name="actor"/> holds "view bookings"
     /// or is an administrator. Period: bookings that end after the start of <see cref="BookingFilter.From"/> and start before the end
-    /// of <see cref="BookingFilter.To"/>. The search matches user name, email and full name of the user the booking is for.
+    /// of <see cref="BookingFilter.To"/>. The search matches user name, email and full name of the user the booking is for, and the
+    /// booking ID if the term is a number.
     /// </summary>
     public async Task<BookingPage?> GetAllAsync(ClaimsPrincipal actor, BookingFilter filter, int skip, int take, CancellationToken ct = default)
     {
@@ -595,10 +599,17 @@ public sealed class BookingService(
             query = query.Where(b => b.Items.Any(i => i.ResourceId == resourceId));
         }
 
+        var bookingId = int.TryParse(filter.Search?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : (int?)null;
         if (UserSearch.NormalizeTerm(filter.Search) is { } term)
         {
             var userIds = db.Users.Matching(term).Select(u => u.Id);
-            query = query.Where(b => b.UserId != null && userIds.Contains(b.UserId));
+            query = bookingId is { } number
+                ? query.Where(b => b.Id == number || (b.UserId != null && userIds.Contains(b.UserId)))
+                : query.Where(b => b.UserId != null && userIds.Contains(b.UserId));
+        }
+        else if (bookingId is { } number)
+        {
+            query = query.Where(b => b.Id == number);
         }
 
         if (!filter.IncludeCancelled)

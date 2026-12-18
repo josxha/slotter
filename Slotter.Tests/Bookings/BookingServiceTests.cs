@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -523,6 +524,10 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal([monday], await IdsAsync(new BookingFilter(ResourceId: laser)));
         Assert.Equal([tuesday], await IdsAsync(new BookingFilter(Search: "BERG")));
         Assert.Equal([tuesday], await IdsAsync(new BookingFilter(From: Monday.AddDays(1), To: Monday.AddDays(1))));
+        // A number also finds the booking with that ID; with two or more digits the user search still applies.
+        Assert.Equal([tuesday], await IdsAsync(new BookingFilter(Search: tuesday.ToString(CultureInfo.InvariantCulture))));
+        Assert.Equal([tuesday], await IdsAsync(new BookingFilter(Search: $" {tuesday:D3} ")));
+        Assert.Empty(await IdsAsync(new BookingFilter(Search: "999999")));
         var page = (await Bookings.GetAllAsync(P(Assistant), new BookingFilter(IncludeCancelled: true), 1, 1))!;
         Assert.Equal([tuesday], page.Items.Select(b => b.Id));
         Assert.Equal(3, page.Total);

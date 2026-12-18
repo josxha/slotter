@@ -10,8 +10,8 @@ The page shows one step after the other:
 
 1. **Resources**: select one or more resources. The list shows the resources you have booking access to. Select **Groups** to show only their resources; selected resources stay shown. For a selected group with at least two resources you have access to, **any** is shown directly before its resources: select it when any resource of the group will do. It replaces the single resources of that group in the selection and the other way round.
 2. **Duration**: enter the hours or select 1 to 4 hours. The duration follows the common slot grid of the selected resources (e.g. 15 and 30 minutes → steps of 30 minutes) and is at least the longest minimum duration. For **any**, the shortest minimum among the resources of the group counts.
-3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, a note lists the [blocked times](blocked-times.md) of the selected resources in the shown month with period and reason.
-4. **Start time**: every free start of the day as "start–end". A start is free if all selected resources are open for the whole time and not booked out or blocked, and the start lies in the running slot or later. For **any**, one resource of the group is enough.
+3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, one note per [blocked time](blocked-times.md) of the selected resources in the shown month gives period and reason. A note is information; it turns into a warning while the selected start time and duration overlap it.
+4. **Start time**: every free start of the day as "start–end", e.g. "9:00 AM–11:00 AM". If the end lies on a later day, it shows weekday and date, e.g. "9:00 AM – Wed 1/16 9:00 AM" for 48 hours. A start is free if all selected resources are open for the whole time and not booked out or blocked, and the start lies in the running slot or later. For **any**, one resource of the group is enough.
 5. **Resource** (only with **any**): after selecting a start time, select one of the resources of the group that are free at that time, with price per hour. The first one is preselected. If none is free any more (booked meanwhile), the page returns to the start times.
 6. **Details**: select a value for each option of a selected resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per resource and the total are shown. **Book** is enabled when the booking is possible.
 
@@ -21,13 +21,13 @@ All selected resources are booked together or not at all. After saving, the book
 
 ## Bookings
 
-Path: **Bookings** (`/bookings`). Lists your bookings that have not ended, by start. **Show cancelled** includes cancelled bookings. Select a booking to open it.
+Path: **Bookings** (`/bookings`). Lists your bookings that have not ended, by start, with ID and time, e.g. "1/14/2030 9:00 AM–11:00 AM"; the end date is added when a booking ends on a later day. **Show cancelled** includes cancelled bookings. Select a booking to open it.
 
 Below, **Events** lists your [event registrations](events.md#register) for events that have not ended, with a link to the event page. With **Show cancelled**, cancelled registrations are listed with their reason.
 
 ## All bookings
 
-Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
+Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, search (username, email, full name or booking ID) and **Show cancelled**.
 
 ## Booking page
 
@@ -67,4 +67,4 @@ Bookings that an [event](events.md) makes for its responsible user show "Event: 
 
 ## Rules
 
-[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).
+[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md), [booking ID, list times, start times and notices](https://github.com/josxha/slotter/blob/main/openspec/changes/refine-booking-pages/specs/booking-ui/spec.md).
