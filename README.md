@@ -1,3 +1,3 @@
 # Pull request screenshots
 
-Screenshots embedded in pull request descriptions, one folder per pull request number (`<number>/<name>.png`). Keep images small (1× scale, cropped). Use a new file name when an image changes. This branch may be pruned later; embeds in old pull requests then break. See decision 046 in `docs/development/decisions.md`.
+Screenshots embedded in pull request descriptions, one folder per pull request number. Rules: the screenshot bullet in `AGENTS.md` on `main` and decision 047 in `docs/development/decisions.md`.
