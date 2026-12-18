@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261218105209_BookingPayments")]
+[Migration("20261218123000_BookingPayments")]
 partial class BookingPayments
 {
     /// <inheritdoc />
@@ -301,6 +301,12 @@ partial class BookingPayments
 
                 b.Property<bool>("BookableByAll")
                     .HasColumnType("boolean");
+
+                b.Property<int>("BufferAfterMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BufferBeforeMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<int?>("CancellationDeadlineMinutes")
                     .HasColumnType("integer");

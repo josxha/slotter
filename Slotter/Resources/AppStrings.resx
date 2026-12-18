@@ -3899,6 +3899,42 @@ this is a reminder of an event you registered for.
   <data name="EventValue_NotPaid" xml:space="preserve">
     <value>not paid</value>
     </data>
+  <data name="Res_Form_BufferBefore" xml:space="preserve">
+    <value>Buffer before (minutes)</value>
+  </data>
+  <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
+    <value>Kept free before each booking, e.g. for setup.</value>
+  </data>
+  <data name="Res_Form_BufferAfter" xml:space="preserve">
+    <value>Buffer after (minutes)</value>
+  </data>
+  <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
+    <value>Kept free after each booking, e.g. for cooling or cleaning.</value>
+  </data>
+  <data name="Res_Err_BufferInvalid" xml:space="preserve">
+    <value>Enter minutes from 0 to {0} on the slot grid ({1} minutes).</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
+    <value>Ignore buffer times</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes_Description" xml:space="preserve">
+    <value>Book into the buffers of a resource; only a warning is shown.</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration" xml:space="preserve">
+    <value>Ignore minimum duration</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration_Description" xml:space="preserve">
+    <value>Book shorter than the minimum duration of a resource; only a warning is shown.</value>
+  </data>
+  <data name="Booking_Problem_BufferConflict" xml:space="preserve">
+    <value>{Resource} is already booked {From}–{To} (with buffer until {Until}).</value>
+  </data>
+  <data name="Calendar_Buffer" xml:space="preserve">
+    <value>Buffer</value>
+  </data>
+  <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
+    <value>{Resource} is already booked {From}–{To} (with buffer from {BufferFrom}).</value>
+  </data>
   <data name="Role_Members_Search" xml:space="preserve">
     <value>Search members</value>
   </data>

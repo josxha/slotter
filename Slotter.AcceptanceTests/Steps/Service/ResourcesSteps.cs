@@ -144,7 +144,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [When(@"^a resource is saved with price per hour (-?\d+)$")]
     public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.PricePerHour = price);
 
-    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline)$")]
+    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after)$")]
     public void RejectedAt(string field) => ExpectRejected(
         field switch
         {
@@ -152,6 +152,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             "minimum duration" => ResourceIssueCodes.MinDurationInvalid,
             "schedule" => ResourceIssueCodes.ScheduleRequired,
             "access setting" => ResourceIssueCodes.AccessRoleRequired,
+            "buffer after" => ResourceIssueCodes.BufferInvalid,
             _ => ResourceIssueCodes.CancellationDeadlineInvalid,
         },
         field switch
@@ -160,6 +161,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             "minimum duration" => ResourceFields.MinDuration,
             "schedule" => ResourceFields.Schedule,
             "access setting" => ResourceFields.Access,
+            "buffer after" => ResourceFields.BufferAfter,
             _ => ResourceFields.CancellationDeadline,
         });
 
@@ -175,6 +177,9 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     [When(@"^a resource with slot length (\d+) minutes is saved with minimum duration (\d+) minutes$")]
     public Task SavedWithMinimum(int slot, int minimum) => SaveNewAsync(r => (r.SlotMinutes, r.MinDurationMinutes) = (slot, minimum));
+
+    [When(@"^a resource with slot length (\d+) is saved with buffer after (\d+)$")]
+    public Task SavedWithBuffer(int slot, int buffer) => SaveNewAsync(r => (r.SlotMinutes, r.BufferAfterMinutes) = (slot, buffer));
 
     [When(@"^a resource is saved without a default schedule$")]
     public Task SavedWithoutSchedule() => SaveNewAsync(r => r.DefaultScheduleId = 0);

@@ -19,21 +19,35 @@ public enum BookingViolation
     UserNotFound,
 }
 
-/// <summary>A violated rule. <see cref="Subject"/> names the option or value for option violations, otherwise null.</summary>
-public sealed record BookingIssue(BookingViolation Violation, string? Subject = null);
+/// <summary>
+/// A violated rule. <see cref="Subject"/> names the option or value for option violations, otherwise null.
+/// <see cref="Warning"/>: the booking user may override the rule; the booking can still be saved.
+/// </summary>
+public sealed record BookingIssue(BookingViolation Violation, string? Subject = null, bool Warning = false);
 
 /// <summary>A user taking part in a booking request. Permission flags are only evaluated for the booking user.</summary>
 /// <param name="RoleIds">Ids of all roles the user holds.</param>
 /// <param name="MayBookSelf">Holds "book resources".</param>
 /// <param name="MayBookForOthers">Holds "book for others".</param>
 /// <param name="MayBookWithoutAccess">Holds "book without access".</param>
+/// <param name="MayIgnoreBuffers">Holds "ignore buffer times".</param>
+/// <param name="MayIgnoreMinimumDuration">Holds "ignore minimum duration".</param>
 public sealed record BookingParty(
     string UserId,
     IReadOnlySet<string> RoleIds,
     bool IsAdministrator,
     bool MayBookSelf = false,
     bool MayBookForOthers = false,
-    bool MayBookWithoutAccess = false);
+    bool MayBookWithoutAccess = false,
+    bool MayIgnoreBuffers = false,
+    bool MayIgnoreMinimumDuration = false)
+{
+    /// <summary>Buffer violations are only warnings.</summary>
+    public bool IgnoresBuffers => IsAdministrator || MayIgnoreBuffers;
+
+    /// <summary>Minimum duration violations are only warnings.</summary>
+    public bool IgnoresMinimumDuration => IsAdministrator || MayIgnoreMinimumDuration;
+}
 
 /// <summary>
 /// Checks a booking request against the rules of a resource. Pure: the caller supplies roles and schedules.
@@ -104,7 +118,7 @@ public static class BookingRules
 
             if ((end - start).TotalMinutes < resource.EffectiveMinDurationMinutes)
             {
-                violations.Add(new(BookingViolation.ShorterThanMinimum));
+                violations.Add(new(BookingViolation.ShorterThanMinimum, Warning: booker.IgnoresMinimumDuration));
             }
 
             var applicable = ApplicableScheduleIds(resource, target)
