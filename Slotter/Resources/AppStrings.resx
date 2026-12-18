@@ -2807,8 +2807,17 @@ your booking was cancelled.
   <data name="Calendar_DeletedUser" xml:space="preserve">
     <value>Deleted user</value>
   </data>
-  <data name="Calendar_FreeRow" xml:space="preserve">
+  <data name="Calendar_ResourceInstances" xml:space="preserve">
     <value>{0} ({1}×)</value>
+  </data>
+  <data name="Calendar_Legend_Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Calendar_Legend_Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="Calendar_Resources" xml:space="preserve">
+    <value>Resources</value>
   </data>
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Resource</value>
