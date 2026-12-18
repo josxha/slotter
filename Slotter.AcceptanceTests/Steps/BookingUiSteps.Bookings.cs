@@ -150,10 +150,6 @@ public sealed partial class BookingUiSteps
     [Given(@"^""(\w+)"" has a paid booking$")]
     public Task HasPaidBooking(string userName) => BookingWithTotalAsync(userName, "13:00", paid: true);
 
-    [Then(@"^the booking shows ""([^""]+)""$")]
-    public async Task BookingShowsPayment(string status) =>
-        await Expect(MyRows(await driver.PageAsync()).GetByTestId("booking-payment")).ToHaveTextAsync(status);
-
     /// <summary>The spec writes line breaks as "\n".</summary>
     [Given(@"^a history entry where the note changed from ""([^""]+)"" to ""([^""]+)""$")]
     public async Task NoteChanged(string before, string after)
@@ -266,12 +262,13 @@ public sealed partial class BookingUiSteps
         await driver.BookAsync(userName, Prusa, SpecDay(startDay) + TimeSpan.Parse(start), SpecDay(endDay) + TimeSpan.Parse(end));
     }
 
+    /// <summary>The own booking shows <paramref name="text"/> as a whole value, e.g. its interval or its payment status.</summary>
     [Then(@"^the booking shows ""([^""]+)""$")]
     public async Task BookingShows(string text)
     {
         var rows = MyRows(await driver.PageAsync());
         await Expect(rows).ToHaveCountAsync(1);
-        await Expect(Cell(rows, "Booking_Field_Interval")).ToHaveTextAsync(text);
+        await Expect(rows.GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
     }
 
     /// <summary>The cell of the column titled with resx key <paramref name="label"/>.</summary>
