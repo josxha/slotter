@@ -91,9 +91,15 @@ public abstract class PageTestContext : IAsyncLifetime
     protected async Task<ApplicationUser> SignInAsync(string userName, params string[] permissions)
     {
         var user = await App.CreateUserAsync(userName, permissions);
+        await ActAsAsync(user);
+        return user;
+    }
+
+    /// <summary>Uses <paramref name="user"/> as the signed-in user of pages rendered from now on.</summary>
+    protected async Task ActAsAsync(ApplicationUser user)
+    {
         using var scope = App.Services.CreateScope();
         User = await scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>().CreateAsync(user);
-        return user;
     }
 
     /// <summary>Runs <paramref name="action"/> with a service of the application in its own scope.</summary>
@@ -200,6 +206,17 @@ public abstract class PageTestContext : IAsyncLifetime
         var dialogs = Dialogs!;
         dialogs.WaitForAssertion(() => Assert.Contains(dialogs.FindAll("button"), b => b.TextContent.Trim() == text));
         await ClickAsync(dialogs, text);
+    }
+
+    /// <summary>Waits up to five seconds for <paramref name="condition"/>, e.g. a saved value after a click whose handler runs on.</summary>
+    protected static async Task EventuallyAsync(Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 50 && !await condition(); i++)
+        {
+            await Task.Delay(100);
+        }
+
+        Assert.True(await condition());
     }
 
     /// <summary>Texts of the snackbars shown so far.</summary>
