@@ -1,6 +1,6 @@
 # Roles
 
-A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Administration → Roles** (`/roles`).
+A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Users and roles → Roles** (`/roles`).
 
 ## Built-in role Administrator
 
@@ -14,11 +14,11 @@ A role bundles permissions. Users get permissions only through the roles assigne
 2. Enter a unique name and check the permissions the role grants. Permissions are grouped into Bookings, Resources, Users and roles, and System; each shows a description.
 3. Save.
 
-Permissions that guard no page: "Book resources", "Book for others", "Book without access" and "View bookings" (see [Resources](resources.md#who-may-book)). "Manage blocked times" guards [Blocked times](blocked-times.md) and "Manage events" guards [Events](events.md); both are independent of "Manage resources".
+Permissions that guard no page: "Book resources", "Book for others", "Book without access", "Ignore buffer times", "Ignore minimum duration" and "View bookings" (see [Resources](resources.md#who-may-book)). "Manage blocked times" guards [Blocked times](blocked-times.md) and "Manage events" guards [Events](events.md); both are independent of "Manage resources".
 
 ## Members
 
-In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation.
+In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation. The member list shows 25 members per page by user name; **Search members** filters it by user name, name or email.
 
 ## Delete a role
 

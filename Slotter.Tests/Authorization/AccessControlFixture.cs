@@ -116,6 +116,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();
+        services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
         services.AddScoped<Slotter.Home.HomeService>();
         services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
@@ -147,12 +148,12 @@ public sealed class AccessControlFixture : IDisposable
 
     public RoleService Roles(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<RoleService>();
 
-    /// <summary>Creates a user through <see cref="SlotterUserManager"/>.</summary>
+    /// <summary>Creates a user through <see cref="SlotterUserManager"/>; a given email address counts as confirmed.</summary>
     public async Task<ApplicationUser> CreateUserAsync(string userName, string? firstName = null, string? lastName = null, string? email = null)
     {
         using var scope = Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser { UserName = userName, FirstName = firstName, LastName = lastName, Email = email };
+        var user = new ApplicationUser { UserName = userName, FirstName = firstName, LastName = lastName, Email = email, EmailConfirmed = email is not null };
         var result = await users.CreateAsync(user);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return user;
@@ -218,11 +219,15 @@ public sealed class AccessControlFixture : IDisposable
         public List<EmailMessage> Sent { get; } = [];
         public bool Succeed { get; set; } = true;
 
+        /// <summary>Calls of <see cref="SendAsync"/>, failed ones included.</summary>
+        public int Attempts { get; private set; }
+
         /// <summary>Runs before a message is recorded, e.g. to change data while a send is in progress.</summary>
         public Func<EmailMessage, Task>? OnSend { get; set; }
 
         public async Task<bool> SendAsync(EmailMessage message, CancellationToken ct = default)
         {
+            Attempts++;
             if (!options.Enabled || !Succeed)
             {
                 return false;

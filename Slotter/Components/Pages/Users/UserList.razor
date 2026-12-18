@@ -90,7 +90,13 @@
 
     private async Task ReloadAsync()
     {
-        if (grid is not null)
+        // Filters change only after the first render, so the grid is set. A changed filter starts on the first page; the grid
+        // only falls back by itself when the page lies past the end.
+        if (grid!.CurrentPage > 0)
+        {
+            grid.NavigateTo(Page.First);
+        }
+        else
         {
             await grid.ReloadServerData();
         }

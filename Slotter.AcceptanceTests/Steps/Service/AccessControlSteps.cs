@@ -86,6 +86,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     [
         "Manage opening hours", "Manage roles", "View event log", "Manage users", "Manage resources", "Book resources", "Book for others",
         "Book without access", "View bookings", "Manage blocked times", "Manage events", "Clean up data", "Manage announcements",
+        "Ignore buffer times", "Ignore minimum duration",
     ];
 
     private IReadOnlyList<string>? _offered;
@@ -201,7 +202,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         await driver.SignInAsync(AccountSteps.DefaultUser);
         await driver.GotoAsync("/");
         await driver.CreateRoleAsync("Openers", [SlotterDriver.Permission(permission)], AccountSteps.DefaultUser);
-        // Reloading through GotoAsync waits until the navigation menu is interactive before the Then step clicks it.
+        // Reloading through GotoAsync waits until the navigation menu is interactive before the Then step clicks the entry.
         await driver.GotoAsync("/");
     }
 
@@ -209,12 +210,6 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     public async Task EntryAndPage()
     {
         var page = await driver.PageAsync();
-        var group = NavigationSteps.Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" });
-        if (await group.GetAttributeAsync("aria-expanded") != "true")
-        {
-            await group.ClickAsync();
-        }
-
         var entry = NavigationSteps.NavLink(page, "Opening hours");
         await Expect(entry).ToBeVisibleAsync();
         await entry.ClickAsync();
@@ -614,13 +609,16 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
 
     private string[] _returnUrls = [];
 
-    private async Task SignInWithAsync(string returnUrl)
+    [Given(@"^the return URL `(/[^`]*)`$")]
+    public void ReturnUrl(string returnUrl) => _returnUrls = [returnUrl];
+
+    private async Task SignInWithAsync(string returnUrl, string userName = "visitor")
     {
-        await driver.EnsureUserAsync("visitor");
+        await driver.EnsureUserAsync(userName);
         var page = await driver.PageAsync();
         await page.Context.ClearCookiesAsync();
         await driver.GotoAsync($"/account/login?ReturnUrl={Uri.EscapeDataString(returnUrl)}");
-        await driver.SubmitLoginAsync("visitor");
+        await driver.SubmitLoginAsync(userName);
         await Expect(page).Not.ToHaveURLAsync(new Regex("/account/login"));
     }
 
@@ -632,6 +630,16 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         foreach (var url in _returnUrl is null ? _returnUrls : [_returnUrl])
         {
             await SignInWithAsync(url);
+            _landed.Add(new Uri((await driver.PageAsync()).Url).AbsolutePath);
+        }
+    }
+
+    [When(@"^""(\w+)"" signs in$")]
+    public async Task NamedUserSignsIn(string userName)
+    {
+        foreach (var url in _returnUrls)
+        {
+            await SignInWithAsync(url, userName);
             _landed.Add(new Uri((await driver.PageAsync()).Url).AbsolutePath);
         }
     }

@@ -634,6 +634,43 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.GotoAsync(Link(resource, start, end));
     }
 
+    [Given(@"^""([^""]+)"" with minimum duration (\d+) and ""(\w+)"" holds ""Ignore minimum duration""$")]
+    public async Task MinimumDurationAndOverride(string resource, int minutes, string userName)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.MinDurationMinutes = minutes);
+        _resource = resource;
+        await driver.EnsureUserAsync(userName, Permissions.BookResources, Permissions.IgnoreMinimumDuration);
+    }
+
+    [When(@"^""(\w+)"" selects ""([^""]+)"" and (\d+) hours? on `/book`$")]
+    public async Task UserSelectsOnBook(string userName, string resource, int hours)
+    {
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/book");
+        await SelectChipAsync(page, resource);
+        await DurationAsync(page, hours);
+        await DayAsync(page, At("00:00"));
+    }
+
+    [Then(@"^start times are offered$")]
+    public async Task StartTimesOffered()
+    {
+        var page = await driver.PageAsync();
+        await Expect(StartButton(page, At("12:00"))).ToBeVisibleAsync();
+        // 1 hour: the last start is 17:00, which a 2-hour minimum would not allow.
+        await Expect(StartButton(page, At("17:00"))).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the details step shows the warning ""([^""]+)""$")]
+    public async Task DetailsWarning(string text)
+    {
+        var page = await driver.PageAsync();
+        await StartButton(page, At("12:00")).ClickAsync();
+        var warning = page.GetByTestId("booking-warning");
+        await Expect(warning).ToContainTextAsync(text);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Book_Save") })).ToBeEnabledAsync();
+    }
+
     [Then(@"^the details step for ""([^""]+)"", Monday (\d\d:\d\d)–(\d\d:\d\d) is shown$")]
     public async Task DetailsStepShown(string resource, string start, string end)
     {
