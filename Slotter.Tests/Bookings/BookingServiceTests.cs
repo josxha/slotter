@@ -165,6 +165,47 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Changed_attributes_are_added_updated_and_removed()
+    {
+        await InitAsync();
+        F.Bookings.Attributes = BookingAttributeRulesTests.Definitions();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser) with
+        {
+            Attributes = new Dictionary<string, string?> { ["terms"] = "true", ["paid-via"] = "cost-center" },
+        };
+        var id = await BookAsync(Jdoe, request);
+
+        var added = request with { Attributes = new Dictionary<string, string?> { ["terms"] = "true", ["paid-via"] = "print-account", ["project"] = "P1" } };
+        Assert.True((await ChangeAsync(AdminUser, id, added)).Succeeded);
+        Assert.Equal([("paid-via", "print-account"), ("project", "P1"), ("terms", "true")],
+            (await LoadAsync(id))!.Attributes.Select(a => (a.Key, a.Value)).OrderBy(a => a.Key));
+        var changes = (await F.EventsAsync()).Count(e => e.Type == EventTypes.Bookings.Changed);
+
+        Assert.True((await ChangeAsync(AdminUser, id, added)).Succeeded);
+        Assert.Equal(changes, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Bookings.Changed));
+
+        Assert.True((await ChangeAsync(AdminUser, id, request)).Succeeded);
+        Assert.Equal([("paid-via", "cost-center"), ("terms", "true")],
+            (await LoadAsync(id))!.Attributes.Select(a => (a.Key, a.Value)).OrderBy(a => a.Key));
+    }
+
+    [Fact]
+    public async Task Change_of_a_missing_or_cancelled_booking_is_refused()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var id = await BookAsync(Jdoe, request);
+        var changedAt = (await LoadAsync(id))!.ChangedAt;
+
+        Assert.Equal(BookingProblemCode.BookingNotFound, Assert.Single((await Bookings.CheckChangeAsync(Admin, 999, request)).Problems).Code);
+        Assert.True((await Bookings.CancelAsync(Admin, id)).Succeeded);
+        Assert.Equal(BookingProblemCode.Cancelled, Assert.Single((await Bookings.CheckChangeAsync(Admin, id, request)).Problems).Code);
+        Assert.NotEmpty((await Bookings.ChangeAsync(Admin, id, changedAt, request)).Problems);
+    }
+
+    [Fact]
     public async Task Created_event_names_user_resources_and_interval()
     {
         await InitAsync();
