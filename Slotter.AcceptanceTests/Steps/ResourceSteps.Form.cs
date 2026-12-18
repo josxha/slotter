@@ -118,7 +118,8 @@ public sealed partial class ResourceSteps
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.FieldError(page, DeadlineField(page)))
-            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", 0, Resource.MaxCancellationDeadlineMinutes));
+            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", Resource.MaxCancellationDeadlineMinutes / (int)DeadlineUnit.Days,
+                Resource.MaxCancellationDeadlineMinutes));
     }
 
     [Then(@"^the option ""([^""]+)"" exists with the value ""([^""]+)"" and price ([\d.]+)$")]

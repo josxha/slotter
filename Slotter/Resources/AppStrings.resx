@@ -2156,7 +2156,7 @@ If it was not you, you can ignore this email.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Enter at most 365 days ({1} minutes), or leave empty.</value>
+    <value>Enter at most {0} days ({1} minutes), or leave empty.</value>
   </data>
   <data name="Booking_Problem_NoResource" xml:space="preserve">
     <value>Select at least one resource.</value>

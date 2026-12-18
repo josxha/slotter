@@ -187,11 +187,12 @@ public sealed class NewResourceOption
 
     public List<string> Values { get; set; } = [];
 
-    /// <summary>Unsaved option with these names and default values.</summary>
+    /// <summary>Unsaved option with these names, their normalized names and default values.</summary>
     public ResourceOption ToOption() => new()
     {
         Name = Name,
-        Values = Values.Select(v => new ResourceOptionValue { Name = v }).ToList(),
+        NormalizedName = Resource.Normalize(Name),
+        Values = Values.Select(v => new ResourceOptionValue { Name = v, NormalizedName = Resource.Normalize(v) }).ToList(),
     };
 }
 

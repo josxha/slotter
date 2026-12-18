@@ -186,10 +186,10 @@ public sealed class ResourceService(
         }
 
         Copy(input, entity);
+        // ResourceRules has trimmed and validated the new options.
         var created = input.NewOptions.Select(n => n.ToOption()).ToList();
         foreach (var option in created)
         {
-            ResourceOptionRules.NormalizeAndValidate(option);
             entity.Options.Add(new ResourceOptionAssignment { Option = option });
         }
 
@@ -223,9 +223,7 @@ public sealed class ResourceService(
 
         foreach (var option in created)
         {
-            await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, EventTypes.Resources.OptionCreated,
-                EventActor.From(actor),
-                new EventSubject(SubjectTypes.ResourceOption, option.Id.ToString(CultureInfo.InvariantCulture), option.Name)));
+            await events.RecordAsync(ResourceOptionService.OptionEvent(actor, EventTypes.Resources.OptionCreated, option));
         }
 
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.Created : EventTypes.Resources.Changed, entity);
@@ -384,16 +382,15 @@ public sealed class ResourceService(
     /// <summary>Error at the row of the first new option whose name an option already has, otherwise null.</summary>
     private static async Task<ResourceResult?> NewOptionDuplicateAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
     {
-        for (var i = 0; i < input.NewOptions.Count; i++)
+        if (input.NewOptions.Count == 0)
         {
-            var normalized = Resource.Normalize(input.NewOptions[i].Name);
-            if (await db.ResourceOptions.AnyAsync(o => o.NormalizedName == normalized, ct))
-            {
-                return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(i), input.NewOptions[i].Name);
-            }
+            return null;
         }
 
-        return null;
+        var names = input.NewOptions.Select(o => Resource.Normalize(o.Name)).ToList();
+        var used = (await db.ResourceOptions.Where(o => names.Contains(o.NormalizedName)).Select(o => o.NormalizedName).ToListAsync(ct)).ToHashSet();
+        var index = names.FindIndex(used.Contains);
+        return index < 0 ? null : ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(index), input.NewOptions[index].Name);
     }
 
     private static void Copy(Resource from, Resource to)

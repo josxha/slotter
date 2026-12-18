@@ -201,8 +201,10 @@ public class ResourceRulesTests
     {
         var r = Valid();
         r.CancellationDeadlineMinutes = minutes;
-        Assert.Equal([(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline)],
-            ResourceRules.NormalizeAndValidate(r).Select(i => (i.Code, i.Field)));
+        var issue = Assert.Single(ResourceRules.NormalizeAndValidate(r));
+        Assert.Equal((ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline),
+            (issue.Code, issue.Field));
+        Assert.Equal(new object[] { 365, 525_600 }, issue.Args);
     }
 
     [Fact]
@@ -242,8 +244,10 @@ public class ResourceRulesTests
     public void New_option_gets_default_values_usable_by_all()
     {
         var option = new NewResourceOption { Name = "Material", Values = ["Wood"] }.ToOption();
+        Assert.Equal("MATERIAL", option.NormalizedName);
         var value = Assert.Single(option.Values);
-        Assert.Equal(("Wood", 0m, PriceMode.Adds, true), (value.Name, value.PricePerHour, value.PriceMode, value.UsableByAll));
+        Assert.Equal(("Wood", "WOOD", 0m, PriceMode.Adds, true),
+            (value.Name, value.NormalizedName, value.PricePerHour, value.PriceMode, value.UsableByAll));
     }
 }
 

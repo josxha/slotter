@@ -130,8 +130,8 @@ public static class ResourceRules
 
         if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
         {
-            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline, 0,
-                Resource.MaxCancellationDeadlineMinutes));
+            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
+                Resource.MaxCancellationDeadlineMinutes / (int)DeadlineUnit.Days, Resource.MaxCancellationDeadlineMinutes));
         }
 
         if (r.DefaultScheduleId <= 0)
