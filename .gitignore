@@ -22,3 +22,6 @@ site/
 
 # Code coverage results
 /coverage/
+
+# Test run results (traces, hang dumps)
+TestResults/

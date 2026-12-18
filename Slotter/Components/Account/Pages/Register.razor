@@ -6,13 +6,14 @@
 @using Microsoft.AspNetCore.WebUtilities
 @using System.Globalization
 @using Slotter.Data
+@using Slotter.Email
 @using Slotter.Users
 @using Slotter.Components.Pages.Users
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
-@inject SignInManager<ApplicationUser> SignInManager
 @inject IEmailSender<ApplicationUser> EmailSender
+@inject IAccountEmailSender AccountEmails
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -92,6 +93,26 @@
 
         var user = CreateUser();
 
+        // Password rules first, so a weak password gets the same errors whether or not the address is in use.
+        var passwordErrors = new List<IdentityError>();
+        foreach (var validator in UserManager.PasswordValidators)
+        {
+            passwordErrors.AddRange((await validator.ValidateAsync(UserManager, user, Input.Password)).Errors);
+        }
+
+        if (passwordErrors.Count > 0)
+        {
+            identityErrors = passwordErrors;
+            return;
+        }
+
+        // A used address gets the same confirmation page as a new one, so registration does not reveal which addresses have an account.
+        if (await FindOwnerAsync(Input.Email) is { } owner)
+        {
+            await ReportUsedEmailAsync(owner);
+            return;
+        }
+
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
         var emailStore = GetEmailStore();
         await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
@@ -99,6 +120,14 @@
 
         if (!result.Succeeded)
         {
+            // Another registration took the address after the check above.
+            if (result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.DuplicateEmail))
+                && await FindOwnerAsync(Input.Email) is { } taken)
+            {
+                await ReportUsedEmailAsync(taken);
+                return;
+            }
+
             identityErrors = result.Errors;
             return;
         }
@@ -120,41 +149,32 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
 
-        if (UserManager.Options.SignIn.RequireConfirmedAccount)
-        {
-            RedirectManager.RedirectTo(
-                "account/register-confirmation",
-                new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
-        }
-        else
-        {
-            await SignInManager.SignInAsync(user, isPersistent: false);
-            RedirectManager.RedirectTo(ReturnUrl);
-        }
+        // Sign-in requires a confirmed address (Program.cs), so the account is not signed in here.
+        RedirectManager.RedirectTo(
+            "account/register-confirmation",
+            new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
     }
 
-    private ApplicationUser CreateUser()
+    /// <summary>The account that uses <paramref name="email"/> as email or as user name.</summary>
+    private async Task<ApplicationUser?> FindOwnerAsync(string email) =>
+        await UserManager.FindByEmailAsync(email) ?? await UserManager.FindByNameAsync(email);
+
+    private async Task ReportUsedEmailAsync(ApplicationUser owner)
     {
-        try
-        {
-            return Activator.CreateInstance<ApplicationUser>();
-        }
-        catch
-        {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                                                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor.");
-        }
+        Logger.LogInformation("Registration with an email that belongs to account {UserName}; no account created.", owner.UserName);
+        // Hash like the new-account path, so the response time does not tell the two apart.
+        UserManager.PasswordHasher.HashPassword(CreateUser(), Input.Password);
+        // Send to the stored spelling of the address; an owner matched by user name gets it at the entered address.
+        var address = string.Equals(owner.Email, Input.Email, StringComparison.OrdinalIgnoreCase) ? owner.Email! : Input.Email;
+        await AccountEmails.SendRegistrationAttemptAsync(owner, address);
+        RedirectManager.RedirectTo(
+            "account/register-confirmation",
+            new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
     }
 
-    private IUserEmailStore<ApplicationUser> GetEmailStore()
-    {
-        if (!UserManager.SupportsUserEmail)
-        {
-            throw new NotSupportedException("The default UI requires a user store with email support.");
-        }
+    private static ApplicationUser CreateUser() => new();
 
-        return (IUserEmailStore<ApplicationUser>)UserStore;
-    }
+    private IUserEmailStore<ApplicationUser> GetEmailStore() => (IUserEmailStore<ApplicationUser>)UserStore;
 
     private sealed class InputModel
     {
