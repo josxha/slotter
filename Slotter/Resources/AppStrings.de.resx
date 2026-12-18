@@ -1712,7 +1712,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Keine Varianten. Beim Buchen ist keine Auswahl nötig.</value>
   </data>
   <data name="Res_Form_NoOptionsDefined" xml:space="preserve">
-    <value>Noch keine Varianten angelegt. Sie werden unter Varianten angelegt.</value>
+    <value>Noch keine Varianten angelegt. Lege eine mit „Neue Variante“ an.</value>
   </data>
   <data name="Res_Form_Option" xml:space="preserve">
     <value>Variante</value>
@@ -2156,7 +2156,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Gib Minuten von {0} bis {1} ein oder lass das Feld leer.</value>
+    <value>Gib höchstens 365 Tage ({1} Minuten) ein oder lass das Feld leer.</value>
   </data>
   <data name="Booking_Problem_NoResource" xml:space="preserve">
     <value>Wähle mindestens eine Ressource aus.</value>
@@ -2340,10 +2340,10 @@ deine Buchung wurde storniert.
     <value>Buchungen</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
-    <value>Stornofrist (Minuten)</value>
+    <value>Stornofrist</value>
   </data>
   <data name="Res_Form_CancellationDeadlineHelp" xml:space="preserve">
-    <value>Nutzer können eigene Buchungen bis so viele Minuten vor Beginn stornieren. Leer: Nutzer können nicht stornieren.</value>
+    <value>Nutzer können eigene Buchungen bis so lange vor Beginn stornieren. Leer: Nutzer können nicht stornieren.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
     <value>„{0}“ löschen? {1} Buchung(en) mit dieser Ressource werden gelöscht oder verlieren diese Ressource. Nutzer anstehender Buchungen werden per E-Mail benachrichtigt.</value>
@@ -3868,5 +3868,35 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
+  </data>
+  <data name="Res_Form_DeadlineUnit" xml:space="preserve">
+    <value>Einheit</value>
+  </data>
+  <data name="Res_DeadlineUnit_Minutes" xml:space="preserve">
+    <value>Minuten</value>
+  </data>
+  <data name="Res_DeadlineUnit_Hours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="Res_DeadlineUnit_Days" xml:space="preserve">
+    <value>Tage</value>
+  </data>
+  <data name="Res_Form_NewOption" xml:space="preserve">
+    <value>Neue Variante</value>
+  </data>
+  <data name="Res_Form_NewOptionName" xml:space="preserve">
+    <value>Name der Variante</value>
+  </data>
+  <data name="Res_Form_NewOptionValues" xml:space="preserve">
+    <value>Ausprägungen</value>
+  </data>
+  <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
+    <value>Nach jeder Ausprägung Enter drücken. Wird beim Speichern mit Preis 0 für alle angelegt; ändern auf der Seite der Variante.</value>
+  </data>
+  <data name="Res_Form_NewOptionAddValue" xml:space="preserve">
+    <value>Ausprägung hinzufügen</value>
+  </data>
+  <data name="Res_Form_OpenOption" xml:space="preserve">
+    <value>Seite der Variante öffnen</value>
   </data>
 </root>

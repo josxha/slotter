@@ -213,4 +213,37 @@ public class ResourceRulesTests
         r.CancellationDeadlineMinutes = null;
         Assert.Empty(ResourceRules.NormalizeAndValidate(r));
     }
+
+    [Fact]
+    public void New_options_are_trimmed_and_checked_with_the_option_rules_at_their_row()
+    {
+        var r = Valid();
+        r.NewOptions =
+        [
+            new NewResourceOption { Name = " Material ", Values = [" Wood "] },
+            new NewResourceOption { Name = "Colour" },
+            new NewResourceOption { Name = "material", Values = ["PLA"] },
+            new NewResourceOption { Name = "", Values = ["A", "a"] },
+        ];
+        var issues = ResourceRules.NormalizeAndValidate(r);
+        Assert.Equal("Material", r.NewOptions[0].Name);
+        Assert.Equal(["Wood"], r.NewOptions[0].Values);
+        Assert.Equal(
+            [
+                (ResourceIssueCodes.ValuesMissing, ResourceFields.NewOption(1)),
+                (ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(2)),
+                (ResourceIssueCodes.NameRequired, ResourceFields.NewOption(3)),
+                (ResourceIssueCodes.ValueNameDuplicate, ResourceFields.NewOption(3)),
+            ],
+            issues.Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void New_option_gets_default_values_usable_by_all()
+    {
+        var option = new NewResourceOption { Name = "Material", Values = ["Wood"] }.ToOption();
+        var value = Assert.Single(option.Values);
+        Assert.Equal(("Wood", 0m, PriceMode.Adds, true), (value.Name, value.PricePerHour, value.PriceMode, value.UsableByAll));
+    }
 }
+

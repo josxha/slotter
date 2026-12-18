@@ -1712,7 +1712,7 @@ If it was not you, you can ignore this email.</value>
     <value>No options. Bookings need no choice.</value>
   </data>
   <data name="Res_Form_NoOptionsDefined" xml:space="preserve">
-    <value>No options defined yet. Create them under Options.</value>
+    <value>No options defined yet. Create one with "New option".</value>
   </data>
   <data name="Res_Form_Option" xml:space="preserve">
     <value>Option</value>
@@ -2156,7 +2156,7 @@ If it was not you, you can ignore this email.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Enter minutes from {0} to {1}, or leave empty.</value>
+    <value>Enter at most 365 days ({1} minutes), or leave empty.</value>
   </data>
   <data name="Booking_Problem_NoResource" xml:space="preserve">
     <value>Select at least one resource.</value>
@@ -2340,10 +2340,10 @@ your booking was cancelled.
     <value>Bookings</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
-    <value>Cancellation deadline (minutes)</value>
+    <value>Cancellation deadline</value>
   </data>
   <data name="Res_Form_CancellationDeadlineHelp" xml:space="preserve">
-    <value>Users can cancel their own bookings until this many minutes before the start. Empty: users cannot cancel.</value>
+    <value>Users can cancel their own bookings until this long before the start. Empty: users cannot cancel.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
     <value>Delete "{0}"? {1} booking(s) with this resource will be deleted or lose this resource. Users of upcoming bookings are notified by email.</value>
@@ -3868,5 +3868,35 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
+  </data>
+  <data name="Res_Form_DeadlineUnit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Res_DeadlineUnit_Minutes" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="Res_DeadlineUnit_Hours" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="Res_DeadlineUnit_Days" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Res_Form_NewOption" xml:space="preserve">
+    <value>New option</value>
+  </data>
+  <data name="Res_Form_NewOptionName" xml:space="preserve">
+    <value>Option name</value>
+  </data>
+  <data name="Res_Form_NewOptionValues" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
+    <value>Press Enter after each value. Created on save with price 0, usable by all; change this on the option page.</value>
+  </data>
+  <data name="Res_Form_NewOptionAddValue" xml:space="preserve">
+    <value>Add value</value>
+  </data>
+  <data name="Res_Form_OpenOption" xml:space="preserve">
+    <value>Open option page</value>
   </data>
 </root>

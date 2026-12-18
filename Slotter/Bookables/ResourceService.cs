@@ -124,7 +124,10 @@ public sealed class ResourceService(
         return schedules.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>Creates (<see cref="Resource.Id"/> = 0) or updates a resource; child collections are replaced.</summary>
+    /// <summary>
+    /// Creates (<see cref="Resource.Id"/> = 0) or updates a resource; child collections are replaced. <see cref="Resource.NewOptions"/>
+    /// are created and assigned in the same transaction.
+    /// </summary>
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
         var issues = ResourceRules.NormalizeAndValidate(input);
@@ -145,6 +148,11 @@ public sealed class ResourceService(
         if (await MissingReferenceAsync(db, input, ct) is { } missing)
         {
             return missing;
+        }
+
+        if (await NewOptionDuplicateAsync(db, input, ct) is { } duplicateOption)
+        {
+            return duplicateOption;
         }
 
         var optionIds = input.Options.Select(o => o.OptionId).ToList();
@@ -178,6 +186,13 @@ public sealed class ResourceService(
         }
 
         Copy(input, entity);
+        var created = input.NewOptions.Select(n => n.ToOption()).ToList();
+        foreach (var option in created)
+        {
+            ResourceOptionRules.NormalizeAndValidate(option);
+            entity.Options.Add(new ResourceOptionAssignment { Option = option });
+        }
+
         try
         {
             await db.SaveChangesAsync(ct);
@@ -198,7 +213,19 @@ public sealed class ResourceService(
                 return missingNow;
             }
 
+            if (await NewOptionDuplicateAsync(check, input, ct) is { } duplicateNow)
+            {
+                return duplicateNow;
+            }
+
             throw;
+        }
+
+        foreach (var option in created)
+        {
+            await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, EventTypes.Resources.OptionCreated,
+                EventActor.From(actor),
+                new EventSubject(SubjectTypes.ResourceOption, option.Id.ToString(CultureInfo.InvariantCulture), option.Name)));
         }
 
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.Created : EventTypes.Resources.Changed, entity);
@@ -349,6 +376,21 @@ public sealed class ResourceService(
         if (await db.ResourceOptions.CountAsync(o => optionIds.Contains(o.Id), ct) != optionIds.Count)
         {
             return ResourceResult.Fail(ResourceIssueCodes.UnknownOption, ResourceFields.Options);
+        }
+
+        return null;
+    }
+
+    /// <summary>Error at the row of the first new option whose name an option already has, otherwise null.</summary>
+    private static async Task<ResourceResult?> NewOptionDuplicateAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
+    {
+        for (var i = 0; i < input.NewOptions.Count; i++)
+        {
+            var normalized = Resource.Normalize(input.NewOptions[i].Name);
+            if (await db.ResourceOptions.AnyAsync(o => o.NormalizedName == normalized, ct))
+            {
+                return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(i), input.NewOptions[i].Name);
+            }
         }
 
         return null;

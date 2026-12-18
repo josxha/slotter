@@ -531,15 +531,22 @@ resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion
 resource-management-ui: Configured currency
+resource-management-ui: Create an option while editing
 resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
 resource-management-ui: Edit a resource
 resource-management-ui: Filter by group
 resource-management-ui: German UI
+resource-management-ui: Leave without saving
 resource-management-ui: List resources
 resource-management-ui: No match
+resource-management-ui: Option name already used
 resource-management-ui: Second machine of the same kind
+resource-management-ui: Shown in days
+resource-management-ui: Shown in minutes
 resource-management-ui: Sort and search
+resource-management-ui: Too long
+resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission

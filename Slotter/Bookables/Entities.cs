@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Slotter.OpeningHours;
 
 namespace Slotter.Bookables;
@@ -80,6 +81,10 @@ public class Resource
     public List<ResourceRole> Roles { get; set; } = [];
 
     public List<ResourceRoleSchedule> RoleSchedules { get; set; } = [];
+
+    /// <summary>Options to create and assign (not required) when the resource is saved. Input only, not stored.</summary>
+    [NotMapped]
+    public List<NewResourceOption> NewOptions { get; set; } = [];
 
     public static string Normalize(string name) => name.Trim().ToUpperInvariant();
 
@@ -172,6 +177,21 @@ public class ResourceOption
             UsableByAll = v.UsableByAll,
             Roles = v.Roles.Select(r => new ResourceOptionValueRole { RoleId = r.RoleId }).ToList(),
         }).ToList(),
+    };
+}
+
+/// <summary>An option entered in the resource form: name and value names. Values get the default price and are usable by all.</summary>
+public sealed class NewResourceOption
+{
+    public string Name { get; set; } = "";
+
+    public List<string> Values { get; set; } = [];
+
+    /// <summary>Unsaved option with these names and default values.</summary>
+    public ResourceOption ToOption() => new()
+    {
+        Name = Name,
+        Values = Values.Select(v => new ResourceOptionValue { Name = v }).ToList(),
     };
 }
 

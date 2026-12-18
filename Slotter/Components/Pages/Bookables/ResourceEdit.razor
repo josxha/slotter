@@ -54,11 +54,10 @@ else if (resource is not null)
                                          HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
                                          Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
                     </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int?" @bind-Value="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
-                                         HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true" Min="0"
-                                         Max="Resource.MaxCancellationDeadlineMinutes"
-                                         Error="@HasError(ResourceFields.CancellationDeadline)" ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
+                    <MudItem xs="12" md="6">
+                        <CancellationDeadlineField @bind-Minutes="resource.CancellationDeadlineMinutes"
+                                                   Error="@HasError(ResourceFields.CancellationDeadline)"
+                                                   ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
                     </MudItem>
                 </MudGrid>
             </MudStack>
@@ -152,12 +151,13 @@ else if (resource is not null)
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
                 <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Options"]</MudText>
                 <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddOption" Disabled="options.Count == 0">@L["Res_Form_AddOption"]</MudButton>
+                <MudButton StartIcon="@Icons.Material.Filled.AddCircleOutline" OnClick="AddNewOption">@L["Res_Form_NewOption"]</MudButton>
             </MudStack>
-            @if (options.Count == 0)
+            @if (options.Count == 0 && resource.NewOptions.Count == 0)
             {
                 <MudText>@L["Res_Form_NoOptionsDefined"]</MudText>
             }
-            else if (resource.Options.Count == 0)
+            else if (resource.Options.Count == 0 && resource.NewOptions.Count == 0)
             {
                 <MudText>@L["Res_Form_NoOptions"]</MudText>
             }
@@ -166,7 +166,7 @@ else if (resource is not null)
                 var index = i;
                 var assignment = resource.Options[i];
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="7">
+                    <MudItem xs="12" sm="6">
                         <MudSelect T="int" @bind-Value="assignment.OptionId" Label="@L["Res_Form_Option"]" ToStringFunc="OptionName">
                             @foreach (var option in options)
                             {
@@ -177,7 +177,12 @@ else if (resource is not null)
                     <MudItem xs="10" sm="4" Class="d-flex align-center">
                         <MudCheckBox T="bool" @bind-Value="assignment.Required" Color="Color.Primary" Label="@L["Res_Form_OptionRequired"]"/>
                     </MudItem>
-                    <MudItem xs="2" sm="1" Class="d-flex align-center">
+                    <MudItem xs="2" sm="2" Class="d-flex align-center justify-end">
+                        @if (assignment.OptionId > 0)
+                        {
+                            <MudIconButton Href="@($"resource-options/{assignment.OptionId}")" Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small"
+                                           aria-label="@L["Res_Form_OpenOption"]"/>
+                        }
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
                                        OnClick="() => RemoveOption(index)"/>
                     </MudItem>
@@ -186,6 +191,37 @@ else if (resource is not null)
                 {
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
                 }
+            }
+            @for (var i = 0; i < resource.NewOptions.Count; i++)
+            {
+                var index = i;
+                var row = resource.NewOptions[i];
+                <div class="new-option mt-2">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudTextField @bind-Value="row.Name" Label="@L["Res_Form_NewOptionName"]" MaxLength="ResourceOption.NameMaxLength"/>
+                        </MudItem>
+                        <MudItem xs="10" sm="7">
+                            <MudTextField T="string" Value="@PendingValue(row)" ValueChanged="v => pendingValues[row] = v" Immediate="true"
+                                          Label="@L["Res_Form_NewOptionValues"]" HelperText="@L["Res_Form_NewOptionValuesHelp"]"
+                                          MaxLength="ResourceOptionValue.NameMaxLength" OnKeyDown="e => ValueKeyDown(e, row)"
+                                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Add"
+                                          AdornmentAriaLabel="@L["Res_Form_NewOptionAddValue"]" OnAdornmentClick="() => AddValue(row)"/>
+                            @foreach (var value in row.Values)
+                            {
+                                <MudChip T="string" Text="@value" Size="Size.Small" OnClose="_ => row.Values.Remove(value)"/>
+                            }
+                        </MudItem>
+                        <MudItem xs="2" sm="1" Class="d-flex align-center">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                           OnClick="() => RemoveNewOption(index)"/>
+                        </MudItem>
+                    </MudGrid>
+                    @foreach (var message in Messages(ResourceFields.NewOption(index)))
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                    }
+                </div>
             }
             @foreach (var message in Messages(ResourceFields.Options))
             {
@@ -219,6 +255,7 @@ else if (resource is not null)
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
     private List<ResourceIssue> errors = [];
+    private readonly Dictionary<NewResourceOption, string> pendingValues = new(ReferenceEqualityComparer.Instance);
     private bool notFound;
     private bool saving;
 
@@ -259,7 +296,12 @@ else if (resource is not null)
         saving = true;
         try
         {
-            resource!.Roles = (resource.BookableByAll ? [] : accessRoles)
+            foreach (var row in resource!.NewOptions)
+            {
+                AddValue(row);
+            }
+
+            resource.Roles = (resource.BookableByAll ? [] : accessRoles)
                 .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
                 .ToList();
 
@@ -317,5 +359,35 @@ else if (resource is not null)
     {
         resource!.Options.RemoveAt(index);
         ClearRowErrors(ResourceFields.OptionPrefix);
+    }
+
+    private void AddNewOption() => resource!.NewOptions.Add(new NewResourceOption());
+
+    private void RemoveNewOption(int index)
+    {
+        pendingValues.Remove(resource!.NewOptions[index]);
+        resource.NewOptions.RemoveAt(index);
+        ClearRowErrors(ResourceFields.NewOptionPrefix);
+    }
+
+    private string PendingValue(NewResourceOption row) => pendingValues.GetValueOrDefault(row, "");
+
+    /// <summary>Adds the typed value as a chip; empty input and values already added are ignored.</summary>
+    private void AddValue(NewResourceOption row)
+    {
+        var value = PendingValue(row).Trim();
+        pendingValues[row] = "";
+        if (value.Length > 0 && !row.Values.Contains(value, StringComparer.OrdinalIgnoreCase))
+        {
+            row.Values.Add(value);
+        }
+    }
+
+    private void ValueKeyDown(KeyboardEventArgs e, NewResourceOption row)
+    {
+        if (e.Key == "Enter")
+        {
+            AddValue(row);
+        }
     }
 }

@@ -55,6 +55,7 @@ public static class ResourceFields
 
     public const string RoleSchedulePrefix = "RoleSchedule[";
     public const string OptionPrefix = "Option[";
+    public const string NewOptionPrefix = "NewOption[";
     public const string Values = "Values";
     public const string ValuePrefix = "Value[";
 
@@ -63,6 +64,8 @@ public static class ResourceFields
     public static string RoleSchedule(int index) => $"{RoleSchedulePrefix}{index}]";
 
     public static string Option(int index) => $"{OptionPrefix}{index}]";
+
+    public static string NewOption(int index) => $"{NewOptionPrefix}{index}]";
 }
 
 /// <summary>Validation of resource input. No database access.</summary>
@@ -178,7 +181,30 @@ public static class ResourceRules
             }
         }
 
+        ValidateNewOptions(r, issues);
         return issues;
+    }
+
+    /// <summary>
+    /// Trims the names of new options and their values and checks them with <see cref="ResourceOptionRules"/>; issues go to the row
+    /// (<see cref="ResourceFields.NewOption"/>). Uniqueness against stored options is checked by the service.
+    /// </summary>
+    private static void ValidateNewOptions(Resource r, List<ResourceIssue> issues)
+    {
+        var seen = new HashSet<string>();
+        for (var i = 0; i < r.NewOptions.Count; i++)
+        {
+            var input = r.NewOptions[i];
+            var option = input.ToOption();
+            var optionIssues = ResourceOptionRules.NormalizeAndValidate(option);
+            input.Name = option.Name;
+            input.Values = option.Values.Select(v => v.Name).ToList();
+            issues.AddRange(optionIssues.Select(issue => issue with { Field = ResourceFields.NewOption(i) }));
+            if (option.Name.Length > 0 && !seen.Add(option.NormalizedName))
+            {
+                issues.Add(new(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(i), option.Name));
+            }
+        }
     }
 
     /// <summary>Names of options with a replacing value, if more than one; otherwise empty. Only one may replace the resource price.</summary>

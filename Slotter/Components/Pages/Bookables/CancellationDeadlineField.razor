@@ -1,0 +1,63 @@
+@* Cancellation deadline as a number and a unit, bound to minutes. Empty number = no deadline. *@
+
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+    <MudNumericField T="int?" Value="number" ValueChanged="NumberChangedAsync" Label="@L["Res_Form_CancellationDeadline"]"
+                     HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true" Min="0" Class="flex-grow-1"
+                     Error="Error" ErrorText="@ErrorText"/>
+    <MudSelect T="DeadlineUnit" Value="unit" ValueChanged="UnitChangedAsync" Label="@L["Res_Form_DeadlineUnit"]" Style="min-width: 8rem"
+               ToStringFunc="UnitName">
+        @foreach (var item in Units)
+        {
+            <MudSelectItem T="DeadlineUnit" Value="item">@UnitName(item)</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>
+
+@code {
+    private static readonly DeadlineUnit[] Units = [DeadlineUnit.Minutes, DeadlineUnit.Hours, DeadlineUnit.Days];
+
+    [Parameter] public int? Minutes { get; set; }
+
+    [Parameter] public EventCallback<int?> MinutesChanged { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    private int? number;
+    private DeadlineUnit unit = DeadlineUnit.Hours;
+
+    private int? Entered => number is { } n ? DeadlineUnits.ToMinutes(n, unit) : null;
+
+    /// <summary>Shows a value set from outside in the largest dividing unit; keeps the user's unit for values entered here.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Entered == Minutes)
+        {
+            return;
+        }
+
+        if (Minutes is { } minutes)
+        {
+            (number, unit) = DeadlineUnits.Split(minutes);
+        }
+        else
+        {
+            number = null;
+        }
+    }
+
+    private async Task NumberChangedAsync(int? value)
+    {
+        number = value;
+        await MinutesChanged.InvokeAsync(Entered);
+    }
+
+    private async Task UnitChangedAsync(DeadlineUnit value)
+    {
+        unit = value;
+        await MinutesChanged.InvokeAsync(Entered);
+    }
+
+    private string UnitName(DeadlineUnit value) => L[$"Res_DeadlineUnit_{value}"];
+}
