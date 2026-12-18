@@ -156,7 +156,6 @@ public sealed partial class BookingUiSteps
         await Expect(page.GetByText(driver.Text("Booking_Edit"), new() { Exact = true })).ToHaveCountAsync(0);
     }
 
-    /// <summary>Rows of the own bookings: the first table, before the event registrations and the view "All bookings".</summary>
     [Given(@"^""(\w+)"" has a booking with ID (\d+)$")]
     public async Task BookingWithId(string userName, int id)
     {
@@ -228,6 +227,7 @@ public sealed partial class BookingUiSteps
     /// <summary>The cell of the column titled with resx key <paramref name="label"/>.</summary>
     private ILocator Cell(ILocator rows, string label) => rows.Locator($"td[data-label='{driver.Text(label)}']");
 
+    /// <summary>Rows of the own bookings: the first table, before the event registrations and the view "All bookings".</summary>
     private static ILocator MyRows(IPage page) => page.Locator(".mud-table").First.Locator("tbody tr");
 
     private ILocator AllRows(IPage page) =>

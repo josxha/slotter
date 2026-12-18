@@ -600,16 +600,12 @@ public sealed class BookingService(
         }
 
         var bookingId = int.TryParse(filter.Search?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : (int?)null;
-        if (UserSearch.NormalizeTerm(filter.Search) is { } term)
+        var term = UserSearch.NormalizeTerm(filter.Search);
+        if (term is not null || bookingId is not null)
         {
-            var userIds = db.Users.Matching(term).Select(u => u.Id);
-            query = bookingId is { } number
-                ? query.Where(b => b.Id == number || (b.UserId != null && userIds.Contains(b.UserId)))
-                : query.Where(b => b.UserId != null && userIds.Contains(b.UserId));
-        }
-        else if (bookingId is { } number)
-        {
-            query = query.Where(b => b.Id == number);
+            var userIds = db.Users.Matching(term ?? "").Select(u => u.Id);
+            query = query.Where(b => (bookingId != null && b.Id == bookingId)
+                                     || (term != null && b.UserId != null && userIds.Contains(b.UserId)));
         }
 
         if (!filter.IncludeCancelled)
