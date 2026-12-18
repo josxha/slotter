@@ -3866,6 +3866,39 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
+  <data name="Booking_Payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="Booking_Payment_Paid" xml:space="preserve">
+    <value>bezahlt</value>
+  </data>
+  <data name="Booking_Payment_NotPaid" xml:space="preserve">
+    <value>nicht bezahlt</value>
+  </data>
+  <data name="Booking_Payment_MarkPaid" xml:space="preserve">
+    <value>Als bezahlt markieren</value>
+  </data>
+  <data name="Booking_Payment_MarkNotPaid" xml:space="preserve">
+    <value>Als nicht bezahlt markieren</value>
+  </data>
+  <data name="AllBookings_PaymentAll" xml:space="preserve">
+    <value>alle</value>
+  </data>
+  <data name="Booking_Problem_NoPayment" xml:space="preserve">
+    <value>Diese Buchung hat keinen Zahlungsstatus, weil ihre Summe 0 ist.</value>
+  </data>
+  <data name="Event_Bookings_PaymentChanged" xml:space="preserve">
+    <value>{Actor} hat die Zahlung der Buchung von {Subject} für {UserName} ({Interval}) auf „{Payment}“ gesetzt.</value>
+  </data>
+  <data name="EventDetail_Payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="EventValue_Paid" xml:space="preserve">
+    <value>bezahlt</value>
+  </data>
+  <data name="EventValue_NotPaid" xml:space="preserve">
+    <value>nicht bezahlt</value>
+    </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
     <value>Puffer davor (Minuten)</value>
   </data>

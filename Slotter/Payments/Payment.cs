@@ -1,0 +1,33 @@
+namespace Slotter.Payments;
+
+public enum PaymentStatus
+{
+    NotPaid,
+    Paid,
+}
+
+/// <summary>
+/// One change of the payment status of a booking or an event registration (exactly one of <see cref="BookingId"/> and
+/// <see cref="EventRegistrationId"/> is set). The current status is the newest entry; without entries it is <see cref="PaymentStatus.NotPaid"/>.
+/// </summary>
+public class Payment
+{
+    public const int ProviderMaxLength = 64;
+
+    public int Id { get; set; }
+
+    public int? BookingId { get; set; }
+
+    public int? EventRegistrationId { get; set; }
+
+    public PaymentStatus Status { get; set; }
+
+    /// <summary>UTC.</summary>
+    public DateTime At { get; set; }
+
+    /// <summary>The acting user. Null after that account was deleted or anonymized.</summary>
+    public string? ById { get; set; }
+
+    /// <summary>Null for a status set by hand.</summary>
+    public string? Provider { get; set; }
+}

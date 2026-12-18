@@ -1,4 +1,5 @@
 @* All bookings with filters for holders of "view bookings"; the service returns null for others. *@
+@using Slotter.Payments
 @inject BookingService Service
 @inject ResourceService Resources
 @inject NavigationManager Navigation
@@ -16,6 +17,14 @@
     </MudSelect>
     <MudTextField T="string" Value="search" ValueChanged="SearchChanged" Label="@L["AllBookings_Search"]" Immediate="true" DebounceInterval="300"
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="min-width: 220px"/>
+    <div style="width: 200px">
+        <MudSelect T="PaymentStatus?" Value="payment" ValueChanged="PaymentChanged" Label="@L["Booking_Payment"]"
+                   data-testid="payment-filter" ToStringFunc="@(s => s is { } status ? L[$"Booking_Payment_{status}"] : L["AllBookings_PaymentAll"])">
+            <MudSelectItem T="PaymentStatus?" Value="null">@L["AllBookings_PaymentAll"]</MudSelectItem>
+            <MudSelectItem T="PaymentStatus?" Value="PaymentStatus.Paid">@L["Booking_Payment_Paid"]</MudSelectItem>
+            <MudSelectItem T="PaymentStatus?" Value="PaymentStatus.NotPaid">@L["Booking_Payment_NotPaid"]</MudSelectItem>
+        </MudSelect>
+    </div>
     <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
 </MudStack>
 
@@ -28,6 +37,7 @@
         <MudTh>@L["Booking_For"]</MudTh>
         <MudTh>@L["Booking_BookedBy"]</MudTh>
         <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
+        <MudTh>@L["Booking_Payment"]</MudTh>
         <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -45,6 +55,7 @@
         <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
+        <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>
         <MudTd>
             @if (context.Cancelled)
             {
@@ -72,6 +83,7 @@
     private int? resourceId;
     private string? search;
     private bool showCancelled;
+    private PaymentStatus? payment;
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,7 +93,7 @@
 
     private async Task<TableData<BookingSummary>> LoadAsync(TableState state, CancellationToken ct)
     {
-        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled),
+        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, payment),
             state.Page * PageSize, PageSize, ct);
         return new TableData<BookingSummary> { Items = page?.Items ?? [], TotalItems = page?.Total ?? 0 };
     }
@@ -95,6 +107,8 @@
     private Task SearchChanged(string? value) => ReloadAsync(() => search = value);
 
     private Task CancelledChanged(bool value) => ReloadAsync(() => showCancelled = value);
+
+    private Task PaymentChanged(PaymentStatus? value) => ReloadAsync(() => payment = value);
 
     private async Task ReloadAsync(Action set)
     {
