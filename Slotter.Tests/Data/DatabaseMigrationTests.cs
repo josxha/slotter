@@ -99,7 +99,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var migrations = db.Database.GetMigrations().ToList();
-            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.IndexOf("20261218105209_BookingPayments") - 1]);
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.IndexOf("20261218123000_BookingPayments") - 1]);
             await db.Database.ExecuteSqlRawAsync("""
                 INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed",
                     "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
@@ -130,7 +130,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         await using var scope = _services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var migrations = db.Database.GetMigrations().ToList();
-        var index = migrations.IndexOf("20261218105209_BookingPayments");
+        var index = migrations.IndexOf("20261218123000_BookingPayments");
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(migrations[index]);
         await db.Database.ExecuteSqlRawAsync("""
