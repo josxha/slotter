@@ -1,12 +1,17 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.Resources;
 
 namespace Slotter.Components.Account;
 
-internal sealed class IdentityRedirectManager(NavigationManager navigationManager, IStringLocalizer<AppStrings> localizer)
+internal sealed class IdentityRedirectManager(
+    NavigationManager navigationManager,
+    IStringLocalizer<AppStrings> localizer,
+    IUserClaimsPrincipalFactory<ApplicationUser> principals,
+    PageAccess pageAccess)
 {
     public const string StatusCookieName = "Identity.StatusMessage";
 
@@ -24,7 +29,19 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
     }
 
     /// <summary>
-    /// Returns <paramref name="uri"/> as a base-relative target, or "" (the home page) if it leads outside the app.
+    /// Redirects <paramref name="user"/> after sign-in to <paramref name="returnUrl"/>, or to the home page if it leads outside the app
+    /// or to a page the user may not open. The request still carries the principal from before sign-in, so the user's is created here.
+    /// </summary>
+    public async Task RedirectAfterSignInAsync(string? returnUrl, ApplicationUser user)
+    {
+        var target = LocalTarget(returnUrl, navigationManager.BaseUri);
+        var allowed = target == "" || await pageAccess.MayOpenAsync(await principals.CreateAsync(user), target);
+        navigationManager.NavigateTo(allowed ? target : "");
+    }
+
+    /// <summary>
+    /// Returns <paramref name="uri"/> as a normalized base-relative target, or "" (the home page) if it leads outside the app.
+    /// Relative URIs are resolved against <paramref name="baseUri"/>; a path outside the path base leads outside the app.
     /// Prevents open redirects. Absolute URLs on the app's host and path base are accepted regardless of scheme,
     /// because behind a TLS-terminating proxy the browser URL (https) and the server's base URI (http) can differ.
     /// </summary>
@@ -35,12 +52,18 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
             return "";
         }
 
+        var baseAbsolute = new Uri(baseUri, UriKind.Absolute);
         if (Uri.IsWellFormedUriString(uri, UriKind.Relative))
         {
-            return StaysInApp(uri) ? uri : "";
+            if (!StaysInApp(uri))
+            {
+                return "";
+            }
+
+            // Resolved like the browser does, so dot segments ("./roles", "/x/../roles") are removed before the page check.
+            uri = new Uri(baseAbsolute, uri).AbsoluteUri;
         }
 
-        var baseAbsolute = new Uri(baseUri, UriKind.Absolute);
         if (!Uri.TryCreate(uri, UriKind.Absolute, out var target)
             || target.Scheme is not ("http" or "https")
             || !string.Equals(target.Host, baseAbsolute.Host, StringComparison.OrdinalIgnoreCase)
