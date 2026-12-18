@@ -42,14 +42,20 @@ public sealed class OidcSignInFactory(bool withProvider = true) : SlotterWebFact
         base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton(Provider);
             services.RemoveAll<IEmailService>();
             services.AddSingleton<IEmailService>(new RecordingEmailService(Emails));
             if (withProvider)
             {
-                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, TestProviderHandler>(OidcOptions.Scheme, "Test provider", _ => { });
+                AddTestProvider(services, Provider);
             }
         });
+    }
+
+    /// <summary>Registers <paramref name="provider"/> as the scheme <c>oidc</c> in place of a real provider.</summary>
+    public static void AddTestProvider(IServiceCollection services, TestProvider provider)
+    {
+        services.AddSingleton(provider);
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, TestProviderHandler>(OidcOptions.Scheme, "Test provider", _ => { });
     }
 
     public async Task<T> WithUsersAsync<T>(Func<UserManager<ApplicationUser>, Task<T>> action)

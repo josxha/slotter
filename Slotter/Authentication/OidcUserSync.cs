@@ -55,7 +55,7 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
             return OidcSyncResult.Rejected(SignInFailureReasons.MissingClaims, null);
         }
 
-        if (await IsUserNameTakenAsync(profile.UserName, null) || (profile.Email is not null && await IsEmailTakenAsync(profile.Email, null)))
+        if (await IsUserNameTakenAsync(profile.UserName, null) || (profile.Email is not null && await UniqueEmailValidator.IsEmailTakenAsync(userManager, profile.Email, null)))
         {
             logger.LogWarning("OIDC user {UserName} matches an existing account that is not linked to the provider.", profile.UserName);
             return OidcSyncResult.Rejected(SignInFailureReasons.AccountConflict, profile.UserName);
@@ -91,7 +91,7 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
 
         if (profile.Email is not null && !string.Equals(profile.Email, user.Email, StringComparison.OrdinalIgnoreCase))
         {
-            if (await IsEmailTakenAsync(profile.Email, user.Id))
+            if (await UniqueEmailValidator.IsEmailTakenAsync(userManager, profile.Email, user.Id))
             {
                 logger.LogWarning("Email of OIDC user {UserName} not changed: the address belongs to another account.", user.UserName);
             }
@@ -142,11 +142,6 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
         return userManager.Users.AnyAsync(u => u.NormalizedUserName == normalized && u.Id != exceptId);
     }
 
-    private Task<bool> IsEmailTakenAsync(string email, string? exceptId)
-    {
-        var normalized = userManager.NormalizeEmail(email);
-        return userManager.Users.AnyAsync(u => u.NormalizedEmail == normalized && u.Id != exceptId);
-    }
 
     private static string Describe(IdentityResult result) => string.Join(", ", result.Errors.Select(e => e.Code));
 }

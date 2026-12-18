@@ -8,11 +8,16 @@ namespace Slotter.Email;
 public interface IAccountEmailSender
 {
     /// <summary>
-    /// Tells a user that an administrator created an account. With <paramref name="setPasswordLink"/> the user sets a
-    /// password through that link; without it (the administrator set a password) the email links to the sign-in page.
-    /// Never contains a password. Returns false if the email was not sent.
+    /// Tells a user that an administrator created an account without a password; the user sets one through
+    /// <paramref name="setPasswordLink"/>. Never contains a password. Returns false if the email was not sent.
     /// </summary>
-    Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default);
+    Task<bool> SendInvitationAsync(ApplicationUser user, string email, string setPasswordLink, CancellationToken ct = default);
+
+    /// <summary>
+    /// Tells the owner of <paramref name="email"/> that someone tried to register an account with it. Links to the sign-in page.
+    /// Returns false if the email was not sent.
+    /// </summary>
+    Task<bool> SendRegistrationAttemptAsync(ApplicationUser owner, string email, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -36,10 +41,11 @@ public sealed class AccountEmailSender(
         SendAsync(user, email, EmailTypes.PasswordResetCode, "account/reset-password",
             new Dictionary<string, string> { ["Code"] = resetCode });
 
-    public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default) =>
-        setPasswordLink is null
-            ? SendAsync(user, email, EmailTypes.InvitationWithPassword, "account/login", ct: ct)
-            : SendAsync(user, email, EmailTypes.Invitation, setPasswordLink, ct: ct);
+    public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string setPasswordLink, CancellationToken ct = default) =>
+        SendAsync(user, email, EmailTypes.Invitation, setPasswordLink, ct: ct);
+
+    public Task<bool> SendRegistrationAttemptAsync(ApplicationUser owner, string email, CancellationToken ct = default) =>
+        SendAsync(owner, email, EmailTypes.RegistrationAttempt, "account/login", ct: ct);
 
     private Task<bool> SendAsync(ApplicationUser user, string address, string type, string link,
         Dictionary<string, string>? extra = null, CancellationToken ct = default)

@@ -1,0 +1,682 @@
+using Microsoft.EntityFrameworkCore;
+using Reqnroll;
+using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.OpeningHours;
+
+namespace Slotter.AcceptanceTests.Steps.Service;
+
+/// <summary>
+/// Resource rules through <see cref="ResourceService"/> and <see cref="BookingRules"/>. "Monday" is today; "Friday" the Friday after,
+/// "Tuesday" and later Mondays follow it.
+/// </summary>
+[Binding]
+[Scope(Feature = "resources")]
+public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, ScenarioContext scenario)
+{
+    private string? _resource;
+    private ResourceResult? _save;
+    private List<BookingIssue>? _issues;
+    private decimal? _price;
+    private readonly Dictionary<string, ResourceOptionValue> _values = [];
+    private List<string>? _schedules;
+    private int? _blockedTime;
+
+    // --- Helpers ---
+
+    private async Task<ResourceResult> SaveAsync(Resource resource) =>
+        _save = await driver.WithAsync<ResourceService, ResourceResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(), resource));
+
+    /// <summary>A valid new resource as the form starts it: price 0, 1 instance, 30-minute slots, default schedule "Lab", bookable by all.</summary>
+    private async Task<Resource> NewAsync(string name = "Laser cutter") => new()
+    {
+        Name = name,
+        Instances = 1,
+        SlotMinutes = 30,
+        DefaultScheduleId = await driver.ScheduleAsync(),
+        BookableByAll = true,
+    };
+
+    private async Task SaveNewAsync(Action<Resource> change)
+    {
+        var resource = await NewAsync();
+        change(resource);
+        await SaveAsync(resource);
+    }
+
+    private void ExpectRejected(string code, string? field = null)
+    {
+        Assert.NotNull(_save);
+        Assert.False(_save.Succeeded, "The resource was saved.");
+        Assert.Contains(_save.Errors, e => e.Code == code && (field is null || e.Field == field));
+    }
+
+    private async Task<Resource> LoadAsync(string name)
+    {
+        await using var db = await driver.DbAsync();
+        return await db.Resources.AsNoTracking().Include(r => r.Options).Include(r => r.RoleSchedules).SingleAsync(r => r.Name == name);
+    }
+
+    private async Task<string> UserAsync(string userName, params string[] permissions)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, permissions, act: false);
+        }
+
+        return driver.User(userName).Id;
+    }
+
+    private async Task<string> RoleAsync(string name, params string[] permissions) =>
+        driver.HasRole(name) ? driver.RoleId(name) : await driver.CreateRoleAsync(name, permissions);
+
+    private async Task CheckAsync(string booker, string target, DateTime start, DateTime end, IReadOnlyCollection<int>? values = null) =>
+        _issues = await driver.WithAsync<ResourceService, List<BookingIssue>?>(s =>
+            s.CheckBookingAsync(driver.User(booker).Id, driver.User(target).Id, driver.Resource(_resource!), start, end, values ?? []));
+
+    /// <summary>A bookable interval of the default resource: Monday 13:00–14:00 inside "Lab".</summary>
+    private Task CheckAsync(string booker, string target, IReadOnlyCollection<int>? values = null) =>
+        CheckAsync(booker, target, service.At("13:00"), service.At("14:00"), values);
+
+    private static OpeningHoursSchedule Hours(string name, IEnumerable<DayOfWeek> days, string start, string end)
+    {
+        var schedule = new OpeningHoursSchedule { Name = name };
+        foreach (var day in days)
+        {
+            schedule.WeeklyWindows.Add(new WeeklyTimeWindow
+            {
+                DayOfWeek = day,
+                StartMinute = (int)TimeSpan.Parse(start).TotalMinutes,
+                EndMinute = (int)TimeSpan.Parse(end).TotalMinutes,
+            });
+        }
+
+        return schedule;
+    }
+
+    private async Task<int> ScheduleAsync(string name, string start, string end, params DayOfWeek[] days)
+    {
+        try
+        {
+            return driver.Schedule(name);
+        }
+        catch (InvalidOperationException)
+        {
+            return await driver.CreateScheduleAsync(Hours(name, days, start, end));
+        }
+    }
+
+    private async Task ResourceAsync(string name, Action<Resource>? configure = null, IReadOnlyCollection<string>? accessRoles = null)
+    {
+        await driver.CreateResourceAsync(name, accessRoles: accessRoles, configure: configure);
+        _resource = name;
+    }
+
+    // --- Resource data ---
+
+    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d), (\d+) instance, slot length (\d+) minutes and default schedule ""Lab""$")]
+    public async Task SavesResource(string name, decimal price, int instances, int slot)
+    {
+        var resource = await NewAsync(name);
+        (resource.PricePerHour, resource.Instances, resource.SlotMinutes) = (price, instances, slot);
+        await SaveAsync(resource);
+        _resource = name;
+    }
+
+    [Then(@"^the resource ""([^""]+)"" exists with these values$")]
+    public async Task ExistsWithValues(string name)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+        var resource = await LoadAsync(name);
+        Assert.Equal((5.00m, 1, 30, await driver.ScheduleAsync()), (resource.PricePerHour, resource.Instances, resource.SlotMinutes, resource.DefaultScheduleId));
+    }
+
+    [Given(@"^a resource ""([^""]+)""$")]
+    public Task AResource(string name) => ResourceAsync(name);
+
+    [When(@"^a resource ""([^""]+)"" is saved$")]
+    public Task ResourceSaved(string name) => SaveNewAsync(r => r.Name = name);
+
+    [Then(@"^the save is rejected with the message that the name is already used$")]
+    public void NameUsed() => ExpectRejected(ResourceIssueCodes.NameDuplicate, ResourceFields.Name);
+
+    [When(@"^a resource is saved with price per hour (-?\d+)$")]
+    public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.PricePerHour = price);
+
+    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline)$")]
+    public void RejectedAt(string field) => ExpectRejected(
+        field switch
+        {
+            "price" => ResourceIssueCodes.PriceInvalid,
+            "minimum duration" => ResourceIssueCodes.MinDurationInvalid,
+            "schedule" => ResourceIssueCodes.ScheduleRequired,
+            "access setting" => ResourceIssueCodes.AccessRoleRequired,
+            _ => ResourceIssueCodes.CancellationDeadlineInvalid,
+        },
+        field switch
+        {
+            "price" => ResourceFields.Price,
+            "minimum duration" => ResourceFields.MinDuration,
+            "schedule" => ResourceFields.Schedule,
+            "access setting" => ResourceFields.Access,
+            _ => ResourceFields.CancellationDeadline,
+        });
+
+    [When(@"^a resource is saved with slot length (\d+) minutes$")]
+    public Task SavedWithSlot(int minutes) => SaveNewAsync(r => r.SlotMinutes = minutes);
+
+    [Then(@"^the save is rejected because (\d+) does not divide 1440$")]
+    public void SlotRejected(int minutes)
+    {
+        Assert.NotEqual(0, 1440 % minutes);
+        ExpectRejected(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes);
+    }
+
+    [When(@"^a resource with slot length (\d+) minutes is saved with minimum duration (\d+) minutes$")]
+    public Task SavedWithMinimum(int slot, int minimum) => SaveNewAsync(r => (r.SlotMinutes, r.MinDurationMinutes) = (slot, minimum));
+
+    [When(@"^a resource is saved without a default schedule$")]
+    public Task SavedWithoutSchedule() => SaveNewAsync(r => r.DefaultScheduleId = 0);
+
+    // --- Role schedules ---
+
+    [Given(@"^""([^""]+)"" with default schedule ""Lab"" and role schedule ""(\w+)"" → ""(\w+)""$")]
+    public async Task RoleSchedule(string resource, string role, string schedule)
+    {
+        var roleId = await RoleAsync(role, Permissions.BookResources);
+        var scheduleId = await ScheduleAsync(schedule, "07:00", "22:00", DayOfWeek.Monday);
+        await ResourceAsync(resource, r => r.RoleSchedules = [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = scheduleId }]);
+    }
+
+    [When(@"^the applicable schedules for a holder of ""(\w+)"" are determined$")]
+    public async Task ApplicableForHolder(string role)
+    {
+        await UserAsync("anna", Permissions.BookResources);
+        await driver.AddToRoleAsync("anna", role);
+        await ApplicableAsync("anna");
+    }
+
+    [When(@"^the applicable schedules for a user without ""(\w+)"" are determined$")]
+    public Task ApplicableForOther(string role) => ApplicableAsync("max");
+
+    private async Task ApplicableAsync(string userName)
+    {
+        var userId = await UserAsync(userName, Permissions.BookResources);
+
+        var resource = await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(_resource!)));
+        var party = await driver.WithAsync<ResourceService, BookingParty>(s => s.GetPartyAsync(userId));
+        var ids = BookingRules.ApplicableScheduleIds(resource!, party);
+        await using var db = await driver.DbAsync();
+        var names = await db.OpeningHoursSchedules.Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name);
+        _schedules = ids.Select(id => names[id]).ToList();
+    }
+
+    [Then(@"^they are ""(\w+)"" and ""(\w+)""$")]
+    public void TheyAre(string first, string second) => Assert.Equal([first, second], _schedules!);
+
+    [Then(@"^it is only ""(\w+)""$")]
+    public void OnlyOne(string name) => Assert.Equal([name], _schedules!);
+
+    [When(@"^a resource is saved with two role schedules for ""(\w+)""$")]
+    public async Task TwoRoleSchedules(string role)
+    {
+        var roleId = await RoleAsync(role);
+        var lab = await driver.ScheduleAsync();
+        var building = await ScheduleAsync("Building", "07:00", "22:00", DayOfWeek.Monday);
+        await SaveNewAsync(r => r.RoleSchedules =
+        [
+            new ResourceRoleSchedule { RoleId = roleId, ScheduleId = lab },
+            new ResourceRoleSchedule { RoleId = roleId, ScheduleId = building },
+        ]);
+    }
+
+    [Then(@"^the save is rejected with the message that the role is used twice$")]
+    public void RoleTwice() => ExpectRejected(ResourceIssueCodes.RoleScheduleDuplicate);
+
+    // --- Booking access ---
+
+    [Given(@"^""([^""]+)"" is bookable by all$")]
+    public Task BookableByAll(string resource) => ResourceAsync(resource);
+
+    [When(@"^access is checked for any signed-in user$")]
+    public async Task CheckAnyUser()
+    {
+        await UserAsync("anna", Permissions.BookResources);
+        await CheckAsync("anna", "anna");
+    }
+
+    [Then(@"^the user may book it$")]
+    public void MayBook() => Assert.Empty(_issues!);
+
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)""$")]
+    public async Task Restricted(string resource, string role)
+    {
+        await RoleAsync(role);
+        await ResourceAsync(resource, accessRoles: [role]);
+        if (scenario.ScenarioInfo.Title == "Role granted")
+        {
+            // "the same resource": "jdoe" was checked without the role before.
+            await UserAsync("jdoe", Permissions.BookResources);
+            await CheckAsync("jdoe", "jdoe");
+            Assert.Contains(_issues!, i => i.Violation == BookingViolation.NoAccess);
+        }
+    }
+
+    [When(@"^access is checked for a user without ""(\w+)""$")]
+    public async Task CheckWithout(string role)
+    {
+        await UserAsync("max", Permissions.BookResources);
+        await CheckAsync("max", "max");
+    }
+
+    [Then(@"^the result is ""([^""]+)""$")]
+    public void ResultIs(string text) => Assert.Contains(ServiceSteps.Issue(text), _issues!);
+
+    [Given(@"^the same resource$")]
+    public async Task SameResource()
+    {
+        switch (scenario.ScenarioInfo.Title)
+        {
+            case "Role schedule does not apply to others":
+                await RoleSchedule("Laser cutter", "Staff", "Building");
+                break;
+            case "Role granted":
+                await Restricted("Laser cutter", "Laser");
+                break;
+            case "Several violations":
+                await AllRulesArranged();
+                break;
+            default:
+                throw new PendingStepException($"\"the same resource\" is not arranged for \"{scenario.ScenarioInfo.Title}\".");
+        }
+    }
+
+    [When(@"^""(\w+)"" is added to role ""(\w+)"" and access is checked again$")]
+    public async Task AddedAndChecked(string userName, string role)
+    {
+        await driver.AddToRoleAsync(userName, role);
+        await CheckAsync(userName, userName);
+    }
+
+    [Then(@"^""(\w+)"" may book it without signing in again$")]
+    public void MayBookWithoutSignIn(string userName) => Assert.Empty(_issues!);
+
+    [When(@"^a resource restricted to roles is saved without a role$")]
+    public Task RestrictedWithoutRole() => SaveNewAsync(r => (r.BookableByAll, r.Roles) = (false, []));
+
+    // --- Booking for others ---
+
+    private async Task LaserRoleAsync(string? member = null)
+    {
+        await RoleAsync("Laser");
+        await ResourceAsync("Laser cutter", accessRoles: ["Laser"]);
+        if (member is not null)
+        {
+            await UserAsync(member);
+            await driver.AddToRoleAsync(member, "Laser");
+        }
+    }
+
+    [Given(@"^""Laser cutter"" restricted to ""Laser""; role ""Student assistant"" holds the permission ""Book for others""; ""assistant"" holds ""Student assistant"", ""jdoe"" holds ""Laser""$")]
+    public async Task AssistantArranged()
+    {
+        await LaserRoleAsync("jdoe");
+        await driver.CreateRoleAsync("Student assistant", [Permissions.BookForOthers]);
+        await UserAsync("assistant");
+        await driver.AddToRoleAsync("assistant", "Student assistant");
+    }
+
+    [When(@"^""(\w+)"" checks a booking for ""(\w+)""$")]
+    public async Task ChecksFor(string booker, string target)
+    {
+        await UserAsync(booker);
+        await UserAsync(target);
+        await CheckAsync(booker, target);
+    }
+
+    [Then(@"^no access violation is reported$")]
+    public void NoAccessViolation()
+    {
+        Assert.NotNull(_issues);
+        Assert.DoesNotContain(_issues, i => i.Violation is BookingViolation.NoAccess or BookingViolation.NotAllowedForOthers
+            or BookingViolation.SelfBookingNotAllowed or BookingViolation.OptionValueNoPermission);
+    }
+
+    [Given(@"^the same resource and ""(\w+)"" without ""Laser""; ""assistant"" does not hold ""Book without access""$")]
+    public async Task SameAndWithout(string userName)
+    {
+        await AssistantArranged();
+        await UserAsync(userName);
+    }
+
+    [Then(@"^""([^""]+)"" is reported for ""(\w+)""$")]
+    public void ReportedFor(string text, string userName) => Assert.Contains(ServiceSteps.Issue(text), _issues!);
+
+    [Given(@"^""(\w+)"" holds ""Laser"" and no role with ""Book for others""$")]
+    public async Task HoldsLaserOnly(string userName)
+    {
+        await LaserRoleAsync(userName);
+        await UserAsync("max");
+    }
+
+    [Then(@"^""([^""]+)"" is reported$")]
+    public void Reported(string text) => Assert.Contains(ServiceSteps.Issue(text), _issues!);
+
+    // --- End rules ---
+
+    private async Task EndRuleAsync(string resource, EndRule rule, string start, string end, params DayOfWeek[] days)
+    {
+        var lab = await driver.CreateScheduleAsync(Hours("Lab", days, start, end));
+        await ResourceAsync(resource, r => (r.EndRule, r.DefaultScheduleId) = (rule, lab));
+        await UserAsync("anna", Permissions.BookResources);
+    }
+
+    [Given(@"^""([^""]+)"" with rule ""end may exceed opening hours"" and schedule ""Lab"" open Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task EndMayExceed(string resource, string start, string end) =>
+        EndRuleAsync(resource, EndRule.EndMayExceed, start, end, DayOfWeek.Monday);
+
+    [Given(@"^""([^""]+)"" with rule ""end in a later opening window"" and ""Lab"" open Friday and Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task EndInLater(string resource, string start, string end) =>
+        EndRuleAsync(resource, EndRule.EndInLaterOpening, start, end, DayOfWeek.Friday, DayOfWeek.Monday);
+
+    [Given(@"^the same ""Camera""$")]
+    public Task SameCamera() => EndInLater("Camera", "12:00", "20:00");
+
+    [Given(@"^""([^""]+)"" with rule ""within opening hours"" and ""Lab"" open Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task WithinOpening(string resource, string start, string end) =>
+        EndRuleAsync(resource, EndRule.WithinOpeningHours, start, end, DayOfWeek.Monday);
+
+    /// <summary>A day the specs name: Monday is today; an interval that starts on Friday uses the Friday after and the Monday after it.</summary>
+    private DateTime Moment(string day, string time, string? startDay = null)
+    {
+        var offset = ServiceSteps.Offset(day);
+        if (startDay is not null && offset < ServiceSteps.Offset(startDay))
+        {
+            offset += 7;
+        }
+
+        return service.At(time, offset);
+    }
+
+    [When(@"^the interval (\w+) (\d\d:\d\d) to (\w+) (\d\d:\d\d) is checked$")]
+    public Task IntervalChecked(string startDay, string start, string endDay, string end) =>
+        CheckAsync("anna", "anna", Moment(startDay, start), Moment(endDay, end, startDay));
+
+    [When(@"^the interval Monday (\d\d:\d\d)–(\d\d:\d\d) is checked$")]
+    public Task MondayChecked(string start, string end) => CheckAsync("anna", "anna", service.At(start), service.At(end));
+
+    [Then(@"^the interval fits the opening hours$")]
+    public void Fits() => Assert.DoesNotContain(_issues!, i => i.Violation == BookingViolation.OutsideOpeningHours);
+
+    [Given(@"^""([^""]+)"" with default ""Lab"" \(Monday (\d\d:\d\d)–(\d\d:\d\d)\) and role schedule ""(\w+)"" → ""(\w+)"" \(Monday (\d\d:\d\d)–(\d\d:\d\d)\)$")]
+    public async Task DefaultAndRole(string resource, string labStart, string labEnd, string role, string schedule, string start, string end)
+    {
+        var lab = await driver.CreateScheduleAsync(Hours("Lab", [DayOfWeek.Monday], labStart, labEnd));
+        var other = await driver.CreateScheduleAsync(Hours(schedule, [DayOfWeek.Monday], start, end));
+        var roleId = await RoleAsync(role, Permissions.BookResources);
+        await ResourceAsync(resource, r => (r.DefaultScheduleId, r.RoleSchedules) = (lab, [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = other }]));
+    }
+
+    [When(@"^a holder of ""(\w+)"" checks Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task HolderChecks(string role, string start, string end)
+    {
+        await UserAsync("anna");
+        await driver.AddToRoleAsync("anna", role);
+        await CheckAsync("anna", "anna", service.At(start), service.At(end));
+    }
+
+    // --- Price ---
+
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d)(.*)$")]
+    public async Task WithPrice(string resource, decimal price, string values)
+    {
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(values, @"""([^""]+)"" (-?\d+\.\d\d) \((adds|replaces)\)"))
+        {
+            _values[m.Groups[1].Value] = new ResourceOptionValue
+            {
+                Name = m.Groups[1].Value,
+                PricePerHour = decimal.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
+                PriceMode = m.Groups[3].Value == "adds" ? PriceMode.Adds : PriceMode.Replaces,
+            };
+        }
+
+        await ResourceAsync(resource, r => r.PricePerHour = price);
+    }
+
+    private async Task PriceAsync(IEnumerable<string> values)
+    {
+        var resource = await LoadAsync(_resource!);
+        _price = PriceCalculator.PerHour(resource, values.Select(v => _values[v]));
+    }
+
+    [When(@"^the price per hour without option values is requested$")]
+    public Task PriceWithout() => PriceAsync([]);
+
+    [When(@"^the price per hour with ""([^""]+)"" is requested$")]
+    public Task PriceWith(string value) => PriceAsync([value]);
+
+    [When(@"^the price per hour with ""([^""]+)"" and ""([^""]+)"" is requested$")]
+    public Task PriceWithTwo(string first, string second) => PriceAsync([first, second]);
+
+    [Then(@"^it is (\d+\.\d\d)$")]
+    public void PriceIs(decimal price) => Assert.Equal(price, _price);
+
+    // --- Rule check ---
+
+    [When(@"^a booking for a user id that does not exist is checked$")]
+    public async Task UnknownUser()
+    {
+        await ResourceAsync("Laser cutter");
+        await UserAsync("anna", Permissions.BookResources);
+        _issues = await driver.WithAsync<ResourceService, List<BookingIssue>?>(s =>
+            s.CheckBookingAsync(driver.User("anna").Id, "no-such-user", driver.Resource(_resource!), service.At("13:00"), service.At("14:00"), []));
+    }
+
+    [Then(@"^only ""([^""]+)"" is reported$")]
+    public void OnlyReported(string text) => Assert.Equal([ServiceSteps.Issue(text)], _issues!);
+
+    [Given(@"^""Laser cutter"" bookable by all, slot length 30, minimum 60, ""Lab"" open Monday 12:00–20:00; the user holds ""Book resources""$")]
+    public async Task AllRulesArranged()
+    {
+        var lab = await driver.CreateScheduleAsync(Hours("Lab", [DayOfWeek.Monday], "12:00", "20:00"));
+        await ResourceAsync("Laser cutter", r => (r.SlotMinutes, r.MinDurationMinutes, r.DefaultScheduleId) = (30, 60, lab));
+        await UserAsync("anna", Permissions.BookResources);
+    }
+
+    [When(@"^Monday (\d\d:\d\d)–(\d\d:\d\d) is checked$")]
+    public Task Checked(string start, string end) => CheckAsync("anna", "anna", service.At(start), service.At(end));
+
+    [Then(@"^no violation is reported$")]
+    public void NoViolation() => Assert.Empty(_issues!);
+
+    [Then(@"^""([^""]+)"" and ""([^""]+)"" are reported$")]
+    public void BothReported(string first, string second) =>
+        Assert.Equal([ServiceSteps.Issue(first), ServiceSteps.Issue(second)], _issues!);
+
+    private async Task MaterialAsync()
+    {
+        var option = await driver.OptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m },
+            new ResourceOptionValue { Name = "rPLA", PricePerHour = 0.4m });
+        await ResourceAsync("3D printer", r => r.Options = [new ResourceOptionAssignment { OptionId = option, Required = true }]);
+        await UserAsync("anna", Permissions.BookResources);
+    }
+
+    [Given(@"^""3D printer"" with ""Material"" assigned as required$")]
+    public Task MaterialRequired() => MaterialAsync();
+
+    [When(@"^an interval without a ""Material"" value is checked$")]
+    public Task WithoutMaterial() => CheckAsync("anna", "anna");
+
+    [When(@"^a booking with ""(\w+)"" and ""(\w+)"" is checked$")]
+    public async Task TwoValues(string first, string second)
+    {
+        await MaterialAsync();
+        await using var db = await driver.DbAsync();
+        var ids = await db.ResourceOptionValues.Where(v => v.Name == first || v.Name == second).Select(v => v.Id).ToListAsync();
+        await CheckAsync("anna", "anna", ids);
+    }
+
+    // --- Delete ---
+
+    private async Task DeleteAsync(string name)
+    {
+        _save = await driver.WithAsync<Slotter.Events.EventService, ResourceResult>(async s => await s.DeleteResourceAsync(await driver.AdministratorAsync(), driver.Resource(name)));
+        Assert.True(_save.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+    }
+
+    [Given(@"^""([^""]+)"" uses option ""(\w+)""$")]
+    public async Task UsesOption(string resource, string option)
+    {
+        var id = await driver.OptionAsync(option);
+        await ResourceAsync(resource, r => r.Options = [new ResourceOptionAssignment { OptionId = id }]);
+    }
+
+    [When(@"^an authorized user deletes it and confirms$")]
+    public Task DeletesIt() => DeleteAsync(_resource!);
+
+    [Then(@"^""([^""]+)"" no longer exists and ""(\w+)"" still exists$")]
+    public async Task GoneOptionRemains(string resource, string option)
+    {
+        await using var db = await driver.DbAsync();
+        Assert.False(await db.Resources.AnyAsync(r => r.Name == resource));
+        Assert.True(await db.ResourceOptions.AnyAsync(o => o.Name == option));
+    }
+
+    [Given(@"^""([^""]+)"" has two bookings$")]
+    public async Task TwoBookings(string resource)
+    {
+        await ResourceAsync(resource);
+        await UserAsync("jdoe", Permissions.BookResources);
+        await driver.BookAsync("jdoe", resource, service.At("13:00"), service.At("14:00"));
+        await driver.BookAsync("jdoe", resource, service.At("13:00", 1), service.At("14:00", 1));
+    }
+
+    [Then(@"^both bookings no longer exist$")]
+    public async Task BothGone()
+    {
+        await using var db = await driver.DbAsync();
+        Assert.Equal(0, await db.Bookings.CountAsync());
+    }
+
+    [Given(@"^a blocked time for ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task BlockedTime(string first, string second)
+    {
+        await ResourceAsync(first);
+        await ResourceAsync(second);
+        _blockedTime = await driver.CreateBlockedTimeAsync([first, second], service.At("13:00", 1), service.At("14:00", 1), "Maintenance");
+    }
+
+    [When(@"^""([^""]+)"" is deleted$")]
+    public Task IsDeleted(string resource) => DeleteAsync(resource);
+
+    [Then(@"^the blocked time remains for ""([^""]+)"" only$")]
+    public async Task BlockedRemains(string resource)
+    {
+        await using var db = await driver.DbAsync();
+        var blocked = await db.BlockedTimes.Include(b => b.Resources).ThenInclude(r => r.Resource).SingleAsync(b => b.Id == _blockedTime);
+        Assert.Equal([resource], blocked.Resources.Select(r => r.Resource!.Name));
+    }
+
+    [When(@"^a user deletes ""([^""]+)""$")]
+    public async Task UserDeletes(string resource)
+    {
+        await ResourceAsync(resource);
+        await DeleteAsync(resource);
+    }
+
+    [Then(@"^the event log contains an entry naming the user and ""([^""]+)""$")]
+    public async Task LogNames(string resource) =>
+        Assert.Contains(await service.EventLogAsync(), e => e.Contains(resource) && e.Contains(SlotterDriver.AdminName));
+
+    // --- Self-booking ---
+
+    [Given(@"^""Laser cutter"" restricted to ""Laser""; ""jdoe"" holds ""Laser"" and no role with ""Book resources""$")]
+    public async Task PrepaymentArranged()
+    {
+        await LaserRoleAsync();
+        await UserAsync("jdoe");
+        await driver.AddToRoleAsync("jdoe", "Laser");
+    }
+
+    [When(@"^""(\w+)"" checks a booking for themselves$")]
+    public async Task ChecksSelf(string userName) => await CheckAsync(userName, userName);
+
+    [Given(@"^the same resource; ""anna"" holds ""Laser"" and ""Staff""; ""Staff"" holds ""Book resources""$")]
+    public async Task AnnaArranged()
+    {
+        await LaserRoleAsync("anna");
+        await RoleAsync("Staff", Permissions.BookResources);
+        await driver.AddToRoleAsync("anna", "Staff");
+    }
+
+    [Given(@"^the same resource; ""(\w+)"" holds ""Laser"" and ""([^""]+)""; ""\2"" holds ""Book for others"" and not ""Book resources""$")]
+    public async Task StaffArranged(string userName, string role)
+    {
+        await LaserRoleAsync(userName);
+        await RoleAsync(role, Permissions.BookForOthers);
+        await driver.AddToRoleAsync(userName, role);
+    }
+
+    [Given(@"^the same resource; ""max"" holds ""Staff"" and not ""Laser""$")]
+    public async Task MaxArranged()
+    {
+        await LaserRoleAsync();
+        await RoleAsync("Staff", Permissions.BookResources);
+        await UserAsync("max");
+        await driver.AddToRoleAsync("max", "Staff");
+    }
+
+    // --- Book without access ---
+
+    [Given(@"^""Laser cutter"" restricted to ""Laser""; ""staff"" holds ""Book for others"" and ""Book without access""; ""max"" does not hold ""Laser""$")]
+    public async Task OverrideArranged()
+    {
+        await LaserRoleAsync();
+        await UserAsync("staff", Permissions.BookForOthers, Permissions.BookWithoutAccess);
+        await UserAsync("max");
+    }
+
+    [Given(@"^""Resin"" restricted to ""Resin trained""; ""max"" does not hold it$")]
+    public async Task ResinArranged()
+    {
+        var role = await RoleAsync("Resin trained");
+        var option = await driver.OptionAsync("Material",
+            new ResourceOptionValue { Name = "Resin", PricePerHour = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = role }] });
+        await ResourceAsync("3D printer", r => r.Options = [new ResourceOptionAssignment { OptionId = option }]);
+        await UserAsync("staff", Permissions.BookForOthers, Permissions.BookWithoutAccess);
+        await UserAsync("max");
+    }
+
+    [When(@"^""(\w+)"" checks a booking with ""(\w+)"" for ""(\w+)""$")]
+    public async Task ChecksWithValue(string booker, string value, string target)
+    {
+        await using var db = await driver.DbAsync();
+        var id = await db.ResourceOptionValues.Where(v => v.Name == value).Select(v => v.Id).SingleAsync();
+        await CheckAsync(booker, target, [id]);
+    }
+
+    [Given(@"^""(\w+)"" holds ""Book without access"" and not ""Book for others""$")]
+    public async Task WithoutForOthers(string userName)
+    {
+        await ResourceAsync("Laser cutter");
+        await UserAsync(userName, Permissions.BookResources, Permissions.BookWithoutAccess);
+        await UserAsync("max");
+    }
+
+    // --- Cancellation deadline ---
+
+    [When(@"^an authorized user creates a resource without changing the deadline$")]
+    public async Task CreatesWithDefault()
+    {
+        await SaveAsync(await NewAsync());
+        _resource = "Laser cutter";
+    }
+
+    [Then(@"^the resource has the cancellation deadline (\d+) minutes$")]
+    public async Task HasDeadline(int minutes) => Assert.Equal(minutes, (await LoadAsync(_resource!)).CancellationDeadlineMinutes);
+
+    [When(@"^a resource is saved with cancellation deadline (-?\d+)$")]
+    public Task SavedWithDeadline(int minutes) => SaveNewAsync(r => r.CancellationDeadlineMinutes = minutes);
+}

@@ -29,9 +29,21 @@ jobs:
           directory: coverage/unit
           flags: unit
 
-  acceptance:
+  # Scenarios run in three shards so that each job stays well below its timeout.
+  acceptance-shard:
+    name: acceptance (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: booking-ui
+            filter: FeatureTitle=booking-ui|FeatureTitle=booking-calendar
+          - shard: other-ui
+            filter: (FeatureTitle~-ui|FeatureTitle=app-layout|FeatureTitle=home-page)&FeatureTitle!=booking-ui
+          - shard: service
+            filter: FeatureTitle!~-ui&FeatureTitle!=app-layout&FeatureTitle!=booking-calendar&FeatureTitle!=home-page
     env:
       SLOTTER_TEST_TRACES: ${{ github.workspace }}/playwright-traces
     steps:
@@ -45,7 +57,7 @@ jobs:
           key: nuget-${{ hashFiles('**/*.csproj') }}
       - run: dotnet build Slotter.AcceptanceTests
       - run: pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install --with-deps --only-shell chromium
-      - run: dotnet test Slotter.AcceptanceTests --no-build --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory coverage/acceptance
+      - run: dotnet test Slotter.AcceptanceTests --no-build --filter "${{ matrix.filter }}" --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory coverage/acceptance
       - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() }}
         with:
@@ -55,9 +67,17 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.shard }}
           path: ${{ env.SLOTTER_TEST_TRACES }}
           if-no-files-found: ignore
+
+  # Required check for merging; passes when all shards passed.
+  acceptance:
+    runs-on: ubuntu-latest
+    needs: acceptance-shard
+    if: ${{ always() }}
+    steps:
+      - run: test "${{ needs.acceptance-shard.result }}" = success
 
   openspec:
     runs-on: ubuntu-latest
