@@ -883,6 +883,51 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         _resource = resource;
     }
 
+    [Given(@"^""([^""]+)"" uses ""([^""]+)"" \((\w+), Monday (\d\d:\d\d)–(\d\d:\d\d)\) and, for role ""([^""]+)"", ""([^""]+)"" \((\w+), Monday (\d\d:\d\d)–(\d\d:\d\d)\)$")]
+    public async Task TwoColouredSchedules(string resource, string name, string colour, string start, string end, string role, string roleName,
+        string roleColour, string roleStart, string roleEnd)
+    {
+        var schedule = new OpeningHoursSchedule { Name = name, Color = Enum.Parse<ScheduleColor>(colour, ignoreCase: true) };
+        schedule.WeeklyWindows.Add(Window(DayOfWeek.Monday, start, end));
+        var scheduleId = await driver.CreateScheduleAsync(schedule);
+        var roleSchedule = new OpeningHoursSchedule { Name = roleName, Color = Enum.Parse<ScheduleColor>(roleColour, ignoreCase: true) };
+        roleSchedule.WeeklyWindows.Add(Window(DayOfWeek.Monday, roleStart, roleEnd));
+        var roleScheduleId = await driver.CreateScheduleAsync(roleSchedule);
+        await driver.CreateRoleAsync(role, [Permissions.BookResources]);
+        await driver.CreateResourceAsync(resource, configure: r =>
+        {
+            r.DefaultScheduleId = scheduleId;
+            r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = roleScheduleId }];
+        });
+        _resource = resource;
+    }
+
+    /// <summary>The user holds "Book resources" but is not a member of <paramref name="role"/>.</summary>
+    [When(@"^""(\w+)"" without role ""([^""]+)"" opens Monday$")]
+    public async Task UserWithoutRoleOpensMonday(string userName, string role)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        await UserOpensMonday(userName);
+    }
+
+    [Then(@"^the row ""([^""]+)"" is marked (\w+) (\d\d:\d\d)–(\d\d:\d\d) and (\w+) (\d\d:\d\d)–(\d\d:\d\d), the legend shows ""([^""]+)"" and ""([^""]+)"", and the slot (\d\d:\d\d) names ""([^""]+)""$")]
+    public async Task ColouredRow(string resource, string first, string firstStart, string firstEnd, string second, string secondStart,
+        string secondEnd, string legendFirst, string legendSecond, string slot, string slotName)
+    {
+        var page = await driver.PageAsync();
+        var row = Rows(page, resource);
+        await Expect(row.Locator(".cal-open")).ToHaveCountAsync(2);
+        await Expect(Open(row, first, firstStart, firstEnd)).ToHaveCountAsync(1);
+        await Expect(Open(row, second, secondStart, secondEnd)).ToHaveCountAsync(1);
+        var legend = page.GetByTestId("calendar-legend").Locator(".cal-legend");
+        await Expect(legend).ToHaveTextAsync([legendFirst, legendSecond]);
+        await Expect(Slot(row, At(slot))).ToHaveAttributeAsync("title", slotName);
+    }
+
+    /// <summary>The marked open window of <paramref name="row"/> in <paramref name="colour"/> from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    private ILocator Open(ILocator row, string colour, string start, string end) =>
+        row.Locator($".cal-open.oh-{colour.ToLowerInvariant()}[data-start='{At(start):yyyy-MM-ddTHH:mm}'][data-end='{At(end):yyyy-MM-ddTHH:mm}']");
+
     [When(@"^the user opens the calendar$")]
     public async Task UserOpensCalendar() => await OpenAsync(driver.Day(0, 0), "day");
 

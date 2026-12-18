@@ -455,7 +455,8 @@ else
             <div class="cal-track" data-resource="@resource.Id" data-min="@CalendarLayout.MinSlots(resource)">
                 @foreach (var h in resource.Highlights)
                 {
-                    <div class="@($"cal-open {ScheduleColors.CssClass(h.Color)}")" style="left: @Pct(day, h.Start); width: @Width(day, h.Start, h.End)"></div>
+                    <div class="@($"cal-open {ScheduleColors.CssClass(h.Color)}")" style="left: @Pct(day, h.Start); width: @Width(day, h.Start, h.End)"
+                         data-start="@h.Start.ToString(SlotFormat, CultureInfo.InvariantCulture)" data-end="@h.End.ToString(SlotFormat, CultureInfo.InvariantCulture)"></div>
                 }
                 @foreach (var (start, end) in resource.Closed)
                 {
