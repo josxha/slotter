@@ -24,23 +24,21 @@ Starting point with your next bookings and events: [Home page](home.md). Account
 
 ### Navigation and permissions
 
-Management pages are grouped under **Administration** in the navigation. Each entry is shown only if one of your roles grants its permission:
+The navigation has no submenus. Entries for daily work come first; management pages follow under the headings **Resources**, **Users and roles** and **System**. Each entry is shown only if one of your roles grants its permission, and a heading only if it has an entry for you:
 
-| Page | Permission |
-|---|---|
-| [Opening hours](opening-hours.md) | Manage opening hours |
-| [Resources](resources.md) | Manage resources |
-| [Resource groups](resource-groups.md) | Manage resources |
-| [Options](resource-options.md) | Manage resources |
-| [Blocked times](blocked-times.md) | Manage blocked times |
-| [Events](events.md) (main navigation) | None to register; "Manage events" to manage |
-| [Announcements](announcements.md) | Manage announcements |
-| [Users](users.md) | Manage users |
-| [Roles](roles.md) | Manage roles |
-| [Event log](event-log.md) | View event log |
-| [Data cleanup](data-cleanup.md) | Clean up data |
+| Heading | Page | Permission |
+|---|---|---|
+| – | [Events](events.md) | None to register; "Manage events" to manage |
+| – | [Blocked times](blocked-times.md) | Manage blocked times |
+| Resources | [Resources](resources.md), [Resource groups](resource-groups.md), [Options](resource-options.md) | Manage resources |
+| Resources | [Opening hours](opening-hours.md) | Manage opening hours |
+| Users and roles | [Users](users.md) | Manage users |
+| Users and roles | [Roles](roles.md) | Manage roles |
+| System | [Announcements](announcements.md) | Manage announcements |
+| System | [Event log](event-log.md) | View event log |
+| System | [Data cleanup](data-cleanup.md) | Clean up data |
 
-Members of `Administrator` hold every permission. Permission changes take effect without signing in again.
+Members of `Administrator` hold every permission. Permission changes take effect without signing in again. After sign-in you return to the page you asked for, or to the home page if you may not open it.
 
 ### Top bar
 

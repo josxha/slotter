@@ -188,6 +188,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<int?>("EmailRecipients")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("EmailSentAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<bool>("Pinned")
                     .HasColumnType("boolean");
 

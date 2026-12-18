@@ -1,6 +1,6 @@
 # Roles
 
-A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Administration → Roles** (`/roles`).
+A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Users and roles → Roles** (`/roles`).
 
 ## Built-in role Administrator
 
