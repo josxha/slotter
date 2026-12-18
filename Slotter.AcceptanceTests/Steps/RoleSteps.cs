@@ -60,6 +60,59 @@ public sealed class RoleSteps(SlotterDriver driver)
         await driver.CreateUserAsync(AccountSteps.DefaultUser, [SlotterDriver.Permission(held1), SlotterDriver.Permission(held2)]);
     }
 
+    [Given(@"^the role ""([^""]+)"" has (\d+) members$")]
+    public async Task RoleHasMembers(string role, int count)
+    {
+        await driver.CreateRoleAsync(role, [Permissions.ManageOpeningHours], Members(count));
+        driver.Actor = null;
+    }
+
+    [Given(@"^the role ""([^""]+)"" has (\d+) members, among them ""(\w+)""$")]
+    public Task RoleHasMembersAmongThem(string role, int count, string member) => RoleHasMembersAmongThem(role, count, member, null, null);
+
+    [Given(@"^the role ""([^""]+)"" has (\d+) members, among them ""(\w+)"" with name ""(\S+) (\S+)""$")]
+    public async Task RoleHasMembersAmongThem(string role, int count, string member, string? firstName, string? lastName)
+    {
+        await driver.CreateRoleAsync(role, [Permissions.ManageOpeningHours], [.. Members(count - 1), member]);
+        if (firstName is not null)
+        {
+            await driver.SetNameAsync(member, firstName, lastName!);
+        }
+
+        driver.Actor = null;
+    }
+
+    [When(@"^the user opens the role ""([^""]+)""$")]
+    public Task OpensRole(string role) => OpenRoleAsync(role);
+
+    [When(@"^the user searches ""([^""]+)"" in the members of ""([^""]+)""$")]
+    public Task SearchMembers(string text, string role) => SearchMembersAsync(role, text);
+
+    [When(@"^the user searches ""(\w+)"" in the members of ""([^""]+)"", removes ""\1"" and confirms the dialog$")]
+    public async Task SearchAndRemove(string member, string role)
+    {
+        var page = await SearchMembersAsync(role, member);
+        await Confirm(page, MemberRow(page, member), "Role_Members_Remove", confirm: true);
+        await Expect(page.GetByText(driver.Text("Role_Members_Removed", member, role))).ToBeVisibleAsync();
+    }
+
+    [Then(@"^(\d+) members are listed and further pages are offered$")]
+    public async Task MembersPaged(int count)
+    {
+        var page = await driver.PageAsync();
+        var grid = page.GetByTestId("role-members");
+        await Expect(MemberRows(grid)).ToHaveCountAsync(count);
+        await Expect(grid.GetByRole(AriaRole.Button, new() { Name = "Next page" })).ToBeEnabledAsync();
+    }
+
+    [Then(@"^only ""(\w+)"" is listed$")]
+    public async Task OnlyMemberListed(string member)
+    {
+        var grid = (await driver.PageAsync()).GetByTestId("role-members");
+        await Expect(MemberRows(grid)).ToHaveCountAsync(1);
+        await Expect(MemberRows(grid).First).ToContainTextAsync(member);
+    }
+
     /// <summary>A user no step arranged holds "manage roles" and the permission to grant.</summary>
     [When(@"^the user creates ""([^""]+)"", checks ""([^""]+)"" and saves$")]
     public async Task CreateRole(string name, string permission)
@@ -387,6 +440,23 @@ public sealed class RoleSteps(SlotterDriver driver)
         await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text(confirm ? action : "Role_Cancel"), Exact = true }).ClickAsync();
         await Expect(dialog).ToHaveCountAsync(0);
     }
+
+    private async Task<IPage> SearchMembersAsync(string role, string text)
+    {
+        var page = await OpenRoleAsync(role);
+        var grid = page.GetByTestId("role-members");
+        // The grid loads its first page after the circuit starts; a search typed before that is overwritten.
+        await Expect(MemberRows(grid)).Not.ToHaveCountAsync(0);
+        var caption = grid.Locator(".mud-table-pagination-caption").Last;
+        var before = await caption.InnerTextAsync();
+        await page.GetByLabel(driver.Text("Role_Members_Search")).FillAsync(text);
+        // The pager caption ("1-25 of 60") changes once the filtered page is loaded.
+        await Expect(caption).Not.ToHaveTextAsync(before);
+        return page;
+    }
+
+    /// <summary>Data rows of the member grid (the pager and empty-state rows have no cell with a user name).</summary>
+    private static ILocator MemberRows(ILocator grid) => grid.Locator("tbody tr.mud-table-row");
 
     private async Task<IPage> ReloadAsync()
     {
