@@ -314,8 +314,9 @@
         }
     }
 
-    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
-        await Service.SearchBookingUsersAsync((await AuthState).User, term, ct);
+    private Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(forUser, term, p => p?.Display,
+            async (t, c) => (IEnumerable<BookingPerson>)await Service.SearchBookingUsersAsync((await AuthState).User, t, c), ct);
 
     /// <summary>
     /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the hours; a day from today

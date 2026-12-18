@@ -423,8 +423,9 @@ else if (loaded)
 
     private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
-    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
-        await Service.SearchUsersAsync((await AuthState).User, term, ct);
+    private Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(responsible, term, p => p?.Display,
+            async (t, c) => (IEnumerable<BookingPerson>)await Service.SearchUsersAsync((await AuthState).User, t, c), ct);
 
     private EventInput Input()
     {
