@@ -1,14 +1,111 @@
-// Click-and-drag selection of free slots in the booking calendar. Pointer events cover mouse, pen and touch; on touch the
-// selection starts after a long press so that swiping still scrolls. Only the final selection is sent to .NET.
+// Click-and-drag selection of free slots in the booking calendar, and a shared time axis for its day grids.
+// Pointer events cover mouse, pen and touch; on touch the selection starts after a long press so that swiping still
+// scrolls. Only the final selection is sent to .NET.
 const LONG_PRESS_MS = 350;
 const MOVE_TOLERANCE_PX = 10;
 // Listener removal per component instance (handle), so a re-rendered grid does not leave listeners on window.
 const handlers = new Map();
+// Shown time per component instance: the time of day (in hours) at the left edge of the day grids. Kept while the
+// grid element is replaced, e.g. after a week without open days, and removed when the page is disposed.
+const positions = new Map();
+
+// Hours and track width of a day grid; null while it has no width. The sticky name column covers the start of the
+// scroll area, so the part of the track scrolled out of view equals scrollLeft.
+const axis = scroller => {
+    const cal = scroller.firstElementChild;
+    const track = cal && cal.querySelector(".cal-track");
+    if (!track || !track.clientWidth) {
+        return null;
+    }
+    return { from: Number(cal.dataset.from), hours: Number(cal.dataset.hours), width: track.clientWidth };
+};
+
+const hourToLeft = (a, hour) => (hour - a.from) / a.hours * a.width;
+
+const leftToHour = (a, left) => a.from + left / a.width * a.hours;
 
 export function attach(handle, root, dotnet) {
     detach(handle);
     let state = null;
     let timer = null;
+
+    // Time axis: scrolling one day grid scrolls all others to the same time. The time stays when days or weeks
+    // change. The script remembers where it scrolled each grid; scroll events at that position are its own and do
+    // not change the stored time, so that a position clamped by a shorter day does not replace the chosen time.
+    const set = new WeakMap();
+
+    const scrollTo = (scroller, hour) => {
+        const a = axis(scroller);
+        if (!a) {
+            return;
+        }
+        const left = hourToLeft(a, hour);
+        if (Math.abs(scroller.scrollLeft - left) >= 1) {
+            scroller.scrollLeft = left;
+            set.set(scroller, scroller.scrollLeft);
+        }
+    };
+
+    const onScroll = e => {
+        const scroller = e.target;
+        if (!scroller.classList || !scroller.classList.contains("cal-scroll")) {
+            return;
+        }
+        const own = set.get(scroller);
+        if (own !== undefined && Math.abs(scroller.scrollLeft - own) < 1) {
+            return;
+        }
+        set.delete(scroller);
+        const a = axis(scroller);
+        if (!a) {
+            return;
+        }
+        const hour = leftToHour(a, scroller.scrollLeft);
+        positions.set(handle, hour);
+        for (const other of root.querySelectorAll(".cal-scroll")) {
+            if (other !== scroller) {
+                scrollTo(other, hour);
+            }
+        }
+    };
+
+    // Grids that Blazor adds or whose hours change get the stored time; other grids keep their position, so that
+    // data updates do not interrupt scrolling.
+    const restore = grids => {
+        const hour = positions.get(handle);
+        if (hour !== undefined) {
+            grids.forEach(g => scrollTo(g, hour));
+        }
+    };
+
+    const changedGrids = records => {
+        const grids = new Set();
+        for (const record of records) {
+            if (record.type === "attributes") {
+                const grid = record.target.closest(".cal-scroll");
+                if (grid) {
+                    grids.add(grid);
+                }
+                continue;
+            }
+            for (const node of record.addedNodes) {
+                if (node.nodeType !== Node.ELEMENT_NODE) {
+                    continue;
+                }
+                if (node.classList.contains("cal-scroll")) {
+                    grids.add(node);
+                }
+                node.querySelectorAll(".cal-scroll").forEach(g => grids.add(g));
+            }
+        }
+        return grids;
+    };
+
+    const observer = new MutationObserver(records => restore(changedGrids(records)));
+    observer.observe(root, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["data-from", "data-hours"],
+    });
+    restore(root.querySelectorAll(".cal-scroll"));
 
     const slotAt = (x, y) => {
         // Entries lie above the slots and stay hit-testable for their tooltips.
@@ -152,6 +249,8 @@ export function attach(handle, root, dotnet) {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", cancel);
     root.addEventListener("touchmove", onTouchMove, { passive: false });
+    // Scroll events do not bubble; the capture phase sees those of every day grid.
+    root.addEventListener("scroll", onScroll, { capture: true, passive: true });
     // Marks the grid as ready for selection, e.g. for tests that must not press before the listeners exist.
     root.dataset.selectable = "";
     handlers.set(handle, () => {
@@ -165,6 +264,8 @@ export function attach(handle, root, dotnet) {
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", cancel);
         root.removeEventListener("touchmove", onTouchMove);
+        root.removeEventListener("scroll", onScroll, { capture: true });
+        observer.disconnect();
     });
 }
 
@@ -174,6 +275,12 @@ export function detach(handle) {
         remove();
         handlers.delete(handle);
     }
+}
+
+// Page disposed: removes the listeners and the shown time.
+export function dispose(handle) {
+    detach(handle);
+    positions.delete(handle);
 }
 
 const VIEW_KEY = "slotter.calendar.view";

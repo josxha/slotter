@@ -6,7 +6,7 @@ The booking calendar shows one day or one week with resources as rows and hours 
 
 ## Navigation
 
-- **Day** and **Week** switch the view; the browser remembers the choice. On the first visit wide screens show the week, phones the day. The week view shows one grid per day below each other, only for days on which a shown resource is open for any role or has a booking, all with the same hours.
+- **Day** and **Week** switch the view; the browser remembers the choice. On the first visit wide screens show the week, phones the day. The week view shows one grid per day below each other, only for days on which a shown resource is open for any role or has a booking, all with the same hours. On narrow screens the hours scroll sideways; all days of the week scroll together, and the shown hours stay when you change the day, week or view.
 - **Previous** and **Next** move by one week, or in the day view to the previous or next day on which a resource is open for any role or booked, so weekends and holidays are skipped. **Today** returns to the current day, the date field selects any day.
 - **Groups** and **Resources**: select resource groups, search and pick single resources, or both, to show only these resources. Without a selection all resources are shown.
 - Day, groups and resources are part of the address, e.g. `/calendar?date=2027-01-04&view=week&group=2&resource=5`, so the view can be bookmarked or shared.
