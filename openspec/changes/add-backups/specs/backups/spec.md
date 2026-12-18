@@ -78,35 +78,45 @@ Backups SHALL be stored in the directory `Backups:Directory` (default `Data/back
 - **THEN** the backup is listed with kind "one-time" and its sections
 
 ### Requirement: Scheduled backups
-If `Backups:Schedule` is set (cron expression in the local time zone of the installation), the system SHALL create a backup at each scheduled time with the sections `Backups:Sections` (default: all but the event log) and `Backups:IncludeSecrets` (default true). An invalid expression or section name SHALL fail startup with an error naming the setting.
+Holders of "Manage backups" SHALL set the backup schedule: off (default), every N hours (1–24), daily at a time, or weekly on a weekday at a time, in the local time of the installation. The schedule SHALL also hold the sections (default: all but the event log) and whether passwords and sign-in links are left out. At each scheduled time the system SHALL create a backup of kind "scheduled" with these settings. Changes SHALL apply without restart.
 
 #### Scenario: Daily backup
-- **GIVEN** the schedule "0 3 * * *"
+- **GIVEN** the schedule "daily at 03:00"
 - **WHEN** it is 03:00
 - **THEN** a backup of kind "scheduled" is stored
 
-#### Scenario: Invalid schedule
-- **WHEN** the application starts with the schedule "every day"
-- **THEN** startup fails with a configuration error naming `Backups:Schedule`
+#### Scenario: Schedule off
+- **GIVEN** the schedule is off
+- **WHEN** a day passes
+- **THEN** no backup of kind "scheduled" is stored
+
+#### Scenario: Invalid interval
+- **WHEN** an authorized user saves the schedule "every 0 hours"
+- **THEN** the change is rejected with "Enter a number of hours from 1 to 24" and the schedule is unchanged
+
+#### Scenario: Change without permission
+- **GIVEN** "jdoe" holds every permission but not "Manage backups"
+- **WHEN** "jdoe" saves the schedule "daily at 03:00"
+- **THEN** the change is rejected and the schedule is unchanged
 
 ### Requirement: One scheduled run across instances
 When several instances of Slotter share a database, each scheduled time SHALL produce exactly one backup.
 
 #### Scenario: Two instances
-- **GIVEN** two instances with the schedule "0 3 * * *" share a database
+- **GIVEN** two instances share a database and the schedule is "daily at 03:00"
 - **WHEN** it is 03:00
 - **THEN** one scheduled backup is stored
 
 ### Requirement: Retention
-After each scheduled backup, the system SHALL delete scheduled backups beyond the newest `Backups:Retention:KeepLast` (default 14) and backups of any kind older than `Backups:Retention:MaxAgeDays` (default 0 = no limit). The newest successful backup SHALL never be deleted. Values below 0, or `KeepLast` 0, SHALL fail startup.
+With the schedule, holders of "Manage backups" SHALL set the retention: keep the newest N scheduled backups (1–1000, default 14) and, optionally, delete backups of any kind older than N days (1–3650). The system SHALL apply it after each scheduled backup and when the settings are saved. The newest successful backup SHALL never be deleted.
 
 #### Scenario: Keep the last backups
-- **GIVEN** `KeepLast` 3 and 3 scheduled backups
+- **GIVEN** retention "keep 3" and 3 scheduled backups
 - **WHEN** a fourth scheduled backup is created
 - **THEN** the oldest scheduled backup is deleted and 3 remain
 
 #### Scenario: Newest backup kept
-- **GIVEN** `MaxAgeDays` 7 and the only backup is 10 days old
+- **GIVEN** retention "delete after 7 days" and the only backup is 10 days old
 - **WHEN** a scheduled backup fails
 - **THEN** the 10-day-old backup still exists
 
@@ -227,7 +237,7 @@ The system SHALL offer the commands `backup` (options: sections, without secrets
 - **THEN** all sections are restored and the command ends with exit code 0
 
 ### Requirement: Backup events
-Creating, downloading, deleting and restoring a backup, and a failed backup or restore, SHALL be recorded in the event log with the acting user (none for scheduled runs and commands), the backup's file name and, for restores, the record counts per section.
+Creating, downloading, deleting and restoring a backup, changing the schedule or retention, and a failed backup or restore, SHALL be recorded in the event log with the acting user (none for scheduled runs and commands), the backup's file name and, for restores, the record counts per section.
 
 #### Scenario: Download recorded
 - **WHEN** an authorized user downloads a backup encrypted

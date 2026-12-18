@@ -5,7 +5,7 @@ The backups page: list of stored backups, creating a one-time backup, download, 
 ## ADDED Requirements
 
 ### Requirement: Backups page
-Users with "Manage backups" or "Restore backups" SHALL see page `/backups` with the stored backups, newest first (time, kind, sections, size, Slotter version), and the active schedule and retention or "No scheduled backups". Create, download and delete SHALL be offered only with "Manage backups", restore only with "Restore backups". Others SHALL get the access denied page.
+Users with "Manage backups" or "Restore backups" SHALL see page `/backups` with the stored backups, newest first (time, kind, sections, size, Slotter version), and a summary of the schedule (e.g. "Daily at 03:00, keep 14") or "No scheduled backups". Create, download, delete and the schedule settings SHALL be offered only with "Manage backups", restore only with "Restore backups". Others SHALL get the access denied page.
 
 #### Scenario: List of backups
 - **GIVEN** a scheduled backup and a one-time backup
@@ -28,6 +28,18 @@ Users with "Manage backups" or "Restore backups" SHALL see page `/backups` with 
 #### Scenario: Dependency shown
 - **WHEN** the user checks only bookings in the create dialog
 - **THEN** users, resources and roles are checked and marked "required by Bookings"
+
+### Requirement: Schedule settings
+"Schedule" SHALL open a form with the frequency (off, every N hours, daily, weekly), time and weekday where needed, the sections (dependencies as when creating), "Without passwords and sign-in links", "Keep the newest N scheduled backups" and "Delete backups older than N days" (optional). Saving SHALL show "Schedule saved" and the next scheduled time.
+
+#### Scenario: Set a weekly schedule
+- **GIVEN** it is Monday 09:00
+- **WHEN** the user sets the schedule to weekly on Sunday at 02:00 and saves
+- **THEN** the page shows "Weekly on Sunday at 02:00" and the next backup on Sunday 02:00
+
+#### Scenario: Time missing
+- **WHEN** the user selects daily without a time and saves
+- **THEN** the time field shows "Enter a time" and the schedule is unchanged
 
 ### Requirement: Download a backup
 Each backup SHALL offer "Download" with an optional password (entered twice). Without a password the file SHALL be downloaded as stored; with one, encrypted.
