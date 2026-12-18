@@ -114,8 +114,20 @@ public static class BookingFieldRules
         field.FilledBy is BookingFieldFilledBy.Both or BookingFieldFilledBy.Either
         || field.FilledBy == (giver == BookingFieldGiver.User ? BookingFieldFilledBy.User : BookingFieldFilledBy.Staff);
 
-    /// <summary>Whether <paramref name="value"/> is the shared answer of a field for either side.</summary>
-    private static bool IsShared(BookingFieldValue value) => value.FilledBy == BookingFieldFilledBy.Either;
+    /// <summary>
+    /// Ids of the fields for either side, which have one shared answer. Decided by the current definition, not by the "given by" stored with
+    /// an answer, so a later change of the definition applies to answers given before.
+    /// </summary>
+    private static HashSet<int> SharedIds(IEnumerable<BookingField> fields) =>
+        fields.Where(f => f.FilledBy == BookingFieldFilledBy.Either).Select(f => f.Id).ToHashSet();
+
+    /// <summary>Whether <paramref name="value"/> is the unchecked state of a checkbox or checklist, which the input starts with.</summary>
+    private static bool IsUntouched(BookingFieldValue value) => value.Type switch
+    {
+        BookingAttributeType.Checkbox => value.Value != BookingAttributeRules.True,
+        BookingAttributeType.Checklist => Checked(value).Count == 0,
+        _ => false,
+    };
 
     /// <summary>The field as attribute definition, so values are checked and entered like booking attributes.</summary>
     public static BookingAttributeDefinition Definition(BookingField field) => new()
@@ -205,26 +217,42 @@ public static class BookingFieldRules
 
     /// <summary>
     /// Replaces the answers of <paramref name="giver"/> in <paramref name="phase"/> to the fields in <paramref name="answered"/> with
-    /// <paramref name="values"/>, in place. Answers of the other side and of fields not in the list stay. Rows are updated in place. A field
-    /// for either side has one shared answer, whoever gave it: a changed value replaces it and names <paramref name="giver"/>, an unchanged
-    /// one keeps who gave it.
+    /// <paramref name="values"/>, in place, and returns the answers it added or changed. Answers of the other side and of fields not in the
+    /// list stay. Rows are updated in place. A field for either side has one shared answer, whoever gave it:
+    /// <list type="bullet">
+    /// <item>a changed value replaces it and names <paramref name="giver"/>, an unchanged one keeps who gave it;</item>
+    /// <item>with <paramref name="shown"/>, the answers the giver saw, a stored answer whose value the giver kept as shown stays as stored,
+    /// even if the other side changed it meanwhile;</item>
+    /// <item>the user's unchecked checkbox or checklist is no answer while none is stored, so staff can still give it.</item>
+    /// </list>
     /// </summary>
-    public static void Apply(List<BookingFieldValue> stored, IEnumerable<BookingField> answered, IReadOnlyList<BookingFieldValue> values,
-        BookingFieldPhase phase, BookingFieldGiver giver)
+    public static List<BookingFieldValue> Apply(List<BookingFieldValue> stored, IEnumerable<BookingField> answered,
+        IReadOnlyList<BookingFieldValue> values, BookingFieldPhase phase, BookingFieldGiver giver, IReadOnlyList<BookingFieldValue>? shown = null)
     {
         var fields = answered.ToList();
         var ids = fields.Select(f => f.Id).ToHashSet();
-        var shared = fields.Where(f => f.FilledBy == BookingFieldFilledBy.Either).Select(f => f.Id).ToHashSet();
+        var shared = SharedIds(fields);
         bool Owned(BookingFieldValue v, int? fieldId) =>
-            v.Phase == phase && v.FieldId == fieldId && fieldId is { } id && (v.GivenBy == giver || shared.Contains(id));
+            v.Phase == phase && v.FieldId == fieldId && fieldId is { } id && ids.Contains(id) && (v.GivenBy == giver || shared.Contains(id));
+        string? Value(IEnumerable<BookingFieldValue> list, int id) => list.FirstOrDefault(v => v.FieldId == id)?.Value;
 
-        stored.RemoveAll(v => v.FieldId is { } id && ids.Contains(id) && Owned(v, id) && values.All(n => n.FieldId != id));
-        foreach (var value in values)
+        var kept = shown is null
+            ? []
+            : shared.Where(id => stored.Any(v => Owned(v, id)) && Value(values, id) == Value(shown, id)).ToHashSet();
+        stored.RemoveAll(v => Owned(v, v.FieldId) && !kept.Contains(v.FieldId!.Value) && values.All(n => n.FieldId != v.FieldId));
+        var applied = new List<BookingFieldValue>();
+        foreach (var value in values.Where(v => v.FieldId is not { } id || !kept.Contains(id)))
         {
             var existing = stored.FirstOrDefault(v => Owned(v, value.FieldId));
             if (existing is null)
             {
+                if (giver == BookingFieldGiver.User && value.FieldId is { } id && shared.Contains(id) && IsUntouched(value))
+                {
+                    continue;
+                }
+
                 stored.Add(value);
+                applied.Add(value);
                 continue;
             }
 
@@ -234,25 +262,36 @@ public static class BookingFieldRules
             {
                 (existing.Label, existing.Type, existing.Value, existing.Items, existing.FilledBy, existing.GivenBy, existing.GivenById) =
                     (value.Label, value.Type, value.Value, value.Items, value.FilledBy, value.GivenBy, value.GivenById);
+                applied.Add(existing);
             }
 
             existing.Position = value.Position;
         }
+
+        return applied;
     }
 
     /// <summary>
     /// Raw input values (key → value) of the stored answers of <paramref name="giver"/> in <paramref name="phase"/>, including shared answers
-    /// to fields for either side, whoever gave them.
+    /// to the fields for either side among <paramref name="fields"/> (the current fields of the phase), whoever gave them.
     /// </summary>
-    public static Dictionary<string, string?> Inputs(IEnumerable<BookingFieldValue> stored, BookingFieldPhase phase, BookingFieldGiver giver) =>
-        stored.Where(v => v.Phase == phase && (v.GivenBy == giver || IsShared(v)) && v.FieldId is not null)
+    public static Dictionary<string, string?> Inputs(IEnumerable<BookingFieldValue> stored, IEnumerable<BookingField> fields, BookingFieldPhase phase,
+        BookingFieldGiver giver) =>
+        Own(stored, fields, phase, giver).Where(v => v.FieldId is not null)
             .GroupBy(v => v.FieldId!.Value)
             .ToDictionary(g => KeyPrefix + g.Key.ToString(CultureInfo.InvariantCulture),
                 g => (string?)(g.FirstOrDefault(v => v.GivenBy == giver) ?? g.First()).Value);
 
-    /// <summary>Stored answers in <paramref name="phase"/> that <paramref name="giver"/> gave or shares: theirs and those to fields for either side.</summary>
-    public static List<BookingFieldValue> Own(IEnumerable<BookingFieldValue> stored, BookingFieldPhase phase, BookingFieldGiver giver) =>
-        stored.Where(v => v.Phase == phase && (v.GivenBy == giver || IsShared(v))).ToList();
+    /// <summary>
+    /// Stored answers in <paramref name="phase"/> that <paramref name="giver"/> gave or shares: theirs and those to the fields for either side
+    /// among <paramref name="fields"/> (the current fields of the phase).
+    /// </summary>
+    public static List<BookingFieldValue> Own(IEnumerable<BookingFieldValue> stored, IEnumerable<BookingField> fields, BookingFieldPhase phase,
+        BookingFieldGiver giver)
+    {
+        var shared = SharedIds(fields);
+        return stored.Where(v => v.Phase == phase && (v.GivenBy == giver || (v.FieldId is { } id && shared.Contains(id)))).ToList();
+    }
 
     /// <summary>Display value: Yes/No for checkboxes, the checked items for checklists, otherwise the value.</summary>
     public static string Format(BookingFieldValue value, IStringLocalizer localizer) => value.Type switch

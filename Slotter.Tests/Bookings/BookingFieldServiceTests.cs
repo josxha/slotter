@@ -225,9 +225,30 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         Assert.Equal(2, details.Booking.FieldValues.Count);
         Assert.Equal([BookingChangeKind.Completed, BookingChangeKind.Feedback, BookingChangeKind.Feedback, BookingChangeKind.Created],
             details.History.Select(h => h.Kind));
-        Assert.Equal(["Condition: Lens cleaned", "Note: Loud"], details.History[0].Fields.Single().After);
+        // The completion lists only what staff gave or changed; the kept "Note" stays with the user's feedback.
+        Assert.Equal(["Condition: Lens cleaned"], details.History[0].Fields.Single().After);
         Assert.Equal(["Condition: Lens was dirty", "Note: Loud"], details.History[1].Fields.Single().After);
         Assert.Equal(BookingProblemCode.AlreadyCompleted, (await Bookings.GiveFeedbackAsync(P(Jdoe), id, null)).Problems.Single().Code);
+    }
+
+    [Fact]
+    public async Task Shared_answer_changed_by_the_user_while_staff_complete_stays()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Condition", BookingFieldPhase.Feedback, BookingFieldFilledBy.Either));
+        var id = await EndedBookingAsync(laser);
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Condition", "old")))).Succeeded);
+        var shown = (await Bookings.GetAsync(P(_desk), id))!;
+        var values = shown.Completion.Inputs(shown.Booking, BookingFieldGiver.Staff);
+        Assert.Equal("old", Assert.Single(values).Value);
+
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Condition", "new")))).Succeeded);
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, values, values)).Succeeded);
+
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        var value = Assert.Single(details.Booking.FieldValues);
+        Assert.Equal(("new", BookingFieldGiver.User), (value.Value, value.GivenBy));
+        Assert.Empty(details.History[0].Fields);
     }
 
     [Fact]

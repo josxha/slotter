@@ -59,12 +59,17 @@ Completing a booking and giving feedback SHALL be recorded in the booking histor
 - **THEN** the booking has a history entry "completed" by "desk" with the field values
 
 ### Requirement: Shared answers
-A feedback field for "either" SHALL take one shared answer, given by the user the booking is for or by staff, and SHALL show who gave it. The user SHALL give or change it like feedback for the user and MAY leave it empty when it is required. The completion form SHALL show the current answer; staff MAY keep or change it, and the completion SHALL store the final answer. A required field for "either" SHALL be answered by either side before the booking can be completed.
+A feedback field for "either" SHALL take one shared answer, given by the user the booking is for or by staff, and SHALL show who gave it. The user SHALL give or change it like feedback for the user and MAY leave it empty when it is required. Staff SHALL see the current answer when completing; staff MAY keep or change it, and the completion SHALL store the final answer. A required field for "either" SHALL be answered by either side before the booking can be completed.
 
 #### Scenario: Shared answer kept
 - **GIVEN** "Laser cutter" has the feedback field "Condition" (text, either) and "jdoe" entered "Lens was dirty"
 - **WHEN** "desk" completes the booking with "Condition" = "Lens was dirty"
 - **THEN** the booking shows "Condition" with "jdoe: Lens was dirty"
+
+#### Scenario: Shared answer left to staff
+- **GIVEN** "Laser cutter" has the required feedback field "Condition" (text, either) and "jdoe" had a booking that ended an hour ago
+- **WHEN** "jdoe" saves the feedback without "Condition"
+- **THEN** the feedback is saved
 
 #### Scenario: Shared answer by staff
 - **GIVEN** "Laser cutter" has the feedback field "Condition" (text, either) and "jdoe" had a booking that ended an hour ago

@@ -138,35 +138,113 @@ public sealed class BookingFieldRulesTests
         Give(BookingFieldGiver.User, "j", ("field:1", "Lens was dirty"), ("field:2", "Loud"));
         // Staff see the shared answers and keep the first unchanged: it still names the user.
         Assert.Equal(new Dictionary<string, string?> { ["field:1"] = "Lens was dirty", ["field:2"] = "Loud" },
-            BookingFieldRules.Inputs(stored, BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+            BookingFieldRules.Inputs(stored, [condition, note], BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
         Give(BookingFieldGiver.Staff, "d", ("field:1", "Lens was dirty"), ("field:2", "Quiet"));
         Assert.Equal([(1, BookingFieldGiver.User, "j", "Lens was dirty"), (2, BookingFieldGiver.Staff, "d", "Quiet")],
             stored.Select(v => (v.FieldId!.Value, v.GivenBy, v.GivenById, v.Value)));
-        Assert.Equal(2, BookingFieldRules.Own(stored, BookingFieldPhase.Feedback, BookingFieldGiver.User).Count);
+        Assert.Equal(2, BookingFieldRules.Own(stored, [condition, note], BookingFieldPhase.Feedback, BookingFieldGiver.User).Count);
 
         // Clearing a shared answer removes it, whoever gave it.
         Give(BookingFieldGiver.User, "j", ("field:1", "Lens was dirty"));
         Assert.Equal([1], stored.Select(v => v.FieldId!.Value));
     }
 
+    /// <summary>The user's answer as stored before completion while the field had <paramref name="by"/>.</summary>
+    private static BookingFieldValue UserAnswer(string value, BookingFieldFilledBy by) => new()
+    {
+        FieldId = 1, Position = 1, Label = "Condition", Type = BookingAttributeType.Text, Value = value, Phase = BookingFieldPhase.Feedback,
+        FilledBy = by, GivenBy = BookingFieldGiver.User, GivenById = "j",
+    };
+
+    private static List<BookingFieldValue> Complete(List<BookingFieldValue> stored, BookingField field, Dictionary<string, string?> input,
+        Dictionary<string, string?>? shown)
+    {
+        var resolve = (Dictionary<string, string?>? values) => BookingFieldRules.Resolve([field], values, BookingFieldGiver.Staff, "d");
+        return BookingFieldRules.Apply(stored, [field], resolve(input), BookingFieldPhase.Feedback, BookingFieldGiver.Staff,
+            shown is null ? null : resolve(shown));
+    }
+
     [Fact]
-    public void Field_changed_from_both_to_either_keeps_one_answer()
+    public void Field_changed_from_both_to_either_shares_the_users_answer()
     {
         var condition = Field(1, "Condition", phase: BookingFieldPhase.Feedback, by: BookingFieldFilledBy.Either);
-        List<BookingFieldValue> stored =
-        [
-            new() { FieldId = 1, Value = "user", Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Both, GivenBy = BookingFieldGiver.User },
-            new() { FieldId = 1, Value = "staff", Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Either, GivenBy = BookingFieldGiver.Staff },
-        ];
-        Assert.Equal("staff", BookingFieldRules.Inputs(stored, BookingFieldPhase.Feedback, BookingFieldGiver.Staff)["field:1"]);
-        Assert.Equal("user", BookingFieldRules.Inputs(stored, BookingFieldPhase.Feedback, BookingFieldGiver.User)["field:1"]);
+        List<BookingFieldValue> stored = [UserAnswer("Lens was dirty", BookingFieldFilledBy.Both)];
 
-        BookingFieldRules.Apply(stored, [condition],
-            BookingFieldRules.Resolve([condition], new Dictionary<string, string?> { ["field:1"] = "final" }, BookingFieldGiver.Staff, "d"),
-            BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+        // Staff see the user's answer as the shared one and keep it by leaving it as shown.
+        var shown = BookingFieldRules.Inputs(stored, [condition], BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+        Assert.Equal(new Dictionary<string, string?> { ["field:1"] = "Lens was dirty" }, shown);
+        Assert.Single(BookingFieldRules.Own(stored, [condition], BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+        Assert.Empty(Complete(stored, condition, new(shown), shown));
 
         var value = Assert.Single(stored);
-        Assert.Equal(("final", BookingFieldFilledBy.Either, BookingFieldGiver.Staff), (value.Value, value.FilledBy, value.GivenBy));
+        Assert.Equal(("Lens was dirty", BookingFieldGiver.User, "j"), (value.Value, value.GivenBy, value.GivenById));
+    }
+
+    [Fact]
+    public void Field_changed_from_either_to_both_keeps_the_users_answer_apart()
+    {
+        var condition = Field(1, "Condition", phase: BookingFieldPhase.Feedback, by: BookingFieldFilledBy.Both);
+        List<BookingFieldValue> stored = [UserAnswer("Lens was dirty", BookingFieldFilledBy.Either)];
+
+        // Staff do not see the user's answer as theirs; their answer is added next to it.
+        Assert.Empty(BookingFieldRules.Inputs(stored, [condition], BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+        Assert.Empty(BookingFieldRules.Own(stored, [condition], BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+        Assert.Empty(Complete(stored, condition, [], []));
+        Assert.Single(Complete(stored, condition, new() { ["field:1"] = "Checked" }, []));
+
+        Assert.Equal([(BookingFieldGiver.User, "Lens was dirty"), (BookingFieldGiver.Staff, "Checked")], stored.Select(v => (v.GivenBy, v.Value)));
+    }
+
+    [Fact]
+    public void Shared_answer_kept_as_shown_stays_as_stored_meanwhile()
+    {
+        var condition = Field(1, "Condition", phase: BookingFieldPhase.Feedback, by: BookingFieldFilledBy.Either);
+        List<BookingFieldValue> stored = [UserAnswer("old", BookingFieldFilledBy.Either)];
+        var shown = BookingFieldRules.Inputs(stored, [condition], BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+        stored[0].Value = "new";
+
+        Assert.Empty(Complete(stored, condition, new(shown), shown));
+        Assert.Equal(("new", BookingFieldGiver.User), (stored[0].Value, stored[0].GivenBy));
+
+        // A value staff changed from the one shown replaces the shared answer.
+        var given = Assert.Single(Complete(stored, condition, new() { ["field:1"] = "Lens cleaned" }, shown));
+        Assert.Same(stored.Single(), given);
+        Assert.Equal(("Lens cleaned", BookingFieldGiver.Staff, "d"), (given.Value, given.GivenBy, given.GivenById));
+    }
+
+    [Fact]
+    public void Shared_answer_kept_as_shown_is_given_by_staff_when_none_is_stored()
+    {
+        var done = Field(1, "Done", BookingAttributeType.Checkbox, BookingFieldPhase.Feedback, BookingFieldFilledBy.Either);
+        List<BookingFieldValue> stored = [];
+
+        var given = Assert.Single(Complete(stored, done, [], []));
+        Assert.Equal((BookingAttributeRules.False, BookingFieldGiver.Staff), (given.Value, given.GivenBy));
+    }
+
+    [Fact]
+    public void Untouched_checkbox_or_checklist_for_either_side_is_no_answer_of_the_user()
+    {
+        var done = Field(1, "Done", BookingAttributeType.Checkbox, BookingFieldPhase.Feedback, BookingFieldFilledBy.Either);
+        var parts = Field(2, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback, BookingFieldFilledBy.Either, choices: ["Body", "Lens"]);
+        var both = Field(3, "Clean", BookingAttributeType.Checkbox, BookingFieldPhase.Feedback, BookingFieldFilledBy.Both);
+        done.Required = true;
+        List<BookingField> fields = [done, parts, both];
+        List<BookingFieldValue> stored = [];
+        void Give(Dictionary<string, string?> input) =>
+            BookingFieldRules.Apply(stored, fields, BookingFieldRules.Resolve(fields, input, BookingFieldGiver.User, "j"),
+                BookingFieldPhase.Feedback, BookingFieldGiver.User);
+
+        Assert.Empty(BookingFieldRules.Check(fields, null, BookingFieldGiver.User));
+        Give([]);
+        Assert.Equal([3], stored.Select(v => v.FieldId!.Value));
+
+        Give(new() { ["field:1"] = "true", ["field:2"] = "[\"Lens\"]" });
+        Assert.Equal([(3, "false"), (1, "true"), (2, "[\"Lens\"]")], stored.Select(v => (v.FieldId!.Value, v.Value)));
+
+        // Once stored, unchecking is a change of the answer.
+        Give([]);
+        Assert.Equal([(3, "false"), (1, "false"), (2, "[]")], stored.Select(v => (v.FieldId!.Value, v.Value)));
     }
 
     [Fact]
@@ -229,7 +307,7 @@ public sealed class BookingFieldRulesTests
         BookingFieldRules.Apply(stored, [condition], again, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
         Assert.Equal("Checked", stored.Single(v => v.FieldId == 1 && v.GivenBy == BookingFieldGiver.Staff).Value);
         Assert.Equal(new Dictionary<string, string?> { ["field:1"] = "Checked" },
-            BookingFieldRules.Inputs(stored, BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+            BookingFieldRules.Inputs(stored, [condition, other], BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
     }
 
     [Fact]

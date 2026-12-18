@@ -223,7 +223,7 @@ else
         mayViewEvent = details?.Event is { } linked
             && (await Registrations.ViewableAsync(userId, [linked.Id])).Contains(linked.Id);
         userDefinitions = details is null ? [] : BookingFieldRules.Definitions(details.Completion.UserFields, BookingFieldGiver.User);
-        userValues = details is null ? [] : BookingFieldRules.Inputs(details.Booking.FieldValues, BookingFieldPhase.Feedback, BookingFieldGiver.User);
+        userValues = details is null ? [] : details.Completion.Inputs(details.Booking, BookingFieldGiver.User);
         feedbackErrors = [];
         loaded = true;
     }
@@ -261,8 +261,8 @@ else
             { d => d.BookingId, Id },
             { d => d.Actor, (await AuthState).User },
             { d => d.Fields, details!.Completion.StaffFields },
-            { d => d.UserFeedback, details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, L, L["Booking_DeletedUser"]) },
-            { d => d.Values, BookingFieldRules.Inputs(details.Booking.FieldValues, BookingFieldPhase.Feedback, BookingFieldGiver.Staff) },
+            { d => d.UserFeedback, details.Completion.FeedbackBeforeCompletion(details.Booking, L, L["Booking_DeletedUser"]) },
+            { d => d.Values, details.Completion.Inputs(details.Booking, BookingFieldGiver.Staff) },
         };
         var dialog = await DialogService.ShowAsync<CompleteBookingDialog>(L["Booking_CompleteTitle"], parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });

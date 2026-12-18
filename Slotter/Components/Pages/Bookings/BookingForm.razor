@@ -181,7 +181,8 @@
             attributes[attribute.Key] = attribute.Value;
         }
 
-        fields = BookingFieldRules.Inputs(booking.FieldValues, BookingFieldPhase.Booking, BookingFieldGiver.User);
+        // Booking fields are answered by the user only, so none has a shared answer.
+        fields = BookingFieldRules.Inputs(booking.FieldValues, [], BookingFieldPhase.Booking, BookingFieldGiver.User);
         await RefreshAsync();
         loaded = true;
     }

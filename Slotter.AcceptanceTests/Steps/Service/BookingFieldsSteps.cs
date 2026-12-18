@@ -110,10 +110,13 @@ public sealed class BookingFieldData(SlotterDriver driver)
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
     }
 
+    /// <summary>Completes the booking as the dialog does: with the current answers staff were shown.</summary>
     public async Task<BookingResult> CompleteAsync(string userName, IReadOnlyDictionary<string, string?>? values)
     {
         await UserAsync(userName);
-        return await driver.WithAsync<BookingService, BookingResult>(s => s.CompleteAsync(driver.Principal(userName), BookingId!.Value, values));
+        var details = await DetailsAsync();
+        var shown = details.Completion.Inputs(details.Booking, BookingFieldGiver.Staff);
+        return await driver.WithAsync<BookingService, BookingResult>(s => s.CompleteAsync(driver.Principal(userName), BookingId!.Value, values, shown));
     }
 
     public async Task FeedbackAsync(string userName, IReadOnlyDictionary<string, string?> values)
@@ -326,7 +329,23 @@ public sealed class BookingCompletionSteps(SlotterDriver driver, BookingFieldDat
         driver.Server.SetLocal(driver.Day(0, 15));
     }
 
+    [Given(@"^""([^""]+)"" has the required feedback field ""([^""]+)"" \((.+)\) and ""(\w+)"" had a booking that ended an hour ago$")]
+    public async Task RequiredEndedAnHourAgo(string resource, string label, string spec, string userName)
+    {
+        var field = BookingFieldData.Feedback(label, spec);
+        field.Required = true;
+        await data.AddFieldsAsync(resource, field);
+        var result = await data.BookAsync(userName, resource, driver.Day(0, 13), driver.Day(0, 14));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        driver.Server.SetLocal(driver.Day(0, 15));
+    }
+
     // --- Act ---
+
+    [When(@"^""(\w+)"" saves the feedback without ""([^""]+)""$")]
+    public async Task SavesWithout(string userName, string label) =>
+        _result = await driver.WithAsync<BookingService, BookingResult>(s =>
+            s.GiveFeedbackAsync(driver.Principal(userName), data.BookingId!.Value, data.Values((label, null))));
 
     [When(@"^""(\w+)"" completes the booking of ""(\w+)"" with ((?:""[^""]+""(?: and |, )?)+) checked$")]
     public async Task CompletesChecked(string userName, string owner, string items)
@@ -382,6 +401,9 @@ public sealed class BookingCompletionSteps(SlotterDriver driver, BookingFieldDat
     // --- Assert ---
 
     private void Succeeded() => Assert.True(_result!.Succeeded, string.Join(", ", _result.Problems));
+
+    [Then(@"^the feedback is saved$")]
+    public void FeedbackSaved() => Succeeded();
 
     [Then(@"^the booking shows ""([^""]+)"" and ""([^""]+)"" as missing$")]
     public async Task ShowsWithMissing(string line, string missing)

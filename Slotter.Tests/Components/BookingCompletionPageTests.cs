@@ -151,6 +151,8 @@ public sealed class BookingCompletionPageTests : PageTestContext
         var dialogs = Dialogs!;
         dialogs.WaitForElement("[data-testid='complete-dialog']");
         Assert.Equal("Lens was dirty", dialogs.Find("[data-testid='complete-dialog'] input").GetAttribute("value"));
+        // Shown once, as the prefilled input, not again in the user's feedback.
+        Assert.Empty(dialogs.FindAll("[data-testid='complete-dialog'] strong"));
         await ClickAsync(dialogs, "Complete");
         await open;
 

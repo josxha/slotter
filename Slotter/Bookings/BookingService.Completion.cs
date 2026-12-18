@@ -22,19 +22,37 @@ public sealed record BookingCompletion(
 
     /// <summary>Rows of the stored answers of <paramref name="phase"/>; a deleted user is shown as <paramref name="deletedUser"/>.</summary>
     public List<BookingFieldRow> Rows(Booking booking, BookingFieldPhase phase, IStringLocalizer localizer, string deletedUser) =>
-        BookingFieldRules.Rows(booking.FieldValues.Where(v => v.Phase == phase),
-            id => id is not null && Givers.TryGetValue(id, out var person) ? person.Display : deletedUser, localizer);
+        Rows(booking.FieldValues.Where(v => v.Phase == phase), localizer, deletedUser);
+
+    /// <summary>
+    /// Rows of the feedback given so far, for staff completing the booking: answers to fields for either side are left out, staff see them
+    /// as the current answer to keep or change.
+    /// </summary>
+    public List<BookingFieldRow> FeedbackBeforeCompletion(Booking booking, IStringLocalizer localizer, string deletedUser)
+    {
+        var shared = StaffFields.Where(f => f.FilledBy == BookingFieldFilledBy.Either).Select(f => f.Id).ToHashSet();
+        return Rows(booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Feedback && !(v.FieldId is { } id && shared.Contains(id))),
+            localizer, deletedUser);
+    }
+
+    /// <summary>Raw input values (key → value) of the stored answers of <paramref name="giver"/> to the feedback fields they answer.</summary>
+    public Dictionary<string, string?> Inputs(Booking booking, BookingFieldGiver giver) =>
+        BookingFieldRules.Inputs(booking.FieldValues, giver == BookingFieldGiver.User ? UserFields : StaffFields, BookingFieldPhase.Feedback, giver);
+
+    private List<BookingFieldRow> Rows(IEnumerable<BookingFieldValue> values, IStringLocalizer localizer, string deletedUser) =>
+        BookingFieldRules.Rows(values, id => id is not null && Givers.TryGetValue(id, out var person) ? person.Display : deletedUser, localizer);
 }
 
 public sealed partial class BookingService
 {
     /// <summary>
     /// Completes a booking that has ended with the answers of <paramref name="actor"/> (holder of "complete bookings") to the feedback
-    /// fields for staff, both or either (key → raw value, see <see cref="BookingFieldRules.Key"/>). An answer to a field for either side
-    /// replaces the shared answer if it differs. Records the completion in the history and the event log.
+    /// fields for staff, both or either (key → raw value, see <see cref="BookingFieldRules.Key"/>). <paramref name="shown"/> are the values
+    /// staff started with: an answer to a field for either side replaces the shared answer only where it differs from them, so an answer the
+    /// user changed meanwhile stays. Records the completion with the answers staff gave or changed in the history and the event log.
     /// </summary>
     public async Task<BookingResult> CompleteAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
-        CancellationToken ct = default)
+        IReadOnlyDictionary<string, string?>? shown = null, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         var who = await ActorAsync(actorId, ct);
@@ -62,10 +80,11 @@ public sealed partial class BookingService
             }
 
             var answers = BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.Staff, actorId);
-            BookingFieldRules.Apply(booking.FieldValues, fields, answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+            var given = BookingFieldRules.Apply(booking.FieldValues, fields, answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff,
+                shown is null ? null : BookingFieldRules.Resolve(feedback, shown, BookingFieldGiver.Staff, actorId));
             booking.CompletedAt = clock.UtcNow;
             booking.CompletedById = actorId;
-            var lines = BookingHistory.FeedbackLines(booking, answers, localizer);
+            var lines = BookingHistory.FeedbackLines(booking, given, localizer);
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Completed,
                 lines.Count == 0 ? [] : [new BookingFieldChange(BookingFields.Feedback, [], lines)]));
             await db.SaveChangesAsync(ct);
@@ -106,7 +125,7 @@ public sealed partial class BookingService
             return new BookingResult(problems);
         }
 
-        var mine = () => BookingFieldRules.Own(booking.FieldValues, BookingFieldPhase.Feedback, BookingFieldGiver.User);
+        var mine = () => BookingFieldRules.Own(booking.FieldValues, fields, BookingFieldPhase.Feedback, BookingFieldGiver.User);
         var before = BookingHistory.FeedbackLines(booking, mine(), localizer);
         BookingFieldRules.Apply(booking.FieldValues, fields, BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.User, actorId),
             BookingFieldPhase.Feedback, BookingFieldGiver.User);
