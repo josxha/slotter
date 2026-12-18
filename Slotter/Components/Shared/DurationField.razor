@@ -15,7 +15,7 @@
                               Error="Error" Class="flex-grow-1" min="0" aria-describedby="@helperId"/>
                     <MudSelect T="TimeUnit" Value="input.Unit" ValueChanged="u => MinutesChanged.InvokeAsync(input.SetUnit(u))"
                                Underline="false" ToStringFunc="UnitName" aria-label="@L["Duration_Unit"]"
-                               Style="flex: 0 0 auto; width: 7.5rem">
+                               Class="duration-unit" PopoverClass="duration-unit-list" Style="flex: 0 0 auto; width: 7.5rem">
                         @foreach (var unit in TimeUnits.All)
                         {
                             <MudSelectItem T="TimeUnit" Value="unit">@UnitName(unit)</MudSelectItem>
