@@ -75,6 +75,80 @@ public sealed class AnnouncementEmailTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Unconfirmed_email_addresses_get_nothing()
+    {
+        await InitAsync();
+        await UpdateUserAsync(Anna, u => u.EmailConfirmed = false);
+
+        await SaveAsync(New(), new AnnouncementEmail());
+
+        Assert.Equal(["assistant", "ben", "jdoe"], Recipients());
+    }
+
+    [Fact]
+    public async Task Active_days_ignore_old_bookings_events_outside_the_period_and_uncompleted_registrations()
+    {
+        await InitAsync();
+        foreach (var user in new[] { Jdoe, Anna, Ben, Assistant })
+        {
+            await UpdateUserAsync(user, u => u.LastActivityAt = Now.AddDays(-200));
+        }
+
+        // A booking for tomorrow, made 100 days ago.
+        var laser = await CreateResourceAsync("Laser cutter");
+        await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            var id = await BookAsync(Anna, At(Now.Date.AddDays(1), "13:00"), At(Now.Date.AddDays(1), "14:00"), laser);
+            (await db.Bookings.SingleAsync(b => b.Id == id)).CreatedAt = Now.AddDays(-100);
+
+            async Task RegisterAsync(ApplicationUser user, DateTime start, DateTime? completedAt)
+            {
+                var ev = new Event { Name = "Workshop", Start = start, End = start.AddHours(2), CreatedAt = Now, ChangedAt = Now };
+                db.Events.Add(ev);
+                await db.SaveChangesAsync();
+                db.EventRegistrations.Add(new EventRegistration
+                {
+                    EventId = ev.Id, UserId = user.Id, RegisteredAt = Now, ScheduledAt = Now, CompletedAt = completedAt, Culture = "en",
+                });
+                await db.SaveChangesAsync();
+            }
+
+            await RegisterAsync(Ben, Now.AddDays(-100), Now.AddDays(-100));
+            await RegisterAsync(Ben, Now.AddDays(3), Now);
+            await RegisterAsync(Assistant, Now.AddDays(-3), null);
+        }
+
+        await SaveAsync(New(), new AnnouncementEmail(90));
+
+        Assert.Empty(Recipients());
+    }
+
+    [Fact]
+    public async Task Email_disabled_stores_and_logs_nothing()
+    {
+        await InitAsync();
+        F.Email.Enabled = false;
+
+        var id = await SaveAsync(New(), new AnnouncementEmail());
+
+        Assert.Equal(0, F.Emails.Attempts);
+        Assert.Null((await _service.GetAsync(id))!.EmailSentAt);
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.Type == EventTypes.Announcements.Sent);
+    }
+
+    [Fact]
+    public async Task Sending_stops_after_failures_in_a_row()
+    {
+        await InitAsync();
+        F.Emails.Succeed = false;
+
+        var id = await SaveAsync(New(), new AnnouncementEmail());
+
+        Assert.Equal(AnnouncementEmailSender.MaxFailuresInARow, F.Emails.Attempts);
+        Assert.Equal(0, (await _service.GetAsync(id))!.EmailRecipients);
+    }
+
+    [Fact]
     public async Task Active_days_count_last_activity_bookings_and_attended_events()
     {
         await InitAsync();

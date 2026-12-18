@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -313,6 +314,24 @@ public sealed class AnnouncementsSteps(SlotterDriver driver, ServiceSteps servic
         announcement.Roles = [new AnnouncementRole { RoleId = role }];
         await CreateWithEmailAsync(announcement, new AnnouncementEmail());
         Assert.Equal(count, Announcements.Count());
+    }
+
+    [When(@"^an authorized user creates an announcement visible from (\d{4}-\d\d-\d\d) until (\d{4}-\d\d-\d\d) with ""Send by email""$")]
+    public async Task CreatesVisibleWithEmail(string from, string until)
+    {
+        await driver.CreateUserAsync("jdoe", [], act: false);
+        var announcement = New("Closed on Friday");
+        (announcement.VisibleFrom, announcement.VisibleUntil) = (DateOnly.Parse(from, CultureInfo.InvariantCulture), DateOnly.Parse(until, CultureInfo.InvariantCulture));
+        await CreateWithEmailAsync(announcement, new AnnouncementEmail());
+    }
+
+    [Then(@"^""(\w+)"" receives the email at once, stating the visibility period (\d{4}-\d\d-\d\d) – (\d{4}-\d\d-\d\d)$")]
+    public void ReceivesPeriod(string userName, string from, string until)
+    {
+        // Sent in the save, rendered in the culture of the acting request.
+        var message = Assert.Single(Announcements, m => m.To.Address == $"{userName}@example.org");
+        string Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture).ToString("d", CultureInfo.CurrentCulture);
+        Assert.Contains($"{Date(from)} – {Date(until)}", message.TextBody);
     }
 
     [Then(@"^""(\w+)"" receives an email with the title and text$")]

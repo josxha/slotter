@@ -3875,7 +3875,9 @@ this is a reminder of an event you registered for.
   <data name="Email_Announcement_Body" xml:space="preserve">
     <value>Hello {UserName},
 
-{Text}</value>
+{Text}
+
+Visible: {Visible}</value>
   </data>
   <data name="Email_Announcement_Action" xml:space="preserve">
     <value>Open home page</value>

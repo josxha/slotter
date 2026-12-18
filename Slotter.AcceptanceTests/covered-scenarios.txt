@@ -64,6 +64,7 @@ announcements: Only active users
 announcements: Pinned on top
 announcements: Roles
 announcements: Sending logged
+announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Booking until midnight

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Announcement email
-A new announcement saved with "Send by email" SHALL be sent once by email to every active account with an email address in its audience: all accounts for "Everyone" and "All signed-in users", holders of a selected role for "Selected roles". With "only users active in the last N days" (1–3650), only accounts with last activity, a booking for them or an attended event in that period SHALL get it. Editing SHALL NOT send again.
+A new announcement saved with "Send by email" SHALL be sent once by email to every active account with a confirmed email address in its audience: all accounts for "Everyone" and "All signed-in users", holders of a selected role for "Selected roles". With "only users active in the last N days" (1–3650), only accounts with last activity, a booking made for them (cancelled ones included) or an attended event in that period SHALL get it. Editing SHALL NOT send again.
 
 #### Scenario: Email to a role
 - **GIVEN** "assistant" holds "Staff" and "jdoe" does not
@@ -36,3 +36,10 @@ A new announcement saved with "Send by email" SHALL be sent once by email to eve
 #### Scenario: Sending logged
 - **WHEN** an authorized user creates "Closed on Friday" with "Send by email" and 3 accounts receive it
 - **THEN** the event log contains "Announcement sent" with "Closed on Friday" and 3 recipients
+
+### Requirement: Announcement email content
+The announcement email SHALL contain the title, the text and the visibility period. It SHALL be sent when the announcement is saved, also if the announcement becomes visible later.
+
+#### Scenario: Visibility period in the email
+- **WHEN** an authorized user creates an announcement visible from 2030-01-21 until 2030-01-25 with "Send by email"
+- **THEN** "jdoe" receives the email at once, stating the visibility period 2030-01-21 – 2030-01-25

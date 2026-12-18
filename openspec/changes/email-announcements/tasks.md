@@ -2,7 +2,7 @@
 
 - [x] 1.1 `EmailSentAt`, recipient count on the announcement; migration; verified by `dotnet ef migrations` build and service tests
 - [x] 1.2 Recipient query with activity filter; integration tests (role, active, booking, completed event, deactivated)
-- [x] 1.3 Email type `Announcement` (resx en, de), event type `AnnouncementSent`; verified by service-level bindings for the "Announcement email" scenarios
+- [x] 1.3 Email type `Announcement` (resx en, de), event type `Announcements.Sent`; verified by service-level bindings for the "Announcement email" scenarios
 
 ## 2. Form
 

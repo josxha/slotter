@@ -144,12 +144,15 @@ public sealed class AnnouncementService(
         if (email is not null)
         {
             // Sent after the save: a failed send is recorded by the email service and does not undo the announcement.
-            var sent = await emails.SendAsync(entity, email.ActiveDays, ct);
-            entity.EmailSentAt = clock.UtcNow;
-            entity.EmailRecipients = sent;
-            await db.SaveChangesAsync(ct);
-            await RecordAsync(actor, EventTypes.Announcements.Sent, entity,
-                new Dictionary<string, string> { [EventDetailKeys.Count] = sent.ToString(CultureInfo.InvariantCulture) });
+            // With email delivery disabled nothing is attempted and nothing is stored.
+            if (await emails.SendAsync(entity, email.ActiveDays, ct) is { } sent)
+            {
+                entity.EmailSentAt = clock.UtcNow;
+                entity.EmailRecipients = sent;
+                await db.SaveChangesAsync(ct);
+                await RecordAsync(actor, EventTypes.Announcements.Sent, entity,
+                    new Dictionary<string, string> { [EventDetailKeys.Count] = sent.ToString(CultureInfo.InvariantCulture) });
+            }
         }
 
         return new AnnouncementResult([], entity.Id);
