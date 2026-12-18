@@ -1,0 +1,267 @@
+using Microsoft.EntityFrameworkCore;
+using Reqnroll;
+using Slotter.AcceptanceTests.Support;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.EventLog;
+
+namespace Slotter.AcceptanceTests.Steps.Service;
+
+/// <summary>Resource options through <see cref="ResourceOptionService"/>; see <see cref="CatalogSteps"/> for the defaults.</summary>
+[Binding]
+[Scope(Feature = "resource-options")]
+public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps catalog)
+{
+    private List<BookingIssue>? _issues;
+    private string? _user;
+
+    private static ResourceOptionValue Value(string name, decimal price = 0m, PriceMode mode = PriceMode.Adds) =>
+        new() { Name = name, PricePerHour = price, PriceMode = mode };
+
+    private async Task<ResourceResult> SaveAsync(ResourceOption option)
+    {
+        var actor = await catalog.ActorAsync();
+        return catalog.Result = await driver.WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(actor, option));
+    }
+
+    private async Task<ResourceOptionSummary?> FindAsync(string name) =>
+        (await driver.WithAsync<ResourceOptionService, List<ResourceOptionSummary>>(s => s.GetAllAsync())).SingleOrDefault(o => o.Name == name);
+
+    private async Task<ResourceOption> LoadAsync(string name)
+    {
+        var id = (await FindAsync(name))!.Id;
+        return (await driver.WithAsync<ResourceOptionService, ResourceOption?>(s => s.GetAsync(id)))!;
+    }
+
+    private async Task<int> ValueIdAsync(string option, string value)
+    {
+        await using var db = await driver.DbAsync();
+        return await db.ResourceOptionValues.Where(v => v.Name == value && db.ResourceOptions.Any(o => o.Id == v.OptionId && o.Name == option))
+            .Select(v => v.Id).SingleAsync();
+    }
+
+    private async Task CheckAsync(string userName, string value)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        }
+
+        var id = driver.User(userName).Id;
+        var valueId = await ValueIdAsync("Material", value);
+        _issues = await driver.WithAsync<ResourceService, List<BookingIssue>?>(s =>
+            s.CheckBookingAsync(id, id, driver.Resource("Prusa MK4"), driver.Day(0, 13), driver.Day(0, 14), [valueId]));
+        Assert.NotNull(_issues);
+    }
+
+    private async Task PrinterWithAsync(params ResourceOptionValue[] values)
+    {
+        var option = await driver.OptionAsync("Material", values);
+        await driver.CreateResourceAsync("Prusa MK4", configure: r => r.Options = [new ResourceOptionAssignment { OptionId = option }]);
+    }
+
+    // --- Option data ---
+
+    [When(@"^an authorized user saves the option ""([^""]+)"" with values ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task SavesOption(string name, string first, string second) =>
+        await SaveAsync(new ResourceOption { Name = name, Values = [Value(first), Value(second)] });
+
+    [Then(@"^the option ""([^""]+)"" exists with both values$")]
+    public async Task ExistsWithBoth(string name)
+    {
+        catalog.ExpectSaved();
+        Assert.Equal(["PLA", "rPLA"], (await FindAsync(name))!.Values.Select(v => v.Name).Order(StringComparer.Ordinal));
+    }
+
+    [When(@"^an option is saved without a value$")]
+    public async Task SavedWithoutValue() => await SaveAsync(new ResourceOption { Name = "Material" });
+
+    [Then(@"^the save is rejected with a message at the values$")]
+    public void RejectedAtValues() => catalog.ExpectRejected(ResourceIssueCodes.ValuesMissing, ResourceFields.Values);
+
+    [When(@"^""([^""]+)"" is saved with values ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task SavedWithValues(string name, string first, string second) =>
+        await SaveAsync(new ResourceOption { Name = name, Values = [Value(first), Value(second)] });
+
+    [Then(@"^the save is rejected with the message that the value name is used twice$")]
+    public void ValueTwice() => catalog.ExpectRejected(ResourceIssueCodes.ValueNameDuplicate, ResourceFields.Value(1), "pla");
+
+    [When(@"^a value ""([^""]+)"" with mode ""adds"" and price per hour (-?\d+\.\d\d) is saved$")]
+    public async Task SavesDiscount(string name, decimal price) =>
+        await SaveAsync(new ResourceOption { Name = "Material", Values = [Value("PLA", 0.5m), Value(name, price)] });
+
+    [Then(@"^the value is saved with (-?\d+\.\d\d)$")]
+    public async Task SavedWith(decimal price)
+    {
+        catalog.ExpectSaved();
+        Assert.Equal(price, (await FindAsync("Material"))!.Values.Single(v => v.Name == "Member").PricePerHour);
+    }
+
+    [When(@"^a value with mode ""replaces"" is saved with price per hour (-?\d+)$")]
+    public async Task SavesNegative(decimal price) =>
+        await SaveAsync(new ResourceOption { Name = "Service level", Values = [Value("Express", price, PriceMode.Replaces)] });
+
+    [Then(@"^the save is rejected with a message at the price$")]
+    public async Task RejectedAtPrice()
+    {
+        catalog.ExpectRejected(ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(0));
+        Assert.Null(await FindAsync("Service level"));
+    }
+
+    [Given(@"^the value ""([^""]+)"" of ""Material"" is restricted to role ""([^""]+)""$")]
+    public async Task Restricted(string value, string role)
+    {
+        var roleId = await driver.CreateRoleAsync(role, []);
+        await PrinterWithAsync(Value("PLA", 0.5m), new ResourceOptionValue
+        {
+            Name = value, PricePerHour = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = roleId }],
+        });
+    }
+
+    [When(@"^usage is checked for a user without ""([^""]+)""$")]
+    public async Task CheckedWithout(string role) => await CheckAsync(_user = "jdoe", "Resin");
+
+    [Then(@"^the result is ""no permission for this option value""$")]
+    public void NoPermission() =>
+        Assert.Contains(_issues!, i => i.Violation == BookingViolation.OptionValueNoPermission && i.Subject == "Resin");
+
+    [Given(@"^the value ""([^""]+)"" is usable by all$")]
+    public async Task UsableByAll(string value) => await PrinterWithAsync(Value(value, 0.5m));
+
+    [When(@"^usage is checked for a user with access to the resource$")]
+    public async Task CheckedWithAccess() => await CheckAsync(_user = "jdoe", "PLA");
+
+    [Then(@"^the user may use ""([^""]+)""$")]
+    public void MayUse(string value) => Assert.Empty(_issues!);
+
+    [When(@"^""([^""]+)"" and ""([^""]+)"" are both saved with option ""([^""]+)""$")]
+    public async Task BothSaved(string first, string second, string option)
+    {
+        var id = await driver.OptionAsync(option, Value("PLA", 0.5m), Value("PETG", 1m));
+        foreach (var name in new[] { first, second })
+        {
+            var resource = await catalog.NewResourceAsync(name);
+            resource.Options = [new ResourceOptionAssignment { OptionId = id }];
+            catalog.ExpectSaved(await catalog.SaveResourceAsync(resource));
+        }
+    }
+
+    [Then(@"^both offer the values of ""([^""]+)"" with the same prices$")]
+    public async Task BothOffer(string option)
+    {
+        static List<(string, decimal, PriceMode)> Prices(Resource r) =>
+            [.. r.Options.Single().Option!.Values.Select(v => (v.Name, v.PricePerHour, v.PriceMode)).Order()];
+
+        var first = await catalog.LoadResourceAsync("Prusa MK4");
+        var second = await catalog.LoadResourceAsync("Bambu X1");
+        Assert.Equal(option, first.Options.Single().Option!.Name);
+        Assert.Equal([("PETG", 1m, PriceMode.Adds), ("PLA", 0.5m, PriceMode.Adds)], Prices(first));
+        Assert.Equal(Prices(first), Prices(second));
+    }
+
+    [When(@"^a resource is saved with ""([^""]+)"" assigned twice$")]
+    public async Task AssignedTwice(string option)
+    {
+        var id = await driver.OptionAsync(option);
+        var resource = await catalog.NewResourceAsync("Prusa MK4");
+        resource.Options = [new ResourceOptionAssignment { OptionId = id }, new ResourceOptionAssignment { OptionId = id }];
+        await catalog.SaveResourceAsync(resource);
+    }
+
+    [Then(@"^the save is rejected with the message that the option is used twice$")]
+    public void OptionTwice() => catalog.ExpectRejected(ResourceIssueCodes.OptionDuplicate);
+
+    [Given(@"^options ""([^""]+)"" and ""([^""]+)"" each contain a replacing value$")]
+    public async Task TwoReplacing(string first, string second)
+    {
+        await driver.OptionAsync(first, Value("PLA", 4m, PriceMode.Replaces));
+        await driver.OptionAsync(second, Value("Express", 9m, PriceMode.Replaces));
+    }
+
+    [When(@"^a resource is saved with both$")]
+    public async Task SavedWithBoth()
+    {
+        var resource = await catalog.NewResourceAsync("Prusa MK4");
+        resource.Options = [new ResourceOptionAssignment { OptionId = await driver.OptionAsync("Material") },
+            new ResourceOptionAssignment { OptionId = await driver.OptionAsync("Service level") }];
+        await catalog.SaveResourceAsync(resource);
+    }
+
+    [Then(@"^the save is rejected with a message at the options$")]
+    public void RejectedAtOptions() => catalog.ExpectRejected(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Options);
+
+    [Given(@"^""([^""]+)"" uses ""([^""]+)""$")]
+    public async Task Uses(string resource, string option)
+    {
+        var id = await driver.OptionAsync(option);
+        await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = id }]);
+    }
+
+    [When(@"^the user deletes ""([^""]+)""$")]
+    public async Task Deletes(string option)
+    {
+        var actor = await catalog.ActorAsync();
+        var id = (await FindAsync(option))!.Id;
+        catalog.Result = await driver.WithAsync<ResourceOptionService, ResourceResult>(s => s.DeleteAsync(actor, id));
+    }
+
+    [Then(@"^the deletion is rejected with the message that ""([^""]+)"" uses it$")]
+    public async Task InUse(string resource)
+    {
+        catalog.ExpectRejected(ResourceIssueCodes.OptionInUse, arg: resource);
+        Assert.NotNull(await FindAsync("Material"));
+    }
+
+    [When(@"^a user adds the value ""([^""]+)"" to ""([^""]+)""$")]
+    public async Task AddsValue(string value, string option)
+    {
+        await driver.OptionAsync(option, Value("PLA", 0.5m));
+        var loaded = await LoadAsync(option);
+        loaded.Values.Add(Value(value, 1m));
+        catalog.ExpectSaved(await SaveAsync(loaded));
+    }
+
+    [Then(@"^the event log contains an entry naming the user and ""([^""]+)""$")]
+    public Task Logged(string option) => catalog.ExpectLoggedAsync(EventTypes.Resources.OptionChanged, option);
+
+    [When(@"^the user restricts ""([^""]+)"" to role ""([^""]+)"" and saves$")]
+    public async Task RestrictsAndSaves(string value, string role)
+    {
+        var roleId = await driver.CreateRoleAsync(role, []);
+        await driver.OptionAsync("Material", Value("PLA", 0.5m), Value(value, 3m));
+        var loaded = await LoadAsync("Material");
+        var resin = loaded.Values.Single(v => v.Name == value);
+        resin.UsableByAll = false;
+        resin.Roles = [new ResourceOptionValueRole { RoleId = roleId }];
+        await SaveAsync(loaded);
+    }
+
+    [Then(@"^a success message is shown and the list shows ""([^""]+)"" as restricted$")]
+    public async Task ShownRestricted(string value)
+    {
+        catalog.ExpectSaved();
+        var summary = (await FindAsync("Material"))!.Values.Single(v => v.Name == value);
+        Assert.False(summary.UsableByAll);
+        Assert.Equal(["Resin trained"], summary.Roles);
+        Assert.True((await FindAsync("Material"))!.Values.Single(v => v.Name == "PLA").UsableByAll);
+    }
+
+    [Given(@"^an option ""([^""]+)"" with the values ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task OptionWith(string name, string first, string second) => await driver.OptionAsync(name, Value(first, 1m), Value(second, 2m));
+
+    [When(@"^the user chooses ""copy"", renames it to ""([^""]+)"" and saves$")]
+    public async Task Copies(string name) => await SaveAsync((await LoadAsync("Material")).CopyAsNew(name));
+
+    [Then(@"^""([^""]+)"" exists with the values ""([^""]+)"" and ""([^""]+)"", and ""([^""]+)"" is unchanged$")]
+    public async Task CopyExists(string copy, string first, string second, string original)
+    {
+        catalog.ExpectSaved();
+        var copied = (await FindAsync(copy))!;
+        var source = (await FindAsync(original))!;
+        Assert.NotEqual(source.Id, copied.Id);
+        Assert.Equal([(first, 1m), (second, 2m)], copied.Values.Select(v => (v.Name, v.PricePerHour)).Order());
+        Assert.Equal(copied.Values.Select(v => (v.Name, v.PricePerHour)).Order(), source.Values.Select(v => (v.Name, v.PricePerHour)).Order());
+        await using var db = await driver.DbAsync();
+        Assert.Equal(2, await db.ResourceOptionValues.CountAsync(v => v.OptionId == source.Id));
+    }
+}

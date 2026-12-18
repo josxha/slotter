@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.Resources;
@@ -83,7 +84,7 @@ public sealed class SlotterUserManager(
     private async Task<IdentityResult> CreateAndPromoteAsync(ApplicationUser user, Func<Task<IdentityResult>>? thenAsync)
     {
         user.CreatedAt = time.GetUtcNow().UtcDateTime;
-        var result = await base.CreateAsync(user);
+        var result = await SaveUniqueAsync(user, () => base.CreateAsync(user));
         if (result.Succeeded && thenAsync is not null)
         {
             result = await thenAsync();
@@ -107,6 +108,33 @@ public sealed class SlotterUserManager(
 
         return result;
     }
+
+    protected override Task<IdentityResult> UpdateUserAsync(ApplicationUser user) => SaveUniqueAsync(user, () => base.UpdateUserAsync(user));
+
+    /// <summary>
+    /// Turns a unique violation on user name or email into the Identity error the validators give. Validators check before the save
+    /// but outside its transaction, so a concurrent save of the same value reaches the unique index instead.
+    /// </summary>
+    private async Task<IdentityResult> SaveUniqueAsync(ApplicationUser user, Func<Task<IdentityResult>> save)
+    {
+        try
+        {
+            return await save();
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique
+                                          && unique.ConstraintName is UserNameIndex or EmailIndex)
+        {
+            Logger.LogWarning("Saving account {UserName} hit the unique index {Index}.", user.UserName, unique.ConstraintName);
+            // The failed entity stays tracked; later saves on this context would retry it.
+            db.Entry(user).State = EntityState.Detached;
+            return IdentityResult.Failed(unique.ConstraintName == EmailIndex
+                ? ErrorDescriber.DuplicateEmail(user.Email ?? "")
+                : ErrorDescriber.DuplicateUserName(user.UserName ?? ""));
+        }
+    }
+
+    private const string UserNameIndex = "UserNameIndex";
+    private const string EmailIndex = "EmailIndex";
 
     /// <summary>
     /// Rejects deleting the last active member of <see cref="Roles.Administrator"/>. Inside a caller-owned transaction the check runs
