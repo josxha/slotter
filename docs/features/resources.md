@@ -57,4 +57,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md) and the open change for [resource management UI](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md) (durations with unit, new option) and [resources](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md) (slot length up to 1 day).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).
