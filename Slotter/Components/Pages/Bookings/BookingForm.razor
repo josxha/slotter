@@ -74,7 +74,7 @@
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
             <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
-                                OnChanged="RefreshAsync"/>
+                                FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
@@ -127,6 +127,7 @@
     private string? note;
     private bool sendReminder = true;
     private readonly Dictionary<string, string?> attributes = [];
+    private Dictionary<string, string?> fields = [];
     private BookingCheck? check;
     private bool submitted;
     private bool saving;
@@ -179,6 +180,9 @@
         {
             attributes[attribute.Key] = attribute.Value;
         }
+
+        // Booking fields are answered by the user only, so none has a shared answer.
+        fields = BookingFieldRules.Inputs(booking.FieldValues, [], BookingFieldPhase.Booking, BookingFieldGiver.User);
         await RefreshAsync();
         loaded = true;
     }
@@ -289,8 +293,12 @@
             input.ValueIds(),
             note,
             attributes,
-            Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder);
+            Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder,
+            fields);
     }
+
+    private List<BookingAttributeDefinition> FieldDefinitions() =>
+        input is null ? [] : BookingFieldRules.Definitions(BookingFieldRules.For(input.Resource, BookingFieldPhase.Booking));
 
     private async Task RefreshAsync()
     {

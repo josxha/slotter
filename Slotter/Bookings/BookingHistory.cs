@@ -6,8 +6,8 @@ namespace Slotter.Bookings;
 
 /// <summary>
 /// Field values of a booking as lines for the history. Interval: start and end as invariant <c>yyyy-MM-ddTHH:mm</c>;
-/// resource: <see cref="BookingFormat.Resource"/>; note: one entry per line; attributes: <c>Label: value</c> in the
-/// booking culture; reminder: <c>true</c>/<c>false</c>.
+/// resource: <see cref="BookingFormat.Resource"/>; note: one entry per line; attributes and booking field values asked when
+/// booking: <c>Label: value</c> in the booking culture; reminder: <c>true</c>/<c>false</c>.
 /// </summary>
 public static class BookingHistory
 {
@@ -28,9 +28,26 @@ public static class BookingHistory
                 [BookingFields.Resource] = [BookingFormat.Resource(booking)],
                 [BookingFields.Note] = FieldHistory.Lines(booking.Note),
                 [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
-                    .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}").ToList(),
+                    .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}")
+                    .Concat(BookingFieldRules.Lines(booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Booking), localizer))
+                    .ToList(),
                 [BookingFields.Reminder] = [booking.SendReminder ? "true" : "false"],
             };
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        }
+    }
+
+    /// <summary>Feedback answers as "Label: value" lines in the booking culture.</summary>
+    public static List<string> FeedbackLines(Booking booking, IEnumerable<BookingFieldValue> values, IStringLocalizer localizer)
+    {
+        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(booking.Culture);
+            return BookingFieldRules.Lines(values, localizer);
         }
         finally
         {

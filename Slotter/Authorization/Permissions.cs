@@ -27,6 +27,9 @@ public static class Permissions
     /// <summary>List all bookings and open bookings of other users. Guards the tab "All bookings"; checked by the booking service.</summary>
     public const string ViewBookings = "ViewBookings";
 
+    /// <summary>Open and complete ended bookings of all users with feedback for staff. Guards no page; checked by the booking service.</summary>
+    public const string CompleteBookings = "CompleteBookings";
+
     /// <summary>Book into the buffers of a resource; the violation is only a warning. Guards no page; checked by the booking service.</summary>
     public const string IgnoreBufferTimes = "IgnoreBufferTimes";
 
@@ -48,7 +51,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -60,7 +63,7 @@ public static class Permissions
     /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [
-        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
+        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
         ("UsersAndRoles", [ManageUsers, ManageRoles]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements]),

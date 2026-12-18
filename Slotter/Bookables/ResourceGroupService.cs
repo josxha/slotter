@@ -27,7 +27,9 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
     public async Task<ResourceGroup?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.ResourceGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id, ct);
+        var group = await db.ResourceGroups.AsNoTracking().Include(g => g.BookingFields).FirstOrDefaultAsync(g => g.Id == id, ct);
+        group?.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
+        return group;
     }
 
     /// <summary>Creates (<see cref="ResourceGroup.Id"/> = 0) or updates a group.</summary>
@@ -53,7 +55,7 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
         }
         else
         {
-            if (await db.ResourceGroups.FirstOrDefaultAsync(g => g.Id == input.Id, ct) is not { } existing)
+            if (await db.ResourceGroups.Include(g => g.BookingFields).FirstOrDefaultAsync(g => g.Id == input.Id, ct) is not { } existing)
             {
                 return ResourceResult.Fail(ResourceIssueCodes.GroupNotFound);
             }
@@ -64,6 +66,7 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
         entity.Name = input.Name;
         entity.NormalizedName = input.NormalizedName;
         entity.Description = input.Description;
+        db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
         try
         {
             await db.SaveChangesAsync(ct);

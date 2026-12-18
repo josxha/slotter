@@ -16,7 +16,10 @@ using Microsoft.Extensions.Localization;
 
 namespace Slotter.Bookings;
 
-/// <summary>Input of a new or changed booking. Times are local; <see cref="Attributes"/> maps attribute keys to raw values.</summary>
+/// <summary>
+/// Input of a new or changed booking. Times are local; <see cref="Attributes"/> maps attribute keys to raw values, <see cref="Fields"/> the
+/// keys of booking fields asked when booking (<see cref="BookingFieldRules.Key"/>).
+/// </summary>
 /// <param name="UserId">The user the booking is for. Ignored on change: the booking keeps its user.</param>
 public sealed record BookingRequest(
     string UserId,
@@ -26,7 +29,8 @@ public sealed record BookingRequest(
     IReadOnlyList<int> ValueIds,
     string? Note = null,
     IReadOnlyDictionary<string, string?>? Attributes = null,
-    bool SendReminder = true);
+    bool SendReminder = true,
+    IReadOnlyDictionary<string, string?>? Fields = null);
 
 public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
 
@@ -66,9 +70,12 @@ public sealed record BookingDetails(
     DateTime? SelfCancelUntil,
     IReadOnlyList<BookingHistoryEntry> History,
     EventLink? Event = null,
+    BookingCompletion? Completion = null,
     BookingPayment? Payment = null,
     bool CanSetPayment = false)
 {
+    public BookingCompletion Completion { get; init; } = Completion ?? BookingCompletion.None;
+
     public bool CanCancel => CancelProblem is null;
 
     public bool IsOwn(string userId) => Booking.UserId == userId;
@@ -110,7 +117,7 @@ public sealed record BookableResource(int Id, string Name, int? GroupId, string?
 /// Creates, changes and cancels bookings. Resource rules come from <see cref="ResourceService.CheckBookingAsync"/>,
 /// the instance limit from <see cref="BookingConflicts"/>, cancel and change rights from <see cref="BookingPolicy"/>.
 /// </summary>
-public sealed class BookingService(
+public sealed partial class BookingService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     ResourceService resources,
     PermissionStore permissions,
@@ -124,8 +131,9 @@ public sealed class BookingService(
 {
     /// <param name="Resource">Null if the requested resource does not exist.</param>
     /// <param name="IgnoresBuffers">The booking user holds "Ignore buffer times": buffer conflicts go to <see cref="Warnings"/>.</param>
+    /// <param name="Fields">Fields asked when booking the resource, in display order.</param>
     private sealed record Plan(Resource? Resource, List<ResourceOptionValue> Values, List<BookingProblem> Problems, List<BookingProblem> Warnings,
-        bool IgnoresBuffers)
+        bool IgnoresBuffers, List<BookingField> Fields)
     {
         public BookingPriceLine? Line(DateTime start, DateTime end)
         {
@@ -194,6 +202,7 @@ public sealed class BookingService(
             Values = Values(plan),
             Attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
                 CultureInfo.CurrentUICulture),
+            FieldValues = BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
         };
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
@@ -386,7 +395,7 @@ public sealed class BookingService(
 
         var bookings = await db.Bookings
             .Include(b => b.Values)
-            .Include(b => b.Attributes)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .Where(b => ids.Contains(b.Id))
             .ToListAsync(ct);
@@ -411,7 +420,7 @@ public sealed class BookingService(
     {
         var existing = await db.Bookings
             .Include(b => b.Values)
-            .Include(b => b.Attributes)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .Where(b => b.EventId == eventId && b.CancelledAt == null)
             .OrderBy(b => b.Id)
@@ -540,7 +549,7 @@ public sealed class BookingService(
             var now = clock.Now;
             deleted = await db.Bookings.AsNoTracking()
                 .Include(b => b.Values)
-                .Include(b => b.Attributes)
+                .Include(b => b.Attributes).Include(b => b.FieldValues)
                 .AsSplitQuery()
                 .Where(b => b.CancelledAt == null && b.End > now && b.EventId == null && b.ResourceId == resourceId)
                 .ToListAsync(ct);
@@ -569,7 +578,7 @@ public sealed class BookingService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var booking = await db.Bookings.AsNoTracking()
             .Include(b => b.Values)
-            .Include(b => b.Attributes)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == id, ct);
         if (booking is null || !MaySee(who, booking))
@@ -600,6 +609,7 @@ public sealed class BookingService(
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
             link,
+            await CompletionAsync(db, who, booking, ct),
             booking.Total > 0
                 ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""))
                 : null,
@@ -955,7 +965,7 @@ public sealed class BookingService(
         if (resource is null)
         {
             problems.Add(new(BookingProblemCode.ResourceNotFound, Field: BookingFields.Resource));
-            return new Plan(null, [], problems, warnings, false);
+            return new Plan(null, [], problems, warnings, false, []);
         }
 
         var issues = await resources.CheckBookingAsync(actorId, request.UserId, resource.Id, request.Start, request.End, request.ValueIds, ct);
@@ -976,9 +986,11 @@ public sealed class BookingService(
             problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
         }
 
+        var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);
+        problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
         var ignoresBuffers = (resource.BufferBeforeMinutes > 0 || resource.BufferAfterMinutes > 0)
             && (await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
-        return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers);
+        return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers, fields);
     }
 
     /// <summary>
@@ -1088,6 +1100,11 @@ public sealed class BookingService(
         var attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
             CultureInfo.GetCultureInfo(booking.Culture));
         SyncAttributes(booking, attributes);
+        // Answers to fields that were deleted stay; answers to fields that no longer apply to the resources go.
+        var applicable = plan.Fields.Select(f => f.Id).ToHashSet();
+        booking.FieldValues.RemoveAll(v => v.Phase == BookingFieldPhase.Booking && v.FieldId is { } id && !applicable.Contains(id));
+        BookingFieldRules.Apply(booking.FieldValues, plan.Fields, BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
+            BookingFieldPhase.Booking, BookingFieldGiver.User);
         booking.SendReminder = request.SendReminder;
 
         booking.ChangedAt = clock.UtcNow;
@@ -1127,7 +1144,7 @@ public sealed class BookingService(
     private static Task<Booking?> LoadAsync(ApplicationDbContext db, int id, CancellationToken ct) =>
         db.Bookings
             .Include(b => b.Values)
-            .Include(b => b.Attributes)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == id, ct);
 
@@ -1157,12 +1174,13 @@ public sealed class BookingService(
         var admin = await permissions.IsAdministratorAsync(userId, ct);
         return new BookingActor(userId, admin,
             admin || await permissions.HasPermissionAsync(userId, Permissions.BookForOthers, ct),
-            admin || await permissions.HasPermissionAsync(userId, Permissions.ViewBookings, ct));
+            admin || await permissions.HasPermissionAsync(userId, Permissions.ViewBookings, ct),
+            admin || await permissions.HasPermissionAsync(userId, Permissions.CompleteBookings, ct));
     }
 
-    /// <summary>The user the booking is for, the booking user, holders of "view bookings" and administrators.</summary>
+    /// <summary>The user the booking is for, holders of "view bookings" or "complete bookings" and administrators.</summary>
     private static bool MaySee(BookingActor actor, Booking booking) =>
-        actor.MayViewAll || booking.UserId == actor.UserId;
+        actor.MayViewAll || actor.MayComplete || booking.UserId == actor.UserId;
 
     private BookingChange Entry(int bookingId, string actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
         new() { BookingId = bookingId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields ?? [] };
@@ -1172,6 +1190,7 @@ public sealed class BookingService(
         booking.Values.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.OptionName, b.OptionName));
 
         booking.Attributes.Sort((a, b) => a.Position.CompareTo(b.Position));
+        booking.FieldValues.Sort((a, b) => (a.Phase, a.Position, a.GivenBy).CompareTo((b.Phase, b.Position, b.GivenBy)));
     }
 
     /// <summary>

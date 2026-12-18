@@ -37,6 +37,13 @@ public static class ResourceIssueCodes
     public const string UnknownRole = "UnknownRole";
     public const string UnknownSchedule = "UnknownSchedule";
     public const string ResourceNotFound = "ResourceNotFound";
+    public const string FieldsTooMany = "FieldsTooMany";
+    public const string FieldLabelRequired = "FieldLabelRequired";
+    public const string FieldLabelTooLong = "FieldLabelTooLong";
+    public const string FieldTypeInvalid = "FieldTypeInvalid";
+    public const string FieldMaxLengthOutOfRange = "FieldMaxLengthOutOfRange";
+    public const string FieldChoicesInvalid = "FieldChoicesInvalid";
+    public const string FieldUrlInvalid = "FieldUrlInvalid";
 }
 
 public static class ResourceFields
@@ -66,6 +73,18 @@ public static class ResourceFields
     public static string RoleSchedule(int index) => $"{RoleSchedulePrefix}{index}]";
 
     public static string Option(int index) => $"{OptionPrefix}{index}]";
+
+    public const string BookingFields = "BookingFields";
+    public const string BookingFieldPrefix = "BookingField[";
+
+    public static string BookingField(int index) => $"{BookingFieldPrefix}{index}]";
+
+    /// <summary>Issues of booking field definitions as resource issues: list issues at <see cref="BookingFields"/>, row issues at the row.</summary>
+    public static IEnumerable<ResourceIssue> Issues(IEnumerable<Bookings.BookingFieldIssue> issues) =>
+        issues.Select(i => i.Index < 0
+            ? new ResourceIssue(i.Code, BookingFields, Bookings.BookingField.MaxCount)
+            : new ResourceIssue(i.Code, BookingField(i.Index), Bookings.BookingField.LabelMaxLength, Bookings.BookingField.MaxTextLength,
+                Bookings.BookingField.MaxChoices, Bookings.BookingField.MaxChecklistItems));
 }
 
 /// <summary>Validation of resource input. No database access.</summary>
@@ -174,6 +193,8 @@ public static class ResourceRules
                 issues.Add(new(ResourceIssueCodes.RoleScheduleDuplicate, ResourceFields.RoleSchedule(i)));
             }
         }
+
+        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(r.BookingFields)));
 
         var seenOptions = new HashSet<int>();
         for (var i = 0; i < r.Options.Count; i++)

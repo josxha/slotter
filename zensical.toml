@@ -28,6 +28,7 @@ nav = [
     "features/resource-options.md",
     "features/roles.md",
     "features/bookings.md",
+    "features/booking-fields.md",
     "features/booking-calendar.md",
     "features/blocked-times.md",
     "features/events.md",

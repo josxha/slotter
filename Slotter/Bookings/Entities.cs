@@ -64,6 +64,16 @@ public class Booking
 
     public List<BookingAttributeValue> Attributes { get; set; } = [];
 
+    /// <summary>Answers to booking fields of the resources, asked when booking or as feedback.</summary>
+    public List<BookingFieldValue> FieldValues { get; set; } = [];
+
+    /// <summary>UTC. Null until the booking is completed.</summary>
+    public DateTime? CompletedAt { get; set; }
+
+    public string? CompletedById { get; set; }
+
+    public bool IsCompleted => CompletedAt is not null;
+
     /// <summary>Set if the booking is a used instance of an event; it is then changed and cancelled only through the event.</summary>
     public int? EventId { get; set; }
 
@@ -124,6 +134,12 @@ public enum BookingChangeKind
     Created,
     Changed,
     Cancelled,
+
+    /// <summary>Completed by staff; <see cref="BookingChange.Fields"/> holds their feedback.</summary>
+    Completed,
+
+    /// <summary>Feedback by the user the booking is for; <see cref="BookingChange.Fields"/> holds the old and new answers.</summary>
+    Feedback,
 }
 
 /// <summary>
