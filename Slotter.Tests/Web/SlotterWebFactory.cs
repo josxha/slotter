@@ -74,30 +74,36 @@ public class SlotterWebFactory(IReadOnlyDictionary<string, string>? settings = n
         CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
 
     /// <summary>
-    /// A <see cref="Client"/> signed in as a new account <paramref name="userName"/> (password "Secret-123", email
-    /// <c>{userName}@example.org</c>) with a role that holds <paramref name="permissions"/>.
+    /// Creates account <paramref name="userName"/> (password "Secret-123", email <c>{userName}@example.org</c>) with a role
+    /// that holds <paramref name="permissions"/>.
     /// </summary>
-    public async Task<HttpClient> SignedInClientAsync(string userName, params string[] permissions)
+    public async Task<ApplicationUser> CreateUserAsync(string userName, params string[] permissions)
     {
-        const string password = "Secret-123";
-        using (var scope = Services.CreateScope())
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
+        Assert.True((await users.CreateAsync(user, UserPassword)).Succeeded);
+        var role = new IdentityRole(userName + "-role");
+        Assert.True((await roles.CreateAsync(role)).Succeeded);
+        foreach (var permission in permissions)
         {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.org", EmailConfirmed = true };
-            Assert.True((await users.CreateAsync(user, password)).Succeeded);
-            var role = new IdentityRole(userName + "-role");
-            Assert.True((await roles.CreateAsync(role)).Succeeded);
-            foreach (var permission in permissions)
-            {
-                Assert.True((await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, permission))).Succeeded);
-            }
-
-            Assert.True((await users.AddToRoleAsync(user, role.Name!)).Succeeded);
+            Assert.True((await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, permission))).Succeeded);
         }
 
+        Assert.True((await users.AddToRoleAsync(user, role.Name!)).Succeeded);
+        return user;
+    }
+
+    /// <summary>The password of accounts from <see cref="CreateUserAsync"/>.</summary>
+    public const string UserPassword = "Secret-123";
+
+    /// <summary>A <see cref="Client"/> signed in as a new account from <see cref="CreateUserAsync"/>.</summary>
+    public async Task<HttpClient> SignedInClientAsync(string userName, params string[] permissions)
+    {
+        await CreateUserAsync(userName, permissions);
         var client = Client();
-        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = password });
+        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = UserPassword });
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
         return client;
     }
