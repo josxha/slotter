@@ -42,6 +42,12 @@ public class Announcement
 
     public List<AnnouncementRole> Roles { get; set; } = [];
 
+    /// <summary>UTC time the announcement was sent by email; null = not sent.</summary>
+    public DateTime? EmailSentAt { get; set; }
+
+    /// <summary>Accounts the email was sent to; set with <see cref="EmailSentAt"/>.</summary>
+    public int? EmailRecipients { get; set; }
+
     /// <summary>Unsaved copy with all values; roles are copied by id.</summary>
     public Announcement CopyAsNew(string title) => new()
     {

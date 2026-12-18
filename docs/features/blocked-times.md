@@ -1,6 +1,6 @@
 # Blocked times
 
-A blocked time makes resources unavailable for a period, for example while a machine is broken, in maintenance or used for an event. Blocked times are not bookings: they have no price or user, send no emails and do not count as usage. Path: **Administration → Blocked times** (`/blocked-times`). Requires the permission "Manage blocked times"; "Manage resources" is not enough.
+A blocked time makes resources unavailable for a period, for example while a machine is broken, in maintenance or used for an event. Blocked times are not bookings: they have no price or user, send no emails and do not count as usage. Path: **Blocked times** in the main navigation (`/blocked-times`). Requires the permission "Manage blocked times"; "Manage resources" is not enough.
 
 ## List
 
