@@ -6,16 +6,16 @@ namespace Slotter.Bookings;
 
 /// <summary>
 /// Field values of a booking as lines for the history. Interval: start and end as invariant <c>yyyy-MM-ddTHH:mm</c>;
-/// resources: <see cref="BookingFormat.Item"/> per resource; note: one entry per line; attributes and booking field values asked when booking:
-/// <c>Label: value</c> in the booking culture; reminder: <c>true</c>/<c>false</c>.
+/// resource: <see cref="BookingFormat.Resource"/>; note: one entry per line; attributes and booking field values asked when
+/// booking: <c>Label: value</c> in the booking culture; reminder: <c>true</c>/<c>false</c>.
 /// </summary>
 public static class BookingHistory
 {
     /// <summary>Fields in display order.</summary>
     public static readonly IReadOnlyList<string> Fields =
-        [BookingFields.Interval, BookingFields.Resources, BookingFields.Note, BookingFields.Attributes, BookingFields.Reminder];
+        [BookingFields.Interval, BookingFields.Resource, BookingFields.Note, BookingFields.Attributes, BookingFields.Reminder];
 
-    /// <summary>All fields of <paramref name="booking"/> (items and attributes sorted as displayed).</summary>
+    /// <summary>All fields of <paramref name="booking"/> (values and attributes sorted as displayed).</summary>
     public static Dictionary<string, List<string>> Snapshot(Booking booking, IStringLocalizer localizer)
     {
         var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
@@ -25,8 +25,7 @@ public static class BookingHistory
             return new Dictionary<string, List<string>>
             {
                 [BookingFields.Interval] = FieldHistory.Interval(booking.Start, booking.End),
-                [BookingFields.Resources] = booking.Items.OrderBy(i => i.ResourceName, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(BookingFormat.Item).ToList(),
+                [BookingFields.Resource] = [BookingFormat.Resource(booking)],
                 [BookingFields.Note] = FieldHistory.Lines(booking.Note),
                 [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
                     .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}")

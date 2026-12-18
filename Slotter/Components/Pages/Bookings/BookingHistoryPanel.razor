@@ -51,7 +51,7 @@
     private string FieldLabel(string field) => field switch
     {
         BookingFields.Interval => L["Booking_Field_Interval"],
-        BookingFields.Resources => L["Booking_Field_Resources"],
+        BookingFields.Resource or BookingFields.LegacyResources => L["Booking_Field_Resource"],
         BookingFields.Note => L["Booking_Field_Note"],
         BookingFields.Attributes => L["Booking_Field_Attributes"],
         BookingFields.Reminder => L["Book_SendReminder"],

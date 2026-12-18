@@ -27,7 +27,7 @@ hide:
 
     ---
 
-    Book one or more resources, or any free resource of a group, for a free start time.
+    Book a resource, or any free resource of a group, for a free start time.
 
     [Bookings](features/bookings.md)
 

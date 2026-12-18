@@ -60,7 +60,7 @@ public sealed class BookingReminderService(
         var now = clock.Now;
         var horizon = now.AddMinutes(lead);
         var candidates = await db.Bookings.AsNoTracking()
-            .Include(b => b.Items).ThenInclude(i => i.Values)
+            .Include(b => b.Values)
             .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .Where(b => b.SendReminder && b.CancelledAt == null && b.ReminderSentAt == null && b.UserId != null
@@ -84,7 +84,6 @@ public sealed class BookingReminderService(
             if (emailOptions.CurrentValue.Enabled
                 && await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct) is { } user)
             {
-                booking.Items.Sort((a, b) => a.Id.CompareTo(b.Id));
                 await sender.SendAsync(EmailTypes.BookingReminder, booking, user, actedBy: null, ct: ct);
             }
         }

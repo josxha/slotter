@@ -42,7 +42,7 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
         await UserAsync(userName);
         await UserAsync(actor ?? userName);
         var resourceId = await driver.CreateResourceAsync(resource);
-        var request = new BookingRequest(driver.User(userName).Id, start, end, [new BookingRequestItem(resourceId, values ?? [])], SendReminder: reminder);
+        var request = new BookingRequest(driver.User(userName).Id, start, end, resourceId, values ?? [], SendReminder: reminder);
         _result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(actor ?? userName), request));
         Assert.True(_result.Succeeded, string.Join(", ", _result.Problems));
         _bookings.Add(_result.Id!.Value);
@@ -306,7 +306,7 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
         driver.Server.SetLocal(service.At(at));
         var id = _bookings.Single();
         var current = (await driver.WithAsync<BookingService, BookingDetails?>(async s => await s.GetAsync(await driver.AdministratorAsync(), id)))!.Booking;
-        var request = new BookingRequest(current.UserId!, service.At(start, 3), service.At(start, 3).AddHours(1), [new BookingRequestItem(driver.Resource("Laser cutter"), [])]);
+        var request = new BookingRequest(current.UserId!, service.At(start, 3), service.At(start, 3).AddHours(1), driver.Resource("Laser cutter"), []);
         var result = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), id, current.ChangedAt, request));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
     }

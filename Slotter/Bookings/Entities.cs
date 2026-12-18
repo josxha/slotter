@@ -3,7 +3,7 @@ using Slotter.Bookables;
 namespace Slotter.Bookings;
 
 /// <summary>
-/// A booking of one or more resources for one interval. <see cref="Start"/> and <see cref="End"/> are local wall-clock times
+/// A booking of one resource for one interval. <see cref="Start"/> and <see cref="End"/> are local wall-clock times
 /// of the installation time zone (end exclusive); other timestamps are UTC unless noted.
 /// </summary>
 public class Booking
@@ -51,7 +51,16 @@ public class Booking
 
     public string? ChangedById { get; set; }
 
-    public List<BookingItem> Items { get; set; } = [];
+    /// <summary>The booked resource; its bookings are deleted with it.</summary>
+    public int ResourceId { get; set; }
+
+    /// <summary>Name of the resource at booking time.</summary>
+    public string ResourceName { get; set; } = "";
+
+    /// <summary>Price per hour at booking time: resource price with the selected option values.</summary>
+    public decimal PricePerHour { get; set; }
+
+    public List<BookingValue> Values { get; set; } = [];
 
     public List<BookingAttributeValue> Attributes { get; set; } = [];
 
@@ -70,32 +79,15 @@ public class Booking
 
     public bool IsCancelled => CancelledAt is not null;
 
-    /// <summary>Sum of the item prices.</summary>
-    public decimal Total => Items.Sum(i => BookingPrice.For(i.PricePerHour, Start, End));
+    public decimal Total => BookingPrice.For(PricePerHour, Start, End);
 }
 
-/// <summary>One booked resource with snapshots of its name and price per hour at booking time.</summary>
-public class BookingItem
+/// <summary>A selected option value with snapshots of names and price. <see cref="ValueId"/> is null after the value was deleted.</summary>
+public class BookingValue
 {
     public int Id { get; set; }
 
     public int BookingId { get; set; }
-
-    public int ResourceId { get; set; }
-
-    public string ResourceName { get; set; } = "";
-
-    public decimal PricePerHour { get; set; }
-
-    public List<BookingItemValue> Values { get; set; } = [];
-}
-
-/// <summary>A selected option value with snapshots of names and price. <see cref="ValueId"/> is null after the value was deleted.</summary>
-public class BookingItemValue
-{
-    public int Id { get; set; }
-
-    public int BookingItemId { get; set; }
 
     public int? ValueId { get; set; }
 

@@ -896,10 +896,8 @@ public sealed class EventService(
                 .Where(b => (id == null || b.EventId != id) && b.Resources.Any(x => x.ResourceId == resource.Id)
                             && b.Start < input.End && (b.End == null || input.Start < b.End))
                 .ToListAsync(ct);
-            var used = await db.BookingItems.AsNoTracking()
-                .Where(i => i.ResourceId == resource.Id)
-                .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-                .Where(b => b.EventId != null && b.EventId != id && b.CancelledAt == null && b.Start < input.End && input.Start < b.End)
+            var used = await db.Bookings.AsNoTracking()
+                .Where(b => b.ResourceId == resource.Id && b.EventId != null && b.EventId != id && b.CancelledAt == null && b.Start < input.End && input.Start < b.End)
                 .Select(b => new { b.Start, b.End, b.EventId })
                 .ToListAsync(ct);
             var others = blocked

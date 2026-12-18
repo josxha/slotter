@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -50,10 +50,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Booking> Bookings => Set<Booking>();
 
     public DbSet<BookingChange> BookingChanges => Set<BookingChange>();
-
-    public DbSet<BookingItem> BookingItems => Set<BookingItem>();
-
-    public DbSet<BookingItemValue> BookingItemValues => Set<BookingItemValue>();
 
     public DbSet<BookingAttributeValue> BookingAttributeValues => Set<BookingAttributeValue>();
 
@@ -254,7 +250,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.BookedById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CancelledById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.ChangedById).OnDelete(DeleteBehavior.SetNull);
-            e.HasMany(b => b.Items).WithOne().HasForeignKey(i => i.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(b => b.ResourceName).HasMaxLength(Resource.NameMaxLength).IsRequired();
+            e.Property(b => b.PricePerHour).HasPrecision(9, 2);
+            e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(b => b.Values).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.FieldValues).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CompletedById).OnDelete(DeleteBehavior.SetNull);
@@ -264,18 +263,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Ignore(b => b.Total);
         });
 
-        builder.Entity<BookingItem>(e =>
+        builder.Entity<BookingValue>(e =>
         {
-            e.ToTable("BookingItems");
-            e.Property(i => i.ResourceName).HasMaxLength(Resource.NameMaxLength).IsRequired();
-            e.Property(i => i.PricePerHour).HasPrecision(9, 2);
-            e.HasOne<Resource>().WithMany().HasForeignKey(i => i.ResourceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(i => i.Values).WithOne().HasForeignKey(v => v.BookingItemId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        builder.Entity<BookingItemValue>(e =>
-        {
-            e.ToTable("BookingItemValues");
+            e.ToTable("BookingValues");
             e.Property(v => v.OptionName).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
             e.Property(v => v.ValueName).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
             e.Property(v => v.PricePerHour).HasPrecision(9, 2);

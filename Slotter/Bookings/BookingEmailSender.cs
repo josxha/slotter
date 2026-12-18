@@ -56,13 +56,13 @@ public sealed class BookingEmailSender(
         return await email.SendAsync(message, ct);
     }
 
-    /// <summary>One line per field: interval, resources, total, note, attributes, acting user, blocked time.</summary>
+    /// <summary>One line per field: interval, resource, total, note, attributes, acting user, blocked time.</summary>
     private string Details(string type, Booking booking, string? actedBy, BlockedTimeCause? blockedTime)
     {
         var lines = new List<string>
         {
             $"{localizer["Booking_Field_Interval"]}: {BookingFormat.Interval(booking.Start, booking.End)}",
-            $"{localizer["Booking_Field_Resources"]}: {string.Join(", ", booking.Items.Select(BookingFormat.Item))}",
+            $"{localizer["Booking_Field_Resource"]}: {BookingFormat.Resource(booking)}",
             $"{localizer["Booking_Field_Total"]}: {CurrencyFormat.Format(booking.Total, app.CurrentValue.Currency)}",
         };
         if (!string.IsNullOrWhiteSpace(booking.Note))

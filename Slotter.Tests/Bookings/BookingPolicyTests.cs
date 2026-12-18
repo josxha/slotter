@@ -11,8 +11,8 @@ public class BookingPolicyTests
     private static readonly BookingActor Assistant = new("assistant", IsAdministrator: false, MayBookForOthers: true, MayViewAll: true);
     private static readonly BookingActor Admin = new("admin", IsAdministrator: true, MayBookForOthers: true, MayViewAll: true);
 
-    private static BookingProblem? Cancel(BookingActor actor, DateTime now, params int?[] deadlines) =>
-        BookingPolicy.CancelProblem(actor, "jdoe", Start, End, cancelled: false, deadlines, now);
+    private static BookingProblem? Cancel(BookingActor actor, DateTime now, int? deadline) =>
+        BookingPolicy.CancelProblem(actor, "jdoe", Start, End, cancelled: false, deadline, now);
 
     [Fact]
     public void Within_the_deadline()
@@ -31,21 +31,13 @@ public class BookingPolicyTests
     [Fact]
     public void Self_cancellation_disabled()
     {
-        Assert.Equal(BookingProblemCode.SelfCancellationDisabled, Cancel(Jdoe, new DateTime(2027, 1, 4, 12, 0, 0), (int?)null)?.Code);
-        Assert.Equal(BookingProblemCode.SelfCancellationDisabled, Cancel(Jdoe, new DateTime(2027, 1, 4, 12, 0, 0), 60, null)?.Code);
-    }
-
-    [Fact]
-    public void Several_resources_use_the_longest_deadline()
-    {
-        Assert.Equal(BookingProblemCode.CancellationDeadlinePassed, Cancel(Jdoe, Start.AddMinutes(-120), 60, 1440)?.Code);
-        Assert.Null(Cancel(Jdoe, Start.AddMinutes(-120), 60, 90));
+        Assert.Equal(BookingProblemCode.SelfCancellationDisabled, Cancel(Jdoe, new DateTime(2027, 1, 4, 12, 0, 0), null)?.Code);
     }
 
     [Fact]
     public void Staff_cancels_after_the_deadline_until_the_end()
     {
-        Assert.Null(Cancel(Assistant, Start.AddMinutes(-30), (int?)null));
+        Assert.Null(Cancel(Assistant, Start.AddMinutes(-30), null));
         Assert.Null(Cancel(Assistant, Start.AddMinutes(30), 1440));
         Assert.Equal(BookingProblemCode.Ended, Cancel(Assistant, End, 1440)?.Code);
     }
@@ -53,9 +45,9 @@ public class BookingPolicyTests
     [Fact]
     public void Staff_cancels_own_booking_like_a_user_but_administrators_always()
     {
-        var own = BookingPolicy.CancelProblem(Assistant, "assistant", Start, End, false, [1440], Start.AddMinutes(-30));
+        var own = BookingPolicy.CancelProblem(Assistant, "assistant", Start, End, false, 1440, Start.AddMinutes(-30));
         Assert.Equal(BookingProblemCode.CancellationDeadlinePassed, own?.Code);
-        Assert.Null(BookingPolicy.CancelProblem(Admin, "admin", Start, End, false, [null], Start.AddMinutes(-30)));
+        Assert.Null(BookingPolicy.CancelProblem(Admin, "admin", Start, End, false, null, Start.AddMinutes(-30)));
     }
 
     [Fact]
@@ -63,7 +55,7 @@ public class BookingPolicyTests
     {
         Assert.Equal(BookingProblemCode.NotAllowed, Cancel(new BookingActor("anna", false, false, false), Start.AddDays(-3), 1440)?.Code);
         Assert.Equal(BookingProblemCode.Cancelled,
-            BookingPolicy.CancelProblem(Admin, "jdoe", Start, End, cancelled: true, [1440], Start.AddDays(-3))?.Code);
+            BookingPolicy.CancelProblem(Admin, "jdoe", Start, End, cancelled: true, 1440, Start.AddDays(-3))?.Code);
     }
 
     [Fact]
