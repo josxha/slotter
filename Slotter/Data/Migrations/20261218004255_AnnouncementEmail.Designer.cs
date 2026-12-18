@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261217231443_ResourceBuffers")]
-partial class ResourceBuffers
+[Migration("20261218004255_AnnouncementEmail")]
+partial class AnnouncementEmail
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -186,6 +186,12 @@ partial class ResourceBuffers
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<int?>("EmailRecipients")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("EmailSentAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<bool>("Pinned")
                     .HasColumnType("boolean");
 
@@ -295,12 +301,6 @@ partial class ResourceBuffers
 
                 b.Property<bool>("BookableByAll")
                     .HasColumnType("boolean");
-
-                b.Property<int>("BufferAfterMinutes")
-                    .HasColumnType("integer");
-
-                b.Property<int>("BufferBeforeMinutes")
-                    .HasColumnType("integer");
 
                 b.Property<int?>("CancellationDeadlineMinutes")
                     .HasColumnType("integer");

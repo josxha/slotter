@@ -1110,9 +1110,6 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Only administrators can change the members of this role.</value>
   </data>
-  <data name="Nav_Administration" xml:space="preserve">
-    <value>Administration</value>
-  </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Event log</value>
   </data>
@@ -3904,5 +3901,48 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
     <value>{Resource} is already booked {From}–{To} (with buffer from {BufferFrom}).</value>
+  </data>
+  <data name="Email_Announcement_Subject" xml:space="preserve">
+    <value>{Title}</value>
+  </data>
+  <data name="Email_Announcement_Body" xml:space="preserve">
+    <value>Hello {UserName},
+
+{Text}
+
+Visible: {Visible}</value>
+  </data>
+  <data name="Email_Announcement_Action" xml:space="preserve">
+    <value>Open home page</value>
+  </data>
+  <data name="Event_Announcements_Sent" xml:space="preserve">
+    <value>{Actor} sent announcement {Subject} by email to {Count} accounts.</value>
+  </data>
+  <data name="Ann_Issue_ActiveDaysInvalid" xml:space="preserve">
+    <value>Enter between 1 and 3650 days.</value>
+  </data>
+  <data name="Ann_Form_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Ann_Form_SendEmail" xml:space="preserve">
+    <value>Send by email</value>
+  </data>
+  <data name="Ann_Form_SendEmailHelp" xml:space="preserve">
+    <value>Sent once when saving, to the accounts in the audience.</value>
+  </data>
+  <data name="Ann_Form_ActiveOnly" xml:space="preserve">
+    <value>Only users active in the last N days</value>
+  </data>
+  <data name="Ann_Form_ActiveDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Ann_Form_ActiveDaysHelp" xml:space="preserve">
+    <value>Sign-in or use of the app, a booking made for them or an attended event in this period.</value>
+  </data>
+  <data name="Ann_Form_EmailSent" xml:space="preserve">
+    <value>Sent by email on {0} to {1} accounts.</value>
+  </data>
+  <data name="Ann_Form_EmailNotSent" xml:space="preserve">
+    <value>Not sent by email.</value>
   </data>
 </root>

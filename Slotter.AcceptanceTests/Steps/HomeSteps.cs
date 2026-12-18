@@ -43,12 +43,12 @@ public sealed class HomeSteps(SlotterDriver driver)
     [Given(@"^""(\w+)"" does not hold ""Book resources""$")]
     public async Task WithoutBookResources(string userName) => await driver.CreateUserAsync(userName, []);
 
-    /// <summary>The other actions are shown, so the page has rendered its actions.</summary>
+    /// <summary>Another action is shown ("Booking calendar" when signed in, "Register for an event" for visitors), so the page has rendered its actions.</summary>
     [Then(@"^""Book a resource"" is not shown$")]
     public async Task BookNotShown()
     {
         var actions = (await driver.PageAsync()).GetByTestId("home-actions");
-        await Expect(actions.GetByText(driver.Text("Home_Calendar"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(actions.GetByRole(AriaRole.Link).First).ToBeVisibleAsync();
         await Expect(actions.GetByText(driver.Text("Home_Book"), new() { Exact = true })).ToHaveCountAsync(0);
     }
 
@@ -194,7 +194,7 @@ public sealed class HomeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(page.GetByTestId("home-actions").GetByRole(AriaRole.Link, new() { Name = button, Exact = true })).ToBeVisibleAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+        await Expect(NavigationSteps.Content(page).GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
     }
 
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);

@@ -1,6 +1,6 @@
 # Resources
 
-Resources are what users book: machines, rooms, introductions. Path: **Administration → Resources** (`/resources`). Requires the permission "Manage resources".
+Resources are what users book: machines, rooms, introductions. Path: **Resources → Resources** (`/resources`). Requires the permission "Manage resources".
 
 ## Create or edit a resource
 

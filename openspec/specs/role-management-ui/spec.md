@@ -79,23 +79,6 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 - **WHEN** the user deletes "Laser" and confirms
 - **THEN** an error names "Laser cutter" and "Laser" still exists
 
-### Requirement: Navigation follows permissions
-The navigation SHALL group management pages under an entry "Administration". Each page entry SHALL be shown only to users who hold its permission. The group SHALL be hidden when the user holds none of them.
-
-#### Scenario: Permission-filtered menu
-- **GIVEN** a user who holds only "Manage opening hours"
-- **WHEN** the user opens the "Administration" group
-- **THEN** the opening hours entry is shown and the roles entry is not
-
-#### Scenario: No management permission
-- **GIVEN** a user who holds no permission
-- **WHEN** the user opens `/`
-- **THEN** no "Administration" group is shown
-
-#### Scenario: Current page inside the group
-- **WHEN** a user opens a page of the "Administration" group
-- **THEN** the group is expanded
-
 ### Requirement: Localized role pages
 All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The role name `Administrator` SHALL be shown as stored, not translated.
 
@@ -116,3 +99,21 @@ The role list SHALL offer "copy" for every role that is not built in. It SHALL o
 - **GIVEN** a role "Office" with "Manage users" and "View bookings", and a user with "Manage roles" and "View bookings" but not "Manage users"
 - **WHEN** the user chooses "copy" on "Office"
 - **THEN** the form has only "View bookings" selected and shows that some permissions were not copied
+
+### Requirement: Navigation categories
+The navigation SHALL show all entries on the top level, without submenus. Entries for daily work SHALL come first without a heading. Management entries SHALL follow under the headings "Resources" (resources, resource groups, options, opening hours), "Users and roles" (users, roles) and "System" (announcements, event log, data cleanup). Each entry SHALL be shown only to users who hold its permission; a heading SHALL be hidden when none of its entries is shown.
+
+#### Scenario: Permission-filtered menu
+- **GIVEN** a user who holds only "Manage opening hours"
+- **WHEN** the user opens `/`
+- **THEN** the opening hours entry is shown and the roles entry is not
+
+#### Scenario: No management permission
+- **GIVEN** a user who holds no permission
+- **WHEN** the user opens `/`
+- **THEN** no category heading is shown
+
+#### Scenario: Entries without opening a group
+- **GIVEN** a user who holds "Manage roles"
+- **WHEN** the user opens `/`
+- **THEN** the "Roles" entry is shown under the heading "Users and roles"

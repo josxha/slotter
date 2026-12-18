@@ -57,7 +57,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User with ID '{UserId}' logged in with a recovery code.", userId);
-            RedirectManager.RedirectTo(ReturnUrl);
+            await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, user);
         }
         else if (result.IsLockedOut)
         {
