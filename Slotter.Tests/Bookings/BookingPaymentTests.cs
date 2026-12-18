@@ -89,7 +89,7 @@ public sealed class BookingPaymentTests : BookingTestBase
     public async Task Lists_show_the_status_and_all_bookings_filter_by_it()
     {
         var (paid, free) = await BookPaidAndFreeAsync();
-        var unpaid = await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), (await LoadAsync(paid))!.Items.Single().ResourceId);
+        var unpaid = await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), (await LoadAsync(paid))!.ResourceId);
         Assert.True((await Bookings.SetPaidAsync(P(Assistant), paid, true)).Succeeded);
 
         var mine = await Bookings.GetMineAsync(P(Jdoe), false);

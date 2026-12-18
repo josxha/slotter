@@ -669,10 +669,10 @@ public sealed class BookingService(
 
         if (filter.Payment is { } payment)
         {
-            // A total above 0: some item price rounds to at least 0.01 (BookingPrice.For), i.e. price per hour × minutes ≥ 0.3.
-            // All items share the interval; the small margin absorbs floating-point error at exactly 0.005.
+            // A total above 0: the price rounds to at least 0.01 (BookingPrice.For), i.e. price per hour × minutes ≥ 0.3.
+            // The small margin absorbs floating-point error at exactly 0.005.
             var paid = PaymentQueries.PaidBookingIds(db);
-            query = query.Where(b => b.Items.Any(i => (double)i.PricePerHour * (b.End - b.Start).TotalMinutes >= 0.3 - 1e-9)
+            query = query.Where(b => (double)b.PricePerHour * (b.End - b.Start).TotalMinutes >= 0.3 - 1e-9
                                      && paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
         }
 
