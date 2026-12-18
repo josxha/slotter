@@ -13,49 +13,48 @@ public sealed record SlotResource(Resource Resource, IReadOnlyList<OpeningHoursS
 /// <summary>Rules the booking user may override: violations are warnings (see "Ignore buffer times", "Ignore minimum duration").</summary>
 public readonly record struct RuleOverrides(bool Buffers, bool MinimumDuration);
 
-/// <summary>One requested resource: a single resource, or any one of several candidates (e.g. any resource of a group).</summary>
+/// <summary>The requested resource: a single resource, or any one of several candidates (e.g. any resource of a group).</summary>
 public sealed record SlotItem(IReadOnlyList<SlotResource> Candidates);
 
 /// <summary>
-/// Free start times for a booking of several items with a fixed duration, by the rules of <see cref="BookingRules.Check"/>
-/// (opening hours with end rule, minimum duration, slot grid), "start not in the past" and <see cref="BookingConflicts"/>.
-/// Access and option values do not depend on the time and are not checked here.
+/// Free start times for a booking with a fixed duration, by the rules of <see cref="BookingRules.Check"/> (opening hours with end rule,
+/// minimum duration, slot grid), "start not in the past" and <see cref="BookingConflicts"/>. Access and option values do not depend
+/// on the time and are not checked here.
 /// </summary>
 public static class BookingSlots
 {
-    /// <summary>Least common multiple of the slot lengths; 30 without resources.</summary>
-    public static int Grid(IEnumerable<Resource> resources) =>
-        resources.Select(r => r.SlotMinutes).DefaultIfEmpty(30).Aggregate(Lcm);
+    /// <summary>Least common multiple of the slot lengths of the candidates; 30 without candidates.</summary>
+    public static int Grid(IEnumerable<Resource> candidates) =>
+        candidates.Select(r => r.SlotMinutes).DefaultIfEmpty(30).Aggregate(Lcm);
 
     /// <summary>
-    /// Shortest allowed duration of items with candidates: per item the smallest effective minimum of its candidates, of these the
-    /// longest, rounded up to the grid of all candidates.
+    /// Shortest allowed duration: the shortest effective minimum of the candidates (one fitting candidate is enough), rounded up to
+    /// their grid.
     /// </summary>
     /// <remarks>With <paramref name="ignoreMinimum"/> (the booking user holds "Ignore minimum duration") the grid.</remarks>
-    public static int MinDuration(IReadOnlyList<IReadOnlyCollection<Resource>> items, bool ignoreMinimum = false)
+    public static int MinDuration(IReadOnlyCollection<Resource> candidates, bool ignoreMinimum = false)
     {
-        var grid = Grid(items.SelectMany(i => i));
+        var grid = Grid(candidates);
         if (ignoreMinimum)
         {
             return grid;
         }
 
-        var min = items.Where(i => i.Count > 0).Select(i => i.Min(r => r.EffectiveMinDurationMinutes)).DefaultIfEmpty(grid).Max();
+        var min = candidates.Select(r => r.EffectiveMinDurationMinutes).DefaultIfEmpty(grid).Min();
         return (int)Math.Ceiling((double)min / grid) * grid;
     }
 
     /// <summary>
-    /// Starts on <paramref name="day"/> (local date) on the grid of all candidates at which every item has at least one candidate that
-    /// can be booked for <paramref name="durationMinutes"/>. Empty without items, with an item without candidates, or if the duration
-    /// is not a positive multiple of the grid of at least the minimum.
+    /// Starts on <paramref name="day"/> (local date) on the grid of the candidates at which at least one candidate can be booked for
+    /// <paramref name="durationMinutes"/>. Empty without candidates, or if the duration is not a positive multiple of the grid of at
+    /// least the minimum.
     /// </summary>
-    public static List<DateTime> FreeStarts(DateTime day, int durationMinutes, IReadOnlyList<SlotItem> items, DateTime now)
+    public static List<DateTime> FreeStarts(DateTime day, int durationMinutes, SlotItem item, DateTime now)
     {
-        var all = items.SelectMany(i => i.Candidates).Select(c => c.Resource).ToList();
-        var grid = Grid(all);
-        if (items.Count == 0 || items.Any(i => i.Candidates.Count == 0) || durationMinutes <= 0 || durationMinutes % grid != 0
-            || durationMinutes < MinDuration(items.Select(i => (IReadOnlyCollection<Resource>)i.Candidates.Select(c => c.Resource).ToList()).ToList(),
-                items.SelectMany(i => i.Candidates).All(c => c.Overrides.MinimumDuration)))
+        var candidates = item.Candidates.Select(c => c.Resource).ToList();
+        var grid = Grid(candidates);
+        if (candidates.Count == 0 || durationMinutes <= 0 || durationMinutes % grid != 0
+            || durationMinutes < MinDuration(candidates, item.Candidates.All(c => c.Overrides.MinimumDuration)))
         {
             return [];
         }
@@ -65,7 +64,7 @@ public static class BookingSlots
         {
             var start = day.Date.AddMinutes(minute);
             var end = start.AddMinutes(durationMinutes);
-            if (items.All(i => i.Candidates.Any(c => Fits(c, start, end, now))))
+            if (item.Candidates.Any(c => Fits(c, start, end, now)))
             {
                 starts.Add(start);
             }

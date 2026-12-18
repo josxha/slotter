@@ -8,13 +8,13 @@
     <MudTable Items="Conflicts" Dense="true">
         <HeaderContent>
             <MudTh>@L["Booking_For"]</MudTh>
-            <MudTh>@L["Booking_Field_Resources"]</MudTh>
+            <MudTh>@L["Booking_Field_Resource"]</MudTh>
             <MudTh>@L["Booking_Field_Interval"]</MudTh>
             <MudTh>@L["Blocked_Conflicts_Choice"]</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
-            <MudTd DataLabel="@L["Booking_Field_Resources"]">@string.Join(", ", context.Resources)</MudTd>
+            <MudTd DataLabel="@L["Booking_Field_Resource"]">@context.Resource</MudTd>
             <MudTd DataLabel="@L["Booking_Field_Interval"]">
                 <MudLink Href="@($"bookings/{context.BookingId}")" Target="_blank">@BookingFormat.Interval(context.Start, context.End)</MudLink>
             </MudTd>

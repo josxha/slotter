@@ -20,8 +20,8 @@ public sealed class BookingSlotsTests
         new(new Resource { Name = name, SlotMinutes = slot, Instances = instances, EndRule = rule, MinDurationMinutes = minDuration },
             [Lab], booked.Select(b => new BookedInterval(At(b.Start), At(b.End))).ToList());
 
-    private static List<string> Starts(int duration, DateTime now, params SlotResource[] resources) =>
-        BookingSlots.FreeStarts(Monday, duration, resources.Select(r => new SlotItem([r])).ToList(), now).Select(s => s.ToString("HH:mm")).ToList();
+    private static List<string> Starts(int duration, DateTime now, SlotResource resource) =>
+        BookingSlots.FreeStarts(Monday, duration, new SlotItem([resource]), now).Select(s => s.ToString("HH:mm")).ToList();
 
     [Fact]
     public void Start_times_around_a_booking() =>
@@ -45,24 +45,19 @@ public sealed class BookingSlotsTests
         Assert.Equal(["13:30", "14:00"], Starts(60, At("13:40"), Slot("Laser cutter")).Take(2).ToList());
 
     [Fact]
-    public void Several_resources_use_the_common_grid_and_all_must_be_free() =>
-        Assert.Equal(["12:00", "15:00", "16:00", "17:00"],
-            Starts(60, EarlyMonday, Slot("Laser cutter", slot: 15, booked: ("13:00", "14:00")), Slot("Prusa MK4", slot: 60, booked: ("14:00", "15:00"))));
-
-    [Fact]
     public void Duration_off_the_grid_or_below_the_minimum_has_no_start()
     {
         Assert.Empty(Starts(45, EarlyMonday, Slot("Laser cutter")));
         Assert.Empty(Starts(60, EarlyMonday, Slot("Laser cutter", minDuration: 90)));
-        Assert.Equal(90, BookingSlots.MinDuration([[new Resource { SlotMinutes = 30, MinDurationMinutes = 75 }]]));
+        Assert.Equal(90, BookingSlots.MinDuration([new Resource { SlotMinutes = 30, MinDurationMinutes = 75 }]));
     }
 
     [Fact]
     public void Closed_day_has_no_start() =>
-        Assert.Empty(BookingSlots.FreeStarts(Monday.AddDays(5), 60, [new SlotItem([Slot("Laser cutter")])], EarlyMonday));
+        Assert.Empty(BookingSlots.FreeStarts(Monday.AddDays(5), 60, new SlotItem([Slot("Laser cutter")]), EarlyMonday));
 
-    private static List<string> AnyStarts(int duration, params SlotItem[] items) =>
-        BookingSlots.FreeStarts(Monday, duration, items, EarlyMonday).Select(s => s.ToString("HH:mm")).ToList();
+    private static List<string> AnyStarts(int duration, SlotItem item) =>
+        BookingSlots.FreeStarts(Monday, duration, item, EarlyMonday).Select(s => s.ToString("HH:mm")).ToList();
 
     [Fact]
     public void Any_of_two_printers_is_free_while_one_is_booked()
@@ -76,25 +71,23 @@ public sealed class BookingSlotsTests
     }
 
     [Fact]
-    public void Any_combined_with_a_single_resource_needs_both()
+    public void Any_uses_the_common_grid_and_no_candidate_gives_no_start()
     {
-        var any = new SlotItem([Slot("Prusa MK4", booked: ("14:00", "15:00")), Slot("Prusa XL")]);
-        var laser = new SlotItem([Slot("Laser cutter", booked: ("15:00", "16:00"))]);
+        var any = new SlotItem([Slot("Prusa MK4", slot: 15), Slot("Prusa XL", slot: 60)]);
 
-        var starts = AnyStarts(60, any, laser);
-
-        Assert.Contains("14:00", starts);
-        Assert.DoesNotContain("15:00", starts);
-        Assert.Empty(AnyStarts(60, any, new SlotItem([])));
+        Assert.Equal(60, BookingSlots.Grid(any.Candidates.Select(c => c.Resource)));
+        Assert.Equal(["12:00", "13:00"], AnyStarts(60, any).Take(2).ToList());
+        Assert.Empty(AnyStarts(60, new SlotItem([])));
     }
 
     [Fact]
-    public void Candidate_with_a_longer_minimum_is_not_free_for_shorter_durations()
+    public void Any_needs_the_shortest_minimum_of_its_resources()
     {
-        var item = new SlotItem([Slot("Prusa MK4", minDuration: 120), Slot("Prusa XL", booked: ("12:00", "18:00"))]);
+        var item = new SlotItem([Slot("Prusa MK4", minDuration: 120), Slot("Prusa XL", minDuration: 30)]);
 
-        Assert.Equal(30, BookingSlots.MinDuration([item.Candidates.Select(c => c.Resource).ToList()]));
-        Assert.Empty(AnyStarts(60, item));
-        Assert.Contains("12:00", AnyStarts(120, item));
+        Assert.Equal(30, BookingSlots.MinDuration(item.Candidates.Select(c => c.Resource).ToList()));
+        // 60 minutes fit only the XL, which has the shorter minimum.
+        Assert.Contains("12:00", AnyStarts(60, item));
+        Assert.Equal(["Prusa XL"], BookingSlots.FreeCandidates(item, At("12:00"), At("13:00"), At("09:00")).Select(r => r.Name));
     }
 }

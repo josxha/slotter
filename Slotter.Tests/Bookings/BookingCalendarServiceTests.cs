@@ -321,7 +321,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
             db.Bookings.Add(new Booking
             {
                 UserId = Jdoe.Id, Start = At(friday.AddDays(1), "10:00"), End = At(friday.AddDays(1), "11:00"),
-                Items = [new BookingItem { ResourceId = resource.Id, ResourceName = resource.Name }],
+                ResourceId = resource.Id, ResourceName = resource.Name,
             });
             await db.SaveChangesAsync();
         }

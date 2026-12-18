@@ -128,7 +128,7 @@ public sealed partial class BookingUiSteps
         using var scope = driver.Server.Services.CreateScope();
         var result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(
             AccessControlFixture.Principal(driver.User(driver.Actor!)),
-            new BookingRequest(driver.User(userName).Id, At("13:00"), At("14:00"), [new BookingRequestItem(driver.Resource(Prusa), [])]));
+            new BookingRequest(driver.User(userName).Id, At("13:00"), At("14:00"), driver.Resource(Prusa), []));
         Assert.Equal([BookingProblemCode.UserDeactivated], result.Problems.Select(p => p.Code));
     }
 

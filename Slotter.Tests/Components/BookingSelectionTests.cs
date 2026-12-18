@@ -18,10 +18,10 @@ public class BookingSelectionTests
 
     private static Resource R(int id) => new() { Id = id, Name = $"R{id}", SlotMinutes = 30 };
 
-    private static BookingSelection Loaded(params ChipKey[] keys)
+    private static BookingSelection Loaded(ChipKey? key)
     {
         var selection = new BookingSelection(Bookable);
-        selection.Select(keys);
+        selection.Select(key);
         foreach (var id in selection.Missing())
         {
             selection.Add(R(id));
@@ -31,21 +31,16 @@ public class BookingSelectionTests
     }
 
     [Fact]
-    public void Any_deselects_single_resources_of_its_group()
+    public void Another_chip_replaces_the_selection()
     {
-        var selection = Loaded(ChipKey.Resource(Mk4), ChipKey.Resource(Laser));
-        selection.Select([..selection.Selected, ChipKey.AnyOf(Printers)]);
+        var selection = Loaded(ChipKey.Resource(Mk4));
 
-        Assert.Equal([ChipKey.Resource(Laser), ChipKey.AnyOf(Printers)], selection.Selected);
-    }
+        selection.Select(ChipKey.Resource(Laser));
+        Assert.Equal(ChipKey.Resource(Laser), selection.Selected);
 
-    [Fact]
-    public void Single_resource_deselects_any_of_its_group()
-    {
-        var selection = Loaded(ChipKey.AnyOf(Printers), ChipKey.Resource(Laser));
-        selection.Select([..selection.Selected, ChipKey.Resource(Xl)]);
-
-        Assert.Equal([ChipKey.Resource(Laser), ChipKey.Resource(Xl)], selection.Selected);
+        selection.Select(ChipKey.AnyOf(Printers));
+        Assert.Equal(ChipKey.AnyOf(Printers), selection.Selected);
+        Assert.Equal(Printers, selection.AnyGroup);
     }
 
     [Fact]
@@ -56,82 +51,75 @@ public class BookingSelectionTests
     }
 
     [Fact]
-    public void Slot_items_have_the_candidates_of_any_and_single_resources_alone()
+    public void Slot_candidates_are_the_resource_or_the_resources_of_any()
     {
-        var selection = Loaded(ChipKey.Resource(Laser), ChipKey.AnyOf(Printers));
-
-        Assert.Equal([[Laser], [Mk4, Xl]], selection.SlotItems());
-        Assert.Empty(selection.Missing());
+        Assert.Equal([Laser], Loaded(ChipKey.Resource(Laser)).SlotCandidates().Select(r => r.Id));
+        var any = Loaded(ChipKey.AnyOf(Printers));
+        Assert.Equal([Mk4, Xl], any.SlotCandidates().Select(r => r.Id));
+        Assert.Empty(any.Missing());
     }
 
     [Fact]
     public void First_free_resource_is_preselected_and_kept_while_free()
     {
         var selection = Loaded(ChipKey.AnyOf(Printers));
-        Assert.False(selection.AllChosen);
+        Assert.Null(selection.Input());
 
-        selection.SetChoices(new() { [Printers] = [R(Mk4), R(Xl)] });
-        Assert.Equal(Mk4, selection.Chosen[Printers]);
+        selection.SetChoices([R(Mk4), R(Xl)]);
+        Assert.Equal(Mk4, selection.Chosen);
 
-        selection.Choose(Printers, Xl);
-        selection.SetChoices(new() { [Printers] = [R(Mk4), R(Xl)] });
-        Assert.Equal(Xl, selection.Chosen[Printers]);
+        selection.Choose(Xl);
+        selection.SetChoices([R(Mk4), R(Xl)]);
+        Assert.Equal(Xl, selection.Chosen);
 
-        selection.SetChoices(new() { [Printers] = [R(Mk4)] });
-        Assert.Equal(Mk4, selection.Chosen[Printers]);
-        Assert.True(selection.AllChosen);
+        selection.SetChoices([R(Mk4)]);
+        Assert.Equal(Mk4, selection.Chosen);
+        Assert.Equal(Mk4, selection.Input()!.Resource.Id);
     }
 
     [Fact]
     public void Resource_that_is_not_free_cannot_be_chosen()
     {
         var selection = Loaded(ChipKey.AnyOf(Printers));
-        selection.SetChoices(new() { [Printers] = [R(Mk4)] });
+        selection.SetChoices([R(Mk4)]);
 
-        selection.Choose(Printers, Xl);
+        selection.Choose(Xl);
 
-        Assert.Equal(Mk4, selection.Chosen[Printers]);
+        Assert.Equal(Mk4, selection.Chosen);
     }
 
     [Fact]
     public void No_free_resource_is_an_empty_choice()
     {
         var selection = Loaded(ChipKey.AnyOf(Printers));
-        selection.SetChoices(new() { [Printers] = [] });
+        selection.SetChoices([]);
 
         Assert.True(selection.HasEmptyChoice);
-        Assert.False(selection.AllChosen);
+        Assert.Null(selection.Input());
     }
 
     [Fact]
-    public void Booking_items_are_single_resources_and_the_chosen_resource()
+    public void Single_resource_is_the_booking_input()
     {
-        var selection = Loaded(ChipKey.Resource(Laser), ChipKey.AnyOf(Printers));
-        selection.SetChoices(new() { [Printers] = [R(Xl)] });
+        var selection = Loaded(ChipKey.Resource(Laser));
 
-        Assert.Equal([Laser, Xl], selection.RequestItems().Select(i => i.Resource.Id));
+        Assert.Equal(Laser, selection.Input()!.Resource.Id);
+        Assert.False(selection.HasEmptyChoice);
     }
 
     [Fact]
     public void Deselecting_drops_option_values_and_the_choice()
     {
-        var selection = Loaded(ChipKey.Resource(Laser), ChipKey.AnyOf(Printers));
-        selection.SetChoices(new() { [Printers] = [R(Mk4)] });
-        selection.RequestItems()[0].Values[5] = 9;
+        var selection = Loaded(ChipKey.AnyOf(Printers));
+        selection.SetChoices([R(Mk4)]);
+        selection.Input()!.Values[5] = 9;
 
-        selection.Select([]);
-        Assert.Empty(selection.Chosen);
-        Assert.Empty(selection.Choices);
+        selection.Select(null);
+        Assert.Null(selection.Chosen);
+        Assert.Null(selection.Choices);
+        Assert.Empty(selection.SlotCandidates());
 
-        selection.Select([ChipKey.Resource(Laser)]);
-        Assert.Equal([Laser], selection.Missing());
-    }
-
-    [Fact]
-    public void Unknown_resource_has_no_group()
-    {
-        var selection = Loaded(ChipKey.Resource(Mini), ChipKey.AnyOf(Printers));
-
-        Assert.Equal([ChipKey.Resource(Mini), ChipKey.AnyOf(Printers)], selection.Selected);
+        selection.Select(ChipKey.Resource(Mk4));
+        Assert.Equal([Mk4], selection.Missing());
     }
 }

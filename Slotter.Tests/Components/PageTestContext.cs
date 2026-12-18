@@ -143,7 +143,7 @@ public abstract class PageTestContext : IAsyncLifetime
     /// <summary>Books <paramref name="resourceId"/> for <paramref name="user"/> from <paramref name="start"/> to <paramref name="end"/> (local times).</summary>
     protected async Task<int> BookAsync(ApplicationUser user, int resourceId, DateTime start, DateTime end)
     {
-        var request = new BookingRequest(user.Id, start, end, [new BookingRequestItem(resourceId, [])]);
+        var request = new BookingRequest(user.Id, start, end, resourceId, []);
         var result = await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(user), request));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
         return result.Id!.Value;
