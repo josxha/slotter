@@ -184,6 +184,6 @@ public sealed class NavigationSteps(SlotterDriver driver)
     /// <summary>The main navigation; the administration group is a navigation nested in it.</summary>
     internal static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
 
-    private static ILocator NavLink(IPage page, string name) =>
+    internal static ILocator NavLink(IPage page, string name) =>
         Navigation(page).GetByRole(AriaRole.Link, new() { NameRegex = Patterns.IgnoreCase(name) });
 }

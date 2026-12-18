@@ -88,6 +88,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 // Sessions of deactivated users (security stamp changed) end within this interval; see IdentityRevalidatingAuthenticationStateProvider.
 builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = IdentityRevalidatingAuthenticationStateProvider.Interval);
 
+builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddScoped<LdapUserSync>();
 builder.Services.AddScoped<OidcUserSync>();
