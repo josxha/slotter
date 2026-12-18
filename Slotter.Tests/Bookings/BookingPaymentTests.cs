@@ -1,5 +1,9 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Slotter.Bookings;
+using Slotter.Data;
 using Slotter.EventLog;
+using Slotter.Events;
 using Slotter.Payments;
 
 namespace Slotter.Tests.Bookings;
@@ -91,5 +95,68 @@ public sealed class BookingPaymentTests : BookingTestBase
         Assert.Equal([paid], await FilterAsync(PaymentStatus.Paid));
         Assert.Equal([unpaid], await FilterAsync(PaymentStatus.NotPaid));
         Assert.Equal(new[] { paid, free, unpaid }.Order().ToList(), await FilterAsync(null));
+    }
+
+    [Fact]
+    public async Task Booking_whose_total_rounds_to_zero_is_in_no_payment_filter()
+    {
+        await InitAsync();
+        var cheap = await CreateResourceAsync("Cheap", r => (r.PricePerHour, r.SlotMinutes) = (0.01m, 15));
+        var cent = await CreateResourceAsync("Cent", r => (r.PricePerHour, r.SlotMinutes) = (0.02m, 15));
+        var zero = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), cheap);
+        var rounded = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), cent);
+        Assert.Equal((0m, 0.01m), ((await LoadAsync(zero))!.Total, (await LoadAsync(rounded))!.Total));
+
+        var notPaid = (await Bookings.GetAllAsync(P(Assistant), new BookingFilter(Payment: PaymentStatus.NotPaid), 0, 25))!.Items;
+
+        Assert.Equal([rounded], notPaid.Select(b => b.Id));
+    }
+
+    private IDbContextFactory<ApplicationDbContext> Db => Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+
+    [Fact]
+    public async Task Anonymizing_a_booking_removes_the_payment_actor_and_keeps_the_status()
+    {
+        var (paid, _) = await BookPaidAndFreeAsync();
+        Assert.True((await Bookings.SetPaidAsync(P(Assistant), paid, true)).Succeeded);
+
+        await using (var db = await Db.CreateDbContextAsync())
+        {
+            await using var tx = await db.Database.BeginTransactionAsync();
+            Assert.Equal(2, await BookingAnonymizer.AnonymizeAsync(db, db.Bookings, CancellationToken.None));
+            await tx.CommitAsync();
+        }
+
+        await using var check = await Db.CreateDbContextAsync();
+        var payment = await check.Payments.SingleAsync(p => p.BookingId == paid);
+        Assert.Equal((PaymentStatus.Paid, (string?)null), (payment.Status, payment.ById));
+        Assert.Equal(0, await BookingAnonymizer.WithPersonalData(check, check.Bookings).CountAsync());
+    }
+
+    [Fact]
+    public async Task Anonymizing_a_registration_removes_the_payment_actor_and_keeps_the_status()
+    {
+        await InitAsync();
+        await using (var db = await Db.CreateDbContextAsync())
+        {
+            var ev = new Event { Name = "Workshop", Start = At(Monday, "13:00"), End = At(Monday, "15:00"), CreatedAt = Monday, ChangedAt = Monday };
+            db.Events.Add(ev);
+            await db.SaveChangesAsync();
+            var registration = new EventRegistration { EventId = ev.Id, RegisteredAt = Monday, ScheduledAt = Monday };
+            db.EventRegistrations.Add(registration);
+            await db.SaveChangesAsync();
+            db.Payments.Add(new Payment { EventRegistrationId = registration.Id, Status = PaymentStatus.Paid, At = Monday, ById = Assistant.Id });
+            await db.SaveChangesAsync();
+            Assert.Equal(1, await RegistrationAnonymizer.WithPersonalData(db, db.EventRegistrations).CountAsync());
+
+            await using var tx = await db.Database.BeginTransactionAsync();
+            Assert.Equal(1, await RegistrationAnonymizer.AnonymizeAsync(db, db.EventRegistrations, CancellationToken.None));
+            await tx.CommitAsync();
+        }
+
+        await using var check = await Db.CreateDbContextAsync();
+        var payment = await check.Payments.SingleAsync();
+        Assert.Equal((PaymentStatus.Paid, (string?)null), (payment.Status, payment.ById));
+        Assert.Equal(0, await RegistrationAnonymizer.WithPersonalData(check, check.EventRegistrations).CountAsync());
     }
 }

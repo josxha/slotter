@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Payment status
-A booking with a total above 0 SHALL have the payment status "not paid" until a holder of "Book for others" marks it as "paid"; they SHALL also set it back. Each change SHALL be kept with status, time and acting user, recorded in the booking history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status.
+A booking with a total above 0 SHALL have the payment status "not paid" until a holder of "Book for others" marks it as "paid"; they SHALL also set it back. Each change SHALL be kept with status, time and acting user, recorded in the booking history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Changing or cancelling a booking SHALL NOT change its payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00

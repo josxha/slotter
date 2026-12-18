@@ -351,8 +351,8 @@ public sealed class BookingService(
             await tx.CommitAsync(ct);
         }
 
-        await RecordAsync(actor, EventTypes.Bookings.PaymentChanged, booking, null, ct,
-            new Dictionary<string, string> { [EventDetailKeys.Payment] = status.ToString() });
+        await RecordAsync(actor, EventTypes.Bookings.PaymentChanged, booking, null,
+            new Dictionary<string, string> { [EventDetailKeys.Payment] = status.ToString() }, ct);
         return new BookingResult([], id);
     }
 
@@ -669,9 +669,10 @@ public sealed class BookingService(
 
         if (filter.Payment is { } payment)
         {
-            // A total above 0: some item has a price (all items share the interval).
+            // A total above 0: some item price rounds to at least 0.01 (BookingPrice.For), i.e. price per hour × minutes ≥ 0.3.
+            // All items share the interval; the small margin absorbs floating-point error at exactly 0.005.
             var paid = PaymentQueries.PaidBookingIds(db);
-            query = query.Where(b => b.Items.Any(i => i.PricePerHour > 0)
+            query = query.Where(b => b.Items.Any(i => (double)i.PricePerHour * (b.End - b.Start).TotalMinutes >= 0.3 - 1e-9)
                                      && paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
         }
 
@@ -1222,8 +1223,11 @@ public sealed class BookingService(
         }
     }
 
-    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct,
-        IReadOnlyDictionary<string, string>? extra = null)
+    private Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct) =>
+        RecordAsync(actor, type, booking, fields, null, ct);
+
+    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields,
+        IReadOnlyDictionary<string, string>? extra, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var user = booking.UserId is null ? null : (await PeopleAsync(db, [booking.UserId], ct)).GetValueOrDefault(booking.UserId);

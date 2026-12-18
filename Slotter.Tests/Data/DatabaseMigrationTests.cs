@@ -125,6 +125,50 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Down_migration_restores_marks_whose_latest_payment_is_paid_and_drops_the_payment_table()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var index = migrations.IndexOf("20261218002324_BookingPayments");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(migrations[index]);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed",
+                "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+            VALUES ('desk', 'desk', 'DESK', true, false, false, true, 0, 'Local', now(), false);
+            INSERT INTO "Events" ("Id", "Name", "Start", "End", "Status", "RegistrationAccess", "RegistrationEnabled", "CreatedAt", "ChangedAt")
+            VALUES (1, 'Workshop', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now());
+            INSERT INTO "EventRegistrations" ("Id", "EventId", "Answers", "Culture", "RegisteredAt", "ScheduledAt", "SendReminder", "Status")
+            VALUES (1, 1, '{{}}', 'en', now(), now(), false, 'Registered'),
+                   (2, 1, '{{}}', 'en', now(), now(), false, 'Registered'),
+                   (3, 1, '{{}}', 'en', now(), now(), false, 'Registered');
+            INSERT INTO "Payments" ("EventRegistrationId", "Status", "At", "ById")
+            VALUES (1, 'Paid', '2030-01-10 10:00', 'desk'),
+                   (2, 'Paid', '2030-01-10 10:00', 'desk'), (2, 'NotPaid', '2030-01-11 10:00', 'desk'),
+                   (3, 'NotPaid', '2030-01-10 10:00', 'desk'), (3, 'Paid', '2030-01-12 10:00', NULL);
+            """);
+
+        await migrator.MigrateAsync(migrations[index - 1]);
+
+        await using var connection = new NpgsqlConnection(_database.ConnectionString);
+        await connection.OpenAsync();
+        var rows = new List<(int, DateTime?, string?)>();
+        await using (var command = new NpgsqlCommand("""SELECT "Id", "PaidAt", "PaidById" FROM "EventRegistrations" ORDER BY "Id" """, connection))
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                rows.Add((reader.GetInt32(0), reader.IsDBNull(1) ? null : reader.GetDateTime(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
+        }
+
+        Assert.Equal([(1, new DateTime(2030, 1, 10, 10, 0, 0), "desk"), (2, null, null), (3, new DateTime(2030, 1, 12, 10, 0, 0), null)], rows);
+        await using var table = new NpgsqlCommand("""SELECT to_regclass('"Payments"') IS NULL""", connection);
+        Assert.True((bool)(await table.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();
