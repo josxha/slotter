@@ -75,7 +75,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
             db.Bookings.Add(new Booking
             {
                 UserId = Anna.Id, Start = At(Monday.AddDays(1), "19:00"), End = At(Monday.AddDays(1), "20:00"),
-                Items = [new BookingItem { ResourceId = laser, ResourceName = "Laser cutter" }],
+                ResourceId = laser, ResourceName = "Laser cutter",
             });
             await db.SaveChangesAsync();
         }
