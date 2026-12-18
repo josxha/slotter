@@ -118,9 +118,11 @@ public static class BookingFieldRules
 
     /// <summary>Feedback fields <paramref name="giver"/> answers: for the user "user" and "both", for staff "staff" and "both".</summary>
     public static List<BookingField> AnsweredBy(IEnumerable<BookingField> feedbackFields, BookingFieldGiver giver) =>
-        feedbackFields.Where(f => f.FilledBy == BookingFieldFilledBy.Both
-                                  || f.FilledBy == (giver == BookingFieldGiver.User ? BookingFieldFilledBy.User : BookingFieldFilledBy.Staff))
-            .ToList();
+        feedbackFields.Where(f => IsAnsweredBy(f, giver)).ToList();
+
+    private static bool IsAnsweredBy(BookingField field, BookingFieldGiver giver) =>
+        field.FilledBy == BookingFieldFilledBy.Both
+        || field.FilledBy == (giver == BookingFieldGiver.User ? BookingFieldFilledBy.User : BookingFieldFilledBy.Staff);
 
     /// <summary>The field as attribute definition, so values are checked and entered like booking attributes.</summary>
     public static BookingAttributeDefinition Definition(BookingField field) => new()
@@ -140,7 +142,11 @@ public static class BookingFieldRules
     public static List<BookingProblem> Check(IEnumerable<BookingField> fields, IReadOnlyDictionary<string, string?>? values) =>
         BookingAttributeRules.Check(Definitions(fields), values ?? new Dictionary<string, string?>());
 
-    /// <summary>Answers to store for checked input: checkboxes and checklists always, others only if given.</summary>
+    /// <summary>
+    /// Answers of <paramref name="giver"/> to store for checked input: checkboxes and checklists always, others only if given.
+    /// <paramref name="fields"/> are all fields of the phase in display order; the position of an answer is the field's place in this list,
+    /// so answers of both sides sort together. Fields the giver does not answer (see <see cref="AnsweredBy"/>) are skipped.
+    /// </summary>
     public static List<BookingFieldValue> Resolve(IReadOnlyList<BookingField> fields, IReadOnlyDictionary<string, string?>? values,
         BookingFieldGiver giver, string? giverId)
     {
@@ -149,6 +155,11 @@ public static class BookingFieldRules
         for (var i = 0; i < fields.Count; i++)
         {
             var f = fields[i];
+            if (!IsAnsweredBy(f, giver))
+            {
+                continue;
+            }
+
             var value = BookingAttributeRules.Clean(values.GetValueOrDefault(Key(f)));
             value = f.Type switch
             {

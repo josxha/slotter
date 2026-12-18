@@ -54,13 +54,14 @@ public sealed partial class BookingService
             }
 
             booking = loaded;
-            var fields = BookingFieldRules.AnsweredBy(await FeedbackFieldsAsync(booking, ct), BookingFieldGiver.Staff);
+            var feedback = await FeedbackFieldsAsync(booking, ct);
+            var fields = BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.Staff);
             if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
             {
                 return new BookingResult(problems);
             }
 
-            var answers = BookingFieldRules.Resolve(fields, values, BookingFieldGiver.Staff, actorId);
+            var answers = BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.Staff, actorId);
             BookingFieldRules.Apply(booking.FieldValues, fields, answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
             booking.CompletedAt = clock.UtcNow;
             booking.CompletedById = actorId;
@@ -97,7 +98,8 @@ public sealed partial class BookingService
             return BookingResult.Fail(problem);
         }
 
-        var fields = BookingFieldRules.AnsweredBy(await FeedbackFieldsAsync(booking, ct), BookingFieldGiver.User);
+        var feedback = await FeedbackFieldsAsync(booking, ct);
+        var fields = BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.User);
         if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
         {
             return new BookingResult(problems);
@@ -105,7 +107,7 @@ public sealed partial class BookingService
 
         var mine = () => booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Feedback && v.GivenBy == BookingFieldGiver.User).ToList();
         var before = BookingHistory.FeedbackLines(booking, mine(), localizer);
-        BookingFieldRules.Apply(booking.FieldValues, fields, BookingFieldRules.Resolve(fields, values, BookingFieldGiver.User, actorId),
+        BookingFieldRules.Apply(booking.FieldValues, fields, BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.User, actorId),
             BookingFieldPhase.Feedback, BookingFieldGiver.User);
         var after = BookingHistory.FeedbackLines(booking, mine(), localizer);
         if (before.SequenceEqual(after))

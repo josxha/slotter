@@ -130,15 +130,19 @@ public sealed class BookingFieldRulesTests
     {
         List<BookingField> fields =
         [
-            Field(1, "Cost centre"), Field(2, "Note"), Field(3, "Complete", BookingAttributeType.Checkbox),
-            Field(4, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback, BookingFieldFilledBy.Both, choices: ["Body", "Lens", "Charger"]),
+            Field(1, "Cost centre", by: BookingFieldFilledBy.Staff), Field(2, "Note", by: BookingFieldFilledBy.Staff),
+            Field(3, "Complete", BookingAttributeType.Checkbox, by: BookingFieldFilledBy.Staff),
+            Field(4, "Feedback", BookingAttributeType.Checkbox, BookingFieldPhase.Feedback, BookingFieldFilledBy.User),
+            Field(5, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback, BookingFieldFilledBy.Both, choices: ["Body", "Lens", "Charger"]),
         ];
-        var values = new Dictionary<string, string?> { ["field:1"] = " 4711 ", ["field:2"] = " ", ["field:4"] = "[\"Lens\",\"Body\"]" };
+        var values = new Dictionary<string, string?> { ["field:1"] = " 4711 ", ["field:2"] = " ", ["field:4"] = "true", ["field:5"] = "[\"Lens\",\"Body\"]" };
 
         var resolved = BookingFieldRules.Resolve(fields, values, BookingFieldGiver.Staff, "desk");
 
-        Assert.Equal([(1, "4711"), (3, "false"), (4, "[\"Body\",\"Lens\"]")], resolved.Select(v => (v.FieldId!.Value, v.Value)));
-        Assert.Equal([1, 3, 4], resolved.Select(v => v.Position));
+        // The user's field 4 is skipped; positions count all fields, so answers of both sides sort together.
+        Assert.Equal([(1, "4711"), (3, "false"), (5, "[\"Body\",\"Lens\"]")], resolved.Select(v => (v.FieldId!.Value, v.Value)));
+        Assert.Equal([1, 3, 5], resolved.Select(v => v.Position));
+        Assert.Equal([4, 5], BookingFieldRules.Resolve(fields, values, BookingFieldGiver.User, "jdoe").Select(v => v.Position));
         Assert.Equal(["Body", "Lens", "Charger"], resolved[2].Items);
         Assert.All(resolved, v => Assert.Equal((BookingFieldGiver.Staff, "desk"), (v.GivenBy, v.GivenById)));
     }

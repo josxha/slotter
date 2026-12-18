@@ -191,6 +191,31 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Feedback_rows_follow_the_field_order_across_both_sides()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("A", BookingFieldPhase.Feedback, BookingFieldFilledBy.User),
+            Text("B", BookingFieldPhase.Feedback, BookingFieldFilledBy.User), Text("C", BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff),
+            Text("D", BookingFieldPhase.Feedback, BookingFieldFilledBy.Both));
+        var id = await EndedBookingAsync(laser);
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("A", "a"), ("B", "b"), ("D", "user d")))).Succeeded);
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("C", "c"), ("D", "staff d")))).Succeeded);
+        var localizer = Scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings>>();
+
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        Assert.Equal(["A: a", "B: b", "C: c", "D: John Doe (jdoe): user d; desk: staff d"],
+            details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, localizer, "deleted user").Select(r => $"{r.Label}: {string.Join("; ", r.Answers)}"));
+
+        // After the field for both sides is deleted, its two answers still form one row.
+        var resource = (await Resources.GetAsync(laser))!;
+        resource.BookingFields.RemoveAll(f => f.Label == "D");
+        Assert.True((await Resources.SaveAsync(Admin, resource)).Succeeded);
+        details = (await Bookings.GetAsync(Admin, id))!;
+        Assert.Equal(["A: a", "B: b", "C: c", "D: John Doe (jdoe): user d; desk: staff d"],
+            details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, localizer, "deleted user").Select(r => $"{r.Label}: {string.Join("; ", r.Answers)}"));
+    }
+
+    [Fact]
     public async Task Event_booking_takes_feedback_of_the_responsible_user()
     {
         await InitWithDeskAsync();
