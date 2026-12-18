@@ -12,7 +12,10 @@ Announcements are short notes on the home page, for example "Closed on Friday" o
     - **Everyone**: also visitors who are not signed in.
     - **All signed-in users**.
     - **Selected roles**: only holders of one of the roles, e.g. "Staff".
-6. Save.
+6. Optionally switch on **Send by email** (new announcements only, offered when email delivery is set up). The email goes once, when saving, to the active accounts with a confirmed email address in the audience, and names the visibility period. **Only users active in the last N days** limits it to accounts with a sign-in or use of the app, a booking made for them or an attended event in that period.
+7. Save.
+
+An existing announcement shows whether and when it was sent by email. Editing it does not send it again. Each sending is recorded in the [event log](event-log.md) with the number of recipients.
 
 The list shows all announcements, including those not yet visible and expired ones.
 

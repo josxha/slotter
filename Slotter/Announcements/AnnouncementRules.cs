@@ -6,6 +6,7 @@ public static class AnnouncementFields
     public const string Text = "Text";
     public const string VisibleUntil = "VisibleUntil";
     public const string Roles = "Roles";
+    public const string ActiveDays = "ActiveDays";
     public const string General = "General";
 }
 
@@ -18,6 +19,7 @@ public enum AnnouncementIssueCode
     TextTooLong,
     UntilBeforeFrom,
     RolesRequired,
+    ActiveDaysInvalid,
     NotFound,
     NotAllowed,
 }
@@ -72,6 +74,14 @@ public static class AnnouncementRules
 
         return issues;
     }
+
+    public const int MaxActiveDays = 3650;
+
+    /// <summary>Problems of the email options of a new announcement.</summary>
+    public static List<AnnouncementIssue> ValidateEmail(AnnouncementEmail email) =>
+        email.ActiveDays is { } days && days is < 1 or > MaxActiveDays
+            ? [new(AnnouncementIssueCode.ActiveDaysInvalid, AnnouncementFields.ActiveDays)]
+            : [];
 
     /// <summary>First day the announcement counts from: its first day of visibility, else its creation day.</summary>
     public static DateOnly Since(Announcement a) => a.VisibleFrom ?? DateOnly.FromDateTime(a.CreatedAt);

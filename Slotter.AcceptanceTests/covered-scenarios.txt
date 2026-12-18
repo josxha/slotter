@@ -44,17 +44,27 @@ account-emails: Reset requested
 account-emails: Unknown address
 announcements-ui: Expired listed
 announcements-ui: German
+announcements-ui: Options for a new announcement
 announcements-ui: Save
+announcements-ui: Sent announcement
 announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+announcements: Booking counts as activity
 announcements: Created
+announcements: Deactivated account
+announcements: Edit does not send again
+announcements: Email to a role
 announcements: Last day before first day
 announcements: Last day included
 announcements: Last role deleted
 announcements: Missing title
+announcements: No email by default
 announcements: Not yet visible
+announcements: Only active users
 announcements: Pinned on top
 announcements: Roles
+announcements: Sending logged
+announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Booking until midnight

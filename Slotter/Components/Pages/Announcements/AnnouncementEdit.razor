@@ -1,8 +1,10 @@
 @page "/announcements/new"
 @page "/announcements/{Id:int}"
 @inject AnnouncementService Service
+@inject AnnouncementEmailSender EmailSender
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
+@inject Slotter.Bookings.LocalClock Clock
 
 <AppPageTitle Title="@Title"/>
 
@@ -58,6 +60,35 @@ else if (model is not null)
             }
         </MudPaper>
 
+        @* Without email delivery a new announcement cannot be sent; an existing one still shows whether it was sent. *@
+        @if (model.Id != 0 || EmailSender.Enabled)
+        {
+        <MudPaper Class="pa-4" Outlined="true" data-testid="ann-email">
+            <MudText Typo="Typo.h6">@L["Ann_Form_Email"]</MudText>
+            @if (model.Id == 0)
+            {
+                <MudSwitch @bind-Value="sendEmail" Label="@L["Ann_Form_SendEmail"]" Color="Color.Primary" data-testid="ann-send-email"/>
+                <MudText Typo="Typo.caption" Class="d-block">@L["Ann_Form_SendEmailHelp"]</MudText>
+                @if (sendEmail)
+                {
+                    <MudSwitch @bind-Value="activeOnly" Label="@L["Ann_Form_ActiveOnly"]" Color="Color.Primary" Class="mt-2" data-testid="ann-active-only"/>
+                    @if (activeOnly)
+                    {
+                        <MudNumericField T="int" @bind-Value="activeDays" Label="@L["Ann_Form_ActiveDays"]" HelperText="@L["Ann_Form_ActiveDaysHelp"]"
+                                         Min="1" Max="AnnouncementRules.MaxActiveDays" Style="max-width: 220px" data-testid="ann-active-days"
+                                         Error="@HasError(AnnouncementFields.ActiveDays)" ErrorText="@ErrorText(AnnouncementFields.ActiveDays)"/>
+                    }
+                }
+            }
+            else
+            {
+                <MudText data-testid="ann-email-status">
+                    @(model.EmailSentAt is { } sent ? L["Ann_Form_EmailSent", Local(sent), model.EmailRecipients ?? 0] : L["Ann_Form_EmailNotSent"])
+                </MudText>
+            }
+        </MudPaper>
+        }
+
         @foreach (var message in Messages(AnnouncementFields.General))
         {
             <MudAlert Severity="Severity.Error">@message</MudAlert>
@@ -84,6 +115,9 @@ else if (model is not null)
     private List<AnnouncementIssue> errors = [];
     private bool notFound;
     private bool saving;
+    private bool sendEmail;
+    private bool activeOnly;
+    private int activeDays = 90;
 
     private string Title => Id is null ? L["Ann_Form_TitleNew"] : L["Ann_Form_TitleEdit"];
 
@@ -126,7 +160,8 @@ else if (model is not null)
         {
             model!.VisibleFrom = from is { } f ? DateOnly.FromDateTime(f) : null;
             model.VisibleUntil = until is { } u ? DateOnly.FromDateTime(u) : null;
-            var result = await Service.SaveAsync((await AuthState).User, model);
+            var email = model.Id == 0 && sendEmail ? new AnnouncementEmail(activeOnly ? activeDays : null) : null;
+            var result = await Service.SaveAsync((await AuthState).User, model, email);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {
@@ -142,6 +177,8 @@ else if (model is not null)
             saving = false;
         }
     }
+
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g", System.Globalization.CultureInfo.CurrentCulture);
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 
