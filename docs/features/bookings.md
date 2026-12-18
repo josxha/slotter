@@ -39,7 +39,7 @@ Holders of "View bookings" and administrators see the tabs **My bookings** and *
 
 ## Payment status
 
-Bookings with a total above 0 show **paid** or **not paid** on the booking page and in both lists. Holders of "Book for others" use **Mark as paid** or **Mark as not paid** on the booking page, e.g. after payment at the desk; the page shows when and by whom. Each change appears in the history and the [event log](event-log.md). Slotter does not collect payments. **All bookings** also filters by payment status. Rules: [payment status in the bookings spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-payment-status/specs/bookings/spec.md).
+Bookings with a total above 0 show **paid** or **not paid** on the booking page and in both lists. Holders of "Book for others" use **Mark as paid** or **Mark as not paid** on the booking page, e.g. after payment at the desk; the page shows when and by whom. Each change appears in the history and the [event log](event-log.md). Slotter does not collect payments. **All bookings** also filters by payment status. Rules: [payment status in the bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md).
 
 ## Cancel
 
