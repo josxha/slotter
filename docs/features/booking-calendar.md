@@ -46,4 +46,4 @@ Selecting a time needs a mouse, pen or touch. With the keyboard, open the resour
 
 ## Rules
 
-[booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/changes/refine-booking-calendar-display/specs/booking-calendar/spec.md).
+[booking-calendar spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-calendar/spec.md).
