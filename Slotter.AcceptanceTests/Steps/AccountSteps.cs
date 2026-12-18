@@ -1,8 +1,11 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
+using Slotter.Data;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -89,6 +92,39 @@ public sealed class AccountSteps(SlotterDriver driver)
 
         var shown = driver.ShownPages.Where(p => !p.Denied).Select(p => p.Path).ToList();
         Assert.True(shown.Count == 0, $"Not denied: {string.Join(", ", shown)}");
+    }
+
+    /// <summary>The administrator who arranges the data is the only member, and the one acting.</summary>
+    [Given(@"^`Administrator` has exactly one member$")]
+    public async Task AdministratorHasExactlyOneMember()
+    {
+        await driver.ActAsAdministratorAsync();
+        Assert.Equal([SlotterDriver.AdminName], await AdministratorNamesAsync());
+    }
+
+    [When(@"^that member deletes their own account$")]
+    public async Task DeletesOwnAccount()
+    {
+        await driver.ActAsync();
+        var page = await driver.GotoAsync("/account/manage/delete-personal-data");
+        await page.GetByLabel(driver.Text("Field_Password")).FillAsync(SlotterDriver.Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("DeletePersonalData_Submit") }).ClickAsync();
+    }
+
+    /// <summary>The message is shown on the page and the account still exists as administrator.</summary>
+    [Then(@"^the deletion is rejected with a message that at least one administrator is required$")]
+    public async Task DeletionRejectedLastAdministrator()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("DeletePersonalData_LastAdministrator") })).ToBeVisibleAsync();
+        Assert.Equal([SlotterDriver.AdminName], await AdministratorNamesAsync());
+    }
+
+    private async Task<List<string?>> AdministratorNamesAsync()
+    {
+        using var scope = driver.Server.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        return (await users.GetUsersInRoleAsync(Roles.Administrator)).Select(u => u.UserName).ToList();
     }
 
     private static List<string> Permissions(string list) => Patterns.Quoted(list).Select(SlotterDriver.Permission).ToList();

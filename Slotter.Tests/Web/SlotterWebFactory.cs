@@ -27,6 +27,9 @@ public class SlotterWebFactory(IReadOnlyDictionary<string, string>? settings = n
 
     private readonly TestDatabase _database = TestDatabase.Create();
 
+    /// <summary>Connection string of the test database, e.g. to start a second instance on the same data.</summary>
+    public string ConnectionString => _database.ConnectionString;
+
     private IHost? _host;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

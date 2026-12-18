@@ -45,7 +45,9 @@
         var result = await UserManager.ChangeEmailAsync(user, Email, code);
         if (!result.Succeeded)
         {
-            message = L["ConfirmEmailChange_Error"];
+            message = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+                ? L["ConfirmEmailChange_InUse"]
+                : L["ConfirmEmailChange_Error"];
             return;
         }
 
