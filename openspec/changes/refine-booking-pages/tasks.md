@@ -7,7 +7,8 @@
 ## 2. Booking page
 
 - [x] 2.1 Start time label with weekday and date without year (unit tests for de and en); verified by the "Two-day lending" scenario
-- [x] 2.2 Notice severity from the selection; verified by "Notice without conflict" and "Notice with conflict"
+- [x] 2.2 Notice severity from the selection; verified by "Notice without conflict"
+- [x] 2.3 Notices only for blocked times of all instances; warning only for the resource of the booking (unit, service and bUnit tests); verified by "One of two printers blocked" and "Blocked resource of the group not chosen"
 
 ## 3. Docs
 

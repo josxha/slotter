@@ -638,8 +638,22 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason, blocked);
     }
 
-    [Then(@"^the note names ""([^""]+)""$")]
-    public async Task NoteNames(string text) => await Expect((await driver.PageAsync()).GetByTestId("blocked-notes")).ToContainTextAsync(text);
+    /// <summary>The day picker shows the free days first; the notes load with them.</summary>
+    [Then(@"^no note about a blocked time is shown and Monday is selectable$")]
+    public async Task NoNote()
+    {
+        var page = await driver.PageAsync();
+        await Expect(DayButton(page, At("00:00"))).ToBeEnabledAsync();
+        await Expect(page.GetByTestId("blocked-note")).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" is blocked Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)"" and ""([^""]+)"" is free$")]
+    public async Task OneBlockedOtherFree(string blocked, string start, string end, string reason, string free)
+    {
+        await ResourceAsync(blocked, Printing);
+        await ResourceAsync(free, Printing);
+        await driver.CreateBlockedTimeAsync([blocked], At(start), At(end), reason);
+    }
 
     [Given(@"^""([^""]+)"" is free Monday (\d\d:\d\d)–(\d\d:\d\d) for ""(\w+)""$")]
     public async Task FreeFor(string resource, string start, string end, string userName)

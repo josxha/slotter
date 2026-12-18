@@ -22,5 +22,12 @@ public sealed class BlockedTimeNoticeTests
         Assert.False(Notice(null).Overlaps(Monday, Monday.AddHours(8)));
     }
 
-    private static BlockedTimeNotice Notice(DateTime? end) => new("Laser cutter", Monday.AddHours(8), end, "Maintenance", 1, 1);
+    [Theory]
+    [InlineData(1, 13, true)]
+    [InlineData(2, 13, false)]
+    [InlineData(1, 7, false)]
+    public void Conflicts_only_for_the_resource_of_the_booking(int resourceId, int start, bool expected) =>
+        Assert.Equal(expected, Notice(Monday.AddHours(18)).ConflictsWith(resourceId, Monday.AddHours(start), Monday.AddHours(start + 1)));
+
+    private static BlockedTimeNotice Notice(DateTime? end) => new(1, "Laser cutter", Monday.AddHours(8), end, "Maintenance");
 }

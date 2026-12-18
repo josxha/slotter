@@ -91,8 +91,7 @@
                                 <MudAlert Severity="@(Conflicts(b) ? Severity.Warning : Severity.Info)" Dense="true" data-testid="blocked-note">
                                     @(b.End is null
                                         ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
-                                        : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])@(b.IsPartial
-                                        ? $" ({L["Book_BlockedInstances", b.Blocked, b.Instances]})" : "")
+                                        : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])
                                 </MudAlert>
                             }
                         </div>
@@ -546,9 +545,13 @@
 
     private string SlotText(DateTime at) => BookingFormat.StartTime(at, at.AddMinutes(DurationMinutes ?? 0), L);
 
-    /// <summary>The blocked time overlaps the selected start time and duration; without a selected start it is information only.</summary>
+    /// <summary>
+    /// The blocked time concerns the resource of the booking (the selected one or the chosen one of "any") and overlaps the selected
+    /// start time and duration; without a selected start it is information only.
+    /// </summary>
     private bool Conflicts(BlockedTimeNotice notice) =>
-        start is { } s && DurationMinutes is { } minutes && notice.Overlaps(s, s.AddMinutes(minutes));
+        start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
+        && notice.ConflictsWith(input.Resource.Id, s, s.AddMinutes(minutes));
 
     private BookingRequest? BuildRequest(string userId) =>
         start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input

@@ -198,6 +198,7 @@ booking-emails: Start moved
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
+booking-ui: Blocked resource of the group not chosen
 booking-ui: Book without access
 booking-ui: Booking stores the chosen resource
 booking-ui: Broken machine
@@ -224,7 +225,6 @@ booking-ui: Navigation entry and title
 booking-ui: No ID in my bookings
 booking-ui: No any with one resource
 booking-ui: No tab for bookings made for others
-booking-ui: Notice with conflict
 booking-ui: Notice without conflict
 booking-ui: One free resource of a group is enough
 booking-ui: One of two printers blocked
