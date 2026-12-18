@@ -318,7 +318,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(v => v.Phase).HasConversion<string>().HasMaxLength(16);
             e.Property(v => v.FilledBy).HasConversion<string>().HasMaxLength(16);
             e.Property(v => v.GivenBy).HasConversion<string>().HasMaxLength(16);
-            e.Property(v => v.Value).HasMaxLength(BookingAttributeDefinition.MaxMaxLength * 4).IsRequired();
+            // Unbounded: a checklist is a JSON array of up to 30 items of 200 characters, escaped by the serializer.
+            e.Property(v => v.Value).IsRequired();
             e.Property(v => v.Items).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
             e.HasOne<BookingField>().WithMany().HasForeignKey(v => v.FieldId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.GivenById).OnDelete(DeleteBehavior.SetNull);

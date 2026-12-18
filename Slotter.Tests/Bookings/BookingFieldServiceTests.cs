@@ -216,6 +216,23 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Longest_checklist_with_non_ascii_items_is_stored()
+    {
+        await InitWithDeskAsync();
+        var items = Enumerable.Range(0, BookingField.MaxChecklistItems)
+            .Select(i => i.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + new string('ä', BookingField.LabelMaxLength - 2)).ToArray();
+        var (camera, fields) = await ResourceWithAsync("Camera", new BookingField
+        {
+            Label = "Parts", Type = BookingAttributeType.Checklist, Choices = [.. items], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff,
+        });
+        var id = await EndedBookingAsync(camera);
+
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Parts", System.Text.Json.JsonSerializer.Serialize(items))))).Succeeded);
+
+        Assert.Empty(BookingFieldRules.Missing(Assert.Single((await Bookings.GetAsync(Admin, id))!.Booking.FieldValues)));
+    }
+
+    [Fact]
     public async Task Event_booking_takes_feedback_of_the_responsible_user()
     {
         await InitWithDeskAsync();
