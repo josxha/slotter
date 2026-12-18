@@ -1,6 +1,6 @@
 # Resource groups
 
-Groups order and filter the resource list, e.g. "3D printing" or "Laser cutting". They grant no permissions and resources inherit no settings from them. Path: **Administration → Resource groups** (`/resource-groups`). Requires the permission "Manage resources".
+Groups order and filter the resource list, e.g. "3D printing" or "Laser cutting". They grant no permissions and resources inherit no settings from them. Path: **Resources → Resource groups** (`/resource-groups`). Requires the permission "Manage resources".
 
 ## Create or edit a group
 

@@ -45,7 +45,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User {UserName} logged in via OIDC.", sync.User.UserName);
-            RedirectManager.RedirectTo(ReturnUrl);
+            await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, sync.User);
         }
         else if (result.IsLockedOut)
         {
