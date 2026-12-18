@@ -78,10 +78,14 @@ public sealed class ResourceService(
             .Include(r => r.Options).ThenInclude(a => a.Option!).ThenInclude(o => o.Values).ThenInclude(v => v.Roles)
             .Include(r => r.Roles)
             .Include(r => r.RoleSchedules)
+            .Include(r => r.BookingFields)
+            .Include(r => r.Group!).ThenInclude(g => g.BookingFields)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
         if (resource is not null)
         {
+            resource.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
+            resource.Group?.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
             resource.Options = resource.Options.OrderBy(a => a.Option?.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
             {
@@ -175,6 +179,7 @@ public sealed class ResourceService(
                 .Include(r => r.Options)
                 .Include(r => r.Roles)
                 .Include(r => r.RoleSchedules)
+                .Include(r => r.BookingFields)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(r => r.Id == input.Id, ct);
             if (existing is null)
@@ -186,6 +191,7 @@ public sealed class ResourceService(
         }
 
         Copy(input, entity);
+        db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
         // ResourceRules has trimmed and validated the new options.
         var created = input.NewOptions.Select(n => n.ToOption()).ToList();
         foreach (var option in created)

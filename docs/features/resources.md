@@ -4,7 +4,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
 
 ## Create or edit a resource
 
-1. Open **Resources** and select **New resource**, an existing resource, or **Copy** on a resource. A copy takes all settings, options and roles and the name with "(copy)"; nothing is saved before you save.
+1. Open **Resources** and select **New resource**, an existing resource, or **Copy** on a resource. A copy takes all settings, options, roles and booking fields and the name with "(copy)"; nothing is saved before you save.
 2. Enter the data:
 
     | Field | Meaning |
@@ -28,7 +28,8 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
 5. Set **booking access** (see below).
 6. Optional: add **options** (e.g. "Material") defined on the [options page](resource-options.md). Check **Required** if a value must be chosen when booking. Only one assigned option may contain values that replace the resource price.
     - **New option** creates an option in the form: enter its name and the values (Enter after each). It is created and assigned when you save the resource. Its values cost 0 and are usable by all; set prices and access on the options page.
-7. Save. Errors are shown at the fields; nothing is saved while errors exist.
+7. Optional: add **booking fields** asked when booking or as feedback ([Booking fields and feedback](booking-fields.md)).
+8. Save. Errors are shown at the fields; nothing is saved while errors exist.
 
 ## Who may book
 

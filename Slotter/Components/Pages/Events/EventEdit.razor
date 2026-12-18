@@ -41,13 +41,13 @@ else if (loaded)
                               Error="@HasError(EventFields.Description)" ErrorText="@ErrorText(EventFields.Description)"/>
 
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                    <MudDatePicker @bind-Date="StartDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
                                    Error="@HasError(EventFields.Start)" ErrorText="@ErrorText(EventFields.Start)" data-testid="start-date"/>
-                    <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                    <MudTimePicker @bind-Time="StartTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="start-time"/>
-                    <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                    <MudDatePicker @bind-Date="EndDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
                                    Error="@HasError(EventFields.End)" ErrorText="@ErrorText(EventFields.End)" data-testid="end-date"/>
-                    <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                    <MudTimePicker @bind-Time="EndTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="end-time"/>
                 </MudStack>
 
@@ -118,8 +118,14 @@ else if (loaded)
 
         <MudPaper Class="pa-4" Outlined="true" data-testid="registration-settings">
             <MudStack Spacing="3">
-                <MudSwitch T="bool" @bind-Value="registrationEnabled" Color="Color.Primary" Label="@L["Event_Field_Registration"]" Disabled="Locked"
-                           data-testid="registration-enabled"/>
+                <MudText Typo="Typo.subtitle1">@L["Event_Field_Registration"]</MudText>
+                <MudRadioGroup T="RegistrationChoice" @bind-Value="Registration" Disabled="Locked" data-testid="registration-choice">
+                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.None" Color="Color.Primary">@L["Event_Registration_None"]</MudRadio>
+                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.AllUsers" Color="Color.Primary">@L["Event_Registration_AllUsers"]</MudRadio>
+                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.Roles" Color="Color.Primary" data-testid="access-roles">
+                        @L["Event_Registration_Roles"]
+                    </MudRadio>
+                </MudRadioGroup>
                 @foreach (var message in Messages(EventFields.Registration))
                 {
                     <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
@@ -127,12 +133,6 @@ else if (loaded)
                 @if (registrationEnabled)
                 {
                     <MudText Typo="Typo.body2">@L["Event_RegistrationHelp"]</MudText>
-                    <MudRadioGroup T="EventRegistrationAccess" @bind-Value="access" Disabled="Locked">
-                        <MudRadio T="EventRegistrationAccess" Value="EventRegistrationAccess.AllUsers" Color="Color.Primary">@L["Event_History_AccessAll"]</MudRadio>
-                        <MudRadio T="EventRegistrationAccess" Value="EventRegistrationAccess.Roles" Color="Color.Primary" data-testid="access-roles">
-                            @L["Event_AccessRoles"]
-                        </MudRadio>
-                    </MudRadioGroup>
                     @if (access == EventRegistrationAccess.Roles)
                     {
                         <MudSelect T="string" @bind-SelectedValues="accessRoles" MultiSelection="true" Label="@L["Event_Field_RegistrationAccess"]"
@@ -158,59 +158,10 @@ else if (loaded)
                     {
                         <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
                     }
-                    @for (var i = 0; i < questions.Count; i++)
-                    {
-                        var index = i;
-                        var q = questions[index];
-                        <MudPaper Class="pa-3" Outlined="true" data-testid="question">
-                            <MudStack Spacing="2">
-                                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                                    <MudTextField @bind-Value="q.Label" Label="@L["Event_Question_Label"]" MaxLength="EventQuestion.LabelMaxLength"
-                                                  Disabled="Locked" Class="flex-grow-1" data-testid="question-label"
-                                                  Error="@HasError(EventFields.Question(index))" ErrorText="@ErrorText(EventFields.Question(index))"/>
-                                    <MudSelect T="BookingAttributeType" @bind-Value="q.Type" Label="@L["Event_Question_Type"]" Disabled="Locked"
-                                               Style="max-width: 10rem" data-testid="question-type">
-                                        @foreach (var type in Enum.GetValues<BookingAttributeType>())
-                                        {
-                                            <MudSelectItem T="BookingAttributeType" Value="type">@L[$"Event_QuestionType_{type}"]</MudSelectItem>
-                                        }
-                                    </MudSelect>
-                                    <MudCheckBox T="bool" @bind-Value="q.Required" Label="@L["Event_Question_Required"]" Color="Color.Primary" Disabled="Locked"
-                                                 data-testid="question-required"/>
-                                    @if (!Locked)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="index == 0"
-                                                       OnClick="() => Move(index, -1)" aria-label="@L["Event_Question_Up"]"/>
-                                        <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Disabled="index == questions.Count - 1"
-                                                       OnClick="() => Move(index, 1)" aria-label="@L["Event_Question_Down"]"/>
-                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                                       OnClick="() => questions.RemoveAt(index)" aria-label="@L["Res_Delete"]"/>
-                                    }
-                                </MudStack>
-                                @if (q.Type == BookingAttributeType.Text)
-                                {
-                                    <MudNumericField T="int" @bind-Value="q.MaxLength" Label="@L["Event_Question_MaxLength"]" Min="1"
-                                                     Max="EventQuestion.MaxTextLength" Disabled="Locked" Style="max-width: 12rem"/>
-                                }
-                                else if (q.Type == BookingAttributeType.Select)
-                                {
-                                    <MudTextField @bind-Value="q.Choices" Label="@L["Event_Question_Choices"]" HelperText="@L["Event_Question_ChoicesHelp"]"
-                                                  Lines="3" MaxLines="12" Sizing="InputSizing.Auto" Disabled="Locked" data-testid="question-choices"/>
-                                }
-                                <MudTextField @bind-Value="q.Url" Label="@L["Event_Question_Url"]" HelperText="@L["Event_Question_UrlHelp"]"
-                                              MaxLength="EventQuestion.UrlMaxLength" Disabled="Locked" data-testid="question-url"/>
-                            </MudStack>
-                        </MudPaper>
-                    }
-                    @if (!Locked && questions.Count < EventQuestion.MaxCount)
-                    {
-                        <div>
-                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="() => questions.Add(new QuestionModel())"
-                                       data-testid="add-question">
-                                @L["Event_Question_Add"]
-                            </MudButton>
-                        </div>
-                    }
+                    <FieldListEditor Fields="questions" Disabled="Locked" MaxCount="EventQuestion.MaxCount" MaxLabelLength="EventQuestion.LabelMaxLength"
+                                     MaxTextLength="EventQuestion.MaxTextLength" MaxUrlLength="EventQuestion.UrlMaxLength" TestId="question"
+                                     Error="i => HasError(EventFields.Question(i)) ? ErrorText(EventFields.Question(i)) : null"
+                                     LabelText="@L["Event_Question_Label"]" AddText="@L["Event_Question_Add"]" UrlHelp="@L["Event_Question_UrlHelp"]"/>
                 }
             </MudStack>
         </MudPaper>
@@ -275,13 +226,14 @@ else if (loaded)
     private EventRegistrationAccess access;
     private IReadOnlyCollection<string> accessRoles = [];
     private string? completionRole;
-    private List<QuestionModel> questions = [];
+    private List<FieldModel> questions = [];
     private string? name;
     private string? description;
     private DateTime? startDate;
     private TimeSpan? startTime;
     private DateTime? endDate;
     private TimeSpan? endTime;
+
     private int? places;
     private decimal? fee;
     private BookingPerson? responsible;
@@ -297,6 +249,56 @@ else if (loaded)
     private bool loaded;
     private bool notFound;
     private bool saving;
+
+    /// <summary>One choice in the form for <see cref="registrationEnabled"/> and <see cref="access"/>.</summary>
+    private enum RegistrationChoice { None, AllUsers, Roles }
+
+    private RegistrationChoice Registration
+    {
+        get => !registrationEnabled ? RegistrationChoice.None
+            : access == EventRegistrationAccess.Roles ? RegistrationChoice.Roles : RegistrationChoice.AllUsers;
+        set
+        {
+            registrationEnabled = value != RegistrationChoice.None;
+            if (registrationEnabled)
+            {
+                access = value == RegistrationChoice.Roles ? EventRegistrationAccess.Roles : EventRegistrationAccess.AllUsers;
+            }
+        }
+    }
+
+    // Start and end pickers keep the duration (EventDuration).
+    private DateTime? StartDate { get => startDate; set => SetStart(value, startTime); }
+    private TimeSpan? StartTime { get => startTime; set => SetStart(startDate, value); }
+    private DateTime? EndDate { get => endDate; set => SetEnd(value, endTime); }
+    private TimeSpan? EndTime { get => endTime; set => SetEnd(endDate, value); }
+
+    private static DateTime? Combine(DateTime? date, TimeSpan? time) => date is { } d && time is { } t ? d.Date + t : null;
+
+    private void SetStart(DateTime? date, TimeSpan? time)
+    {
+        if (Combine(startDate, startTime) is { } start && Combine(endDate, endTime) is { } end && Combine(date, time) is { } newStart)
+        {
+            var moved = EventDuration.MoveStart(start, end, newStart);
+            (endDate, endTime) = (moved.End.Date, moved.End.TimeOfDay);
+        }
+        (startDate, startTime) = (date, time);
+    }
+
+
+    private void SetEnd(DateTime? date, TimeSpan? time)
+    {
+        if (Combine(startDate, startTime) is { } start && Combine(endDate, endTime) is { } end && Combine(date, time) is { } newEnd)
+        {
+            // A running event keeps its start; the service rejects a changed start in the past, so the error stays at the end.
+            if (start >= Clock.Now)
+            {
+                var moved = EventDuration.MoveEnd(start, end, newEnd);
+                (startDate, startTime) = (moved.Start.Date, moved.Start.TimeOfDay);
+            }
+        }
+        (endDate, endTime) = (date, time);
+    }
 
     private string Title => Id is null ? L["Event_Form_TitleNew"] : L["Event_Form_TitleEdit"];
 
@@ -353,41 +355,12 @@ else if (loaded)
         instances = ev.Resources.Where(r => r.Instances is not null).ToDictionary(r => r.ResourceId, r => r.Instances!.Value);
         (registrationEnabled, access, accessRoles, completionRole) =
             (ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds.ToList(), ev.CompletionRoleId);
-        questions = ev.Questions.Select(QuestionModel.From).ToList();
+        questions = ev.Questions.Select(FieldModel.From).ToList();
     }
 
     private string BackHref => Id is { } id ? $"events/{id}" : "events?tab=manage";
 
     private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-
-    private void Move(int index, int delta)
-    {
-        (questions[index], questions[index + delta]) = (questions[index + delta], questions[index]);
-    }
-
-    /// <summary>Editable question; choices one per line.</summary>
-    private sealed class QuestionModel
-    {
-        public string? Label { get; set; }
-
-        public BookingAttributeType Type { get; set; } = BookingAttributeType.Checkbox;
-
-        public bool Required { get; set; }
-
-        public int MaxLength { get; set; } = BookingAttributeDefinition.DefaultMaxLength;
-
-        public string? Choices { get; set; }
-
-        public string? Url { get; set; }
-
-        public static QuestionModel From(EventQuestion q) => new()
-        {
-            Label = q.Label, Type = q.Type, Required = q.Required, MaxLength = q.MaxLength, Choices = string.Join("\n", q.Choices), Url = q.Url,
-        };
-
-        public EventQuestionInput ToInput() => new(Label, Type, Required, MaxLength,
-            (Choices ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), Url);
-    }
 
     private HashSet<int> Selected(EventResourceMode mode) => mode == EventResourceMode.Use ? uses : blocks;
 

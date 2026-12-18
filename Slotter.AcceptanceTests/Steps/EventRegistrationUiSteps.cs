@@ -141,13 +141,26 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await Expect(CompletedBox(page, userName)).ToBeCheckedAsync();
     }
 
-    [When(@"^the user turns on ""Registration"", adds a required checkbox ""([^""]+)"" with link `([^`]+)` and saves$")]
+    /// <summary>Opens the new event form as the manager unless it is open, then selects a registration option.</summary>
+    [When(@"^the user selects ""([^""]+)""$")]
+    public async Task SelectsRegistration(string option)
+    {
+        var page = await driver.PageAsync();
+        if (!new Uri(page.Url).AbsolutePath.EndsWith("/events/new", StringComparison.Ordinal))
+        {
+            await driver.EnsureUserAsync(Manager, Permissions.ManageEvents);
+            page = await OpenAsync(Manager, "/events/new");
+        }
+        var radio = page.GetByTestId("registration-choice").GetByRole(AriaRole.Radio, new() { Name = option, Exact = true });
+        await radio.CheckAsync();
+        await Expect(radio).ToBeCheckedAsync();
+    }
+
+    [When(@"^the user adds a required checkbox ""([^""]+)"" with link `([^`]+)` and saves$")]
     public async Task AddsQuizQuestion(string label, string url)
     {
-        await driver.EnsureUserAsync(Manager, Permissions.ManageEvents);
-        var page = await OpenAsync(Manager, "/events/new");
+        var page = await driver.PageAsync();
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Event_Field_Name")), "Resin workshop");
-        await page.GetByLabel(driver.Text("Event_Field_Registration")).CheckAsync();
         await page.GetByTestId("add-question").ClickAsync();
         var question = page.GetByTestId("question");
         await SlotterDriver.FillAsync(question.GetByLabel(driver.Text("Event_Question_Label")), label);
@@ -158,6 +171,23 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         await page.GetByTestId("save").ClickAsync();
         await Expect(page.GetByText(driver.Text("Event_Saved"), new() { Exact = true })).ToBeVisibleAsync();
         (_name, _url) = (label, url);
+    }
+
+    [Then(@"^the completion role and the questions are not shown$")]
+    public async Task RegistrationSettingsHidden()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("completion-role")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("add-question")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("access-role-select")).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the role selection is shown$")]
+    public async Task RoleSelectionShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("access-role-select")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("completion-role")).ToBeVisibleAsync();
     }
 
     [Then(@"^the event page shows the question with the label as link$")]

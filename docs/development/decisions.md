@@ -330,6 +330,13 @@ Format:
 - Decision: A booking has exactly one resource; the resource, its name, its price per hour and the option values move onto `Booking` (`BookingItem` is removed, `BookingItemValue` becomes `BookingValue`). Several resources at the same time are several bookings, each checked and saved under the write lock. The migration `OneResourcePerBooking` deletes bookings with several resources and moves the single item onto the booking; its down migration is not supported. Deleting a resource deletes its bookings and sends the cancellation email for upcoming ones. History entries keep their stored field name. Supersedes the several-resources part of 023; the conflict check under the write lock and polled reminders stay. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md). Alternative: keep `BookingItem` with a unique index on `BookingId` (keeps the join and code paths for a 1:1 relation).
 - Consequences: Bookings with several resources are lost on update; this is a one-time exception, other schema changes migrate existing data. Booking several resources at once is no longer atomic.
 
+## 046 – Booking fields as rows per resource or group, answers per booking and field
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Resources and groups get their own booking questions and feedback fields (change `add-booking-fields`). Answers must outlive changes of the fields, and fields answered by user and staff need two answers.
+- Decision: One table `BookingFields` with either `ResourceId` or `ResourceGroupId` (check constraint). Edits keep field ids, so answers stay linked. Answers are rows of `BookingFieldValues` keyed by booking and field (nullable, set null when the field is deleted) with label, type, phase, who answered and, for checklists, all items at answering time. `Value` is unbounded `text`: a checklist answer is a JSON array of up to 30 items whose escaped length has no useful limit. The field type extends the booking attribute type with `Checklist`, so values are checked and entered like attributes; the question editor of events is shared by resource, group and event forms. Completion is `CompletedAt` and `CompletedById` on the booking. Alternatives: separate tables for resource and group fields (duplicate code), answers as JSON on the booking (no link to the field, harder to move).
+- Consequences: Answers do not depend on how the booking stores its resource; a booking asks the fields of its one resource and its group (045). Anonymizing a booking deletes its answers and the completing user.
+
 ## 047 – One orphan branch for pull request screenshots
 - Date: 2026-12-18
 - Status: Accepted

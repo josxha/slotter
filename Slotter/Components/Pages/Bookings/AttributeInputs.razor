@@ -1,6 +1,6 @@
 @using System.Globalization
 
-@* Input fields for booking attributes or event questions. Errors are keyed by BookingFields.Attribute(key) and shown when ShowErrors is set. *@
+@* Input fields for booking attributes, booking fields or event questions. Errors are keyed by BookingFields.Attribute(key) and shown when ShowErrors is set. *@
 @foreach (var definition in Definitions)
 {
     var key = definition.Key;
@@ -27,6 +27,23 @@
                         <span> *</span>
                     }
                 </MudCheckBox>
+                @if (error is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@error</MudText>
+                }
+            </div>
+            break;
+        case BookingAttributeType.Checklist:
+            var checkedItems = BookingAttributeRules.ChecklistItems(Values.GetValueOrDefault(key)) ?? [];
+            <div data-testid="@($"attribute-{key}")">
+                <MudText Typo="Typo.subtitle2">@label</MudText>
+                @foreach (var choice in definition.Choices)
+                {
+                    var item = choice.Value;
+                    <MudCheckBox T="bool" Value="@checkedItems.Contains(item)" Label="@item" Color="Color.Primary" Disabled="Disabled" Dense="true"
+                                 ValueChanged="v => ChangedAsync(key, Toggle(definition, checkedItems, item, v))"/>
+                }
+                <AttributeLink Definition="definition" Label="@label"/>
                 @if (error is not null)
                 {
                     <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block ml-4">@error</MudText>
@@ -69,6 +86,10 @@
 
     /// <summary>Called after a value changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static string Toggle(BookingAttributeDefinition definition, List<string> checkedItems, string item, bool on) =>
+        BookingAttributeRules.ChecklistValue(definition.Choices.Select(c => c.Value),
+            on ? checkedItems.Append(item) : checkedItems.Where(i => i != item));
 
     private async Task ChangedAsync(string key, string? value)
     {

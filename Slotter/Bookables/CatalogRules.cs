@@ -16,6 +16,7 @@ public static class ResourceGroupRules
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, ResourceGroup.DescriptionMaxLength));
         }
 
+        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(g.BookingFields)));
         return issues;
     }
 

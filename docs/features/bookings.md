@@ -13,7 +13,7 @@ The page shows one step after the other:
 3. **Day**: the calendar starts with the current month. Only days with at least one free start time can be selected. A note shows when the month has none. Above the calendar, a note lists the [blocked times](blocked-times.md) of the selected resource (or the resources of **any**) in the shown month with period and reason.
 4. **Start time**: every free start of the day as "start–end". A start is free if the resource is open for the whole time and not booked out or blocked, and the start lies in the running slot or later. Buffer times of a resource keep time free around its bookings. For **any**, one resource of the group is enough.
 5. **Resource** (only with **any**): after selecting a start time, select one of the resources of the group that are free at that time, with price per hour. The first one is preselected. If none is free any more (booked meanwhile), the page returns to the start times.
-6. **Details**: select a value for each option of the resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per hour and the total are shown. **Book** is enabled when the booking is possible.
+6. **Details**: select a value for each option of the resource (e.g. "Material"; `*` marks required options, only values you may use are listed), enter a note (at most 2000 characters), fill in the booking attributes the operator configured (e.g. accept the terms of use, "Paid via") and the [booking fields](booking-fields.md) of the resource and switch off **Send reminder** if needed; the text below it says how long before the start the reminder is sent. The price per hour and the total are shown. **Book** is enabled when the booking is possible.
 
 Holders of "Ignore buffer times" or "Ignore minimum duration" are offered times that break these rules; the details step shows a warning and the booking can still be saved.
 
@@ -33,7 +33,7 @@ Holders of "View bookings" and administrators see the tabs **My bookings** and *
 
 ## Booking page
 
-`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
+`/bookings/<id>` shows time, user, booking user, note, attributes and booking field answers, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" or "Complete bookings" and administrators. After the end it also shows feedback and **Complete** ([Booking fields and feedback](booking-fields.md)). "Book for others" alone does not open bookings of other users, also not bookings you made for them.
 
 **History** lists the creation, every change and the cancellation with time and the user who made it, newest first. Open an entry to see the changed fields: removed lines in red with `−`, added lines in green with `+`. Changes made before the history existed are not listed.
 
