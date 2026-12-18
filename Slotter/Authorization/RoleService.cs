@@ -43,10 +43,10 @@ public sealed class RoleService(
     LocalClock clock)
 {
     public const int SearchMinLength = UserSearch.MinLength;
+    public const int SearchMaxResults = UserSearch.MaxResults;
 
     /// <summary>Members per page on the role form.</summary>
     public const int MemberPageSize = 25;
-    public const int SearchMaxResults = UserSearch.MaxResults;
 
     /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
     public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)

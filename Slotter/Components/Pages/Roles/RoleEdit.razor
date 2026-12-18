@@ -249,7 +249,15 @@ else if (loaded)
     private async Task MemberTermChanged(string? value)
     {
         memberTerm = value;
-        await ReloadMembersAsync();
+        // A changed search starts on the first page; the grid only falls back by itself when the page lies past the end.
+        if (memberGrid is { CurrentPage: > 0 })
+        {
+            memberGrid.NavigateTo(Page.First);
+        }
+        else
+        {
+            await ReloadMembersAsync();
+        }
     }
 
     private async Task ReloadMembersAsync()

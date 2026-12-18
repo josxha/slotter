@@ -60,7 +60,6 @@ public sealed class RoleSteps(SlotterDriver driver)
         await driver.CreateUserAsync(AccountSteps.DefaultUser, [SlotterDriver.Permission(held1), SlotterDriver.Permission(held2)]);
     }
 
-    /// <summary>A user no step arranged holds "manage roles" and the permission to grant.</summary>
     [Given(@"^the role ""([^""]+)"" has (\d+) members$")]
     public async Task RoleHasMembers(string role, int count)
     {
@@ -114,6 +113,7 @@ public sealed class RoleSteps(SlotterDriver driver)
         await Expect(MemberRows(grid).First).ToContainTextAsync(member);
     }
 
+    /// <summary>A user no step arranged holds "manage roles" and the permission to grant.</summary>
     [When(@"^the user creates ""([^""]+)"", checks ""([^""]+)"" and saves$")]
     public async Task CreateRole(string name, string permission)
     {

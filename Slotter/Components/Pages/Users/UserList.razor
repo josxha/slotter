@@ -90,7 +90,17 @@
 
     private async Task ReloadAsync()
     {
-        if (grid is not null)
+        if (grid is null)
+        {
+            return;
+        }
+
+        // A changed filter starts on the first page; the grid only falls back by itself when the page lies past the end.
+        if (grid.CurrentPage > 0)
+        {
+            grid.NavigateTo(Page.First);
+        }
+        else
         {
             await grid.ReloadServerData();
         }
