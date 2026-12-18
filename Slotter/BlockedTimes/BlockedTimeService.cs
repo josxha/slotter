@@ -42,7 +42,7 @@ public static class BlockedTimeFields
 public sealed record BlockedTimeProblem(BlockedTimeProblemCode Code, string Field = BlockedTimeFields.General);
 
 /// <summary>A booking that conflicts with a blocked time; listed for the keep or cancel choice.</summary>
-public sealed record BlockedTimeConflict(int BookingId, BookingPerson? User, IReadOnlyList<string> Resources, DateTime Start, DateTime End);
+public sealed record BlockedTimeConflict(int BookingId, BookingPerson? User, string Resource, DateTime Start, DateTime End);
 
 /// <summary>
 /// Outcome of a save. Problems: nothing saved. Conflicts without problems: nothing saved, the caller asks keep or cancel per booking
@@ -380,11 +380,11 @@ public sealed class BlockedTimeService(
         }
 
         var idList = ids.ToList();
-        var list = await db.Bookings.AsNoTracking().Include(b => b.Items).Where(b => idList.Contains(b.Id))
+        var list = await db.Bookings.AsNoTracking().Where(b => idList.Contains(b.Id))
             .OrderBy(b => b.Start).ThenBy(b => b.Id).ToListAsync(ct);
         var people = await PeopleAsync(db, list.Select(b => b.UserId), ct);
         return list.Select(b => new BlockedTimeConflict(b.Id, people.GetValueOrDefault(b.UserId ?? ""),
-            b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(), b.Start, b.End)).ToList();
+            b.ResourceName, b.Start, b.End)).ToList();
     }
 
     /// <summary>
@@ -409,10 +409,8 @@ public sealed class BlockedTimeService(
             await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), resource.Instances);
         intervals.AddRange(BlockedTimeConflicts.Intervals(id ?? 0, start, end, blocked, resource.Instances));
         var resourceId = resource.Id;
-        var booked = await db.BookingItems
-            .Where(i => i.ResourceId == resourceId)
-            .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.End > now && b.Start < until && start < b.End && (eventId == null || b.EventId != eventId))
+        var booked = await db.Bookings
+            .Where(b => b.ResourceId == resourceId && b.CancelledAt == null && b.End > now && b.Start < until && start < b.End && (eventId == null || b.EventId != eventId))
             .Select(b => new { b.Id, b.Start, b.End, b.EventId })
             .ToListAsync(ct);
         intervals.AddRange(booked.Where(b => b.EventId is not null).Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId }));

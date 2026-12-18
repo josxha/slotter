@@ -686,24 +686,21 @@ public sealed class SlotterDriver
         return _resources[name] = result.Id!.Value;
     }
 
-    /// <summary>Books <paramref name="resource"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times).</summary>
-    public Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end) => BookAsync(userName, [resource], start, end);
-
     /// <summary>
-    /// Books <paramref name="resources"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times),
+    /// Books <paramref name="resource"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times),
     /// booked by <paramref name="bookedBy"/> (default: the user).
     /// </summary>
-    public async Task<int> BookAsync(string userName, IReadOnlyList<string> resources, DateTime start, DateTime end, string? bookedBy = null,
+    public async Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end, string? bookedBy = null,
         string? note = null)
     {
         using var scope = Server.Services.CreateScope();
-        var request = new BookingRequest(User(userName).Id, start, end, resources.Select(r => new BookingRequestItem(Resource(r), [])).ToList(), note);
+        var request = new BookingRequest(User(userName).Id, start, end, Resource(resource), [], note);
         var booker = bookedBy is null ? User(userName) : User(bookedBy);
         // A booking in the past is arranged with the clock set back.
         BookingResult? result = null;
         await Server.AtAsync(Earlier(start), async () =>
             result = await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(AccessControlFixture.Principal(booker), request));
-        Check(result!.Succeeded, $"book {string.Join(", ", resources)}: {string.Join(", ", result.Problems)}");
+        Check(result!.Succeeded, $"book {resource}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
     }
@@ -731,9 +728,9 @@ public sealed class SlotterDriver
         var admin = await AdminAsync();
         using var scope = Server.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<Slotter.Data.ApplicationDbContext>();
-        var booking = await db.Bookings.Include(b => b.Items).ThenInclude(i => i.Values).AsNoTracking().SingleAsync(b => b.Id == id);
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End,
-            booking.Items.Select(i => new BookingRequestItem(i.ResourceId, i.Values.Where(v => v.ValueId != null).Select(v => v.ValueId!.Value).ToList())).ToList(), note);
+        var booking = await db.Bookings.Include(b => b.Values).AsNoTracking().SingleAsync(b => b.Id == id);
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+            booking.Values.Where(v => v.ValueId != null).Select(v => v.ValueId!.Value).ToList(), note);
         var result = await scope.ServiceProvider.GetRequiredService<BookingService>().ChangeAsync(admin, id, null, request);
         Check(result.Succeeded, $"change booking {id}: {string.Join(", ", result.Problems)}");
     }

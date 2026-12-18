@@ -93,6 +93,52 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task One_resource_per_booking_keeps_single_resource_bookings_and_deletes_the_others()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_OneResourcePerBooking")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "PricePerHour", "SlotMinutes")
+                VALUES (1, 'Laser cutter', 'LASER CUTTER', true, 1, 'WithinOpeningHours', 1, 2, 30),
+                       (2, 'Prusa MK4', 'PRUSA MK4', true, 1, 'WithinOpeningHours', 1, 1, 30);
+                INSERT INTO "Bookings" ("Id", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder")
+                VALUES (1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true),
+                       (2, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true),
+                       (3, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), true);
+                INSERT INTO "BookingItems" ("Id", "BookingId", "ResourceId", "ResourceName", "PricePerHour")
+                VALUES (1, 1, 1, 'Laser cutter', 2), (2, 1, 2, 'Prusa MK4', 1), (3, 2, 2, 'Prusa MK4 (old name)', 1.5);
+                INSERT INTO "ResourceOptions" ("Id", "Name", "NormalizedName") VALUES (1, 'Material', 'MATERIAL');
+                INSERT INTO "ResourceOptionValues" ("Id", "OptionId", "Name", "NormalizedName", "PriceMode", "PricePerHour", "UsableByAll")
+                VALUES (1, 1, 'PLA', 'PLA', 'Adds', 0.5, true);
+                INSERT INTO "BookingItemValues" ("BookingItemId", "ValueId", "OptionName", "ValueName", "PricePerHour", "PriceMode")
+                VALUES (2, 1, 'Material', 'PETG', 0.7, 'Adds'), (3, 1, 'Material', 'PLA', 0.5, 'Adds');
+                INSERT INTO "BookingChanges" ("BookingId", "At", "Kind", "Fields") VALUES (1, now(), 'Created', '[]'), (2, now(), 'Created', '[]');
+                INSERT INTO "BookingAttributeValues" ("BookingId", "Key", "Label", "Position", "Type", "Value")
+                VALUES (1, 'terms', 'Terms', 0, 'Checkbox', 'true');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var booking = Assert.Single(await db.Bookings.AsNoTracking().Include(b => b.Values).ToListAsync());
+            Assert.Equal((2, 2, "Prusa MK4 (old name)", 1.5m), (booking.Id, booking.ResourceId, booking.ResourceName, booking.PricePerHour));
+            var value = Assert.Single(booking.Values);
+            Assert.Equal(("Material", "PLA", 0.5m, (int?)1), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+            // History and attributes of the deleted booking go with it; those of the kept booking stay.
+            Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
+            Assert.Empty(await db.BookingAttributeValues.ToListAsync());
+        }
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();

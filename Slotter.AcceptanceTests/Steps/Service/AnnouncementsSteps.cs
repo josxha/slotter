@@ -238,7 +238,7 @@ public sealed class AnnouncementsSteps(SlotterDriver driver, ServiceSteps servic
         await SetLastActivityAsync(userName, lastActive);
         await driver.CreateResourceAsync("Laser cutter");
         var request = new Slotter.Bookings.BookingRequest(driver.User(userName).Id, driver.Day(0, 13), driver.Day(0, 14),
-            [new Slotter.Bookings.BookingRequestItem(driver.Resource("Laser cutter"), [])]);
+            driver.Resource("Laser cutter"), []);
         await driver.Server.AtAsync(driver.Day(-bookedDaysAgo, 9), async () =>
         {
             var result = await driver.WithAsync<Slotter.Bookings.BookingService, Slotter.Bookings.BookingResult>(async s =>

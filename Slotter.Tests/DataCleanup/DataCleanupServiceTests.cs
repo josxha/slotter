@@ -63,7 +63,7 @@ public sealed class DataCleanupServiceTests : BookingTestBase
 
         var anonymized = (await LoadAsync(old))!;
         Assert.Equal((null, null, null), (anonymized.UserId, anonymized.BookedById, anonymized.Note));
-        Assert.Equal([printer], anonymized.Items.Select(i => i.ResourceId));
+        Assert.Equal(printer, anonymized.ResourceId);
         await using var db = await DbAsync();
         Assert.False(await db.BookingChanges.AnyAsync(c => c.BookingId == old));
         Assert.Equal("PETG", (await LoadAsync(recent))!.Note);

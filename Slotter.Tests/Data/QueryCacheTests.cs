@@ -92,7 +92,7 @@ public sealed class QueryCacheTests : IDisposable
         {
             await using var db = await factory.CreateDbContextAsync();
             await db.Users.AsNoTracking().ToListAsync();
-            await db.Bookings.AsNoTracking().Where(b => b.Items.Any(i => db.Resources.Any(r => r.Id == i.ResourceId))).ToListAsync();
+            await db.Bookings.AsNoTracking().Where(b => db.Resources.Any(r => r.Id == b.ResourceId)).ToListAsync();
             await db.Resources.AsNoTracking().Where(r => r.Roles.Any(role => db.UserRoles.Any(ur => ur.RoleId == role.RoleId && ur.UserId == _admin.Id)))
                 .ToListAsync();
         }

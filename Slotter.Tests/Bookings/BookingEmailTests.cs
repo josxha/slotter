@@ -37,8 +37,8 @@ public sealed class BookingEmailTests() : BookingTestBase
             r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
         });
 
-        var id = await BookAsync(Jdoe, new BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:30"),
-            [new BookingRequestItem(printer, [material.Values[0].Id])], "<b>first</b> print"));
+        var id = await BookAsync(Jdoe, new BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:30"), printer, [material.Values[0].Id],
+            "<b>first</b> print"));
 
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.BookingConfirmation, "jdoe@example.org"), (mail.Type, mail.To.Address));
@@ -306,7 +306,7 @@ public sealed class BookingEmailTests() : BookingTestBase
         var printer = await CreateResourceAsync("Prusa MK4");
         var ended = await BookAsync(Ben, At(Monday, "13:00"), At(Monday, "14:00"), laser);
         await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
-        var both = await BookAsync(Anna, At(Tuesday, "15:00"), At(Tuesday, "16:00"), laser, printer);
+        var other = await BookAsync(Anna, At(Tuesday, "13:00"), At(Tuesday, "14:00"), printer);
         var cancelled = await BookAsync(Ben, At(Tuesday, "16:00"), At(Tuesday, "17:00"), laser);
         Assert.True((await Bookings.CancelAsync(P(AdminUser), cancelled)).Succeeded);
         F.Time.SetLocal(At(Monday, "15:00"));
@@ -314,12 +314,10 @@ public sealed class BookingEmailTests() : BookingTestBase
 
         Assert.True((await Bookings.DeleteResourceAsync(Admin, laser)).Succeeded);
 
-        Assert.Equal([("jdoe@example.org", EmailTypes.BookingCancelled), ("anna@example.org", EmailTypes.BookingChanged)],
-            F.Emails.Sent.Select(m => (m.To.Address, m.Type)).OrderByDescending(t => t.Item1));
-        var changed = F.Emails.Sent.Single(m => m.Type == EmailTypes.BookingChanged).TextBody;
-        Assert.Contains("Prusa MK4", changed);
-        Assert.DoesNotContain("Laser cutter", changed);
-        Assert.Equal(["Prusa MK4"], (await LoadAsync(both))!.Items.Select(i => i.ResourceName));
+        var mail = Assert.Single(F.Emails.Sent);
+        Assert.Equal(("jdoe@example.org", EmailTypes.BookingCancelled), (mail.To.Address, mail.Type));
+        Assert.Contains("Laser cutter", mail.TextBody);
+        Assert.Equal("Prusa MK4", (await LoadAsync(other))!.ResourceName);
         Assert.Null(await LoadAsync(ended));
     }
 }
