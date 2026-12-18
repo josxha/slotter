@@ -2,12 +2,14 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Resources;
+using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
 
@@ -139,7 +141,7 @@ public sealed class BookingFieldData(SlotterDriver driver)
 public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData data)
 {
     private BookingResult? _result;
-    private List<string>? _shown;
+    private IPage? _page;
 
     private static BookingField Field(string label, bool required = false) =>
         new() { Label = label, Type = BookingAttributeType.Text, Required = required, Phase = BookingFieldPhase.Booking };
@@ -158,16 +160,26 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
         });
     }
 
+    /// <summary>The step names the booking page, so it opens it in the browser for tomorrow 13:00–14:00, which shows the details step.</summary>
     [When(@"^""(\w+)"" selects ""([^""]+)"" on the booking page$")]
     public async Task Selects(string userName, string resource)
     {
         await data.UserAsync(userName);
-        var form = await driver.WithAsync<BookingService, Resource?>(s => s.GetFormResourceAsync(driver.Principal(userName), driver.Resource(resource)));
-        _shown = BookingFieldRules.For([form!], BookingFieldPhase.Booking).Select(f => f.Label).ToList();
+        await driver.SignInAsync(userName);
+        _page = await driver.GotoAsync($"/book?resource={driver.Resource(resource)}&start={driver.Day(1, 13):yyyy-MM-ddTHH:mm}&end={driver.Day(1, 14):yyyy-MM-ddTHH:mm}");
     }
 
     [Then(@"^the fields ""([^""]+)"" and ""([^""]+)"" are shown in this order$")]
-    public void ShownInOrder(string first, string second) => Assert.Equal([first, second], _shown);
+    public async Task ShownInOrder(string first, string second)
+    {
+        foreach (var label in new[] { first, second })
+        {
+            await Expect(_page!.GetByRole(AriaRole.Textbox, new() { Name = label, Exact = true })).ToBeVisibleAsync();
+        }
+
+        var labels = (await _page!.Locator("label").AllInnerTextsAsync()).Select(l => l.Trim()).Where(l => l == first || l == second).ToList();
+        Assert.Equal([first, second], labels);
+    }
 
     [Given(@"^""([^""]+)"" has the field ""([^""]+)""$")]
     public Task HasField(string resource, string label) => data.AddFieldsAsync(resource, Field(label));
