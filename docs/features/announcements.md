@@ -25,6 +25,4 @@ The home page shows the announcements for the viewer: pinned ones first, then th
 
 ## Rules
 
-Email rules: [announcement email in the announcements spec](https://github.com/josxha/slotter/blob/main/openspec/changes/email-announcements/specs/announcements/spec.md).
-
 [announcements spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements/spec.md), [UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements-ui/spec.md).
