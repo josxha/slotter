@@ -45,6 +45,7 @@ public sealed class PageAccessTests : IDisposable
     [InlineData("roles/new")]
     [InlineData("resources/5")]
     [InlineData("event-log?level=Error")]
+    [InlineData("%72oles")]
     public async Task Forbidden_page(string target) => Assert.False(await MayOpenAsync(User(Permissions.ManageOpeningHours), target));
 
     [Theory]

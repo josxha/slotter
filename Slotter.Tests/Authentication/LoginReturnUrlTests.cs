@@ -17,7 +17,14 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [Theory]
     [InlineData(null, "https://example.org/", "")]
     [InlineData("calendar", "https://example.org/", "calendar")]
-    [InlineData("/calendar?view=week", "https://example.org/", "/calendar?view=week")]
+    [InlineData("/calendar?view=week", "https://example.org/", "calendar?view=week")]
+    // Dot segments are resolved like the browser does.
+    [InlineData("./roles", "https://example.org/", "roles")]
+    [InlineData("/x/../roles", "https://example.org/", "roles")]
+    [InlineData("/x/%2e%2e/roles", "https://example.org/", "roles")]
+    [InlineData("../roles", "https://example.org/slotter/", "")]
+    [InlineData("/slotter/roles", "http://example.org/slotter/", "roles")]
+    [InlineData("/roles", "http://example.org/slotter/", "")]
     [InlineData("https://example.org/calendar", "https://example.org/", "calendar")]
     [InlineData("https://example.org/calendar", "http://example.org/", "calendar")]
     [InlineData("http://EXAMPLE.org/calendar?view=week#now", "https://example.org/", "calendar?view=week#now")]
@@ -48,6 +55,9 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [InlineData("/roles/1?tab=members", "/")]
     [InlineData("/account/manage", "/account/manage")]
     [InlineData("/no-such-page", "/no-such-page")]
+    [InlineData("./roles", "/")]
+    [InlineData("/x/../roles", "/")]
+    [InlineData("/%72oles", "/")]
     public async Task Sign_in_redirects_to_the_return_url_inside_the_app(string returnUrl, string expectedPath)
     {
         // The first account becomes administrator.

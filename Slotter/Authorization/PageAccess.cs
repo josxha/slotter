@@ -34,7 +34,8 @@ public sealed class PageAccess(IAuthorizationService authorization, IAuthorizati
     private Type? Match(string target)
     {
         var end = target.IndexOfAny(['?', '#']);
-        var path = new PathString("/" + (end < 0 ? target : target[..end]).TrimStart('/'));
+        // Percent-encoded characters are decoded, as the router does before matching.
+        var path = new PathString("/" + Uri.UnescapeDataString(end < 0 ? target : target[..end]).TrimStart('/'));
         foreach (var route in Routes.Value)
         {
             if (route.Matcher.TryMatch(path, new RouteValueDictionary()))
