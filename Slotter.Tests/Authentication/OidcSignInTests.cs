@@ -65,6 +65,21 @@ public sealed class OidcSignInTests : IDisposable
         Assert.Equal(("anna", SignInMethods.Oidc), (signIn.ActorName, signIn.Details[EventDetailKeys.Method]));
     }
 
+    [Theory]
+    [InlineData("/roles", "/")]
+    [InlineData("/calendar", "/calendar")]
+    public async Task Return_url_to_a_page_the_user_may_not_open_leads_home(string returnUrl, string expectedPath)
+    {
+        // The first account becomes administrator; "ben" holds no permission.
+        await SignedInOidcClientAsync();
+        ProviderReturns("s-ben", "ben", "ben@example.org");
+
+        var response = await OidcSignInFactory.SignInWithProviderAsync(_app.Client(), returnUrl);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expectedPath, response.RequestMessage!.RequestUri!.AbsolutePath);
+    }
+
     [Fact]
     public async Task Second_sign_in_updates_the_name()
     {

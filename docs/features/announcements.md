@@ -1,6 +1,6 @@
 # Announcements
 
-Announcements are short notes on the home page, for example "Closed on Friday" or "New resin available". Path: **Administration → Announcements** (`/announcements`). Needs the permission "Manage announcements".
+Announcements are short notes on the home page, for example "Closed on Friday" or "New resin available". Path: **System → Announcements** (`/announcements`). Needs the permission "Manage announcements".
 
 ## Create or edit an announcement
 

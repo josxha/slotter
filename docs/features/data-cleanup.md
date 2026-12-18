@@ -1,6 +1,6 @@
 # Data cleanup
 
-Delete or anonymize data that is no longer needed, for example to keep personal data only as long as necessary. Path: **Administration → Data cleanup** (`/data-cleanup`). Needs the permission "Clean up data". The inactive accounts section also needs "Manage users", the event log section "View event log"; without them the section is not shown.
+Delete or anonymize data that is no longer needed, for example to keep personal data only as long as necessary. Path: **System → Data cleanup** (`/data-cleanup`). Needs the permission "Clean up data". The inactive accounts section also needs "Manage users", the event log section "View event log"; without them the section is not shown.
 
 ![Data cleanup page with one section per data type](../images/screenshots/data-cleanup.png){ .screenshot }
 
@@ -31,4 +31,4 @@ Deleting an account in [Users](users.md), or users deleting their own account, w
 
 ## Rules
 
-[data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup-ui/spec.md).
+[data-cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/data-cleanup-ui/spec.md).

@@ -1,6 +1,6 @@
 # Users
 
-Create and manage accounts. Path: **Administration → Users** (`/users`). Needs the permission "Manage users".
+Create and manage accounts. Path: **Users and roles → Users** (`/users`). Needs the permission "Manage users".
 
 ## Find an account
 
@@ -38,4 +38,4 @@ Accounts from LDAP or another sign-in provider keep their profile read-only. Use
 
 ## Rules
 
-[user management spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management-ui/spec.md), [access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).
+[user management spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/user-management-ui/spec.md), [access-control spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/access-control/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).

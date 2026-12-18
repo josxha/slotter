@@ -99,6 +99,7 @@ builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PermissionStore>();
 builder.Services.AddScoped<PermissionCache>();
+builder.Services.AddScoped<PageAccess>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddSingleton<UserAttributeCatalog>();

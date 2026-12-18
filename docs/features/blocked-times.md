@@ -1,6 +1,6 @@
 # Blocked times
 
-A blocked time makes resources unavailable for a period, for example while a machine is broken, in maintenance or used for an event. Blocked times are not bookings: they have no price or user, send no emails and do not count as usage. Path: **Administration → Blocked times** (`/blocked-times`). Requires the permission "Manage blocked times"; "Manage resources" is not enough.
+A blocked time makes resources unavailable for a period, for example while a machine is broken, in maintenance or used for an event. Blocked times are not bookings: they have no price or user, send no emails and do not count as usage. Path: **Blocked times** in the main navigation (`/blocked-times`). Requires the permission "Manage blocked times"; "Manage resources" is not enough.
 
 ## List
 
@@ -44,4 +44,4 @@ Creating, changing and deleting a blocked time is recorded with resources, perio
 
 ## Rules
 
-[blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md), [blocked time management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-time-management-ui/spec.md).
+[blocked-times spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocked-times/spec.md), [blocked time management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/blocked-time-management-ui/spec.md).

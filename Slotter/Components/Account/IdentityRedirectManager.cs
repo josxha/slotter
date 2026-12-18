@@ -1,12 +1,17 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.Resources;
 
 namespace Slotter.Components.Account;
 
-internal sealed class IdentityRedirectManager(NavigationManager navigationManager, IStringLocalizer<AppStrings> localizer)
+internal sealed class IdentityRedirectManager(
+    NavigationManager navigationManager,
+    IStringLocalizer<AppStrings> localizer,
+    IUserClaimsPrincipalFactory<ApplicationUser> principals,
+    PageAccess pageAccess)
 {
     public const string StatusCookieName = "Identity.StatusMessage";
 
@@ -21,6 +26,17 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
     public void RedirectTo(string? uri)
     {
         navigationManager.NavigateTo(LocalTarget(uri, navigationManager.BaseUri));
+    }
+
+    /// <summary>
+    /// Redirects <paramref name="user"/> after sign-in to <paramref name="returnUrl"/>, or to the home page if it leads outside the app
+    /// or to a page the user may not open. The request still carries the principal from before sign-in, so the user's is created here.
+    /// </summary>
+    public async Task RedirectAfterSignInAsync(string? returnUrl, ApplicationUser user)
+    {
+        var target = LocalTarget(returnUrl, navigationManager.BaseUri);
+        var allowed = target == "" || await pageAccess.MayOpenAsync(await principals.CreateAsync(user), target);
+        navigationManager.NavigateTo(allowed ? target : "");
     }
 
     /// <summary>

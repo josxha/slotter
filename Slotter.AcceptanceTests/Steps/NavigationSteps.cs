@@ -10,8 +10,6 @@ namespace Slotter.AcceptanceTests.Steps;
 [Binding]
 public sealed class NavigationSteps(SlotterDriver driver)
 {
-    private string? _group;
-
     /// <summary>
     /// Signs the named user in first; a user no step arranged holds "book resources". Pages that list resources show "Laser cutter"
     /// and "Prusa MK4" if no step arranged any, so "all resources" means something.
@@ -69,27 +67,6 @@ public sealed class NavigationSteps(SlotterDriver driver)
         }
     }
 
-    [When(@"^the user opens the ""([^""]+)"" group$")]
-    public async Task OpenGroup(string group)
-    {
-        var page = await OpenHomeAsync();
-        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = group }).ClickAsync();
-    }
-
-    /// <summary>The roles page needs "manage roles", which a user no step arranged gets.</summary>
-    [When(@"^a user opens a page of the ""([^""]+)"" group$")]
-    public async Task OpenPageOfGroup(string group)
-    {
-        _group = group;
-        await driver.EnsureUserAsync(AccountSteps.DefaultUser, Permissions.ManageRoles);
-        await driver.SignInAsync(AccountSteps.DefaultUser);
-        await driver.GotoAsync("/roles");
-    }
-
-    [Then(@"^the group is expanded$")]
-    public async Task GroupExpanded() =>
-        await Expect(Navigation(await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = _group, Expanded = true })).ToBeVisibleAsync();
-
     [Then(@"^the navigation has no ""([^""]+)"" entry$")]
     public Task NoEntry(string entry) => EntryNotShown(entry);
 
@@ -106,46 +83,41 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [Then(@"^the main navigation shows ""([^""]+)""$")]
     public Task MainNavigationShows(string entry) => EntryShown(entry);
 
+    /// <summary>No management entries: there is no group or submenu any more, so "administration group" means a category heading.</summary>
     [Then(@"^the main navigation shows ""([^""]+)"" and no administration group is shown$")]
-    public async Task MainNavigationShowsWithoutAdministration(string entry)
+    [Then(@"^the navigation shows ""([^""]+)"" and no category heading$")]
+    public async Task EntryShownWithoutCategory(string entry)
     {
         await EntryShown(entry);
-        await GroupNotShown("Administration");
+        await NoCategoryHeading();
     }
 
-    [Then(@"^no ""([^""]+)"" group is shown$")]
-    public async Task GroupNotShown(string group)
+    /// <summary>"Home" is shown first, so the menu has rendered.</summary>
+    [Then(@"^no category heading is shown$")]
+    public async Task NoCategoryHeading()
     {
         var page = await driver.PageAsync();
         await Expect(NavLink(page, "Home")).ToBeVisibleAsync();
-        await Expect(Navigation(page).GetByRole(AriaRole.Button, new() { Name = group })).ToHaveCountAsync(0);
+        await Expect(Navigation(page).GetByTestId("nav-category")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>The heading names the group of entries that follows it; no click is needed to show the entry.</summary>
+    [Then(@"^the ""([^""]+)"" entry is shown under the heading ""([^""]+)""$")]
+    public async Task EntryUnderHeading(string entry, string heading)
+    {
+        var page = await driver.PageAsync();
+        var category = Navigation(page).GetByTestId("nav-category")
+            .Filter(new() { Has = page.GetByTestId("nav-category-heading").GetByText(heading, new() { Exact = true }) });
+        await Expect(category.GetByRole(AriaRole.Link, new() { NameRegex = Patterns.IgnoreCase(entry) })).ToBeVisibleAsync();
     }
 
     [Then(@"^the page title is ""([^""]+)""$")]
     public Task PageTitle(string title) => EntryAndTitleRead(title);
 
-    [Then(@"^the administration navigation shows ""([^""]+)"" only$")]
-    public async Task AdministrationShowsOnlyEntry(string entry)
-    {
-        var page = await driver.PageAsync();
-        var group = Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" });
-        // A page of the group opens it expanded; a click would collapse it.
-        if (await group.GetAttributeAsync("aria-expanded") != "true")
-        {
-            await group.ClickAsync();
-        }
-
-        await Expect(NavLink(page, entry)).ToBeVisibleAsync();
-        // The button controls the collapsible list of the group's entries.
-        var entries = page.Locator($"[id='{await group.GetAttributeAsync("aria-controls")}']").GetByRole(AriaRole.Link);
-        await Expect(entries).ToHaveCountAsync(1);
-    }
-
     [Then(@"^the administration navigation shows ""([^""]+)"" and none of the resource entries$")]
     public async Task AdministrationShowsOnly(string entry)
     {
         var page = await driver.PageAsync();
-        await Navigation(page).GetByRole(AriaRole.Button, new() { Name = "Administration" }).ClickAsync();
         await Expect(NavLink(page, entry)).ToBeVisibleAsync();
         foreach (var resourceEntry in new[] { "Resources", "Resource groups", "Options" })
         {
@@ -175,13 +147,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
 
     private async Task EntryNotShown(string entry) => await Expect(NavLink(await driver.PageAsync(), entry)).ToHaveCountAsync(0);
 
-    private async Task<IPage> OpenHomeAsync()
-    {
-        await driver.SignInAsync(driver.Actor ?? AccountSteps.DefaultUser);
-        return await driver.GotoAsync("/");
-    }
-
-    /// <summary>The main navigation; the administration group is a navigation nested in it.</summary>
+    /// <summary>The main navigation.</summary>
     internal static ILocator Navigation(IPage page) => page.GetByRole(AriaRole.Navigation).First;
 
     internal static ILocator NavLink(IPage page, string name) =>

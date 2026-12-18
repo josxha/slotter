@@ -1,6 +1,6 @@
 # Roles
 
-A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Administration → Roles** (`/roles`).
+A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Users and roles → Roles** (`/roles`).
 
 ## Built-in role Administrator
 
@@ -31,4 +31,4 @@ A role cannot be deleted while resources or option values restrict access to it,
 
 ## Rules
 
-[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
+[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/simplify-navigation/specs/role-management-ui/spec.md).
