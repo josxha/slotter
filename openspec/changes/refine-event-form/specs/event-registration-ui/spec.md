@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Registration settings in the event form
-The event form SHALL offer one choice "Registration" with the options "No registration required", "All signed-in users can register" and "Only holders of selected roles can register", the last with the role selection. For the second and third option it SHALL offer the completion role (roles the user may pass on, without `Administrator`) and a list of questions with label, type, choices or maximum length, required and link, which can be added, removed and reordered.
+The event form SHALL offer one choice "Registration": "No registration required", "All signed-in users can register" or "Only holders of selected roles can register". The role selection SHALL be shown only for the third option. For the second and third option the form SHALL offer the completion role (only roles the user may pass on) and questions that can be added, removed and reordered; for the first option these SHALL be hidden.
 
 #### Scenario: Add a quiz question
 - **WHEN** the user selects "All signed-in users can register"

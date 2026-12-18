@@ -283,6 +283,22 @@ else if (loaded)
     private DateTime? endDate;
     private TimeSpan? endTime;
 
+    private int? places;
+    private decimal? fee;
+    private BookingPerson? responsible;
+    private HashSet<int> uses = [];
+    private HashSet<int> blocks = [];
+
+    /// <summary>Instances per resource that does not use or block all of them.</summary>
+    private Dictionary<int, int> instances = [];
+    private List<EventProblem> problems = [];
+    private List<BlockedTimeConflict>? conflicts;
+    private Dictionary<int, bool> choices = [];
+    private (int? Id, int? Copy)? loadedFor;
+    private bool loaded;
+    private bool notFound;
+    private bool saving;
+
     /// <summary>One choice in the form for <see cref="registrationEnabled"/> and <see cref="access"/>.</summary>
     private enum RegistrationChoice { None, AllUsers, Roles }
 
@@ -318,30 +334,20 @@ else if (loaded)
         (startDate, startTime) = (date, time);
     }
 
+
     private void SetEnd(DateTime? date, TimeSpan? time)
     {
         if (Combine(startDate, startTime) is { } start && Combine(endDate, endTime) is { } end && Combine(date, time) is { } newEnd)
         {
-            var moved = EventDuration.MoveEnd(start, end, newEnd);
-            (startDate, startTime) = (moved.Start.Date, moved.Start.TimeOfDay);
+            // A running event keeps its start; the service rejects a changed start in the past, so the error stays at the end.
+            if (start >= Clock.Now)
+            {
+                var moved = EventDuration.MoveEnd(start, end, newEnd);
+                (startDate, startTime) = (moved.Start.Date, moved.Start.TimeOfDay);
+            }
         }
         (endDate, endTime) = (date, time);
     }
-    private int? places;
-    private decimal? fee;
-    private BookingPerson? responsible;
-    private HashSet<int> uses = [];
-    private HashSet<int> blocks = [];
-
-    /// <summary>Instances per resource that does not use or block all of them.</summary>
-    private Dictionary<int, int> instances = [];
-    private List<EventProblem> problems = [];
-    private List<BlockedTimeConflict>? conflicts;
-    private Dictionary<int, bool> choices = [];
-    private (int? Id, int? Copy)? loadedFor;
-    private bool loaded;
-    private bool notFound;
-    private bool saving;
 
     private string Title => Id is null ? L["Event_Form_TitleNew"] : L["Event_Form_TitleEdit"];
 
