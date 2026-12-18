@@ -3860,6 +3860,45 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
+  <data name="Res_Form_BufferBefore" xml:space="preserve">
+    <value>Puffer davor (Minuten)</value>
+  </data>
+  <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
+    <value>Bleibt vor jeder Buchung frei, z. B. zum Rüsten.</value>
+  </data>
+  <data name="Res_Form_BufferAfter" xml:space="preserve">
+    <value>Puffer danach (Minuten)</value>
+  </data>
+  <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
+    <value>Bleibt nach jeder Buchung frei, z. B. zum Abkühlen oder Reinigen.</value>
+  </data>
+  <data name="Res_Err_BufferInvalid" xml:space="preserve">
+    <value>Gib Minuten von 0 bis {0} im Zeitraster ({1} Minuten) ein.</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
+    <value>Pufferzeiten ignorieren</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes_Description" xml:space="preserve">
+    <value>In die Puffer einer Ressource buchen; es erscheint nur eine Warnung.</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration" xml:space="preserve">
+    <value>Mindestdauer ignorieren</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration_Description" xml:space="preserve">
+    <value>Kürzer als die Mindestdauer einer Ressource buchen; es erscheint nur eine Warnung.</value>
+  </data>
+  <data name="Booking_Problem_BufferConflict" xml:space="preserve">
+    <value>{Resource} ist bereits gebucht: {From}–{To} (mit Puffer bis {Until}).</value>
+  </data>
+  <data name="Calendar_Buffer" xml:space="preserve">
+    <value>Puffer</value>
+  </data>
+  <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
+    <value>{Resource} ist bereits gebucht: {From}–{To} (mit Puffer ab {BufferFrom}).</value>
+  </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
   <data name="Email_Announcement_Subject" xml:space="preserve">
     <value>{Title}</value>
   </data>

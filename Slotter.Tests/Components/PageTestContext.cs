@@ -185,6 +185,10 @@ public abstract class PageTestContext : IAsyncLifetime
         where TComponent : IComponent =>
         cut.InvokeAsync(() => Field(cut, label, nth).ChangeAsync(new ChangeEventArgs { Value = value }));
 
+    /// <summary>Types <paramref name="value"/> into the immediate (search) field labelled <paramref name="label"/>.</summary>
+    protected static Task TypeAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value) where TComponent : IComponent =>
+        cut.InvokeAsync(() => Field(cut, label).InputAsync(new ChangeEventArgs { Value = value }));
+
     /// <summary>Chooses the radio button or check box with the text <paramref name="text"/>; <paramref name="nth"/> as for <see cref="Field{TComponent}"/>.</summary>
     protected static Task ChooseAsync<TComponent>(IRenderedComponent<TComponent> cut, string text, int? nth = null) where TComponent : IComponent
     {

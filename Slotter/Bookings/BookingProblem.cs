@@ -19,6 +19,13 @@ public enum BookingProblemCode
     Conflict,
 
     /// <summary>
+    /// No instance free once the buffers count; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting
+    /// bookings. <see cref="BookingProblem.Until"/> is the end of their buffer after, or, if the new booking ends before them,
+    /// <see cref="BookingProblem.BufferFrom"/> is the start of their buffer before. A warning for holders of "Ignore buffer times".
+    /// </summary>
+    BufferConflict,
+
+    /// <summary>
     /// A blocked time takes the last instance; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> is its period,
     /// <see cref="BookingProblem.Reason"/> its reason.
     /// </summary>
@@ -65,7 +72,9 @@ public sealed record BookingProblem(
     DateTime? From = null,
     DateTime? To = null,
     int? Count = null,
-    string? Reason = null);
+    string? Reason = null,
+    DateTime? Until = null,
+    DateTime? BufferFrom = null);
 
 public static class BookingFields
 {
@@ -83,10 +92,15 @@ public static class BookingFields
     public static string Attribute(string key) => AttributePrefix + key;
 }
 
-/// <summary>Outcome of a create, change or cancel. Empty <see cref="Problems"/> = success.</summary>
-public sealed record BookingResult(IReadOnlyList<BookingProblem> Problems, int? Id = null)
+/// <summary>
+/// Outcome of a create, change or cancel. Empty <see cref="Problems"/> = success. <see cref="Warnings"/>: violated rules the booking
+/// user may override (buffers, minimum duration); they do not prevent saving.
+/// </summary>
+public sealed record BookingResult(IReadOnlyList<BookingProblem> Problems, int? Id = null, IReadOnlyList<BookingProblem>? Warnings = null)
 {
     public bool Succeeded => Problems.Count == 0;
+
+    public IReadOnlyList<BookingProblem> Warnings { get; init; } = Warnings ?? [];
 
     public static BookingResult Fail(BookingProblemCode code) => new([new BookingProblem(code)]);
 

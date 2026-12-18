@@ -227,6 +227,55 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         }
     }
 
+    // --- Buffers and overrides ---
+
+    private async Task BufferedAsync(string resource, int instances, int before, int after, string start, string end)
+    {
+        await ResourceAsync(resource, r => (r.Instances, r.BufferBeforeMinutes, r.BufferAfterMinutes) = (instances, before, after));
+        await UserAsync("jdoe");
+        _booking = await driver.BookAsync("jdoe", resource, service.At(start), service.At(end));
+    }
+
+    [Given(@"^""([^""]+)"" with (\d+) instances?, buffer after (\d+), is booked (?:once )?Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task BufferAfterBooked(string resource, int instances, int after, string start, string end) =>
+        BufferedAsync(resource, instances, 0, after, start, end);
+
+    [Given(@"^""([^""]+)"" with (\d+) instances?, buffer before (\d+) and buffer after (\d+), is booked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task BuffersBooked(string resource, int instances, int before, int after, string start, string end) =>
+        BufferedAsync(resource, instances, before, after, start, end);
+
+    [Given(@"^""([^""]+)"" with 1 instance, buffer after (\d+), is booked Monday (\d\d:\d\d)–(\d\d:\d\d); ""(\w+)"" holds ""Book resources"" and ""Ignore buffer times""$")]
+    public async Task BufferBookedAndOverride(string resource, int after, string start, string end, string userName)
+    {
+        await BufferedAsync(resource, 1, 0, after, start, end);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources, Permissions.IgnoreBufferTimes], act: false);
+    }
+
+    /// <summary>The booking of "Booking into a buffer"; scenarios run on their own, so it is arranged again.</summary>
+    [Given(@"^the same booking and ""(\w+)"" holds ""Ignore buffer times""$")]
+    public Task SameBufferBooking(string userName) => BufferBookedAndOverride("Laser cutter", 30, "13:00", "14:00", userName);
+
+    [Given(@"^""([^""]+)"" with minimum duration (\d+); ""(\w+)"" holds ""Book resources"" and ""Ignore minimum duration""$")]
+    public async Task MinimumAndOverride(string resource, int minimum, string userName)
+    {
+        await ResourceAsync(resource, r => r.MinDurationMinutes = minimum);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources, Permissions.IgnoreMinimumDuration], act: false);
+    }
+
+    [Then(@"^the booking is saved with the warning ""shorter than the minimum duration""$")]
+    public void SavedWithMinimumWarning()
+    {
+        Saved();
+        Assert.Contains(_result!.Warnings, w => w is { Code: BookingProblemCode.ResourceRule, Issue.Violation: BookingViolation.ShorterThanMinimum });
+    }
+
+    [Then(@"^the booking is saved with a warning naming the buffer$")]
+    public void SavedWithBufferWarning()
+    {
+        Saved();
+        Assert.Contains(_result!.Warnings, w => w is { Code: BookingProblemCode.BufferConflict, Until: not null });
+    }
+
     [When(@"^""(\w+)"" books it Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task BooksItMonday(string userName, string start, string end) => await BookAsync(userName, _resource!, service.At(start), service.At(end));
 

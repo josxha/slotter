@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218011056_OneResourcePerBooking";
+    public override string LastMigrationId => "20261218121500_OneResourcePerBooking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -303,6 +303,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("BookableByAll")
                     .HasColumnType("boolean");
+
+                b.Property<int>("BufferAfterMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BufferBeforeMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<int?>("CancellationDeadlineMinutes")
                     .HasColumnType("integer");

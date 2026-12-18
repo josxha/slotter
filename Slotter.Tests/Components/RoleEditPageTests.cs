@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
 using Slotter.Authorization;
 using Slotter.Components.Pages.Roles;
@@ -97,6 +99,66 @@ public sealed class RoleEditPageTests : PageTestContext
 
         Assert.Contains("The role Administrator holds all permissions.", page.Markup);
         Assert.Contains("Only administrators can change the members of this role.", page.Markup);
+    }
+
+    private Task<int> MemberCountAsync(string id) =>
+        WithAsync<RoleService, int>(async s => (await s.MembersAsync(_root, id, null, 0)).Total);
+
+    private static Task NextPageAsync<TComponent>(IRenderedComponent<TComponent> page) where TComponent : IComponent =>
+        page.InvokeAsync(() => page.FindAll("button").Single(b => b.GetAttribute("aria-label")?.Contains("Next", StringComparison.OrdinalIgnoreCase) == true)
+            .ClickAsync(new MouseEventArgs()));
+
+    [Fact]
+    public async Task Member_is_added_by_search_and_removed_after_confirmation()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        await App.CreateUserAsync("carl");
+        var page = Render(id);
+
+        await TypeAsync(page, "Add user", "carl");
+        var popovers = Popovers!;
+        popovers.WaitForAssertion(() => Assert.Contains(popovers.FindAll(".mud-list-item"), i => i.TextContent.Contains("carl")));
+        await popovers.InvokeAsync(() => popovers.FindAll(".mud-list-item").First(i => i.TextContent.Contains("carl")).ClickAsync(new MouseEventArgs()));
+
+        await EventuallyAsync(async () => await MemberCountAsync(id) == 1);
+        page.WaitForAssertion(() => Assert.Contains("carl", page.Find("[data-testid='role-members']").TextContent));
+
+        _ = ClickAsync(page, "Remove");
+        await AnswerDialogAsync("Remove");
+
+        await EventuallyAsync(async () => await MemberCountAsync(id) == 0);
+        page.WaitForAssertion(() => Assert.Contains("No members.", page.Markup));
+    }
+
+    [Fact]
+    public async Task Changed_member_search_starts_on_the_first_page()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        for (var i = 0; i < RoleService.MemberPageSize + 1; i++)
+        {
+            var user = await App.CreateUserAsync($"member{i:00}");
+            Assert.True((await WithAsync<RoleService, RoleResult>(s => s.AddMemberAsync(_root, id, user.Id))).Succeeded);
+        }
+
+        var page = Render(id);
+        var grid = () => page.Find("[data-testid='role-members']").TextContent;
+        page.WaitForAssertion(() => Assert.Contains("member00", grid()));
+        await NextPageAsync(page);
+        page.WaitForAssertion(() => Assert.Contains("member25", grid()));
+
+        await TypeAsync(page, "Search members", "member1");
+
+        page.WaitForAssertion(() => Assert.Contains("member10", grid()));
+        Assert.DoesNotContain("member25", grid());
+
+        await TypeAsync(page, "Search members", "member2");
+
+        page.WaitForAssertion(() => Assert.Contains("member25", grid()));
+        Assert.DoesNotContain("member10", grid());
+
+        await TypeAsync(page, "Search members", "nobody");
+
+        page.WaitForAssertion(() => Assert.Contains("No matching users.", grid()));
     }
 
     [Fact]

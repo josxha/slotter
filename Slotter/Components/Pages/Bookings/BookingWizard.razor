@@ -159,6 +159,10 @@
                     {
                         <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>
                     }
+                    @foreach (var warning in check?.Warnings ?? [])
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="booking-warning">@BookingProblemText.Format(L, warning)</MudAlert>
+                    }
                     <BookingPriceTable Check="check" Duration="TimeSpan.FromMinutes(minutes)"/>
                     <MudStack Row="true" Class="mt-4">
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || BlocksSave)">@L["Book_Save"]</MudButton>
@@ -217,7 +221,10 @@
 
     private int Grid => BookingSlots.Grid(selection.SlotCandidates());
 
-    private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates());
+    private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates(), overrides.MinimumDuration);
+
+    /// <summary>Rules the signed-in user may override; times that only violate them are offered.</summary>
+    private RuleOverrides overrides;
 
     /// <summary>The entered duration in minutes; null if it is not a multiple of the grid of at least the minimum.</summary>
     private MudNumericField<decimal?>? durationField;
@@ -241,6 +248,7 @@
     protected override async Task OnInitializedAsync()
     {
         canBookForOthers = (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.BookForOthers)).Succeeded;
+        overrides = await Service.GetOverridesAsync((await AuthState).User);
         if (!canBookForOthers)
         {
             await LoadBookableAsync();
@@ -576,7 +584,7 @@
                 return;
             }
 
-            check = new BookingCheck(result.Problems, check?.Line);
+            check = new BookingCheck(result.Problems, check?.Line, result.Warnings);
             await HandleTakenAsync(result.Problems);
         }
         finally
