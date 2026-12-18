@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Bunit;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -70,6 +71,8 @@ public abstract class PageTestContext : IAsyncLifetime
         Context.JSInterop.Mode = JSRuntimeMode.Loose;
         Context.Services.AddMudServices(options => options.SnackbarConfiguration.ShowTransitionDuration = 0);
         Context.Services.AddFallbackServiceProvider(_scope.ServiceProvider);
+        // bUnit registers a placeholder; pages check the application's policies.
+        Context.Services.AddSingleton(_scope.ServiceProvider.GetRequiredService<IAuthorizationService>());
         return Task.CompletedTask;
     }
 
