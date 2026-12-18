@@ -6,19 +6,19 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Removes the participant, answers, cancellation reason and acting users from registrations. Status, fee, payment and completion
-/// marks stay for statistics. Used by account deletion and data cleanup.
+/// marks stay for statistics; payments lose their acting users. Used by account deletion and data cleanup.
 /// </summary>
 public static class RegistrationAnonymizer
 {
-    public static IQueryable<EventRegistration> WithPersonalData(IQueryable<EventRegistration> registrations) =>
+    public static IQueryable<EventRegistration> WithPersonalData(ApplicationDbContext db, IQueryable<EventRegistration> registrations) =>
         // Answers are only stored together with a participant and removed with it, so the user id covers them.
-        registrations.Where(r => r.UserId != null || r.CancelledById != null || r.CompletedById != null || r.PaidById != null
-                                 || r.CancellationReason != null);
+        registrations.Where(r => r.UserId != null || r.CancelledById != null || r.CompletedById != null || r.CancellationReason != null
+                                 || db.Payments.Any(p => p.EventRegistrationId == r.Id && p.ById != null));
 
     /// <summary>Anonymizes the registrations that still hold personal data; returns their number. Call inside a transaction.</summary>
     public static async Task<int> AnonymizeAsync(ApplicationDbContext db, IQueryable<EventRegistration> registrations, CancellationToken ct)
     {
-        var ids = await WithPersonalData(registrations).Select(r => r.Id).ToListAsync(ct);
+        var ids = await WithPersonalData(db, registrations).Select(r => r.Id).ToListAsync(ct);
         if (ids.Count == 0)
         {
             return 0;
@@ -31,12 +31,13 @@ public static class RegistrationAnonymizer
             r.UserId = null;
             r.CancelledById = null;
             r.CompletedById = null;
-            r.PaidById = null;
             r.CancellationReason = null;
             r.Answers = [];
         }
 
         await db.SaveChangesAsync(ct);
+        await db.Payments.Where(p => p.EventRegistrationId != null && ids.Contains(p.EventRegistrationId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.ById, (string?)null), ct);
         return rows.Count;
     }
 }

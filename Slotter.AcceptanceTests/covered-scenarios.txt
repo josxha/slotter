@@ -187,6 +187,7 @@ booking-emails: Reminder switched off
 booking-emails: Reminder the day before
 booking-emails: Server was down at the reminder time
 booking-emails: Start moved
+booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
 booking-ui: Book without access
@@ -199,6 +200,7 @@ booking-ui: Duration below the minimum
 booking-ui: Duration steps
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
+booking-ui: Filter not paid
 booking-ui: Foreign booking
 booking-ui: Free interval
 booking-ui: From the calendar
@@ -215,6 +217,7 @@ booking-ui: Only bookable resources
 booking-ui: Only free resources
 booking-ui: Own booking
 booking-ui: Own booking of staff
+booking-ui: Payment status of an own booking
 booking-ui: Preselected resource
 booking-ui: Required option
 booking-ui: Save
@@ -236,6 +239,7 @@ bookings: Adjacent booking
 bookings: Booking and blocked instance
 bookings: Booking into a buffer
 bookings: Booking made for another user
+bookings: Booking of another resource stays
 bookings: Buffer of one instance only
 bookings: Buffers do not add up
 bookings: Cancel an event booking directly
@@ -243,9 +247,11 @@ bookings: Cancelled booking frees the resource
 bookings: Change into a conflict
 bookings: Concurrent requests for the last instance
 bookings: Cooling time after a booking
+bookings: Deadline of the booked resource
 bookings: Deadline passed
 bookings: Delete bookings
 bookings: Event moved
+bookings: Free booking
 bookings: Instances free at every moment
 bookings: Instances full at one moment
 bookings: Keep bookings
@@ -258,30 +264,29 @@ bookings: One resource violates a rule
 bookings: Outside the responsible user's opening hours
 bookings: Overlap is still rejected
 bookings: Own booking
+bookings: Paid at the desk
 bookings: Price changed later
 bookings: Price with material
 bookings: Resource already booked
 bookings: Resource deleted
-bookings: Resource of a two-resource booking deleted
 bookings: Responsible user without access
 bookings: Running slot
-bookings: Same resource twice
 bookings: Second instance free
 bookings: Self-cancellation disabled
-bookings: Several resources
 bookings: Short internal booking
 bookings: Staff cancels after the deadline
 bookings: Staff changes an own booking
 bookings: Staff extends a running booking
 bookings: Staff without view permission
 bookings: Start in an ended slot
-bookings: Two resources in one booking
+bookings: Two resources at the same time
 bookings: Two staff members edit the same booking
 bookings: Upcoming booking
-bookings: Upcoming single-resource booking deleted
+bookings: Upcoming booking deleted
 bookings: Value deleted
 bookings: Viewer
 bookings: Within the deadline
+bookings: Without permission
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff

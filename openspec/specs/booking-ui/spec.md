@@ -16,7 +16,7 @@ Users holding "Book resources" or "Book for others" SHALL see the navigation ent
 - **AND** the navigation has no "Book" entry
 
 ### Requirement: Resource selection
-The booking page SHALL show the resources the user the booking is for may book for selection (several selectable), with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "Book without access"; resources already on the booking SHALL stay selectable.
+The booking page SHALL offer the resources the user the booking is for may book, with a group filter; selected groups limit the shown resources, the selected resource stays shown. Exactly one resource SHALL be selected; selecting another SHALL deselect the previous one. `/book?resource={id}` SHALL preselect it. The staff edit form SHALL list the resources and values the booking's user may use, or all with "Book without access", and the booking's resource.
 
 #### Scenario: Only bookable resources
 - **GIVEN** "jdoe" holds "Book resources" and has access to "Prusa MK4" but not to "Laser cutter"
@@ -33,12 +33,17 @@ The booking page SHALL show the resources the user the booking is for may book f
 - **WHEN** "assistant" edits a booking of "jdoe" for "Prusa MK4"
 - **THEN** "Resin" is offered for "Material"
 
+#### Scenario: Another resource replaces the selection
+- **GIVEN** "Prusa MK4" is selected
+- **WHEN** the user selects "Laser cutter"
+- **THEN** only "Laser cutter" is selected
+
 #### Scenario: Preselected resource
 - **WHEN** the user opens `/book?resource=3`
 - **THEN** the resource with id 3 is selected
 
 ### Requirement: Booking form fields
-After resources, the page SHALL ask for the duration in hours in steps of the common slot grid, at least the longest minimum duration of the selected resources. After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
+After the resource, the page SHALL ask for the duration in hours in steps of the slot grid, at least the minimum duration of the selected resource (for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
 
 #### Scenario: Required option
 - **GIVEN** "Prusa MK4" with required option "Material"
@@ -46,12 +51,12 @@ After resources, the page SHALL ask for the duration in hours in steps of the co
 - **THEN** the page shows a required selection "Material" with the values the user may use
 
 #### Scenario: Time choices follow the slot grid
-- **GIVEN** "Prusa MK4" with slot length 30 and "Laser cutter" with slot length 15 are selected
+- **GIVEN** "Prusa MK4" with slot length 30 is selected
 - **WHEN** the user opens the start times (booking page) or the start selection (edit form)
-- **THEN** only times on both grids (every 30 minutes) are offered
+- **THEN** only times every 30 minutes are offered
 
 #### Scenario: Duration steps
-- **GIVEN** "Prusa MK4" with slot length 30 and "Laser cutter" with slot length 15 are selected
+- **GIVEN** "any" of "3D printing" is selected, with "Prusa MK4" (slot length 30) and "Prusa XL" (slot length 15)
 - **WHEN** the user enters the duration
 - **THEN** only multiples of 30 minutes are accepted
 
@@ -64,7 +69,7 @@ The form SHALL show one field per booking attribute in configuration order: a te
 - **THEN** an unchecked, required checkbox "I accept the terms of use" with the link is shown
 
 ### Requirement: Live check and price
-The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of each resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
+The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of the resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
 
 #### Scenario: Conflict shown before saving
 - **GIVEN** "Laser cutter" is booked Monday 13:00–14:00
@@ -84,7 +89,7 @@ After a successful save the user SHALL be taken to the booking details page with
 - **THEN** the details page of the new booking is shown with "Booking saved"
 
 ### Requirement: Booking details page
-`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resources with option values and prices, the total, the note, the booking attribute values, the reminder flag and the booking history. Users who may not see the booking (see bookings) SHALL get "not found".
+`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resource with option values and price, the total, the note, the booking attribute values, the reminder flag and the booking history. Users who may not see the booking (see bookings) SHALL get "not found".
 
 #### Scenario: Foreign booking
 - **GIVEN** a booking of "jdoe"
@@ -155,7 +160,7 @@ After the duration, the page SHALL show the days of a month, starting with the c
 - **THEN** Monday is disabled in the calendar
 
 ### Requirement: Start times
-After a day is selected, the page SHALL show every free start time of that day on the common slot grid as "start–end", end = start + duration. A start time SHALL be free if, for each selected resource, and for each "any" of a group at least one of its resources, a booking for the user with this interval passes the rules of the resource (booking access, opening hours with end rule, minimum duration, start not in the past) and the conflict check.
+After a day is selected, the page SHALL show every free start time of that day on the common slot grid as "start–end", end = start + duration. A start time SHALL be free if, for the selected resource, or for "any" of a group at least one of its resources, a booking for the user with this interval passes the rules of the resource (booking access, opening hours with end rule, minimum duration, start not in the past) and the conflict check.
 
 #### Scenario: Start times around a booking
 - **GIVEN** "Laser cutter" (slot 30, 1 instance) opens Monday 12:00–18:00 with end rule "within opening hours" and is booked 14:00–15:00
@@ -176,7 +181,7 @@ After a day is selected, the page SHALL show every free start time of that day o
 - **THEN** the form shows the check result and the new price
 
 ### Requirement: Any of a group
-For each selected group with at least two resources the user the booking is for may book, the booking page SHALL offer the choice "any" together with the group's resources. Selecting it SHALL deselect single resources of that group, and selecting a single resource of the group SHALL deselect it. It can be combined with resources of other groups.
+For each selected group with at least two resources the user the booking is for may book, the booking page SHALL offer the choice "any" together with the group's resources. Selecting it SHALL deselect a selected resource, and selecting a resource SHALL deselect it.
 
 #### Scenario: Any chip for a selected group
 - **GIVEN** "Prusa MK4", "Prusa XL" and "Bambu X1" in group "3D printing"; "jdoe" has access to "Prusa MK4" and "Prusa XL" only
@@ -199,7 +204,7 @@ For each selected group with at least two resources the user the booking is for 
 - **THEN** no "any" is offered for "Laser"
 
 ### Requirement: Resource choice
-For each "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resources. The booking SHALL contain the chosen resource. If no resource of a group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
+For "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resource. The booking SHALL contain the chosen resource. If no resource of the group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
 
 #### Scenario: Only free resources
 - **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free
@@ -217,7 +222,7 @@ For each "any" of a group, the page SHALL show after the start time the resource
 - **THEN** no resource choice is shown and 14:00 is no longer offered
 
 ### Requirement: Blocked times on the booking page
-For each selected resource, and each resource of a selected "any" of a group, the booking page SHALL show the blocked times that overlap the shown month with period ("until further notice" if open) and reason, and the number of blocked instances if not all are blocked. Start times and days SHALL be free only where no blocked time takes the last instance (see bookings).
+For the selected resource, or each resource of a selected "any" of a group, the booking page SHALL show the blocked times that overlap the shown month with period ("until further notice" if open) and reason, and the number of blocked instances if not all are blocked. Start times and days SHALL be free only where no blocked time takes the last instance (see bookings).
 
 #### Scenario: Broken machine
 - **GIVEN** "Laser cutter" is blocked from Monday 08:00 without end with reason "Out of order"
@@ -296,3 +301,16 @@ For holders of "Ignore buffer times" or "Ignore minimum duration", the booking p
 - **WHEN** "assistant" selects "Embroidery machine" and 1 hour on `/book`
 - **THEN** start times are offered
 - **AND** the details step shows the warning "shorter than the minimum duration"
+
+### Requirement: Payment status on booking pages
+The details page and the views "My bookings" and "All bookings" SHALL show the payment status of bookings that have one. The details page SHALL offer "Mark as paid" or "Mark as not paid" to holders of "Book for others". "All bookings" SHALL filter by payment status: all, paid, not paid.
+
+#### Scenario: Filter not paid
+- **GIVEN** "desk" holds "View bookings"; one booking with total 12.00 is paid and one is not
+- **WHEN** "desk" filters "All bookings" by "not paid"
+- **THEN** only the unpaid booking is listed
+
+#### Scenario: Payment status of an own booking
+- **GIVEN** "jdoe" has a paid booking
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the booking shows "paid"

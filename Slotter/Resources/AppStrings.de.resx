@@ -2155,14 +2155,8 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
     <value>Gib höchstens {0} Tage ({1} Minuten) ein oder lass das Feld leer.</value>
   </data>
-  <data name="Booking_Problem_NoResource" xml:space="preserve">
-    <value>Wähle mindestens eine Ressource aus.</value>
-  </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>Eine ausgewählte Ressource gibt es nicht mehr.</value>
-  </data>
-  <data name="Booking_Problem_ResourceTwice" xml:space="preserve">
-    <value>{Resource} ist doppelt ausgewählt.</value>
   </data>
   <data name="Booking_Problem_ResourceRule" xml:space="preserve">
     <value>{Resource}: {Issue}</value>
@@ -2217,6 +2211,9 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   </data>
   <data name="Booking_Field_Interval" xml:space="preserve">
     <value>Zeit</value>
+  </data>
+  <data name="Booking_Field_Resource" xml:space="preserve">
+    <value>Ressource</value>
   </data>
   <data name="Booking_Field_Resources" xml:space="preserve">
     <value>Ressourcen</value>
@@ -2351,9 +2348,6 @@ deine Buchung wurde storniert.
   <data name="Book_EditTitle" xml:space="preserve">
     <value>Buchung ändern</value>
   </data>
-  <data name="Book_Resources" xml:space="preserve">
-    <value>Ressourcen</value>
-  </data>
   <data name="Book_NoResources" xml:space="preserve">
     <value>Es gibt keine Ressourcen, die du buchen kannst.</value>
   </data>
@@ -2415,7 +2409,7 @@ deine Buchung wurde storniert.
     <value>Ende</value>
   </data>
   <data name="Book_GridHelp" xml:space="preserve">
-    <value>Die Zeiten folgen dem Zeitraster der ausgewählten Ressourcen ({0} Minuten).</value>
+    <value>Die Zeiten folgen dem Zeitraster der Ressource ({0} Minuten).</value>
   </data>
   <data name="Book_Details" xml:space="preserve">
     <value>Angaben</value>
@@ -3892,7 +3886,40 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Res_Form_OpenOption" xml:space="preserve">
     <value>Seite der Variante öffnen</value>
-    </data>
+  </data>
+  <data name="Booking_Payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="Booking_Payment_Paid" xml:space="preserve">
+    <value>bezahlt</value>
+  </data>
+  <data name="Booking_Payment_NotPaid" xml:space="preserve">
+    <value>nicht bezahlt</value>
+  </data>
+  <data name="Booking_Payment_MarkPaid" xml:space="preserve">
+    <value>Als bezahlt markieren</value>
+  </data>
+  <data name="Booking_Payment_MarkNotPaid" xml:space="preserve">
+    <value>Als nicht bezahlt markieren</value>
+  </data>
+  <data name="AllBookings_PaymentAll" xml:space="preserve">
+    <value>alle</value>
+  </data>
+  <data name="Booking_Problem_NoPayment" xml:space="preserve">
+    <value>Diese Buchung hat keinen Zahlungsstatus, weil ihre Summe 0 ist.</value>
+  </data>
+  <data name="Event_Bookings_PaymentChanged" xml:space="preserve">
+    <value>{Actor} hat die Zahlung der Buchung von {Subject} für {UserName} ({Interval}) auf „{Payment}“ gesetzt.</value>
+  </data>
+  <data name="EventDetail_Payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="EventValue_Paid" xml:space="preserve">
+    <value>bezahlt</value>
+  </data>
+  <data name="EventValue_NotPaid" xml:space="preserve">
+    <value>nicht bezahlt</value>
+  </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
     <value>Puffer davor (Minuten)</value>
   </data>

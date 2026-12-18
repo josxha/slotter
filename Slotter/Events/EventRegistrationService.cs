@@ -1,3 +1,4 @@
+using Slotter.Payments;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
@@ -309,12 +310,15 @@ public sealed class EventRegistrationService(
             registration.ReminderSentAt = null;
             registration.CompletedAt = null;
             registration.CompletedById = null;
-            registration.PaidAt = null;
-            registration.PaidById = null;
             registration.Answers = EventQuestions.Answers(loaded.Questions, answers);
             if (existing is null)
             {
                 db.EventRegistrations.Add(registration);
+            }
+            else if ((await PaymentQueries.LatestOfRegistrationAsync(db, existing.Id, ct))?.Status == PaymentStatus.Paid)
+            {
+                // A new registration starts unpaid; the old payment stays in the record.
+                db.Payments.Add(new Payment { EventRegistrationId = existing.Id, Status = PaymentStatus.NotPaid, At = clock.UtcNow, ById = userId });
             }
 
             await db.SaveChangesAsync(ct);
@@ -387,14 +391,17 @@ public sealed class EventRegistrationService(
     public Task<RegistrationResult> SetPaidAsync(ClaimsPrincipal actor, int registrationId, bool paid, CancellationToken ct = default) =>
         ManageAsync(actor, registrationId, null, (registration, actorId) =>
         {
-            if (registration.Fee is not > 0)
+            return registration.Fee is > 0 ? null : RegistrationProblemCode.NoFee;
+        }, null, null, ct, async (db, registration, actorId) =>
+        {
+            var status = paid ? PaymentStatus.Paid : PaymentStatus.NotPaid;
+            if (((await PaymentQueries.LatestOfRegistrationAsync(db, registration.Id, ct))?.Status ?? PaymentStatus.NotPaid) != status)
             {
-                return RegistrationProblemCode.NoFee;
+                db.Payments.Add(new Payment { EventRegistrationId = registration.Id, Status = status, At = clock.UtcNow, ById = actorId });
             }
 
-            (registration.PaidAt, registration.PaidById) = paid ? ((DateTime?)clock.UtcNow, (string?)actorId) : (null, null);
             return null;
-        }, null, null, ct);
+        });
 
     /// <summary>
     /// Sets or removes the completion mark after the start ("manage events"). Setting it adds the event's completion role unless the
@@ -583,6 +590,7 @@ public sealed class EventRegistrationService(
     private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, int eventId, CancellationToken ct)
     {
         var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == eventId).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
+        var paid = await PaymentQueries.PaidRegistrationsAsync(db, list.Select(r => r.Id).ToList(), ct);
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => (Person: new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), u.Email), ct);
@@ -591,7 +599,7 @@ public sealed class EventRegistrationService(
                 var u = r.UserId is { } userId && users.TryGetValue(userId, out var found) ? found : default;
                 return new Participant(r.Id, u.Person, u.Email, r.RegisteredAt,
                     r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
-                    r.CancellationReason, r.Fee, r.PaidAt, r.CompletedAt, r.Answers);
+                    r.CancellationReason, r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers);
             })
             .ToList();
     }

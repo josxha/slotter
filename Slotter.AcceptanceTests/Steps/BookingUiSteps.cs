@@ -25,6 +25,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     private const string Laser = "Laser cutter";
     private const string Prusa = "Prusa MK4";
     private const string Printing = "3D printing";
+    private const string LaserCutting = "Laser cutting";
     private const string Member = "member1";
     private string? _resource;
     private int? _bookingId;
@@ -127,16 +128,24 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await Expect(page.GetByRole(AriaRole.Option, new() { NameRegex = new Regex("^Expert") })).ToHaveCountAsync(0);
     }
 
-    /// <summary>The user also has a booking of both resources Tuesday 13:00–14:00 for the edit form.</summary>
-    [Given(@"^""([^""]+)"" with slot length (\d+) and ""([^""]+)"" with slot length (\d+) are selected$")]
-    public async Task SlotLengths(string first, int firstSlot, string second, int secondSlot)
+    /// <summary>The user also has a booking of the resource Tuesday 13:00–14:00 for the edit form.</summary>
+    [Given(@"^""([^""]+)"" with slot length (\d+) is selected$")]
+    public async Task SlotLength(string resource, int slot)
     {
-        await driver.CreateResourceAsync(first, configure: r => r.SlotMinutes = firstSlot);
-        await driver.CreateResourceAsync(second, configure: r => r.SlotMinutes = secondSlot);
+        await driver.CreateResourceAsync(resource, configure: r => r.SlotMinutes = slot);
         var page = await OpenBookAsync();
-        _bookingId = await driver.BookAsync(driver.Actor!, [first, second], At("13:00", 1), At("14:00", 1));
-        await SelectChipAsync(page, first);
-        await SelectChipAsync(page, second);
+        _bookingId = await driver.BookAsync(driver.Actor!, resource, At("13:00", 1), At("14:00", 1));
+        await SelectChipAsync(page, resource);
+    }
+
+    [Given(@"^""any"" of ""([^""]+)"" is selected, with ""([^""]+)"" \(slot length (\d+)\) and ""([^""]+)"" \(slot length (\d+)\)$")]
+    public async Task AnyWithSlotLengths(string group, string first, int firstSlot, string second, int secondSlot)
+    {
+        await ResourceAsync(first, group, r => r.SlotMinutes = firstSlot);
+        await ResourceAsync(second, group, r => r.SlotMinutes = secondSlot);
+        var page = await OpenBookAsync();
+        await SelectAnyAsync(page, group);
+        await Expect(Chip(page, driver.Text("Book_Any"))).ToHaveClassAsync(new Regex("mud-chip-selected"));
     }
 
     [When(@"^the user opens the start times \(booking page\) or the start selection \(edit form\)$")]
@@ -148,7 +157,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     }
 
     /// <summary>Checks the booking page, then the start selection of the edit form.</summary>
-    [Then(@"^only times on both grids \(every (\d+) minutes\) are offered$")]
+    [Then(@"^only times every (\d+) minutes are offered$")]
     public async Task OnlyGridTimes(int grid)
     {
         var page = await driver.PageAsync();
@@ -413,11 +422,12 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await Expect((await driver.PageAsync()).GetByTestId("resource-chips").Locator(".mud-chip"))
             .ToHaveTextAsync([driver.Text("Book_Any"), first, second]);
 
-    /// <summary>"Prusa MK4" and "Prusa XL" in group "3D printing".</summary>
+    /// <summary>"Prusa MK4" and "Prusa XL" in group "3D printing", "Laser cutter" in group "Laser cutting".</summary>
     [Given(@"^""([^""]+)"" is selected$")]
     public async Task ResourceIsSelected(string resource)
     {
         await PrintersAsync();
+        await ResourceAsync(Laser, LaserCutting);
         var page = await OpenBookAsync();
         await ClickGroupAsync(page, Printing);
         // The group adds the "any" chip; wait for it, so the click does not land while the chips render again.
@@ -451,7 +461,23 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     public async Task SelectResource(string resource)
     {
         _resource = resource;
-        await Chip(await driver.PageAsync(), resource).ClickAsync();
+        var page = await driver.PageAsync();
+        if (resource == Laser)
+        {
+            // The group filter of the Given shows only the printers; add the laser's group.
+            await ClickGroupAsync(page, LaserCutting);
+            await Expect(Chip(page, resource)).ToBeVisibleAsync();
+        }
+
+        await Chip(page, resource).ClickAsync();
+    }
+
+    [Then(@"^only ""([^""]+)"" is selected$")]
+    public async Task OnlySelected(string resource)
+    {
+        var page = await driver.PageAsync();
+        await Expect(Chip(page, resource)).ToHaveClassAsync(new Regex("mud-chip-selected"));
+        await Expect(page.GetByTestId("resource-chips").Locator(".mud-chip-selected")).ToHaveCountAsync(1);
     }
 
     /// <summary>The page lists the resources of <paramref name="group"/>, filtered by its group chip, with one "any" chip.</summary>
@@ -565,7 +591,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         // The start times re-render first, so the check of the choice runs after the app reacted to the click.
         await Expect(StartButton(page, At(time))).ToHaveCountAsync(0);
         await Expect(StartButton(page, At("12:00"))).ToBeVisibleAsync();
-        await Expect(page.GetByText(driver.Text("Book_ResourceChoice"), new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(page.Locator("[data-testid^='choice-']")).ToHaveCountAsync(0);
     }
 
     [Given(@"^""([^""]+)"" is blocked from Monday (\d\d:\d\d) without end with reason ""([^""]+)""$")]

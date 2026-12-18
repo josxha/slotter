@@ -1,0 +1,50 @@
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.Bookings;
+using Slotter.Components.Pages.Bookings;
+
+namespace Slotter.Tests.Components;
+
+/// <summary>Booking "any" of a group in the booking wizard (booking-ui).</summary>
+public sealed class BookingWizardTests : PageTestContext
+{
+    private static readonly DateTime Tuesday = Monday.AddDays(1);
+
+    [Fact]
+    public async Task Any_of_a_group_offers_the_free_resources_and_books_the_chosen_one()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Id!.Value;
+        var mk4 = await ResourceAsync("Prusa MK4", r => (r.GroupId, r.SlotMinutes) = (group, 60));
+        var xl = await ResourceAsync("Prusa XL", r => (r.GroupId, r.SlotMinutes) = (group, 60));
+        await SignInAsync("jdoe", Permissions.BookResources);
+        (int Id, bool ForOther)? saved = null;
+
+        var page = RenderPage<BookingWizard>(p => p
+            .Add(x => x.PreselectResourceId, mk4)
+            .Add(x => x.PreselectStart, Tuesday.AddHours(13))
+            .Add(x => x.PreselectEnd, Tuesday.AddHours(14))
+            .Add(x => x.OnSaved, ((int Id, bool ForOther) result) => saved = result));
+        page.WaitForAssertion(() => Assert.NotNull(page.FindAll("[data-testid='start-times'] button").SingleOrDefault(b => b.ClassList.Contains("mud-button-filled"))));
+
+        await ClickChipAsync(page, "group-chips", "Printers");
+        await ClickChipAsync(page, "resource-chips", "any");
+        page.WaitForAssertion(() => Assert.Equal(["Prusa MK4", "Prusa XL"],
+            page.FindAll($"[data-testid='choice-{group}'] .mud-chip").Select(c => c.TextContent.Split('·')[0].Trim())));
+        await ClickChipAsync(page, $"choice-{group}", "Prusa XL");
+        page.WaitForAssertion(() => Assert.False(page.FindAll("button").Single(b => b.TextContent.Trim() == "Book").HasAttribute("disabled")));
+        await ClickAsync(page, "Book");
+
+        page.WaitForAssertion(() => Assert.NotNull(saved));
+        var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == saved!.Value.Id));
+        Assert.Equal((xl, Tuesday.AddHours(13), Tuesday.AddHours(14)), (booking.ResourceId, booking.Start, booking.End));
+    }
+
+    private static Task ClickChipAsync(IRenderedComponent<BookingWizard> page, string testId, string text) =>
+        page.InvokeAsync(() => page.FindAll($"[data-testid='{testId}'] .mud-chip")
+            .Single(c => c.TextContent.Trim() == text || c.TextContent.Split('·')[0].Trim() == text)
+            .ClickAsync(new MouseEventArgs()));
+}

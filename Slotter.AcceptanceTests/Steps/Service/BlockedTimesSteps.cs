@@ -93,7 +93,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     private async Task<BookingResult> BookAsync(string userName, string resource, DateTime start, DateTime end, string? actor = null)
     {
         await UserAsync(userName);
-        var request = new BookingRequest(driver.User(userName).Id, start, end, [new BookingRequestItem(driver.Resource(resource), [])]);
+        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), []);
         var principal = actor is null ? driver.Principal(userName) : actor == "administrator" ? await driver.AdministratorAsync() : driver.Principal(actor);
         _bookingResult = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(principal, request));
         return _bookingResult;
@@ -190,7 +190,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         var page = await driver.WithAsync<BookingService, BookingPage?>(s =>
             s.GetAllAsync(driver.Principal(Assistant), new BookingFilter(driver.Day(0, 0), driver.Day(0, 0), IncludeCancelled: true), 0, 100));
         Assert.NotNull(page);
-        Assert.DoesNotContain(page.Items, b => b.Resources.Contains(resource));
+        Assert.DoesNotContain(page.Items, b => b.Resource == resource);
         Assert.Equal(1, await BlockedCountAsync());
     }
 
@@ -375,7 +375,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     {
         await UserAsync(actor);
         var current = (await BookingAsync(_booking!.Value)).Booking;
-        var request = new BookingRequest(current.UserId!, start, end, [new BookingRequestItem(driver.Resource("Laser cutter"), [])], note);
+        var request = new BookingRequest(current.UserId!, start, end, driver.Resource("Laser cutter"), [], note);
         _bookingResult = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), current.Id, current.ChangedAt, request));
     }
 
