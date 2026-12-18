@@ -2816,8 +2816,17 @@ deine Buchung wurde storniert.
   <data name="Calendar_DeletedUser" xml:space="preserve">
     <value>Gelöschter Nutzer</value>
   </data>
-  <data name="Calendar_FreeRow" xml:space="preserve">
+  <data name="Calendar_ResourceInstances" xml:space="preserve">
     <value>{0} ({1}×)</value>
+  </data>
+  <data name="Calendar_Legend_Event" xml:space="preserve">
+    <value>Veranstaltung</value>
+  </data>
+  <data name="Calendar_Legend_Blocked" xml:space="preserve">
+    <value>Gesperrt</value>
+  </data>
+  <data name="Calendar_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
   </data>
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Ressource</value>

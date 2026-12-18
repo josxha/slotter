@@ -120,6 +120,24 @@ export function attach(handle, root, dotnet) {
         }
     };
 
+    // Highlights all entries with the same key (one booking, event or blocked time) over all shown rows and days.
+    const relate = (e, on) => {
+        const entry = e.target.closest && e.target.closest(".cal-entry[data-key]");
+        if (!entry || !root.contains(entry)) {
+            return;
+        }
+        root.querySelectorAll(".cal-entry.cal-related").forEach(x => x.classList.remove("cal-related"));
+        if (on) {
+            root.querySelectorAll(`.cal-entry[data-key="${CSS.escape(entry.dataset.key)}"]`).forEach(x => x.classList.add("cal-related"));
+        }
+    };
+    const onOver = e => relate(e, true);
+    const onOut = e => relate(e, false);
+
+    root.addEventListener("pointerover", onOver);
+    root.addEventListener("pointerout", onOut);
+    root.addEventListener("focusin", onOver);
+    root.addEventListener("focusout", onOut);
     root.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -129,6 +147,10 @@ export function attach(handle, root, dotnet) {
     root.dataset.selectable = "";
     handlers.set(handle, () => {
         delete root.dataset.selectable;
+        root.removeEventListener("pointerover", onOver);
+        root.removeEventListener("pointerout", onOut);
+        root.removeEventListener("focusin", onOver);
+        root.removeEventListener("focusout", onOut);
         root.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);

@@ -118,9 +118,13 @@ booking-calendar: All instances blocked for some hours
 booking-calendar: All instances used at one moment
 booking-calendar: Blocked resource of an event
 booking-calendar: Blocked time
+booking-calendar: Blocked time beyond opening hours
+booking-calendar: Booking beyond closing
 booking-calendar: Booking by another user
 booking-calendar: Booking kept during a full block
 booking-calendar: Booking of another user
+booking-calendar: Booking outside opening hours
+booking-calendar: Booking over two days
 booking-calendar: Cancelled booking
 booking-calendar: Choice is kept
 booking-calendar: Click uses the minimum duration
@@ -128,12 +132,16 @@ booking-calendar: Closed day
 booking-calendar: Day open only for another role
 booking-calendar: Drag over free slots
 booking-calendar: Filter by group
+booking-calendar: Filter by resource
 booking-calendar: First visit on a phone
 booking-calendar: First visit on a wide screen
 booking-calendar: Four laser cutters, two bookings at once
 booking-calendar: German calendar
+booking-calendar: Group and resource together
 booking-calendar: Highlight shows the booked interval
 booking-calendar: Interval rejected by the booking rules
+booking-calendar: Legend with event and blocked time
+booking-calendar: Legend with own and other bookings
 booking-calendar: Minimum duration reaches a taken slot
 booking-calendar: Next day
 booking-calendar: Next week

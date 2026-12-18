@@ -782,7 +782,7 @@ public sealed class SlotterDriver
         Server.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
 
     /// <summary>Account "setup-admin" that arranges the data; as first account it becomes administrator.</summary>
-    private async Task<ClaimsPrincipal> AdminAsync()
+    public async Task<ClaimsPrincipal> AdminAsync()
     {
         if (_admin is null)
         {
