@@ -155,6 +155,10 @@ public sealed class RoleEditPageTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Contains("member25", grid()));
         Assert.DoesNotContain("member10", grid());
+
+        await TypeAsync(page, "Search members", "nobody");
+
+        page.WaitForAssertion(() => Assert.Contains("No matching users.", grid()));
     }
 
     [Fact]

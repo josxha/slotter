@@ -300,6 +300,7 @@ public sealed class RoleServiceTests : IDisposable
         Assert.Equal(60, first.Total);
         Assert.Equal(RoleService.MemberPageSize, first.Items.Count);
         Assert.Equal("user01", first.Items[0].UserName);
+        Assert.Equal("user01", (await _roles.MembersAsync(Admin, id, null, -1)).Items[0].UserName);
         var last = await _roles.MembersAsync(Admin, id, null, 2);
         Assert.Equal(["user51", "user52", "user53", "user54", "user55", "user56", "user57", "user58", "user59", "user60"], last.Items.Select(m => m.UserName));
     }
