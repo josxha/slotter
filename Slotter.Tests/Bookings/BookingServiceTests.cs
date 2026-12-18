@@ -202,7 +202,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal(BookingProblemCode.BookingNotFound, Assert.Single((await Bookings.CheckChangeAsync(Admin, 999, request)).Problems).Code);
         Assert.True((await Bookings.CancelAsync(Admin, id)).Succeeded);
         Assert.Equal(BookingProblemCode.Cancelled, Assert.Single((await Bookings.CheckChangeAsync(Admin, id, request)).Problems).Code);
-        Assert.NotEmpty((await Bookings.ChangeAsync(Admin, id, changedAt, request)).Problems);
+        Assert.Equal(BookingProblemCode.Cancelled, Assert.Single((await Bookings.ChangeAsync(Admin, id, changedAt, request)).Problems).Code);
     }
 
     [Fact]

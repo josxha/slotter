@@ -168,16 +168,31 @@ public abstract class PageTestContext : IAsyncLifetime
         });
     }
 
-    /// <summary>The input or text area labelled <paramref name="label"/>.</summary>
-    protected static AngleSharp.Dom.IElement Field<TComponent>(IRenderedComponent<TComponent> cut, string label) where TComponent : IComponent
+    /// <summary>
+    /// The input or text area labelled <paramref name="label"/>. With several fields of that label (e.g. one per row), pass
+    /// <paramref name="nth"/>.
+    /// </summary>
+    protected static AngleSharp.Dom.IElement Field<TComponent>(IRenderedComponent<TComponent> cut, string label, int? nth = null)
+        where TComponent : IComponent
     {
-        var target = cut.FindAll("label").Single(l => l.TextContent.Trim().TrimEnd('*').Trim() == label);
+        var labels = cut.FindAll("label").Where(l => l.GetAttribute("for") is not null && l.TextContent.Trim().TrimEnd('*').Trim() == label).ToList();
+        var target = nth is { } n ? labels[n] : Assert.Single(labels);
         return cut.Find($"#{target.GetAttribute("for")}");
     }
 
     /// <summary>Enters <paramref name="value"/> into the field labelled <paramref name="label"/>.</summary>
-    protected static Task FillAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value) where TComponent : IComponent =>
-        cut.InvokeAsync(() => Field(cut, label).ChangeAsync(new ChangeEventArgs { Value = value }));
+    protected static Task FillAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value, int? nth = null)
+        where TComponent : IComponent =>
+        cut.InvokeAsync(() => Field(cut, label, nth).ChangeAsync(new ChangeEventArgs { Value = value }));
+
+    /// <summary>Chooses the radio button or check box with the text <paramref name="text"/>; <paramref name="nth"/> as for <see cref="Field{TComponent}"/>.</summary>
+    protected static Task ChooseAsync<TComponent>(IRenderedComponent<TComponent> cut, string text, int? nth = null) where TComponent : IComponent
+    {
+        var labels = cut.FindAll("label").Where(l => l.QuerySelector("input[type='radio'], input[type='checkbox']") is not null
+                                                     && l.TextContent.Trim() == text).ToList();
+        var label = nth is { } n ? labels[n] : Assert.Single(labels);
+        return cut.InvokeAsync(() => label.QuerySelector("input")!.ClickAsync(new MouseEventArgs()));
+    }
 
     /// <summary>
     /// Clicks the button with text or label <paramref name="text"/>. The returned task ends when the handler ends, so do not

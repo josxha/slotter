@@ -34,9 +34,6 @@ public sealed class ResourceEditPageTests : PageTestContext
     private Task<Resource> LoadAsync(string name) => DbAsync(db => db.Resources.Include(r => r.RoleSchedules).Include(r => r.Options)
         .Include(r => r.Roles).Include(r => r.Group).SingleAsync(r => r.Name == name));
 
-    private static Task ClickRadioAsync(IRenderedComponent<ResourceEdit> page, string text) =>
-        page.InvokeAsync(() => page.FindAll("label").First(l => l.TextContent.Trim() == text).QuerySelector("input")!.ClickAsync(new()));
-
     [Fact]
     public async Task New_resource_with_group_role_schedule_option_and_access_roles_is_saved()
     {
@@ -48,7 +45,7 @@ public sealed class ResourceEditPageTests : PageTestContext
         await SelectAsync(page, "Opening hours", "Lab");
         await ClickAsync(page, "Add option");
         await SelectAsync(page, "Option", "Material");
-        await ClickRadioAsync(page, "Holders of selected roles");
+        await ChooseAsync(page, "Holders of selected roles");
         await SelectAsync(page, "Roles", "admin-role");
         await ClickAsync(page, "Save");
 

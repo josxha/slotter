@@ -92,11 +92,11 @@ public sealed class BookingEditPageTests : PageTestContext
         var request = new BookingRequest(_ben.Id, Tuesday.AddHours(13), Tuesday.AddHours(15), [new BookingRequestItem(_laser, [])]);
         Assert.True((await WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(User, id, null, request))).Succeeded);
 
-        await FillAsync(page, "End date", "01/05/2027");
+        await SelectAsync(page, "End", "15:30");
         WaitUntilPossible(page);
         await ClickAsync(page, "Save changes");
 
-        page.WaitForAssertion(() => Assert.DoesNotContain("The booking is possible.", page.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Someone else changed the booking in the meantime.", page.Markup));
         Assert.Equal(Tuesday.AddHours(15), (await LoadAsync(id)).End);
     }
 

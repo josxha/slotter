@@ -14,7 +14,7 @@ namespace Slotter.Tests.Components;
 /// </summary>
 public sealed class AccountPagesTests : IAsyncLifetime
 {
-    private const string Password = "Secret-123";
+    private const string Password = SlotterWebFactory.UserPassword;
     private readonly SlotterWebFactory _factory = new();
     private HttpClient _client = default!;
 
@@ -45,11 +45,7 @@ public sealed class AccountPagesTests : IAsyncLifetime
 
     private Task<ApplicationUser> FindAsync(string userName) => WithUsersAsync(async users => (await users.FindByNameAsync(userName))!);
 
-    private async Task SignInAsync(string userName)
-    {
-        var login = await _client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = Password });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-    }
+    private Task SignInAsync(string userName) => SlotterWebFactory.SignInAsync(_client, userName);
 
     private Task<string> ChangeLinkQueryAsync(string userName, string email) => WithUsersAsync(async users =>
     {
@@ -68,6 +64,16 @@ public sealed class AccountPagesTests : IAsyncLifetime
         Assert.Contains("Thank you for confirming your email change.", html);
         var ben = await WithUsersAsync(users => users.FindByEmailAsync("ben.new@example.org"));
         Assert.NotNull(ben);
+    }
+
+    [Fact(Skip = "Bug #135: confirming an email change replaces the user name.")]
+    public async Task Confirmed_email_change_keeps_the_user_name()
+    {
+        var query = await ChangeLinkQueryAsync("ben", "ben.new@example.org");
+
+        await _client.GetStringAsync($"/account/confirm-email-change?{query}");
+
+        Assert.Equal("ben", (await WithUsersAsync(users => users.FindByEmailAsync("ben.new@example.org")))!.UserName);
     }
 
     [Fact]

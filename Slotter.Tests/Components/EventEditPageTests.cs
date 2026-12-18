@@ -38,7 +38,7 @@ public sealed class EventEditPageTests : PageTestContext
         return result.Id!.Value;
     }
 
-    private Task<Event?> FindAsync(string name) => DbAsync(db => db.Events.Include(e => e.Questions).Include(e => e.Resources).AsNoTracking()
+    private Task<Event?> FindAsync(string name) => DbAsync(db => db.Events.Include(e => e.Questions).Include(e => e.Resources).Include(e => e.RegistrationRoles).AsNoTracking()
         .SingleOrDefaultAsync(e => e.Name == name));
 
     /// <summary>Sets the time to 13:00–14:00, inside the opening hours of the resources.</summary>
@@ -48,10 +48,10 @@ public sealed class EventEditPageTests : PageTestContext
         await FillAsync(page, "End time", "14:00");
     }
 
-    private static void Switch(IRenderedComponent<EventEdit> page, string label, bool on)
+    private static Task SwitchAsync(IRenderedComponent<EventEdit> page, string label, bool on)
     {
         var input = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains(label)).QuerySelector("input")!;
-        page.InvokeAsync(() => input.ChangeAsync(new() { Value = on })).GetAwaiter().GetResult();
+        return page.InvokeAsync(() => input.ChangeAsync(new() { Value = on }));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class EventEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
-        Assert.NotEmpty(page.FindAll(".mud-input-error"));
+        Assert.Contains("Enter a name.", page.Markup);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class EventEditPageTests : PageTestContext
 
         await page.InvokeAsync(() => page.FindAll(".mud-chip").First(c => c.TextContent.Contains("Printers")).ClickAsync(new()));
         page.WaitForAssertion(() => Assert.Contains("All 4 instances", page.Markup));
-        Switch(page, "All 4 instances", false);
+        await SwitchAsync(page, "All 4 instances", false);
         await FillAsync(page, "Instances", "2");
         await ClickAsync(page, "Save");
 
@@ -128,12 +128,13 @@ public sealed class EventEditPageTests : PageTestContext
     [Fact]
     public async Task Registration_with_roles_and_questions()
     {
-        await WithAsync<RoleManager<IdentityRole>, IdentityResult>(r => r.CreateAsync(new IdentityRole("Members")));
+        var members = new IdentityRole("Members");
+        await WithAsync<RoleManager<IdentityRole>, IdentityResult>(r => r.CreateAsync(members));
         var page = Render();
         await FillAsync(page, "Name", "Laser introduction");
         await InOpeningHoursAsync(page);
         await SelectAsync(page, "Uses", "Laser cutter");
-        Switch(page, "Registration", true);
+        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await SelectAsync(page, "Who may register", "Members");
 
@@ -148,7 +149,6 @@ public sealed class EventEditPageTests : PageTestContext
         await SelectAsync(page, "Type", "Selection", nth: 0);
         await page.InvokeAsync(() => page.Find("textarea[data-testid='question-choices']").ChangeAsync(new() { Value = "Wood\nAcrylic" }));
         await page.InvokeAsync(() => page.FindAll("button[aria-label='Move down']")[0].ClickAsync(new()));
-        await page.InvokeAsync(() => page.FindAll("button[aria-label='Move up']")[1].ClickAsync(new()));
         await page.InvokeAsync(() => page.FindAll("[data-testid='question'] button[aria-label='Delete']")[2].ClickAsync(new()));
         await ClickAsync(page, "Save");
 
@@ -156,17 +156,18 @@ public sealed class EventEditPageTests : PageTestContext
         var saved = (await FindAsync("Laser introduction"))!;
         Assert.True(saved.RegistrationEnabled);
         Assert.Equal(EventRegistrationAccess.Roles, saved.RegistrationAccess);
-        Assert.Equal(["Material", "Experience"], saved.Questions.OrderBy(q => q.Position).Select(q => q.Label));
+        Assert.Equal(members.Id, Assert.Single(saved.RegistrationRoles).RoleId);
+        Assert.Equal(["Experience", "Material"], saved.Questions.OrderBy(q => q.Position).Select(q => q.Label));
         Assert.Equal(["Wood", "Acrylic"], saved.Questions.Single(q => q.Label == "Material").Choices);
         Assert.Equal(BookingAttributeType.Select, saved.Questions.Single(q => q.Label == "Material").Type);
     }
 
     [Fact]
-    public async Task Text_question_and_missing_role_are_reported()
+    public async Task Text_question_without_label_and_missing_role_are_reported()
     {
         var page = Render();
         await FillAsync(page, "Name", "Laser introduction");
-        Switch(page, "Registration", true);
+        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await ClickAsync(page, "Add question");
         await SelectAsync(page, "Type", "Text");
@@ -175,6 +176,8 @@ public sealed class EventEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        Assert.Contains("Select at least one role.", page.Markup);
+        Assert.Contains("Enter the question.", page.Markup);
         Assert.Null(await FindAsync("Laser introduction"));
     }
 

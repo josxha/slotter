@@ -71,7 +71,7 @@ public sealed class UserEditPageTests : PageTestContext
     {
         var page = Render();
         await NewAsync(page, "ben");
-        await page.InvokeAsync(() => page.FindAll("input[type='radio']")[1].ClickAsync(new()));
+        await ChooseAsync(page, "Set password");
 
         await ClickAsync(page, "Save");
         page.WaitForAssertion(() => Assert.Contains("Enter a password.", page.Markup));
@@ -89,10 +89,11 @@ public sealed class UserEditPageTests : PageTestContext
     {
         var page = Render();
         await NewAsync(page, "admin");
+        await FillAsync(page, "Email", "free@example.org");
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".mud-input-error")));
+        page.WaitForAssertion(() => Assert.Contains("This user name is already taken.", page.Markup));
         Assert.DoesNotContain("/users", Navigation.Uri);
     }
 

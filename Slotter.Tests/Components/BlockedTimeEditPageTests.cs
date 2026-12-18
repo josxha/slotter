@@ -62,6 +62,8 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        Assert.Contains("Enter a reason.", page.Markup);
+        Assert.Contains("Select at least one resource.", page.Markup);
         Assert.Empty(await AllAsync());
     }
 

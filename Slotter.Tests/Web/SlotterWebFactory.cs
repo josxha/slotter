@@ -103,9 +103,16 @@ public class SlotterWebFactory(IReadOnlyDictionary<string, string>? settings = n
     {
         await CreateUserAsync(userName, permissions);
         var client = Client();
-        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = UserPassword });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        await SignInAsync(client, userName);
         return client;
+    }
+
+    /// <summary>Posts the sign-in form on <paramref name="client"/> and checks that it redirects; returns the response.</summary>
+    public static async Task<HttpResponseMessage> SignInAsync(HttpClient client, string userName, string password = UserPassword)
+    {
+        var login = await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = userName, ["Input.Password"] = password });
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        return login;
     }
 
     // DisposeAsync disposes the host before it calls Dispose(bool), so both check first.

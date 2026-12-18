@@ -11,7 +11,7 @@ namespace Slotter.Tests.Components;
 /// <summary>Registration and email change do not reveal whether an address has an account (local-accounts).</summary>
 public sealed class RegistrationPrivacyTests : IAsyncLifetime
 {
-    private const string Password = "Secret-123";
+    private const string Password = SlotterWebFactory.UserPassword;
     private readonly SlotterWebFactory _factory = new();
     private HttpClient _client = default!;
 
@@ -91,8 +91,7 @@ public sealed class RegistrationPrivacyTests : IAsyncLifetime
     [Fact]
     public async Task Email_page_sends_the_link_also_for_a_used_address()
     {
-        var login = await _client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "anna", ["Input.Password"] = Password });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        await SlotterWebFactory.SignInAsync(_client, "anna");
 
         var used = await _client.PostFormAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = "ben@example.org" });
         var free = await _client.PostFormAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = "anna2@example.org" });

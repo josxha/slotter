@@ -15,18 +15,12 @@ namespace Slotter.Tests.Components;
 /// </summary>
 public sealed partial class TwoFactorPagesTests : IAsyncLifetime
 {
-    private const string Password = "Secret-123";
     private readonly SlotterWebFactory _factory = new();
     private HttpClient _client = default!;
 
     public async Task InitializeAsync()
     {
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(new ApplicationUser { UserName = "ben", Email = "ben@example.org", EmailConfirmed = true }, Password)).Succeeded);
-        }
-
+        await _factory.CreateUserAsync("ben");
         _client = await SignInAsync();
     }
 
@@ -39,7 +33,7 @@ public sealed partial class TwoFactorPagesTests : IAsyncLifetime
     private async Task<HttpClient> SignInAsync()
     {
         var client = _factory.Client();
-        await client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "ben", ["Input.Password"] = Password });
+        await SlotterWebFactory.SignInAsync(client, "ben");
         return client;
     }
 
@@ -114,14 +108,14 @@ public sealed partial class TwoFactorPagesTests : IAsyncLifetime
         var code = RecoveryCodePattern().Match(page).Value;
 
         using var first = _factory.Client();
-        var password = await first.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "ben", ["Input.Password"] = Password });
+        var password = await SlotterWebFactory.SignInAsync(first, "ben");
         Assert.Contains("login-with-2fa", password.Headers.Location!.ToString());
         var signedIn = await first.PostFormAsync("/account/login-with-recovery-code", "login-with-recovery-code", new() { ["Input.RecoveryCode"] = code });
         Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await first.GetAsync("/account/manage")).StatusCode);
 
         using var second = _factory.Client();
-        await second.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "ben", ["Input.Password"] = Password });
+        await SlotterWebFactory.SignInAsync(second, "ben");
         var reused = await second.PostFormAsync("/account/login-with-recovery-code", "login-with-recovery-code", new() { ["Input.RecoveryCode"] = code });
         Assert.Equal(HttpStatusCode.OK, reused.StatusCode);
         Assert.Equal(9, await WithUserAsync((users, user) => users.CountRecoveryCodesAsync(user)));
@@ -133,7 +127,7 @@ public sealed partial class TwoFactorPagesTests : IAsyncLifetime
         var (key, _) = await EnableAsync();
 
         using var browser = _factory.Client();
-        await browser.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "ben", ["Input.Password"] = Password });
+        await SlotterWebFactory.SignInAsync(browser, "ben");
         var response = await browser.PostFormAsync("/account/login-with-2fa", "login-with-2fa",
             new() { ["Input.TwoFactorCode"] = Code(key), ["Input.RememberMachine"] = "true" });
 
@@ -159,11 +153,12 @@ public sealed partial class TwoFactorPagesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Disable_without_two_factor_is_rejected()
+    public async Task Disable_without_two_factor_returns_to_the_two_factor_page()
     {
         var response = await _client.GetAsync("/account/manage/disable-2fa");
 
-        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("account/manage/two-factor-authentication", response.Headers.Location?.ToString());
     }
 
     [Fact]

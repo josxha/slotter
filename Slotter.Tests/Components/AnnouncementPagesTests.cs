@@ -45,7 +45,7 @@ public sealed class AnnouncementPagesTests : PageTestContext
         var page = RenderEdit();
         await FillAsync(page, "Title", "Closed on Friday");
         await FillAsync(page, "Text", "The lab is closed.");
-        await page.InvokeAsync(() => page.FindAll("input[type='radio']")[2].ClickAsync(new()));
+        await ChooseAsync(page, "Selected roles");
         page.WaitForElement("[role='combobox'][aria-label='Roles']");
         await SelectAsync(page, "Roles", "Staff");
 
