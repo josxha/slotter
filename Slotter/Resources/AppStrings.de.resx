@@ -3899,6 +3899,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="EventValue_NotPaid" xml:space="preserve">
     <value>nicht bezahlt</value>
     </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
   <data name="Email_Announcement_Subject" xml:space="preserve">
     <value>{Title}</value>
   </data>
