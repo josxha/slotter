@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218122000_BookingFieldValueUnbounded";
+    public override string LastMigrationId => "20261218140100_BookingFieldValueUnbounded";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1227,12 +1227,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
 
-                b.Property<DateTime?>("PaidAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("PaidById")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("RegisteredAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1258,8 +1252,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CompletedById");
-
-                b.HasIndex("PaidById");
 
                 b.HasIndex("UserId");
 
@@ -1429,6 +1421,49 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ScheduleId");
 
                 b.ToTable("OpeningHoursWeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("BookingId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<int?>("EventRegistrationId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("BookingId", "Id");
+
+                b.HasIndex("EventRegistrationId", "Id");
+
+                b.ToTable("Payments", t =>
+                    {
+                        t.HasCheckConstraint("CK_Payments_Subject", "(\"BookingId\" IS NULL) <> (\"EventRegistrationId\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
@@ -1815,11 +1850,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
-                    .HasForeignKey("PaidById")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
@@ -1893,6 +1923,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ScheduleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                b.HasOne("Slotter.Bookings.Booking", null)
+                    .WithMany()
+                    .HasForeignKey("BookingId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Events.EventRegistration", null)
+                    .WithMany()
+                    .HasForeignKey("EventRegistrationId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>

@@ -9,11 +9,11 @@ using Slotter.Data;
 
 #nullable disable
 
-namespace Slotter.Data.Migrations;
+namespace Slotter.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261218122000_BookingFieldValueUnbounded")]
-partial class BookingFieldValueUnbounded
+[Migration("20261218123000_BookingPayments")]
+partial class BookingPayments
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -557,12 +557,6 @@ partial class BookingFieldValueUnbounded
                 b.Property<string>("ChangedById")
                     .HasColumnType("text");
 
-                b.Property<DateTime?>("CompletedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("CompletedById")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -615,8 +609,6 @@ partial class BookingFieldValueUnbounded
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("ChangedById");
-
-                b.HasIndex("CompletedById");
 
                 b.HasIndex("EventId");
 
@@ -698,133 +690,6 @@ partial class BookingFieldValueUnbounded
                 b.HasIndex("BookingId");
 
                 b.ToTable("BookingChanges");
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingField", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("Choices")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<string>("FilledBy")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Label")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<int>("MaxLength")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Phase")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer");
-
-                b.Property<bool>("Required")
-                    .HasColumnType("boolean");
-
-                b.Property<int?>("ResourceGroupId")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("ResourceId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Url")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ResourceGroupId", "Position");
-
-                b.HasIndex("ResourceId", "Position");
-
-                b.ToTable("BookingFields", t =>
-                    {
-                        t.HasCheckConstraint("CK_BookingFields_Owner", "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)");
-                    });
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingFieldValue", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int>("BookingId")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("FieldId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("FilledBy")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("GivenBy")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("GivenById")
-                    .HasColumnType("text");
-
-                b.Property<string>("Items")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<string>("Label")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<string>("Phase")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Value")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.HasKey("Id");
-
-                b.HasIndex("BookingId");
-
-                b.HasIndex("FieldId");
-
-                b.HasIndex("GivenById");
-
-                b.ToTable("BookingFieldValues");
             });
 
         modelBuilder.Entity("Slotter.Bookings.BookingValue", b =>
@@ -1225,12 +1090,6 @@ partial class BookingFieldValueUnbounded
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
 
-                b.Property<DateTime?>("PaidAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("PaidById")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("RegisteredAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1256,8 +1115,6 @@ partial class BookingFieldValueUnbounded
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CompletedById");
-
-                b.HasIndex("PaidById");
 
                 b.HasIndex("UserId");
 
@@ -1427,6 +1284,49 @@ partial class BookingFieldValueUnbounded
                 b.HasIndex("ScheduleId");
 
                 b.ToTable("OpeningHoursWeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("BookingId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<int?>("EventRegistrationId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("BookingId", "Id");
+
+                b.HasIndex("EventRegistrationId", "Id");
+
+                b.ToTable("Payments", t =>
+                    {
+                        t.HasCheckConstraint("CK_Payments_Subject", "(\"BookingId\" IS NULL) <> (\"EventRegistrationId\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
@@ -1656,11 +1556,6 @@ partial class BookingFieldValueUnbounded
                     .HasForeignKey("ChangedById")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("CompletedById")
-                    .OnDelete(DeleteBehavior.SetNull);
-
                 b.HasOne("Slotter.Events.Event", null)
                     .WithMany()
                     .HasForeignKey("EventId")
@@ -1699,38 +1594,6 @@ partial class BookingFieldValueUnbounded
                     .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingField", b =>
-            {
-                b.HasOne("Slotter.Bookables.ResourceGroup", null)
-                    .WithMany("BookingFields")
-                    .HasForeignKey("ResourceGroupId")
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("BookingFields")
-                    .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-        modelBuilder.Entity("Slotter.Bookings.BookingFieldValue", b =>
-            {
-                b.HasOne("Slotter.Bookings.Booking", null)
-                    .WithMany("FieldValues")
-                    .HasForeignKey("BookingId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Slotter.Bookings.BookingField", null)
-                    .WithMany()
-                    .HasForeignKey("FieldId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("GivenById")
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Bookings.BookingValue", b =>
@@ -1813,11 +1676,6 @@ partial class BookingFieldValueUnbounded
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
-                    .HasForeignKey("PaidById")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
@@ -1893,6 +1751,24 @@ partial class BookingFieldValueUnbounded
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                b.HasOne("Slotter.Bookings.Booking", null)
+                    .WithMany()
+                    .HasForeignKey("BookingId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Events.EventRegistration", null)
+                    .WithMany()
+                    .HasForeignKey("EventRegistrationId")
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
             {
                 b.HasOne("Slotter.Data.ApplicationUser", null)
@@ -1914,18 +1790,11 @@ partial class BookingFieldValueUnbounded
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
-                b.Navigation("BookingFields");
-
                 b.Navigation("Options");
 
                 b.Navigation("RoleSchedules");
 
                 b.Navigation("Roles");
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
-            {
-                b.Navigation("BookingFields");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
@@ -1941,8 +1810,6 @@ partial class BookingFieldValueUnbounded
         modelBuilder.Entity("Slotter.Bookings.Booking", b =>
             {
                 b.Navigation("Attributes");
-
-                b.Navigation("FieldValues");
 
                 b.Navigation("Values");
             });

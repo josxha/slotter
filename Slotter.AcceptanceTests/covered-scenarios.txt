@@ -213,6 +213,7 @@ booking-ui: Duration below the minimum
 booking-ui: Duration steps
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
+booking-ui: Filter not paid
 booking-ui: Foreign booking
 booking-ui: Free interval
 booking-ui: From the calendar
@@ -229,6 +230,7 @@ booking-ui: Only bookable resources
 booking-ui: Only free resources
 booking-ui: Own booking
 booking-ui: Own booking of staff
+booking-ui: Payment status of an own booking
 booking-ui: Preselected resource
 booking-ui: Required option
 booking-ui: Save
@@ -262,6 +264,7 @@ bookings: Deadline of the booked resource
 bookings: Deadline passed
 bookings: Delete bookings
 bookings: Event moved
+bookings: Free booking
 bookings: Instances free at every moment
 bookings: Instances full at one moment
 bookings: Keep bookings
@@ -274,6 +277,7 @@ bookings: One resource violates a rule
 bookings: Outside the responsible user's opening hours
 bookings: Overlap is still rejected
 bookings: Own booking
+bookings: Paid at the desk
 bookings: Price changed later
 bookings: Price with material
 bookings: Resource already booked
@@ -295,6 +299,7 @@ bookings: Upcoming booking deleted
 bookings: Value deleted
 bookings: Viewer
 bookings: Within the deadline
+bookings: Without permission
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff

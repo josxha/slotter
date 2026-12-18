@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261218121900_AddBookingFields")]
-partial class AddBookingFields
+[Migration("20261218140100_BookingFieldValueUnbounded")]
+partial class BookingFieldValueUnbounded
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -814,8 +814,7 @@ partial class AddBookingFields
 
                 b.Property<string>("Value")
                     .IsRequired()
-                    .HasMaxLength(8000)
-                    .HasColumnType("character varying(8000)");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -1226,12 +1225,6 @@ partial class AddBookingFields
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
 
-                b.Property<DateTime?>("PaidAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("PaidById")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("RegisteredAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1257,8 +1250,6 @@ partial class AddBookingFields
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CompletedById");
-
-                b.HasIndex("PaidById");
 
                 b.HasIndex("UserId");
 
@@ -1428,6 +1419,49 @@ partial class AddBookingFields
                 b.HasIndex("ScheduleId");
 
                 b.ToTable("OpeningHoursWeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("BookingId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<int?>("EventRegistrationId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("BookingId", "Id");
+
+                b.HasIndex("EventRegistrationId", "Id");
+
+                b.ToTable("Payments", t =>
+                    {
+                        t.HasCheckConstraint("CK_Payments_Subject", "(\"BookingId\" IS NULL) <> (\"EventRegistrationId\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
@@ -1814,11 +1848,6 @@ partial class AddBookingFields
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
-                    .HasForeignKey("PaidById")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
@@ -1892,6 +1921,24 @@ partial class AddBookingFields
                     .HasForeignKey("ScheduleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Payments.Payment", b =>
+            {
+                b.HasOne("Slotter.Bookings.Booking", null)
+                    .WithMany()
+                    .HasForeignKey("BookingId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Events.EventRegistration", null)
+                    .WithMany()
+                    .HasForeignKey("EventRegistrationId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>

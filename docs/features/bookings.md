@@ -29,13 +29,17 @@ Below, **Events** lists your [event registrations](events.md#register) for event
 
 ## All bookings
 
-Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name) and **Show cancelled**.
+Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, user (username, email or full name), payment status and **Show cancelled**.
 
 ## Booking page
 
 `/bookings/<id>` shows time, user, booking user, note, attributes and booking field answers, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" or "Complete bookings" and administrators. After the end it also shows feedback and **Complete** ([Booking fields and feedback](booking-fields.md)). "Book for others" alone does not open bookings of other users, also not bookings you made for them.
 
 **History** lists the creation, every change and the cancellation with time and the user who made it, newest first. Open an entry to see the changed fields: removed lines in red with `−`, added lines in green with `+`. Changes made before the history existed are not listed.
+
+## Payment status
+
+Bookings with a total above 0 show **paid** or **not paid** on the booking page and in both lists. Holders of "Book for others" use **Mark as paid** or **Mark as not paid** on the booking page, e.g. after payment at the desk; the page shows when and by whom. Each change appears in the history and the [event log](event-log.md). Slotter does not collect payments. **All bookings** also filters by payment status. Rules: [payment status in the bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md).
 
 ## Cancel
 
