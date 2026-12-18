@@ -64,13 +64,9 @@ When a user requests a password reset for the address of a confirmed account wit
 - **WHEN** the address of an OIDC account requests a password reset
 - **THEN** no email is sent and the page shows the same confirmation message
 
-### Requirement: Invitation email
-The system SHALL provide an invitation email for accounts created by an administrator. With a set-password link, the email SHALL ask the user to set a password through that link. Without a link (the administrator set a password), the email SHALL tell the user the account exists and link to the sign-in page under `App:PublicUrl`. The email SHALL contain the user name and SHALL NOT contain a password.
+### Requirement: Invitation email for accounts without password
+The system SHALL provide an invitation email for accounts that an administrator creates without a password. The email SHALL ask the user to set a password through a set-password link. The email SHALL contain the user name and SHALL NOT contain a password.
 
 #### Scenario: Account without password
 - **WHEN** an administrator creates account "ben" without password and chooses to notify
 - **THEN** "ben" receives an invitation with a link to set a password
-
-#### Scenario: Account with password
-- **WHEN** an administrator creates account "ben" with a password and chooses to notify
-- **THEN** "ben" receives an invitation with a link to the sign-in page and without the password
