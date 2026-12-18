@@ -181,6 +181,7 @@ else if (resource is not null)
                         @if (assignment.OptionId > 0)
                         {
                             <MudIconButton Href="@($"resource-options/{assignment.OptionId}")" Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small"
+                                           Target="_blank" Rel="noopener"
                                            aria-label="@L["Res_Form_OpenOption"]"/>
                         }
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
