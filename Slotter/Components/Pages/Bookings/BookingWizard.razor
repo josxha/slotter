@@ -157,7 +157,7 @@
                     <BookingOptionInputs Items="selection.RequestItems()" OnChanged="RefreshAsync"/>
                     <div class="mt-4">
                         <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
-                                            OnChanged="RefreshAsync"/>
+                                            FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
                     </div>
                     @foreach (var message in GeneralMessages())
                     {
@@ -213,6 +213,7 @@
     private string? note;
     private bool sendReminder = true;
     private readonly Dictionary<string, string?> attributes = [];
+    private readonly Dictionary<string, string?> fields = [];
     private BookingCheck? check;
     private bool submitted;
     private bool saving;
@@ -278,6 +279,7 @@
         (hours, day, start, check, submitted) = (null, null, null, null, false);
         (free, blocked) = ([], []);
         attributes.Clear();
+        fields.Clear();
         month = new DateTime(Clock.Now.Year, Clock.Now.Month, 1);
     }
 
@@ -550,8 +552,12 @@
     private BookingRequest? BuildRequest(string userId) =>
         start is { } s && DurationMinutes is { } minutes && selection.RequestItems() is { Count: > 0 } requestItems && selection.AllChosen
             ? new BookingRequest(userId, s, s.AddMinutes(minutes), requestItems.Select(i => i.ToRequest()).ToList(), note, attributes,
-                Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder)
+                Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder, fields)
             : null;
+
+    /// <summary>Booking fields of the chosen resources (for "any" of a group the chosen one).</summary>
+    private List<BookingAttributeDefinition> FieldDefinitions() =>
+        BookingFieldRules.Definitions(BookingFieldRules.For(selection.RequestItems().Select(i => i.Resource), BookingFieldPhase.Booking));
 
     private async Task RefreshAsync()
     {

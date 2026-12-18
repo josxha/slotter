@@ -1,0 +1,153 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using Slotter.Data;
+using Slotter.EventLog;
+
+namespace Slotter.Bookings;
+
+/// <summary>
+/// Feedback and completion of a booking for the current user. <see cref="StaffFields"/> and <see cref="UserFields"/> are the current feedback
+/// fields of the booking's resources that each side answers; <see cref="Givers"/> names the users who gave stored answers.
+/// </summary>
+public sealed record BookingCompletion(
+    BookingPerson? CompletedBy,
+    bool CanComplete,
+    bool CanGiveFeedback,
+    IReadOnlyList<BookingField> StaffFields,
+    IReadOnlyList<BookingField> UserFields,
+    IReadOnlyDictionary<string, BookingPerson> Givers)
+{
+    public static readonly BookingCompletion None = new(null, false, false, [], [], new Dictionary<string, BookingPerson>());
+
+    /// <summary>Rows of the stored answers of <paramref name="phase"/>; a deleted user is shown as <paramref name="deletedUser"/>.</summary>
+    public List<BookingFieldRow> Rows(Booking booking, BookingFieldPhase phase, IStringLocalizer localizer, string deletedUser) =>
+        BookingFieldRules.Rows(booking.FieldValues.Where(v => v.Phase == phase),
+            id => id is not null && Givers.TryGetValue(id, out var person) ? person.Display : deletedUser, localizer);
+}
+
+public sealed partial class BookingService
+{
+    /// <summary>
+    /// Completes a booking that has ended with the answers of <paramref name="actor"/> (holder of "complete bookings") to the feedback
+    /// fields for staff or both (key → raw value, see <see cref="BookingFieldRules.Key"/>). Records the completion in the history and the
+    /// event log.
+    /// </summary>
+    public async Task<BookingResult> CompleteAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
+        CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var who = await ActorAsync(actorId, ct);
+        Booking booking;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var loaded = await LoadAsync(db, id, ct);
+            if (loaded is null || !MaySee(who, loaded))
+            {
+                return BookingResult.Fail(BookingProblemCode.BookingNotFound);
+            }
+
+            if (BookingPolicy.CompleteProblem(who, loaded.IsCancelled, loaded.IsCompleted, loaded.End, clock.Now) is { } problem)
+            {
+                return BookingResult.Fail(problem);
+            }
+
+            booking = loaded;
+            var fields = BookingFieldRules.AnsweredBy(await FeedbackFieldsAsync(booking, ct), BookingFieldGiver.Staff);
+            if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
+            {
+                return new BookingResult(problems);
+            }
+
+            var answers = BookingFieldRules.Resolve(fields, values, BookingFieldGiver.Staff, actorId);
+            BookingFieldRules.Apply(booking.FieldValues, fields, answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+            booking.CompletedAt = clock.UtcNow;
+            booking.CompletedById = actorId;
+            var lines = BookingHistory.FeedbackLines(booking, answers, localizer);
+            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Completed,
+                lines.Count == 0 ? [] : [new BookingFieldChange(BookingFields.Feedback, [], lines)]));
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordAsync(actor, EventTypes.Bookings.Completed, booking, null, ct);
+        return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>
+    /// Saves the answers of the user the booking is for to the feedback fields for the user or both, from the end of the booking until it is
+    /// completed. Replaces earlier answers of the user; a change is recorded in the history.
+    /// </summary>
+    public async Task<BookingResult> GiveFeedbackAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
+        CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var who = await ActorAsync(actorId, ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var booking = await LoadAsync(db, id, ct);
+        if (booking is null || !MaySee(who, booking))
+        {
+            return BookingResult.Fail(BookingProblemCode.BookingNotFound);
+        }
+
+        if (BookingPolicy.FeedbackProblem(who, booking.UserId, booking.IsCancelled, booking.IsCompleted, booking.End, clock.Now) is { } problem)
+        {
+            return BookingResult.Fail(problem);
+        }
+
+        var fields = BookingFieldRules.AnsweredBy(await FeedbackFieldsAsync(booking, ct), BookingFieldGiver.User);
+        if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
+        {
+            return new BookingResult(problems);
+        }
+
+        var mine = () => booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Feedback && v.GivenBy == BookingFieldGiver.User).ToList();
+        var before = BookingHistory.FeedbackLines(booking, mine(), localizer);
+        BookingFieldRules.Apply(booking.FieldValues, fields, BookingFieldRules.Resolve(fields, values, BookingFieldGiver.User, actorId),
+            BookingFieldPhase.Feedback, BookingFieldGiver.User);
+        var after = BookingHistory.FeedbackLines(booking, mine(), localizer);
+        if (before.SequenceEqual(after))
+        {
+            return new BookingResult([], booking.Id);
+        }
+
+        db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Feedback, [new BookingFieldChange(BookingFields.Feedback, before, after)]));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new BookingResult([], booking.Id);
+    }
+
+    /// <summary>Current feedback fields of the resources of <paramref name="booking"/>, in display order.</summary>
+    private async Task<List<BookingField>> FeedbackFieldsAsync(Booking booking, CancellationToken ct)
+    {
+        var list = new List<Bookables.Resource>();
+        foreach (var item in booking.Items.OrderBy(i => i.Id))
+        {
+            if (await resources.GetAsync(item.ResourceId, ct) is { } resource)
+            {
+                list.Add(resource);
+            }
+        }
+
+        return BookingFieldRules.For(list, BookingFieldPhase.Feedback);
+    }
+
+    /// <summary>What <paramref name="who"/> can do after the end of <paramref name="booking"/>.</summary>
+    private async Task<BookingCompletion> CompletionAsync(ApplicationDbContext db, BookingActor who, Booking booking, CancellationToken ct)
+    {
+        var feedback = await FeedbackFieldsAsync(booking, ct);
+        var now = clock.Now;
+        var userFields = BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.User);
+        var people = await PeopleAsync(db, [booking.CompletedById, .. booking.FieldValues.Select(v => v.GivenById)], ct);
+        return new BookingCompletion(
+            people.GetValueOrDefault(booking.CompletedById ?? ""),
+            BookingPolicy.CompleteProblem(who, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
+            userFields.Count > 0
+            && BookingPolicy.FeedbackProblem(who, booking.UserId, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
+            BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.Staff),
+            userFields,
+            people);
+    }
+}

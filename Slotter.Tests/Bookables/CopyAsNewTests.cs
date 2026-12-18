@@ -19,12 +19,17 @@ public class CopyAsNewTests
         {
             typeof(Resource),
             ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "DefaultScheduleId", "EndRule",
-                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules"],
+                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "BookingFields"],
             ["Id", "NormalizedName", "DefaultSchedule", "Group"]
         },
         { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
         { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },
         { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
+        {
+            typeof(Slotter.Bookings.BookingField),
+            ["Position", "Label", "Type", "Required", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
+            ["Id", "ResourceId", "ResourceGroupId"]
+        },
         { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
@@ -47,6 +52,7 @@ public class CopyAsNewTests
             Roles = [new ResourceRole { ResourceId = 7, RoleId = "r" }],
             Options = [new ResourceOptionAssignment { ResourceId = 7, OptionId = 1 }],
             RoleSchedules = [new ResourceRoleSchedule { ResourceId = 7, RoleId = "r", ScheduleId = 2 }],
+            BookingFields = [new Slotter.Bookings.BookingField { Id = 3, ResourceId = 7, Label = "Cost centre", Choices = ["a"] }],
         };
 
         var copy = resource.CopyAsNew("Laser 2");
@@ -56,5 +62,7 @@ public class CopyAsNewTests
         Assert.Equal(0, copy.Options.Single().ResourceId);
         Assert.Equal(0, copy.RoleSchedules.Single().ResourceId);
         Assert.NotSame(resource.Roles[0], copy.Roles[0]);
+        Assert.Equal((0, (int?)null, "Cost centre"), (copy.BookingFields[0].Id, copy.BookingFields[0].ResourceId, copy.BookingFields[0].Label));
+        Assert.NotSame(resource.BookingFields[0].Choices, copy.BookingFields[0].Choices);
     }
 }

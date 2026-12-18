@@ -85,7 +85,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     private static readonly string[] SpecPermissions =
     [
         "Manage opening hours", "Manage roles", "View event log", "Manage users", "Manage resources", "Book resources", "Book for others",
-        "Book without access", "View bookings", "Manage blocked times", "Manage events", "Clean up data", "Manage announcements",
+        "Book without access", "View bookings", "Complete bookings", "Manage blocked times", "Manage events", "Clean up data", "Manage announcements",
     ];
 
     private IReadOnlyList<string>? _offered;

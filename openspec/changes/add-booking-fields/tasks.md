@@ -1,17 +1,17 @@
 ## 1. Fields when booking
 
-- [ ] 1.1 `BookingField` and `BookingFieldValue` entities and migration; verified by service tests
-- [ ] 1.2 Field editor in resource and group forms (generalized from event questions); verified by the "Add a field to a resource" scenario
-- [ ] 1.3 Booking page, edit form, details, history, confirmation email; verified by bindings for the booking-fields scenarios
+- [x] 1.1 `BookingField` and `BookingFieldValue` entities and migration; verified by service tests
+- [x] 1.2 Field editor in resource and group forms (generalized from event questions); verified by the "Add a field to a resource" scenario
+- [x] 1.3 Booking page, edit form, details, history, confirmation email; verified by bindings for the booking-fields scenarios
 
 ## 2. Completion
 
-- [ ] 2.1 Permission "Complete bookings" (resx en, de), feedback fields (checklist type, separate answers for "both") and completion service with unit/integration tests (before end, required, cancelled, event booking, checklist, both sides)
-- [ ] 2.2 Details page: "Complete" dialog and user feedback form; event type "booking completed"; verified by bindings for the booking-completion scenarios
+- [x] 2.1 Permission "Complete bookings" (resx en, de), feedback fields (checklist type, separate answers for "both") and completion service with unit/integration tests (before end, required, cancelled, event booking, checklist, both sides)
+- [x] 2.2 Details page: "Complete" dialog and user feedback form; event type "booking completed"; verified by bindings for the booking-completion scenarios
 
 ## 3. Docs
 
-- [ ] 3.1 `docs/features/` booking and resource pages, permission list; README feature list
+- [x] 3.1 `docs/features/` booking and resource pages, permission list; README feature list
 
 ## Workflow follow-up
 

@@ -3,7 +3,8 @@ namespace Slotter.Bookings;
 /// <summary>The acting user with the permissions that matter for cancelling and changing.</summary>
 /// <param name="MayBookForOthers">Holds "book for others".</param>
 /// <param name="MayViewAll">Holds "view bookings" or is an administrator: sees every booking.</param>
-public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayBookForOthers, bool MayViewAll)
+/// <param name="MayComplete">Holds "complete bookings" or is an administrator: sees and completes every booking.</param>
+public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayBookForOthers, bool MayViewAll, bool MayComplete = false)
 {
     /// <summary>Staff may cancel and change bookings of other users.</summary>
     public bool IsStaff => IsAdministrator || MayBookForOthers;
@@ -79,5 +80,32 @@ public static class BookingPolicy
         }
 
         return bookingUserId == actor.UserId ? new(BookingProblemCode.OwnBookingCannotBeChanged) : new(BookingProblemCode.NotAllowed);
+    }
+
+    /// <summary>Null if <paramref name="actor"/> may complete the booking at <paramref name="now"/>, otherwise the reason.</summary>
+    public static BookingProblem? CompleteProblem(BookingActor actor, bool cancelled, bool completed, DateTime end, DateTime now) =>
+        !actor.MayComplete ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now);
+
+    /// <summary>
+    /// Null if <paramref name="actor"/>, the user the booking is for, may give feedback at <paramref name="now"/>: from the end until the
+    /// booking is completed. Otherwise the reason.
+    /// </summary>
+    public static BookingProblem? FeedbackProblem(BookingActor actor, string? bookingUserId, bool cancelled, bool completed, DateTime end,
+        DateTime now) =>
+        bookingUserId != actor.UserId ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now);
+
+    private static BookingProblem? AfterEndProblem(bool cancelled, bool completed, DateTime end, DateTime now)
+    {
+        if (cancelled)
+        {
+            return new(BookingProblemCode.Cancelled);
+        }
+
+        if (completed)
+        {
+            return new(BookingProblemCode.AlreadyCompleted);
+        }
+
+        return now < end ? new(BookingProblemCode.NotEnded) : null;
     }
 }

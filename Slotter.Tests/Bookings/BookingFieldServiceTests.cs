@@ -1,0 +1,258 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Slotter.Authorization;
+using Slotter.Bookables;
+using Slotter.Bookings;
+using Slotter.Data;
+using Slotter.EventLog;
+using Slotter.Events;
+
+namespace Slotter.Tests.Bookings;
+
+/// <summary>Booking fields asked when booking, feedback and completion through <see cref="BookingService"/>. "desk" holds "complete bookings".</summary>
+public sealed class BookingFieldServiceTests : BookingTestBase
+{
+    private ApplicationUser _desk = null!;
+
+    private async Task InitWithDeskAsync()
+    {
+        await InitAsync();
+        _desk = await F.CreateUserAsync("desk");
+        var role = (await F.Roles(Scope).SaveAsync(Admin, null, "Desk", [Permissions.CompleteBookings])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, role, _desk.Id)).Succeeded);
+    }
+
+    private static BookingField Text(string label, BookingFieldPhase phase = BookingFieldPhase.Booking,
+        BookingFieldFilledBy by = BookingFieldFilledBy.User, bool required = false) =>
+        new() { Label = label, Type = BookingAttributeType.Text, Phase = phase, FilledBy = by, Required = required };
+
+    private async Task<(int Id, Dictionary<string, int> Fields)> ResourceWithAsync(string name, params BookingField[] fields)
+    {
+        var id = await CreateResourceAsync(name, r => r.BookingFields = [.. fields]);
+        var stored = (await Resources.GetAsync(id))!.BookingFields;
+        return (id, stored.ToDictionary(f => f.Label, f => f.Id));
+    }
+
+    private static Dictionary<string, string?> Values(Dictionary<string, int> fields, params (string Label, string? Value)[] values) =>
+        values.ToDictionary(v => "field:" + fields[v.Label], v => v.Value);
+
+    /// <summary>A booking of <paramref name="resource"/> for jdoe on Monday 13:00–14:00; the clock then moves to 15:00.</summary>
+    private async Task<int> EndedBookingAsync(int resource, ApplicationUser? user = null)
+    {
+        user ??= Jdoe;
+        var id = await BookAsync(user, At(Monday, "13:00"), At(Monday, "14:00"), resource);
+        F.Time.SetLocal(At(Monday, "15:00"));
+        return id;
+    }
+
+    [Fact]
+    public async Task Value_saved_when_booking_kept_after_the_field_is_removed_and_shown_in_email()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Cost centre"));
+
+        var id = await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser) with
+        {
+            Fields = Values(fields, ("Cost centre", "4711")),
+        });
+        Assert.Contains("Cost centre: 4711", F.Emails.Sent.Last().TextBody);
+
+        var resource = (await Resources.GetAsync(laser))!;
+        resource.BookingFields.Clear();
+        Assert.True((await Resources.SaveAsync(Admin, resource)).Succeeded);
+
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        var value = Assert.Single(details.Booking.FieldValues);
+        Assert.Equal(((int?)null, "Cost centre", "4711"), (value.FieldId, value.Label, value.Value));
+
+        // A change keeps the answer to the removed field.
+        Assert.True((await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), laser))).Succeeded);
+        Assert.Equal("4711", Assert.Single((await Bookings.GetAsync(Admin, id))!.Booking.FieldValues).Value);
+    }
+
+    [Fact]
+    public async Task Required_field_missing_rejected_at_the_field()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Cost centre", required: true));
+
+        var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
+
+        Assert.Equal([(BookingProblemCode.AttributeRequired, BookingFields.Attribute("field:" + fields["Cost centre"]))],
+            result.Problems.Select(p => (p.Code, p.Field)));
+    }
+
+    [Fact]
+    public async Task Change_by_staff_records_old_and_new_value_and_drops_answers_of_other_resources()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Cost centre"));
+        var (printer, printerFields) = await ResourceWithAsync("Prusa MK4", Text("Material colour"));
+        var id = await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser) with
+        {
+            Fields = Values(fields, ("Cost centre", "4711")),
+        });
+
+        var result = await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser) with
+        {
+            Fields = Values(fields, ("Cost centre", "4712")),
+        });
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        var entry = (await Bookings.GetAsync(Admin, id))!.History[0];
+        var change = Assert.Single(entry.Fields);
+        Assert.Equal((BookingFields.Attributes, "Cost centre: 4711", "Cost centre: 4712"), (change.Field, change.Before.Single(), change.After.Single()));
+
+        Assert.True((await ChangeAsync(Assistant, id, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer) with
+        {
+            Fields = Values(printerFields, ("Material colour", "Red")),
+        })).Succeeded);
+        Assert.Equal(["Material colour"], (await Bookings.GetAsync(Admin, id))!.Booking.FieldValues.Select(v => v.Label));
+    }
+
+    [Fact]
+    public async Task Completion_with_checklist_records_history_and_event()
+    {
+        await InitWithDeskAsync();
+        var parts = new BookingField
+        {
+            Label = "Parts returned", Type = BookingAttributeType.Checklist, Choices = ["Body", "Lens", "Charger"], Phase = BookingFieldPhase.Feedback,
+            FilledBy = BookingFieldFilledBy.Staff,
+        };
+        var (camera, fields) = await ResourceWithAsync("Camera", parts, Text("Defects", BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff));
+        var id = await EndedBookingAsync(camera);
+
+        var before = (await Bookings.GetAsync(P(_desk), id))!;
+        Assert.True(before.Completion.CanComplete);
+        Assert.False(before.Completion.CanGiveFeedback);
+        Assert.Equal(["Parts returned", "Defects"], before.Completion.StaffFields.Select(f => f.Label));
+
+        var result = await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Parts returned", "[\"Lens\",\"Body\"]"), ("Defects", "Scratch on lens")));
+
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        Assert.Equal((true, "desk"), (details.Booking.IsCompleted, details.Completion.CompletedBy?.UserName));
+        Assert.False(details.Completion.CanComplete);
+        var entry = details.History[0];
+        Assert.Equal((BookingChangeKind.Completed, "desk"), (entry.Kind, entry.Actor?.UserName));
+        Assert.Equal(["Parts returned: Body, Lens", "Defects: Scratch on lens"], entry.Fields.Single().After);
+        Assert.Contains(await F.EventsAsync(), e => e.Type == EventTypes.Bookings.Completed && e.SubjectId == id.ToString());
+
+        Assert.Equal(BookingProblemCode.AlreadyCompleted, (await Bookings.CompleteAsync(P(_desk), id, null)).Problems.Single().Code);
+    }
+
+    [Fact]
+    public async Task Completion_rejected_before_end_when_cancelled_without_permission_and_without_required_answer()
+    {
+        await InitWithDeskAsync();
+        var (camera, fields) = await ResourceWithAsync("Camera", Text("Defects", BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff, required: true));
+        var running = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), camera);
+        var cancelled = await BookAsync(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), camera);
+        Assert.True((await Bookings.CancelAsync(Admin, cancelled)).Succeeded);
+
+        Assert.Equal(BookingProblemCode.NotEnded, (await Bookings.CompleteAsync(P(_desk), running, null)).Problems.Single().Code);
+        F.Time.SetLocal(At(Monday, "17:00"));
+        Assert.Equal(BookingProblemCode.Cancelled, (await Bookings.CompleteAsync(P(_desk), cancelled, null)).Problems.Single().Code);
+        Assert.Equal(BookingProblemCode.BookingNotFound, (await Bookings.CompleteAsync(P(Anna), running, null)).Problems.Single().Code);
+        Assert.Equal(BookingProblemCode.NotAllowed, (await Bookings.CompleteAsync(P(Jdoe), running, null)).Problems.Single().Code);
+        Assert.Null(await Bookings.GetAsync(P(Anna), running));
+        Assert.False((await Bookings.GetAsync(P(Jdoe), running))!.Completion.CanComplete);
+
+        var missing = await Bookings.CompleteAsync(P(_desk), running, null);
+        Assert.Equal([(BookingProblemCode.AttributeRequired, BookingFields.Attribute("field:" + fields["Defects"]))], missing.Problems.Select(p => (p.Code, p.Field)));
+        Assert.False((await LoadAsync(running))!.IsCompleted);
+    }
+
+    [Fact]
+    public async Task User_feedback_and_staff_answers_stay_separate()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Condition", BookingFieldPhase.Feedback, BookingFieldFilledBy.Both),
+            Text("Feedback", BookingFieldPhase.Feedback, BookingFieldFilledBy.User, required: true));
+        var id = await EndedBookingAsync(laser);
+
+        var mine = (await Bookings.GetAsync(P(Jdoe), id))!;
+        Assert.True(mine.Completion.CanGiveFeedback);
+        Assert.Equal(["Condition", "Feedback"], mine.Completion.UserFields.Select(f => f.Label));
+        Assert.Equal(BookingProblemCode.AttributeRequired, (await Bookings.GiveFeedbackAsync(P(Jdoe), id, null)).Problems.Single().Code);
+        Assert.Equal(BookingProblemCode.NotAllowed, (await Bookings.GiveFeedbackAsync(P(_desk), id, null)).Problems.Single().Code);
+
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Condition", "Lens was dirty"), ("Feedback", "Fine")))).Succeeded);
+        // Saving the same answers adds no history entry.
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Condition", "Lens was dirty"), ("Feedback", "Fine")))).Succeeded);
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Condition", "Lens cleaned")))).Succeeded);
+
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        var rows = details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, Scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings>>(), "deleted user");
+        Assert.Equal(["Condition: John Doe (jdoe): Lens was dirty; desk: Lens cleaned", "Feedback: Fine"],
+            rows.Select(r => $"{r.Label}: {string.Join("; ", r.Answers)}"));
+        Assert.Equal([BookingChangeKind.Completed, BookingChangeKind.Feedback, BookingChangeKind.Created], details.History.Select(h => h.Kind));
+        Assert.Equal(BookingProblemCode.AlreadyCompleted, (await Bookings.GiveFeedbackAsync(P(Jdoe), id, null)).Problems.Single().Code);
+    }
+
+    [Fact]
+    public async Task Event_booking_takes_feedback_of_the_responsible_user()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Condition", BookingFieldPhase.Feedback, BookingFieldFilledBy.Both));
+        var events = Scope.ServiceProvider.GetRequiredService<EventService>();
+        var saved = await events.SaveAsync(Admin, null, null, new EventInput("Laser cutter introduction", null, At(Monday, "13:00"), At(Monday, "14:00"),
+            null, null, Assistant.Id, [new EventResourceInput(laser, EventResourceMode.Use, null)]), null);
+        Assert.True(saved.Succeeded);
+        F.Time.SetLocal(At(Monday, "15:00"));
+        await using var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        var id = (await db.Bookings.SingleAsync(b => b.EventId == saved.Id)).Id;
+
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Assistant), id, Values(fields, ("Condition", "Fine")))).Succeeded);
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Condition", "Checked")))).Succeeded);
+
+        var values = (await Bookings.GetAsync(Admin, id))!.Booking.FieldValues;
+        Assert.Equal([(BookingFieldGiver.User, "Fine"), (BookingFieldGiver.Staff, "Checked")], values.Select(v => (v.GivenBy, v.Value)));
+    }
+
+    [Fact]
+    public async Task Anonymizing_removes_answers_and_the_completing_user()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter", Text("Defects", BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff));
+        var id = await EndedBookingAsync(laser);
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Defects", "None")))).Succeeded);
+
+        await using var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            Assert.Equal(1, await BookingAnonymizer.AnonymizeAsync(db, db.Bookings.Where(b => b.Id == id), CancellationToken.None));
+            await tx.CommitAsync();
+        }
+
+        var booking = await db.Bookings.AsNoTracking().Include(b => b.FieldValues).SingleAsync(b => b.Id == id);
+        Assert.Equal(((string?)null, true), (booking.CompletedById, booking.IsCompleted));
+        Assert.Empty(booking.FieldValues);
+    }
+
+    [Fact]
+    public async Task Group_fields_are_saved_and_asked_before_resource_fields()
+    {
+        await InitWithDeskAsync();
+        var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        var saved = await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", BookingFields = [Text("Purpose")] });
+        Assert.True(saved.Succeeded);
+        var group = (await groups.GetAsync(saved.Id!.Value))!;
+        var purposeId = group.BookingFields.Single().Id;
+        group.BookingFields.Add(Text("Project"));
+        Assert.True((await groups.SaveAsync(Admin, group)).Succeeded);
+        Assert.Equal([(purposeId, "Purpose"), (purposeId + 1, "Project")], (await groups.GetAsync(group.Id))!.BookingFields.Select(f => (f.Id, f.Label)));
+
+        var printer = await CreateResourceAsync("Prusa MK4", r =>
+        {
+            r.GroupId = group.Id;
+            r.BookingFields = [Text("Material colour")];
+        });
+
+        var resource = (await Resources.GetAsync(printer))!;
+        Assert.Equal(["Purpose", "Project", "Material colour"], BookingFieldRules.For([resource], BookingFieldPhase.Booking).Select(f => f.Label));
+
+        var invalid = await groups.SaveAsync(Admin, new ResourceGroup { Name = "Other", BookingFields = [Text(" ")] });
+        Assert.Equal([(ResourceIssueCodes.FieldLabelRequired, "BookingField[0]")], invalid.Errors.Select(e => (e.Code, e.Field)));
+    }
+}

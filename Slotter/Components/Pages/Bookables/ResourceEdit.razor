@@ -193,6 +193,22 @@ else if (resource is not null)
             }
         </MudPaper>
 
+        <MudPaper Class="pa-4" Outlined="true" data-testid="booking-fields">
+            <MudText Typo="Typo.h6" Class="mb-1">@L["Field_Title"]</MudText>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Field_HelpResource"]</MudText>
+            <MudStack Spacing="2">
+                @foreach (var message in Messages(ResourceFields.BookingFields))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+                }
+                <FieldListEditor Fields="fields" WithPhase="true" MaxCount="BookingField.MaxCount" MaxLabelLength="BookingField.LabelMaxLength"
+                                 MaxTextLength="BookingField.MaxTextLength" MaxUrlLength="BookingField.UrlMaxLength" TestId="booking-field"
+                                 Error="i => HasError(ResourceFields.BookingField(i)) ? ErrorText(ResourceFields.BookingField(i)) : null"
+                                 LabelText="@L["Field_Label"]" AddText="@L["Field_Add"]" UrlHelp="@L["Field_UrlHelp"]"
+                                 OnRowsChanged="() => ClearFieldErrors()"/>
+            </MudStack>
+        </MudPaper>
+
         @foreach (var message in Messages(ResourceFields.General))
         {
             <MudAlert Severity="Severity.Error">@message</MudAlert>
@@ -219,6 +235,7 @@ else if (resource is not null)
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
     private List<ResourceIssue> errors = [];
+    private List<FieldModel> fields = [];
     private bool notFound;
     private bool saving;
 
@@ -251,6 +268,7 @@ else if (resource is not null)
         }
 
         accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
+        fields = resource?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
     }
 
@@ -263,6 +281,7 @@ else if (resource is not null)
                 .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
                 .ToList();
 
+            resource!.BookingFields = fields.Select((f, i) => f.ToField(i + 1)).ToList();
             var result = await Service.SaveAsync((await AuthState).User, resource);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
@@ -318,4 +337,7 @@ else if (resource is not null)
         resource!.Options.RemoveAt(index);
         ClearRowErrors(ResourceFields.OptionPrefix);
     }
+
+    private void ClearFieldErrors() =>
+        errors = errors.Where(e => !e.Field.StartsWith(ResourceFields.BookingFieldPrefix, StringComparison.Ordinal)).ToList();
 }

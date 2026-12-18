@@ -64,6 +64,7 @@ public static class EventTypes
         public const string Created = "Created";
         public const string Changed = "Changed";
         public const string Cancelled = "Cancelled";
+        public const string Completed = "Completed";
     }
 
     public static class System

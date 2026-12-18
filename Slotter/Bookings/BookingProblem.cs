@@ -53,6 +53,10 @@ public enum BookingProblemCode
     /// <summary>The self-cancellation deadline passed; <see cref="BookingProblem.From"/> is the last moment.</summary>
     CancellationDeadlinePassed,
     SelfCancellationDisabled,
+
+    /// <summary>Completion or feedback before the end of the booking.</summary>
+    NotEnded,
+    AlreadyCompleted,
 }
 
 /// <summary>
@@ -78,6 +82,9 @@ public static class BookingFields
     public const string Attributes = "Attributes";
     public const string Reminder = "Reminder";
     public const string AttributePrefix = "Attribute:";
+
+    /// <summary>History field of feedback answers.</summary>
+    public const string Feedback = "Feedback";
 
     public static string Attribute(string key) => AttributePrefix + key;
 }

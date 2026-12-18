@@ -1,0 +1,156 @@
+@using Slotter.Bookings
+@* Ordered list of questions or booking fields: label, type, required, choices, checklist items or maximum length, link and, for booking
+   fields, phase and who answers. Used by the event form (registration questions) and the resource and group forms (booking fields). *@
+@for (var i = 0; i < Fields.Count; i++)
+{
+    var index = i;
+    var f = Fields[index];
+    var error = Error?.Invoke(index);
+    <MudPaper Class="pa-3" Outlined="true" data-testid="@TestId">
+        <MudStack Spacing="2">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <MudTextField @bind-Value="f.Label" Label="@LabelText" MaxLength="MaxLabelLength" Disabled="Disabled" Class="flex-grow-1"
+                              data-testid="@($"{TestId}-label")" Error="@(error is { Length: > 0 })" ErrorText="@error"/>
+                <MudSelect T="BookingAttributeType" Value="f.Type" ValueChanged="t => TypeChanged(f, t)" Label="@L["Event_Question_Type"]"
+                           Disabled="Disabled" Style="max-width: 10rem" data-testid="@($"{TestId}-type")">
+                    @foreach (var type in Types(f))
+                    {
+                        <MudSelectItem T="BookingAttributeType" Value="type">@L[$"Event_QuestionType_{type}"]</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (f.Type != BookingAttributeType.Checklist)
+                {
+                    <MudCheckBox T="bool" @bind-Value="f.Required" Label="@L["Event_Question_Required"]" Color="Color.Primary" Disabled="Disabled"
+                                 data-testid="@($"{TestId}-required")"/>
+                }
+                @if (!Disabled)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="index == 0"
+                                   OnClick="() => Move(index, -1)" aria-label="@L["Event_Question_Up"]"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Disabled="index == Fields.Count - 1"
+                                   OnClick="() => Move(index, 1)" aria-label="@L["Event_Question_Down"]"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                   OnClick="() => RemoveAsync(index)" aria-label="@L["Res_Delete"]"/>
+                }
+            </MudStack>
+            @if (WithPhase)
+            {
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                    <MudSelect T="BookingFieldPhase" Value="f.Phase" ValueChanged="p => PhaseChanged(f, p)" Label="@L["Field_Phase"]"
+                               Disabled="Disabled" Style="max-width: 14rem" data-testid="@($"{TestId}-phase")">
+                        @foreach (var phase in Enum.GetValues<BookingFieldPhase>())
+                        {
+                            <MudSelectItem T="BookingFieldPhase" Value="phase">@L[$"Field_Phase_{phase}"]</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (f.Phase == BookingFieldPhase.Feedback)
+                    {
+                        <MudSelect T="BookingFieldFilledBy" @bind-Value="f.FilledBy" Label="@L["Field_FilledBy"]" Disabled="Disabled"
+                                   Style="max-width: 14rem" data-testid="@($"{TestId}-filled-by")">
+                            @foreach (var by in Enum.GetValues<BookingFieldFilledBy>())
+                            {
+                                <MudSelectItem T="BookingFieldFilledBy" Value="by">@L[$"Field_FilledBy_{by}"]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                </MudStack>
+            }
+            @if (f.Type == BookingAttributeType.Text)
+            {
+                <MudNumericField T="int" @bind-Value="f.MaxLength" Label="@L["Event_Question_MaxLength"]" Min="1" Max="MaxTextLength"
+                                 Disabled="Disabled" Style="max-width: 12rem"/>
+            }
+            else if (f.Type == BookingAttributeType.Select)
+            {
+                <MudTextField @bind-Value="f.Choices" Label="@L["Event_Question_Choices"]" HelperText="@L["Event_Question_ChoicesHelp"]"
+                              Lines="3" MaxLines="12" Sizing="InputSizing.Auto" Disabled="Disabled" data-testid="@($"{TestId}-choices")"/>
+            }
+            else if (f.Type == BookingAttributeType.Checklist)
+            {
+                <MudTextField @bind-Value="f.Choices" Label="@L["Field_ChecklistItems"]" HelperText="@L["Field_ChecklistItemsHelp"]"
+                              Lines="3" MaxLines="12" Sizing="InputSizing.Auto" Disabled="Disabled" data-testid="@($"{TestId}-choices")"/>
+            }
+            <MudTextField @bind-Value="f.Url" Label="@L["Event_Question_Url"]" HelperText="@UrlHelp"
+                          MaxLength="MaxUrlLength" Disabled="Disabled" data-testid="@($"{TestId}-url")"/>
+        </MudStack>
+    </MudPaper>
+}
+@if (!Disabled && Fields.Count < MaxCount)
+{
+    <div>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync" data-testid="@($"add-{TestId}")">
+            @AddText
+        </MudButton>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<FieldModel> Fields { get; set; } = [];
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Booking fields: phase, who answers and the checklist type.</summary>
+    [Parameter] public bool WithPhase { get; set; }
+
+    [Parameter] public int MaxCount { get; set; } = 10;
+
+    [Parameter] public int MaxLabelLength { get; set; } = 200;
+
+    [Parameter] public int MaxTextLength { get; set; } = 1000;
+
+    [Parameter] public int MaxUrlLength { get; set; } = 2000;
+
+    /// <summary>Test id of a row; inputs get <c>{TestId}-label</c> etc., the add button <c>add-{TestId}</c>.</summary>
+    [Parameter] public string TestId { get; set; } = "question";
+
+    /// <summary>Error text of the row at an index, or null.</summary>
+    [Parameter] public Func<int, string?>? Error { get; set; }
+
+    [Parameter, EditorRequired] public string LabelText { get; set; } = "";
+
+    [Parameter, EditorRequired] public string AddText { get; set; } = "";
+
+    [Parameter] public string? UrlHelp { get; set; }
+
+    /// <summary>Called after a row was added, removed or moved; row errors are keyed by index.</summary>
+    [Parameter] public EventCallback OnRowsChanged { get; set; }
+
+    private IEnumerable<BookingAttributeType> Types(FieldModel f) =>
+        Enum.GetValues<BookingAttributeType>().Where(t => t != BookingAttributeType.Checklist || (WithPhase && f.Phase == BookingFieldPhase.Feedback));
+
+    private static void TypeChanged(FieldModel f, BookingAttributeType type)
+    {
+        f.Type = type;
+        if (type == BookingAttributeType.Checklist)
+        {
+            f.Required = false;
+        }
+    }
+
+    private static void PhaseChanged(FieldModel f, BookingFieldPhase phase)
+    {
+        f.Phase = phase;
+        if (phase == BookingFieldPhase.Booking && f.Type == BookingAttributeType.Checklist)
+        {
+            f.Type = BookingAttributeType.Text;
+        }
+    }
+
+    private async Task Move(int index, int delta)
+    {
+        (Fields[index], Fields[index + delta]) = (Fields[index + delta], Fields[index]);
+        await OnRowsChanged.InvokeAsync();
+    }
+
+    private async Task RemoveAsync(int index)
+    {
+        Fields.RemoveAt(index);
+        await OnRowsChanged.InvokeAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        Fields.Add(new FieldModel { Type = WithPhase ? BookingAttributeType.Text : BookingAttributeType.Checkbox });
+        await OnRowsChanged.InvokeAsync();
+    }
+}

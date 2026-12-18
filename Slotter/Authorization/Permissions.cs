@@ -27,6 +27,9 @@ public static class Permissions
     /// <summary>List all bookings and open bookings of other users. Guards the tab "All bookings"; checked by the booking service.</summary>
     public const string ViewBookings = "ViewBookings";
 
+    /// <summary>Open and complete ended bookings of all users with feedback for staff. Guards no page; checked by the booking service.</summary>
+    public const string CompleteBookings = "CompleteBookings";
+
     /// <summary>Create, change and delete blocked times. Guards <c>/blocked-times</c>; checked by the blocked time service.</summary>
     public const string ManageBlockedTimes = "ManageBlockedTimes";
 
@@ -42,7 +45,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -54,7 +57,7 @@ public static class Permissions
     /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [
-        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings]),
+        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
         ("UsersAndRoles", [ManageUsers, ManageRoles]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements]),

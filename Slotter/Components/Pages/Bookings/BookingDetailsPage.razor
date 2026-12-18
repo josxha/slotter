@@ -17,6 +17,13 @@
         {
             <MudButton Href="@($"bookings/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
         }
+        @if (details.Completion.CanComplete)
+        {
+            <MudButton OnClick="CompleteAsync" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.TaskAlt"
+                       data-testid="complete">
+                @L["Booking_Complete"]
+            </MudButton>
+        }
         @if (details.CanCancel)
         {
             <MudButton OnClick="CancelAsync" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy">
@@ -75,6 +82,10 @@ else
                 {
                     <tr><th>@stored.Label</th><td>@BookingFormat.Attribute(stored, L)</td></tr>
                 }
+                @foreach (var row in details.Completion.Rows(b, BookingFieldPhase.Booking, L, L["Booking_DeletedUser"]))
+                {
+                    <tr data-testid="field-value"><th>@row.Label</th><td>@string.Join("; ", row.Answers)</td></tr>
+                }
                 <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
                 @if (details.Event is null)
                 {
@@ -86,6 +97,56 @@ else
                 </tbody>
             </MudSimpleTable>
         </MudPaper>
+
+        @{
+            var feedback = details.Completion.Rows(b, BookingFieldPhase.Feedback, L, L["Booking_DeletedUser"]);
+        }
+        @if (b.IsCompleted || feedback.Count > 0 || details.Completion.CanGiveFeedback)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="feedback">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_Feedback"]</MudText>
+                @if (b.CompletedAt is { } completedAt)
+                {
+                    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="completed-info">
+                        @L["Booking_CompletedInfo", Local(completedAt), details.Completion.CompletedBy?.Display ?? L["Booking_DeletedUser"]]
+                    </MudAlert>
+                }
+                @if (feedback.Count > 0)
+                {
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <tbody>
+                        @foreach (var row in feedback)
+                        {
+                            <tr data-testid="feedback-value">
+                                <th style="width:30%">@row.Label</th>
+                                <td>
+                                    @foreach (var answer in row.Answers)
+                                    {
+                                        <div>@answer</div>
+                                        @if (answer.Missing.Count > 0)
+                                        {
+                                            <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block">@L["Booking_Missing", string.Join(", ", answer.Missing)]</MudText>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+                @if (details.Completion.CanGiveFeedback)
+                {
+                    <MudStack Spacing="2" Class="mt-2" data-testid="feedback-form">
+                        <MudText Typo="Typo.subtitle1">@L["Booking_FeedbackYours"]</MudText>
+                        <AttributeInputs Definitions="userDefinitions" Values="userValues" Errors="feedbackErrors" ShowErrors="true"/>
+                        <div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveFeedbackAsync" Disabled="saving"
+                                       data-testid="feedback-save">@L["Booking_FeedbackSave"]</MudButton>
+                        </div>
+                    </MudStack>
+                }
+            </MudPaper>
+        }
 
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_Field_Resources"]</MudText>
@@ -130,6 +191,10 @@ else
     private bool loaded;
     private bool mayViewEvent;
     private string userId = "";
+    private List<BookingAttributeDefinition> userDefinitions = [];
+    private Dictionary<string, string?> userValues = [];
+    private Dictionary<string, string> feedbackErrors = [];
+    private bool saving;
 
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
@@ -140,6 +205,9 @@ else
         details = await Service.GetAsync(user, Id);
         mayViewEvent = details?.Event is { } linked
             && (await Registrations.ViewableAsync(userId, [linked.Id])).Contains(linked.Id);
+        userDefinitions = details is null ? [] : BookingFieldRules.Definitions(details.Completion.UserFields);
+        userValues = details is null ? [] : BookingFieldRules.Inputs(details.Booking.FieldValues, BookingFieldPhase.Feedback, BookingFieldGiver.User);
+        feedbackErrors = [];
         loaded = true;
     }
 
@@ -167,6 +235,49 @@ else
         }
 
         await LoadAsync();
+    }
+
+    private async Task CompleteAsync()
+    {
+        var parameters = new DialogParameters<CompleteBookingDialog>
+        {
+            { d => d.BookingId, Id },
+            { d => d.Fields, details!.Completion.StaffFields },
+            { d => d.UserFeedback, details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, L, L["Booking_DeletedUser"]) },
+        };
+        var dialog = await DialogService.ShowAsync<CompleteBookingDialog>(L["Booking_CompleteTitle"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add(L["Booking_Completed"], Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task SaveFeedbackAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.GiveFeedbackAsync((await AuthState).User, Id, userValues);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["Booking_FeedbackSaved"], Severity.Success);
+                await LoadAsync();
+                return;
+            }
+
+            feedbackErrors = result.Problems.Where(p => p.Field.Length > 0).GroupBy(p => p.Field)
+                .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
+            foreach (var problem in result.Problems.Where(p => p.Field.Length == 0))
+            {
+                Snackbar.Add(BookingProblemText.Format(L, problem), Severity.Error);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
     }
 
     private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);

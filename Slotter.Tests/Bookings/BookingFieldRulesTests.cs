@@ -1,0 +1,202 @@
+using Microsoft.Extensions.Localization;
+using Slotter.Bookables;
+using Slotter.Bookings;
+
+namespace Slotter.Tests.Bookings;
+
+public sealed class BookingFieldRulesTests
+{
+    private sealed class Localizer : IStringLocalizer
+    {
+        public LocalizedString this[string name] => new(name, name switch
+        {
+            "Booking_Value_Yes" => "yes",
+            "Booking_Value_No" => "no",
+            "Booking_Value_NoneChecked" => "none",
+            _ => name,
+        });
+
+        public LocalizedString this[string name, params object[] arguments] => this[name];
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
+
+    private static readonly Localizer L = new();
+
+    private static BookingField Field(int id, string label, BookingAttributeType type = BookingAttributeType.Text,
+        BookingFieldPhase phase = BookingFieldPhase.Booking, BookingFieldFilledBy by = BookingFieldFilledBy.User, int position = 1,
+        params string[] choices) =>
+        new() { Id = id, Label = label, Type = type, Phase = phase, FilledBy = by, Position = position, Choices = [.. choices] };
+
+    private static List<string> Codes(IEnumerable<BookingFieldIssue> issues) => issues.Select(i => $"{i.Index}:{i.Code}").ToList();
+
+    [Fact]
+    public void Valid_fields_are_normalized_and_numbered()
+    {
+        List<BookingField> fields =
+        [
+            new() { Label = " Cost centre ", Type = BookingAttributeType.Text, MaxLength = 20, Url = " ", Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.Both },
+            new() { Label = "Parts", Type = BookingAttributeType.Checklist, Required = true, MaxLength = 5, Choices = [" Body ", "", "Lens"], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
+            new() { Label = "Ok", Type = BookingAttributeType.Checkbox, Choices = ["x"], Phase = BookingFieldPhase.Feedback },
+        ];
+
+        Assert.Empty(BookingFieldRules.NormalizeAndValidate(fields));
+
+        Assert.Equal((1, "Cost centre", (string?)null, BookingFieldFilledBy.User, 20), (fields[0].Position, fields[0].Label, fields[0].Url, fields[0].FilledBy, fields[0].MaxLength));
+        Assert.Equal((2, false, BookingAttributeDefinition.DefaultMaxLength), (fields[1].Position, fields[1].Required, fields[1].MaxLength));
+        Assert.Equal(["Body", "Lens"], fields[1].Choices);
+        Assert.Empty(fields[2].Choices);
+    }
+
+    [Fact]
+    public void Invalid_fields_report_one_issue_per_problem()
+    {
+        List<BookingField> fields =
+        [
+            new() { Label = " " },
+            new() { Label = new string('x', BookingField.LabelMaxLength + 1), Type = BookingAttributeType.Text, MaxLength = 0 },
+            new() { Label = "Parts", Type = BookingAttributeType.Checklist, Choices = ["Body"], Phase = BookingFieldPhase.Booking },
+            new() { Label = "Pick", Type = BookingAttributeType.Select, Choices = ["a", "a"] },
+            new() { Label = "Items", Type = BookingAttributeType.Checklist, Phase = BookingFieldPhase.Feedback },
+            new() { Label = "Link", Url = "ftp://example.org" },
+            new() { Label = "Phase", Phase = (BookingFieldPhase)7 },
+        ];
+
+        Assert.Equal(
+            ["0:FieldLabelRequired", "1:FieldLabelTooLong", "1:FieldMaxLengthOutOfRange", "2:FieldTypeInvalid", "3:FieldChoicesInvalid",
+                "4:FieldChoicesInvalid", "5:FieldUrlInvalid", "6:FieldTypeInvalid"],
+            Codes(BookingFieldRules.NormalizeAndValidate(fields)));
+    }
+
+    [Fact]
+    public void More_than_the_maximum_is_rejected_for_the_list()
+    {
+        var fields = Enumerable.Range(0, BookingField.MaxCount + 1).Select(i => new BookingField { Label = $"F{i}" }).ToList();
+
+        Assert.Equal(["-1:FieldsTooMany"], Codes(BookingFieldRules.NormalizeAndValidate(fields)));
+    }
+
+    [Fact]
+    public void Resource_issues_name_the_row_or_the_list()
+    {
+        var issues = ResourceFields.Issues([new BookingFieldIssue(-1, "A"), new BookingFieldIssue(2, "B")]).ToList();
+
+        Assert.Equal([(ResourceFields.BookingFields, "A"), ("BookingField[2]", "B")], issues.Select(i => (i.Field, i.Code)));
+    }
+
+    [Fact]
+    public void Group_fields_come_first_and_once_per_group()
+    {
+        var group = new ResourceGroup { Id = 1, BookingFields = [Field(1, "Purpose", position: 2), Field(2, "Project", position: 1), Field(3, "Defects", phase: BookingFieldPhase.Feedback)] };
+        var printer = new Resource { Id = 10, Group = group, BookingFields = [Field(4, "Material colour")] };
+        var other = new Resource { Id = 11, Group = group, BookingFields = [Field(5, "Nozzle")] };
+        var single = new Resource { Id = 12, BookingFields = [Field(6, "Room")] };
+
+        Assert.Equal(["Project", "Purpose", "Material colour", "Nozzle", "Room"],
+            BookingFieldRules.For([printer, other, single], BookingFieldPhase.Booking).Select(f => f.Label));
+        Assert.Equal(["Defects"], BookingFieldRules.For([printer], BookingFieldPhase.Feedback).Select(f => f.Label));
+    }
+
+    [Fact]
+    public void Each_side_answers_its_fields_and_both()
+    {
+        List<BookingField> fields =
+        [
+            Field(1, "U", by: BookingFieldFilledBy.User), Field(2, "S", by: BookingFieldFilledBy.Staff), Field(3, "B", by: BookingFieldFilledBy.Both),
+        ];
+
+        Assert.Equal(["U", "B"], BookingFieldRules.AnsweredBy(fields, BookingFieldGiver.User).Select(f => f.Label));
+        Assert.Equal(["S", "B"], BookingFieldRules.AnsweredBy(fields, BookingFieldGiver.Staff).Select(f => f.Label));
+    }
+
+    [Fact]
+    public void Check_reports_required_and_unknown_checklist_items_at_the_field()
+    {
+        var cost = Field(1, "Cost centre");
+        cost.Required = true;
+        var parts = Field(2, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback, choices: ["Body", "Lens"]);
+
+        var problems = BookingFieldRules.Check([cost, parts], new Dictionary<string, string?> { ["field:2"] = "[\"Body\",\"Charger\"]" });
+
+        Assert.Equal([(BookingProblemCode.AttributeRequired, "Attribute:field:1"), (BookingProblemCode.AttributeInvalid, "Attribute:field:2")],
+            problems.Select(p => (p.Code, p.Field)));
+        Assert.Equal(BookingProblemCode.AttributeInvalid,
+            BookingFieldRules.Check([parts], new Dictionary<string, string?> { ["field:2"] = "not json" }).Single().Code);
+        Assert.Empty(BookingFieldRules.Check([parts], null));
+    }
+
+    [Fact]
+    public void Resolve_stores_checkboxes_and_checklists_always_and_text_only_if_given()
+    {
+        List<BookingField> fields =
+        [
+            Field(1, "Cost centre"), Field(2, "Note"), Field(3, "Complete", BookingAttributeType.Checkbox),
+            Field(4, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback, BookingFieldFilledBy.Both, choices: ["Body", "Lens", "Charger"]),
+        ];
+        var values = new Dictionary<string, string?> { ["field:1"] = " 4711 ", ["field:2"] = " ", ["field:4"] = "[\"Lens\",\"Body\"]" };
+
+        var resolved = BookingFieldRules.Resolve(fields, values, BookingFieldGiver.Staff, "desk");
+
+        Assert.Equal([(1, "4711"), (3, "false"), (4, "[\"Body\",\"Lens\"]")], resolved.Select(v => (v.FieldId!.Value, v.Value)));
+        Assert.Equal([1, 3, 4], resolved.Select(v => v.Position));
+        Assert.Equal(["Body", "Lens", "Charger"], resolved[2].Items);
+        Assert.All(resolved, v => Assert.Equal((BookingFieldGiver.Staff, "desk"), (v.GivenBy, v.GivenById)));
+    }
+
+    [Fact]
+    public void Apply_changes_only_the_answers_of_one_side()
+    {
+        var condition = Field(1, "Condition", phase: BookingFieldPhase.Feedback, by: BookingFieldFilledBy.Both);
+        var other = Field(2, "Other", phase: BookingFieldPhase.Feedback, by: BookingFieldFilledBy.Both);
+        List<BookingFieldValue> stored =
+        [
+            new() { FieldId = 1, Value = "Lens was dirty", Phase = BookingFieldPhase.Feedback, GivenBy = BookingFieldGiver.User },
+            new() { FieldId = 2, Value = "old", Phase = BookingFieldPhase.Feedback, GivenBy = BookingFieldGiver.Staff },
+            new() { FieldId = null, Label = "Deleted", Value = "kept", Phase = BookingFieldPhase.Feedback, GivenBy = BookingFieldGiver.Staff },
+        ];
+
+        var answers = BookingFieldRules.Resolve([condition, other], new Dictionary<string, string?> { ["field:1"] = "Lens cleaned" }, BookingFieldGiver.Staff, "desk");
+        BookingFieldRules.Apply(stored, [condition, other], answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+
+        Assert.Equal([(1, BookingFieldGiver.User, "Lens was dirty"), (null, BookingFieldGiver.Staff, "kept"), (1, BookingFieldGiver.Staff, "Lens cleaned")],
+            stored.Select(v => (v.FieldId, v.GivenBy, v.Value)));
+
+        var again = BookingFieldRules.Resolve([condition], new Dictionary<string, string?> { ["field:1"] = "Checked" }, BookingFieldGiver.Staff, "desk");
+        BookingFieldRules.Apply(stored, [condition], again, BookingFieldPhase.Feedback, BookingFieldGiver.Staff);
+        Assert.Equal("Checked", stored.Single(v => v.FieldId == 1 && v.GivenBy == BookingFieldGiver.Staff).Value);
+        Assert.Equal(new Dictionary<string, string?> { ["field:1"] = "Checked" },
+            BookingFieldRules.Inputs(stored, BookingFieldPhase.Feedback, BookingFieldGiver.Staff));
+    }
+
+    [Fact]
+    public void Rows_name_both_sides_and_list_missing_items()
+    {
+        List<BookingFieldValue> values =
+        [
+            new() { FieldId = 1, Position = 1, Label = "Condition", Type = BookingAttributeType.Text, Value = "Lens cleaned", FilledBy = BookingFieldFilledBy.Both, GivenBy = BookingFieldGiver.Staff, GivenById = "d" },
+            new() { FieldId = 1, Position = 1, Label = "Condition", Type = BookingAttributeType.Text, Value = "Lens was dirty", FilledBy = BookingFieldFilledBy.Both, GivenBy = BookingFieldGiver.User, GivenById = "j" },
+            new() { FieldId = 2, Position = 2, Label = "Parts returned", Type = BookingAttributeType.Checklist, Value = "[\"Body\",\"Lens\"]", Items = ["Body", "Lens", "Charger"], FilledBy = BookingFieldFilledBy.Staff, GivenBy = BookingFieldGiver.Staff },
+            new() { FieldId = null, Position = 3, Label = "Complete", Type = BookingAttributeType.Checkbox, Value = "true", GivenBy = BookingFieldGiver.Staff },
+            new() { FieldId = null, Position = 4, Label = "Empty", Type = BookingAttributeType.Checklist, Value = "[]", Items = ["A"], GivenBy = BookingFieldGiver.Staff, FilledBy = BookingFieldFilledBy.Both, GivenById = "gone" },
+        ];
+        var names = new Dictionary<string, string> { ["d"] = "desk", ["j"] = "jdoe" };
+
+        var rows = BookingFieldRules.Rows(values, id => id is not null && names.TryGetValue(id, out var n) ? n : "deleted user", L);
+
+        Assert.Equal(["Condition: jdoe: Lens was dirty; desk: Lens cleaned", "Parts returned: Body, Lens", "Complete: yes", "Empty: deleted user: none"],
+            rows.Select(r => $"{r.Label}: {string.Join("; ", r.Answers)}"));
+        Assert.Equal(["Charger"], rows[1].Answers.Single().Missing);
+        Assert.Equal(["Condition: Lens was dirty", "Condition: Lens cleaned", "Parts returned: Body, Lens", "Complete: yes", "Empty: none"],
+            BookingFieldRules.Lines(values, L));
+        Assert.Empty(BookingFieldRules.Missing(values[0]));
+    }
+
+    [Fact]
+    public void Sync_keeps_ids_adds_new_and_removes_others()
+    {
+        List<BookingField> stored = [Field(1, "Keep"), Field(2, "Remove")];
+        BookingFieldSync.Apply([Field(1, "Kept", position: 2), Field(0, "New", position: 1)], stored);
+
+        Assert.Equal([(1, "Kept", 2), (0, "New", 1)], stored.Select(f => (f.Id, f.Label, f.Position)));
+    }
+}

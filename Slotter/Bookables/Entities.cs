@@ -1,3 +1,4 @@
+using Slotter.Bookings;
 using Slotter.OpeningHours;
 
 namespace Slotter.Bookables;
@@ -81,6 +82,9 @@ public class Resource
 
     public List<ResourceRoleSchedule> RoleSchedules { get; set; } = [];
 
+    /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingField.Position"/>.</summary>
+    public List<BookingField> BookingFields { get; set; } = [];
+
     public static string Normalize(string name) => name.Trim().ToUpperInvariant();
 
     public int EffectiveMinDurationMinutes => MinDurationMinutes ?? SlotMinutes;
@@ -104,6 +108,7 @@ public class Resource
         Options = Options.Select(o => new ResourceOptionAssignment { OptionId = o.OptionId, Required = o.Required }).ToList(),
         Roles = Roles.Select(r => new ResourceRole { RoleId = r.RoleId, Kind = r.Kind }).ToList(),
         RoleSchedules = RoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
+        BookingFields = BookingFields.OrderBy(f => f.Position).Select(f => f.CopyAsNew()).ToList(),
     };
 }
 
@@ -139,6 +144,9 @@ public class ResourceGroup
     public string NormalizedName { get; set; } = "";
 
     public string? Description { get; set; }
+
+    /// <summary>Fields of every resource of the group, asked before the resource's own fields.</summary>
+    public List<BookingField> BookingFields { get; set; } = [];
 }
 
 /// <summary>A choice offered when booking (e.g. "Material"), reusable across resources.</summary>

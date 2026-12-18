@@ -765,6 +765,12 @@ public sealed class EventService(
                 problems.Add(new(EventProblemCode.QuestionMaxLengthOutOfRange, field));
             }
 
+            if (q.Type == BookingAttributeType.Checklist)
+            {
+                // Checklists are feedback on a resource, not a registration question.
+                problems.Add(new(EventProblemCode.QuestionChoicesInvalid, field));
+            }
+
             if (q.Type == BookingAttributeType.Select)
             {
                 var choices = CleanChoices(q.Choices);

@@ -57,6 +57,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<BookingAttributeValue> BookingAttributeValues => Set<BookingAttributeValue>();
 
+    public DbSet<BookingField> BookingFields => Set<BookingField>();
+
+    public DbSet<BookingFieldValue> BookingFieldValues => Set<BookingFieldValue>();
+
     public DbSet<BlockedTime> BlockedTimes => Set<BlockedTime>();
 
     public DbSet<BlockedTimeResource> BlockedTimeResources => Set<BlockedTimeResource>();
@@ -252,8 +256,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.ChangedById).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(b => b.Items).WithOne().HasForeignKey(i => i.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(b => b.FieldValues).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CompletedById).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(b => new { b.Start, b.End });
             e.Ignore(b => b.IsCancelled);
+            e.Ignore(b => b.IsCompleted);
             e.Ignore(b => b.Total);
         });
 
@@ -284,6 +291,39 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
             e.Property(c => c.Fields).HasConversion(JsonListConverter<BookingFieldChange>(), JsonListComparer<BookingFieldChange>()).HasColumnType("jsonb").IsRequired();
             e.HasIndex(c => c.BookingId);
+        });
+
+        builder.Entity<BookingField>(e =>
+        {
+            e.ToTable("BookingFields", t => t.HasCheckConstraint("CK_BookingFields_Owner",
+                "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)"));
+            e.Property(f => f.Label).HasMaxLength(BookingField.LabelMaxLength).IsRequired();
+            e.Property(f => f.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(f => f.Phase).HasConversion<string>().HasMaxLength(16);
+            e.Property(f => f.FilledBy).HasConversion<string>().HasMaxLength(16);
+            e.Property(f => f.Url).HasMaxLength(BookingField.UrlMaxLength);
+            e.Property(f => f.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
+            e.HasOne<Resource>().WithMany(r => r.BookingFields).HasForeignKey(f => f.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ResourceGroup>().WithMany(g => g.BookingFields).HasForeignKey(f => f.ResourceGroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(f => new { f.ResourceId, f.Position });
+            e.HasIndex(f => new { f.ResourceGroupId, f.Position });
+        });
+
+        // Answers keep label and value when the field changes or goes; keyed by booking and field, so they move with the booking.
+        builder.Entity<BookingFieldValue>(e =>
+        {
+            e.ToTable("BookingFieldValues");
+            e.Property(v => v.Label).HasMaxLength(BookingField.LabelMaxLength).IsRequired();
+            e.Property(v => v.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(v => v.Phase).HasConversion<string>().HasMaxLength(16);
+            e.Property(v => v.FilledBy).HasConversion<string>().HasMaxLength(16);
+            e.Property(v => v.GivenBy).HasConversion<string>().HasMaxLength(16);
+            e.Property(v => v.Value).HasMaxLength(BookingAttributeDefinition.MaxMaxLength * 4).IsRequired();
+            e.Property(v => v.Items).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
+            e.HasOne<BookingField>().WithMany().HasForeignKey(v => v.FieldId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.GivenById).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(v => v.BookingId);
+            e.HasIndex(v => v.FieldId);
         });
 
         builder.Entity<BookingAttributeValue>(e =>

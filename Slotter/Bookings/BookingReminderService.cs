@@ -61,7 +61,7 @@ public sealed class BookingReminderService(
         var horizon = now.AddMinutes(lead);
         var candidates = await db.Bookings.AsNoTracking()
             .Include(b => b.Items).ThenInclude(i => i.Values)
-            .Include(b => b.Attributes)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .Where(b => b.SendReminder && b.CancelledAt == null && b.ReminderSentAt == null && b.UserId != null
                         && b.Start > now && b.Start <= horizon)
