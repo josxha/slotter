@@ -11,7 +11,7 @@ namespace Slotter.Tests.Components;
 /// <summary>Registration and email change do not reveal whether an address has an account (local-accounts).</summary>
 public sealed class RegistrationPrivacyTests : IAsyncLifetime
 {
-    private const string Password = "Secret-123";
+    private const string Password = SlotterWebFactory.UserPassword;
     private readonly SlotterWebFactory _factory = new();
     private HttpClient _client = default!;
 
@@ -63,6 +63,23 @@ public sealed class RegistrationPrivacyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Address_used_as_user_name_gets_the_confirmation_redirect_and_no_account()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.CreateAsync(new ApplicationUser { UserName = "carl@example.org", Email = "carl@other.example.org", EmailConfirmed = true }, Password)).Succeeded);
+        }
+
+        var response = await RegisterAsync("carl@example.org", Password);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/account/register-confirmation", response.Headers.Location?.ToString());
+        using var check = _factory.Services.CreateScope();
+        Assert.Null(await check.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync("carl@example.org"));
+    }
+
+    [Fact]
     public async Task Confirmation_page_answers_the_same_for_unknown_addresses()
     {
         var known = await _client.GetAsync("/account/register-confirmation?email=ben%40example.org");
@@ -74,8 +91,7 @@ public sealed class RegistrationPrivacyTests : IAsyncLifetime
     [Fact]
     public async Task Email_page_sends_the_link_also_for_a_used_address()
     {
-        var login = await _client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "anna", ["Input.Password"] = Password });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        await SlotterWebFactory.SignInAsync(_client, "anna");
 
         var used = await _client.PostFormAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = "ben@example.org" });
         var free = await _client.PostFormAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = "anna2@example.org" });

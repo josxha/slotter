@@ -82,6 +82,19 @@ public sealed class CatalogServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Unknown_or_invalid_groups_and_options_are_refused()
+    {
+        await InitAsync();
+
+        Assert.NotEmpty((await _groups.SaveAsync(Admin, new ResourceGroup { Name = " " })).Errors);
+        Assert.Equal(ResourceIssueCodes.GroupNotFound, Assert.Single((await _groups.SaveAsync(Admin, new ResourceGroup { Id = 999, Name = "x" })).Errors).Code);
+        Assert.Equal(ResourceIssueCodes.GroupNotFound, Assert.Single((await _groups.DeleteAsync(Admin, 999)).Errors).Code);
+        Assert.Equal(ResourceIssueCodes.OptionNotFound,
+            Assert.Single((await _options.SaveAsync(Admin, new ResourceOption { Id = 999, Name = "x", Values = [new ResourceOptionValue { Name = "a" }] })).Errors).Code);
+        Assert.Equal(ResourceIssueCodes.OptionNotFound, Assert.Single((await _options.DeleteAsync(Admin, 999)).Errors).Code);
+    }
+
+    [Fact]
     public async Task Group_in_use_cannot_be_deleted()
     {
         await InitAsync();

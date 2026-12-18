@@ -83,19 +83,6 @@ public sealed class AccountEmailTests : IDisposable
     }
 
     [Fact]
-    public async Task Invitation_without_link_points_to_sign_in()
-    {
-        CultureInfo.CurrentUICulture = new CultureInfo("en");
-        var (sender, sent) = Sender();
-
-        await sender.SendInvitationAsync(Ben, "ben@example.com", setPasswordLink: null);
-
-        var m = Assert.Single(sent);
-        Assert.Equal(EmailTypes.InvitationWithPassword, m.Type);
-        Assert.Contains("Sign in: https://slotter.test/account/login", m.TextBody);
-    }
-
-    [Fact]
     public async Task Password_reset_link_is_sent_to_the_given_address()
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
@@ -136,7 +123,7 @@ public sealed class AccountEmailTests : IDisposable
         var sender = new AccountEmailSender(fake, Renderer(), new StaticOptionsMonitor<AppOptions>(new AppOptions { PublicUrl = "not a url" }),
             new StaticOptionsMonitor<EmailOptions>(new EmailOptions { Enabled = false }));
 
-        Assert.False(await sender.SendInvitationAsync(new ApplicationUser { UserName = "jdoe" }, "jdoe@example.org", null));
+        Assert.False(await sender.SendInvitationAsync(new ApplicationUser { UserName = "jdoe" }, "jdoe@example.org", "https://slotter.test/account/reset-password?code=x"));
         Assert.Empty(fake.Sent);
     }
 

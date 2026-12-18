@@ -1627,17 +1627,6 @@ an account with user name {UserName} was created for you in {ProductName}. Set y
   <data name="Email_Invitation_Action" xml:space="preserve">
     <value>Set password</value>
   </data>
-  <data name="Email_InvitationWithPassword_Subject" xml:space="preserve">
-    <value>Your {ProductName} account</value>
-  </data>
-  <data name="Email_InvitationWithPassword_Body" xml:space="preserve">
-    <value>Hello {Name},
-
-an account with user name {UserName} was created for you in {ProductName}. Sign in with the password you received from the administrator.</value>
-  </data>
-  <data name="Email_InvitationWithPassword_Action" xml:space="preserve">
-    <value>Sign in</value>
-  </data>
   <data name="Email_RegistrationAttempt_Subject" xml:space="preserve">
     <value>Registration attempt for your {ProductName} account</value>
   </data>

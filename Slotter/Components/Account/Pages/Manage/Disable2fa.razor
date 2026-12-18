@@ -48,7 +48,8 @@
 
         if (HttpMethods.IsGet(HttpContext.Request.Method) && !await UserManager.GetTwoFactorEnabledAsync(user))
         {
-            throw new InvalidOperationException("Cannot disable 2FA for user as it's not currently enabled.");
+            // Nothing to disable, e.g. an old link or a second tab.
+            RedirectManager.RedirectTo("account/manage/two-factor-authentication");
         }
     }
 
