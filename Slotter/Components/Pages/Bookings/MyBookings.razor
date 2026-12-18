@@ -68,7 +68,7 @@ else
                   OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
             <HeaderContent>
                 <MudTh>@L["Booking_Field_Interval"]</MudTh>
-                <MudTh>@L["Booking_Field_Resources"]</MudTh>
+                <MudTh>@L["Booking_Field_Resource"]</MudTh>
                 <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
                 <MudTh></MudTh>
             </HeaderContent>
@@ -76,8 +76,8 @@ else
                 <MudTd DataLabel="@L["Booking_Field_Interval"]">
                     <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
                 </MudTd>
-                <MudTd DataLabel="@L["Booking_Field_Resources"]">
-                    @string.Join(", ", context.Resources)
+                <MudTd DataLabel="@L["Booking_Field_Resource"]">
+                    @context.Resource
                     @if (context.Event is { } ev)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2">@L["Event_Label"]: @ev.Name</MudChip>

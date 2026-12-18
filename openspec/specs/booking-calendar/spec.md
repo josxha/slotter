@@ -76,7 +76,7 @@ The columns SHALL span the full hours from the earliest opening to the latest cl
 - **THEN** the page shows "No resource is open on this day."
 
 ### Requirement: Bookings and blocked times in the grid
-Each row SHALL show the uncancelled bookings and the blocked times of the resource that overlap the day, each from start to end. Blocked times SHALL show "Blocked" and their reason. A booking with several resources SHALL appear in each of its rows.
+Each row SHALL show the uncancelled bookings and the blocked times of the resource that overlap the day, each from start to end. Blocked times SHALL show "Blocked" and their reason.
 
 #### Scenario: Cancelled booking
 - **GIVEN** a cancelled booking of "Laser cutter" Monday 13:00–14:00

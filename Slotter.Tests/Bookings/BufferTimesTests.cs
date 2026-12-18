@@ -107,12 +107,12 @@ public sealed class BufferTimesTests : BookingTestBase
         var laser = await LaserAsync();
         await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
 
-        var starts = (await Bookings.GetFreeStartsAsync(P(Anna), [[laser]], 60, Monday, Monday))[Monday];
+        var starts = (await Bookings.GetFreeStartsAsync(P(Anna), [laser], 60, Monday, Monday))[Monday];
         Assert.DoesNotContain(At(Monday, "14:00"), starts);
         Assert.Contains(At(Monday, "14:30"), starts);
 
         await GrantAssistantAsync(Permissions.IgnoreBufferTimes);
-        Assert.Contains(At(Monday, "14:00"), (await Bookings.GetFreeStartsAsync(P(Assistant), [[laser]], 60, Monday, Monday))[Monday]);
+        Assert.Contains(At(Monday, "14:00"), (await Bookings.GetFreeStartsAsync(P(Assistant), [laser], 60, Monday, Monday))[Monday]);
     }
 
     [Fact]
@@ -121,9 +121,9 @@ public sealed class BufferTimesTests : BookingTestBase
         await InitAsync();
         var machine = await CreateResourceAsync("Embroidery machine", r => r.MinDurationMinutes = 120);
 
-        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [[machine]], 60, Monday, Monday))[Monday]);
+        Assert.Empty((await Bookings.GetFreeStartsAsync(P(Assistant), [machine], 60, Monday, Monday))[Monday]);
         await GrantAssistantAsync(Permissions.IgnoreMinimumDuration);
-        Assert.Contains(At(Monday, "13:00"), (await Bookings.GetFreeStartsAsync(P(Assistant), [[machine]], 60, Monday, Monday))[Monday]);
+        Assert.Contains(At(Monday, "13:00"), (await Bookings.GetFreeStartsAsync(P(Assistant), [machine], 60, Monday, Monday))[Monday]);
     }
 
     [Fact]

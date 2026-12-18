@@ -6,7 +6,7 @@
 @inject IOptions<AppOptions> App
 @inject IAuthorizationService Authorization
 
-@* New booking in steps: resources (or any of a group), duration, day, start time, resource choice, details. Each step shows once the previous one is complete. *@
+@* New booking in steps: resource (or any of a group), duration, day, start time, resource choice, details. Each step shows once the previous one is complete. *@
 @if (loaded)
 {
     <MudStack Spacing="4">
@@ -33,7 +33,7 @@
         @if (!canBookForOthers || forUser is not null)
         {
             <MudPaper Class="pa-4" Outlined="true" data-testid="booking-resources">
-                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resources"]</MudText>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Resource"]</MudText>
                 @if (bookable.Count == 0)
                 {
                     <MudAlert Severity="Severity.Info">@L["Book_NoResources"]</MudAlert>
@@ -52,7 +52,7 @@
                         </MudChipSet>
                     }
                     <MudText Typo="Typo.subtitle2">@L["Book_ResourceSelect"]</MudText>
-                    <MudChipSet T="ChipKey" SelectionMode="SelectionMode.MultiSelection" SelectedValues="selection.Selected" SelectedValuesChanged="SelectionChangedAsync"
+                    <MudChipSet T="ChipKey" SelectionMode="SelectionMode.SingleSelection" SelectedValue="selection.Selected" SelectedValueChanged="SelectionChangedAsync"
                                 CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-testid="resource-chips">
                         @foreach (var chip in Chips())
                         {
@@ -129,32 +129,28 @@
                 </MudPaper>
             }
 
-            @if (start is not null && selection.AnyGroups.Any())
+            @if (start is not null && selection.AnyGroup is { } g)
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_ResourceChoice"]</MudText>
-                    @foreach (var groupId in selection.AnyGroups)
-                    {
-                        var g = groupId;
-                        <MudText Typo="Typo.subtitle2">@GroupName(g)</MudText>
-                        <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@selection.Chosen.GetValueOrDefault(g)"
-                                    SelectedValueChanged="id => ChoiceChangedAsync(g, id)" CheckMark="true" Variant="Variant.Outlined"
-                                    SelectedColor="Color.Primary" Class="mb-2" data-testid="@($"choice-{g}")">
-                            @foreach (var resource in selection.Choices.GetValueOrDefault(g) ?? [])
-                            {
-                                <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {Money(resource.PricePerHour)}/h")"/>
-                            }
-                        </MudChipSet>
-                    }
+                    <MudText Typo="Typo.subtitle2">@GroupName(g)</MudText>
+                    <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(selection.Chosen ?? 0)"
+                                SelectedValueChanged="ChoiceChangedAsync" CheckMark="true" Variant="Variant.Outlined"
+                                SelectedColor="Color.Primary" Class="mb-2" data-testid="@($"choice-{g}")">
+                        @foreach (var resource in selection.Choices ?? [])
+                        {
+                            <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {Money(resource.PricePerHour)}/h")"/>
+                        }
+                    </MudChipSet>
                 </MudPaper>
             }
 
-            @if (start is { } chosenStart && DurationMinutes is { } minutes && selection.AllChosen)
+            @if (start is { } chosenStart && DurationMinutes is { } minutes && selection.Input() is { } input)
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
                     <MudText Typo="Typo.body1" Class="mb-2"><strong>@BookingFormat.Interval(chosenStart, chosenStart.AddMinutes(minutes))</strong></MudText>
-                    <BookingOptionInputs Items="selection.RequestItems()" OnChanged="RefreshAsync"/>
+                    <BookingOptionInputs Input="input" OnChanged="RefreshAsync"/>
                     <div class="mt-4">
                         <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                             OnChanged="RefreshAsync"/>
@@ -208,7 +204,7 @@
     private DateTime? day;
     private DateTime? start;
 
-    /// <summary>Blocked times of the selected resources in the shown month.</summary>
+    /// <summary>Blocked times of the selected resource (or the resources of "any of group") in the shown month.</summary>
     private List<BlockedTimeNotice> blocked = [];
 
     /// <summary>Local day → free start times of the loaded days.</summary>
@@ -221,15 +217,11 @@
     private bool submitted;
     private bool saving;
 
-    private bool HasSelection => SlotItems().Count > 0;
+    private bool HasSelection => selection.SlotCandidates().Count > 0;
 
-    private List<List<int>> SlotItems() => selection.SlotItems();
+    private int Grid => BookingSlots.Grid(selection.SlotCandidates());
 
-    private int Grid => BookingSlots.Grid(SlotItems().SelectMany(i => i).Select(selection.ResourceOf));
-
-    private int MinDuration =>
-        BookingSlots.MinDuration(SlotItems().Select(i => (IReadOnlyCollection<Resource>)i.Select(selection.ResourceOf).ToList()).ToList(),
-            overrides.MinimumDuration);
+    private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates(), overrides.MinimumDuration);
 
     /// <summary>Rules the signed-in user may override; times that only violate them are offered.</summary>
     private RuleOverrides overrides;
@@ -271,7 +263,7 @@
     {
         if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
         {
-            await SelectionChangedAsync([ChipKey.Resource(id)]);
+            await SelectionChangedAsync(ChipKey.Resource(id));
             await PreselectIntervalAsync();
         }
     }
@@ -358,15 +350,15 @@
     }
 
     /// <summary>
-    /// Chips of the selected groups (all without group selection), selected chips stay listed. Per group "any" (for groups with at
-    /// least two resources) directly before its resources, then the remaining resources.
+    /// Chips of the selected groups (all without group selection), the selected chip stays listed. Per group "any" (for groups with
+    /// at least two resources) directly before its resources, then the remaining resources.
     /// </summary>
     private IEnumerable<NamedItem<ChipKey>> Chips()
     {
         var shown = bookable.Where(r =>
-            groupFilter.Count == 0 || (r.GroupId is { } g && groupFilter.Contains(g)) || selection.SingleResources.Contains(r.Id)).ToList();
+            groupFilter.Count == 0 || (r.GroupId is { } g && groupFilter.Contains(g)) || selection.Selected?.ResourceId == r.Id).ToList();
         var done = new HashSet<int>();
-        foreach (var group in groups.Where(g => groupFilter.Contains(g.Id) || selection.AnyGroups.Contains(g.Id)))
+        foreach (var group in groups.Where(g => groupFilter.Contains(g.Id) || selection.AnyGroup == g.Id))
         {
             if (selection.OffersAny(group.Id))
             {
@@ -390,10 +382,15 @@
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => groupFilter = ids ?? [];
 
-    private async Task SelectionChangedAsync(IReadOnlyCollection<ChipKey>? keys)
+    private async Task SelectionChangedAsync(ChipKey? key)
     {
+        if (key == selection.Selected)
+        {
+            return;
+        }
+
         var durationShown = HasSelection;
-        selection.Select(keys ?? []);
+        selection.Select(key);
         var user = (await AuthState).User;
         foreach (var id in selection.Missing())
         {
@@ -436,7 +433,9 @@
     }
 
     private async Task LoadBlockedAsync(DateTime first) =>
-        blocked = HasSelection ? await Service.GetBlockedTimesAsync(SlotItems().SelectMany(i => i).ToList(), first, first.AddMonths(1)) : [];
+        blocked = HasSelection ? await Service.GetBlockedTimesAsync(SlotIds(), first, first.AddMonths(1)) : [];
+
+    private List<int> SlotIds() => selection.SlotCandidates().Select(r => r.Id).ToList();
 
     private async Task DayChanged(DateTime? value)
     {
@@ -447,42 +446,39 @@
     private Task StartChangedAsync(DateTime value) => SetStartAsync(value);
 
     /// <summary>
-    /// Sets the start and loads the free resources of each "any of group" for it; the first is preselected. If a group has no free
-    /// resource any more (booked meanwhile), returns to the start times with fresh data.
+    /// Sets the start and, for "any of group", loads the free resources for it; the first is preselected. If none is free any more
+    /// (booked meanwhile), returns to the start times with fresh data.
     /// </summary>
     private async Task SetStartAsync(DateTime? value)
     {
         start = value;
-        var freeByGroup = new Dictionary<int, List<Resource>>();
-        if (start is { } s && DurationMinutes is { } minutes)
+        List<Resource>? choices = null;
+        if (start is { } s && DurationMinutes is { } minutes && selection.AnyGroup is { } g)
         {
-            var user = (await AuthState).User;
-            foreach (var g in selection.AnyGroups)
-            {
-                freeByGroup[g] = await Service.GetFreeResourcesAsync(user, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes), ForUserId);
-            }
+            choices = await Service.GetFreeResourcesAsync((await AuthState).User, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes),
+                ForUserId);
         }
 
-        selection.SetChoices(freeByGroup);
+        selection.SetChoices(choices);
         if (selection.HasEmptyChoice)
         {
             check = null;
             await ReloadFreeAsync();
             start = null;
-            selection.SetChoices([]);
+            selection.SetChoices(null);
             return;
         }
 
         await RefreshAsync();
     }
 
-    private async Task ChoiceChangedAsync(int groupId, int resourceId)
+    private async Task ChoiceChangedAsync(int resourceId)
     {
-        selection.Choose(groupId, resourceId);
+        selection.Choose(resourceId);
         await RefreshAsync();
     }
 
-    /// <summary>After resources or duration changed: free times anew, keeping day and start if they are still free.</summary>
+    /// <summary>After resource or duration changed: free times anew, keeping day and start if they are still free.</summary>
     private async Task ReloadTimesAsync()
     {
         await ReloadFreeAsync();
@@ -528,7 +524,7 @@
         }
 
         var user = (await AuthState).User;
-        foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, SlotItems(), minutes,
+        foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, SlotIds(), minutes,
                      first < today ? today : first, last, ForUserId))
         {
             free[date] = starts;
@@ -557,8 +553,8 @@
     }
 
     private BookingRequest? BuildRequest(string userId) =>
-        start is { } s && DurationMinutes is { } minutes && selection.RequestItems() is { Count: > 0 } requestItems && selection.AllChosen
-            ? new BookingRequest(userId, s, s.AddMinutes(minutes), requestItems.Select(i => i.ToRequest()).ToList(), note, attributes,
+        start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
+            ? new BookingRequest(userId, s, s.AddMinutes(minutes), input.Resource.Id, input.ValueIds(), note, attributes,
                 Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder)
             : null;
 
@@ -588,7 +584,7 @@
                 return;
             }
 
-            check = new BookingCheck(result.Problems, check?.Lines ?? [], result.Warnings);
+            check = new BookingCheck(result.Problems, check?.Line, result.Warnings);
             await HandleTakenAsync(result.Problems);
         }
         finally

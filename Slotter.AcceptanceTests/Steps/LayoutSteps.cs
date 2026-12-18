@@ -199,7 +199,7 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await driver.CreateResourceAsync("Laser cutter", configure: r => r.DefaultScheduleId = scheduleId);
         await driver.EnsureUserAsync("member1", Permissions.BookResources);
         _start = driver.Day(0, 0) + TimeSpan.Parse(start);
-        _bookingId = await driver.BookAsync("member1", ["Laser cutter"], _start, driver.Day(1, 0));
+        _bookingId = await driver.BookAsync("member1", "Laser cutter", _start, driver.Day(1, 0));
     }
 
     [When(@"^the user opens the details page of the booking$")]
