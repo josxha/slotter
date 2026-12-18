@@ -71,7 +71,8 @@ else
                 <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1" data-testid="calendar-day">@day.Date.ToString("D", CultureInfo.CurrentCulture)</MudText>
             }
             <div class="cal-scroll">
-                <div class="cal" style="min-width: @(Px(180 + Hours(day) * 64)); --hours: @Hours(day)">
+                <div class="cal" style="min-width: @(Px(180 + Hours(day) * 64)); --hours: @Hours(day)"
+                     data-from="@((day.From - day.Date).TotalHours.ToString(CultureInfo.InvariantCulture))" data-hours="@Hours(day)">
                     <div class="cal-row cal-head">
                         <div class="cal-name">@L["Calendar_Resource"]</div>
                         <div class="cal-track">
@@ -512,7 +513,7 @@ else
         {
             try
             {
-                await module.InvokeVoidAsync("detach", handle);
+                await module.InvokeVoidAsync("detach", handle, true);
                 await module.DisposeAsync();
             }
             catch (JSDisconnectedException)
