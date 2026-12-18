@@ -347,6 +347,35 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         _booked = (At(start), At(end));
     }
 
+    [Given(@"^""([^""]+)"" with 1 instance, buffer after (\d+), is booked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BookedWithBufferAfter(string resource, int after, string start, string end)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.BufferAfterMinutes = after);
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        _resource = resource;
+        await BookAsync(resource, start, end);
+        _booked = (At(start), At(end));
+    }
+
+    [Then(@"^the row ""([^""]+)"" marks (\d\d:\d\d)–(\d\d:\d\d) as buffer$")]
+    public async Task MarksBuffer(string resource, string start, string end)
+    {
+        var buffers = Rows(await driver.PageAsync(), resource).GetByTestId("calendar-buffer");
+        await Expect(buffers).ToHaveCountAsync(1);
+        await Expect(buffers).ToHaveAttributeAsync("data-start", $"{At(start):yyyy-MM-ddTHH:mm}");
+        await Expect(buffers).ToHaveAttributeAsync("data-end", $"{At(end):yyyy-MM-ddTHH:mm}");
+    }
+
+    [Then(@"^the slot (\d\d:\d\d) is not free$")]
+    public async Task SlotNotFree(string time)
+    {
+        var row = Rows(await driver.PageAsync(), _resource!);
+        await Expect(Slot(row, At(time))).ToBeAttachedAsync();
+        await Expect(Slot(row, At(time))).Not.ToHaveClassAsync(new Regex(@"\bfree\b"));
+        // The slot after the buffer is free again, so the mark is the buffer and not a closed or past slot.
+        await Expect(Slot(row, _booked.End.AddMinutes(30))).ToHaveClassAsync(new Regex(@"\bfree\b"));
+    }
+
     [Given(@"^""([^""]+)"" with (\d+) instances has (\d+) instances? blocked Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task PartlyBlocked(string resource, int instances, int blocked, string start, string end)
     {

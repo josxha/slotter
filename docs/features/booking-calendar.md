@@ -27,6 +27,7 @@ Entries in the grid:
 |---|---|
 | Your own booking | In its own colour with **My booking** and its time, links to the booking; holders of "View bookings" and administrators see their name instead |
 | Booking of another user | **Booked** and its time; holders of "View bookings" and administrators see the user's name and can open the booking |
+| Buffer time | Marked before or after a booking; these slots are not free |
 | Blocked time | **Blocked** with the public reason; a tooltip shows the blocked instances if not all are blocked |
 | Booking or blocked time of an event | The event name, for everyone; bookings of events have their own colour, blocked resources keep the blocked style. Users who may view the event (holders of "Manage events", participants, and users who may register) open the event page; otherwise the responsible user and holders of "View bookings" open the booking |
 

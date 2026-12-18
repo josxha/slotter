@@ -19,6 +19,7 @@ access-control: New permission
 access-control: No roles
 access-control: Only deactivated administrators would remain
 access-control: Page of the app
+access-control: Page the user may not open
 access-control: Pass on own permissions
 access-control: Permission removed while signed in
 access-control: Remove last administrator
@@ -44,17 +45,27 @@ account-emails: Reset requested
 account-emails: Unknown address
 announcements-ui: Expired listed
 announcements-ui: German
+announcements-ui: Options for a new announcement
 announcements-ui: Save
+announcements-ui: Sent announcement
 announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+announcements: Booking counts as activity
 announcements: Created
+announcements: Deactivated account
+announcements: Edit does not send again
+announcements: Email to a role
 announcements: Last day before first day
 announcements: Last day included
 announcements: Last role deleted
 announcements: Missing title
+announcements: No email by default
 announcements: Not yet visible
+announcements: Only active users
 announcements: Pinned on top
 announcements: Roles
+announcements: Sending logged
+announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Booking until midnight
@@ -125,6 +136,7 @@ booking-calendar: Booking kept during a full block
 booking-calendar: Booking of another user
 booking-calendar: Booking outside opening hours
 booking-calendar: Booking over two days
+booking-calendar: Buffer after a booking
 booking-calendar: Cancelled booking
 booking-calendar: Choice is kept
 booking-calendar: Click uses the minimum duration
@@ -191,6 +203,7 @@ booking-ui: Broken machine
 booking-ui: Calendar after saving without view bookings
 booking-ui: Conflict shown before saving
 booking-ui: Deactivated users are not offered
+booking-ui: Duration below the minimum
 booking-ui: Duration steps
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
@@ -229,11 +242,15 @@ booking-ui: Values of the booking's user
 booking-ui: Without book for others
 bookings: Adjacent booking
 bookings: Booking and blocked instance
+bookings: Booking into a buffer
 bookings: Booking made for another user
+bookings: Buffer of one instance only
+bookings: Buffers do not add up
 bookings: Cancel an event booking directly
 bookings: Cancelled booking frees the resource
 bookings: Change into a conflict
 bookings: Concurrent requests for the last instance
+bookings: Cooling time after a booking
 bookings: Deadline passed
 bookings: Delete bookings
 bookings: Event moved
@@ -247,6 +264,7 @@ bookings: Note too long
 bookings: Odd times inside opening hours
 bookings: One resource violates a rule
 bookings: Outside the responsible user's opening hours
+bookings: Overlap is still rejected
 bookings: Own booking
 bookings: Price changed later
 bookings: Price with material
@@ -259,6 +277,7 @@ bookings: Same resource twice
 bookings: Second instance free
 bookings: Self-cancellation disabled
 bookings: Several resources
+bookings: Short internal booking
 bookings: Staff cancels after the deadline
 bookings: Staff changes an own booking
 bookings: Staff extends a running booking
@@ -419,6 +438,7 @@ home-page: Responsible for an event
 home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor
+home-page: Visitor without book action
 home-page: Without book resources
 ldap-sign-in: Both TLS modes
 ldap-sign-in: Deactivated
@@ -568,6 +588,7 @@ resource-options: Unrestricted value
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all
+resources: Buffer not on the slot grid
 resources: Create a resource
 resources: Deadline out of range
 resources: Default for new resources
@@ -616,17 +637,20 @@ role-management-ui: Cancelled deletion
 role-management-ui: Confirm member removal
 role-management-ui: Confirmed deletion
 role-management-ui: Create a role
-role-management-ui: Current page inside the group
 role-management-ui: Duplicate name
+role-management-ui: Entries without opening a group
 role-management-ui: German UI
 role-management-ui: Last administrator
 role-management-ui: List roles
+role-management-ui: Many members
 role-management-ui: No management permission
 role-management-ui: Non-administrator opens Administrator
 role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
+role-management-ui: Remove from the filtered list
 role-management-ui: Role in use
+role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
 user-attributes: Definition removed and restored

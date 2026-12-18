@@ -276,4 +276,16 @@ public sealed class CalendarLayoutTests
 
     private static CalendarResource Resource(params CalendarHighlight[] highlights) =>
         new(1, "Laser cutter", null, null, 1, 30, 30, true, [], false, [], [], [], highlights);
+
+    [Fact]
+    public void A_buffer_does_not_share_its_row_with_the_next_booking()
+    {
+        var first = E("13:00", "14:00") with { BufferFrom = At("13:00"), BufferTo = At("14:30") };
+        var second = E("14:00", "15:00") with { BufferFrom = At("14:00"), BufferTo = At("15:30") };
+        var third = E("14:30", "15:30") with { BufferFrom = At("14:30"), BufferTo = At("16:00") };
+
+        var rows = CalendarLayout.Assign([first, second, third]);
+
+        Assert.Equal([[first, third], [second]], rows);
+    }
 }

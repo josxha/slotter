@@ -23,10 +23,13 @@ public enum CalendarEntryKind
 /// the latter. Bookings of other users carry no personal data otherwise.
 /// </summary>
 /// <param name="Blocked">For blocked times: number of blocked instances, with <see cref="Instances"/> of the resource.</param>
+/// <param name="BufferFrom">For bookings: start of the buffer before (clipped like <see cref="Start"/>); equals <see cref="Start"/> without one.</param>
+/// <param name="BufferTo">For bookings: end of the buffer after (clipped like <see cref="End"/>); equals <see cref="End"/> without one.</param>
 /// <param name="Key">Same for all entries of one booking, event or blocked time within one response; used to highlight related
 /// entries. It is not an id, so that it reveals nothing beyond the response.</param>
 public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKind Kind, int? BookingId = null, string? UserName = null,
-    string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, string? Key = null)
+    string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, DateTime? BufferFrom = null,
+    DateTime? BufferTo = null, string? Key = null)
 {
     /// <summary>Start for the label: the real start, clipped to the day only (<see cref="Start"/> is clipped to the shown hours).</summary>
     public DateTime LabelStart { get; init; } = Start;
@@ -78,14 +81,15 @@ public static class CalendarLayout
 {
     /// <summary>
     /// Places entries on as few rows as possible (greedy interval partitioning: by start, longer first; first row whose last entry
-    /// ended at or before the start). The number of rows equals the largest number of entries at one moment.
+    /// ended at or before the start). Bookings with buffers take their counting interval (<see cref="BookingConflicts.Counting"/>), so a
+    /// drawn buffer never covers another booking of its row. The number of rows equals the largest number of entries at one moment.
     /// </summary>
     public static List<List<CalendarEntry>> Assign(IEnumerable<CalendarEntry> entries)
     {
         var rows = new List<List<CalendarEntry>>();
-        foreach (var entry in entries.OrderBy(e => e.Start).ThenByDescending(e => e.End))
+        foreach (var entry in entries.OrderBy(e => Span(e).Start).ThenByDescending(e => Span(e).End))
         {
-            var row = rows.FirstOrDefault(r => r[^1].End <= entry.Start);
+            var row = rows.FirstOrDefault(r => Span(r[^1]).End <= Span(entry).Start);
             if (row is null)
             {
                 rows.Add(row = []);
@@ -95,6 +99,14 @@ public static class CalendarLayout
         }
 
         return rows;
+    }
+
+    /// <summary>The interval an entry takes in its row: the counting interval of a booking with buffers, else start to end.</summary>
+    private static BookedInterval Span(CalendarEntry entry)
+    {
+        var before = (int)(entry.Start - (entry.BufferFrom ?? entry.Start)).TotalMinutes;
+        var after = (int)((entry.BufferTo ?? entry.End) - entry.End).TotalMinutes;
+        return BookingConflicts.Counting(entry.Start, entry.End, before, after);
     }
 
     /// <summary>
@@ -267,17 +279,19 @@ public static class CalendarLayout
 
     /// <summary>
     /// A slot is free if it lies in one of <paramref name="open"/> (normalized windows of the day), has not ended at
-    /// <paramref name="now"/> (the running slot is free) and leaves an instance free (see <see cref="BookingConflicts"/>).
+    /// <paramref name="now"/> (the running slot is free) and leaves an instance free (see <see cref="BookingConflicts"/>), also once
+    /// the buffers <paramref name="bufferBefore"/> and <paramref name="bufferAfter"/> count (pass 0 for a viewer who ignores them).
     /// </summary>
     public static bool IsFree(DateTime start, int slotMinutes, int instances, IReadOnlyList<TimeWindow> open,
-        IReadOnlyList<BookedInterval> booked, DateTime now)
+        IReadOnlyList<BookedInterval> booked, DateTime now, int bufferBefore = 0, int bufferAfter = 0)
     {
         var end = start.AddMinutes(slotMinutes);
         var startMinute = (int)(start - start.Date).TotalMinutes;
         var endMinute = startMinute + slotMinutes;
         return end > now
                && open.Any(w => w.Contains(startMinute, endMinute))
-               && BookingConflicts.Check(instances, start, end, booked).Count == 0;
+               && BookingConflicts.Check(instances, start, end, booked).Count == 0
+               && BookingConflicts.CheckBuffers(instances, bufferBefore, bufferAfter, start, end, booked).Count == 0;
     }
 
     /// <summary>

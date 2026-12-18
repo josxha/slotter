@@ -1110,9 +1110,6 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Nur Administratoren können die Mitglieder dieser Rolle ändern.</value>
   </data>
-  <data name="Nav_Administration" xml:space="preserve">
-    <value>Verwaltung</value>
-  </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Ereignisprotokoll</value>
   </data>
@@ -3877,5 +3874,87 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
+  </data>
+  <data name="Res_Form_BufferBefore" xml:space="preserve">
+    <value>Puffer davor (Minuten)</value>
+  </data>
+  <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
+    <value>Bleibt vor jeder Buchung frei, z. B. zum Rüsten.</value>
+  </data>
+  <data name="Res_Form_BufferAfter" xml:space="preserve">
+    <value>Puffer danach (Minuten)</value>
+  </data>
+  <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
+    <value>Bleibt nach jeder Buchung frei, z. B. zum Abkühlen oder Reinigen.</value>
+  </data>
+  <data name="Res_Err_BufferInvalid" xml:space="preserve">
+    <value>Gib Minuten von 0 bis {0} im Zeitraster ({1} Minuten) ein.</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
+    <value>Pufferzeiten ignorieren</value>
+  </data>
+  <data name="Permission_IgnoreBufferTimes_Description" xml:space="preserve">
+    <value>In die Puffer einer Ressource buchen; es erscheint nur eine Warnung.</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration" xml:space="preserve">
+    <value>Mindestdauer ignorieren</value>
+  </data>
+  <data name="Permission_IgnoreMinimumDuration_Description" xml:space="preserve">
+    <value>Kürzer als die Mindestdauer einer Ressource buchen; es erscheint nur eine Warnung.</value>
+  </data>
+  <data name="Booking_Problem_BufferConflict" xml:space="preserve">
+    <value>{Resource} ist bereits gebucht: {From}–{To} (mit Puffer bis {Until}).</value>
+  </data>
+  <data name="Calendar_Buffer" xml:space="preserve">
+    <value>Puffer</value>
+  </data>
+  <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
+    <value>{Resource} ist bereits gebucht: {From}–{To} (mit Puffer ab {BufferFrom}).</value>
+  </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
+  <data name="Email_Announcement_Subject" xml:space="preserve">
+    <value>{Title}</value>
+  </data>
+  <data name="Email_Announcement_Body" xml:space="preserve">
+    <value>Hallo {UserName},
+
+{Text}
+
+Sichtbar: {Visible}</value>
+  </data>
+  <data name="Email_Announcement_Action" xml:space="preserve">
+    <value>Startseite öffnen</value>
+  </data>
+  <data name="Event_Announcements_Sent" xml:space="preserve">
+    <value>{Actor} hat die Ankündigung {Subject} per E-Mail an {Count} Konten gesendet.</value>
+  </data>
+  <data name="Ann_Issue_ActiveDaysInvalid" xml:space="preserve">
+    <value>Zwischen 1 und 3650 Tage eingeben.</value>
+  </data>
+  <data name="Ann_Form_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="Ann_Form_SendEmail" xml:space="preserve">
+    <value>Per E-Mail senden</value>
+  </data>
+  <data name="Ann_Form_SendEmailHelp" xml:space="preserve">
+    <value>Wird beim Speichern einmal an die Konten der Zielgruppe gesendet.</value>
+  </data>
+  <data name="Ann_Form_ActiveOnly" xml:space="preserve">
+    <value>Nur an Nutzer, die in den letzten N Tagen aktiv waren</value>
+  </data>
+  <data name="Ann_Form_ActiveDays" xml:space="preserve">
+    <value>Tage</value>
+  </data>
+  <data name="Ann_Form_ActiveDaysHelp" xml:space="preserve">
+    <value>Anmeldung oder Nutzung der App, eine für sie angelegte Buchung oder eine besuchte Veranstaltung in diesem Zeitraum.</value>
+  </data>
+  <data name="Ann_Form_EmailSent" xml:space="preserve">
+    <value>Am {0} per E-Mail an {1} Konten gesendet.</value>
+  </data>
+  <data name="Ann_Form_EmailNotSent" xml:space="preserve">
+    <value>Nicht per E-Mail gesendet.</value>
   </data>
 </root>
