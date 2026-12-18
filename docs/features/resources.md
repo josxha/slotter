@@ -15,6 +15,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
     | Instances | Parallel bookings, 1–100. |
     | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
     | Minimum duration | Multiple of the slot length. Empty = one slot. |
+    | Buffer before, Buffer after | Minutes kept free before and after each booking, 0–1440, multiple of the slot length. Default 0. |
     | Cancellation deadline | Minutes before the start until which users can cancel their own bookings, 0–525600. Default 1440 (one day). Empty = users cannot cancel; staff can. |
 
 3. Select the default opening hours and the booking end rule:
@@ -38,6 +39,8 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
     | Book for others | Includes "Book resources". Book any resource for a user with access. Change own bookings; cancel and change bookings of other users that one can see ("View bookings"). |
     | View bookings | List all bookings and open bookings of other users with all details ([Bookings](bookings.md#all-bookings)). |
     | Book without access | With "Book for others": book for a user without access to the resource or to a restricted option value. |
+    | Ignore buffer times | Book into the buffer time of another booking; a warning is shown. |
+    | Ignore minimum duration | Book shorter than the minimum duration; a warning is shown. |
 
 - `Administrator` holds all these permissions.
 

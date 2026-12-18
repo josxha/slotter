@@ -39,6 +39,7 @@ public class Resource
     public const int MaxSlotMinutes = 240;
     public const int DefaultCancellationDeadlineMinutes = 1440;
     public const int MaxCancellationDeadlineMinutes = 525_600;
+    public const int MaxBufferMinutes = 1440;
 
     public int Id { get; set; }
 
@@ -58,6 +59,12 @@ public class Resource
 
     /// <summary>Minimum booking duration in minutes. Null = one slot.</summary>
     public int? MinDurationMinutes { get; set; }
+
+    /// <summary>Minutes kept free before each booking (setup). 0 = none.</summary>
+    public int BufferBeforeMinutes { get; set; }
+
+    /// <summary>Minutes kept free after each booking (cooling, cleaning). 0 = none.</summary>
+    public int BufferAfterMinutes { get; set; }
 
     public int DefaultScheduleId { get; set; }
 
@@ -100,6 +107,8 @@ public class Resource
         Instances = Instances,
         SlotMinutes = SlotMinutes,
         MinDurationMinutes = MinDurationMinutes,
+        BufferBeforeMinutes = BufferBeforeMinutes,
+        BufferAfterMinutes = BufferAfterMinutes,
         DefaultScheduleId = DefaultScheduleId,
         EndRule = EndRule,
         CancellationDeadlineMinutes = CancellationDeadlineMinutes,

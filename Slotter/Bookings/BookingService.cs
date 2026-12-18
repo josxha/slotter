@@ -34,9 +34,14 @@ public sealed record BookingRequest(
 
 public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
 
-/// <summary>Result of a check without saving: problems and the prices of the resources that exist.</summary>
-public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadOnlyList<BookingPriceLine> Lines)
+/// <summary>
+/// Result of a check without saving: problems and the prices of the resources that exist. <see cref="Warnings"/>: overridden rules;
+/// they do not prevent saving.
+/// </summary>
+public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadOnlyList<BookingPriceLine> Lines, IReadOnlyList<BookingProblem>? Warnings = null)
 {
+    public IReadOnlyList<BookingProblem> Warnings { get; init; } = Warnings ?? [];
+
     public bool Succeeded => Problems.Count == 0;
 
     public decimal Total => Lines.Sum(l => l.Price);
@@ -118,7 +123,9 @@ public sealed partial class BookingService(
     private sealed record PlannedItem(Resource Resource, List<ResourceOptionValue> Values);
 
     /// <param name="Fields">Fields asked when booking the planned resources, in display order.</param>
-    private sealed record Plan(List<PlannedItem> Items, List<BookingProblem> Problems, List<BookingField> Fields)
+    /// <param name="IgnoresBuffers">The booking user holds "Ignore buffer times": buffer conflicts go to <see cref="Warnings"/>.</param>
+    private sealed record Plan(List<PlannedItem> Items, List<BookingProblem> Problems, List<BookingProblem> Warnings, bool IgnoresBuffers,
+        List<BookingField> Fields)
     {
         public List<BookingPriceLine> Lines(DateTime start, DateTime end) => Items
             .Select(i =>
@@ -137,7 +144,7 @@ public sealed partial class BookingService(
         var plan = await PlanAsync(UserId(actor), request, unchangedStart: null, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: null, ct));
-        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End), plan.Warnings);
     }
 
     /// <summary>Checks a change of booking <paramref name="id"/> without saving it.</summary>
@@ -153,7 +160,7 @@ public sealed partial class BookingService(
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
-        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End));
+        return new BookingCheck(plan.Problems, plan.Lines(request.Start, request.End), plan.Warnings);
     }
 
     /// <summary>Saves a new booking by <paramref name="actor"/> after all checks, records it and sends the confirmation.</summary>
@@ -204,7 +211,7 @@ public sealed partial class BookingService(
 
         await RecordAsync(actor, EventTypes.Bookings.Created, booking, null, ct);
         await NotifyAsync(EmailTypes.BookingConfirmation, booking, actorId, ct);
-        return new BookingResult([], booking.Id);
+        return new BookingResult([], booking.Id, plan.Warnings);
     }
 
     /// <summary>
@@ -260,7 +267,7 @@ public sealed partial class BookingService(
             if (fields.Count == 0)
             {
                 // Nothing changed: no save, no event, no email.
-                return new BookingResult([], booking.Id);
+                return new BookingResult([], booking.Id, plan.Warnings);
             }
 
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
@@ -270,7 +277,7 @@ public sealed partial class BookingService(
 
         await RecordAsync(actor, EventTypes.Bookings.Changed, booking, fields.Select(f => f.Field).ToList(), ct);
         await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
-        return new BookingResult([], booking.Id);
+        return new BookingResult([], booking.Id, plan.Warnings);
     }
 
     /// <summary>Marks a booking as cancelled if <see cref="BookingPolicy.CancelProblem"/> allows it.</summary>
@@ -690,7 +697,7 @@ public sealed partial class BookingService(
 
     /// <param name="Target">The user the booking is for.</param>
     /// <param name="OverrideAccess">"Book without access" applies: booking access and value roles of the target are ignored.</param>
-    private sealed record FormParties(BookingParty Target, bool OverrideAccess);
+    private sealed record FormParties(BookingParty Target, bool OverrideAccess, RuleOverrides Overrides);
 
     /// <summary>
     /// Active users <paramref name="actor"/> may book for (see <see cref="UserSearch"/>); empty unless the actor holds "book for others"
@@ -716,14 +723,22 @@ public sealed partial class BookingService(
         return await UserSearch.PersonAsync(db, UserId(actor), ct);
     }
 
+    /// <summary>Rules <paramref name="actor"/> may override when booking (see <see cref="RuleOverrides"/>).</summary>
+    public async Task<RuleOverrides> GetOverridesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    {
+        var booker = await resources.GetPartyAsync(UserId(actor), ct);
+        return new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
+    }
+
     /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
     private async Task<FormParties?> PartiesAsync(ClaimsPrincipal actor, string? forUserId, CancellationToken ct)
     {
         var actorId = UserId(actor);
         var booker = await resources.GetPartyAsync(actorId, ct);
+        var overrides = new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
         if (forUserId is null || forUserId == actorId)
         {
-            return booker.IsAdministrator || booker.MayBookSelf ? new(booker, false) : null;
+            return booker.IsAdministrator || booker.MayBookSelf ? new(booker, false, overrides) : null;
         }
 
         if (!(booker.IsAdministrator || booker.MayBookForOthers))
@@ -731,7 +746,7 @@ public sealed partial class BookingService(
             return null;
         }
 
-        return new(await resources.GetPartyAsync(forUserId, ct), booker.IsAdministrator || booker.MayBookWithoutAccess);
+        return new(await resources.GetPartyAsync(forUserId, ct), booker.IsAdministrator || booker.MayBookWithoutAccess, overrides);
     }
 
     /// <summary>
@@ -825,15 +840,18 @@ public sealed partial class BookingService(
             }
         }
 
+        // Bookings whose buffers reach the range count too.
+        var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
+        var (from, to) = (rangeStart.AddMinutes(-margin), rangeEnd.AddMinutes(margin));
         var booked = await db.BookingItems
             .Where(i => i.ResourceId == id)
             .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-            .Where(b => b.CancelledAt == null && b.Start < rangeEnd && rangeStart < b.End)
+            .Where(b => b.CancelledAt == null && b.Start < to && from < b.End)
             .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
             await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), resource.Instances));
-        return new SlotResource(resource, schedules, booked);
+        return new SlotResource(resource, schedules, booked, parties.Overrides);
     }
 
     /// <summary>Booking <paramref name="id"/> if <paramref name="actor"/> may change it, otherwise the reason.</summary>
@@ -873,6 +891,7 @@ public sealed partial class BookingService(
     private async Task<Plan> PlanAsync(string actorId, BookingRequest request, DateTime? unchangedStart, CancellationToken ct)
     {
         var problems = new List<BookingProblem>();
+        var warnings = new List<BookingProblem>();
         var items = new List<PlannedItem>();
         if (request.Items.Count == 0)
         {
@@ -917,7 +936,7 @@ public sealed partial class BookingService(
                 }
                 else
                 {
-                    problems.Add(new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resources));
+                    (issue.Warning ? warnings : problems).Add(new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resources));
                 }
             }
 
@@ -936,7 +955,9 @@ public sealed partial class BookingService(
 
         var fields = BookingFieldRules.For(items.Select(i => i.Resource), BookingFieldPhase.Booking);
         problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
-        return new Plan(items, problems, fields);
+        var ignoresBuffers = items.Any(i => i.Resource.BufferBeforeMinutes > 0 || i.Resource.BufferAfterMinutes > 0)
+            && (await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
+        return new Plan(items, problems, warnings, ignoresBuffers, fields);
     }
 
     /// <summary>
@@ -947,7 +968,7 @@ public sealed partial class BookingService(
 
     /// <summary>
     /// One problem per resource whose instances are taken at some moment of the interval by bookings and blocked times.
-    /// Resources in <paramref name="unblocked"/> are checked against bookings only. A blocked time among the conflicting
+    /// Resources in <paramref name="unblocked"/> are checked against bookings only, without buffers. A blocked time among the conflicting
     /// intervals gives <see cref="BookingProblemCode.Blocked"/> with its period and reason.
     /// </summary>
     private static async Task<List<BookingProblem>> ConflictsAsync(ApplicationDbContext db, Plan plan, DateTime start, DateTime end,
@@ -962,10 +983,13 @@ public sealed partial class BookingService(
         foreach (var item in plan.Items)
         {
             var resourceId = item.Resource.Id;
+            // Bookings whose buffers reach the interval count too.
+            var margin = Math.Max(item.Resource.BufferBeforeMinutes, item.Resource.BufferAfterMinutes);
+            var (from, to) = (start.AddMinutes(-margin), end.AddMinutes(margin));
             var existing = await db.BookingItems
                 .Where(i => i.ResourceId == resourceId)
                 .Join(db.Bookings, i => i.BookingId, b => b.Id, (_, b) => b)
-                .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < end && start < b.End)
+                .Where(b => b.CancelledAt == null && b.Id != excludeId && b.Start < to && from < b.End)
                 .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
                 .ToListAsync(ct);
             var blocked = unblocked?.Contains(resourceId) == true
@@ -990,14 +1014,26 @@ public sealed partial class BookingService(
                 problems.Add(new(BookingProblemCode.Conflict, item.Resource.Name, Field: BookingFields.Interval,
                     From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
             }
+            else if (unblocked?.Contains(resourceId) != true && BookingConflicts.CheckBuffers(item.Resource.Instances, item.Resource.BufferBeforeMinutes, item.Resource.BufferAfterMinutes,
+                         start, end, existing) is { Count: > 0 } buffered)
+            {
+                var (first, last) = (buffered.Min(c => c.Start), buffered.Max(c => c.End));
+                // Ends before the conflicting bookings: their buffer before is hit, otherwise their buffer after.
+                var before = end <= first;
+                var problem = new BookingProblem(BookingProblemCode.BufferConflict, item.Resource.Name, Field: BookingFields.Interval,
+                    From: first, To: last,
+                    Until: before ? null : last.AddMinutes(item.Resource.BufferAfterMinutes),
+                    BufferFrom: before ? first.AddMinutes(-item.Resource.BufferBeforeMinutes) : null);
+                (plan.IgnoresBuffers ? plan.Warnings : problems).Add(problem);
+            }
         }
 
         return problems;
     }
 
     /// <summary>
-    /// Resources of <paramref name="current"/> not checked against blocked times: a kept booking inside a blocked time stays
-    /// changeable as long as its interval and the resource stay the same. Null if the interval changes.
+    /// Resources of <paramref name="current"/> not checked against blocked times and buffers: a kept booking inside a blocked time or
+    /// a buffer set later stays changeable as long as its interval and the resource stay the same. Null if the interval changes.
     /// </summary>
     private static HashSet<int>? Unblocked(Booking current, BookingRequest request) =>
         current.Start == request.Start && current.End == request.End ? current.Items.Select(i => i.ResourceId).ToHashSet() : null;

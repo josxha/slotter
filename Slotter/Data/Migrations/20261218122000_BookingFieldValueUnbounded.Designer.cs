@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261218012759_AddBookingFields")]
-partial class AddBookingFields
+[Migration("20261218122000_BookingFieldValueUnbounded")]
+partial class BookingFieldValueUnbounded
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -301,6 +301,12 @@ partial class AddBookingFields
 
                 b.Property<bool>("BookableByAll")
                     .HasColumnType("boolean");
+
+                b.Property<int>("BufferAfterMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BufferBeforeMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<int?>("CancellationDeadlineMinutes")
                     .HasColumnType("integer");
@@ -794,8 +800,7 @@ partial class AddBookingFields
 
                 b.Property<string>("Value")
                     .IsRequired()
-                    .HasMaxLength(8000)
-                    .HasColumnType("character varying(8000)");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 

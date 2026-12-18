@@ -14,6 +14,7 @@ public static class ResourceIssueCodes
     public const string SlotLengthInvalid = "SlotLengthInvalid";
     public const string MinDurationInvalid = "MinDurationInvalid";
     public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
+    public const string BufferInvalid = "BufferInvalid";
     public const string ScheduleRequired = "ScheduleRequired";
     public const string AccessRoleRequired = "AccessRoleRequired";
     public const string RoleScheduleIncomplete = "RoleScheduleIncomplete";
@@ -54,6 +55,8 @@ public static class ResourceFields
     public const string SlotMinutes = "SlotMinutes";
     public const string MinDuration = "MinDuration";
     public const string CancellationDeadline = "CancellationDeadline";
+    public const string BufferBefore = "BufferBefore";
+    public const string BufferAfter = "BufferAfter";
     public const string Schedule = "Schedule";
     public const string Access = "Access";
     public const string Group = "Group";
@@ -142,6 +145,14 @@ public static class ResourceRules
         if (r.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % r.SlotMinutes != 0)))
         {
             issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, r.SlotMinutes));
+        }
+
+        foreach (var (minutes, field) in new[] { (r.BufferBeforeMinutes, ResourceFields.BufferBefore), (r.BufferAfterMinutes, ResourceFields.BufferAfter) })
+        {
+            if (minutes is < 0 or > Resource.MaxBufferMinutes || (slotValid && minutes % r.SlotMinutes != 0))
+            {
+                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, Resource.MaxBufferMinutes, r.SlotMinutes));
+            }
         }
 
         if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
