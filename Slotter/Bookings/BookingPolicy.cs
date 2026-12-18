@@ -13,22 +13,15 @@ public sealed record BookingActor(string UserId, bool IsAdministrator, bool MayB
 public static class BookingPolicy
 {
     /// <summary>
-    /// Last moment the user a booking is for may cancel it: start minus the longest deadline of its resources.
-    /// Null if a resource has no deadline (self-cancellation disabled) or the booking has no resources.
+    /// Last moment the user a booking is for may cancel it: start minus the deadline of its resource.
+    /// Null if the resource has no deadline (self-cancellation disabled).
     /// </summary>
-    public static DateTime? SelfCancelUntil(DateTime start, IReadOnlyCollection<int?> deadlineMinutes)
-    {
-        if (deadlineMinutes.Count == 0 || deadlineMinutes.Any(d => d is null))
-        {
-            return null;
-        }
-
-        return start.AddMinutes(-deadlineMinutes.Max(d => d!.Value));
-    }
+    public static DateTime? SelfCancelUntil(DateTime start, int? deadlineMinutes) =>
+        deadlineMinutes is { } minutes ? start.AddMinutes(-minutes) : null;
 
     /// <summary>Null if <paramref name="actor"/> may cancel the booking at <paramref name="now"/>, otherwise the reason.</summary>
     public static BookingProblem? CancelProblem(
-        BookingActor actor, string? bookingUserId, DateTime start, DateTime end, bool cancelled, IReadOnlyCollection<int?> deadlineMinutes,
+        BookingActor actor, string? bookingUserId, DateTime start, DateTime end, bool cancelled, int? deadlineMinutes,
         DateTime now)
     {
         if (cancelled)

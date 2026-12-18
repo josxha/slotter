@@ -64,7 +64,7 @@ public sealed class BookingAttributesSteps(SlotterDriver driver)
         }
 
         var resource = await driver.CreateResourceAsync("Laser cutter");
-        var request = new BookingRequest(driver.User(userName).Id, driver.Day(0, 13), driver.Day(0, 14), [new BookingRequestItem(resource, [])],
+        var request = new BookingRequest(driver.User(userName).Id, driver.Day(0, 13), driver.Day(0, 14), resource, [],
             Attributes: values);
         return _result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
     }

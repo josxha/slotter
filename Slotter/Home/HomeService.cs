@@ -18,8 +18,8 @@ public sealed class HomeService(BookingService bookings, EventRegistrationServic
         var mine = await bookings.GetMineAsync(user, includeCancelled: false, HomeAgenda.Until(now), ct);
         var booked = mine.Where(b => b.Event is not null).Select(b => b.Event!.Id).ToHashSet();
         var items = mine
-            .Select(b => new AgendaItem(AgendaKind.Booking, b.Event?.Name ?? string.Join(", ", b.Resources), b.Start, b.End, $"bookings/{b.Id}",
-                b.Event is null ? null : string.Join(", ", b.Resources)))
+            .Select(b => new AgendaItem(AgendaKind.Booking, b.Event?.Name ?? b.Resource, b.Start, b.End, $"bookings/{b.Id}",
+                b.Event is null ? null : b.Resource))
             .ToList();
         var overview = await events.GetOverviewAsync(user, new EventOverviewFilter(today, today.AddDays(HomeAgenda.Days - 1)), ct);
         items.AddRange(overview

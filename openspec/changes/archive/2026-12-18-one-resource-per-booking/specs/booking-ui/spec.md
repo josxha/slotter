@@ -1,0 +1,134 @@
+## MODIFIED Requirements
+
+### Requirement: Resource selection
+The booking page SHALL offer the resources the user the booking is for may book, with a group filter; selected groups limit the shown resources, the selected resource stays shown. Exactly one resource SHALL be selected; selecting another SHALL deselect the previous one. `/book?resource={id}` SHALL preselect it. The staff edit form SHALL list the resources and values the booking's user may use, or all with "Book without access", and the booking's resource.
+
+#### Scenario: Only bookable resources
+- **GIVEN** "jdoe" holds "Book resources" and has access to "Prusa MK4" but not to "Laser cutter"
+- **WHEN** "jdoe" opens `/book`
+- **THEN** "Prusa MK4" is offered and "Laser cutter" is not
+
+#### Scenario: Group filter
+- **GIVEN** "Prusa MK4" in group "3D printing" and "Laser cutter" in group "Laser"
+- **WHEN** the user selects the group "Laser"
+- **THEN** only "Laser cutter" is shown
+
+#### Scenario: Values of the booking's user
+- **GIVEN** value "Resin" is restricted to a role of "jdoe" that "assistant" does not have
+- **WHEN** "assistant" edits a booking of "jdoe" for "Prusa MK4"
+- **THEN** "Resin" is offered for "Material"
+
+#### Scenario: Another resource replaces the selection
+- **GIVEN** "Prusa MK4" is selected
+- **WHEN** the user selects "Laser cutter"
+- **THEN** only "Laser cutter" is selected
+
+#### Scenario: Preselected resource
+- **WHEN** the user opens `/book?resource=3`
+- **THEN** the resource with id 3 is selected
+
+### Requirement: Booking form fields
+After the resource, the page SHALL ask for the duration in hours in steps of the slot grid, at least the minimum duration of the selected resource (for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
+
+#### Scenario: Required option
+- **GIVEN** "Prusa MK4" with required option "Material"
+- **WHEN** the user selects "Prusa MK4" and a start time
+- **THEN** the page shows a required selection "Material" with the values the user may use
+
+#### Scenario: Time choices follow the slot grid
+- **GIVEN** "Prusa MK4" with slot length 30 is selected
+- **WHEN** the user opens the start times (booking page) or the start selection (edit form)
+- **THEN** only times every 30 minutes are offered
+
+#### Scenario: Duration steps
+- **GIVEN** "any" of "3D printing" is selected, with "Prusa MK4" (slot length 30) and "Prusa XL" (slot length 15)
+- **WHEN** the user enters the duration
+- **THEN** only multiples of 30 minutes are accepted
+
+### Requirement: Live check and price
+The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of the resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
+
+#### Scenario: Conflict shown before saving
+- **GIVEN** "Laser cutter" is booked Monday 13:00–14:00
+- **WHEN** staff change another booking of "Laser cutter" to Monday 13:30–14:30 in the edit form
+- **THEN** the form shows "Laser cutter is already booked 13:00–14:00" and the save button is disabled
+
+#### Scenario: Taken in the meantime
+- **GIVEN** the user selected "Laser cutter" Monday 13:00–14:00
+- **WHEN** another user books it first and the user saves
+- **THEN** Monday's start times are shown again without 13:00 and no error message is shown
+
+### Requirement: Booking details page
+`/bookings/{id}` SHALL show the user the booking is for, the booking user, the interval, the resource with option values and price, the total, the note, the booking attribute values, the reminder flag and the booking history. Users who may not see the booking (see bookings) SHALL get "not found".
+
+#### Scenario: Foreign booking
+- **GIVEN** a booking of "jdoe"
+- **WHEN** "anna" opens its details page
+- **THEN** "not found" is shown
+
+### Requirement: Start times
+After a day is selected, the page SHALL show every free start time of that day on the common slot grid as "start–end", end = start + duration. A start time SHALL be free if, for the selected resource, or for "any" of a group at least one of its resources, a booking for the user with this interval passes the rules of the resource (booking access, opening hours with end rule, minimum duration, start not in the past) and the conflict check.
+
+#### Scenario: Start times around a booking
+- **GIVEN** "Laser cutter" (slot 30, 1 instance) opens Monday 12:00–18:00 with end rule "within opening hours" and is booked 14:00–15:00
+- **WHEN** the user selects 1 hour and Monday
+- **THEN** the start times are 12:00, 12:30, 13:00, 15:00, 15:30, 16:00, 16:30 and 17:00
+
+#### Scenario: One free resource of a group is enough
+- **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free all day; both in "3D printing", slot 30, open 12:00–18:00
+- **WHEN** the user selects "any" of "3D printing", 1 hour and Monday
+- **THEN** 14:00 is offered
+
+### Requirement: Any of a group
+For each selected group with at least two resources the user the booking is for may book, the booking page SHALL offer the choice "any" together with the group's resources. Selecting it SHALL deselect a selected resource, and selecting a resource SHALL deselect it.
+
+#### Scenario: Any chip for a selected group
+- **GIVEN** "Prusa MK4", "Prusa XL" and "Bambu X1" in group "3D printing"; "jdoe" has access to "Prusa MK4" and "Prusa XL" only
+- **WHEN** "jdoe" selects the group "3D printing"
+- **THEN** "any" is offered together with "Prusa MK4" and "Prusa XL"
+
+#### Scenario: Any deselects single resources of the group
+- **GIVEN** "Prusa MK4" is selected
+- **WHEN** the user selects "any" of "3D printing"
+- **THEN** "Prusa MK4" is no longer selected
+
+#### Scenario: Single resource deselects any
+- **GIVEN** "any" of "3D printing" is selected
+- **WHEN** the user selects "Prusa MK4"
+- **THEN** "any" of "3D printing" is no longer selected
+
+#### Scenario: No any with one resource
+- **GIVEN** "jdoe" may book only one resource of group "Laser"
+- **WHEN** "jdoe" selects the group "Laser"
+- **THEN** no "any" is offered for "Laser"
+
+### Requirement: Resource choice
+For "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resource. The booking SHALL contain the chosen resource. If no resource of the group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
+
+#### Scenario: Only free resources
+- **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free
+- **WHEN** the user with "any" of "3D printing" selects Monday 14:00–15:00
+- **THEN** only "Prusa XL" is offered and preselected
+
+#### Scenario: Booking stores the chosen resource
+- **GIVEN** "Prusa MK4" and "Prusa XL" are free Monday 12:00–13:00
+- **WHEN** the user with "any" of "3D printing" chooses "Prusa XL" and saves
+- **THEN** the booking contains "Prusa XL"
+
+#### Scenario: Taken meanwhile
+- **GIVEN** 14:00 is offered for "any" of "3D printing", then both printers are booked 14:00–15:00 by others
+- **WHEN** the user selects 14:00
+- **THEN** no resource choice is shown and 14:00 is no longer offered
+
+### Requirement: Blocked times on the booking page
+For the selected resource, or each resource of a selected "any" of a group, the booking page SHALL show the blocked times that overlap the shown month with period ("until further notice" if open) and reason, and the number of blocked instances if not all are blocked. Start times and days SHALL be free only where no blocked time takes the last instance (see bookings).
+
+#### Scenario: Broken machine
+- **GIVEN** "Laser cutter" is blocked from Monday 08:00 without end with reason "Out of order"
+- **WHEN** "jdoe" selects "Laser cutter"
+- **THEN** the page shows "Laser cutter blocked from Monday 08:00 until further notice: Out of order" and no day from Monday on is selectable
+
+#### Scenario: One of two printers blocked
+- **GIVEN** "Prusa MK4" with 2 instances has a blocked time with 1 instance Monday 08:00–18:00 with reason "Maintenance"
+- **WHEN** "jdoe" selects "Prusa MK4"
+- **THEN** the note names "1 of 2 instances blocked"
