@@ -19,7 +19,7 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
 dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install chromium   # once
-dotnet test                     # starts its own PostgreSQL container (Testcontainers)
+dotnet test Slotter.Tests        # unit and integration tests; starts its own PostgreSQL container (Testcontainers)
 ```
 
 - Tests clone a migrated template database per test class instance, so each test starts with an empty database.
@@ -44,7 +44,7 @@ dotnet test                     # starts its own PostgreSQL container (Testconta
 - Settings a scenario names (e.g. `App:Currency`) are applied before the app starts. Email is enabled and goes to a fake that records messages or fails on request; `UseSmtp` keeps the real SMTP service for delivery scenarios.
 - Only systems outside Slotter are replaced, never Slotter's own services: the clock, email, the LDAP directory (`ILdapDirectory`, fake in `SlotterServer.Ldap`) and the OpenID Connect provider (`UseOidc`, test scheme in `SlotterServer.Oidc`). Code that only talks to the real system is marked `[ExcludeFromCodeCoverage]`.
 - Account pages (sign-in, registration, two-factor authentication, account settings) are static forms. Service steps of account capabilities post them over HTTP with `AccountClient`, which keeps cookies like a browser.
-- `dotnet test Slotter.AcceptanceTests` runs only these tests. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
+- `dotnet test Slotter.AcceptanceTests` runs only these tests. The full suite takes long and runs in CI on every pull request; locally, run single scenarios with `--filter "DisplayName~<scenario name>"` or one capability with `--filter "FeatureTitle=<capability>"`. Escape `(`, `)`, `|`, `&`, `!`, `=` and `~` in a scenario name with `\`. `HEADED=1` shows the browser; `SLOTTER_TEST_BROWSER=<path>` uses an installed Chromium or Chrome instead of the one Playwright installs.
 - A failing scenario prints the page and saves a Playwright trace to `SLOTTER_TEST_TRACES`, by default `Slotter.AcceptanceTests/bin/Debug/net11.0/TestResults/playwright/`; open it at [trace.playwright.dev](https://trace.playwright.dev). CI runs the scenarios in three shards (`acceptance (booking-ui)`, `acceptance (other-ui)`, `acceptance (service)`) and uploads the traces as artifact `playwright-traces-<shard>`; the check `acceptance` passes when all shards pass.
 
 ## Change workflow
@@ -69,7 +69,7 @@ Concrete design (colours, components) lives in the theme and components in the c
 2. **Branch**: create a branch from `main`.
 3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
 4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. If the UI changes, add screenshots of each changed page to the description (drag them into the text field on GitHub). For a spec change, ask a maintainer in the pull request to review the proposal before you implement it.
-5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test` and `openspec validate --all --strict`.
+5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test Slotter.Tests`, the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
 6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
 7. **Spec change only – human review**: keep the draft and ask a maintainer in the pull request to review it. The maintainer may request changes to code, docs and the OpenSpec change.
 8. **Spec change only – archive**: after approval, archive the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
