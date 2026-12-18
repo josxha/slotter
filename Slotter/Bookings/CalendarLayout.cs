@@ -12,24 +12,35 @@ public enum CalendarEntryKind
 
     /// <summary>One blocked instance of a blocked time.</summary>
     Blocked,
+
+    /// <summary>Booking of an event.</summary>
+    Event,
 }
 
 /// <summary>
-/// One bar in the calendar (local times, end exclusive, clipped to the shown day).
+/// One bar in the calendar (local times, end exclusive, clipped to the shown hours).
 /// <see cref="BookingId"/> is set only for own bookings and for viewers who may see every booking; <see cref="UserName"/> only for
 /// the latter. Bookings of other users carry no personal data otherwise.
 /// </summary>
 /// <param name="Blocked">For blocked times: number of blocked instances, with <see cref="Instances"/> of the resource.</param>
 /// <param name="BufferFrom">For bookings: start of the buffer before (clipped like <see cref="Start"/>); equals <see cref="Start"/> without one.</param>
 /// <param name="BufferTo">For bookings: end of the buffer after (clipped like <see cref="End"/>); equals <see cref="End"/> without one.</param>
+/// <param name="Key">Same for all entries of one booking, event or blocked time within one response; used to highlight related
+/// entries. It is not an id, so that it reveals nothing beyond the response.</param>
 public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKind Kind, int? BookingId = null, string? UserName = null,
     string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, DateTime? BufferFrom = null,
-    DateTime? BufferTo = null);
+    DateTime? BufferTo = null, string? Key = null)
+{
+    /// <summary>Start for the label: the real start, clipped to the day only (<see cref="Start"/> is clipped to the shown hours).</summary>
+    public DateTime LabelStart { get; init; } = Start;
+
+    /// <summary>End for the label: the real end, clipped to the day only.</summary>
+    public DateTime LabelEnd { get; init; } = End;
+}
 
 /// <summary>A resource in the calendar.</summary>
 /// <param name="Rows">Rows with entries; empty rows only for a resource with one instance and no entry.</param>
-/// <param name="FreeRowCount">Instances unused all day, shown on the extra free row; null if the resource has no free row (one instance,
-/// or all instances blocked at one moment).</param>
+/// <param name="FreeRow">The resource gets an extra free row (several instances, more instances than rows with entries).</param>
 /// <param name="CanBook">The viewer may book the resource for themselves.</param>
 /// <param name="Closed">Periods of the shown range outside the opening hours that apply to the viewer.</param>
 /// <param name="Slots">Slot starts of the resource's grid within the shown range; empty unless <paramref name="CanBook"/>.</param>
@@ -45,7 +56,7 @@ public sealed record CalendarResource(
     int MinDurationMinutes,
     bool CanBook,
     IReadOnlyList<IReadOnlyList<CalendarEntry>> Rows,
-    int? FreeRowCount,
+    bool FreeRow,
     IReadOnlyList<(DateTime Start, DateTime End)> Closed,
     IReadOnlyList<DateTime> Slots,
     IReadOnlyList<bool> FreeSlots,
@@ -99,16 +110,15 @@ public static class CalendarLayout
     }
 
     /// <summary>
-    /// Rows of a resource and the count of its free row: with one instance a single row (also without entries) and no free row;
-    /// with several instances the rows with entries and a free row counting the instances not needed by any entry (at least 0).
+    /// Rows of a resource and whether it gets a free row: with one instance a single row (also without entries) and no free row;
+    /// with several instances the rows with entries and a free row only while they are fewer than the instances.
     /// Bookings are placed first (<see cref="Assign"/>). A blocked instance goes to the first row that is free during it, else to a
     /// new row while there are fewer rows than instances, else on top of the row with the fewest blocked entries at that time
     /// (a booking kept despite the blocked time).
     /// Within a row blocked entries come first, so that bookings are drawn over them.
-    /// No free row if blocked times together block every instance at one moment: the rows of the blocked instances stay
-    /// selectable outside them. Bookings alone keep the free row.
+    /// Blocked times that block every instance at one moment fill as many rows as there are instances, so no free row follows.
     /// </summary>
-    public static (List<List<CalendarEntry>> Rows, int? FreeRowCount) Rows(int instances, IEnumerable<CalendarEntry> entries)
+    public static (List<List<CalendarEntry>> Rows, bool FreeRow) Rows(int instances, IEnumerable<CalendarEntry> entries)
     {
         var list = entries.ToList();
         var rows = Assign(list.Where(e => e.Kind != CalendarEntryKind.Blocked));
@@ -132,34 +142,16 @@ public static class CalendarLayout
                 rows.Add([]);
             }
 
-            return (rows, null);
+            return (rows, false);
         }
 
-        if (MaxOverlap(list.Where(e => e.Kind == CalendarEntryKind.Blocked)) >= instances)
-        {
-            return (rows, null);
-        }
-
-        return (rows, Math.Max(0, instances - rows.Count));
-    }
-
-    /// <summary>Largest number of <paramref name="entries"/> at one moment (end exclusive).</summary>
-    private static int MaxOverlap(IEnumerable<CalendarEntry> entries)
-    {
-        var max = 0;
-        var open = 0;
-        foreach (var (_, delta) in entries.SelectMany(e => new[] { (e.Start, 1), (e.End, -1) }).OrderBy(p => p.Item1).ThenBy(p => p.Item2))
-        {
-            open += delta;
-            max = Math.Max(max, open);
-        }
-
-        return max;
+        return (rows, rows.Count < instances);
     }
 
     /// <summary>
     /// Shown range of <paramref name="day"/>: full hours from the earliest opening to the latest closing in <paramref name="windows"/>,
-    /// extended to <paramref name="bookings"/> (clipped to the day). Empty range (From = To = day) without windows and bookings.
+    /// extended only to <paramref name="bookings"/> entirely outside that span (clipped to the day); bookings reaching beyond it are cut.
+    /// Without windows the range spans the bookings. Empty range (From = To = day) without windows and bookings.
     /// </summary>
     public static (DateTime From, DateTime To) Range(DateTime day, IEnumerable<TimeWindow> windows,
         IEnumerable<(DateTime Start, DateTime End)> bookings)
@@ -174,9 +166,11 @@ public static class CalendarLayout
             ends.Add(day.AddMinutes(w.EndMinute));
         }
 
+        var hasWindows = starts.Count > 0;
+        var (openFrom, openTo) = hasWindows ? (starts.Min(), ends.Max()) : (day, day);
         foreach (var (start, end) in bookings)
         {
-            if (start < dayEnd && day < end)
+            if (start < dayEnd && day < end && (!hasWindows || end <= openFrom || openTo <= start))
             {
                 starts.Add(start < day ? day : start);
                 ends.Add(end > dayEnd ? dayEnd : end);
@@ -222,6 +216,14 @@ public static class CalendarLayout
     public static List<(string Schedule, ScheduleColor Color)> Legend(IEnumerable<CalendarDay> days) =>
         days.SelectMany(d => d.Resources).SelectMany(r => r.Highlights).Select(h => (h.Schedule, h.Color)).Distinct()
             .OrderBy(x => x.Schedule, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Kinds of entries in <paramref name="days"/>, in legend order: own booking, booked, event, blocked.</summary>
+    public static List<CalendarEntryKind> EntryKinds(IEnumerable<CalendarDay> days)
+    {
+        var present = days.SelectMany(d => d.Resources).SelectMany(r => r.Rows).SelectMany(r => r).Select(e => e.Kind).ToHashSet();
+        return new[] { CalendarEntryKind.OwnBooking, CalendarEntryKind.Booking, CalendarEntryKind.Event, CalendarEntryKind.Blocked }
+            .Where(present.Contains).ToList();
+    }
 
     /// <summary>Names of the coloured schedules open at <paramref name="slot"/>, for the slot's tooltip.</summary>
     public static string? SlotSchedules(CalendarResource resource, DateTime slot) =>

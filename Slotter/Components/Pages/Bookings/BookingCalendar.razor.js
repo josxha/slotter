@@ -217,6 +217,33 @@ export function attach(handle, root, dotnet) {
         }
     };
 
+    // Highlights all entries with the same key (one booking, event or blocked time) over all shown rows and days.
+    const highlight = key => {
+        root.querySelectorAll(".cal-entry.cal-related").forEach(x => x.classList.remove("cal-related"));
+        if (key) {
+            root.querySelectorAll(`.cal-entry[data-key="${CSS.escape(key)}"]`).forEach(x => x.classList.add("cal-related"));
+        }
+    };
+    const entryOf = element => {
+        const entry = element && element.closest && element.closest(".cal-entry[data-key]");
+        return entry && root.contains(entry) ? entry : null;
+    };
+    // Leaving an entry falls back to the focused one, so that pointer and keyboard do not clear each other's highlight.
+    const relate = (e, on) => {
+        const entry = entryOf(e.target);
+        if (!entry) {
+            return;
+        }
+        const focused = e.type === "focusout" ? null : entryOf(document.activeElement);
+        highlight(on ? entry.dataset.key : focused && focused.dataset.key);
+    };
+    const onOver = e => relate(e, true);
+    const onOut = e => relate(e, false);
+
+    root.addEventListener("pointerover", onOver);
+    root.addEventListener("pointerout", onOut);
+    root.addEventListener("focusin", onOver);
+    root.addEventListener("focusout", onOut);
     root.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -228,6 +255,10 @@ export function attach(handle, root, dotnet) {
     root.dataset.selectable = "";
     handlers.set(handle, () => {
         delete root.dataset.selectable;
+        root.removeEventListener("pointerover", onOver);
+        root.removeEventListener("pointerout", onOut);
+        root.removeEventListener("focusin", onOver);
+        root.removeEventListener("focusout", onOut);
         root.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
