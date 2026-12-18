@@ -304,7 +304,7 @@ Format:
 
 ## 042 – Screenshots in pull requests from agents
 - Date: 2026-12-17
-- Status: Accepted
+- Status: Superseded by 046
 - Context: Pull requests that change the UI show screenshots so the look can be reviewed without running the app (see 038). GitHub has no API to upload images to a pull request description, so agents cannot use the browser upload.
 - Decision: Agents with push access commit screenshots to a temporary branch per pull request and embed their `raw.githubusercontent.com` URL with the commit SHA. The branch is deleted after the merge. Contributors in the browser, including forks, upload images into the description. Alternatives: a permanent screenshot branch (every clone fetches all images), release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
 - Consequences: Clones stay small. Embeds use the commit SHA, so they keep working after the branch is deleted until GitHub removes the unreachable commit; old pull requests may then lose their images.
@@ -329,3 +329,10 @@ Format:
 - Context: Bookings with several resources made the conflict check, price, cancellation deadline, calendar and emails iterate over items, and the booking page needed a combined slot grid. Users rarely booked several resources at once (issue #78).
 - Decision: A booking has exactly one resource; the resource, its name, its price per hour and the option values move onto `Booking` (`BookingItem` is removed, `BookingItemValue` becomes `BookingValue`). Several resources at the same time are several bookings, each checked and saved under the write lock. The migration `OneResourcePerBooking` deletes bookings with several resources and moves the single item onto the booking; its down migration is not supported. Deleting a resource deletes its bookings and sends the cancellation email for upcoming ones. History entries keep their stored field name. Supersedes the several-resources part of 023; the conflict check under the write lock and polled reminders stay. Rules: [bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md). Alternative: keep `BookingItem` with a unique index on `BookingId` (keeps the join and code paths for a 1:1 relation).
 - Consequences: Bookings with several resources are lost on update; this is a one-time exception, other schema changes migrate existing data. Booking several resources at once is no longer atomic.
+
+## 046 – One orphan branch for pull request screenshots
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Decision 042 gave every pull request with UI changes its own temporary screenshot branch. With many pull requests at once the branch list filled with `screenshots/<number>` branches that had to be deleted by hand after each merge.
+- Decision: Agents with push access commit screenshots to the orphan branch `pr-screenshots`, one folder per pull request (`<number>/<name>.png`), and embed their `raw.githubusercontent.com` URL with the commit SHA. A changed image gets a new file name, so older embeds keep showing what was reviewed. Contributors in the browser, including forks, upload images into the description, as before. Supersedes 042. Alternatives: a branch per pull request (042; many branches to delete), release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
+- Consequences: One branch instead of one per pull request, nothing to delete after a merge, and embeds stay valid because their commits stay reachable. A full clone also fetches the screenshots; they stay small (1× scale, cropped), and `git clone --single-branch` skips them. The branch may be pruned later; embeds in old pull requests then break. Existing `screenshots/<number>` branches are deleted once their pull requests are merged.
