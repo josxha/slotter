@@ -63,6 +63,23 @@ public sealed class RegistrationPrivacyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Address_used_as_user_name_gets_the_confirmation_redirect_and_no_account()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.CreateAsync(new ApplicationUser { UserName = "carl@example.org", Email = "carl@other.example.org", EmailConfirmed = true }, Password)).Succeeded);
+        }
+
+        var response = await RegisterAsync("carl@example.org", Password);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/account/register-confirmation", response.Headers.Location?.ToString());
+        using var check = _factory.Services.CreateScope();
+        Assert.Null(await check.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync("carl@example.org"));
+    }
+
+    [Fact]
     public async Task Confirmation_page_answers_the_same_for_unknown_addresses()
     {
         var known = await _client.GetAsync("/account/register-confirmation?email=ben%40example.org");

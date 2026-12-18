@@ -152,4 +152,39 @@ public sealed class AccountPagesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.True(await WithUsersAsync(async users => await users.CheckPasswordAsync((await users.FindByNameAsync("dora"))!, "Other-456")));
     }
+
+    [Fact]
+    public async Task Password_is_changed_with_the_current_one()
+    {
+        await SignInAsync("ben");
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/account/manage/change-password")).StatusCode);
+
+        var wrong = await _client.PostFormAsync("/account/manage/change-password", "change-password", new()
+        {
+            ["Input.OldPassword"] = "Wrong-123", ["Input.NewPassword"] = "Other-456", ["Input.ConfirmPassword"] = "Other-456",
+        });
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        Assert.Contains("Incorrect password", await wrong.Content.ReadAsStringAsync());
+
+        var response = await _client.PostFormAsync("/account/manage/change-password", "change-password", new()
+        {
+            ["Input.OldPassword"] = Password, ["Input.NewPassword"] = "Other-456", ["Input.ConfirmPassword"] = "Other-456",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(await WithUsersAsync(async users => await users.CheckPasswordAsync((await users.FindByNameAsync("ben"))!, "Other-456")));
+    }
+
+    [Fact]
+    public async Task Change_password_page_sends_an_account_without_password_to_set_one()
+    {
+        await WithUsersAsync(async users => (await users.AddPasswordAsync((await users.FindByNameAsync("dora"))!, Password)).Succeeded);
+        await SignInAsync("dora");
+        await WithUsersAsync(async users => (await users.RemovePasswordAsync((await users.FindByNameAsync("dora"))!)).Succeeded);
+
+        var response = await _client.GetAsync("/account/manage/change-password");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("account/manage/set-password", response.Headers.Location?.ToString());
+    }
 }
