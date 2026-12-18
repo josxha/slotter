@@ -19,7 +19,7 @@
 
 ## Risks / Trade-offs
 
-- [Bookings with several resources are lost] → accepted by the maintainer; the release notes say so.
+- [Bookings with several resources are lost] → accepted by the maintainer as a one-time exception for this change; other schema changes migrate existing data. The release notes say so.
 - [Several bookings no longer saved atomically] → accepted (issue #78); each booking is checked and saved under the write lock.
 - [Large diff touching booking code paths] → acceptance and unit tests for bookings cover the behavior before and after.
 
