@@ -32,8 +32,11 @@ public sealed class NavMenuRefreshTests : PageTestContext
         Clock.Advance(PermissionCache.Lifetime + TimeSpan.FromSeconds(1));
         await menu.InvokeAsync(() => Navigation.NavigateTo("calendar"));
 
-        menu.WaitForAssertion(() => Assert.Contains("blocked-times", Hrefs(menu)));
-        Assert.Contains("roles", Hrefs(menu));
+        menu.WaitForAssertion(() =>
+        {
+            Assert.Contains("blocked-times", Hrefs(menu));
+            Assert.Contains("roles", Hrefs(menu));
+        });
         var heading = menu.Find("[data-testid='nav-category-heading']");
         Assert.Equal("heading", heading.GetAttribute("role"));
         Assert.Equal("2", heading.GetAttribute("aria-level"));

@@ -101,8 +101,9 @@
             return;
         }
 
+        // Fields are set together at the end, so a render during the checks shows the previous menu, not half of the new one.
         var user = (await AuthState).User;
-        daily = await VisibleAsync(user, Daily);
+        var visibleDaily = await VisibleAsync(user, Daily);
         var result = new List<Category>();
         foreach (var category in Categories)
         {
@@ -113,6 +114,7 @@
             }
         }
 
+        daily = visibleDaily;
         categories = result;
     }
 
