@@ -104,6 +104,56 @@ public sealed partial class BookingUiSteps
         await Expect(rows).ToContainTextAsync(resource);
     }
 
+    /// <summary>A one-hour booking of <see cref="Prusa"/> for <paramref name="userName"/> with total 12.00, marked as paid by the administrator if <paramref name="paid"/>.</summary>
+    private async Task<int> BookingWithTotalAsync(string userName, string start, bool paid)
+    {
+        await driver.CreateResourceAsync(Prusa, configure: r => r.PricePerHour = 12m);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        var id = await driver.BookAsync(userName, Prusa, At(start), At(start) + TimeSpan.FromHours(1));
+        if (paid)
+        {
+            var result = await driver.WithAsync<BookingService, BookingResult>(async s => await s.SetPaidAsync(await driver.AdministratorAsync(), id, true));
+            Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        }
+
+        return id;
+    }
+
+    [Given(@"^""(\w+)"" holds ""View bookings""; one booking with total 12\.00 is paid and one is not$")]
+    public async Task PaidAndUnpaid(string viewer)
+    {
+        await driver.CreateUserAsync(viewer, [Permissions.ViewBookings], act: false);
+        await BookingWithTotalAsync("jdoe", "13:00", paid: true);
+        await BookingWithTotalAsync("anna", "15:00", paid: false);
+    }
+
+    [When(@"^""(\w+)"" filters ""All bookings"" by ""([^""]+)""$")]
+    public async Task FiltersByPayment(string userName, string status)
+    {
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/bookings");
+        await page.GetByRole(AriaRole.Tab, new() { Name = driver.Text("MyBookings_All") }).ClickAsync();
+        await Expect(AllRows(page)).ToHaveCountAsync(2);
+        await OpenSelectAsync(page, driver.Text("Booking_Payment"));
+        await page.GetByRole(AriaRole.Option, new() { Name = status, Exact = true }).ClickAsync();
+    }
+
+    [Then(@"^only the unpaid booking is listed$")]
+    public async Task OnlyUnpaidListed()
+    {
+        var rows = AllRows(await driver.PageAsync());
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows).ToContainTextAsync("anna");
+        await Expect(rows.GetByTestId("booking-payment")).ToHaveTextAsync(driver.Text("Booking_Payment_NotPaid"));
+    }
+
+    [Given(@"^""(\w+)"" has a paid booking$")]
+    public Task HasPaidBooking(string userName) => BookingWithTotalAsync(userName, "13:00", paid: true);
+
+    [Then(@"^the booking shows ""([^""]+)""$")]
+    public async Task BookingShowsPayment(string status) =>
+        await Expect(MyRows(await driver.PageAsync()).GetByTestId("booking-payment")).ToHaveTextAsync(status);
+
     /// <summary>The spec writes line breaks as "\n".</summary>
     [Given(@"^a history entry where the note changed from ""([^""]+)"" to ""([^""]+)""$")]
     public async Task NoteChanged(string before, string after)

@@ -17,6 +17,14 @@
         {
             <MudButton Href="@($"bookings/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
         }
+        @if (details is { CanSetPayment: true, Payment: { } current })
+        {
+            var paid = current.Status == Slotter.Payments.PaymentStatus.Paid;
+            <MudButton OnClick="() => SetPaidAsync(!paid)" Variant="Variant.Outlined" data-testid="booking-payment-toggle"
+                       StartIcon="@(paid ? Icons.Material.Filled.MoneyOff : Icons.Material.Filled.Paid)">
+                @(paid ? L["Booking_Payment_MarkNotPaid"] : L["Booking_Payment_MarkPaid"])
+            </MudButton>
+        }
         @if (details.CanCancel)
         {
             <MudButton OnClick="CancelAsync" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy">
@@ -74,6 +82,18 @@ else
                 @foreach (var stored in b.Attributes)
                 {
                     <tr><th>@stored.Label</th><td>@BookingFormat.Attribute(stored, L)</td></tr>
+                }
+                @if (details.Payment is { } payment)
+                {
+                    <tr data-testid="booking-payment">
+                        <th>@L["Booking_Payment"]</th>
+                        <td>
+                            @PaymentText(payment.Status)@if (payment.At is { } at)
+                            {
+                                @($" · {payment.By?.Display ?? L["Booking_DeletedUser"]} · {Local(at)}")
+                            }
+                        </td>
+                    </tr>
                 }
                 <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
                 @if (details.Event is null)
@@ -168,6 +188,19 @@ else
 
         await LoadAsync();
     }
+
+    private async Task SetPaidAsync(bool paid)
+    {
+        var result = await Service.SetPaidAsync((await AuthState).User, Id, paid);
+        if (!result.Succeeded)
+        {
+            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))), Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    private string PaymentText(Slotter.Payments.PaymentStatus status) => L[$"Booking_Payment_{status}"];
 
     private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
 

@@ -42,6 +42,9 @@ public enum BookingProblemCode
     /// <summary>A new booking for another user whose account is deactivated.</summary>
     UserDeactivated,
     BookingNotFound,
+
+    /// <summary>Only bookings with a total above 0 have a payment status.</summary>
+    NoPayment,
     NotAllowed,
     OwnBookingCannotBeChanged,
     Cancelled,
@@ -77,6 +80,7 @@ public static class BookingFields
     public const string Note = "Note";
     public const string Attributes = "Attributes";
     public const string Reminder = "Reminder";
+    public const string Payment = "Payment";
     public const string AttributePrefix = "Attribute:";
 
     public static string Attribute(string key) => AttributePrefix + key;

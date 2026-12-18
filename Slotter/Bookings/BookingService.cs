@@ -1,3 +1,4 @@
+using Slotter.Payments;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -57,15 +58,21 @@ public sealed record BookingDetails(
     bool CanChange,
     DateTime? SelfCancelUntil,
     IReadOnlyList<BookingHistoryEntry> History,
-    EventLink? Event = null)
+    EventLink? Event = null,
+    BookingPayment? Payment = null,
+    bool CanSetPayment = false)
 {
     public bool CanCancel => CancelProblem is null;
 
     public bool IsOwn(string userId) => Booking.UserId == userId;
 }
 
+/// <param name="Payment">Null for bookings with total 0, which have no payment status.</param>
 public sealed record BookingSummary(int Id, DateTime Start, DateTime End, IReadOnlyList<string> Resources, BookingPerson? User,
-    BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null);
+    BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null, PaymentStatus? Payment = null);
+
+/// <summary>Current payment status of a booking; <see cref="At"/> and <see cref="By"/> are null while it was never set.</summary>
+public sealed record BookingPayment(PaymentStatus Status, DateTime? At, BookingPerson? By);
 
 /// <summary>The event a booking belongs to.</summary>
 public sealed record EventLink(int Id, string Name);
@@ -74,8 +81,9 @@ public sealed record EventLink(int Id, string Name);
 public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Actor, BookingChangeKind Kind, IReadOnlyList<BookingFieldChange> Fields);
 
 /// <summary>Filter of the list of all bookings. Dates are local days; null = no limit.</summary>
+/// <param name="Payment">Only bookings with a total above 0 and this payment status; null = all.</param>
 public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, int? ResourceId = null, string? Search = null,
-    bool IncludeCancelled = false);
+    bool IncludeCancelled = false, PaymentStatus? Payment = null);
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
@@ -301,6 +309,54 @@ public sealed class BookingService(
     }
 
     /// <summary>
+    /// Marks a booking with a total above 0 as paid or not paid ("book for others"). Each change adds a <see cref="Payment"/>, a history
+    /// entry and an event log entry; setting the current status again changes nothing.
+    /// </summary>
+    public async Task<BookingResult> SetPaidAsync(ClaimsPrincipal actor, int id, bool paid, CancellationToken ct = default)
+    {
+        var actorId = UserId(actor);
+        var who = await ActorAsync(actorId, ct);
+        var status = paid ? PaymentStatus.Paid : PaymentStatus.NotPaid;
+        Booking booking;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var loaded = await LoadAsync(db, id, ct);
+            if (loaded is null || !MaySee(who, loaded))
+            {
+                return BookingResult.Fail(BookingProblemCode.BookingNotFound);
+            }
+
+            if (!who.IsStaff)
+            {
+                return BookingResult.Fail(BookingProblemCode.NotAllowed);
+            }
+
+            if (loaded.Total <= 0)
+            {
+                return BookingResult.Fail(BookingProblemCode.NoPayment);
+            }
+
+            booking = loaded;
+            var current = (await PaymentQueries.LatestOfBookingAsync(db, id, ct))?.Status ?? PaymentStatus.NotPaid;
+            if (current == status)
+            {
+                return new BookingResult([], id);
+            }
+
+            db.Payments.Add(new Payment { BookingId = id, Status = status, At = clock.UtcNow, ById = actorId });
+            db.BookingChanges.Add(Entry(id, actorId, BookingChangeKind.Changed,
+                [new BookingFieldChange(BookingFields.Payment, [current.ToString()], [status.ToString()])]));
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await RecordAsync(actor, EventTypes.Bookings.PaymentChanged, booking, null, ct,
+            new Dictionary<string, string> { [EventDetailKeys.Payment] = status.ToString() });
+        return new BookingResult([], id);
+    }
+
+    /// <summary>
     /// Cancels <paramref name="ids"/> for a blocked time in the caller's transaction, without deadline or permission checks, and adds
     /// history entries. The caller saves, commits and then calls <see cref="NotifyBlockedTimeCancellationsAsync"/>.
     /// </summary>
@@ -520,8 +576,9 @@ public sealed class BookingService(
         var deadlines = await DeadlinesAsync(db, booking, ct);
         var history = await db.BookingChanges.AsNoTracking().Where(c => c.BookingId == id)
             .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync(ct);
+        var payment = booking.Total > 0 ? await PaymentQueries.LatestOfBookingAsync(db, id, ct) : null;
         var people = await PeopleAsync(db,
-            [booking.UserId, booking.BookedById, booking.CancelledById, booking.ChangedById, .. history.Select(c => c.ActorId)], ct);
+            [booking.UserId, booking.BookedById, booking.CancelledById, booking.ChangedById, payment?.ById, .. history.Select(c => c.ActorId)], ct);
         var now = clock.Now;
         var link = (await EventLinksAsync(db, [booking.EventId], ct)).GetValueOrDefault(booking.EventId ?? 0);
         return new BookingDetails(
@@ -537,7 +594,11 @@ public sealed class BookingService(
                 && booking.UserId is not null,
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadlines) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
-            link);
+            link,
+            booking.Total > 0
+                ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""))
+                : null,
+            booking.Total > 0 && who.IsStaff);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -606,6 +667,14 @@ public sealed class BookingService(
             query = query.Where(b => b.CancelledAt == null);
         }
 
+        if (filter.Payment is { } payment)
+        {
+            // A total above 0: some item has a price (all items share the interval).
+            var paid = PaymentQueries.PaidBookingIds(db);
+            query = query.Where(b => b.Items.Any(i => i.PricePerHour > 0)
+                                     && paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
+        }
+
         var total = await query.CountAsync(ct);
         var items = await SummariesAsync(db, query.OrderBy(b => b.Start).ThenBy(b => b.Id).Skip(skip).Take(take), ct);
         return new BookingPage(items, total);
@@ -616,10 +685,12 @@ public sealed class BookingService(
         var bookings = await query.Include(b => b.Items).ToListAsync(ct);
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
         var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
+        var payments = await PaymentQueries.LatestOfBookingsAsync(db, bookings.Where(b => b.Total > 0).Select(b => b.Id).ToList(), ct);
         return bookings
             .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.Items.OrderBy(i => i.Id).Select(i => i.ResourceName).ToList(),
                 people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total,
-                links.GetValueOrDefault(b.EventId ?? 0)))
+                links.GetValueOrDefault(b.EventId ?? 0),
+                b.Total > 0 ? payments.GetValueOrDefault(b.Id)?.Status ?? PaymentStatus.NotPaid : null))
             .ToList();
     }
 
@@ -1151,7 +1222,8 @@ public sealed class BookingService(
         }
     }
 
-    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct)
+    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct,
+        IReadOnlyDictionary<string, string>? extra = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var user = booking.UserId is null ? null : (await PeopleAsync(db, [booking.UserId], ct)).GetValueOrDefault(booking.UserId);
@@ -1165,6 +1237,11 @@ public sealed class BookingService(
         if (fields is not null)
         {
             details[EventDetailKeys.Fields] = string.Join(", ", fields);
+        }
+
+        foreach (var (key, value) in extra ?? new Dictionary<string, string>())
+        {
+            details[key] = value;
         }
 
         await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Bookings, type, EventActor.From(actor),

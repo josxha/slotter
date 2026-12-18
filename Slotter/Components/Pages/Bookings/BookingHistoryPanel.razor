@@ -53,6 +53,7 @@
         BookingFields.Note => L["Booking_Field_Note"],
         BookingFields.Attributes => L["Booking_Field_Attributes"],
         BookingFields.Reminder => L["Book_SendReminder"],
+        BookingFields.Payment => L["Booking_Payment"],
         _ => field,
     };
 
@@ -61,6 +62,7 @@
     {
         BookingFields.Interval when FieldHistory.ParseInterval(lines) is var (start, end) => [BookingFormat.Interval(start, end)],
         BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
+        BookingFields.Payment => lines.Select(l => (string)L[$"Booking_Payment_{l}"]).ToList(),
         _ => lines,
     };
 

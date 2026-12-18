@@ -64,6 +64,7 @@ public static class EventTypes
         public const string Created = "Created";
         public const string Changed = "Changed";
         public const string Cancelled = "Cancelled";
+        public const string PaymentChanged = "PaymentChanged";
     }
 
     public static class System
@@ -123,6 +124,9 @@ public static class EventDetailKeys
     /// <summary>Data cleanup: section, mode (codes with <c>EventValue_</c> resx keys), cutoff date (yyyy-MM-dd) and affected records.</summary>
     public const string Section = "Section";
     public const string Mode = "Mode";
+
+    /// <summary>New payment status, a <see cref="Payments.PaymentStatus"/> name.</summary>
+    public const string Payment = "Payment";
     public const string Cutoff = "Cutoff";
     public const string Count = "Count";
 }

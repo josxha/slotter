@@ -93,6 +93,38 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Moves_payment_marks_of_registrations_to_the_payment_table()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.IndexOf("20261218002324_BookingPayments") - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed",
+                    "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+                VALUES ('desk', 'desk', 'DESK', true, false, false, true, 0, 'Local', now(), false);
+                INSERT INTO "Events" ("Id", "Name", "Start", "End", "Status", "RegistrationAccess", "RegistrationEnabled", "CreatedAt", "ChangedAt")
+                VALUES (1, 'Workshop', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now());
+                INSERT INTO "EventRegistrations" ("Id", "EventId", "Answers", "Culture", "RegisteredAt", "ScheduledAt", "SendReminder", "Status", "PaidAt", "PaidById")
+                VALUES (1, 1, '{{}}', 'en', now(), now(), false, 'Registered', '2030-01-10 10:00', 'desk'),
+                       (2, 1, '{{}}', 'en', now(), now(), false, 'Registered', NULL, NULL);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var payment = await db.Payments.SingleAsync();
+            Assert.Equal((1, Slotter.Payments.PaymentStatus.Paid, new DateTime(2030, 1, 10, 10, 0, 0), "desk"),
+                (payment.EventRegistrationId, payment.Status, payment.At, payment.ById));
+            Assert.Null(payment.BookingId);
+        }
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();

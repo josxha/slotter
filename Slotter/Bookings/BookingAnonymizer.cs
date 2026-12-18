@@ -12,7 +12,8 @@ public static class BookingAnonymizer
     /// <summary>Bookings that still hold personal data.</summary>
     public static IQueryable<Booking> WithPersonalData(ApplicationDbContext db, IQueryable<Booking> bookings) =>
         bookings.Where(b => b.UserId != null || b.BookedById != null || b.CancelledById != null || b.ChangedById != null || b.Note != null
-                            || db.BookingAttributeValues.Any(v => v.BookingId == b.Id) || db.BookingChanges.Any(c => c.BookingId == b.Id));
+                            || db.BookingAttributeValues.Any(v => v.BookingId == b.Id) || db.BookingChanges.Any(c => c.BookingId == b.Id)
+                            || db.Payments.Any(p => p.BookingId == b.Id && p.ById != null));
 
     /// <summary>Anonymizes the bookings that still hold personal data; returns their number. Call inside a transaction.</summary>
     public static async Task<int> AnonymizeAsync(ApplicationDbContext db, IQueryable<Booking> bookings, CancellationToken ct)
@@ -25,6 +26,9 @@ public static class BookingAnonymizer
 
         await db.BookingChanges.Where(c => ids.Contains(c.BookingId)).ExecuteDeleteAsync(ct);
         await db.BookingAttributeValues.Where(v => ids.Contains(v.BookingId)).ExecuteDeleteAsync(ct);
+        // The payment status stays; only the acting users go.
+        await db.Payments.Where(p => p.BookingId != null && ids.Contains(p.BookingId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.ById, (string?)null), ct);
         await db.Bookings.Where(b => ids.Contains(b.Id)).ExecuteUpdateAsync(s => s
             .SetProperty(b => b.UserId, (string?)null)
             .SetProperty(b => b.BookedById, (string?)null)

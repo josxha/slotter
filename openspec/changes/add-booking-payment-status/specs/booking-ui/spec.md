@@ -8,7 +8,7 @@ The details page and the views "My bookings" and "All bookings" SHALL show the p
 - **WHEN** "desk" filters "All bookings" by "not paid"
 - **THEN** only the unpaid booking is listed
 
-#### Scenario: Own booking
+#### Scenario: Payment status of an own booking
 - **GIVEN** "jdoe" has a paid booking
 - **WHEN** "jdoe" opens `/bookings`
 - **THEN** the booking shows "paid"

@@ -75,6 +75,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Announcements.Announcement> Announcements => Set<Slotter.Announcements.Announcement>();
 
+    public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
+
     /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
     public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
 
@@ -117,6 +119,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureBookings(builder);
         ConfigureBlockedTimes(builder);
         ConfigureEvents(builder);
+        ConfigurePayments(builder);
     }
 
     private static void ConfigureEvents(ModelBuilder builder)
@@ -211,12 +214,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(r => r.Fee).HasPrecision(9, 2);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.CancelledById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.CompletedById).OnDelete(DeleteBehavior.SetNull);
-            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.PaidById).OnDelete(DeleteBehavior.SetNull);
             e.Property(r => r.Answers).HasConversion(JsonListConverter<EventAnswer>(), JsonListComparer<EventAnswer>()).IsRequired();
         });
 
         builder.Entity<BlockedTime>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<Booking>().HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigurePayments(ModelBuilder builder)
+    {
+        builder.Entity<Slotter.Payments.Payment>(e =>
+        {
+            e.ToTable("Payments", t => t.HasCheckConstraint("CK_Payments_Subject",
+                "(\"BookingId\" IS NULL) <> (\"EventRegistrationId\" IS NULL)"));
+            e.HasOne<Booking>().WithMany().HasForeignKey(p => p.BookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<EventRegistration>().WithMany().HasForeignKey(p => p.EventRegistrationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.ById).OnDelete(DeleteBehavior.SetNull);
+            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.Provider).HasMaxLength(Slotter.Payments.Payment.ProviderMaxLength);
+            e.HasIndex(p => new { p.BookingId, p.Id });
+            e.HasIndex(p => new { p.EventRegistrationId, p.Id });
+        });
     }
 
     private static void ConfigureBlockedTimes(ModelBuilder builder)
