@@ -70,14 +70,15 @@ public static class CalendarLayout
 {
     /// <summary>
     /// Places entries on as few rows as possible (greedy interval partitioning: by start, longer first; first row whose last entry
-    /// ended at or before the start). The number of rows equals the largest number of entries at one moment.
+    /// ended at or before the start). Bookings with buffers take their counting interval (<see cref="BookingConflicts.Counting"/>), so a
+    /// drawn buffer never covers another booking of its row. The number of rows equals the largest number of entries at one moment.
     /// </summary>
     public static List<List<CalendarEntry>> Assign(IEnumerable<CalendarEntry> entries)
     {
         var rows = new List<List<CalendarEntry>>();
-        foreach (var entry in entries.OrderBy(e => e.Start).ThenByDescending(e => e.End))
+        foreach (var entry in entries.OrderBy(e => Span(e).Start).ThenByDescending(e => Span(e).End))
         {
-            var row = rows.FirstOrDefault(r => r[^1].End <= entry.Start);
+            var row = rows.FirstOrDefault(r => Span(r[^1]).End <= Span(entry).Start);
             if (row is null)
             {
                 rows.Add(row = []);
@@ -87,6 +88,14 @@ public static class CalendarLayout
         }
 
         return rows;
+    }
+
+    /// <summary>The interval an entry takes in its row: the counting interval of a booking with buffers, else start to end.</summary>
+    private static BookedInterval Span(CalendarEntry entry)
+    {
+        var before = (int)(entry.Start - (entry.BufferFrom ?? entry.Start)).TotalMinutes;
+        var after = (int)((entry.BufferTo ?? entry.End) - entry.End).TotalMinutes;
+        return BookingConflicts.Counting(entry.Start, entry.End, before, after);
     }
 
     /// <summary>

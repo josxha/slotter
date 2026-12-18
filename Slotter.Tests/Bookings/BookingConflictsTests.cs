@@ -97,6 +97,23 @@ public class BookingConflictsTests
     }
 
     [Fact]
+    public void Blocked_instances_take_capacity_in_the_buffer_check()
+    {
+        // 2 instances, one blocked all day: the other is still in the buffer after 13:00–14:00.
+        var blocked = B("08:00", "18:00") with { BlockedTimeId = 1 };
+        Assert.Equal([B("13:00", "14:00")], BookingConflicts.CheckBuffers(2, 0, 30, At("14:00"), At("15:00"), [blocked, B("13:00", "14:00")]));
+        Assert.Empty(BookingConflicts.CheckBuffers(2, 0, 30, At("14:30"), At("15:30"), [blocked, B("13:00", "14:00")]));
+    }
+
+    [Fact]
+    public void A_buffer_may_lie_in_a_blocked_time_of_a_free_instance()
+    {
+        // The new booking's own buffer after reaches 15:00–15:30, where one of two instances is blocked.
+        var blocked = B("15:00", "16:00") with { BlockedTimeId = 1 };
+        Assert.Empty(BookingConflicts.CheckBuffers(2, 0, 30, At("14:00"), At("15:00"), [blocked, B("12:00", "13:00")]));
+    }
+
+    [Fact]
     public void Without_buffers_nothing_is_checked()
     {
         Assert.Empty(BookingConflicts.CheckBuffers(1, 0, 0, At("14:00"), At("15:00"), [B("13:00", "14:00")]));

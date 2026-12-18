@@ -22,7 +22,8 @@ public enum BookingProblemCode
 
     /// <summary>
     /// No instance free once the buffers count; <see cref="BookingProblem.From"/>–<see cref="BookingProblem.To"/> spans the conflicting
-    /// bookings, <see cref="BookingProblem.Until"/> is the end of their buffer after. A warning for holders of "Ignore buffer times".
+    /// bookings. <see cref="BookingProblem.Until"/> is the end of their buffer after, or, if the new booking ends before them,
+    /// <see cref="BookingProblem.BufferFrom"/> is the start of their buffer before. A warning for holders of "Ignore buffer times".
     /// </summary>
     BufferConflict,
 
@@ -74,7 +75,8 @@ public sealed record BookingProblem(
     DateTime? To = null,
     int? Count = null,
     string? Reason = null,
-    DateTime? Until = null);
+    DateTime? Until = null,
+    DateTime? BufferFrom = null);
 
 public static class BookingFields
 {

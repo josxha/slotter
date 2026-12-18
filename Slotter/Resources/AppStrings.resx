@@ -3913,4 +3913,7 @@ this is a reminder of an event you registered for.
   <data name="Calendar_Buffer" xml:space="preserve">
     <value>Buffer</value>
   </data>
+  <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
+    <value>{Resource} is already booked {From}–{To} (with buffer from {BufferFrom}).</value>
+  </data>
 </root>

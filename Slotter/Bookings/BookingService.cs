@@ -30,8 +30,10 @@ public sealed record BookingRequest(
 
 public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
 
-/// <summary>Result of a check without saving: problems and the prices of the resources that exist.</summary>
-/// <summary>Result of a check without saving. <see cref="Warnings"/>: overridden rules; they do not prevent saving.</summary>
+/// <summary>
+/// Result of a check without saving: problems and the prices of the resources that exist. <see cref="Warnings"/>: overridden rules;
+/// they do not prevent saving.
+/// </summary>
 public sealed record BookingCheck(IReadOnlyList<BookingProblem> Problems, IReadOnlyList<BookingPriceLine> Lines, IReadOnlyList<BookingProblem>? Warnings = null)
 {
     public IReadOnlyList<BookingProblem> Warnings { get; init; } = Warnings ?? [];
@@ -950,7 +952,7 @@ public sealed class BookingService(
 
     /// <summary>
     /// One problem per resource whose instances are taken at some moment of the interval by bookings and blocked times.
-    /// Resources in <paramref name="unblocked"/> are checked against bookings only. A blocked time among the conflicting
+    /// Resources in <paramref name="unblocked"/> are checked against bookings only, without buffers. A blocked time among the conflicting
     /// intervals gives <see cref="BookingProblemCode.Blocked"/> with its period and reason.
     /// </summary>
     private static async Task<List<BookingProblem>> ConflictsAsync(ApplicationDbContext db, Plan plan, DateTime start, DateTime end,
@@ -996,12 +998,16 @@ public sealed class BookingService(
                 problems.Add(new(BookingProblemCode.Conflict, item.Resource.Name, Field: BookingFields.Interval,
                     From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
             }
-            else if (BookingConflicts.CheckBuffers(item.Resource.Instances, item.Resource.BufferBeforeMinutes, item.Resource.BufferAfterMinutes,
+            else if (unblocked?.Contains(resourceId) != true && BookingConflicts.CheckBuffers(item.Resource.Instances, item.Resource.BufferBeforeMinutes, item.Resource.BufferAfterMinutes,
                          start, end, existing) is { Count: > 0 } buffered)
             {
+                var (first, last) = (buffered.Min(c => c.Start), buffered.Max(c => c.End));
+                // Ends before the conflicting bookings: their buffer before is hit, otherwise their buffer after.
+                var before = end <= first;
                 var problem = new BookingProblem(BookingProblemCode.BufferConflict, item.Resource.Name, Field: BookingFields.Interval,
-                    From: buffered.Min(c => c.Start), To: buffered.Max(c => c.End),
-                    Until: buffered.Max(c => c.End).AddMinutes(item.Resource.BufferAfterMinutes));
+                    From: first, To: last,
+                    Until: before ? null : last.AddMinutes(item.Resource.BufferAfterMinutes),
+                    BufferFrom: before ? first.AddMinutes(-item.Resource.BufferBeforeMinutes) : null);
                 (plan.IgnoresBuffers ? plan.Warnings : problems).Add(problem);
             }
         }
@@ -1010,8 +1016,8 @@ public sealed class BookingService(
     }
 
     /// <summary>
-    /// Resources of <paramref name="current"/> not checked against blocked times: a kept booking inside a blocked time stays
-    /// changeable as long as its interval and the resource stay the same. Null if the interval changes.
+    /// Resources of <paramref name="current"/> not checked against blocked times and buffers: a kept booking inside a blocked time or
+    /// a buffer set later stays changeable as long as its interval and the resource stay the same. Null if the interval changes.
     /// </summary>
     private static HashSet<int>? Unblocked(Booking current, BookingRequest request) =>
         current.Start == request.Start && current.End == request.End ? current.Items.Select(i => i.ResourceId).ToHashSet() : null;

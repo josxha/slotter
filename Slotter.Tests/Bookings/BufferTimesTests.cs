@@ -1,7 +1,10 @@
+using System.Globalization;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Resources;
 
 namespace Slotter.Tests.Bookings;
 
@@ -149,5 +152,55 @@ public sealed class BufferTimesTests : BookingTestBase
         Assert.Equal((30, 60), (saved.BufferBeforeMinutes, saved.BufferAfterMinutes));
         var copy = saved.CopyAsNew("Laser cutter 2");
         Assert.Equal((30, 60), (copy.BufferBeforeMinutes, copy.BufferAfterMinutes));
+    }
+
+    [Fact]
+    public async Task Booking_in_the_buffer_before_names_its_start()
+    {
+        await InitAsync();
+        var laser = await LaserAsync(before: 30, after: 0);
+        await BookAsync(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), laser);
+
+        var result = await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "14:00"), At(Monday, "15:00"), laser));
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((BookingProblemCode.BufferConflict, At(Monday, "15:00"), At(Monday, "16:00"), (DateTime?)null, (DateTime?)At(Monday, "14:30")),
+            (problem.Code, problem.From, problem.To, problem.Until, problem.BufferFrom));
+        Assert.Equal("Laser cutter is already booked 15:00–16:00 (with buffer from 14:30).",
+            InCulture("en-GB", () => BookingProblemText.Format(L, problem)));
+    }
+
+    [Fact]
+    public async Task A_booking_in_a_buffer_set_later_stays_changeable_without_moving()
+    {
+        await InitAsync();
+        var laser = await LaserAsync(after: 0);
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var later = await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), laser);
+        var resource = (await Resources.GetAsync(laser))!;
+        resource.BufferAfterMinutes = 30;
+        Assert.True((await Resources.SaveAsync(Admin, resource)).Succeeded);
+
+        var noteOnly = await ChangeAsync(Assistant, later, Request(Anna, At(Monday, "14:00"), At(Monday, "15:00"), laser) with { Note = "Bring goggles" });
+        Assert.True(noteOnly.Succeeded, string.Join(", ", noteOnly.Problems));
+
+        var moved = await ChangeAsync(Assistant, later, Request(Anna, At(Monday, "14:00"), At(Monday, "15:30"), laser));
+        Assert.Equal(BookingProblemCode.BufferConflict, Assert.Single(moved.Problems).Code);
+    }
+
+    private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();
+
+    private static string InCulture(string name, Func<string> format)
+    {
+        var (culture, ui) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(name);
+            return format();
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, ui);
+        }
     }
 }
