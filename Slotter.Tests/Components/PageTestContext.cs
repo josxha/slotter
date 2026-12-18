@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -83,6 +84,34 @@ public abstract class PageTestContext : IAsyncLifetime
             p.AddCascadingValue(state);
             parameters?.Invoke(p);
         });
+    }
+
+    /// <summary>The input or text area labelled <paramref name="label"/>.</summary>
+    protected static AngleSharp.Dom.IElement Field<TComponent>(IRenderedComponent<TComponent> cut, string label) where TComponent : IComponent
+    {
+        var target = cut.FindAll("label").Single(l => l.TextContent.Trim().TrimEnd('*').Trim() == label);
+        return cut.Find($"#{target.GetAttribute("for")}");
+    }
+
+    /// <summary>Enters <paramref name="value"/> into the field labelled <paramref name="label"/>.</summary>
+    protected static Task FillAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value) where TComponent : IComponent =>
+        cut.InvokeAsync(() => Field(cut, label).ChangeAsync(new ChangeEventArgs { Value = value }));
+
+    /// <summary>
+    /// Clicks the button with text or label <paramref name="text"/>. The returned task ends when the handler ends, so do not
+    /// await it before answering a dialog that the handler opens.
+    /// </summary>
+    protected static Task ClickAsync<TComponent>(IRenderedComponent<TComponent> cut, string text) where TComponent : IComponent =>
+        cut.InvokeAsync(() => cut.FindAll("button")
+            .Single(b => b.TextContent.Trim() == text || b.GetAttribute("aria-label") == text)
+            .ClickAsync(new MouseEventArgs()));
+
+    /// <summary>Waits for the open dialog's button <paramref name="text"/> and clicks it.</summary>
+    protected async Task AnswerDialogAsync(string text)
+    {
+        var dialogs = Dialogs!;
+        dialogs.WaitForAssertion(() => Assert.Contains(dialogs.FindAll("button"), b => b.TextContent.Trim() == text));
+        await ClickAsync(dialogs, text);
     }
 
     /// <summary>Texts of the snackbars shown so far.</summary>
