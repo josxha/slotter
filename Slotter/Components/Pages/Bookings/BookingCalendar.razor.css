@@ -148,9 +148,9 @@
 }
 
 .cal-event {
-    background: color-mix(in srgb, var(--mud-palette-tertiary) 14%, white);
-    color: color-mix(in srgb, var(--mud-palette-tertiary) 60%, black);
-    border-left: 3px solid var(--mud-palette-tertiary);
+    background: color-mix(in srgb, var(--mud-palette-warning) 14%, white);
+    color: color-mix(in srgb, var(--mud-palette-warning) 45%, black);
+    border-left: 3px solid var(--mud-palette-warning);
 }
 
 /* Entries of the same booking, event or blocked time while one of them is pointed at or focused. */

@@ -19,7 +19,7 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Update `docs/features/` calendar page (filter, legend, highlight) and its screenshot; verified by `zensical build --strict`
+- [x] 5.1 Update `docs/features/` calendar page (filter, legend, highlight) and its screenshot; verified by `zensical build --strict`
 
 ## Workflow follow-up
 
