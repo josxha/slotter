@@ -4,4 +4,4 @@
 
 ## 2. Acceptance tests
 
-- [ ] 2.1 After the account-emails steps are on `main` (pull request #124), check that "Account without password" passes and no account-emails scenario about invitations is skipped
+- [x] 2.1 After the account-emails steps are on `main` (pull request #124), check that "Account without password" passes and no account-emails scenario about invitations is skipped
