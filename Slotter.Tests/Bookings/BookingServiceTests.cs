@@ -89,6 +89,22 @@ public sealed class BookingServiceTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Check_of_an_unknown_resource_or_empty_interval_has_no_price()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+
+        var unknown = await Bookings.CheckAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser + 1000));
+        var empty = await Bookings.CheckAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "13:00"), laser));
+
+        Assert.Contains(unknown.Problems, p => p.Code == BookingProblemCode.ResourceNotFound);
+        Assert.Null(unknown.Line);
+        Assert.Equal(0m, unknown.Total);
+        Assert.False(empty.Succeeded);
+        Assert.Equal((laser, 0m), (empty.Line!.ResourceId, empty.Line.Price));
+    }
+
+    [Fact]
     public async Task Resource_already_booked_adjacent_booking_saved()
     {
         await InitAsync();

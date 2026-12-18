@@ -30,6 +30,20 @@ public sealed class BookingDetailsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Changed_resource_is_named_in_the_history()
+    {
+        var printer = await ResourceAsync("3D printer");
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var request = new BookingRequest(_ben.Id, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14), printer, []);
+        Assert.True((await WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(User, id, null, request))).Succeeded);
+
+        var page = Render(id);
+
+        page.WaitForAssertion(() => Assert.Contains("Changed: Resource", page.Markup));
+        Assert.Contains("3D printer", page.Markup);
+    }
+
+    [Fact]
     public async Task Changed_booking_shows_who_changed_it_and_is_cancelled_after_confirmation()
     {
         var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));

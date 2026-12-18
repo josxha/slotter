@@ -81,6 +81,7 @@ public sealed class BookingEditPageTests : PageTestContext
         var request = new BookingRequest(_ben.Id, Tuesday.AddHours(13), Tuesday.AddHours(14), cutter, [acrylic]);
         var id = (await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(_ben), request))).Id!.Value;
         await DbAsync(db => db.Resources.Where(r => r.Id == cutter).ExecuteUpdateAsync(u => u.SetProperty(r => r.BookableByAll, false)));
+        await SignInAsync("staff", [.. Permissions.All.Where(p => p != Permissions.BookWithoutAccess)]);
 
         var page = Render(id);
 
