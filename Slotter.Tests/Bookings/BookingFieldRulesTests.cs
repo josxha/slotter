@@ -199,4 +199,13 @@ public sealed class BookingFieldRulesTests
 
         Assert.Equal([(1, "Kept", 2), (0, "New", 1)], stored.Select(f => (f.Id, f.Label, f.Position)));
     }
+
+    [Fact]
+    public void Checklist_items_of_empty_and_invalid_values()
+    {
+        Assert.Empty(BookingAttributeRules.ChecklistItems(null)!);
+        Assert.Empty(BookingAttributeRules.ChecklistItems(" ")!);
+        Assert.Null(BookingAttributeRules.ChecklistItems("no json"));
+        Assert.Equal(["Body"], BookingAttributeRules.ChecklistItems("[\"Body\"]"));
+    }
 }

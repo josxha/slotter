@@ -194,10 +194,12 @@ booking-ui: Book without access
 booking-ui: Booking stores the chosen resource
 booking-ui: Broken machine
 booking-ui: Calendar after saving without view bookings
+booking-ui: Complete in the dialog
 booking-ui: Conflict shown before saving
 booking-ui: Deactivated users are not offered
 booking-ui: Duration steps
 booking-ui: Extend a running booking
+booking-ui: Feedback form
 booking-ui: Filter by resource
 booking-ui: Foreign booking
 booking-ui: Free interval

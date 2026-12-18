@@ -22,6 +22,7 @@ Depends on `one-resource-per-booking` (#78): fields belong to the one resource o
 ### Modified Capabilities
 
 - `resource-management-ui`: new requirement "Booking fields in resource and group forms".
+- `booking-ui`: new requirement "Completion and feedback on the details page".
 
 ## Impact
 
