@@ -67,11 +67,11 @@ Deleting an account SHALL require confirming a dialog that names the account, st
 - **THEN** "ben" still exists
 
 ### Requirement: Navigation entry
-The "Administration" group SHALL contain an entry "Users" shown only to users with "Manage users".
+Under the heading "Users and roles", the navigation SHALL show an entry "Users" shown only to users with "Manage users".
 
 #### Scenario: Entry visible
 - **GIVEN** a user who holds only "Manage users"
-- **WHEN** the user opens the "Administration" group
+- **WHEN** the user opens `/`
 - **THEN** the "Users" entry is shown
 
 ### Requirement: Localized user pages

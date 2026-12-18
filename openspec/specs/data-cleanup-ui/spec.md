@@ -36,11 +36,11 @@ Running a section SHALL require confirming a dialog that names the section, mode
 - **THEN** nothing is changed
 
 ### Requirement: Navigation entry
-The "Administration" group SHALL contain an entry "Data cleanup" shown only to users with "Clean up data".
+Under the heading "System", the navigation SHALL show an entry "Data cleanup" shown only to users with "Clean up data".
 
 #### Scenario: Entry visible
 - **GIVEN** a user who holds only "Clean up data"
-- **WHEN** the user opens the "Administration" group
+- **WHEN** the user opens `/`
 - **THEN** the "Data cleanup" entry is shown
 
 ### Requirement: Localized cleanup page

@@ -1,6 +1,6 @@
 # Opening hours
 
-Opening hours are named schedules (e.g. "Building", "Lab"). They define when something is open. Path: **Administration → Opening hours** (`/opening-hours`).
+Opening hours are named schedules (e.g. "Building", "Lab"). They define when something is open. Path: **Resources → Opening hours** (`/opening-hours`).
 
 ## Concepts
 

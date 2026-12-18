@@ -78,6 +78,7 @@ public static class EventTypes
         public const string Created = "Created";
         public const string Changed = "Changed";
         public const string Deleted = "Deleted";
+        public const string Sent = "Sent";
     }
 
     public static class Email

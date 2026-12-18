@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261218002324_BookingPayments")]
+[Migration("20261218105209_BookingPayments")]
 partial class BookingPayments
 {
     /// <inheritdoc />
@@ -184,6 +184,12 @@ partial class BookingPayments
                     .HasColumnType("character varying(16)");
 
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("EmailRecipients")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("EmailSentAt")
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<bool>("Pinned")

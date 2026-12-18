@@ -47,6 +47,46 @@ public sealed class AnnouncementSteps(SlotterDriver driver)
         await Expect(page.GetByText(driver.Text("Ann_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
     }
 
+    [Then(@"^""Send by email"" is offered and off$")]
+    public async Task SendOfferedOff()
+    {
+        var page = await driver.PageAsync();
+        var send = page.GetByLabel(driver.Text("Ann_Form_SendEmail"), new() { Exact = true });
+        await Expect(send).ToBeVisibleAsync();
+        await Expect(send).Not.ToBeCheckedAsync();
+    }
+
+    private int? _sent;
+
+    [Given(@"^an announcement that was sent by email$")]
+    public async Task SentByEmail()
+    {
+        _title = "Closed on Friday";
+        await driver.EnsureUserAsync("jdoe", Slotter.Authorization.Permissions.BookResources);
+        var result = await driver.WithAsync<AnnouncementService, AnnouncementResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(),
+            new Announcement { Title = _title, Text = "Text", Audience = AnnouncementAudience.SignedIn }, new AnnouncementEmail()));
+        Assert.True(result.Succeeded);
+        _sent = result.Id;
+    }
+
+    [When(@"^an authorized user opens it$")]
+    public async Task AuthorizedOpensIt()
+    {
+        await driver.EnsureUserAsync("authorized", [.. Slotter.Authorization.Permissions.All]);
+        await driver.SignInAsync("authorized");
+        await driver.GotoAsync($"/announcements/{_sent}");
+    }
+
+    [Then(@"^""Send by email"" is not offered and the time of sending is shown$")]
+    public async Task SentShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Ann_Form_Title"))).ToHaveValueAsync(_title!);
+        await Expect(page.GetByLabel(driver.Text("Ann_Form_SendEmail"), new() { Exact = true })).ToHaveCountAsync(0);
+        var sentAt = driver.InUiCulture(() => driver.Server.Today.AddHours(9).ToString("g", driver.Culture));
+        await Expect(page.GetByTestId("ann-email-status")).ToContainTextAsync(sentAt);
+    }
+
     [Then(@"^the announcement is listed as expired$")]
     public async Task ListedExpired() =>
         await Expect(Row(await driver.PageAsync(), _title!)).ToContainTextAsync(driver.Text("Ann_Expired"));

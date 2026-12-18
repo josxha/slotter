@@ -19,6 +19,7 @@ access-control: New permission
 access-control: No roles
 access-control: Only deactivated administrators would remain
 access-control: Page of the app
+access-control: Page the user may not open
 access-control: Pass on own permissions
 access-control: Permission removed while signed in
 access-control: Remove last administrator
@@ -44,17 +45,27 @@ account-emails: Reset requested
 account-emails: Unknown address
 announcements-ui: Expired listed
 announcements-ui: German
+announcements-ui: Options for a new announcement
 announcements-ui: Save
+announcements-ui: Sent announcement
 announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+announcements: Booking counts as activity
 announcements: Created
+announcements: Deactivated account
+announcements: Edit does not send again
+announcements: Email to a role
 announcements: Last day before first day
 announcements: Last day included
 announcements: Last role deleted
 announcements: Missing title
+announcements: No email by default
 announcements: Not yet visible
+announcements: Only active users
 announcements: Pinned on top
 announcements: Roles
+announcements: Sending logged
+announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Booking until midnight
@@ -416,6 +427,7 @@ home-page: Responsible for an event
 home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor
+home-page: Visitor without book action
 home-page: Without book resources
 ldap-sign-in: Both TLS modes
 ldap-sign-in: Deactivated
@@ -613,8 +625,8 @@ role-management-ui: Cancelled deletion
 role-management-ui: Confirm member removal
 role-management-ui: Confirmed deletion
 role-management-ui: Create a role
-role-management-ui: Current page inside the group
 role-management-ui: Duplicate name
+role-management-ui: Entries without opening a group
 role-management-ui: German UI
 role-management-ui: Last administrator
 role-management-ui: List roles

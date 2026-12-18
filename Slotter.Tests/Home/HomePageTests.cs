@@ -50,7 +50,7 @@ public sealed class HomePageTests : IAsyncLifetime
         using var member = await SignedInAsync("jdoe");
 
         var visitorPage = await visitor.GetStringAsync("/");
-        Assert.Contains("href=\"account/login?ReturnUrl=%2Fbook\"", visitorPage);
+        Assert.DoesNotContain("data-testid=\"home-book\"", visitorPage);
         Assert.Contains("href=\"account/login?ReturnUrl=%2Fevents\"", visitorPage);
         Assert.Contains("data-testid=\"home-book\"", await booker.GetStringAsync("/"));
         var memberPage = await member.GetStringAsync("/");

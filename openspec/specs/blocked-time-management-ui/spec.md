@@ -15,12 +15,12 @@ The permission catalog SHALL contain "Manage blocked times". Only signed-in user
 - **THEN** the access denied page is shown
 
 ### Requirement: Navigation entry
-The administration navigation SHALL show "Blocked times" to users with "Manage blocked times".
+The navigation SHALL show "Blocked times" among the entries for daily work, after "Events", to users with "Manage blocked times".
 
 #### Scenario: Entry shown
 - **GIVEN** a user who holds only "Manage blocked times"
 - **WHEN** the user opens any page
-- **THEN** the administration navigation shows "Blocked times" only
+- **THEN** the navigation shows "Blocked times" and no category heading
 
 ### Requirement: Blocked time list
 `/blocked-times` SHALL list blocked times with resources, start, end ("until further notice" if none), blocked instances, reason and creator, sorted by start descending. Filters: resource, resource group and period "current and upcoming" (default), "past" or "all". Running blocked times SHALL be marked. Blocked times of events SHALL show "Event" and the event name; for holders of "Manage events" the name SHALL link to the event.

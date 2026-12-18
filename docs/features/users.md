@@ -1,6 +1,6 @@
 # Users
 
-Create and manage accounts. Path: **Administration → Users** (`/users`). Needs the permission "Manage users".
+Create and manage accounts. Path: **Users and roles → Users** (`/users`). Needs the permission "Manage users".
 
 ## Find an account
 

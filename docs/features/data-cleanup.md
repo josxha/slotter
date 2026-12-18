@@ -1,6 +1,6 @@
 # Data cleanup
 
-Delete or anonymize data that is no longer needed, for example to keep personal data only as long as necessary. Path: **Administration → Data cleanup** (`/data-cleanup`). Needs the permission "Clean up data". The inactive accounts section also needs "Manage users", the event log section "View event log"; without them the section is not shown.
+Delete or anonymize data that is no longer needed, for example to keep personal data only as long as necessary. Path: **System → Data cleanup** (`/data-cleanup`). Needs the permission "Clean up data". The inactive accounts section also needs "Manage users", the event log section "View event log"; without them the section is not shown.
 
 ![Data cleanup page with one section per data type](../images/screenshots/data-cleanup.png){ .screenshot }
 

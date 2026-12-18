@@ -1,16 +1,139 @@
-﻿@using Slotter.Authorization
+@using Microsoft.AspNetCore.Authorization
+@using Slotter.Authorization
+@implements IDisposable
+@inject IAuthorizationService AuthorizationService
+@inject NavigationManager NavigationManager
 
+@* All entries on the top level: daily entries first, then management entries under the heading of their permission category.
+   Permissions are evaluated on render and on every navigation, so a changed permission shows on the next page. *@
 <MudNavMenu>
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["Nav_Home"]</MudNavLink>
+    @foreach (var entry in daily)
+    {
+        <MudNavLink Href="@entry.Href" Icon="@entry.Icon">@L[entry.LabelKey]</MudNavLink>
+    }
 
-    <AuthorizeView Policy="@Permissions.BookResources">
-        <MudNavLink Href="book" Icon="@Icons.Material.Filled.EventAvailable">@L["Nav_Book"]</MudNavLink>
-    </AuthorizeView>
-    <AuthorizeView>
-        <MudNavLink Href="calendar" Icon="@Icons.Material.Filled.CalendarViewDay">@L["Nav_Calendar"]</MudNavLink>
-        <MudNavLink Href="bookings" Icon="@Icons.Material.Filled.EventNote">@L["Nav_Bookings"]</MudNavLink>
-        <MudNavLink Href="events" Icon="@Icons.Material.Filled.Event">@L["Nav_Events"]</MudNavLink>
-    </AuthorizeView>
-
-    <AdminNavGroup/>
+    @foreach (var category in categories)
+    {
+        @* A heading for assistive technology, but no accessible label on the group: a label would match form fields labelled like a
+           category (e.g. "Resources"). *@
+        <div data-testid="nav-category">
+            <MudText Typo="Typo.overline" Class="px-4 pt-4 d-block mud-text-secondary" role="heading" aria-level="2"
+                     data-testid="nav-category-heading">
+                @L[$"PermissionCategory_{category.Key}"]
+            </MudText>
+            @foreach (var entry in category.Entries)
+            {
+                <MudNavLink Href="@entry.Href" Icon="@entry.Icon">@L[entry.LabelKey]</MudNavLink>
+            }
+        </div>
+    }
 </MudNavMenu>
+
+@code {
+    /// <param name="Permission">Required permission; null means any signed-in user.</param>
+    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey);
+
+    private sealed record Category(string Key, IReadOnlyList<Entry> Entries);
+
+    private static readonly Entry[] Daily =
+    [
+        new(Permissions.BookResources, "book", Icons.Material.Filled.EventAvailable, "Nav_Book"),
+        new(null, "calendar", Icons.Material.Filled.CalendarViewDay, "Nav_Calendar"),
+        new(null, "bookings", Icons.Material.Filled.EventNote, "Nav_Bookings"),
+        new(null, "events", Icons.Material.Filled.Event, "Nav_Events"),
+        new(Permissions.ManageBlockedTimes, "blocked-times", Icons.Material.Filled.Block, "Nav_BlockedTimes"),
+    ];
+
+    /// <summary>Keys match <see cref="Permissions.Categories"/>, so headings and the role page use the same names.</summary>
+    private static readonly Category[] Categories =
+    [
+        new("Resources",
+        [
+            new(Permissions.ManageResources, "resources", Icons.Material.Filled.Inventory2, "Nav_Resources"),
+            new(Permissions.ManageResources, "resource-groups", Icons.Material.Filled.Folder, "Nav_ResourceGroups"),
+            new(Permissions.ManageResources, "resource-options", Icons.Material.Filled.Tune, "Nav_ResourceOptions"),
+            new(Permissions.ManageOpeningHours, "opening-hours", Icons.Material.Filled.Schedule, "Nav_OpeningHours"),
+        ]),
+        new("UsersAndRoles",
+        [
+            new(Permissions.ManageUsers, "users", Icons.Material.Filled.People, "Nav_Users"),
+            new(Permissions.ManageRoles, "roles", Icons.Material.Filled.ManageAccounts, "Nav_Roles"),
+        ]),
+        new("System",
+        [
+            new(Permissions.ManageAnnouncements, "announcements", Icons.Material.Filled.Campaign, "Nav_Announcements"),
+            new(Permissions.ViewEventLog, "event-log", Icons.Material.Filled.ReceiptLong, "Nav_EventLog"),
+            new(Permissions.CleanUpData, "data-cleanup", Icons.Material.Filled.CleaningServices, "Nav_DataCleanup"),
+        ]),
+    ];
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<Entry> daily = [];
+    private List<Category> categories = [];
+
+    protected override void OnInitialized() => NavigationManager.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnParametersSetAsync() => await RefreshAsync();
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                await RefreshAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (AuthState is null)
+        {
+            daily = [];
+            categories = [];
+            return;
+        }
+
+        // Fields are set together at the end, so a render during the checks shows the previous menu, not half of the new one.
+        var user = (await AuthState).User;
+        var visibleDaily = await VisibleAsync(user, Daily);
+        var result = new List<Category>();
+        foreach (var category in Categories)
+        {
+            var entries = await VisibleAsync(user, category.Entries);
+            if (entries.Count > 0)
+            {
+                result.Add(category with { Entries = entries });
+            }
+        }
+
+        daily = visibleDaily;
+        categories = result;
+    }
+
+    private async Task<List<Entry>> VisibleAsync(System.Security.Claims.ClaimsPrincipal user, IEnumerable<Entry> entries)
+    {
+        var visible = new List<Entry>();
+        foreach (var entry in entries)
+        {
+            var allowed = entry.Permission is null
+                ? user.Identity?.IsAuthenticated == true
+                : (await AuthorizationService.AuthorizeAsync(user, entry.Permission)).Succeeded;
+            if (allowed)
+            {
+                visible.Add(entry);
+            }
+        }
+
+        return visible;
+    }
+
+    public void Dispose() => NavigationManager.LocationChanged -= OnLocationChanged;
+}
