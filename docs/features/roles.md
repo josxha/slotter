@@ -18,7 +18,7 @@ Permissions that guard no page: "Book resources", "Book for others", "Book witho
 
 ## Members
 
-In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation.
+In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation. The member list shows 25 members per page by user name; **Search members** filters it by user name, name or email.
 
 ## Delete a role
 

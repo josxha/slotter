@@ -11,7 +11,10 @@ public sealed record RoleSummary(string Id, string Name, bool IsBuiltIn, int Mem
 
 public sealed record RoleMember(string UserId, string UserName, string? FullName, string? Email);
 
-public sealed record RoleDetails(string Id, string Name, bool IsBuiltIn, IReadOnlyList<string> Permissions, IReadOnlyList<RoleMember> Members);
+public sealed record RoleDetails(string Id, string Name, bool IsBuiltIn, IReadOnlyList<string> Permissions);
+
+/// <summary>One page of the members of a role and the number of all matching members.</summary>
+public sealed record RoleMemberPage(IReadOnlyList<RoleMember> Items, int Total);
 
 /// <summary>
 /// Outcome of a change. <see cref="Errors"/> holds <see cref="RoleIssueCodes"/>; empty = success.
@@ -41,6 +44,9 @@ public sealed class RoleService(
 {
     public const int SearchMinLength = UserSearch.MinLength;
     public const int SearchMaxResults = UserSearch.MaxResults;
+
+    /// <summary>Members per page on the role form.</summary>
+    public const int MemberPageSize = 25;
 
     /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
     public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
@@ -90,14 +96,35 @@ public sealed class RoleService(
             ? Permissions.All
             : RoleRules.FilterPermissions(await db.RoleClaims
                 .Where(c => c.RoleId == id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
-        var members = await db.UserRoles.Where(ur => ur.RoleId == id)
-            .Join(db.Users, ur => ur.UserId, u => u.Id, (_, u) => u)
+        return new RoleDetails(role.Id, role.Name ?? "", builtIn, permissions);
+    }
+
+    /// <summary>
+    /// Page <paramref name="page"/> (from 0) of the members of role <paramref name="roleId"/>, by user name, <see cref="MemberPageSize"/> per page;
+    /// filtered by <paramref name="term"/> like <see cref="UserSearch"/> (ignored if shorter than <see cref="SearchMinLength"/>).
+    /// </summary>
+    public async Task<RoleMemberPage> MembersAsync(ClaimsPrincipal actor, string roleId, string? term, int page, CancellationToken ct = default)
+    {
+        if (!await IsPermittedAsync(actor, ct))
+        {
+            return new RoleMemberPage([], 0);
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var query = db.Users.AsNoTracking().Where(u => db.UserRoles.Any(ur => ur.RoleId == roleId && ur.UserId == u.Id));
+        if (UserSearch.NormalizeTerm(term) is { } normalized)
+        {
+            query = query.Matching(normalized);
+        }
+
+        var total = await query.CountAsync(ct);
+        var members = await query
             .OrderBy(u => u.UserName)
+            .Skip(Math.Max(page, 0) * MemberPageSize)
+            .Take(MemberPageSize)
             .Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName, u.Email })
             .ToListAsync(ct);
-
-        return new RoleDetails(role.Id, role.Name ?? "", builtIn, permissions,
-            members.Select(m => new RoleMember(m.Id, m.UserName ?? "", FullName(m.FirstName, m.LastName), m.Email)).ToList());
+        return new RoleMemberPage(members.Select(m => new RoleMember(m.Id, m.UserName ?? "", FullName(m.FirstName, m.LastName), m.Email)).ToList(), total);
     }
 
     /// <summary>Creates (<paramref name="id"/> null) or updates a role's name and permissions.</summary>

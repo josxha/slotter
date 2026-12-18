@@ -3902,6 +3902,9 @@ this is a reminder of an event you registered for.
   <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
     <value>{Resource} is already booked {From}–{To} (with buffer from {BufferFrom}).</value>
   </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Search members</value>
+  </data>
   <data name="Email_Announcement_Subject" xml:space="preserve">
     <value>{Title}</value>
   </data>

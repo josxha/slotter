@@ -3902,6 +3902,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Booking_Problem_BufferConflictBefore" xml:space="preserve">
     <value>{Resource} ist bereits gebucht: {From}–{To} (mit Puffer ab {BufferFrom}).</value>
   </data>
+  <data name="Role_Members_Search" xml:space="preserve">
+    <value>Mitglieder suchen</value>
+  </data>
   <data name="Email_Announcement_Subject" xml:space="preserve">
     <value>{Title}</value>
   </data>
