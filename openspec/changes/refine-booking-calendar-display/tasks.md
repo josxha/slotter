@@ -15,7 +15,7 @@
 ## 4. Resource filter
 
 - [x] 4.1 `resource=` in the URL and the service filter (union with groups); verified by a service test and the "Filter by resource", "Group and resource together" scenarios
-- [x] 4.2 Multi-select with search in the calendar page; "all labels are German" still passes
+- [x] 4.2 Resource search with removable chips in the calendar page; "all labels are German" still passes
 
 ## 5. Docs
 

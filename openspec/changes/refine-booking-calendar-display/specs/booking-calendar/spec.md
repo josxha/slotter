@@ -122,7 +122,7 @@ Bookings of a resource SHALL be placed on as few rows as possible, so that overl
 Pointing at or focusing an entry SHALL highlight every entry of the same booking, event or blocked time in the shown days, so that the parts of an entry over several days or rows can be told apart from other entries.
 
 #### Scenario: Booking over two days
-- **GIVEN** "jdoe" booked "Prusa MK4" Monday 16:00 to Tuesday 10:00
+- **GIVEN** "jdoe" booked "Prusa MK4" Monday 16:00 to Tuesday 10:00 and "asmith" booked it Monday 13:00–14:00
 - **WHEN** the user opens the week view
 - **AND** the user points at the booking on Monday
 - **THEN** the booking is highlighted on Monday and Tuesday

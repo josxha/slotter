@@ -23,16 +23,16 @@ public enum CalendarEntryKind
 /// the latter. Bookings of other users carry no personal data otherwise.
 /// </summary>
 /// <param name="Blocked">For blocked times: number of blocked instances, with <see cref="Instances"/> of the resource.</param>
-/// <param name="Key">Same for all entries of one booking, event or blocked time; used to highlight related entries.</param>
-/// <param name="TimeStart">Start for the label, clipped to the day only; null: <paramref name="Start"/>.</param>
-/// <param name="TimeEnd">End for the label, clipped to the day only; null: <paramref name="End"/>.</param>
+/// <param name="Key">Same for all entries of one booking, event or blocked time within one response; used to highlight related
+/// entries. It is not an id, so that it reveals nothing beyond the response.</param>
 public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKind Kind, int? BookingId = null, string? UserName = null,
-    string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, string? Key = null,
-    DateTime? TimeStart = null, DateTime? TimeEnd = null)
+    string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, string? Key = null)
 {
-    public DateTime LabelStart => TimeStart ?? Start;
+    /// <summary>Start for the label: the real start, clipped to the day only (<see cref="Start"/> is clipped to the shown hours).</summary>
+    public DateTime LabelStart { get; init; } = Start;
 
-    public DateTime LabelEnd => TimeEnd ?? End;
+    /// <summary>End for the label: the real end, clipped to the day only.</summary>
+    public DateTime LabelEnd { get; init; } = End;
 }
 
 /// <summary>A resource in the calendar.</summary>
@@ -104,8 +104,7 @@ public static class CalendarLayout
     /// new row while there are fewer rows than instances, else on top of the row with the fewest blocked entries at that time
     /// (a booking kept despite the blocked time).
     /// Within a row blocked entries come first, so that bookings are drawn over them.
-    /// No free row if blocked times together block every instance at one moment: the rows of the blocked instances stay
-    /// selectable outside them.
+    /// Blocked times that block every instance at one moment fill as many rows as there are instances, so no free row follows.
     /// </summary>
     public static (List<List<CalendarEntry>> Rows, bool FreeRow) Rows(int instances, IEnumerable<CalendarEntry> entries)
     {
@@ -134,21 +133,7 @@ public static class CalendarLayout
             return (rows, false);
         }
 
-        return (rows, rows.Count < instances && MaxOverlap(list.Where(e => e.Kind == CalendarEntryKind.Blocked)) < instances);
-    }
-
-    /// <summary>Largest number of <paramref name="entries"/> at one moment (end exclusive).</summary>
-    private static int MaxOverlap(IEnumerable<CalendarEntry> entries)
-    {
-        var max = 0;
-        var open = 0;
-        foreach (var (_, delta) in entries.SelectMany(e => new[] { (e.Start, 1), (e.End, -1) }).OrderBy(p => p.Item1).ThenBy(p => p.Item2))
-        {
-            open += delta;
-            max = Math.Max(max, open);
-        }
-
-        return max;
+        return (rows, rows.Count < instances);
     }
 
     /// <summary>

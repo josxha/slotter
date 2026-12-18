@@ -208,13 +208,14 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(names.Filter(new() { HasText = hidden })).ToHaveCountAsync(0);
     }
 
-    /// <summary>Picks <paramref name="resource"/> in the resource filter and closes the list.</summary>
+    /// <summary>Searches <paramref name="resource"/> in the resource filter and picks it.</summary>
     private async Task ChooseResourceAsync(IPage page, string resource)
     {
-        await page.Locator(".mud-select").Filter(new() { HasText = driver.Text("Calendar_Resources") }).First.ClickAsync();
-        await page.GetByRole(AriaRole.Option).Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(resource) + "$") }).ClickAsync();
+        await page.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Calendar_Resources") }).FillAsync(resource);
+        await page.Locator(".mud-popover-open .mud-list-item").Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(resource) + "$") })
+            .ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"resource={driver.Resource(resource)}"));
-        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.GetByTestId("calendar-resource").Filter(new() { HasText = resource })).ToHaveCountAsync(1);
     }
 
     // --- Time range and entries ---
@@ -920,36 +921,57 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     // --- Related entries and legend ---
 
-    [Given(@"^""(\w+)"" booked ""([^""]+)"" Monday (\d\d:\d\d) to Tuesday (\d\d:\d\d)$")]
-    public async Task BookedOverTwoDays(string userName, string resource, string start, string end)
+    [Given(@"^""(\w+)"" booked ""([^""]+)"" Monday (\d\d:\d\d) to Tuesday (\d\d:\d\d) and ""(\w+)"" booked it Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BookedOverTwoDays(string userName, string resource, string start, string end, string other, string otherStart,
+        string otherEnd)
     {
         await driver.CreateResourceAsync(resource, configure: r => r.EndRule = EndRule.EndMayExceed);
         await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        await driver.CreateUserAsync(other, [Permissions.BookResources], act: false);
         await driver.BookAsync(userName, resource, At(start), At(end, 1));
+        await driver.BookAsync(other, resource, At(otherStart), At(otherEnd));
         _resource = resource;
     }
 
     [When(@"^the user opens the week view$")]
     public async Task UserOpensWeek() => await OpenAsync(driver.Day(0, 0), "week");
 
+    /// <summary>The entries on Monday of the booking that continues on Tuesday, and the other entries on Monday.</summary>
+    private async Task<(ILocator Related, ILocator Others)> TwoDayEntriesAsync()
+    {
+        var grids = (await driver.PageAsync()).Locator(".cal-scroll");
+        await Expect(Entries(grids.Nth(1))).ToHaveCountAsync(1);
+        var key = await Entries(grids.Nth(1)).GetAttributeAsync("data-key");
+        var monday = Entries(grids.Nth(0));
+        await Expect(monday).ToHaveCountAsync(2);
+        return (grids.Locator($".cal-entry[data-key='{key}']"), monday.Locator($":scope:not([data-key='{key}'])"));
+    }
+
     [When(@"^the user points at the booking on Monday$")]
     public async Task PointAtMonday()
     {
         var page = await driver.PageAsync();
         await ExpectSelectableAsync(page);
-        await Entries(page.Locator(".cal-scroll").First).HoverAsync();
+        var (related, _) = await TwoDayEntriesAsync();
+        await related.First.HoverAsync();
     }
 
     [Then(@"^the booking is highlighted on Monday and Tuesday$")]
     public async Task HighlightedTwoDays()
     {
-        var grids = (await driver.PageAsync()).Locator(".cal-scroll");
-        await Expect(Entries(grids.Nth(0))).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
-        await Expect(Entries(grids.Nth(1))).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+        var (related, _) = await TwoDayEntriesAsync();
+        await Expect(related).ToHaveCountAsync(2);
+        await Expect(related.Nth(0)).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+        await Expect(related.Nth(1)).ToHaveClassAsync(new Regex(@"\bcal-related\b"));
     }
 
     [Then(@"^no other entry is highlighted$")]
-    public async Task NoOtherHighlighted() => await Expect((await driver.PageAsync()).Locator(".cal-related")).ToHaveCountAsync(2);
+    public async Task NoOtherHighlighted()
+    {
+        var (_, others) = await TwoDayEntriesAsync();
+        await Expect(others).ToHaveCountAsync(1);
+        await Expect(others).Not.ToHaveClassAsync(new Regex(@"\bcal-related\b"));
+    }
 
     [Given(@"^""(\w+)"" booked ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) and ""(\w+)"" booked it (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task TwoUsersBooked(string first, string resource, string start1, string end1, string second, string start2, string end2)

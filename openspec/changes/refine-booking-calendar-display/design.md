@@ -16,7 +16,7 @@
 - **Highlight**: each entry gets `data-key` (`b{id}`, `e{id}`, `x{id}` for bookings, events, blocked times). The existing calendar JS module toggles a `cal-related` class on all entries with the same key on `pointerenter`/`focusin` and removes it on leave/blur. No server round trip. Alternative: Blazor `@onmouseover` → a render per mouse move over the circuit.
 - **Event kind**: new `CalendarEntryKind.Event` for bookings of events, with its own CSS class. Blocked times of events stay `Blocked` (spec "Events in the grid").
 - **Legend**: `CalendarLayout.EntryKinds(days)` returns the kinds present in the shown days, in fixed order; the component renders a sample with the entry class and the resx label (`Calendar_Legend_*`).
-- **Resource filter**: `resource=` query parameter (repeatable, like `group=`). The service takes group ids and resource ids and shows the union. UI: multi-select with search next to the group chips, listing resources the viewer sees.
+- **Resource filter**: `resource=` query parameter (repeatable, like `group=`). The service takes group ids and resource ids and shows the union. UI: a search field next to the group chips that lists resources the viewer sees; picked resources show as removable chips.
 
 ## Risks / Trade-offs
 

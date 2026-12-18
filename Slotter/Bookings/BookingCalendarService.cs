@@ -66,8 +66,8 @@ public sealed class BookingCalendarService(
     /// The nearest day after (<paramref name="step"/> 1) or before (-1) <paramref name="date"/>, within <paramref name="maxDays"/>, on
     /// which a shown resource (see <see cref="GetDayAsync"/>) is open for any role or has an uncancelled booking; null if there is none.
     /// </summary>
-    public async Task<DateTime?> NextOpenDayAsync(DateTime date, int step, IReadOnlyCollection<int> groupIds, int maxDays = 366,
-        IReadOnlyCollection<int>? resourceIds = null, CancellationToken ct = default)
+    public async Task<DateTime?> NextOpenDayAsync(DateTime date, int step, IReadOnlyCollection<int> groupIds,
+        IReadOnlyCollection<int>? resourceIds = null, int maxDays = 366, CancellationToken ct = default)
     {
         if (step is not (1 or -1))
         {
@@ -246,7 +246,11 @@ public sealed class BookingCalendarService(
         var fromOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Min(d => d.From - d.Day);
         var toOffset = ranges.Count == 0 ? TimeSpan.Zero : ranges.Max(d => d.To - d.Day);
         var now = clock.Now;
+        var keys = new Dictionary<string, string>();
         return shown.Select(d => Day(d.Day, d.Day + fromOffset, d.Day + toOffset, d.Open, d.Colored)).ToList();
+
+        // Keys only need to be equal within this response; ids would reveal more than the entries show.
+        string KeyOf(string id) => keys.TryGetValue(id, out var key) ? key : keys[id] = $"k{keys.Count}";
 
         CalendarDay Day(DateTime day, DateTime from, DateTime to, Dictionary<int, List<TimeWindow>> open,
             Dictionary<int, List<ColoredWindows>> colored)
@@ -268,8 +272,10 @@ public sealed class BookingCalendarService(
                         UserName: mayViewAll && b.EventId is null ? Name(names, b.UserId) : null,
                         EventName: eventName,
                         EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
-                        Key: b.EventId is { } k ? $"e{k}" : $"b{b.BookingId}",
-                        TimeStart: Clip(b.Start, day, dayEnd), TimeEnd: Clip(b.End, day, dayEnd)));
+                        Key: KeyOf(b.EventId is { } k ? $"e{k}" : $"b{b.BookingId}"))
+                    {
+                        LabelStart = Clip(b.Start, day, dayEnd), LabelEnd = Clip(b.End, day, dayEnd),
+                    });
                 }
 
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
@@ -289,8 +295,10 @@ public sealed class BookingCalendarService(
                             Instances: resource.Instances,
                             EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
                             EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
-                            Key: b.EventId is { } k ? $"e{k}" : $"x{b.Id}",
-                            TimeStart: Clip(b.Start, day, dayEnd), TimeEnd: Clip(b.End ?? dayEnd, day, dayEnd)));
+                            Key: KeyOf(b.EventId is { } k ? $"e{k}" : $"x{b.Id}"))
+                        {
+                            LabelStart = Clip(b.Start, day, dayEnd), LabelEnd = Clip(b.End ?? dayEnd, day, dayEnd),
+                        });
                     }
                 }
 

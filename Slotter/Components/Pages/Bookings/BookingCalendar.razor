@@ -1,4 +1,4 @@
-@page "/calendar"
+﻿@page "/calendar"
 @attribute [Authorize]
 @implements IAsyncDisposable
 @using System.Globalization
@@ -50,14 +50,14 @@
     }
     @if (resourceList.Count > 0)
     {
-        <MudSelect T="int" MultiSelection="true" SelectedValues="SelectedResources" SelectedValuesChanged="ResourcesChanged"
-                   Label="@L["Calendar_Resources"]" Clearable="true" Dense="true" Style="min-width: 14rem; max-width: 28rem"
-                   MultiSelectionTextFunc="ResourcesText" data-testid="calendar-resources">
-            @foreach (var resource in resourceList)
-            {
-                <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
-            }
-        </MudSelect>
+        <MudAutocomplete T="NamedItem<int>" @ref="resourceSearch" Value="null" ValueChanged="AddResourceAsync"
+                         SearchFunc="SearchResources" ToStringFunc="@(r => r?.Name)" Label="@L["Calendar_Resources"]" Dense="true"
+                         OpenOnFocus="true" Strict="false" MaxItems="null" Style="min-width: 14rem; max-width: 20rem" data-testid="calendar-resources"/>
+        @foreach (var resource in resourceList.Where(r => SelectedResources.Contains(r.Id)))
+        {
+            <MudChip T="int" Value="resource.Id" Text="@resource.Name" Variant="Variant.Outlined" Color="Color.Secondary"
+                     OnClose="() => RemoveResource(resource.Id)" data-testid="calendar-resource"/>
+        }
     }
 </MudStack>
 
@@ -77,6 +77,7 @@ else
     }
 
     <div @ref="root" data-testid="calendar">
+        @{ focusKeys.Clear(); }
         @foreach (var day in days)
         {
             @if (Week)
@@ -140,6 +141,8 @@ else
 
     private List<NamedItem<int>> groups = [];
     private List<NamedItem<int>> resourceList = [];
+    private MudAutocomplete<NamedItem<int>>? resourceSearch;
+    private readonly HashSet<string> focusKeys = [];
     private List<CalendarDay>? days;
     private ElementReference root;
     private IJSObjectReference? module;
@@ -403,12 +406,23 @@ else
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? [], SelectedResources);
 
-    private void ResourcesChanged(IEnumerable<int>? ids) => Navigate(Shown, Week, SelectedGroups, ids?.ToList() ?? []);
+    private Task<IEnumerable<NamedItem<int>>> SearchResources(string? text, CancellationToken ct) =>
+        Task.FromResult(resourceList
+            .Where(r => !SelectedResources.Contains(r.Id))
+            .Where(r => string.IsNullOrWhiteSpace(text) || r.Name.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase)));
 
-    private string ResourcesText(IReadOnlyList<string> values) =>
-        string.Join(", ", values.Select(v => int.TryParse(v, CultureInfo.InvariantCulture, out var id)
-            ? resourceList.FirstOrDefault(r => r.Id == id)?.Name ?? v
-            : v));
+    private async Task AddResourceAsync(NamedItem<int>? resource)
+    {
+        if (resource is null)
+        {
+            return;
+        }
+
+        await resourceSearch!.ClearAsync();
+        Navigate(Shown, Week, SelectedGroups, [.. SelectedResources, resource.Id]);
+    }
+
+    private void RemoveResource(int id) => Navigate(Shown, Week, SelectedGroups, SelectedResources.Where(r => r != id).ToList());
 
     private void Navigate(DateTime date, bool week, IReadOnlyCollection<int> groupIds, IReadOnlyCollection<int> resourceIds)
     {
@@ -525,17 +539,22 @@ else
                          data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
                          style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }
-                @foreach (var entry in entries)
+                @for (var j = 0; j < entries.Count; j++)
                 {
+                    var entry = entries[j];
                     var style = $"left: {Pct(day, entry.Start)}; width: {Width(day, entry.Start, entry.End)}";
+                    // Keyed, so that a refresh never reuses an element (and its highlight) for another entry.
+                    var key = (entry.Key, entry.Start, entry.End, j);
                     @if (Link(entry) is { } href)
                     {
-                        <a class="@($"{EntryClass(entry)} cal-link")" href="@href" style="@style" title="@Tooltip(entry)" data-key="@entry.Key"
-                           data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.LabelStart, entry.LabelEnd)</span></a>
+                        <a @key="key" class="@($"{EntryClass(entry)} cal-link")" href="@href" style="@style" title="@Tooltip(entry)"
+                           data-key="@entry.Key" data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.LabelStart, entry.LabelEnd)</span></a>
                     }
                     else
                     {
-                        <div class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" data-key="@entry.Key" tabindex="0"
+                        // One tab stop per booking, event or blocked time; focusing it highlights its other entries.
+                        <div @key="key" class="@EntryClass(entry)" style="@style" title="@Tooltip(entry)" aria-label="@Tooltip(entry)"
+                             role="img" data-key="@entry.Key" tabindex="@(entry.Key is { } k && focusKeys.Add(k) ? "0" : null)"
                              data-testid="calendar-entry">@Label(entry) <span class="cal-time">@Time(entry.LabelStart, entry.LabelEnd)</span></div>
                     }
                 }

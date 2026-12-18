@@ -67,7 +67,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter", r => r.EndRule = EndRule.EndMayExceed);
-        var beyond = await BookAsync(Jdoe, At(Monday, "17:00"), At(Monday, "22:00"), laser);
+        await BookAsync(Jdoe, At(Monday, "17:00"), At(Monday, "22:00"), laser);
         // Outside the opening hours (e.g. kept after the hours changed): stored directly, the rules would reject it.
         await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<Slotter.Data.ApplicationDbContext>>()
                          .CreateDbContextAsync())
@@ -87,7 +87,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var entry = Assert.Single(Assert.Single(monday.Resources).Rows.SelectMany(r => r));
         Assert.Equal((At(Monday, "17:00"), At(Monday, "18:00")), (entry.Start, entry.End));
         Assert.Equal((At(Monday, "17:00"), At(Monday, "22:00")), (entry.LabelStart, entry.LabelEnd));
-        Assert.Equal($"b{beyond}", entry.Key);
+        Assert.Equal("k0", entry.Key); // a key of the response, not the booking id
         Assert.Equal((At(Monday.AddDays(1), "12:00"), At(Monday.AddDays(1), "20:00")), (tuesday.From, tuesday.To));
     }
 
@@ -214,7 +214,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var (used, blocked) = await EntriesAsync(Jdoe);
         Assert.Equal(("Laser cutter introduction", (string?)null, (int?)null, (int?)null), (used.EventName, used.UserName, used.BookingId, used.EventId));
         Assert.Equal((CalendarEntryKind.Blocked, "Laser cutter introduction", (int?)null), (blocked.Kind, blocked.EventName, blocked.EventId));
-        Assert.Equal((CalendarEntryKind.Event, $"e{eventId}", $"e{eventId}"), (used.Kind, used.Key, blocked.Key));
+        Assert.Equal((CalendarEntryKind.Event, "k0", "k0"), (used.Kind, used.Key, blocked.Key)); // same event, no id
 
         // The responsible user without "Manage events" opens the own booking.
         (used, _) = await EntriesAsync(Ben);
