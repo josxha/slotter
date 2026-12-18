@@ -80,6 +80,13 @@ public abstract class PageTestContext : IAsyncLifetime
         await App.DisposeAsync();
     }
 
+    /// <summary>
+    /// Registers application service <typeparamref name="TService"/> on bUnit's side, for services that open dialogs or snackbars
+    /// and so need bUnit's MudBlazor services. Its other dependencies come from the application.
+    /// </summary>
+    protected void UseOnRendererSide<TService>() where TService : class =>
+        Context.Services.AddScoped(_ => ActivatorUtilities.CreateInstance<TService>(Context.Services));
+
     /// <summary>Creates account <paramref name="userName"/> with <paramref name="permissions"/> and uses it as the signed-in user.</summary>
     protected async Task<ApplicationUser> SignInAsync(string userName, params string[] permissions)
     {
@@ -172,10 +179,15 @@ public abstract class PageTestContext : IAsyncLifetime
             .Single(b => b.TextContent.Trim() == text || b.GetAttribute("aria-label") == text)
             .ClickAsync(new MouseEventArgs()));
 
-    /// <summary>Opens the select labelled <paramref name="label"/> and clicks its item <paramref name="item"/>.</summary>
-    protected async Task SelectAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string item) where TComponent : IComponent
+    /// <summary>
+    /// Opens the select labelled <paramref name="label"/> and clicks its item <paramref name="item"/>. With several selects of that
+    /// label, <paramref name="nth"/> picks one (from 0).
+    /// </summary>
+    protected async Task SelectAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string item, int? nth = null)
+        where TComponent : IComponent
     {
-        var input = cut.FindAll("input[role='combobox']").Single(i => i.GetAttribute("aria-label") == label);
+        var matches = cut.FindAll("[role='combobox']").Where(i => i.GetAttribute("aria-label") == label).ToList();
+        var input = nth is { } n ? matches[n] : Assert.Single(matches);
         await cut.InvokeAsync(() => input.Closest(".mud-input-control")!.MouseDownAsync(new MouseEventArgs()));
         var popovers = Popovers!;
         popovers.WaitForAssertion(() => Assert.Contains(popovers.FindAll(".mud-list-item"), i => i.TextContent.Trim() == item));
