@@ -14,15 +14,10 @@ public static class TimeUnits
     /// <summary>Minutes, hours and days.</summary>
     public static IReadOnlyList<TimeUnit> All { get; } = [TimeUnit.Minutes, TimeUnit.Hours, TimeUnit.Days];
 
-    /// <summary>
-    /// <paramref name="minutes"/> in the largest of <paramref name="units"/> (default: all) that divides it without remainder;
-    /// 0 is 0 minutes. Minutes are used if no other unit divides it.
-    /// </summary>
-    public static (int Value, TimeUnit Unit) Split(int minutes, IEnumerable<TimeUnit>? units = null)
+    /// <summary><paramref name="minutes"/> in the largest unit that divides it without remainder; 0 is 0 minutes.</summary>
+    public static (int Value, TimeUnit Unit) Split(int minutes)
     {
-        var unit = minutes == 0
-            ? TimeUnit.Minutes
-            : (units ?? All).Where(u => minutes % (int)u == 0).DefaultIfEmpty(TimeUnit.Minutes).Max();
+        var unit = minutes == 0 ? TimeUnit.Minutes : All.Where(u => minutes % (int)u == 0).Max();
         return (minutes / (int)unit, unit);
     }
 

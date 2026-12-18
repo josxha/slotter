@@ -99,8 +99,8 @@ public sealed class ResourceEditPageTests : PageTestContext
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.CancellationDeadlineMinutes, 1440).SetProperty(r => r.BufferAfterMinutes, 60)));
         var page = Render(_existing);
         Assert.Equal("1", Field(page, "Cancellation deadline").GetAttribute("value"));
-        // The empty minimum duration starts in hours.
-        Assert.Equal(["minutes", "hours", "days", "minutes", "hours"], UnitTexts(page));
+        // The empty minimum duration starts in the unit of the slot length (30 minutes).
+        Assert.Equal(["minutes", "minutes", "days", "minutes", "hours"], UnitTexts(page));
 
         // Slot length 2 hours, minimum duration 1 day, buffer before 120 minutes; the buffer after keeps its unit hours.
         await FillAsync(page, "Slot length", "2");
@@ -141,8 +141,12 @@ public sealed class ResourceEditPageTests : PageTestContext
         await FillAsync(page, "Cancellation deadline", "");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Enter 5 to 1440 minutes (1 day)", page.Find(".duration-field.mud-input-error").TextContent));
+        page.WaitForAssertion(() => Assert.Contains("Enter 5 minutes to 1 day that divide", page.Find(".duration-field.mud-input-error").TextContent));
         Assert.Equal(30, (await LoadAsync("Laser cutter")).SlotMinutes);
+
+        // The cleared slot length stays empty in its unit instead of showing 0 minutes.
+        Assert.Equal("", Field(page, "Slot length").GetAttribute("value") ?? "");
+        Assert.Equal("minutes", UnitTexts(page)[0]);
     }
 
     private static List<string> UnitTexts(IRenderedComponent<ResourceEdit> page) =>

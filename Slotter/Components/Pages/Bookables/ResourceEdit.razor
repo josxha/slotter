@@ -46,13 +46,13 @@ else if (resource is not null)
                                          Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.SlotMinutes" MinutesChanged="m => resource.SlotMinutes = m ?? 0"
+                        <DurationField Minutes="resource.SlotMinutes" MinutesChanged="m => resource.SlotMinutes = m ?? 0" EmptyValue="0"
                                        Label="@L["Res_Form_SlotMinutes"]"
                                        HelperText="@L["Res_Form_SlotMinutesHelp"]"
                                        Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <DurationField @bind-Minutes="resource.MinDurationMinutes" Label="@L["Res_Form_MinDuration"]"
+                        <DurationField @bind-Minutes="resource.MinDurationMinutes" EmptyUnit="SlotUnit" Label="@L["Res_Form_MinDuration"]"
                                        HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
                                        Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
                     </MudItem>
@@ -63,12 +63,12 @@ else if (resource is not null)
                                        ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.BufferBeforeMinutes" MinutesChanged="m => resource.BufferBeforeMinutes = m ?? 0"
+                        <DurationField Minutes="resource.BufferBeforeMinutes" MinutesChanged="m => resource.BufferBeforeMinutes = m ?? 0" EmptyValue="0"
                                        Label="@L["Res_Form_BufferBefore"]" HelperText="@L["Res_Form_BufferBeforeHelp"]"
                                        Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.BufferAfterMinutes" MinutesChanged="m => resource.BufferAfterMinutes = m ?? 0"
+                        <DurationField Minutes="resource.BufferAfterMinutes" MinutesChanged="m => resource.BufferAfterMinutes = m ?? 0" EmptyValue="0"
                                        Label="@L["Res_Form_BufferAfter"]" HelperText="@L["Res_Form_BufferAfterHelp"]"
                                        Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
                     </MudItem>
@@ -342,6 +342,9 @@ else if (resource is not null)
 
     private string RoleNames(IEnumerable<string> ids) =>
         string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
+
+    /// <summary>Unit of an empty minimum duration: the unit the slot length is shown in.</summary>
+    private TimeUnit SlotUnit => TimeUnits.Split(resource!.SlotMinutes).Unit;
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 

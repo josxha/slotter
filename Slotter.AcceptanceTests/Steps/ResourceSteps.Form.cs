@@ -130,8 +130,7 @@ public sealed partial class ResourceSteps
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.FieldError(page, NumberField(page, "cancellation deadline")))
-            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", Resource.MaxCancellationDeadlineMinutes / (int)TimeUnit.Days,
-                Resource.MaxCancellationDeadlineMinutes));
+            .ToHaveTextAsync(driver.Text("Res_Err_CancellationDeadlineInvalid", DurationText(Resource.MaxCancellationDeadlineMinutes)));
     }
 
     [Then(@"^the option ""([^""]+)"" exists with the value ""([^""]+)"" and price ([\d.]+)$")]
@@ -197,6 +196,13 @@ public sealed partial class ResourceSteps
         .GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Duration_Unit"), Exact = true });
 
     private string UnitText(TimeUnit unit) => driver.Text($"TimeUnit_{unit}");
+
+    /// <summary>A duration as error messages show it, e.g. "1 day".</summary>
+    private string DurationText(int minutes)
+    {
+        var (value, unit) = TimeUnits.Split(minutes);
+        return driver.Text($"Duration_{unit}_{(value == 1 ? "One" : "Other")}", value);
+    }
 
     private static TimeUnit ParseUnit(string unit) => unit.TrimEnd('s') switch
     {

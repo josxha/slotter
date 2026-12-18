@@ -1522,10 +1522,10 @@
     <value>Enter a number from {0} to {1}.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Enter {0} to {1} minutes (1 day) that divide a day evenly (e.g. 15 minutes, 2 hours, 1 day).</value>
+    <value>Enter {0} to {1} that divide a day evenly (e.g. 15 minutes, 2 hours, 1 day).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
-    <value>Enter a multiple of the slot length ({0} minutes).</value>
+    <value>Enter a multiple of the slot length ({0}).</value>
   </data>
   <data name="Res_Err_ScheduleRequired" xml:space="preserve">
     <value>Select opening hours.</value>
@@ -2153,7 +2153,7 @@ If it was not you, you can ignore this email.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Enter at most {0} days ({1} minutes), or leave empty.</value>
+    <value>Enter at most {0}, or leave empty.</value>
   </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>A selected resource no longer exists.</value>
@@ -3872,6 +3872,24 @@ this is a reminder of an event you registered for.
   <data name="TimeUnit_Days" xml:space="preserve">
     <value>days</value>
   </data>
+  <data name="Duration_Minutes_One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Duration_Minutes_Other" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Duration_Hours_One" xml:space="preserve">
+    <value>{0} hour</value>
+  </data>
+  <data name="Duration_Hours_Other" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Duration_Days_One" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Duration_Days_Other" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
   <data name="Res_Form_NewOption" xml:space="preserve">
     <value>New option</value>
   </data>
@@ -3933,7 +3951,7 @@ this is a reminder of an event you registered for.
     <value>Kept free after each booking, e.g. for cooling or cleaning.</value>
   </data>
   <data name="Res_Err_BufferInvalid" xml:space="preserve">
-    <value>Enter minutes from 0 to {0} on the slot grid ({1} minutes).</value>
+    <value>Enter 0 to {0} on the slot grid ({1}).</value>
   </data>
   <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
     <value>Ignore buffer times</value>

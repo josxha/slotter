@@ -1,6 +1,6 @@
 ## 1. Durations with unit
 
-- [x] 1.1 `TimeUnit` helpers with unit tests (split 1440 → 1 day, 90 → 90 minutes, 120 → 2 hours, only offered units, convert back)
+- [x] 1.1 `TimeUnit` helpers with unit tests (split 1440 → 1 day, 90 → 90 minutes, 120 → 2 hours, convert back)
 - [x] 1.2 `DurationField` (number + unit in one field) for slot length, minimum duration, buffers and cancellation deadline in the resource form, resx (en, de); bUnit tests; verified by bindings for the "Durations with unit" scenarios, "Validation error" and "Disable self-cancellation"
 
 ## 2. Day slots

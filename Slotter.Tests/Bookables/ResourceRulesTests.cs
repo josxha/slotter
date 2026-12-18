@@ -225,7 +225,7 @@ public class ResourceRulesTests
         var issue = Assert.Single(ResourceRules.NormalizeAndValidate(r));
         Assert.Equal((ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline),
             (issue.Code, issue.Field));
-        Assert.Equal(new object[] { 365, 525_600 }, issue.Args);
+        Assert.Equal(new object[] { TimeSpan.FromDays(365) }, issue.Args);
     }
 
     [Fact]

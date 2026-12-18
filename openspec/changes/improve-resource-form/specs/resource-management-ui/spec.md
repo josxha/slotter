@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Durations with unit
-The resource form SHALL take the slot length, minimum duration, buffer before, buffer after and cancellation deadline each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest offered unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
+The resource form SHALL take the slot length, minimum duration, buffer before, buffer after and cancellation deadline each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
 
 #### Scenario: Two days
 - **WHEN** the user enters the cancellation deadline 2 days for "Laser cutter" and saves

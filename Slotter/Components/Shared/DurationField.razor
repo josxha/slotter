@@ -16,7 +16,7 @@
                     <MudSelect T="TimeUnit" Value="input.Unit" ValueChanged="u => MinutesChanged.InvokeAsync(input.SetUnit(u))"
                                Underline="false" ToStringFunc="UnitName" aria-label="@L["Duration_Unit"]"
                                Style="flex: 0 0 auto; width: 7.5rem">
-                        @foreach (var unit in input.Units)
+                        @foreach (var unit in TimeUnits.All)
                         {
                             <MudSelectItem T="TimeUnit" Value="unit">@UnitName(unit)</MudSelectItem>
                         }
@@ -30,11 +30,17 @@
 @code {
     private readonly string inputId = $"duration-{Guid.NewGuid():N}";
     private string helperId => $"{inputId}-helper";
-    private readonly DurationInput input = new(TimeUnits.All);
+    private readonly DurationInput input = new();
 
     [Parameter] public int? Minutes { get; set; }
 
     [Parameter] public EventCallback<int?> MinutesChanged { get; set; }
+
+    /// <summary>Unit of the field while it is empty and the user has not picked one.</summary>
+    [Parameter] public TimeUnit EmptyUnit { get; set; } = TimeUnit.Hours;
+
+    /// <summary>Value a required field stores for an empty number; the field stays empty while bound to it after the user cleared it.</summary>
+    [Parameter] public int? EmptyValue { get; set; }
 
     [Parameter] public string? Label { get; set; }
 
@@ -49,7 +55,7 @@
     private string InputClass => "mud-input mud-input-text mud-input-underline mud-shrink mud-typography-subtitle1"
                                  + (string.IsNullOrEmpty(Label) ? "" : " mud-input-text-with-label") + (Error ? " mud-input-error" : "");
 
-    protected override void OnParametersSet() => input.Show(Minutes);
+    protected override void OnParametersSet() => input.Show(Minutes, EmptyUnit, EmptyValue);
 
     private string UnitName(TimeUnit value) => L[$"TimeUnit_{value}"];
 }

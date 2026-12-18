@@ -13,13 +13,6 @@ public class TimeUnitsTests
     public void Split_uses_the_largest_dividing_unit(int minutes, int value, TimeUnit unit) =>
         Assert.Equal((value, unit), TimeUnits.Split(minutes));
 
-    [Fact]
-    public void Split_uses_only_the_given_units()
-    {
-        Assert.Equal((24, TimeUnit.Hours), TimeUnits.Split(1440, [TimeUnit.Minutes, TimeUnit.Hours]));
-        Assert.Equal((90, TimeUnit.Minutes), TimeUnits.Split(90, [TimeUnit.Hours]));
-    }
-
     [Theory]
     [InlineData(1, TimeUnit.Days, 1440)]
     [InlineData(90, TimeUnit.Minutes, 90)]

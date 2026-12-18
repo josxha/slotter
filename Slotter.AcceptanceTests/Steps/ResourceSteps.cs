@@ -210,7 +210,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.FieldError(page, SlotField(page)))
-            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
+            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", DurationText(Resource.MinSlotMinutes), DurationText(Resource.MaxSlotMinutes)));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
         await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
     }

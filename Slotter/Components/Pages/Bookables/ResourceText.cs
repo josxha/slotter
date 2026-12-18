@@ -1,13 +1,22 @@
 using Microsoft.Extensions.Localization;
 using Slotter.Bookables;
 using Slotter.Resources;
+using Slotter.Time;
 
 namespace Slotter.Components.Pages.Bookables;
 
 /// <summary>Formatting helpers for the resource pages.</summary>
 public static class ResourceText
 {
-    public static string Issue(ResourceIssue issue, IStringLocalizer<AppStrings> l) => l[$"Res_Err_{issue.Code}", issue.Args];
+    public static string Issue(ResourceIssue issue, IStringLocalizer<AppStrings> l) =>
+        l[$"Res_Err_{issue.Code}", issue.Args.Select(a => a is TimeSpan t ? Duration((int)t.TotalMinutes, l) : a).ToArray()];
+
+    /// <summary><paramref name="minutes"/> in the largest dividing unit, e.g. "1 day" or "90 minutes".</summary>
+    public static string Duration(int minutes, IStringLocalizer<AppStrings> l)
+    {
+        var (value, unit) = TimeUnits.Split(minutes);
+        return l[$"Duration_{unit}_{(value == 1 ? "One" : "Other")}", value];
+    }
 
     public static string EndRule(EndRule rule, IStringLocalizer<AppStrings> l) => l[$"Res_EndRule_{rule}"];
 

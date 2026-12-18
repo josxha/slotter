@@ -4,7 +4,7 @@ Durations in the resource form are entered in minutes, so typical values like a 
 
 ## What Changes
 
-- The resource form takes slot length, minimum duration, buffer before, buffer after and cancellation deadline as a number with a unit (minutes, hours, days) in one field. A stored value is shown in the largest offered unit that divides it evenly. Storage and limits stay in minutes (#44).
+- The resource form takes slot length, minimum duration, buffer before, buffer after and cancellation deadline as a number with a unit (minutes, hours, days) in one field. A stored value is shown in the largest unit that divides it evenly. Storage and limits stay in minutes (#44).
 - The slot length may be up to 1 day (1440 minutes) instead of 240 minutes. Day slots run from midnight to midnight.
 - The resource form offers "New option": name and value names are entered directly in the resource form, without another form or dialog. The option is created and assigned when the resource is saved; values get price 0 and are usable by all. Prices and access are set later on the option page (#45).
 

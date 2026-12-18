@@ -1,8 +1,9 @@
-using Slotter.Time;
-
 namespace Slotter.Bookables;
 
-/// <summary>A validation problem. <see cref="Field"/> is one of <see cref="ResourceFields"/>; UI text from resx <c>Res_Err_{Code}</c>.</summary>
+/// <summary>
+/// A validation problem. <see cref="Field"/> is one of <see cref="ResourceFields"/>; UI text from resx <c>Res_Err_{Code}</c>.
+/// <see cref="TimeSpan"/> arguments are durations, shown with a unit.
+/// </summary>
 public sealed record ResourceIssue(string Code, string Field, params object[] Args);
 
 public static class ResourceIssueCodes
@@ -125,26 +126,27 @@ public static class ResourceRules
         var slotValid = IsValidSlotLength(r.SlotMinutes);
         if (!slotValid)
         {
-            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes, Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
+            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes,
+                TimeSpan.FromMinutes(Resource.MinSlotMinutes), TimeSpan.FromMinutes(Resource.MaxSlotMinutes)));
         }
 
         if (r.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % r.SlotMinutes != 0)))
         {
-            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, r.SlotMinutes));
+            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, TimeSpan.FromMinutes(r.SlotMinutes)));
         }
 
         foreach (var (minutes, field) in new[] { (r.BufferBeforeMinutes, ResourceFields.BufferBefore), (r.BufferAfterMinutes, ResourceFields.BufferAfter) })
         {
             if (minutes is < 0 or > Resource.MaxBufferMinutes || (slotValid && minutes % r.SlotMinutes != 0))
             {
-                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, Resource.MaxBufferMinutes, r.SlotMinutes));
+                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, TimeSpan.FromMinutes(Resource.MaxBufferMinutes), TimeSpan.FromMinutes(r.SlotMinutes)));
             }
         }
 
         if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
         {
             issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
-                Resource.MaxCancellationDeadlineMinutes / (int)TimeUnit.Days, Resource.MaxCancellationDeadlineMinutes));
+                TimeSpan.FromMinutes(Resource.MaxCancellationDeadlineMinutes)));
         }
 
         if (r.DefaultScheduleId <= 0)

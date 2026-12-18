@@ -1522,10 +1522,10 @@
     <value>Gib eine Zahl von {0} bis {1} ein.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Gib {0} bis {1} Minuten (1 Tag) ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
+    <value>Gib {0} bis {1} ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
-    <value>Gib ein Vielfaches des Zeitrasters ({0} Minuten) ein.</value>
+    <value>Gib ein Vielfaches des Zeitrasters ({0}) ein.</value>
   </data>
   <data name="Res_Err_ScheduleRequired" xml:space="preserve">
     <value>Wähle Öffnungszeiten aus.</value>
@@ -2153,7 +2153,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Gib höchstens {0} Tage ({1} Minuten) ein oder lass das Feld leer.</value>
+    <value>Gib höchstens {0} ein oder lass das Feld leer.</value>
   </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>Eine ausgewählte Ressource gibt es nicht mehr.</value>
@@ -3872,6 +3872,24 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="TimeUnit_Days" xml:space="preserve">
     <value>Tage</value>
   </data>
+  <data name="Duration_Minutes_One" xml:space="preserve">
+    <value>{0} Minute</value>
+  </data>
+  <data name="Duration_Minutes_Other" xml:space="preserve">
+    <value>{0} Minuten</value>
+  </data>
+  <data name="Duration_Hours_One" xml:space="preserve">
+    <value>{0} Stunde</value>
+  </data>
+  <data name="Duration_Hours_Other" xml:space="preserve">
+    <value>{0} Stunden</value>
+  </data>
+  <data name="Duration_Days_One" xml:space="preserve">
+    <value>{0} Tag</value>
+  </data>
+  <data name="Duration_Days_Other" xml:space="preserve">
+    <value>{0} Tage</value>
+  </data>
   <data name="Res_Form_NewOption" xml:space="preserve">
     <value>Neue Variante</value>
   </data>
@@ -3933,7 +3951,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Bleibt nach jeder Buchung frei, z. B. zum Abkühlen oder Reinigen.</value>
   </data>
   <data name="Res_Err_BufferInvalid" xml:space="preserve">
-    <value>Gib Minuten von 0 bis {0} im Zeitraster ({1} Minuten) ein.</value>
+    <value>Gib 0 bis {0} im Zeitraster ({1}) ein.</value>
   </data>
   <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
     <value>Pufferzeiten ignorieren</value>
