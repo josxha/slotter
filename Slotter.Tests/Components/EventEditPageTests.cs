@@ -134,7 +134,6 @@ public sealed class EventEditPageTests : PageTestContext
         await FillAsync(page, "Name", "Laser introduction");
         await InOpeningHoursAsync(page);
         await SelectAsync(page, "Uses", "Laser cutter");
-        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await SelectAsync(page, "Who may register", "Members");
 
@@ -167,7 +166,6 @@ public sealed class EventEditPageTests : PageTestContext
     {
         var page = Render();
         await FillAsync(page, "Name", "Laser introduction");
-        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await ClickAsync(page, "Add question");
         await SelectAsync(page, "Type", "Text");
