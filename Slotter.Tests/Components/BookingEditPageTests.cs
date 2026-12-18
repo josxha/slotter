@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
+using Slotter.Tests.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Components.Pages.Bookings;
@@ -67,6 +68,24 @@ public sealed class BookingEditPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.EndsWith($"/bookings/{id}", Navigation.Uri));
         var booking = await LoadAsync(id);
         Assert.Equal((Tuesday.AddHours(14), Tuesday.AddHours(15), printer), (booking.Start, booking.End, booking.ResourceId));
+    }
+
+    [Fact]
+    public async Task Booked_value_and_resource_without_access_stay_in_the_form()
+    {
+        var option = await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User,
+            new ResourceOption { Name = "Material", Values = [new ResourceOptionValue { Name = "Wood" }, new ResourceOptionValue { Name = "Acrylic" }] }));
+        var optionId = option.Id!.Value;
+        var acrylic = await DbAsync(db => db.ResourceOptionValues.Where(v => v.OptionId == optionId && v.Name == "Acrylic").Select(v => v.Id).SingleAsync());
+        var cutter = await ResourceAsync("Plasma cutter", r => r.Options.Add(new ResourceOptionAssignment { OptionId = optionId }));
+        var request = new BookingRequest(_ben.Id, Tuesday.AddHours(13), Tuesday.AddHours(14), cutter, [acrylic]);
+        var id = (await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(_ben), request))).Id!.Value;
+        await DbAsync(db => db.Resources.Where(r => r.Id == cutter).ExecuteUpdateAsync(u => u.SetProperty(r => r.BookableByAll, false)));
+
+        var page = Render(id);
+
+        page.WaitForAssertion(() => Assert.Contains("Acrylic", page.Markup));
+        Assert.Contains("Plasma cutter", page.Markup);
     }
 
     [Fact]
