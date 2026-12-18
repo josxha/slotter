@@ -133,7 +133,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
-            RedirectManager.RedirectTo(ReturnUrl);
+            await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, user);
         }
         else if (result.RequiresTwoFactor)
         {
@@ -196,7 +196,7 @@
 
         await SignInManager.SignInAsync(user, Input.RememberMe, SlotterSignInManager.LdapAuthenticationMethod);
         Logger.LogInformation("User {UserName} logged in via LDAP.", user.UserName);
-        RedirectManager.RedirectTo(ReturnUrl);
+        await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, user);
     }
 
     private sealed class InputModel

@@ -1,4 +1,5 @@
 using System.Net;
+using Slotter.Authorization;
 using Slotter.Components.Account;
 using Slotter.Tests.Web;
 
@@ -16,7 +17,14 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [Theory]
     [InlineData(null, "https://example.org/", "")]
     [InlineData("calendar", "https://example.org/", "calendar")]
-    [InlineData("/calendar?view=week", "https://example.org/", "/calendar?view=week")]
+    [InlineData("/calendar?view=week", "https://example.org/", "calendar?view=week")]
+    // Dot segments are resolved like the browser does.
+    [InlineData("./roles", "https://example.org/", "roles")]
+    [InlineData("/x/../roles", "https://example.org/", "roles")]
+    [InlineData("/x/%2e%2e/roles", "https://example.org/", "roles")]
+    [InlineData("../roles", "https://example.org/slotter/", "")]
+    [InlineData("/slotter/roles", "http://example.org/slotter/", "roles")]
+    [InlineData("/roles", "http://example.org/slotter/", "")]
     [InlineData("https://example.org/calendar", "https://example.org/", "calendar")]
     [InlineData("https://example.org/calendar", "http://example.org/", "calendar")]
     [InlineData("http://EXAMPLE.org/calendar?view=week#now", "https://example.org/", "calendar?view=week#now")]
@@ -42,8 +50,18 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
     [InlineData("calendar", "/calendar")]
     [InlineData("https://other.example.org/calendar", "/")]
     [InlineData("https://localhost///other.example.org/calendar", "/")]
+    // "anna" holds no permission: pages she may not open lead home; pages without policy and unknown paths are kept.
+    [InlineData("/roles", "/")]
+    [InlineData("/roles/1?tab=members", "/")]
+    [InlineData("/account/manage", "/account/manage")]
+    [InlineData("/no-such-page", "/no-such-page")]
+    [InlineData("./roles", "/")]
+    [InlineData("/x/../roles", "/")]
+    [InlineData("/%72oles", "/")]
     public async Task Sign_in_redirects_to_the_return_url_inside_the_app(string returnUrl, string expectedPath)
     {
+        // The first account becomes administrator.
+        await _factory.CreateUserAsync("admin");
         await _factory.SignedInClientAsync("anna");
         var client = _factory.Client();
 
@@ -52,5 +70,18 @@ public sealed class LoginReturnUrlTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(expectedPath, new Uri(new Uri("https://localhost"), response.Headers.Location!).AbsolutePath);
+    }
+
+    [Fact]
+    public async Task Sign_in_keeps_a_return_url_to_a_page_the_user_may_open()
+    {
+        await _factory.CreateUserAsync("admin");
+        await _factory.CreateUserAsync("ben", Permissions.ManageRoles);
+        var client = _factory.Client();
+
+        var response = await client.PostFormAsync("/account/login?returnUrl=%2Froles", "login",
+            new() { ["Input.UserName"] = "ben", ["Input.Password"] = "Secret-123" });
+
+        Assert.Equal("/roles", new Uri(new Uri("https://localhost"), response.Headers.Location!).AbsolutePath);
     }
 }

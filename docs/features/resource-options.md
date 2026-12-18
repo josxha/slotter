@@ -1,6 +1,6 @@
 # Options
 
-An option is a choice made when booking, e.g. "Material" with the values "PLA" and "rPLA". Options are defined once and assigned to any number of resources. Path: **Administration → Options** (`/resource-options`). Requires the permission "Manage resources".
+An option is a choice made when booking, e.g. "Material" with the values "PLA" and "rPLA". Options are defined once and assigned to any number of resources. Path: **Resources → Options** (`/resource-options`). Requires the permission "Manage resources".
 
 ## Create or edit an option
 
