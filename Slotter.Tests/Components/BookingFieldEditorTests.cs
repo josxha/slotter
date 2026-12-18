@@ -53,6 +53,23 @@ public sealed class BookingFieldEditorTests : PageTestContext
     }
 
     [Fact]
+    public async Task Feedback_field_for_either_side_is_saved()
+    {
+        var id = await ResourceAsync("Camera");
+        var page = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='booking-fields']");
+
+        await ClickAsync(page, "Add field");
+        await FillAsync(page, "Label", "Condition", 0);
+        await SelectAsync(page, "Asked", "As feedback", 0);
+        await SelectAsync(page, "Given by", "Either", 0);
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        Assert.Equal(BookingFieldFilledBy.Either, await DbAsync(db => db.BookingFields.Where(f => f.ResourceId == id).Select(f => f.FilledBy).SingleAsync()));
+    }
+
+    [Fact]
     public async Task Checklist_turns_into_text_when_asked_when_booking_and_empty_label_is_rejected()
     {
         var page = RenderPage<ResourceGroupEdit>();

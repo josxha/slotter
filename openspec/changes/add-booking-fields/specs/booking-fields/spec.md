@@ -5,7 +5,7 @@ Fields defined per resource or resource group that are filled in when booking or
 ## ADDED Requirements
 
 ### Requirement: Field definitions
-A resource and a resource group SHALL each have zero to 20 booking fields, ordered, each with a label (at most 200 characters), type `text` (maximum length 1–1000, default 200), `checkbox`, `select` (1–20 choices) or, for feedback only, `checklist` (1–30 items), a required flag, an optional link URL and a phase "when booking" or "feedback" (then also who gives it: "user", "staff" or "both"). A booking SHALL use the fields of its resource's group, then those of its resource.
+A resource and a resource group SHALL each have zero to 20 booking fields, ordered, each with a label (at most 200 characters), type `text` (maximum length 1–1000, default 200), `checkbox`, `select` (1–20 choices) or, for feedback only, `checklist` (1–30 items), a required flag, an optional link URL and a phase "when booking" or "feedback" (then also who gives it: "user", "staff", "both" or "either"). A booking SHALL use the fields of its resource's group, then those of its resource.
 
 #### Scenario: Group and resource fields
 - **GIVEN** group "3D printing" has the field "Purpose" and "Prusa MK4" in that group has the field "Material colour"

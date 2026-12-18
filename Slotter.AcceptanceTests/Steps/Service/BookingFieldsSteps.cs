@@ -44,7 +44,7 @@ public sealed class BookingFieldData(SlotterDriver driver)
         await driver.CreateUserAsync(userName, permissions, act: false);
     }
 
-    /// <summary>A field as the specs write it: "Label" with "(text, both)", "(checkbox, staff)" or "(checklist "A", "B"; staff)".</summary>
+    /// <summary>A field as the specs write it: "Label" with "(text, both)", "(text, either)", "(checkbox, staff)" or "(checklist "A", "B"; staff)".</summary>
     public static BookingField Feedback(string label, string spec)
     {
         var match = Regex.Match(spec, @"^(\w+)(?: ([^;]+))?[;,] (\w+)$");
@@ -396,10 +396,24 @@ public sealed class BookingCompletionSteps(SlotterDriver driver, BookingFieldDat
     }
 
     [Then(@"^the (?:event's )?booking shows ""([^""]+)"" with ""([^""]+)"" and ""([^""]+)""$")]
-    public async Task ShowsBoth(string label, string first, string second)
+    public Task ShowsBoth(string label, string first, string second) => ShowsAnswer(label, $"{first}; {second}");
+
+    /// <summary>The only answer of a field for either side, as "who: value".</summary>
+    [Then(@"^the booking shows ""([^""]+)"" with ""([^""]+)""$")]
+    public async Task ShowsAnswer(string label, string answer)
     {
         Succeeded();
-        Assert.Contains($"{label}: {first}; {second}", await data.RowsAsync(BookingFieldPhase.Feedback));
+        Assert.Contains($"{label}: {answer}", await data.RowsAsync(BookingFieldPhase.Feedback));
+    }
+
+    [Then(@"^the history shows ""([^""]+)"" by ""(\w+)"" and ""([^""]+)"" by ""(\w+)""$")]
+    public async Task HistoryShowsBy(string first, string firstBy, string second, string secondBy)
+    {
+        var history = (await data.DetailsAsync()).History;
+        foreach (var (line, by) in new[] { (first, firstBy), (second, secondBy) })
+        {
+            Assert.Contains(history, e => e.Actor?.UserName == by && e.Fields.Any(f => f.After.Contains(line)));
+        }
     }
 
     [Then(@"^the booking shows ""completed"" with ""(\w+)"", ""([^""]+)"" and ""([^""]+)""$")]

@@ -3920,6 +3920,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Field_FilledBy_Both" xml:space="preserve">
     <value>Beide</value>
   </data>
+  <data name="Field_FilledBy_Either" xml:space="preserve">
+    <value>Einer von beiden</value>
+  </data>
   <data name="Field_ChecklistItems" xml:space="preserve">
     <value>Punkte</value>
   </data>

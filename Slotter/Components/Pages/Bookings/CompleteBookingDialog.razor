@@ -1,6 +1,7 @@
 @inject BookingService Service
 
-@* Completes a booking with the staff answers to its feedback fields; shows the user's feedback given so far. *@
+@* Completes a booking with the staff answers to its feedback fields; shows the user's feedback given so far. Shared answers to fields for
+   either side are prefilled, so staff keep or change them. *@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="2" data-testid="complete-dialog">
@@ -38,13 +39,18 @@
     /// <summary>Feedback the user gave so far.</summary>
     [Parameter] public IReadOnlyList<BookingFieldRow> UserFeedback { get; set; } = [];
 
+    /// <summary>Raw input values to start with (key → value): the shared answers to fields for either side.</summary>
+    [Parameter] public Dictionary<string, string?> Values { get; set; } = [];
+
     private List<BookingAttributeDefinition> definitions = [];
-    private readonly Dictionary<string, string?> values = [];
+    private Dictionary<string, string?> values = [];
     private Dictionary<string, string> errors = [];
     private List<string> general = [];
     private bool saving;
 
-    protected override void OnParametersSet() => definitions = BookingFieldRules.Definitions(Fields);
+    protected override void OnInitialized() => values = new Dictionary<string, string?>(Values);
+
+    protected override void OnParametersSet() => definitions = BookingFieldRules.Definitions(Fields, BookingFieldGiver.Staff);
 
     private async Task CompleteAsync()
     {

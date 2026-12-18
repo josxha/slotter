@@ -21,6 +21,9 @@ public enum BookingFieldFilledBy
 
     /// <summary>Both, each with a separate answer.</summary>
     Both,
+
+    /// <summary>One shared answer, given by the user or by staff; required only at completion.</summary>
+    Either,
 }
 
 /// <summary>Side that gave a stored answer.</summary>
@@ -90,7 +93,8 @@ public class BookingField
 /// <summary>
 /// An answer to a <see cref="BookingField"/> with label and type at answering time, so it outlives changes of the field. <see cref="Value"/> is
 /// the text, <c>true</c>/<c>false</c> or the choice; for a checklist the checked items as JSON array, with all items in <see cref="Items"/>.
-/// A field for both sides has up to two answers, one per <see cref="GivenBy"/>.
+/// A field for both sides has up to two answers, one per <see cref="GivenBy"/>; a field for either side has one, given by the side that last
+/// changed it.
 /// </summary>
 public class BookingFieldValue
 {
@@ -115,7 +119,7 @@ public class BookingFieldValue
 
     public BookingFieldPhase Phase { get; set; }
 
-    /// <summary>Of the field at answering time; "both" shows who gave each answer.</summary>
+    /// <summary>Of the field at answering time; "both" and "either" show who gave the answer.</summary>
     public BookingFieldFilledBy FilledBy { get; set; }
 
     public BookingFieldGiver GivenBy { get; set; }

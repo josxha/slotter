@@ -191,6 +191,46 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Shared_answer_given_by_the_user_or_staff()
+    {
+        await InitWithDeskAsync();
+        var (laser, fields) = await ResourceWithAsync("Laser cutter",
+            Text("Condition", BookingFieldPhase.Feedback, BookingFieldFilledBy.Either, required: true),
+            Text("Note", BookingFieldPhase.Feedback, BookingFieldFilledBy.Either));
+        var id = await EndedBookingAsync(laser);
+        var localizer = Scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings>>();
+        async Task<List<string>> RowsAsync()
+        {
+            var details = (await Bookings.GetAsync(Admin, id))!;
+            return details.Completion.Rows(details.Booking, BookingFieldPhase.Feedback, localizer, "deleted user")
+                .Select(r => $"{r.Label}: {string.Join("; ", r.Answers)}").ToList();
+        }
+
+        var mine = (await Bookings.GetAsync(P(Jdoe), id))!;
+        Assert.Equal(["Condition", "Note"], mine.Completion.UserFields.Select(f => f.Label));
+        Assert.Equal(["Condition", "Note"], mine.Completion.StaffFields.Select(f => f.Label));
+
+        // The user may leave the required field to staff; staff must not.
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Note", "Loud")))).Succeeded);
+        Assert.Equal([(BookingProblemCode.AttributeRequired, BookingFields.Attribute("field:" + fields["Condition"]))],
+            (await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Note", "Loud")))).Problems.Select(p => (p.Code, p.Field)));
+        Assert.True((await Bookings.GiveFeedbackAsync(P(Jdoe), id, Values(fields, ("Condition", "Lens was dirty"), ("Note", "Loud")))).Succeeded);
+        Assert.Equal(["Condition: John Doe (jdoe): Lens was dirty", "Note: John Doe (jdoe): Loud"], await RowsAsync());
+
+        // Staff keep "Note" and change "Condition"; each answer names who gave it.
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, Values(fields, ("Condition", "Lens cleaned"), ("Note", "Loud")))).Succeeded);
+        Assert.Equal(["Condition: desk: Lens cleaned", "Note: John Doe (jdoe): Loud"], await RowsAsync());
+
+        var details = (await Bookings.GetAsync(Admin, id))!;
+        Assert.Equal(2, details.Booking.FieldValues.Count);
+        Assert.Equal([BookingChangeKind.Completed, BookingChangeKind.Feedback, BookingChangeKind.Feedback, BookingChangeKind.Created],
+            details.History.Select(h => h.Kind));
+        Assert.Equal(["Condition: Lens cleaned", "Note: Loud"], details.History[0].Fields.Single().After);
+        Assert.Equal(["Condition: Lens was dirty", "Note: Loud"], details.History[1].Fields.Single().After);
+        Assert.Equal(BookingProblemCode.AlreadyCompleted, (await Bookings.GiveFeedbackAsync(P(Jdoe), id, null)).Problems.Single().Code);
+    }
+
+    [Fact]
     public async Task Feedback_rows_follow_the_field_order_across_both_sides()
     {
         await InitWithDeskAsync();

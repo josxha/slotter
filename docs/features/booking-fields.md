@@ -12,7 +12,7 @@ In the [resource form](resources.md) or the [group form](resource-groups.md) und
 | Type | Text (with maximum length), checkbox, selection (one choice per line) or, for feedback, checklist (one item per line). |
 | Required | Text and selection need a value, a checkbox must be checked. A checklist is never required: unchecked items are shown as missing. |
 | Asked | **When booking** or **As feedback**. |
-| Given by | Feedback only: **User** (the user the booking is for), **Staff** (holders of "Complete bookings") or **Both**, each with a separate answer. |
+| Given by | Feedback only: **User** (the user the booking is for), **Staff** (holders of "Complete bookings"), **Both**, each with a separate answer, or **Either**, one shared answer that the user or staff gives. |
 | Link | Optional page the label links to. |
 
 Up to 20 fields each; the arrows change the order. A booking asks the fields of its resource's group first, then those of the resource.
@@ -28,9 +28,9 @@ The details step of [**Book**](bookings.md#book) and the staff edit form show th
 From the end of a booking:
 
 - The user the booking is for fills in **Your feedback** on the booking page and may change it until the booking is completed.
-- Holders of "Complete bookings" select **Complete** on the booking page, see the user's feedback, answer the staff fields and confirm. A booking is completed once; cancelled bookings cannot be completed.
+- Holders of "Complete bookings" select **Complete** on the booking page, see the user's feedback, answer the staff fields, keep or change shared answers and confirm. A booking is completed once; cancelled bookings cannot be completed.
 
-The booking page then shows **Feedback** with who completed it and when, each answer (with the name of who gave it for fields of both sides) and the missing checklist items. Completing and giving feedback are listed in the booking history; completing is also recorded in the [event log](event-log.md).
+The booking page then shows **Feedback** with who completed it and when, each answer (with the name of who gave it for fields for both or either side) and the missing checklist items. Completing and giving feedback are listed in the booking history; completing is also recorded in the [event log](event-log.md).
 
 Bookings of [events](events.md) take feedback too; the event's responsible user gives the user's answers.
 

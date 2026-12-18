@@ -125,6 +125,42 @@ public sealed class BookingCompletionPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Shared_answer_is_optional_for_the_user_and_prefilled_for_staff()
+    {
+        var laser = await ResourceAsync("Laser cutter", r => r.BookingFields =
+        [
+            new() { Label = "Condition", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Either },
+        ]);
+        Clock.SetLocal(Monday.AddHours(9));
+        _booking = await BookAsync(_jdoe, laser, Monday.AddHours(13), Monday.AddHours(14));
+        Clock.SetLocal(Monday.AddHours(15));
+
+        await ActAsAsync(_jdoe);
+        var page = Render();
+        var form = page.Find("[data-testid='feedback-form']");
+        Assert.Equal(["Condition"], form.QuerySelectorAll("label").Select(l => l.TextContent.Trim()));
+        await ClickAsync(page, "Save feedback");
+        Assert.DoesNotContain("This field is required.", page.Find("[data-testid='feedback-form']").TextContent);
+        await FillAsync(page, "Condition", "Lens was dirty");
+        await ClickAsync(page, "Save feedback");
+        page.WaitForAssertion(() => Assert.Single(Rows(page)));
+
+        await ActAsAsync(_desk);
+        page = Render();
+        var open = ClickAsync(page, "Complete");
+        var dialogs = Dialogs!;
+        dialogs.WaitForElement("[data-testid='complete-dialog']");
+        Assert.Equal("Lens was dirty", dialogs.Find("[data-testid='complete-dialog'] input").GetAttribute("value"));
+        await ClickAsync(dialogs, "Complete");
+        await open;
+
+        page.WaitForElement("[data-testid='completed-info']");
+        var row = Assert.Single(Rows(page));
+        Assert.Contains("jdoe", row);
+        Assert.Contains("Lens was dirty", row);
+    }
+
+    [Fact]
     public async Task Dialog_reports_a_completion_meanwhile_and_closes_on_cancel()
     {
         await ActAsAsync(_desk);

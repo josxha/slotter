@@ -30,8 +30,8 @@ public sealed partial class BookingService
 {
     /// <summary>
     /// Completes a booking that has ended with the answers of <paramref name="actor"/> (holder of "complete bookings") to the feedback
-    /// fields for staff or both (key → raw value, see <see cref="BookingFieldRules.Key"/>). Records the completion in the history and the
-    /// event log.
+    /// fields for staff, both or either (key → raw value, see <see cref="BookingFieldRules.Key"/>). An answer to a field for either side
+    /// replaces the shared answer if it differs. Records the completion in the history and the event log.
     /// </summary>
     public async Task<BookingResult> CompleteAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
         CancellationToken ct = default)
@@ -56,7 +56,7 @@ public sealed partial class BookingService
             booking = loaded;
             var feedback = await FeedbackFieldsAsync(booking, ct);
             var fields = BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.Staff);
-            if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
+            if (BookingFieldRules.Check(fields, values, BookingFieldGiver.Staff) is { Count: > 0 } problems)
             {
                 return new BookingResult(problems);
             }
@@ -77,8 +77,9 @@ public sealed partial class BookingService
     }
 
     /// <summary>
-    /// Saves the answers of the user the booking is for to the feedback fields for the user or both, from the end of the booking until it is
-    /// completed. Replaces earlier answers of the user; a change is recorded in the history.
+    /// Saves the answers of the user the booking is for to the feedback fields for the user, both or either, from the end of the booking until
+    /// it is completed. Replaces earlier answers of the user and changed shared answers; a change is recorded in the history. Required fields
+    /// for either side may stay empty here.
     /// </summary>
     public async Task<BookingResult> GiveFeedbackAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
         CancellationToken ct = default)
@@ -100,12 +101,12 @@ public sealed partial class BookingService
 
         var feedback = await FeedbackFieldsAsync(booking, ct);
         var fields = BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.User);
-        if (BookingFieldRules.Check(fields, values) is { Count: > 0 } problems)
+        if (BookingFieldRules.Check(fields, values, BookingFieldGiver.User) is { Count: > 0 } problems)
         {
             return new BookingResult(problems);
         }
 
-        var mine = () => booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Feedback && v.GivenBy == BookingFieldGiver.User).ToList();
+        var mine = () => BookingFieldRules.Own(booking.FieldValues, BookingFieldPhase.Feedback, BookingFieldGiver.User);
         var before = BookingHistory.FeedbackLines(booking, mine(), localizer);
         BookingFieldRules.Apply(booking.FieldValues, fields, BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.User, actorId),
             BookingFieldPhase.Feedback, BookingFieldGiver.User);

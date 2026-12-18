@@ -180,6 +180,9 @@ booking-completion: Event booking
 booking-completion: Feedback by the user
 booking-completion: History entry
 booking-completion: Separate answers
+booking-completion: Shared answer by staff
+booking-completion: Shared answer changed by staff
+booking-completion: Shared answer kept
 booking-completion: Without permission
 booking-emails: Booked by someone else
 booking-emails: Booked shortly before the start
