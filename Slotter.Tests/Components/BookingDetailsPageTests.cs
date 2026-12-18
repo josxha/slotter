@@ -91,6 +91,60 @@ public sealed class BookingDetailsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Staff_marks_a_booking_with_a_total_paid_and_back()
+    {
+        var printer = await ResourceAsync("Printer", r => r.PricePerHour = 12m);
+        var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var page = Render(id);
+        Assert.Equal("Payment not paid", Payment(page));
+
+        await ClickAsync(page, "Mark as paid");
+
+        page.WaitForAssertion(() => Assert.StartsWith("Payment paid · ", Payment(page)));
+        // History: the change of the payment field, from "not paid" to "paid".
+        Assert.Contains(page.FindAll(".mud-typography-subtitle2"), e => e.TextContent.Trim() == "Payment");
+
+        await ClickAsync(page, "Mark as not paid");
+
+        page.WaitForAssertion(() => Assert.StartsWith("Payment not paid · ", Payment(page)));
+        Assert.Contains(page.FindAll("button"), b => b.TextContent.Trim() == "Mark as paid");
+    }
+
+    [Fact]
+    public async Task Payment_of_a_deleted_booking_shows_the_problem()
+    {
+        var printer = await ResourceAsync("Printer", r => r.PricePerHour = 12m);
+        var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var page = Render(id);
+        await DbAsync(db => db.Bookings.Where(b => b.Id == id).ExecuteDeleteAsync());
+
+        await ClickAsync(page, "Mark as paid");
+
+        Assert.Contains("Booking not found.", Snackbars());
+        Assert.False(await DbAsync(db => db.Payments.AnyAsync()));
+    }
+
+    [Fact]
+    public async Task Free_booking_and_its_user_get_no_payment_button()
+    {
+        var kiln = await ResourceAsync("Kiln", r => r.PricePerHour = 0m);
+        var free = await BookAsync(_ben, kiln, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var priced = await BookAsync(_ben, _laser, Monday.AddDays(2).AddHours(13), Monday.AddDays(2).AddHours(14));
+
+        var page = Render(free);
+        Assert.Empty(page.FindAll("[data-testid='booking-payment']"));
+        Assert.Empty(page.FindAll("[data-testid='booking-payment-toggle']"));
+
+        await ActAsAsync(_ben);
+        page = Render(priced);
+        Assert.Equal("Payment not paid", Payment(page));
+        Assert.Empty(page.FindAll("[data-testid='booking-payment-toggle']"));
+    }
+
+    private static string Payment(IRenderedComponent<BookingDetailsPage> page) =>
+        System.Text.RegularExpressions.Regex.Replace(page.Find("[data-testid='booking-payment']").TextContent, @"\s+", " ").Trim();
+
+    [Fact]
     public void Unknown_booking_shows_not_found()
     {
         var page = RenderPage<BookingDetailsPage>(p => p.Add(x => x.Id, 999));

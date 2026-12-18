@@ -14,7 +14,7 @@ public static partial class EventText
         [EventDetailKeys.Permissions, EventDetailKeys.AddedPermissions, EventDetailKeys.RemovedPermissions];
 
     /// <summary>Detail keys whose value is a code with resx key <c>EventValue_{Value}</c>.</summary>
-    private static readonly HashSet<string> CodeKeys = [EventDetailKeys.Method, EventDetailKeys.Reason, EventDetailKeys.Section, EventDetailKeys.Mode];
+    private static readonly HashSet<string> CodeKeys = [EventDetailKeys.Method, EventDetailKeys.Reason, EventDetailKeys.Section, EventDetailKeys.Mode, EventDetailKeys.Payment];
 
     public static string Format(IStringLocalizer localizer, EventLogEntry entry)
     {

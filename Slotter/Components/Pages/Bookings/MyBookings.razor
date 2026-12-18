@@ -70,6 +70,7 @@ else
                 <MudTh>@L["Booking_Field_Interval"]</MudTh>
                 <MudTh>@L["Booking_Field_Resource"]</MudTh>
                 <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
+                <MudTh>@L["Booking_Payment"]</MudTh>
                 <MudTh></MudTh>
             </HeaderContent>
             <RowTemplate>
@@ -84,6 +85,7 @@ else
                     }
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
+                <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>
                 <MudTd>
                     @if (context.Cancelled)
                     {

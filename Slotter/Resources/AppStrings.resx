@@ -3860,6 +3860,39 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
+  <data name="Booking_Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Booking_Payment_Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Booking_Payment_NotPaid" xml:space="preserve">
+    <value>not paid</value>
+  </data>
+  <data name="Booking_Payment_MarkPaid" xml:space="preserve">
+    <value>Mark as paid</value>
+  </data>
+  <data name="Booking_Payment_MarkNotPaid" xml:space="preserve">
+    <value>Mark as not paid</value>
+  </data>
+  <data name="AllBookings_PaymentAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="Booking_Problem_NoPayment" xml:space="preserve">
+    <value>This booking has no payment status because its total is 0.</value>
+  </data>
+  <data name="Event_Bookings_PaymentChanged" xml:space="preserve">
+    <value>{Actor} set the payment of the booking of {Subject} for {UserName} ({Interval}) to {Payment}.</value>
+  </data>
+  <data name="EventDetail_Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="EventValue_Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="EventValue_NotPaid" xml:space="preserve">
+    <value>not paid</value>
+    </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
     <value>Buffer before (minutes)</value>
   </data>

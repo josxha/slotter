@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
@@ -823,6 +824,73 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
 
     [Then(@"^the details are shown$")]
     public void DetailsShown() => Assert.NotNull(_shown);
+
+    // --- Payment status ---
+
+    private BookingResult? _payment;
+
+    /// <summary>A one-hour booking of "Laser cutter" for <paramref name="userName"/> whose total is <paramref name="total"/>.</summary>
+    private async Task BookingWithTotalAsync(string userName, decimal total)
+    {
+        await UserAsync(userName);
+        await ResourceAsync("Laser cutter", r => r.PricePerHour = total);
+        _booking = await driver.BookAsync(userName, "Laser cutter", service.At("13:00", 1), service.At("14:00", 1));
+    }
+
+    private async Task<BookingResult> SetPaidAsync(string userName) =>
+        _payment = await driver.WithAsync<BookingService, BookingResult>(s => s.SetPaidAsync(driver.Principal(userName), _booking!.Value, true));
+
+    [Given(@"^""(\w+)"" has a booking of ""Laser cutter"" with total (\d+\.\d\d)$")]
+    public Task HasBookingWithTotal(string userName, decimal total) => BookingWithTotalAsync(userName, total);
+
+    [Given(@"^""(\w+)"" holds ""Book resources"" and has a booking with total (\d+\.\d\d)$")]
+    public Task HoldsAndHasBookingWithTotal(string userName, decimal total) => BookingWithTotalAsync(userName, total);
+
+    [Given(@"^a booking with total (\d+\.\d\d)$")]
+    public Task BookingWithTotal(decimal total) => BookingWithTotalAsync("jdoe", total);
+
+    /// <summary>Staff also hold "View bookings": without it, bookings of others are not found (as for changing and cancelling).</summary>
+    [When(@"^""(\w+)"" holds ""Book for others"" and marks it as paid$")]
+    public async Task MarksPaid(string userName)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
+        await SetPaidAsync(userName);
+    }
+
+    [When(@"^""(\w+)"" tries to mark it as paid$")]
+    public Task TriesToMarkPaid(string userName) => SetPaidAsync(userName);
+
+    [When(@"^""(\w+)"" opens its details page$")]
+    public async Task OpensDetails(string userName)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
+        await Opens(userName);
+    }
+
+    [Then(@"^the booking shows ""paid"" with the time and ""(\w+)""$")]
+    public async Task ShowsPaid(string userName)
+    {
+        Assert.True(_payment!.Succeeded, string.Join(", ", _payment.Problems));
+        var payment = (await DetailsAsync(_booking!.Value)).Payment!;
+        Assert.Equal(Slotter.Payments.PaymentStatus.Paid, payment.Status);
+        Assert.Equal(driver.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, payment.At);
+        Assert.Equal(userName, payment.By!.UserName);
+    }
+
+    [Then(@"^the change is rejected and the booking stays ""not paid""$")]
+    public async Task PaymentRejected()
+    {
+        Assert.False(_payment!.Succeeded, "The payment status was changed.");
+        Assert.Equal(Slotter.Payments.PaymentStatus.NotPaid, (await DetailsAsync(_booking!.Value)).Payment!.Status);
+    }
+
+    [Then(@"^no payment status is shown$")]
+    public void NoPaymentShown()
+    {
+        Assert.NotNull(_shown);
+        Assert.Null(_shown.Payment);
+        Assert.False(_shown.CanSetPayment);
+    }
 
     // --- History ---
 
