@@ -77,7 +77,9 @@ public sealed partial class ResourceSteps
         var row = page.Locator(".new-option").Last;
         await SlotterDriver.FillAsync(row.GetByLabel(driver.Text("Res_Form_NewOptionName"), new() { Exact = true }), option);
         var values = row.GetByLabel(driver.Text("Res_Form_NewOptionValues"), new() { Exact = true });
-        await SlotterDriver.FillAsync(values, value);
+        // Typed key by key: the input adds a value on Enter only.
+        await values.PressSequentiallyAsync(value);
+        await Expect(values).ToHaveValueAsync(value);
         await values.PressAsync("Enter");
         await Expect(row.Locator(".mud-chip").GetByText(value, new() { Exact = true })).ToBeVisibleAsync();
         await Expect(values).ToHaveValueAsync("");

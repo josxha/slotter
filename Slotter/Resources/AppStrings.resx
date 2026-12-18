@@ -3893,9 +3893,6 @@ this is a reminder of an event you registered for.
   <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
     <value>Press Enter after each value. Created on save with price 0, usable by all; change this on the option page.</value>
   </data>
-  <data name="Res_Form_NewOptionAddValue" xml:space="preserve">
-    <value>Add value</value>
-  </data>
   <data name="Res_Form_OpenOption" xml:space="preserve">
     <value>Open option page</value>
   </data>

@@ -151,7 +151,7 @@ else if (resource is not null)
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
                 <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Options"]</MudText>
                 <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddOption" Disabled="options.Count == 0">@L["Res_Form_AddOption"]</MudButton>
-                <MudButton StartIcon="@Icons.Material.Filled.AddCircleOutline" OnClick="AddNewOption">@L["Res_Form_NewOption"]</MudButton>
+                <MudButton StartIcon="@Icons.Material.Filled.AddCircleOutline" OnClick="() => newOptions.Add()">@L["Res_Form_NewOption"]</MudButton>
             </MudStack>
             @if (options.Count == 0 && resource.NewOptions.Count == 0)
             {
@@ -192,21 +192,19 @@ else if (resource is not null)
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
                 }
             }
-            @for (var i = 0; i < resource.NewOptions.Count; i++)
+            @for (var i = 0; i < newOptions.Rows.Count; i++)
             {
                 var index = i;
-                var row = resource.NewOptions[i];
+                var row = newOptions.Rows[i];
                 <div class="new-option mt-2">
                     <MudGrid Spacing="2">
                         <MudItem xs="12" sm="4">
                             <MudTextField @bind-Value="row.Name" Label="@L["Res_Form_NewOptionName"]" MaxLength="ResourceOption.NameMaxLength"/>
                         </MudItem>
                         <MudItem xs="10" sm="7">
-                            <MudTextField T="string" Value="@PendingValue(row)" ValueChanged="v => pendingValues[row] = v" Immediate="true"
+                            <MudTextField T="string" Value="@newOptions.Pending(row)" ValueChanged="v => newOptions.SetPending(row, v)" Immediate="true"
                                           Label="@L["Res_Form_NewOptionValues"]" HelperText="@L["Res_Form_NewOptionValuesHelp"]"
-                                          MaxLength="ResourceOptionValue.NameMaxLength" OnKeyDown="e => ValueKeyDown(e, row)"
-                                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Add"
-                                          AdornmentAriaLabel="@L["Res_Form_NewOptionAddValue"]" OnAdornmentClick="() => AddValue(row)"/>
+                                          MaxLength="ResourceOptionValue.NameMaxLength" OnKeyDown="e => CommitOnEnter(e, row)"/>
                             @foreach (var value in row.Values)
                             {
                                 <MudChip T="string" Text="@value" Size="Size.Small" OnClose="_ => row.Values.Remove(value)"/>
@@ -214,7 +212,7 @@ else if (resource is not null)
                         </MudItem>
                         <MudItem xs="2" sm="1" Class="d-flex align-center">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
-                                           OnClick="() => RemoveNewOption(index)"/>
+                                           OnClick="() => { newOptions.Remove(index); ClearRowErrors(ResourceFields.NewOptionPrefix); }"/>
                         </MudItem>
                     </MudGrid>
                     @foreach (var message in Messages(ResourceFields.NewOption(index)))
@@ -255,7 +253,7 @@ else if (resource is not null)
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
     private List<ResourceIssue> errors = [];
-    private readonly Dictionary<NewResourceOption, string> pendingValues = new(ReferenceEqualityComparer.Instance);
+    private NewOptionRows newOptions = new([]);
     private bool notFound;
     private bool saving;
 
@@ -288,6 +286,7 @@ else if (resource is not null)
         }
 
         accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
+        newOptions = new NewOptionRows(resource?.NewOptions ?? []);
         errors = [];
     }
 
@@ -296,12 +295,8 @@ else if (resource is not null)
         saving = true;
         try
         {
-            foreach (var row in resource!.NewOptions)
-            {
-                AddValue(row);
-            }
-
-            resource.Roles = (resource.BookableByAll ? [] : accessRoles)
+            newOptions.CommitAll();
+            resource!.Roles = (resource.BookableByAll ? [] : accessRoles)
                 .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
                 .ToList();
 
@@ -361,33 +356,11 @@ else if (resource is not null)
         ClearRowErrors(ResourceFields.OptionPrefix);
     }
 
-    private void AddNewOption() => resource!.NewOptions.Add(new NewResourceOption());
-
-    private void RemoveNewOption(int index)
-    {
-        pendingValues.Remove(resource!.NewOptions[index]);
-        resource.NewOptions.RemoveAt(index);
-        ClearRowErrors(ResourceFields.NewOptionPrefix);
-    }
-
-    private string PendingValue(NewResourceOption row) => pendingValues.GetValueOrDefault(row, "");
-
-    /// <summary>Adds the typed value as a chip; empty input and values already added are ignored.</summary>
-    private void AddValue(NewResourceOption row)
-    {
-        var value = PendingValue(row).Trim();
-        pendingValues[row] = "";
-        if (value.Length > 0 && !row.Values.Contains(value, StringComparer.OrdinalIgnoreCase))
-        {
-            row.Values.Add(value);
-        }
-    }
-
-    private void ValueKeyDown(KeyboardEventArgs e, NewResourceOption row)
+    private void CommitOnEnter(KeyboardEventArgs e, NewResourceOption row)
     {
         if (e.Key == "Enter")
         {
-            AddValue(row);
+            newOptions.Commit(row);
         }
     }
 }

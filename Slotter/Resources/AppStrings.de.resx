@@ -3893,9 +3893,6 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
     <value>Nach jeder Ausprägung Enter drücken. Wird beim Speichern mit Preis 0 für alle angelegt; ändern auf der Seite der Variante.</value>
   </data>
-  <data name="Res_Form_NewOptionAddValue" xml:space="preserve">
-    <value>Ausprägung hinzufügen</value>
-  </data>
   <data name="Res_Form_OpenOption" xml:space="preserve">
     <value>Seite der Variante öffnen</value>
   </data>
