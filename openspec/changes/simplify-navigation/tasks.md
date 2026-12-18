@@ -8,6 +8,10 @@
 - [ ] 2.1 Helper that checks whether the principal may open a local path, with unit tests (permitted page, forbidden page, unknown path, page without policy)
 - [ ] 2.2 Use it in the sign-in redirects (local, LDAP, OIDC); verified by the "Page the user may not open" scenario and the existing return URL scenarios
 
+## 3. Home page
+
+- [ ] 3.1 Hide "Book a resource" for visitors who are not signed in; verified by the "Visitor without book action" scenario
+
 ## Workflow follow-up
 
 - Human review, then `openspec archive simplify-navigation` and spec links in `docs/` to `openspec/specs/`.

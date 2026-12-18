@@ -10,7 +10,7 @@ Management pages sit in a collapsible "Administration" group, so staff need an e
 - Entries stay filtered by permission; a heading is hidden without any of its entries.
 - After sign-in, a return URL to a page the user may not open leads to the home page (#53).
 
-Already in place (no change): the home page shows "Book a resource" only to holders of "Book resources" or "Book for others" (home-page, "Actions on the home page").
+- The home page no longer shows "Book a resource" to visitors who are not signed in; signed-in users see it only with "Book resources" or "Book for others" (unchanged).
 
 ## Capabilities
 
@@ -24,10 +24,11 @@ None.
 - `data-cleanup-ui`, `user-management-ui`: "Navigation entry" names the heading; scenarios no longer open a group.
 - `blocked-time-management-ui`: "Navigation entry" moves "Blocked times" to the entries for daily work.
 - `access-control`: "Return to the requested page after sign-in" leads to the home page if the user may not open the page.
+- `home-page`: "Actions on the home page" no longer shows "Book a resource" to visitors.
 
 ## Impact
 
-- `NavMenu.razor`, `AdminNavGroup.razor` (category headings plus top-level entries), AGENTS.md convention for navigation entries.
+- `NavMenu.razor`, `AdminNavGroup.razor`, home page actions (category headings plus top-level entries), AGENTS.md convention for navigation entries.
 - Sign-in redirect (local login, LDAP, OIDC callbacks) checks the target page's authorization.
 - Acceptance steps "opens the "Administration" group"; new scenario for the return URL.
 - `docs/features/` pages that describe the menu.
