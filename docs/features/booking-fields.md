@@ -21,7 +21,7 @@ Answers keep the label they were given with. Changing or removing a field does n
 
 ## When booking
 
-The details step of [**Book**](bookings.md#book) and the staff edit form show the fields of the selected resources; for **any** of a group, those of the chosen resource. The booking page, its history and the confirmation email list the answers.
+The details step of [**Book**](bookings.md#book) and the staff edit form show the fields of the selected resource; for **any** of a group, those of the chosen resource. The booking page, its history and the confirmation email list the answers.
 
 ## Feedback and completion
 

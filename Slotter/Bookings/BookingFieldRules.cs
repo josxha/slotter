@@ -96,25 +96,13 @@ public static class BookingFieldRules
     }
 
     /// <summary>
-    /// Fields of <paramref name="phase"/> for a booking of <paramref name="resources"/>: per resource the fields of its group (each group
-    /// once), then its own, each by position. Expects <see cref="Resource.BookingFields"/> and the group's fields loaded.
+    /// Fields of <paramref name="phase"/> for a booking of <paramref name="resource"/>: the fields of its group, then its own, each by
+    /// position. Expects <see cref="Resource.BookingFields"/> and the group's fields loaded.
     /// </summary>
-    public static List<BookingField> For(IEnumerable<Resource> resources, BookingFieldPhase phase)
-    {
-        var result = new List<BookingField>();
-        var groups = new HashSet<int>();
-        foreach (var resource in resources)
-        {
-            if (resource.Group is { } group && groups.Add(group.Id))
-            {
-                result.AddRange(group.BookingFields.Where(f => f.Phase == phase).OrderBy(f => f.Position));
-            }
-
-            result.AddRange(resource.BookingFields.Where(f => f.Phase == phase).OrderBy(f => f.Position));
-        }
-
-        return result;
-    }
+    public static List<BookingField> For(Resource resource, BookingFieldPhase phase) =>
+        (resource.Group?.BookingFields ?? []).Where(f => f.Phase == phase).OrderBy(f => f.Position)
+            .Concat(resource.BookingFields.Where(f => f.Phase == phase).OrderBy(f => f.Position))
+            .ToList();
 
     /// <summary>Feedback fields <paramref name="giver"/> answers: for the user "user" and "both", for staff "staff" and "both".</summary>
     public static List<BookingField> AnsweredBy(IEnumerable<BookingField> feedbackFields, BookingFieldGiver giver) =>

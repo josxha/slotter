@@ -121,20 +121,11 @@ public sealed partial class BookingService
         return new BookingResult([], booking.Id);
     }
 
-    /// <summary>Current feedback fields of the resources of <paramref name="booking"/>, in display order.</summary>
-    private async Task<List<BookingField>> FeedbackFieldsAsync(Booking booking, CancellationToken ct)
-    {
-        var list = new List<Bookables.Resource>();
-        foreach (var item in booking.Items.OrderBy(i => i.Id))
-        {
-            if (await resources.GetAsync(item.ResourceId, ct) is { } resource)
-            {
-                list.Add(resource);
-            }
-        }
-
-        return BookingFieldRules.For(list, BookingFieldPhase.Feedback);
-    }
+    /// <summary>Current feedback fields of the resource of <paramref name="booking"/>, in display order.</summary>
+    private async Task<List<BookingField>> FeedbackFieldsAsync(Booking booking, CancellationToken ct) =>
+        await resources.GetAsync(booking.ResourceId, ct) is { } resource
+            ? BookingFieldRules.For(resource, BookingFieldPhase.Feedback)
+            : [];
 
     /// <summary>What <paramref name="who"/> can do after the end of <paramref name="booking"/>.</summary>
     private async Task<BookingCompletion> CompletionAsync(ApplicationDbContext db, BookingActor who, Booking booking, CancellationToken ct)

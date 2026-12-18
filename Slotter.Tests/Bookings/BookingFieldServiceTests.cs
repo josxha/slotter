@@ -292,7 +292,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         });
 
         var resource = (await Resources.GetAsync(printer))!;
-        Assert.Equal(["Purpose", "Project", "Material colour"], BookingFieldRules.For([resource], BookingFieldPhase.Booking).Select(f => f.Label));
+        Assert.Equal(["Purpose", "Project", "Material colour"], BookingFieldRules.For(resource, BookingFieldPhase.Booking).Select(f => f.Label));
 
         var invalid = await groups.SaveAsync(Admin, new ResourceGroup { Name = "Other", BookingFields = [Text(" ")] });
         Assert.Equal([(ResourceIssueCodes.FieldLabelRequired, "BookingField[0]")], invalid.Errors.Select(e => (e.Code, e.Field)));

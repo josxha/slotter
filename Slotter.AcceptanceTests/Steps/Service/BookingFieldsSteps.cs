@@ -90,7 +90,7 @@ public sealed class BookingFieldData(SlotterDriver driver)
         IReadOnlyDictionary<string, string?>? fields = null)
     {
         await UserAsync(userName);
-        var request = new BookingRequest(driver.User(userName).Id, start, end, [new BookingRequestItem(driver.Resource(resource), [])], Fields: fields);
+        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), [], Fields: fields);
         BookingResult? result = null;
         var now = driver.Day(0, 9);
         await driver.Server.AtAsync(start < now ? start.AddDays(-1) : now, async () =>
@@ -228,7 +228,8 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     {
         await data.UserAsync(userName);
         var booking = (await data.DetailsAsync()).Booking;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.Items.Select(i => new BookingRequestItem(i.ResourceId, [])).ToList(),
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+            booking.Values.Select(v => v.ValueId).OfType<int>().ToList(),
             Fields: data.Values((label, value)));
         var result = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(userName), booking.Id, booking.ChangedAt, request));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));

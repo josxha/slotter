@@ -297,7 +297,7 @@
     }
 
     private List<BookingAttributeDefinition> FieldDefinitions() =>
-        BookingFieldRules.Definitions(BookingFieldRules.For(items.Select(i => i.Resource), BookingFieldPhase.Booking));
+        input is null ? [] : BookingFieldRules.Definitions(BookingFieldRules.For(input.Resource, BookingFieldPhase.Booking));
 
     private async Task RefreshAsync()
     {

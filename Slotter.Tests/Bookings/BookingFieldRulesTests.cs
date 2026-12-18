@@ -85,16 +85,15 @@ public sealed class BookingFieldRulesTests
     }
 
     [Fact]
-    public void Group_fields_come_first_and_once_per_group()
+    public void Group_fields_come_first()
     {
         var group = new ResourceGroup { Id = 1, BookingFields = [Field(1, "Purpose", position: 2), Field(2, "Project", position: 1), Field(3, "Defects", phase: BookingFieldPhase.Feedback)] };
         var printer = new Resource { Id = 10, Group = group, BookingFields = [Field(4, "Material colour")] };
-        var other = new Resource { Id = 11, Group = group, BookingFields = [Field(5, "Nozzle")] };
         var single = new Resource { Id = 12, BookingFields = [Field(6, "Room")] };
 
-        Assert.Equal(["Project", "Purpose", "Material colour", "Nozzle", "Room"],
-            BookingFieldRules.For([printer, other, single], BookingFieldPhase.Booking).Select(f => f.Label));
-        Assert.Equal(["Defects"], BookingFieldRules.For([printer], BookingFieldPhase.Feedback).Select(f => f.Label));
+        Assert.Equal(["Project", "Purpose", "Material colour"], BookingFieldRules.For(printer, BookingFieldPhase.Booking).Select(f => f.Label));
+        Assert.Equal(["Defects"], BookingFieldRules.For(printer, BookingFieldPhase.Feedback).Select(f => f.Label));
+        Assert.Equal(["Room"], BookingFieldRules.For(single, BookingFieldPhase.Booking).Select(f => f.Label));
     }
 
     [Fact]

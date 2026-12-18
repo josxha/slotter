@@ -81,7 +81,7 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
             {
                 UserId = user!.Id, BookedById = user.Id, Start = start, End = start.AddHours(1), CreatedAt = DateTime.UtcNow.AddDays(-3),
                 ScheduledAt = DateTime.UtcNow.AddDays(-3),
-                Items = [new BookingItem { ResourceId = resource.Id, ResourceName = "Camera" }],
+                ResourceId = resource.Id, ResourceName = "Camera",
                 FieldValues =
                 [
                     new BookingFieldValue
