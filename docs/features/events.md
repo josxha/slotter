@@ -34,13 +34,12 @@ Each row offers **Copy**, and **Cancel event** for scheduled events that have no
 
 1. Select **New event**, an event in the list, or **Copy** on an event.
 2. Enter name and, optionally, a description.
-3. Enter start and end date and time. Any minute is allowed, e.g. 09:45–11:15; slots and minimum durations of the resources do not apply. The start cannot lie in the past; a running event keeps its start when you change other values.
+3. Enter start and end date and time. Any minute is allowed, e.g. 09:45–11:15; slots and minimum durations of the resources do not apply. The start cannot lie in the past; a running event keeps its start when you change other values. Changing the start moves the end and keeps the duration; an end before the start moves the start.
 4. Optionally enter the number of places and a fee per participant (empty = free).
 5. Select the responsible user (default: you). Search by name, user name or email; only active accounts are offered.
 6. Select resources under **Uses** and **Blocks**. **Add group** adds all resources of a group. A resource can be in only one of the two lists.
 7. For resources with more than one instance, switch off **All n instances** and enter how many the event uses or blocks.
-8. Under **Registration**, switch on **Registration** to open the event for registration:
-    - **All signed-in users** or **Only holders of selected roles** (e.g. a basic introduction as prerequisite for an advanced one).
+8. Under **Registration**, choose **No registration required**, **All signed-in users can register** or **Only holders of selected roles can register** (e.g. a basic introduction as prerequisite for an advanced one; select the roles). With registration:
     - **Role on completion**: optional role that participants get when marked as completed. Only roles whose permissions you hold yourself; not "Administrator".
     - **Registration questions**: up to 10 questions of type checkbox, text or selection, each optional or required, with an optional link.
 9. Save.

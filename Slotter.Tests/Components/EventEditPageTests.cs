@@ -72,6 +72,49 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Start_and_end_keep_the_duration()
+    {
+        var page = Render();
+
+        await FillAsync(page, "Start time", "13:00");
+        Assert.Equal("14:00", Field(page, "End time").GetAttribute("value"));
+
+        await FillAsync(page, "End time", "12:30");
+        Assert.Equal("11:30", Field(page, "Start time").GetAttribute("value"));
+
+        await FillAsync(page, "End time", "15:00");
+        Assert.Equal("11:30", Field(page, "Start time").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Running_event_keeps_its_start_when_the_end_is_moved_before_it()
+    {
+        Clock.SetLocal(Monday.AddHours(12));
+        var id = await EventAsync("Laser introduction", Monday.AddHours(13), Monday.AddHours(15));
+        Clock.SetLocal(Monday.AddHours(14));
+        var page = Render(id);
+
+        await FillAsync(page, "End time", "12:00");
+
+        Assert.Equal("13:00", Field(page, "Start time").GetAttribute("value"));
+        Assert.Equal("12:00", Field(page, "End time").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task No_registration_hides_the_settings()
+    {
+        var page = Render();
+        Assert.Empty(page.FindAll("[data-testid='completion-role']"));
+
+        await ChooseAsync(page, "All signed-in users can register");
+        Assert.NotEmpty(page.FindAll("[data-testid='completion-role']"));
+        Assert.Empty(page.FindAll("[data-testid='access-role-select']"));
+
+        await ChooseAsync(page, "No registration required");
+        Assert.Empty(page.FindAll("[data-testid='completion-role']"));
+    }
+
+    [Fact]
     public async Task Missing_name_is_marked()
     {
         var page = Render();
@@ -134,7 +177,6 @@ public sealed class EventEditPageTests : PageTestContext
         await FillAsync(page, "Name", "Laser introduction");
         await InOpeningHoursAsync(page);
         await SelectAsync(page, "Uses", "Laser cutter");
-        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await SelectAsync(page, "Who may register", "Members");
 
@@ -167,7 +209,6 @@ public sealed class EventEditPageTests : PageTestContext
     {
         var page = Render();
         await FillAsync(page, "Name", "Laser introduction");
-        await SwitchAsync(page, "Registration", true);
         await page.InvokeAsync(() => page.Find("input[data-testid='access-roles']").ClickAsync(new()));
         await ClickAsync(page, "Add question");
         await SelectAsync(page, "Type", "Text");
