@@ -1,12 +1,22 @@
 ## ADDED Requirements
 
 ### Requirement: Booking ID and interval in lists
-The views "My bookings" and "All bookings" SHALL show the ID of each booking. The text search of "All bookings" SHALL also find a booking by its ID. Both views SHALL show each interval as date, start time and end time in the short format of the UI language, e.g. "14.01.2030 09:00–11:00" in German, and with the end date if the booking ends on a later day, e.g. "14.01.2030 09:00 – 15.01.2030 11:00".
+The view "All bookings" SHALL show the ID of each booking; "My bookings" SHALL NOT show it. The booking details page SHALL show the ID to every user who may open it. The text search of "All bookings" SHALL also find a booking by its ID. Both views SHALL show each interval as date, start time and end time in the short format of the UI language, e.g. "14.01.2030 09:00–11:00" in German, and with the end date if the booking ends on a later day, e.g. "14.01.2030 09:00 – 15.01.2030 11:00".
 
-#### Scenario: ID in my bookings
+#### Scenario: No ID in my bookings
 - **GIVEN** "jdoe" has a booking with ID 42
 - **WHEN** "jdoe" opens `/bookings`
-- **THEN** the booking shows the ID 42
+- **THEN** the booking does not show its ID
+
+#### Scenario: ID in all bookings
+- **GIVEN** "desk" holds "View bookings" and bookings with ID 42 and 43 exist
+- **WHEN** "desk" opens "All bookings"
+- **THEN** the bookings show the IDs 42 and 43
+
+#### Scenario: ID on the details page
+- **GIVEN** "jdoe" has a booking with ID 42
+- **WHEN** "jdoe" opens its details page
+- **THEN** the details page shows the ID 42
 
 #### Scenario: Search by ID
 - **GIVEN** "desk" holds "View bookings" and bookings with ID 42 and 43 exist

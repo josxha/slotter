@@ -67,7 +67,6 @@ else
         <MudTable Items="bookings" Hover="true" Dense="true" Loading="loading" RowStyle="cursor:pointer"
                   OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
             <HeaderContent>
-                <MudTh>@L["Booking_Field_Id"]</MudTh>
                 <MudTh>@L["Booking_Field_Interval"]</MudTh>
                 <MudTh>@L["Booking_Field_Resource"]</MudTh>
                 <MudTh Style="text-align:right">@L["Booking_Field_Total"]</MudTh>
@@ -75,7 +74,6 @@ else
                 <MudTh></MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="@L["Booking_Field_Id"]">@context.Id</MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Interval"]">
                     <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.ShortInterval(context.Start, context.End)</MudLink>
                 </MudTd>

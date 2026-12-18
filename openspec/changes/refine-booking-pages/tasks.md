@@ -1,7 +1,8 @@
 ## 1. Lists
 
 - [x] 1.1 `BookingFormat.ShortInterval` with unit tests (same day, over days, midnight end; de and en)
-- [x] 1.2 ID column and short interval in "My bookings" and "All bookings"; ID search in the query with a service test; verified by bindings for the four "Booking ID and interval in lists" scenarios
+- [x] 1.2 Short interval in "My bookings" and "All bookings"; ID column in "All bookings" only; ID search in the query with a service test
+- [x] 1.3 ID row on the booking details page; bUnit tests for the ID in both lists and on the details page; verified by bindings for the six "Booking ID and interval in lists" scenarios
 
 ## 2. Booking page
 

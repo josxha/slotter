@@ -207,11 +207,13 @@ booking-ui: From the calendar
 booking-ui: Fully booked day
 booking-ui: German page
 booking-ui: Group filter
-booking-ui: ID in my bookings
+booking-ui: ID in all bookings
+booking-ui: ID on the details page
 booking-ui: Interval on one day
 booking-ui: Interval over two days
 booking-ui: My bookings of the responsible user
 booking-ui: Navigation entry and title
+booking-ui: No ID in my bookings
 booking-ui: No any with one resource
 booking-ui: No tab for bookings made for others
 booking-ui: Notice with conflict

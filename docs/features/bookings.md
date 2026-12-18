@@ -23,17 +23,17 @@ After saving, the booking page opens and a confirmation email is sent to the use
 
 ## Bookings
 
-Path: **Bookings** (`/bookings`). Lists your bookings that have not ended, by start, with ID and time, e.g. "1/14/2030 9:00 AM–11:00 AM"; the end date is added when a booking ends on a later day. **Show cancelled** includes cancelled bookings. Select a booking to open it.
+Path: **Bookings** (`/bookings`). Lists your bookings that have not ended, by start, with time, e.g. "1/14/2030 9:00 AM–11:00 AM"; the end date is added when a booking ends on a later day. **Show cancelled** includes cancelled bookings. Select a booking to open it.
 
 Below, **Events** lists your [event registrations](events.md#register) for events that have not ended, with a link to the event page. With **Show cancelled**, cancelled registrations are listed with their reason.
 
 ## All bookings
 
-Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users, by start, 25 per page. Filters: from and to date (default from today), resource, search (username, email, full name or booking ID), payment status and **Show cancelled**.
+Holders of "View bookings" and administrators see the tabs **My bookings** and **All bookings** on **Bookings**. **All bookings** lists the bookings of all users with their ID, by start, 25 per page. Filters: from and to date (default from today), resource, search (username, email, full name or booking ID), payment status and **Show cancelled**.
 
 ## Booking page
 
-`/bookings/<id>` shows time, user, booking user, note, attributes, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
+`/bookings/<id>` shows the booking ID (e.g. for a cost centre form), time, user, booking user, note, attributes, reminder setting, cancellation deadline, the resource with option values and price. Open to the user the booking is for, holders of "View bookings" and administrators. "Book for others" alone does not open bookings of other users, also not bookings you made for them.
 
 **History** lists the creation, every change and the cancellation with time and the user who made it, newest first. Open an entry to see the changed fields: removed lines in red with `−`, added lines in green with `+`. Changes made before the history existed are not listed.
 

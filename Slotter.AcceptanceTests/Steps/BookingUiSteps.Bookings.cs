@@ -224,15 +224,26 @@ public sealed partial class BookingUiSteps
         Assert.Equal(second, await driver.BookAsync("jdoe", Prusa, At("14:00"), At("15:00")));
     }
 
-    [When(@"^""(\w+)"" searches ""([^""]+)"" in ""All bookings""$")]
-    public async Task SearchesAllBookings(string userName, string text)
+    [When(@"^""(\w+)"" opens ""All bookings""$")]
+    public async Task OpensAllBookings(string userName)
     {
         await driver.SignInAsync(userName);
         var page = await driver.GotoAsync("/bookings");
         await page.GetByRole(AriaRole.Tab, new() { Name = driver.Text("MyBookings_All") }).ClickAsync();
         await Expect(AllRows(page)).ToHaveCountAsync(2);
-        await page.GetByLabel(driver.Text("AllBookings_Search")).FillAsync(text);
     }
+
+    [When(@"^""(\w+)"" searches ""([^""]+)"" in ""All bookings""$")]
+    public async Task SearchesAllBookings(string userName, string text)
+    {
+        await OpensAllBookings(userName);
+        await (await driver.PageAsync()).GetByLabel(driver.Text("AllBookings_Search")).FillAsync(text);
+    }
+
+    [Then(@"^the bookings show the IDs (\d+) and (\d+)$")]
+    public async Task BookingsShowIds(int first, int second) =>
+        await Expect(Cell(AllRows(await driver.PageAsync()), "Booking_Field_Id"))
+            .ToHaveTextAsync([first.ToString(System.Globalization.CultureInfo.InvariantCulture), second.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
 
     [Then(@"^only the booking with ID (\d+) is listed$")]
     public async Task OnlyBookingWithId(int id)
@@ -242,12 +253,25 @@ public sealed partial class BookingUiSteps
         await Expect(Cell(rows, "Booking_Field_Id")).ToHaveTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    [Then(@"^the booking shows the ID (\d+)$")]
-    public async Task BookingShowsId(int id)
+    /// <summary>The list has no ID column, and no cell holds the ID alone.</summary>
+    [Then(@"^the booking does not show its ID$")]
+    public async Task BookingShowsNoId()
     {
-        var rows = MyRows(await driver.PageAsync());
+        var page = await driver.PageAsync();
+        var rows = MyRows(page);
         await Expect(rows).ToHaveCountAsync(1);
-        await Expect(Cell(rows, "Booking_Field_Id")).ToHaveTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await Expect(page.Locator(".mud-table").First.Locator("th").GetByText(driver.Text("Booking_Field_Id"), new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Cell(rows, "Booking_Field_Id")).ToHaveCountAsync(0);
+        await Expect(rows.Locator("td").GetByText(driver.LastBookingId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), new() { Exact = true }))
+            .ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the details page shows the ID (\d+)$")]
+    public async Task DetailsShowId(int id)
+    {
+        var row = (await driver.PageAsync()).GetByTestId("booking-id");
+        await Expect(row.Locator("th")).ToHaveTextAsync(driver.Text("Booking_Field_Id"));
+        await Expect(row.Locator("td")).ToHaveTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>The spec names the app's Monday; the resource is open around the clock.</summary>
