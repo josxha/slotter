@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Resource selection
-The booking page SHALL show the resources the user the booking is for may book for selection of one resource, with a group filter; selected groups limit the shown resources, selected resources stay shown. `/book?resource={id}` SHALL preselect that resource. When staff change a booking, the edit form SHALL list the resources and option values the booking's user may use, or all with "Book without access"; resources already on the booking SHALL stay selectable.
+The booking page SHALL offer the resources the user the booking is for may book, with a group filter; selected groups limit the shown resources, the selected resource stays shown. Exactly one resource SHALL be selected; selecting another SHALL deselect the previous one. `/book?resource={id}` SHALL preselect it. The staff edit form SHALL list the resources and values the booking's user may use, or all with "Book without access", and the booking's resource.
 
 #### Scenario: Only bookable resources
 - **GIVEN** "jdoe" holds "Book resources" and has access to "Prusa MK4" but not to "Laser cutter"
@@ -17,6 +17,11 @@ The booking page SHALL show the resources the user the booking is for may book f
 - **GIVEN** value "Resin" is restricted to a role of "jdoe" that "assistant" does not have
 - **WHEN** "assistant" edits a booking of "jdoe" for "Prusa MK4"
 - **THEN** "Resin" is offered for "Material"
+
+#### Scenario: Another resource replaces the selection
+- **GIVEN** "Prusa MK4" is selected
+- **WHEN** the user selects "Laser cutter"
+- **THEN** only "Laser cutter" is selected
 
 #### Scenario: Preselected resource
 - **WHEN** the user opens `/book?resource=3`

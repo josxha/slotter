@@ -4,7 +4,7 @@ A booking can hold several resources for one interval (all or nothing, decision 
 
 ## What Changes
 
-- **BREAKING** A booking holds exactly one resource with its option values. Saving a booking with no or several resources is rejected.
+- **BREAKING** A booking holds exactly one resource with its option values. The booking page and the edit form select exactly one resource: selecting another one replaces the selection.
 - The booking page selects one resource or "any" of one group. Users who need several resources at the same time create one booking per resource; the all-or-nothing guarantee of decision 023 is dropped.
 - Rules that combine resources are removed: shortest slot length for "start not in the past", longest cancellation deadline, one booking in several calendar rows, a booking losing one of its resources when a resource is deleted.
 - Deleting a resource deletes its bookings; upcoming ones get the cancellation email.
