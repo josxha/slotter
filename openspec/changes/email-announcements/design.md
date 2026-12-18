@@ -9,6 +9,8 @@ Announcements are saved by the announcement service and shown on the home page. 
 - **Language**: the email uses the UI language of the sending staff member's request, since accounts store no language preference. Text and title are shown as entered.
 - **Event log**: type `AnnouncementSent` with title and recipient count.
 
+- **Count**: `EmailRecipients` and the event log count the emails the email service accepted; with email disabled nothing is sent and the count is 0.
+
 ## Risks / Trade-offs
 
-- [Many recipients make the save slow] → send after the response via a fire-and-forget task with its own scope; recorded result in the event log. Decision taken during implementation if inline sending exceeds a few seconds in tests with 500 recipients.
+- [Many recipients make the save slow] → sending stays inline after the save (no queue exists). If it gets too slow, move it to a background task with its own scope; the stored count and the event log entry stay the same.

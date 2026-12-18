@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Announcements;
@@ -184,6 +186,165 @@ public sealed class AnnouncementsSteps(SlotterDriver driver, ServiceSteps servic
         var shown = _shown["visitor"];
         Assert.Equal([("House rules", true, false), ("New resin", false, true)], shown.Select(a => (a.Title, a.Pinned, a.IsNew)));
         Assert.Equal(from, shown[1].Since);
+    }
+
+    // --- Email ---
+
+    private int _emailsBefore;
+
+    private IEnumerable<Slotter.Email.EmailMessage> Announcements =>
+        driver.Server.Emails.Sent.Skip(_emailsBefore).Where(m => m.Type == Slotter.Email.EmailTypes.Announcement);
+
+    private async Task SetLastActivityAsync(string userName, int daysAgo)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [], act: false);
+        }
+
+        var id = driver.User(userName).Id;
+        var at = driver.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime.AddDays(-daysAgo);
+        await using var db = await driver.DbAsync();
+        await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastActivityAt, at));
+    }
+
+    private async Task CreateWithEmailAsync(Announcement announcement, AnnouncementEmail? email)
+    {
+        var actor = await EditorAsync();
+        _emailsBefore = driver.Server.Emails.Sent.Count;
+        _result = await driver.WithAsync<AnnouncementService, AnnouncementResult>(s => s.SaveAsync(actor, announcement, email));
+        Assert.True(_result.Succeeded, string.Join(", ", _result.Errors.Select(e => e.Code)));
+        _announcement = _result.Id;
+    }
+
+    [Given(@"^""(\w+)"" holds ""(\w+)"" and ""(\w+)"" does not$")]
+    public async Task HoldsRole(string member, string role, string other)
+    {
+        await driver.CreateRoleAsync(role, [], member);
+        await driver.CreateUserAsync(other, [], act: false);
+    }
+
+    [Given(@"^""(\w+)"" was last active (\d+) days ago and ""(\w+)"" (\d+) days ago$")]
+    public async Task LastActive(string first, int firstDays, string second, int secondDays)
+    {
+        await SetLastActivityAsync(first, firstDays);
+        await SetLastActivityAsync(second, secondDays);
+    }
+
+    [Given(@"^""(\w+)"" was last active (\d+) days ago and has a booking made for him (\d+) days ago$")]
+    public async Task ActiveThroughBooking(string userName, int lastActive, int bookedDaysAgo)
+    {
+        await SetLastActivityAsync(userName, lastActive);
+        await driver.CreateResourceAsync("Laser cutter");
+        var request = new Slotter.Bookings.BookingRequest(driver.User(userName).Id, driver.Day(0, 13), driver.Day(0, 14),
+            [new Slotter.Bookings.BookingRequestItem(driver.Resource("Laser cutter"), [])]);
+        await driver.Server.AtAsync(driver.Day(-bookedDaysAgo, 9), async () =>
+        {
+            var result = await driver.WithAsync<Slotter.Bookings.BookingService, Slotter.Bookings.BookingResult>(async s =>
+                await s.CreateAsync(await driver.AdministratorAsync(), request));
+            Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        });
+    }
+
+    [Given(@"^""(\w+)"" is deactivated$")]
+    public async Task Deactivated(string userName)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [], act: false);
+        }
+
+        var id = driver.User(userName).Id;
+        await using var db = await driver.DbAsync();
+        await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.IsDeactivated, true));
+    }
+
+    [When(@"^an authorized user creates an announcement for role ""(\w+)"" with ""Send by email""$")]
+    public Task CreatesForRole(string role)
+    {
+        var announcement = New("Staff meeting", AnnouncementAudience.Roles);
+        announcement.Roles = [new AnnouncementRole { RoleId = driver.RoleId(role) }];
+        return CreateWithEmailAsync(announcement, new AnnouncementEmail());
+    }
+
+    private Task CreatesForAllAsync(string audience, int? days) =>
+        CreateWithEmailAsync(New("Closed on Friday", audience == "everyone" ? AnnouncementAudience.Everyone : AnnouncementAudience.SignedIn),
+            new AnnouncementEmail(days));
+
+    [When(@"^an authorized user creates an announcement for (everyone|all signed-in users) with ""Send by email""$")]
+    public Task CreatesForAll(string audience) => CreatesForAllAsync(audience, null);
+
+    [When(@"^an authorized user creates an announcement for (everyone|all signed-in users) with ""Send by email"" for users active in the last (\d+) days$")]
+    public Task CreatesForActive(string audience, int days) => CreatesForAllAsync(audience, days);
+
+    [When(@"^an authorized user creates an announcement without ""Send by email""$")]
+    public async Task CreatesWithoutEmail()
+    {
+        await driver.CreateUserAsync("jdoe", [], act: false);
+        await CreateWithEmailAsync(New("Closed on Friday"), null);
+    }
+
+    [Given(@"^an announcement that was sent by email$")]
+    public async Task SentAnnouncement()
+    {
+        await driver.CreateUserAsync("jdoe", [], act: false);
+        await CreateWithEmailAsync(New("Closed on Friday"), new AnnouncementEmail());
+        Assert.NotEmpty(Announcements);
+    }
+
+    [When(@"^an authorized user changes its text$")]
+    public async Task ChangesText()
+    {
+        var announcement = (await driver.WithAsync<AnnouncementService, Announcement?>(s => s.GetAsync(_announcement!.Value)))!;
+        announcement.Text = "Changed.";
+        var actor = await EditorAsync();
+        _emailsBefore = driver.Server.Emails.Sent.Count;
+        _result = await driver.WithAsync<AnnouncementService, AnnouncementResult>(s => s.SaveAsync(actor, announcement, new AnnouncementEmail()));
+        Assert.True(_result.Succeeded);
+    }
+
+    /// <summary>The audience is a role with exactly that many members.</summary>
+    [When(@"^an authorized user creates ""([^""]+)"" with ""Send by email"" and (\d+) accounts receive it$")]
+    public async Task CreatesAndSends(string title, int count)
+    {
+        var members = Enumerable.Range(1, count).Select(i => $"member{i}").ToArray();
+        var role = await driver.CreateRoleAsync("Members", [], members);
+        var announcement = New(title, AnnouncementAudience.Roles);
+        announcement.Roles = [new AnnouncementRole { RoleId = role }];
+        await CreateWithEmailAsync(announcement, new AnnouncementEmail());
+        Assert.Equal(count, Announcements.Count());
+    }
+
+    [Then(@"^""(\w+)"" receives an email with the title and text$")]
+    public void ReceivesTitleAndText(string userName)
+    {
+        var message = Assert.Single(Announcements, m => m.To.Address == $"{userName}@example.org");
+        Assert.Equal("Staff meeting", message.Subject);
+        Assert.Contains("Details follow.", message.TextBody);
+    }
+
+    [Then(@"^""(\w+)"" receives no email$")]
+    public void ReceivesNoEmail(string userName) => Assert.DoesNotContain(Announcements, m => m.To.Address == $"{userName}@example.org");
+
+    [Then(@"^""(\w+)"" receives the email$")]
+    public void ReceivesEmail(string userName) => Assert.Contains(Announcements, m => m.To.Address == $"{userName}@example.org");
+
+    [Then(@"^""(\w+)"" receives the email and ""(\w+)"" does not$")]
+    public void ReceivesOnlyFirst(string first, string second)
+    {
+        ReceivesEmail(first);
+        ReceivesNoEmail(second);
+    }
+
+    [Then(@"^no email is sent$")]
+    public void NoEmail() => Assert.Empty(Announcements);
+
+    [Then(@"^the event log contains ""Announcement sent"" with ""([^""]+)"" and (\d+) recipients$")]
+    public async Task SentLogged(string title, int count)
+    {
+        var entry = Assert.Single(await service.EventEntriesAsync(), e => e.Category == EventCategory.Announcements && e.Type == EventTypes.Announcements.Sent);
+        Assert.Equal((title, count.ToString(System.Globalization.CultureInfo.InvariantCulture)), (entry.SubjectName, entry.Details[EventDetailKeys.Count]));
+        Assert.Contains(await service.EventLogAsync(), e => e.Contains(title) && e.Contains($"{count} accounts"));
     }
 
     // --- Events ---

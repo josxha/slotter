@@ -12,7 +12,10 @@ Announcements are short notes on the home page, for example "Closed on Friday" o
     - **Everyone**: also visitors who are not signed in.
     - **All signed-in users**.
     - **Selected roles**: only holders of one of the roles, e.g. "Staff".
-6. Save.
+6. Optionally switch on **Send by email** (new announcements only). The email goes once, when saving, to the active accounts with an email address in the audience. **Only users active in the last N days** limits it to accounts with a sign-in or use of the app, a booking made for them or an attended event in that period.
+7. Save.
+
+An existing announcement shows whether and when it was sent by email. Editing it does not send it again. Each sending is recorded in the [event log](event-log.md) with the number of recipients.
 
 The list shows all announcements, including those not yet visible and expired ones.
 
@@ -21,5 +24,7 @@ The list shows all announcements, including those not yet visible and expired on
 The home page shows the announcements for the viewer: pinned ones first, then the newest. Announcements whose first day is at most 7 days ago are marked **New**.
 
 ## Rules
+
+Email rules: [announcement email in the announcements spec](https://github.com/josxha/slotter/blob/main/openspec/changes/email-announcements/specs/announcements/spec.md).
 
 [announcements spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements/spec.md), [UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements-ui/spec.md).

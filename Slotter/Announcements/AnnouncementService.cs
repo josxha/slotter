@@ -15,6 +15,10 @@ public sealed record AnnouncementResult(IReadOnlyList<AnnouncementIssue> Errors,
     public static AnnouncementResult Fail(AnnouncementIssueCode code, string field = AnnouncementFields.General) => new([new(code, field)]);
 }
 
+/// <summary>"Send by email" for a new announcement.</summary>
+/// <param name="ActiveDays">Only accounts active in this many days (1–<see cref="AnnouncementRules.MaxActiveDays"/>); null = all.</param>
+public sealed record AnnouncementEmail(int? ActiveDays = null);
+
 /// <summary>An announcement as the home page shows it.</summary>
 public sealed record ShownAnnouncement(int Id, string Title, string Text, DateOnly Since, bool Pinned, bool IsNew);
 
@@ -29,7 +33,8 @@ public sealed class AnnouncementService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissions,
     LocalClock clock,
-    IEventRecorder events)
+    IEventRecorder events,
+    AnnouncementEmailSender emails)
 {
     /// <summary>Announcements that apply to <paramref name="viewer"/> today, in display order. Visitors who are not signed in see audience "Everyone".</summary>
     public async Task<List<ShownAnnouncement>> GetShownAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
@@ -73,8 +78,12 @@ public sealed class AnnouncementService(
         return roles.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>Creates (<see cref="Announcement.Id"/> = 0) or updates an announcement.</summary>
-    public async Task<AnnouncementResult> SaveAsync(ClaimsPrincipal actor, Announcement input, CancellationToken ct = default)
+    /// <summary>
+    /// Creates (<see cref="Announcement.Id"/> = 0) or updates an announcement. A new announcement with <paramref name="email"/> is then
+    /// sent once to its audience; <paramref name="email"/> is ignored when editing.
+    /// </summary>
+    public async Task<AnnouncementResult> SaveAsync(ClaimsPrincipal actor, Announcement input, AnnouncementEmail? email = null,
+        CancellationToken ct = default)
     {
         if (!await MayManageAsync(actor, ct))
         {
@@ -82,6 +91,16 @@ public sealed class AnnouncementService(
         }
 
         var issues = AnnouncementRules.NormalizeAndValidate(input);
+        if (input.Id != 0)
+        {
+            email = null;
+        }
+
+        if (email is not null)
+        {
+            issues.AddRange(AnnouncementRules.ValidateEmail(email));
+        }
+
         if (issues.Count > 0)
         {
             return new AnnouncementResult(issues);
@@ -122,6 +141,17 @@ public sealed class AnnouncementService(
         await db.SaveChangesAsync(ct);
 
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Announcements.Created : EventTypes.Announcements.Changed, entity);
+        if (email is not null)
+        {
+            // Sent after the save: a failed send is recorded by the email service and does not undo the announcement.
+            var sent = await emails.SendAsync(entity, email.ActiveDays, ct);
+            entity.EmailSentAt = clock.UtcNow;
+            entity.EmailRecipients = sent;
+            await db.SaveChangesAsync(ct);
+            await RecordAsync(actor, EventTypes.Announcements.Sent, entity,
+                new Dictionary<string, string> { [EventDetailKeys.Count] = sent.ToString(CultureInfo.InvariantCulture) });
+        }
+
         return new AnnouncementResult([], entity.Id);
     }
 
@@ -148,7 +178,7 @@ public sealed class AnnouncementService(
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && await permissions.HasPermissionAsync(userId, Permissions.ManageAnnouncements, ct);
 
-    private Task RecordAsync(ClaimsPrincipal actor, string type, Announcement announcement) =>
+    private Task RecordAsync(ClaimsPrincipal actor, string type, Announcement announcement, IReadOnlyDictionary<string, string>? details = null) =>
         events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Announcements, type, EventActor.From(actor),
-            new EventSubject(SubjectTypes.Announcement, announcement.Id.ToString(CultureInfo.InvariantCulture), announcement.Title)));
+            new EventSubject(SubjectTypes.Announcement, announcement.Id.ToString(CultureInfo.InvariantCulture), announcement.Title), details));
 }
