@@ -143,10 +143,14 @@ event-management-ui: Abort
 event-management-ui: Cancel from the list
 event-management-ui: Cancelled event
 event-management-ui: Default filter
+event-management-ui: End before the start
 event-management-ui: Entry for participants
 event-management-ui: Entry shown
 event-management-ui: German page
 event-management-ui: Instances per resource
+event-management-ui: Longer event
+event-management-ui: Move the start
+event-management-ui: Move the start time
 event-management-ui: Next introduction date
 event-management-ui: Odd end time
 event-management-ui: Participant opens the overview
@@ -158,8 +162,10 @@ event-registration-ui: Add a quiz question
 event-registration-ui: Full event
 event-registration-ui: German event page
 event-registration-ui: Mark completed
+event-registration-ui: No registration hides the settings
 event-registration-ui: Register from the event page
 event-registration-ui: Restricted event hidden
+event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration

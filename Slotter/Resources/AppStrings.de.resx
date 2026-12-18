@@ -3424,8 +3424,14 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Event_RegistrationHelp" xml:space="preserve">
     <value>Angemeldete Nutzer können sich auf der Veranstaltungsseite anmelden. Die Plätze begrenzen die Anmeldungen.</value>
   </data>
-  <data name="Event_AccessRoles" xml:space="preserve">
-    <value>Nur Inhaber ausgewählter Rollen</value>
+  <data name="Event_Registration_None" xml:space="preserve">
+    <value>Keine Anmeldung erforderlich</value>
+  </data>
+  <data name="Event_Registration_AllUsers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer können sich anmelden</value>
+  </data>
+  <data name="Event_Registration_Roles" xml:space="preserve">
+    <value>Nur Inhaber ausgewählter Rollen können sich anmelden</value>
   </data>
   <data name="Event_CompletionRoleHelp" xml:space="preserve">
     <value>Teilnehmende erhalten diese Rolle, wenn du sie als abgeschlossen markierst. Nur Rollen, deren Rechte du hast.</value>

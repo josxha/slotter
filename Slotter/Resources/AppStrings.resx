@@ -3424,8 +3424,14 @@ this is a reminder of an event you registered for.
   <data name="Event_RegistrationHelp" xml:space="preserve">
     <value>Signed-in users can register on the event page. Places limit the registrations.</value>
   </data>
-  <data name="Event_AccessRoles" xml:space="preserve">
-    <value>Only holders of selected roles</value>
+  <data name="Event_Registration_None" xml:space="preserve">
+    <value>No registration required</value>
+  </data>
+  <data name="Event_Registration_AllUsers" xml:space="preserve">
+    <value>All signed-in users can register</value>
+  </data>
+  <data name="Event_Registration_Roles" xml:space="preserve">
+    <value>Only holders of selected roles can register</value>
   </data>
   <data name="Event_CompletionRoleHelp" xml:space="preserve">
     <value>Participants get this role when you mark them as completed. Only roles whose permissions you hold.</value>

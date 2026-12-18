@@ -112,6 +112,41 @@ public sealed class EventSteps(SlotterDriver driver)
         await SelectAsync(page, EventResourceMode.Block, Laser);
     }
 
+    /// <summary>Opens the new event form with start and end on the coming Monday (today if it is Monday) or the following days.</summary>
+    [Given(@"^the event form shows start (\w+) (\d\d:\d\d) and end (\w+) (\d\d:\d\d)$")]
+    public async Task FormShows(string startDay, string startTime, string endDay, string endTime)
+    {
+        var page = await OpenFormAsync("Workshop");
+        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", WeekDay(startDay, startTime));
+        await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", WeekDay(endDay, endTime));
+    }
+
+    [When(@"^the user changes the (start|end) date to (\w+)$")]
+    public async Task ChangesDate(string field, string day)
+    {
+        var page = await driver.PageAsync();
+        await driver.SetDateAsync(page, field == "start" ? "Blocked_StartDate" : "Blocked_EndDate", WeekDay(day, "00:00"));
+    }
+
+    [When(@"^the user changes the (start|end) time to (\d\d:\d\d)$")]
+    public async Task ChangesTime(string field, string time)
+    {
+        var page = await driver.PageAsync();
+        var picker = page.GetByLabel(driver.Text(field == "start" ? "Blocked_StartTime" : "Blocked_EndTime"));
+        await picker.FillAsync(time);
+        await picker.PressAsync("Tab");
+    }
+
+    [Then(@"^the (start|end) is (\w+) (\d\d:\d\d)$")]
+    public async Task FieldIs(string field, string day, string time)
+    {
+        var page = await driver.PageAsync();
+        var at = WeekDay(day, time);
+        var (dateLabel, timeLabel) = field == "start" ? ("Blocked_StartDate", "Blocked_StartTime") : ("Blocked_EndDate", "Blocked_EndTime");
+        await Expect(page.GetByLabel(driver.Text(dateLabel))).ToHaveValueAsync(at.ToString("d", driver.Culture));
+        await Expect(page.GetByLabel(driver.Text(timeLabel))).ToHaveValueAsync(time);
+    }
+
     [Then(@"^the form accepts both times without rounding$")]
     public async Task TimesAccepted()
     {
@@ -324,6 +359,14 @@ public sealed class EventSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         return new Uri(page.Url).PathAndQuery == Manage ? page : await OpenAsync(Manage);
+    }
+
+    /// <summary><paramref name="day"/> of the week that starts on the coming Monday, at <paramref name="time"/>.</summary>
+    private DateTime WeekDay(string day, string time)
+    {
+        var monday = ((int)DayOfWeek.Monday - (int)driver.Server.Today.DayOfWeek + 7) % 7;
+        var offset = ((int)Enum.Parse<DayOfWeek>(day) - (int)DayOfWeek.Monday + 7) % 7;
+        return driver.Day(monday + offset, 0) + TimeSpan.Parse(time);
     }
 
     /// <summary>Opens the new event form and enters <paramref name="name"/>; the acting user is preset as responsible.</summary>

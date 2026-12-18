@@ -11,7 +11,7 @@
 ## Decisions
 
 - **Registration choice**: a UI-only enum (`None`, `AllUsers`, `Roles`) mapped to `RegistrationEnabled` + `RegistrationAccess` when loading and saving. Alternative: add a `None` value to `EventRegistrationAccess` → changes the model and migration for a UI concern.
-- **Duration**: a pure helper `EventPeriod.Adjust(start, end, changedField, newValue)` returns the new start and end; the pickers bind through setters that call it. Unit-testable without the UI. The previous duration is taken from the values before the change; if the previous end is not after the start (invalid), the end is left as is.
+- **Duration**: a pure helper `EventDuration.MoveStart` and `MoveEnd` return the new start and end; the pickers bind through setters that call them. Unit-testable without the UI. The previous duration is taken from the values before the change; if the previous end is not after the start (invalid), the end is left as is.
 
 ## Risks / Trade-offs
 
