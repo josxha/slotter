@@ -513,7 +513,7 @@ else
         {
             try
             {
-                await module.InvokeVoidAsync("detach", handle, true);
+                await module.InvokeVoidAsync("dispose", handle);
                 await module.DisposeAsync();
             }
             catch (JSDisconnectedException)
