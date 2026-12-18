@@ -38,4 +38,4 @@ Bookings of [events](events.md) take feedback too; the event's responsible user 
 
 ## Rules
 
-[booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/booking-completion/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/resource-management-ui/spec.md). Details page: [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/booking-ui/spec.md).
+[booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/booking-completion/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-fields/specs/resource-management-ui/spec.md).
