@@ -181,6 +181,18 @@ booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
+booking-completion: Before the end
+booking-completion: Checklist of parts
+booking-completion: Device returned with a defect
+booking-completion: Event booking
+booking-completion: Feedback by the user
+booking-completion: History entry
+booking-completion: Separate answers
+booking-completion: Shared answer by staff
+booking-completion: Shared answer changed by staff
+booking-completion: Shared answer kept
+booking-completion: Shared answer left to staff
+booking-completion: Without permission
 booking-emails: Booked by someone else
 booking-emails: Booked shortly before the start
 booking-emails: Cancelled because of a blocked time
@@ -195,6 +207,11 @@ booking-emails: Reminder switched off
 booking-emails: Reminder the day before
 booking-emails: Server was down at the reminder time
 booking-emails: Start moved
+booking-fields: Field removed
+booking-fields: Group and resource fields
+booking-fields: Required field missing
+booking-fields: Value changed by staff
+booking-fields: Value saved
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
@@ -566,6 +583,7 @@ resource-groups: Group in use
 resource-groups: List groups
 resource-groups: Log creation
 resource-groups: No group
+resource-management-ui: Add a field to a resource
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion

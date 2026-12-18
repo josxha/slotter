@@ -158,59 +158,10 @@ else if (loaded)
                     {
                         <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
                     }
-                    @for (var i = 0; i < questions.Count; i++)
-                    {
-                        var index = i;
-                        var q = questions[index];
-                        <MudPaper Class="pa-3" Outlined="true" data-testid="question">
-                            <MudStack Spacing="2">
-                                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                                    <MudTextField @bind-Value="q.Label" Label="@L["Event_Question_Label"]" MaxLength="EventQuestion.LabelMaxLength"
-                                                  Disabled="Locked" Class="flex-grow-1" data-testid="question-label"
-                                                  Error="@HasError(EventFields.Question(index))" ErrorText="@ErrorText(EventFields.Question(index))"/>
-                                    <MudSelect T="BookingAttributeType" @bind-Value="q.Type" Label="@L["Event_Question_Type"]" Disabled="Locked"
-                                               Style="max-width: 10rem" data-testid="question-type">
-                                        @foreach (var type in Enum.GetValues<BookingAttributeType>())
-                                        {
-                                            <MudSelectItem T="BookingAttributeType" Value="type">@L[$"Event_QuestionType_{type}"]</MudSelectItem>
-                                        }
-                                    </MudSelect>
-                                    <MudCheckBox T="bool" @bind-Value="q.Required" Label="@L["Event_Question_Required"]" Color="Color.Primary" Disabled="Locked"
-                                                 data-testid="question-required"/>
-                                    @if (!Locked)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="index == 0"
-                                                       OnClick="() => Move(index, -1)" aria-label="@L["Event_Question_Up"]"/>
-                                        <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Disabled="index == questions.Count - 1"
-                                                       OnClick="() => Move(index, 1)" aria-label="@L["Event_Question_Down"]"/>
-                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                                       OnClick="() => questions.RemoveAt(index)" aria-label="@L["Res_Delete"]"/>
-                                    }
-                                </MudStack>
-                                @if (q.Type == BookingAttributeType.Text)
-                                {
-                                    <MudNumericField T="int" @bind-Value="q.MaxLength" Label="@L["Event_Question_MaxLength"]" Min="1"
-                                                     Max="EventQuestion.MaxTextLength" Disabled="Locked" Style="max-width: 12rem"/>
-                                }
-                                else if (q.Type == BookingAttributeType.Select)
-                                {
-                                    <MudTextField @bind-Value="q.Choices" Label="@L["Event_Question_Choices"]" HelperText="@L["Event_Question_ChoicesHelp"]"
-                                                  Lines="3" MaxLines="12" Sizing="InputSizing.Auto" Disabled="Locked" data-testid="question-choices"/>
-                                }
-                                <MudTextField @bind-Value="q.Url" Label="@L["Event_Question_Url"]" HelperText="@L["Event_Question_UrlHelp"]"
-                                              MaxLength="EventQuestion.UrlMaxLength" Disabled="Locked" data-testid="question-url"/>
-                            </MudStack>
-                        </MudPaper>
-                    }
-                    @if (!Locked && questions.Count < EventQuestion.MaxCount)
-                    {
-                        <div>
-                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="() => questions.Add(new QuestionModel())"
-                                       data-testid="add-question">
-                                @L["Event_Question_Add"]
-                            </MudButton>
-                        </div>
-                    }
+                    <FieldListEditor Fields="questions" Disabled="Locked" MaxCount="EventQuestion.MaxCount" MaxLabelLength="EventQuestion.LabelMaxLength"
+                                     MaxTextLength="EventQuestion.MaxTextLength" MaxUrlLength="EventQuestion.UrlMaxLength" TestId="question"
+                                     Error="i => HasError(EventFields.Question(i)) ? ErrorText(EventFields.Question(i)) : null"
+                                     LabelText="@L["Event_Question_Label"]" AddText="@L["Event_Question_Add"]" UrlHelp="@L["Event_Question_UrlHelp"]"/>
                 }
             </MudStack>
         </MudPaper>
@@ -275,7 +226,7 @@ else if (loaded)
     private EventRegistrationAccess access;
     private IReadOnlyCollection<string> accessRoles = [];
     private string? completionRole;
-    private List<QuestionModel> questions = [];
+    private List<FieldModel> questions = [];
     private string? name;
     private string? description;
     private DateTime? startDate;
@@ -404,41 +355,12 @@ else if (loaded)
         instances = ev.Resources.Where(r => r.Instances is not null).ToDictionary(r => r.ResourceId, r => r.Instances!.Value);
         (registrationEnabled, access, accessRoles, completionRole) =
             (ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds.ToList(), ev.CompletionRoleId);
-        questions = ev.Questions.Select(QuestionModel.From).ToList();
+        questions = ev.Questions.Select(FieldModel.From).ToList();
     }
 
     private string BackHref => Id is { } id ? $"events/{id}" : "events?tab=manage";
 
     private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-
-    private void Move(int index, int delta)
-    {
-        (questions[index], questions[index + delta]) = (questions[index + delta], questions[index]);
-    }
-
-    /// <summary>Editable question; choices one per line.</summary>
-    private sealed class QuestionModel
-    {
-        public string? Label { get; set; }
-
-        public BookingAttributeType Type { get; set; } = BookingAttributeType.Checkbox;
-
-        public bool Required { get; set; }
-
-        public int MaxLength { get; set; } = BookingAttributeDefinition.DefaultMaxLength;
-
-        public string? Choices { get; set; }
-
-        public string? Url { get; set; }
-
-        public static QuestionModel From(EventQuestion q) => new()
-        {
-            Label = q.Label, Type = q.Type, Required = q.Required, MaxLength = q.MaxLength, Choices = string.Join("\n", q.Choices), Url = q.Url,
-        };
-
-        public EventQuestionInput ToInput() => new(Label, Type, Required, MaxLength,
-            (Choices ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), Url);
-    }
 
     private HashSet<int> Selected(EventResourceMode mode) => mode == EventResourceMode.Use ? uses : blocks;
 

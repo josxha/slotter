@@ -3875,6 +3875,132 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
+  <data name="Permission_CompleteBookings" xml:space="preserve">
+    <value>Complete bookings</value>
+  </data>
+  <data name="Permission_CompleteBookings_Description" xml:space="preserve">
+    <value>Open ended bookings of all users and complete them with feedback on the state of the resource. Combine with "View bookings" to list bookings.</value>
+  </data>
+  <data name="Event_Bookings_Completed" xml:space="preserve">
+    <value>{Actor} completed the booking of {Subject} for {UserName} ({Interval}).</value>
+  </data>
+  <data name="Booking_Problem_NotEnded" xml:space="preserve">
+    <value>The booking has not ended yet.</value>
+  </data>
+  <data name="Booking_Problem_AlreadyCompleted" xml:space="preserve">
+    <value>The booking is already completed.</value>
+  </data>
+  <data name="Booking_Value_NoneChecked" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Event_QuestionType_Checklist" xml:space="preserve">
+    <value>Checklist</value>
+  </data>
+  <data name="Field_Title" xml:space="preserve">
+    <value>Booking fields</value>
+  </data>
+  <data name="Field_HelpResource" xml:space="preserve">
+    <value>Asked when booking this resource or as feedback after the booking. Fields of the group come first.</value>
+  </data>
+  <data name="Field_HelpGroup" xml:space="preserve">
+    <value>Asked for every resource of the group, before the resource's own fields.</value>
+  </data>
+  <data name="Field_Label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="Field_Add" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="Field_UrlHelp" xml:space="preserve">
+    <value>The label links to this page, e.g. terms of use.</value>
+  </data>
+  <data name="Field_Phase" xml:space="preserve">
+    <value>Asked</value>
+  </data>
+  <data name="Field_Phase_Booking" xml:space="preserve">
+    <value>When booking</value>
+  </data>
+  <data name="Field_Phase_Feedback" xml:space="preserve">
+    <value>As feedback</value>
+  </data>
+  <data name="Field_FilledBy" xml:space="preserve">
+    <value>Given by</value>
+  </data>
+  <data name="Field_FilledBy_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Field_FilledBy_Staff" xml:space="preserve">
+    <value>Staff</value>
+  </data>
+  <data name="Field_FilledBy_Both" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="Field_FilledBy_Either" xml:space="preserve">
+    <value>Either</value>
+  </data>
+  <data name="Field_ChecklistItems" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="Field_ChecklistItemsHelp" xml:space="preserve">
+    <value>One item per line, e.g. the parts of a device. Unchecked items are shown as missing.</value>
+  </data>
+  <data name="Res_Err_FieldsTooMany" xml:space="preserve">
+    <value>At most {0} booking fields.</value>
+  </data>
+  <data name="Res_Err_FieldLabelRequired" xml:space="preserve">
+    <value>Enter a label.</value>
+  </data>
+  <data name="Res_Err_FieldLabelTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_FieldTypeInvalid" xml:space="preserve">
+    <value>Checklists are only possible for feedback.</value>
+  </data>
+  <data name="Res_Err_FieldMaxLengthOutOfRange" xml:space="preserve">
+    <value>Maximum length must be between 1 and {1}.</value>
+  </data>
+  <data name="Res_Err_FieldChoicesInvalid" xml:space="preserve">
+    <value>Enter 1 to {2} different choices or 1 to {3} different items, each at most {0} characters.</value>
+  </data>
+  <data name="Res_Err_FieldUrlInvalid" xml:space="preserve">
+    <value>Enter an absolute http or https link.</value>
+  </data>
+  <data name="Booking_History_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Booking_History_Feedback" xml:space="preserve">
+    <value>Feedback given</value>
+  </data>
+  <data name="Booking_Feedback" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="Booking_CompletedInfo" xml:space="preserve">
+    <value>Completed on {0} by {1}.</value>
+  </data>
+  <data name="Booking_Complete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="Booking_CompleteTitle" xml:space="preserve">
+    <value>Complete booking</value>
+  </data>
+  <data name="Booking_CompleteHelp" xml:space="preserve">
+    <value>Check the resource and record its state. The booking cannot be completed again.</value>
+  </data>
+  <data name="Booking_Completed" xml:space="preserve">
+    <value>Booking completed.</value>
+  </data>
+  <data name="Booking_FeedbackYours" xml:space="preserve">
+    <value>Your feedback</value>
+  </data>
+  <data name="Booking_FeedbackSave" xml:space="preserve">
+    <value>Save feedback</value>
+  </data>
+  <data name="Booking_FeedbackSaved" xml:space="preserve">
+    <value>Feedback saved.</value>
+  </data>
+  <data name="Booking_Missing" xml:space="preserve">
+    <value>Missing: {0}</value>
+  </data>
   <data name="Booking_Payment" xml:space="preserve">
     <value>Payment</value>
   </data>
