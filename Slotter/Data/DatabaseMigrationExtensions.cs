@@ -44,6 +44,16 @@ public static class DatabaseMigrationExtensions
                 return;
             }
 
+            // On a new database the checked tables do not exist yet and hold no data.
+            if (!pending.Contains(InitialMigration))
+            {
+                foreach (var (migration, check) in PreChecks.Where(c => pending.Contains(c.Key)))
+                {
+                    logger.LogInformation("Checking data before migration {Migration}", migration);
+                    await check(lockConnection, logger, cts.Token);
+                }
+            }
+
             logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync(cts.Token);
             logger.LogInformation("Migrations applied");
@@ -60,6 +70,59 @@ public static class DatabaseMigrationExtensions
             logger.LogCritical(ex, "Applying migrations failed");
             throw;
         }
+    }
+
+    private const string InitialMigration = "20261206165841_InitialCreate";
+
+    /// <summary>
+    /// Checks that run before a pending migration on an existing database. A check throws when the data does not allow the
+    /// migration; then nothing is migrated and the operator fixes the data (see docs/get-started, "Update").
+    /// </summary>
+    private static readonly Dictionary<string, Func<NpgsqlConnection, ILogger, CancellationToken, Task>> PreChecks = new()
+    {
+        [UniqueEmailMigration] = EnsureNoDuplicateEmailsAsync,
+    };
+
+    /// <summary>Makes the normalized email unique; fails on existing duplicates.</summary>
+    internal const string UniqueEmailMigration = "20261217142858_UniqueAccountEmail";
+
+    /// <summary>
+    /// Lists accounts that share an email before the unique index is created, so an administrator can fix them.
+    /// Slotter does not clear emails by itself; the start fails until the duplicates are resolved.
+    /// </summary>
+    private static async Task EnsureNoDuplicateEmailsAsync(NpgsqlConnection connection, ILogger logger, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT "NormalizedEmail", string_agg("UserName", ', ' ORDER BY "UserName")
+            FROM "AspNetUsers"
+            WHERE "NormalizedEmail" IS NOT NULL
+            GROUP BY "NormalizedEmail"
+            HAVING count(*) > 1
+            ORDER BY "NormalizedEmail"
+            """;
+        await using var command = new NpgsqlCommand(sql, connection);
+        var duplicates = new List<string>();
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                duplicates.Add($"{reader.GetString(0)}: {reader.GetString(1)}");
+            }
+        }
+
+        if (duplicates.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var duplicate in duplicates)
+        {
+            logger.LogCritical("Accounts with the same email: {Duplicate}", duplicate);
+        }
+
+        throw new InvalidOperationException(
+            $"{duplicates.Count} email address(es) are used by more than one account. Change or remove the email of all but one " +
+            "account each (listed above), then start Slotter again. See the update guide.");
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql, CancellationToken ct)

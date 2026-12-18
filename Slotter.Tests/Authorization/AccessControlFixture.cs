@@ -74,6 +74,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddIdentityCore<ApplicationUser>(o => o.Stores.SchemaVersion = DatabaseOptions.IdentitySchema)
             .AddRoles<IdentityRole>()
             .AddUserManager<SlotterUserManager>()
+            .AddUserValidator<UniqueEmailValidator>()
             .AddSignInManager<Slotter.Authentication.SlotterSignInManager>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
@@ -185,14 +186,26 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Records invitations instead of sending them. <see cref="Succeed"/> = false simulates a failed send.</summary>
     public sealed class FakeAccountEmailSender : IAccountEmailSender
     {
-        public List<(string UserName, string Email, string? Link)> Sent { get; } = [];
+        public List<(string UserName, string Email, string Link)> Sent { get; } = [];
         public bool Succeed { get; set; } = true;
 
-        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string? setPasswordLink, CancellationToken ct = default)
+        public Task<bool> SendInvitationAsync(ApplicationUser user, string email, string setPasswordLink, CancellationToken ct = default)
         {
             if (Succeed)
             {
                 Sent.Add((user.UserName!, email, setPasswordLink));
+            }
+
+            return Task.FromResult(Succeed);
+        }
+
+        public List<(string UserName, string Email)> RegistrationAttempts { get; } = [];
+
+        public Task<bool> SendRegistrationAttemptAsync(ApplicationUser owner, string email, CancellationToken ct = default)
+        {
+            if (Succeed)
+            {
+                RegistrationAttempts.Add((owner.UserName!, email));
             }
 
             return Task.FromResult(Succeed);

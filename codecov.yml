@@ -1,14 +1,20 @@
-# Wait for the unit and acceptance test uploads of a commit before reporting.
+# Wait for the unit upload and the three acceptance shard uploads of a commit before reporting.
 codecov:
   notify:
-    after_n_builds: 2
+    after_n_builds: 4
 comment:
-  after_n_builds: 2
+  after_n_builds: 4
 coverage:
   status:
+    # Unit and acceptance tests together cover at least 85 % of the lines and not less than on the
+    # base commit (0.1 % tolerance for rounding).
     project:
       default:
-        informational: true
+        target: auto
+        threshold: 0.1%
+      minimum:
+        target: 85%
+    # Lines a pull request adds or changes must be covered to at least 90 %.
     patch:
       default:
-        informational: true
+        target: 90%

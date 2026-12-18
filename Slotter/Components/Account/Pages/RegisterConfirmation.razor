@@ -17,8 +17,6 @@
 
 <MudText Typo="Typo.h4" GutterBottom="true">@L["RegisterConfirmation_Title"]</MudText>
 
-<StatusMessage Message="@statusMessage"/>
-
 @if (emailConfirmationLink is not null)
 {
     <MudAlert Severity="Severity.Info">
@@ -33,9 +31,6 @@ else
 
 @code {
     private string? emailConfirmationLink;
-    private string? statusMessage;
-
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromQuery] private string? Email { get; set; }
 
@@ -49,13 +44,9 @@ else
             return;
         }
 
-        var user = await UserManager.FindByEmailAsync(Email);
-        if (user is null)
-        {
-            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = L["RegisterConfirmation_UserNotFound"];
-        }
-        else if (!EmailOptions.Value.Enabled && Environment.IsDevelopment())
+        // Unknown and used addresses get the same page, so it does not reveal which addresses have an account.
+        if (!EmailOptions.Value.Enabled && Environment.IsDevelopment()
+            && await UserManager.FindByEmailAsync(Email) is { EmailConfirmed: false } user)
         {
             // Development without email delivery: show the link so the account can be confirmed.
             // Never outside Development, where it would let anyone confirm an address they do not own.

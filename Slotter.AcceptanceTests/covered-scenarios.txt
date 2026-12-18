@@ -1,12 +1,61 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
+access-control: Administrator adds an administrator
+access-control: Catalog lists permissions
+access-control: Concurrent first accounts
+access-control: Create a role
+access-control: Delete a role with more permissions
+access-control: Delete rejected
+access-control: Delete role with members
+access-control: Delete the last administrator's account
+access-control: Duplicate name rejected
+access-control: Empty name rejected
+access-control: Existing installation
+access-control: First account
+access-control: First account through OIDC
+access-control: Grant a permission not held
 access-control: Missing permission
+access-control: New permission
+access-control: No roles
+access-control: Only deactivated administrators would remain
 access-control: Page of the app
+access-control: Pass on own permissions
+access-control: Permission removed while signed in
+access-control: Remove last administrator
+access-control: Remove one of two administrators
+access-control: Return URL outside the app
+access-control: Role granted while signed in
+access-control: Role manager adds themselves to Administrator
+access-control: Role used by a resource
+access-control: Role used by an ended event
+access-control: Role used by an option value
+access-control: Role used by an upcoming event
+access-control: Scheme differs behind a proxy
+access-control: Second account
+access-control: Union of permissions
+account-emails: Account without password
+account-emails: Confirmation link works
+account-emails: Externally managed account
+account-emails: Forged Host header
+account-emails: German confirmation
+account-emails: Name with markup
+account-emails: Registration with email enabled
+account-emails: Reset requested
+account-emails: Unknown address
 announcements-ui: Expired listed
 announcements-ui: German
 announcements-ui: Save
 announcements-ui: Shown with line breaks
 announcements-ui: Without permission
+announcements: Created
+announcements: Last day before first day
+announcements: Last day included
+announcements: Last role deleted
+announcements: Missing title
+announcements: Not yet visible
+announcements: Pinned on top
+announcements: Roles
+announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Booking until midnight
 app-layout: Create a role
@@ -31,6 +80,38 @@ blocked-time-management-ui: Maintenance next week
 blocked-time-management-ui: Search by reason
 blocked-time-management-ui: Select a group
 blocked-time-management-ui: Without permission
+blocked-times: Administrator
+blocked-times: Book a blocked resource
+blocked-times: Booking in the period
+blocked-times: Cancel a booking
+blocked-times: Create a blocked time
+blocked-times: Creator deleted
+blocked-times: Edit an event's blocked time
+blocked-times: End before start
+blocked-times: Event block
+blocked-times: Event cancelled
+blocked-times: Extend into a booking
+blocked-times: Free instance left
+blocked-times: Kept booking not listed again
+blocked-times: Last resource deleted
+blocked-times: Log creation
+blocked-times: Machine repaired
+blocked-times: Missing reason
+blocked-times: Move a kept booking
+blocked-times: New booking meanwhile
+blocked-times: No interval changes
+blocked-times: Note of a kept booking
+blocked-times: Number above instances
+blocked-times: One of two printers blocked
+blocked-times: Two partial blocks
+blocked-times: Until further notice
+booking-attributes: Definition removed
+booking-attributes: Localized label
+booking-attributes: Required checkbox not checked
+booking-attributes: Required select
+booking-attributes: Select without choices
+booking-attributes: Terms of use link
+booking-attributes: Value not a choice
 booking-calendar: Adjacent bookings share a row
 booking-calendar: All instances blocked
 booking-calendar: All instances blocked for some hours
@@ -75,10 +156,25 @@ booking-calendar: Skip the weekend
 booking-calendar: Time passes
 booking-calendar: Today on a closed day
 booking-calendar: Two blocked times together
+booking-calendar: Two coloured schedules
 booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
+booking-emails: Booked by someone else
+booking-emails: Booked shortly before the start
+booking-emails: Cancelled because of a blocked time
+booking-emails: Cancelled by staff
+booking-emails: Cancelled while reminders are sent
+booking-emails: Confirmation for oneself
+booking-emails: Delivery fails
+booking-emails: Email disabled
+booking-emails: Event saved
+booking-emails: German booking
+booking-emails: Reminder switched off
+booking-emails: Reminder the day before
+booking-emails: Server was down at the reminder time
+booking-emails: Start moved
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
 booking-ui: Book without access
@@ -123,6 +219,50 @@ booking-ui: User required first
 booking-ui: User without booking permission
 booking-ui: Values of the booking's user
 booking-ui: Without book for others
+bookings: Adjacent booking
+bookings: Booking and blocked instance
+bookings: Booking made for another user
+bookings: Cancel an event booking directly
+bookings: Cancelled booking frees the resource
+bookings: Change into a conflict
+bookings: Concurrent requests for the last instance
+bookings: Deadline passed
+bookings: Delete bookings
+bookings: Event moved
+bookings: Instances free at every moment
+bookings: Instances full at one moment
+bookings: Keep bookings
+bookings: Log a booking for oneself
+bookings: Log cancellation
+bookings: Note changed
+bookings: Note too long
+bookings: Odd times inside opening hours
+bookings: One resource violates a rule
+bookings: Outside the responsible user's opening hours
+bookings: Own booking
+bookings: Price changed later
+bookings: Price with material
+bookings: Resource already booked
+bookings: Resource deleted
+bookings: Resource of a two-resource booking deleted
+bookings: Responsible user without access
+bookings: Running slot
+bookings: Same resource twice
+bookings: Second instance free
+bookings: Self-cancellation disabled
+bookings: Several resources
+bookings: Staff cancels after the deadline
+bookings: Staff changes an own booking
+bookings: Staff extends a running booking
+bookings: Staff without view permission
+bookings: Start in an ended slot
+bookings: Two resources in one booking
+bookings: Two staff members edit the same booking
+bookings: Upcoming booking
+bookings: Upcoming single-resource booking deleted
+bookings: Value deleted
+bookings: Viewer
+bookings: Within the deadline
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff
@@ -130,6 +270,30 @@ data-cleanup-ui: Entry visible
 data-cleanup-ui: German
 data-cleanup-ui: No permission
 data-cleanup-ui: Section needs a further permission
+data-cleanup: Account with more permissions excluded
+data-cleanup: Accounts without "Manage users"
+data-cleanup: Administrator excluded
+data-cleanup: Anonymize a booking
+data-cleanup: Anonymize event bookings
+data-cleanup: Anonymize registrations
+data-cleanup: Cleanup recorded
+data-cleanup: Cutoff in the future
+data-cleanup: Inactive account deleted
+data-cleanup: Old blocked time
+data-cleanup: Old entries deleted
+data-cleanup: Preview does not change data
+data-cleanup: Recent booking untouched
+data-cleanup: Recent cutoff for accounts
+data-cleanup: Without permission
+email-delivery: Disabled
+email-delivery: Failed confirmation email
+email-delivery: Implicit TLS
+email-delivery: Message accepted
+email-delivery: Missing host
+email-delivery: No authentication
+email-delivery: STARTTLS not offered
+email-delivery: Server unreachable
+email-delivery: Undefined security value
 event-log-ui: Administrator
 event-log-ui: Entry hidden
 event-log-ui: Expand entry
@@ -139,6 +303,18 @@ event-log-ui: German text
 event-log-ui: No match
 event-log-ui: Paging
 event-log-ui: User without permission
+event-log: Account created through LDAP
+event-log: Event with actor and affected object
+event-log: Event without actor
+event-log: Failed local sign-in
+event-log: Failed sign-in with other casing
+event-log: Invalid retention
+event-log: LDAP sign-in
+event-log: Names stay after account deletion
+event-log: Old events deleted
+event-log: Permission removed
+event-log: Renamed account
+event-log: Schedule deleted
 event-management-ui: Abort
 event-management-ui: Cancel from the list
 event-management-ui: Cancelled event
@@ -169,6 +345,69 @@ event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration
+event-registration: Already started
+event-registration: Before the start
+event-registration: Cancel and register again
+event-registration: Completion role with permissions the organizer lacks
+event-registration: Confirmation and notice
+event-registration: Event cancelled
+event-registration: Event moved
+event-registration: Fee changed later
+event-registration: Fewer places than participants
+event-registration: German participant
+event-registration: Introduction completed
+event-registration: Introduction for a trained group
+event-registration: Last place taken concurrently
+event-registration: Log a removal
+event-registration: Manager without the role
+event-registration: Missing prerequisite role
+event-registration: New user without permissions
+event-registration: Not allowed to register
+event-registration: Paid at the desk
+event-registration: Paid, cancelled and registered again
+event-registration: Participant deleted
+event-registration: Participant did not pass the quiz
+event-registration: Participant of a past event deleted
+event-registration: Reminder the day before
+event-registration: Required checkbox
+event-registration: Restricted without role
+event-registration: Role with more permissions than the organizer
+events: Actor deleted
+events: Assigned by someone else
+events: Book during an event
+events: Booking in the period
+events: Cancel an introduction
+events: Cancelled by someone else
+events: Changed in the meantime
+events: Create an introduction
+events: Deactivated account
+events: Delete a cancelled event
+events: Delete an upcoming event
+events: End before start
+events: Ended event
+events: Event cancelled
+events: Event moved
+events: Log a cancellation
+events: Log a new responsible user
+events: Machine out of order
+events: Missing name
+events: Missing reason
+events: Move an event
+events: Odd times
+events: Own event
+events: Printer blocked during a workshop
+events: Question added
+events: Resource deleted
+events: Resource deleted (2)
+events: Responsible account deleted
+events: Responsible user in history
+events: Running event changed
+events: Saved without changes
+events: Second event at the same time
+events: Start in the past
+events: Two of four printers used
+events: Use the lasers, block the printer
+events: Without permission
 home-page: Booking made for another user
 home-page: Cancelled registration
 home-page: German
@@ -179,7 +418,56 @@ home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor
 home-page: Without book resources
+ldap-sign-in: Both TLS modes
+ldap-sign-in: Deactivated
+ldap-sign-in: Directory down
+ldap-sign-in: Directory without email
+ldap-sign-in: Disabled
+ldap-sign-in: Email used by another account
+ldap-sign-in: First sign-in
+ldap-sign-in: Local account with the same name
+ldap-sign-in: Local administrator
+ldap-sign-in: Name changed in the directory
+ldap-sign-in: Not in the required group
+ldap-sign-in: Sign in with the email
+ldap-sign-in: Sign in with the user id
+ldap-sign-in: Student number from the directory
+local-accounts: Change email
+local-accounts: Change password
+local-accounts: Download
 local-accounts: German sign-in page
+local-accounts: Locked after wrong codes
+local-accounts: Register
+local-accounts: Register with a used email
+local-accounts: Remembered browser
+local-accounts: Sign in before confirming
+local-accounts: Sign in with a code
+local-accounts: Sign in with email
+local-accounts: Unknown user
+local-accounts: Weak password
+local-accounts: Wrong password on deletion
+oidc-sign-in: Administrator edits user
+oidc-sign-in: Attribute claim no longer released
+oidc-sign-in: Change email
+oidc-sign-in: Custom attribute from a claim
+oidc-sign-in: First account of the installation
+oidc-sign-in: Forgot password
+oidc-sign-in: Incomplete configuration
+oidc-sign-in: Local account with the same user name
+oidc-sign-in: Locked account
+oidc-sign-in: Name changed at the provider
+oidc-sign-in: Name claim not released
+oidc-sign-in: Neither user name nor email
+oidc-sign-in: New user
+oidc-sign-in: OIDC disabled
+oidc-sign-in: OIDC enabled
+oidc-sign-in: Password pages
+oidc-sign-in: Provider returns an error
+oidc-sign-in: Returning user
+oidc-sign-in: Successful sign-in
+oidc-sign-in: Two-factor authentication
+oidc-sign-in: Unverified email
+oidc-sign-in: User name claim missing
 opening-hours-management-ui: Add a holiday
 opening-hours-management-ui: Add a second window to a day
 opening-hours-management-ui: Anonymous user
@@ -199,6 +487,52 @@ opening-hours-management-ui: Preview shows parent limit and holiday
 opening-hours-management-ui: Remove an exception
 opening-hours-management-ui: Unauthorized user
 opening-hours-management-ui: Validation error keeps the form
+opening-hours: Adjacent windows merged
+opening-hours: Before the validity period
+opening-hours: Building holiday closes the lab
+opening-hours: Create two schedules
+opening-hours: Daylight saving time change
+opening-hours: Delete parent rejected
+opening-hours: Delete schedule used by a resource rejected
+opening-hours: Delete unused schedule
+opening-hours: Deviating hours on one day
+opening-hours: Duplicate name rejected
+opening-hours: Empty name rejected
+opening-hours: Exception on a normally closed day
+opening-hours: Exception outside validity has no effect
+opening-hours: Exception over a date range
+opening-hours: Hint when own hours exceed the parent
+opening-hours: Holiday closes the schedule
+opening-hours: Indirect cycle
+opening-hours: Inside the validity period
+opening-hours: Interval across midnight
+opening-hours: Interval crossing a closed gap
+opening-hours: Interval inside one window
+opening-hours: Inverted period rejected
+opening-hours: Lab limited by building
+opening-hours: No colour
+opening-hours: Open-ended validity
+opening-hours: Overlapping exceptions rejected
+opening-hours: Overlapping windows on one date rejected
+opening-hours: Overlapping windows rejected
+opening-hours: Same hours for all users
+opening-hours: Save a colour
+opening-hours: Self as parent
+opening-hours: Several windows on one day
+opening-hours: Single day inside a date range
+opening-hours: Start not before end rejected
+opening-hours: Two open exceptions on one date
+opening-hours: Weekday without windows is closed
+opening-hours: Window split by parent
+opening-hours: Window until midnight
+resource-groups: Assign a group
+resource-groups: Create a group
+resource-groups: Delete unused group
+resource-groups: Duplicate group name
+resource-groups: Group in use
+resource-groups: List groups
+resource-groups: Log creation
+resource-groups: No group
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Cancel deletion
@@ -215,6 +549,64 @@ resource-management-ui: Sort and search
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resource-options: Create an option
+resource-options: Discount
+resource-options: Duplicate value
+resource-options: Edit values
+resource-options: Log change
+resource-options: Negative price
+resource-options: Option assigned twice
+resource-options: Option in use
+resource-options: Option without values
+resource-options: Restricted value
+resource-options: Reuse an option
+resource-options: Similar material list
+resource-options: Two replacing options
+resource-options: Unrestricted value
+resources: 3D printer runs past closing
+resources: All rules satisfied
+resources: Bookable by all
+resources: Create a resource
+resources: Deadline out of range
+resources: Default for new resources
+resources: Default rule
+resources: Delete a blocked resource
+resources: Delete a booked resource
+resources: Delete resource
+resources: Discount
+resources: Discount larger than the price
+resources: Duplicate name
+resources: Invalid slot length
+resources: Loan ending while closed
+resources: Loan over the weekend
+resources: Log deletion
+resources: Material adds
+resources: Material replaces
+resources: Material required
+resources: Minimum duration not a multiple
+resources: Missing schedule
+resources: Negative price
+resources: No value
+resources: Not allowed to book for others
+resources: Other user lacks access
+resources: Override resource access
+resources: Override value access
+resources: Prepayment phase
+resources: Restricted to a role
+resources: Restricted without role
+resources: Role granted
+resources: Role holder books during building hours
+resources: Role schedule applies to holders
+resources: Role schedule does not apply to others
+resources: Same role twice
+resources: Self-booking requires access
+resources: Self-booking with permission
+resources: Several violations
+resources: Staff book for themselves
+resources: Student assistant books for a student
+resources: Two values of one option
+resources: Unknown user
+resources: Without book for others
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal
@@ -235,6 +627,16 @@ role-management-ui: Permissions by category
 role-management-ui: Role in use
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+user-attributes: Definition removed and restored
+user-attributes: Duplicate key
+user-attributes: Find by student number
+user-attributes: LDAP student number
+user-attributes: Localized label
+user-attributes: No attributes configured
+user-attributes: Not editable by user
+user-attributes: Required at registration
+user-attributes: Set student number
+user-attributes: Too long
 user-management-ui: Cancelled deletion
 user-management-ui: Confirmed deletion
 user-management-ui: Create with invitation
@@ -247,3 +649,32 @@ user-management-ui: No permission
 user-management-ui: Search
 user-management-ui: Send set-password email
 user-management-ui: Sort by last activity
+user-management: Account with more permissions
+user-management: Active session ends
+user-management: Assign role on creation
+user-management: Change name
+user-management: Create with password
+user-management: Created event
+user-management: Created with invitation
+user-management: Created with password
+user-management: Delete and keep data
+user-management: Delete own account
+user-management: Duplicate email
+user-management: Edit own account
+user-management: Email of an administrator
+user-management: Full permissions without Administrator
+user-management: LDAP account
+user-management: Missing permission
+user-management: Own account deleted
+user-management: Participant fails
+user-management: Reactivate
+user-management: Remembered session
+user-management: Send set-password email
+user-management: Sending fails
+user-management: Set password
+user-management: Set password from invitation
+user-management: Sign-in of deactivated user
+user-management: Sign-in sets activity
+user-management: Weak password
+user-management: Without manage roles
+user-management: Wrong password of deactivated user

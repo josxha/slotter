@@ -1,0 +1,86 @@
+using Bunit;
+using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
+using Slotter.Bookings;
+using Slotter.Components.Pages.Bookings;
+using Slotter.Data;
+using Slotter.Events;
+
+namespace Slotter.Tests.Components;
+
+/// <summary>The booking page: details, history and cancellation (booking-ui).</summary>
+public sealed class BookingDetailsPageTests : PageTestContext
+{
+    private ApplicationUser _ben = default!;
+    private int _laser;
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SignInAsync("admin", [.. Permissions.All]);
+        _laser = await ResourceAsync("Laser cutter");
+        _ben = await App.CreateUserAsync("ben", Permissions.BookResources);
+    }
+
+    private IRenderedComponent<BookingDetailsPage> Render(int id)
+    {
+        var page = RenderPage<BookingDetailsPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("table");
+        return page;
+    }
+
+    [Fact]
+    public async Task Changed_booking_shows_who_changed_it_and_is_cancelled_after_confirmation()
+    {
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var request = new BookingRequest(_ben.Id, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(15), [new BookingRequestItem(_laser, [])], "Bring material");
+        Assert.True((await WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(User, id, null, request))).Succeeded);
+        var page = Render(id);
+        Assert.Contains("Last changed by", page.Markup);
+        Assert.Contains("Bring material", page.Markup);
+
+        var cancel = ClickAsync(page, "Cancel booking");
+        await AnswerDialogAsync("Cancel booking");
+        await cancel;
+
+        Assert.Contains("Booking cancelled.", Snackbars());
+        page.WaitForAssertion(() => Assert.Contains("Cancelled on", page.Markup));
+        Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == id && b.CancelledAt != null)));
+    }
+
+    [Fact]
+    public async Task Own_booking_is_cancelled_by_its_user()
+    {
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        await ActAsAsync(_ben);
+        var page = Render(id);
+
+        var cancel = ClickAsync(page, "Cancel booking");
+        await AnswerDialogAsync("Cancel booking");
+        await cancel;
+
+        Assert.Contains("Booking cancelled.", Snackbars());
+    }
+
+    [Fact]
+    public async Task Event_booking_links_to_the_event()
+    {
+        var input = new EventInput("Laser course", null, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(15), null, null, User.UserId(),
+            [new EventResourceInput(_laser, EventResourceMode.Use, null)]);
+        var ev = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(User, null, null, input, null))).Id!.Value;
+        var id = await DbAsync(db => db.Bookings.Where(b => b.EventId == ev).Select(b => b.Id).SingleAsync());
+
+        var page = Render(id);
+
+        Assert.Contains("Laser course", page.Find("[data-testid='event-booking']").TextContent);
+        Assert.NotNull(page.Find($"[data-testid='event-booking'] a[href='events/{ev}']"));
+    }
+
+    [Fact]
+    public void Unknown_booking_shows_not_found()
+    {
+        var page = RenderPage<BookingDetailsPage>(p => p.Add(x => x.Id, 999));
+
+        page.WaitForAssertion(() => Assert.Contains("Booking not found.", page.Markup));
+    }
+}
