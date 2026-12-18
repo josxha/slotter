@@ -223,11 +223,15 @@ booking-ui: Values of the booking's user
 booking-ui: Without book for others
 bookings: Adjacent booking
 bookings: Booking and blocked instance
+bookings: Booking into a buffer
 bookings: Booking made for another user
+bookings: Buffer of one instance only
+bookings: Buffers do not add up
 bookings: Cancel an event booking directly
 bookings: Cancelled booking frees the resource
 bookings: Change into a conflict
 bookings: Concurrent requests for the last instance
+bookings: Cooling time after a booking
 bookings: Deadline passed
 bookings: Delete bookings
 bookings: Event moved
@@ -241,6 +245,7 @@ bookings: Note too long
 bookings: Odd times inside opening hours
 bookings: One resource violates a rule
 bookings: Outside the responsible user's opening hours
+bookings: Overlap is still rejected
 bookings: Own booking
 bookings: Price changed later
 bookings: Price with material
@@ -253,6 +258,7 @@ bookings: Same resource twice
 bookings: Second instance free
 bookings: Self-cancellation disabled
 bookings: Several resources
+bookings: Short internal booking
 bookings: Staff cancels after the deadline
 bookings: Staff changes an own booking
 bookings: Staff extends a running booking
@@ -562,6 +568,7 @@ resource-options: Unrestricted value
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all
+resources: Buffer not on the slot grid
 resources: Create a resource
 resources: Deadline out of range
 resources: Default for new resources

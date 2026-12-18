@@ -13,7 +13,7 @@ For the instance limit (see "Instances limit concurrent bookings"), a booking SH
 - **WHEN** "anna" books it Monday 14:30–15:30
 - **THEN** the booking is saved
 
-#### Scenario: Second instance free
+#### Scenario: Buffer of one instance only
 - **GIVEN** "Prusa MK4" with 2 instances, buffer after 30, is booked once Monday 13:00–14:00
 - **WHEN** "anna" books it Monday 14:00–15:00
 - **THEN** the booking is saved
