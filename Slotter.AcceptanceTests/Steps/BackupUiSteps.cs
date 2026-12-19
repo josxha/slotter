@@ -320,6 +320,38 @@ public sealed class BackupUiSteps(SlotterDriver driver, BackupData data)
         Assert.DoesNotContain(await data.ListAsync(), b => b.Kind == BackupKind.BeforeRestore);
     }
 
+    [Given(@"^a backup without the resource ""([^""]+)"", which now has (\d+) bookings$")]
+    public async Task ResourceAddedSince(string resource, int count)
+    {
+        await driver.CreateResourceAsync("Laser cutter");
+        await data.CreateAsync([BackupSection.Resources]);
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        await driver.CreateResourceAsync(resource);
+        for (var i = 0; i < count; i++)
+        {
+            await driver.BookAsync("jdoe", resource, driver.Day(7 * i + 1, 13), driver.Day(7 * i + 1, 14));
+        }
+    }
+
+    [When(@"^the user restores only the resources section with ""delete"" for records only in the system$")]
+    public async Task RestoreResourcesWithDelete()
+    {
+        var dialog = await OpenRestoreAsync();
+        await SectionBox(dialog, BackupSection.Resources).CheckAsync();
+        var row = dialog.GetByTestId($"preview-{BackupSection.Resources}");
+        await Expect(row).ToBeVisibleAsync();
+        await SelectAsync(row, "Backups_OnlyInSystem_Label", driver.Text("Backups_Strategy_Delete"));
+        await Button(dialog, "Backups_Run").ClickAsync();
+    }
+
+    [Then(@"^the confirmation states that bookings \((\d+)\) are deleted as well$")]
+    public async Task ConfirmationNamesCascade(int count)
+    {
+        var confirm = Dialog(await driver.PageAsync()).Filter(new() { HasText = driver.Text("Backups_Confirm_Text") });
+        var expected = string.Format(driver.Culture, driver.Text("Backups_Confirm_Cascade"), $"{driver.Text("Backups_Section_Bookings")} ({count})");
+        await Expect(confirm).ToContainTextAsync(expected);
+    }
+
     // --- Maintenance ---
 
     [Given(@"^a restore is running$")]

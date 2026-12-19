@@ -82,6 +82,7 @@ app-layout: Switch to German
 backup-management-ui: Cancelled restore
 backup-management-ui: Confirmed delete
 backup-management-ui: Conflict details
+backup-management-ui: Deletion reaches another section
 backup-management-ui: Dependency shown
 backup-management-ui: Entry visible
 backup-management-ui: German

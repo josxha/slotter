@@ -6,7 +6,8 @@ namespace Slotter.Backups;
 
 /// <summary>
 /// Password encryption of backup files (format "SLOTTERENC" version 1, documented for operators):
-/// header = magic (10 bytes ASCII), version (1 byte), KDF id (1 byte, 1 = PBKDF2-HMAC-SHA256), iterations (4 bytes big-endian),
+/// header = magic (10 bytes ASCII), version (1 byte), KDF id (1 byte, 1 = PBKDF2-HMAC-SHA256 over the UTF-8 bytes of the
+/// password in Unicode normalization form C), iterations (4 bytes big-endian),
 /// salt (16 bytes), chunk size (4 bytes big-endian), nonce prefix (8 bytes); then chunks of up to chunk size plaintext bytes,
 /// each AES-256-GCM encrypted with nonce = prefix + 4-byte big-endian chunk index and associated data = header + final flag (1 byte),
 /// stored as ciphertext followed by the 16-byte tag. The last chunk has the final flag 1 and may be empty.
@@ -128,7 +129,7 @@ public static class BackupEncryption
     }
 
     private static byte[] DeriveKey(string password, byte[] salt, int iterations) =>
-        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, 32);
+        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password.Normalize(NormalizationForm.FormC)), salt, iterations, HashAlgorithmName.SHA256, 32);
 
     private static byte[] Nonce(byte[] prefix, uint index)
     {

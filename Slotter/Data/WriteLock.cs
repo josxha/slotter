@@ -30,14 +30,12 @@ public static class WriteLock
         public override DbTransaction TransactionStarted(DbConnection connection, TransactionEndEventData eventData, DbTransaction result)
         {
             if (Skip(eventData)) return result;
+            // Checked before waiting for the lock (a restore holds it for its whole run) and after it (a restore that
+            // started while this transaction waited).
+            ThrowIfMaintenance(connection, result, eventData);
             using var command = Command(connection, result);
             command.ExecuteNonQuery();
-            if (CheckMaintenance(eventData))
-            {
-                using var check = MaintenanceCommand(connection, result);
-                if (check.ExecuteScalar() is true) throw new Backups.MaintenanceException();
-            }
-
+            ThrowIfMaintenance(connection, result, eventData);
             return result;
         }
 
@@ -45,14 +43,10 @@ public static class WriteLock
             DbTransaction result, CancellationToken cancellationToken = default)
         {
             if (Skip(eventData)) return result;
+            await ThrowIfMaintenanceAsync(connection, result, eventData, cancellationToken);
             await using var command = Command(connection, result);
             await command.ExecuteNonQueryAsync(cancellationToken);
-            if (CheckMaintenance(eventData))
-            {
-                await using var check = MaintenanceCommand(connection, result);
-                if (await check.ExecuteScalarAsync(cancellationToken) is true) throw new Backups.MaintenanceException();
-            }
-
+            await ThrowIfMaintenanceAsync(connection, result, eventData, cancellationToken);
             return result;
         }
 
@@ -60,6 +54,21 @@ public static class WriteLock
 
         /// <summary>Writes are rejected while a restore runs (see <see cref="Backups.InstanceSettings"/>); the restore itself is exempt.</summary>
         private static bool CheckMaintenance(TransactionEndEventData eventData) => eventData.Context is not ApplicationDbContext { IgnoreMaintenance: true };
+
+        private static void ThrowIfMaintenance(DbConnection connection, DbTransaction transaction, TransactionEndEventData eventData)
+        {
+            if (!CheckMaintenance(eventData)) return;
+            using var check = MaintenanceCommand(connection, transaction);
+            if (check.ExecuteScalar() is true) throw new Backups.MaintenanceException();
+        }
+
+        private static async Task ThrowIfMaintenanceAsync(DbConnection connection, DbTransaction transaction, TransactionEndEventData eventData,
+            CancellationToken ct)
+        {
+            if (!CheckMaintenance(eventData)) return;
+            await using var check = MaintenanceCommand(connection, transaction);
+            if (await check.ExecuteScalarAsync(ct) is true) throw new Backups.MaintenanceException();
+        }
 
         private static DbCommand MaintenanceCommand(DbConnection connection, DbTransaction transaction)
         {

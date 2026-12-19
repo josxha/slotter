@@ -4470,6 +4470,9 @@ Visible: {Visible}</value>
   <data name="Backups_Confirm_Line" xml:space="preserve">
     <value>{0}: {1}, records only in the system: {2}. {3} new, {4} conflicting, {5} only in the system.</value>
   </data>
+  <data name="Backups_Confirm_Cascade" xml:space="preserve">
+    <value>Deleting them also deletes: {0}.</value>
+  </data>
   <data name="Backups_Restored" xml:space="preserve">
     <value>Restore finished</value>
   </data>

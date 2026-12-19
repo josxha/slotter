@@ -8,9 +8,9 @@
             @if (backup is null)
             {
                 <MudFileUpload T="IBrowserFile" @bind-Files="file" Accept=".zip,.enc" data-testid="backup-file">
-                    <ActivatorContent>
-                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">@L["Backups_File"]</MudButton>
-                    </ActivatorContent>
+                    <CustomContent>
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile" OnClick="@context.OpenFilePickerAsync">@L["Backups_File"]</MudButton>
+                    </CustomContent>
                 </MudFileUpload>
                 @if (file is not null)
                 {

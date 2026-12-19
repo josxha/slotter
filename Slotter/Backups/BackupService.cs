@@ -371,6 +371,7 @@ public sealed partial class BackupService(
 
         try
         {
+            await WaitForRunningWritesAsync(ct);
             var safety = await CreateCoreAsync(null, BackupKind.BeforeRestore, Enum.GetValues<BackupSection>(), withoutSecrets: false, ct);
             if (!safety.Succeeded)
             {
@@ -410,6 +411,18 @@ public sealed partial class BackupService(
             return await RestoreFailedAsync(fileName, actor, e.Problem, e.Message, ct);
         }
 
+    }
+
+    /// <summary>
+    /// Writes that passed the maintenance check before maintenance began may still run. Taking the write lock once waits
+    /// for them, so the safety backup contains them.
+    /// </summary>
+    private async Task WaitForRunningWritesAsync(CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        db.IgnoreMaintenance = true;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     private DateTime EventLogCutoff => clock.UtcNow.AddDays(-eventLogOptions.CurrentValue.RetentionDays);

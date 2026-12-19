@@ -35,6 +35,15 @@ public sealed class BackupEncryptionTests
     }
 
     [Fact]
+    public async Task Password_is_compared_in_normalized_form()
+    {
+        var output = new MemoryStream();
+        // "ü" as one code point (NFC, e.g. Windows) and as u + combining diaeresis (NFD, e.g. macOS).
+        await BackupEncryption.EncryptAsync(new MemoryStream([1, 2, 3]), output, "gr\u00fcne Schl\u00fcssel", default, iterations: 1000);
+        Assert.Equal([1, 2, 3], await DecryptAsync(output.ToArray(), "gru\u0308ne Schlu\u0308ssel"));
+    }
+
+    [Fact]
     public async Task Wrong_password_is_rejected()
     {
         var cipher = await EncryptAsync([1, 2, 3]);

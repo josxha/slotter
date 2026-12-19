@@ -22,7 +22,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
     }
 
-    /// <summary>Set while migrating: transactions then do not take the <see cref="WriteLock"/> (see there).</summary>
+    /// <summary>Set while migrating, exporting backups and recording events: transactions then do not take the <see cref="WriteLock"/> (see there).</summary>
     internal bool SkipWriteLock { get; set; }
 
     /// <summary>Set for the context of a running restore and for event log entries: their transactions pass the maintenance check of <see cref="WriteLock"/>.</summary>

@@ -30,7 +30,7 @@ docker run --rm -v slotter-data:/app/Data -e ConnectionStrings__DefaultConnectio
 | `backup` | `--sections roles,users,...` (default: all but `eventlog`), `--without-secrets`, `--output <file>` (copy of the stored backup) |
 | `restore <file>` | `--sections ...` (default: all sections of the file), `--password-file <file>` for encrypted files, `--prefer-backup` (differing records take the backup's values), `--delete` (records only in the system are deleted) |
 
-Section names: `roles`, `users`, `resources`, `blockedtimes`, `events`, `bookings`, `announcements`, `eventlog`. Exit code 0 means success, 1 a failed backup or restore, 2 invalid arguments. Disaster recovery: start the new instance once so the database is created, then run `restore` with the last full backup.
+Section names: `roles`, `users`, `resources`, `blockedtimes`, `events`, `bookings`, `announcements`, `eventlog`. Exit code 0 means success, 1 a failed backup or restore, 2 invalid arguments. Disaster recovery: start the new instance once so the database is created, then run `restore` with the last full backup. The backup must contain the `users` section with at least one active administrator; otherwise the restore is rejected. The new database is another instance, so restored bookings, events and other records get new IDs, and links to them in earlier emails no longer work.
 
 ## File format
 
@@ -39,7 +39,7 @@ A backup is a ZIP file:
 - `manifest.json`: format version, Slotter version, instance id, creation time (UTC), kind, whether passwords were left out, and per section the number of rows and the SHA-256 of its file.
 - `sections/<section>.ndjson`: one JSON object per line, `{"table": "<table>", "row": {<column>: <value>}}`, in an order where referenced rows come first.
 
-Rows hold the columns of the database tables. Slotter reads files of its own and older format versions; a newer format version is rejected. Encrypted downloads (`.zip.enc`) wrap the ZIP file: header `SLOTTERENC`, version, PBKDF2-SHA256 key derivation (600,000 iterations, random salt) and AES-256-GCM in 64 KiB chunks. Details: [decision 048](../development/decisions.md#048-logical-backups-as-versioned-ndjson-sections).
+Rows hold the columns of the database tables. Slotter reads files of its own and older format versions; a newer format version is rejected. Encrypted downloads (`.zip.enc`) wrap the ZIP file: header `SLOTTERENC`, version, PBKDF2-SHA256 key derivation from the UTF-8 password in Unicode form NFC (600,000 iterations, random salt) and AES-256-GCM in 64 KiB chunks. Details: [decision 048](../development/decisions.md#048-logical-backups-as-versioned-ndjson-sections).
 
 ## Database dump
 

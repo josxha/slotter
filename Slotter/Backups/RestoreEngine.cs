@@ -14,7 +14,9 @@ public sealed record RestoreFieldChange(string Field, string? Backup, string? Sy
 
 public sealed record RestoreConflict(string Table, string Label, IReadOnlyList<RestoreFieldChange> Changes);
 
-public sealed record RestoreSectionPreview(BackupSection Section, int New, int Identical, int Conflicting, int OnlyInSystem, IReadOnlyList<RestoreConflict> Conflicts);
+/// <param name="Cascaded">Records of other sections that deleting the records only in the system would delete as well.</param>
+public sealed record RestoreSectionPreview(BackupSection Section, int New, int Identical, int Conflicting, int OnlyInSystem, IReadOnlyList<RestoreConflict> Conflicts,
+    IReadOnlyDictionary<BackupSection, int>? Cascaded = null);
 
 public enum RowStatus
 {
@@ -51,6 +53,7 @@ public sealed class RestoreEngine
     private readonly Dictionary<string, Dictionary<string, Row>> _backupIndex = new();
     private readonly Dictionary<string, Dictionary<string, Row>> _systemIndex = new();
     private readonly Dictionary<string, HashSet<string>> _existingKeys = new();
+    private readonly Dictionary<BackupSection, Dictionary<BackupSection, int>> _cascaded = new();
     private readonly List<(BackupTableInfo Table, List<Row> Backup, List<Row> System)> _tables = [];
 
     private RestoreEngine(ApplicationDbContext db, BackupModel model, BackupManifest manifest, Guid localInstanceId, IReadOnlyList<BackupSection> sections,
@@ -86,6 +89,7 @@ public sealed class RestoreEngine
     {
         var engine = new RestoreEngine(db, model, manifest, await BackupExporter.InstanceIdAsync(db, ct), sections, eventLogCutoffUtc);
         await engine.LoadAsync(records, ct);
+        await engine.LoadCascadesAsync(ct);
         return engine;
     }
 
@@ -102,7 +106,8 @@ public sealed class RestoreEngine
                 backupRoots.Count(r => r.Final == RowStatus.Identical),
                 conflicts.Count,
                 roots.SelectMany(t => t.System).Count(r => r.Match is null),
-                conflicts);
+                conflicts,
+                _cascaded.GetValueOrDefault(section) ?? new Dictionary<BackupSection, int>());
         }).ToList();
 
     /// <summary>Writes the plan with the given strategies. Run inside the caller's transaction; throws <see cref="RestoreRecordException"/>.</summary>
@@ -265,6 +270,7 @@ public sealed class RestoreEngine
             }
         }
 
+        await LoadExistingKeysAsync(ct);
         foreach (var table in _model.Of(_sections))
         {
             var system = new List<Row>();
@@ -464,9 +470,10 @@ public sealed class RestoreEngine
             }
 
             var local = ResolveReference(fk, source);
+            // When writing, a placeholder left means the referenced new row was not inserted (e.g. its record kept the system's values).
             if (local is null || (final && local.StartsWith(Placeholder, StringComparison.Ordinal)))
             {
-                if (local is null && !fk.Nullable)
+                if (!fk.Nullable)
                 {
                     throw new RestoreRecordException(row.Table.Section, row.Table.Name, row.Label,
                         $"{row.Table.Section}: {row.Table.Name} \"{row.Label}\" cannot be restored: it refers to a missing {fk.PrincipalTable} record.");
@@ -474,7 +481,7 @@ public sealed class RestoreEngine
 
                 foreach (var column in fk.Columns)
                 {
-                    data[column] = local is null ? null : JsonValue.Create(local);
+                    data[column] = null;
                 }
 
                 continue;
@@ -514,22 +521,86 @@ public sealed class RestoreEngine
         return candidate is not null && ExistingKeys(fk.PrincipalTable).Contains(candidate) ? candidate : null;
     }
 
-    private HashSet<string> ExistingKeys(string table)
+    private HashSet<string> ExistingKeys(string table) => _existingKeys.GetValueOrDefault(table) ?? [];
+
+    /// <summary>Loads the keys of every table that the restored tables refer to.</summary>
+    private async Task LoadExistingKeysAsync(CancellationToken ct)
     {
-        if (_existingKeys.TryGetValue(table, out var keys))
+        foreach (var table in _model.Of(_sections).SelectMany(t => t.ForeignKeys).Select(fk => fk.PrincipalTable).Distinct())
         {
-            return keys;
+            var info = _model.Find(table);
+            var key = info is null ? "\"Id\"" : string.Join(", ", info.PrimaryKey.Select(Q));
+            var sql = $"SELECT json_build_array({key})::text AS \"Value\" FROM {Q(table)}";
+            _existingKeys[table] = (await _db.Database.SqlQueryRaw<string>(sql).ToListAsync(ct)).Select(NormalizeKey).ToHashSet();
         }
+    }
 
-        var info = _model.Find(table);
-        var key = info is null ? "\"Id\"" : string.Join(", ", info.PrimaryKey.Select(Q));
-        keys = _db.Database.SqlQueryRaw<string>($"SELECT json_build_array({key})::text AS \"Value\" FROM {Q(table)}").ToList().ToHashSet();
-        if (_systemIndex.TryGetValue(table, out var loaded))
+    /// <summary>
+    /// Per section, counts the records of other sections that the database deletes along with the section's records that are only in
+    /// the system (cascading references), so the confirmation can name them.
+    /// </summary>
+    private async Task LoadCascadesAsync(CancellationToken ct)
+    {
+        var links = new Dictionary<(string Table, BackupForeignKey Fk), List<KeyLink>>();
+        foreach (var section in _sections.Where(s => s != BackupSection.EventLog))
         {
-            keys.UnionWith(loaded.Keys);
-        }
+            var deleted = new Dictionary<string, HashSet<string>>();
+            foreach (var (table, _, system) in _tables.Where(t => t.Table.Section == section && t.Table.IsRoot))
+            {
+                Set(deleted, table.Name).UnionWith(system.Where(r => r.Match is null).Select(r => r.Key));
+            }
 
-        return _existingKeys[table] = keys;
+            if (deleted.Values.All(d => d.Count == 0))
+            {
+                continue;
+            }
+
+            for (var changed = true; changed;)
+            {
+                changed = false;
+                foreach (var table in _model.Ordered.DistinctBy(t => t.Name))
+                {
+                    foreach (var fk in table.ForeignKeys.Where(fk => fk.Cascade && deleted.GetValueOrDefault(fk.PrincipalTable) is { Count: > 0 }))
+                    {
+                        if (!links.TryGetValue((table.Name, fk), out var list))
+                        {
+                            var sql = $"SELECT json_build_array({string.Join(", ", table.PrimaryKey.Select(Q))})::text AS \"Key\", " +
+                                      $"json_build_array({string.Join(", ", fk.Columns.Select(Q))})::text AS \"Parent\" FROM {Q(table.Name)} " +
+                                      $"WHERE {string.Join(" AND ", fk.Columns.Select(c => Q(c) + " IS NOT NULL"))}";
+                            list = links[(table.Name, fk)] = await _db.Database.SqlQueryRaw<KeyLink>(sql).ToListAsync(ct);
+                        }
+
+                        var principal = deleted[fk.PrincipalTable];
+                        var target = Set(deleted, table.Name);
+                        foreach (var link in list.Where(l => principal.Contains(NormalizeKey(l.Parent))))
+                        {
+                            changed |= target.Add(NormalizeKey(link.Key));
+                        }
+                    }
+                }
+            }
+
+            var counts = _model.Ordered
+                .Where(t => t.IsRoot && t.Section != section && t.Section != BackupSection.EventLog && deleted.GetValueOrDefault(t.Name) is { Count: > 0 })
+                .GroupBy(t => t.Section)
+                .ToDictionary(g => g.Key, g => g.Sum(t => deleted[t.Name].Count));
+            if (counts.Count > 0)
+            {
+                _cascaded[section] = counts;
+            }
+        }
+    }
+
+    private static HashSet<string> Set(Dictionary<string, HashSet<string>> sets, string table) =>
+        sets.TryGetValue(table, out var set) ? set : sets[table] = [];
+
+    /// <summary>Keys as <see cref="KeyOf"/> writes them (PostgreSQL puts a space after commas).</summary>
+    private static string NormalizeKey(string key) => JsonNode.Parse(key)!.ToJsonString();
+
+    private sealed class KeyLink
+    {
+        public string Key { get; set; } = "";
+        public string Parent { get; set; } = "";
     }
 
     private Row? ParentOf(BackupTableInfo table, JsonObject data, Dictionary<string, Dictionary<string, Row>> index)

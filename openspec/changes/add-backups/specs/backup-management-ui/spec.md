@@ -69,11 +69,16 @@ Deleting a backup SHALL require confirming a dialog that names the backup's time
 - **THEN** "Laser cutter" is listed with instances 2 in the backup and 3 in the system
 
 ### Requirement: Confirm a restore
-Running a restore SHALL require confirming a dialog that names the sections, the strategies and the counts, and states that a backup of the current state is created first. After the run the page SHALL show "Restore finished" with the counts per section.
+Running a restore SHALL require confirming a dialog that names the sections, the strategies and the counts, and states that a backup of the current state is created first. If deleting the records only in the system deletes records of other sections, the dialog SHALL name those sections with their counts. After the run the page SHALL show "Restore finished" with the counts per section.
 
 #### Scenario: Cancelled restore
 - **WHEN** the user cancels the confirmation
 - **THEN** no data is changed and no backup of kind "before restore" is created
+
+#### Scenario: Deletion reaches another section
+- **GIVEN** a backup without the resource "Spare printer", which now has 2 bookings
+- **WHEN** the user restores only the resources section with "delete" for records only in the system
+- **THEN** the confirmation states that bookings (2) are deleted as well
 
 ### Requirement: Maintenance notice
 While a restore runs, every page SHALL show "Maintenance: a restore is running. Changes are not possible."

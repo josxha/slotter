@@ -4470,6 +4470,9 @@ Sichtbar: {Visible}</value>
   <data name="Backups_Confirm_Line" xml:space="preserve">
     <value>{0}: {1}, Datensätze nur im System: {2}. {3} neu, {4} abweichend, {5} nur im System.</value>
   </data>
+  <data name="Backups_Confirm_Cascade" xml:space="preserve">
+    <value>Das Löschen entfernt auch: {0}.</value>
+  </data>
   <data name="Backups_Restored" xml:space="preserve">
     <value>Wiederherstellung abgeschlossen</value>
   </data>

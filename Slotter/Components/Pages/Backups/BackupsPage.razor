@@ -241,7 +241,10 @@
             return L["Backups_Confirm_Line", BackupText.Section(L, p.Section),
                 L[strategy.PreferBackup ? "Backups_Strategy_PreferBackup" : "Backups_Strategy_PreferSystem"],
                 L[strategy.DeleteMissing ? "Backups_Strategy_Delete" : "Backups_Strategy_Keep"],
-                p.New, p.Conflicting, p.OnlyInSystem].Value;
+                p.New, p.Conflicting, p.OnlyInSystem].Value
+                + (strategy.DeleteMissing && p.Cascaded is { Count: > 0 } cascaded
+                    ? " " + L["Backups_Confirm_Cascade", string.Join(", ", cascaded.Select(c => $"{BackupText.Section(L, c.Key)} ({c.Value})"))].Value
+                    : "");
         });
         var message = new MarkupString($"<p>{System.Net.WebUtility.HtmlEncode(L["Backups_Confirm_Text"])}</p><ul>" +
                                        string.Concat(lines.Select(l => $"<li>{System.Net.WebUtility.HtmlEncode(l)}</li>")) + "</ul>");

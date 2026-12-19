@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Slotter.Backups;
 using Slotter.BlockedTimes;
 using Slotter.Data;
+using Slotter.Bookables;
 using Slotter.EventLog;
 using Slotter.Tests.Bookings;
 
@@ -240,6 +241,71 @@ public sealed class BackupServiceTests : BookingTestBase
             (await _backups.RestoreAsync(Admin, (await CreateAsync(BackupSection.Roles)).FileName, Request([BackupSection.Roles]))).Problem);
         await running.DisposeAsync();
         await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+    }
+
+    [Fact]
+    public async Task Writes_are_rejected_without_waiting_for_the_restore_transaction()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await using var running = await _backups.BeginMaintenanceAsync(default);
+        // The restore's transaction holds the write lock while it runs.
+        await using var restore = await DbAsync();
+        restore.IgnoreMaintenance = true;
+        await using var tx = await restore.Database.BeginTransactionAsync();
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await Assert.ThrowsAsync<MaintenanceException>(() => Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser)));
+        await Scope.ServiceProvider.GetRequiredService<IEventRecorder>()
+            .RecordAsync(new EventRecord(EventLevel.Warning, EventCategory.System, "Probe"));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Waited {watch.Elapsed}.");
+        await using var db = await DbAsync();
+        Assert.True(await db.EventLogEntries.AnyAsync(e => e.Type == "Probe"));
+    }
+
+    [Fact]
+    public async Task New_row_referring_to_a_value_that_is_not_restored_keeps_an_empty_reference()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Wood" }, new ResourceOptionValue { Name = "Steel" });
+        var wood = material.Values.Single(v => v.Name == "Wood").Id;
+        var booking = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        await using (var db = await DbAsync())
+        {
+            db.Add(new Slotter.Bookings.BookingValue { BookingId = booking, ValueId = wood, OptionName = "Material", ValueName = "Wood" });
+            await db.SaveChangesAsync();
+        }
+
+        var backup = await CreateAsync();
+        await using (var db = await DbAsync())
+        {
+            await db.Bookings.Where(b => b.Id == booking).ExecuteDeleteAsync();
+            await db.Set<ResourceOptionValue>().Where(v => v.Id == wood).ExecuteDeleteAsync();
+        }
+
+        // The option conflicts (one value fewer) and keeps the system's values, so "Wood" is not restored.
+        await RestoreAsync(backup, Request([BackupSection.Bookings]));
+        await using (var db = await DbAsync())
+        {
+            var value = await db.Set<Slotter.Bookings.BookingValue>().SingleAsync();
+            Assert.Equal(("Wood", null), (value.ValueName, value.ValueId));
+        }
+    }
+
+    [Fact]
+    public async Task Preview_names_records_of_other_sections_that_deleting_removes()
+    {
+        await InitAsync();
+        await CreateResourceAsync("Laser cutter");
+        var backup = await CreateAsync(BackupSection.Resources);
+        var spare = await CreateResourceAsync("Spare printer");
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), spare);
+        await BookAsync(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), spare);
+
+        var preview = await PreviewAsync(backup, BackupSection.Resources);
+        Assert.Equal(1, preview.OnlyInSystem);
+        Assert.Equal(2, preview.Cascaded![BackupSection.Bookings]);
     }
 
     [Fact]
