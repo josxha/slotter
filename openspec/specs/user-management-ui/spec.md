@@ -89,3 +89,11 @@ The user list SHALL be sortable by user name, full name, email or last activity,
 - **GIVEN** "zoe" was last active on 2027-01-01, "admin" on 2027-02-01 and "bob" never
 - **WHEN** an administrator sorts by last activity ascending
 - **THEN** the order is "zoe", "admin", "bob"
+
+### Requirement: User pages while local sign-in is off
+While `Accounts:AllowLocalSignIn` is `false` (see local-accounts), `/users` SHALL NOT offer "New user", and the edit form of a local account SHALL offer neither "Send set-password email" nor "Set password".
+
+#### Scenario: No new user
+- **GIVEN** the setting `Accounts:AllowLocalSignIn` is `false`
+- **WHEN** an authorized user opens `/users`
+- **THEN** the page offers no "New user"
