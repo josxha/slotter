@@ -6,7 +6,7 @@
 @inject IOptions<AppOptions> App
 @inject IAuthorizationService Authorization
 
-@* New booking in steps: resource (or any of a group), duration, day, start time, resource choice, details. Each step shows once the previous one is complete. *@
+@* New booking in steps: resource (or any of a group), options, duration, day, start time, resource choice, details. Each step shows once the previous one is complete. *@
 @if (loaded)
 {
     <MudStack Spacing="4">
@@ -62,25 +62,35 @@
                 }
             </MudPaper>
 
-            @if (HasSelection)
+            @if (HasSelection && selection.StepOptions() is { Count: > 0 } stepOptions)
+            {
+                <MudPaper Class="pa-4" Outlined="true" data-testid="booking-options-step">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Options"]</MudText>
+                    <BookingOptionInputs Assignments="stepOptions" Values="selection.StepValues()" OnChanged="StepOptionChangedAsync"/>
+                </MudPaper>
+            }
+
+            @if (DurationOpen)
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
-                    <MudNumericField T="decimal?" @ref="durationField" Value="hours" ValueChanged="HoursChangedAsync" Label="@L["Book_DurationHours"]"
-                                     Min="MinDuration / 60m" Step="Grid / 60m" Immediate="false" Style="max-width: 14rem"
-                                     HelperText="@L["Book_DurationHelp", Grid, MinDuration]" Validation="@(new Func<decimal?, string?>(DurationError))"/>
+                    <MudNumericField T="decimal?" @ref="durationField" Value="durationInput" ValueChanged="DurationChangedAsync"
+                                     Label="@(InDays ? L["Book_DurationDays"] : L["Book_DurationHours"])"
+                                     Min="MinDuration / (decimal)UnitMinutes" Step="Step / (decimal)UnitMinutes" Immediate="false" Style="max-width: 14rem"
+                                     HelperText="@DurationHelp(L["Book_DurationHelp"], L["Book_DurationHelpDays"])"
+                                     Validation="@(new Func<decimal?, string?>(DurationError))" data-testid="duration-field"/>
                     <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
-                                SelectedValueChanged="m => HoursChangedAsync(m / 60m)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
+                                SelectedValueChanged="m => DurationChangedAsync(m / (decimal)UnitMinutes)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
                                 Class="mt-2" data-testid="duration-chips">
                         @foreach (var m in QuickDurations())
                         {
-                            <MudChip T="int" Value="m" Text="@L["Book_Hours", m / 60]"/>
+                            <MudChip T="int" Value="m" Text="@(InDays ? L["Book_Days", m / 1440] : L["Book_Hours", m / 60])"/>
                         }
                     </MudChipSet>
                 </MudPaper>
             }
 
-            @if (HasSelection && DurationMinutes is not null)
+            @if (DurationOpen && DurationMinutes is not null)
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     @if (blocked.Count > 0)
@@ -143,6 +153,10 @@
                             <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {PriceFormat.Format(resource.Price, resource.PriceUnit, App.Value.Currency, L)}")"/>
                         }
                     </MudChipSet>
+                    @if (selection.Input() is { } chosen)
+                    {
+                        <BookingOptionInputs Assignments="selection.RemainingOptions()" Values="chosen.Values" OnChanged="_ => RefreshAsync()"/>
+                    }
                 </MudPaper>
             }
 
@@ -151,7 +165,10 @@
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
                     <MudText Typo="Typo.body1" Class="mb-2"><strong>@BookingFormat.Interval(chosenStart, chosenStart.AddMinutes(minutes))</strong></MudText>
-                    <BookingOptionInputs Input="input" OnChanged="RefreshAsync"/>
+                    @foreach (var (option, value) in ChosenValues(input))
+                    {
+                        <MudText Typo="Typo.body2" data-testid="chosen-value">@option: @value</MudText>
+                    }
                     <div class="mt-4">
                         <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                             FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
@@ -200,7 +217,8 @@
     private IReadOnlyCollection<int> groupFilter = [];
 
     private BookingSelection selection = new([]);
-    private decimal? hours;
+    /// <summary>Duration as entered: hours, or days with <see cref="InDays"/>.</summary>
+    private decimal? durationInput;
     private DateTime? month;
     private DateTime? day;
     private DateTime? start;
@@ -221,27 +239,51 @@
 
     private bool HasSelection => selection.SlotCandidates().Count > 0;
 
-    private int Grid => BookingSlots.Grid(selection.SlotCandidates());
+    /// <summary>Options are complete, so the duration can be asked.</summary>
+    private bool DurationOpen => HasSelection && selection.StepComplete();
 
-    private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates(), overrides.MinimumDuration);
+    /// <summary>Step of the duration in minutes, with the rules of the selected value (see <see cref="BookingSlots.Step"/>).</summary>
+    private int Step => BookingSlots.Step(selection.SlotCandidates(), selection.RuleValue());
+
+    private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates(), overrides.MinimumDuration, selection.RuleValue());
+
+    /// <summary>The duration is asked in days when its step is a whole number of days.</summary>
+    private bool InDays => Step % 1440 == 0;
+
+    private int UnitMinutes => InDays ? 1440 : 60;
+
+    /// <summary>The interval of the link is applied once the options are complete; cleared when the user changes the duration or day.</summary>
+    private bool preselectPending;
+
+    /// <summary>The options were complete after the last change, so the duration was shown.</summary>
+    private bool stepWasComplete;
 
     /// <summary>Rules the signed-in user may override; times that only violate them are offered.</summary>
     private RuleOverrides overrides;
 
-    /// <summary>The entered duration in minutes; null if it is not a multiple of the grid of at least the minimum.</summary>
     private MudNumericField<decimal?>? durationField;
 
-    private int? DurationMinutes => Minutes(hours);
+    /// <summary>The entered duration in minutes; null if it is not a multiple of the step of at least the minimum.</summary>
+    private int? DurationMinutes => Minutes(durationInput);
 
-    /// <summary>Minutes of <paramref name="value"/> hours; null if it is not a multiple of the grid of at least the minimum.</summary>
+    /// <summary>
+    /// Minutes of <paramref name="value"/> hours (days if <see cref="InDays"/>); null if it is not a multiple of the step of at least the
+    /// minimum.
+    /// </summary>
     private int? Minutes(decimal? value) =>
-        value is { } h && h * 60 % 1 == 0 && (int)(h * 60) is var m && m >= MinDuration && m % Grid == 0 ? m : null;
+        value is { } h && h * UnitMinutes % 1 == 0 && (int)(h * UnitMinutes) is var m && m >= MinDuration && m % Step == 0 ? m : null;
 
     /// <summary>
     /// Error of the duration field. A validation function, not the Error parameter: the field's own validation on leaving it would
     /// reset that parameter and hide the message.
     /// </summary>
-    private string? DurationError(decimal? value) => Minutes(value) is null ? L["Book_DurationInvalid", Grid, MinDuration] : null;
+    private string? DurationError(decimal? value) =>
+        Minutes(value) is null ? DurationHelp(L["Book_DurationInvalid"], L["Book_DurationInvalidDays"]) : null;
+
+    /// <summary>Step and minimum in minutes, or in days with <see cref="InDays"/>.</summary>
+    private string DurationHelp(LocalizedString minutes, LocalizedString days) =>
+        string.Format(CultureInfo.CurrentCulture, InDays ? days.Value : minutes.Value,
+            InDays ? Step / 1440 : Step, InDays ? MinDuration / 1440 : MinDuration);
 
     private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
 
@@ -265,6 +307,7 @@
     {
         if (PreselectResourceId is { } id && bookable.Any(r => r.Id == id))
         {
+            preselectPending = PreselectStart is not null;
             await SelectionChangedAsync(ChipKey.Resource(id));
             await PreselectIntervalAsync();
         }
@@ -278,7 +321,7 @@
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
         groupFilter = [];
         selection = new BookingSelection(bookable);
-        (hours, day, start, check, submitted) = (null, null, null, null, false);
+        (durationInput, day, start, check, submitted) = (null, null, null, null, false);
         (free, blocked) = ([], []);
         attributes.Clear();
         fields.Clear();
@@ -323,21 +366,21 @@
             async (t, c) => await Service.SearchBookingUsersAsync((await AuthState).User, t, c), ct);
 
     /// <summary>
-    /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the hours; a day from today
+    /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the duration; a day from today
     /// on shows that month and day; a free start opens the details step. Otherwise the start times of the day stay, without message.
     /// </summary>
     private async Task PreselectIntervalAsync()
     {
-        if (PreselectStart is not { } s || PreselectEnd is not { } e || e <= s || s.Date < Clock.Now.Date)
+        if (!preselectPending || !DurationOpen || PreselectStart is not { } s || PreselectEnd is not { } e || e <= s || s.Date < Clock.Now.Date)
         {
             return;
         }
 
-        var previous = hours;
-        hours = (decimal)(e - s).TotalMinutes / 60m;
+        var previous = durationInput;
+        durationInput = (decimal)(e - s).TotalMinutes / UnitMinutes;
         if (DurationMinutes is null)
         {
-            hours = previous;
+            durationInput = previous;
             return;
         }
 
@@ -403,12 +446,8 @@
             }
         }
 
-        if (HasSelection && DurationMinutes is null)
-        {
-            // Default: one hour, at least the minimum, on the grid.
-            var minutes = Math.Max(MinDuration, (int)Math.Ceiling(60.0 / Grid) * Grid);
-            hours = minutes / 60m;
-        }
+        stepWasComplete = selection.StepComplete();
+        SetDefaultDuration();
 
         // The field validates only when it is edited. The new selection makes the duration valid (or replaces it), so its error goes.
         if (durationShown && HasSelection && durationField is not null)
@@ -419,9 +458,45 @@
         await ReloadTimesAsync();
     }
 
-    private async Task HoursChangedAsync(decimal? value)
+    /// <summary>Default when the duration is shown and empty: one hour (one day with <see cref="InDays"/>), at least the minimum, on the step.</summary>
+    private void SetDefaultDuration()
     {
-        hours = value;
+        if (DurationOpen && DurationMinutes is null)
+        {
+            var minutes = Math.Max(MinDuration, (int)Math.Ceiling((double)UnitMinutes / Step) * Step);
+            durationInput = minutes / (decimal)UnitMinutes;
+        }
+    }
+
+    /// <summary>
+    /// A value of the options step changed. A value with booking rules changes step, minimum and end rule, and the first complete options
+    /// show the duration: the duration starts again (with the interval of the link, if any). Other values only change the check.
+    /// </summary>
+    private async Task StepOptionChangedAsync(ResourceOption option)
+    {
+        if (option.HasBookingRules || !stepWasComplete)
+        {
+            (durationInput, day, start, check) = (null, null, null, null);
+            stepWasComplete = selection.StepComplete();
+            SetDefaultDuration();
+            if (durationField is not null)
+            {
+                await durationField.ResetValidationAsync();
+            }
+
+            await ReloadTimesAsync();
+            await PreselectIntervalAsync();
+            return;
+        }
+
+        selection.ApplySharedValues();
+        await RefreshAsync();
+    }
+
+    private async Task DurationChangedAsync(decimal? value)
+    {
+        preselectPending = false;
+        durationInput = value;
         await ReloadTimesAsync();
     }
 
@@ -442,6 +517,7 @@
 
     private async Task DayChanged(DateTime? value)
     {
+        preselectPending = false;
         day = value?.Date;
         await SetStartAsync(null);
     }
@@ -458,8 +534,8 @@
         List<Resource>? choices = null;
         if (start is { } s && DurationMinutes is { } minutes && selection.AnyGroup is { } g)
         {
-            choices = await Service.GetFreeResourcesAsync((await AuthState).User, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes),
-                ForUserId);
+            choices = await Service.GetFreeResourcesAsync((await AuthState).User, SlotIds(), s, s.AddMinutes(minutes),
+                ForUserId, selection.RuleValue()?.Id);
         }
 
         selection.SetChoices(choices);
@@ -514,7 +590,7 @@
     /// <summary>Adds the free start times of the month starting at <paramref name="first"/>, from today on.</summary>
     private async Task LoadMonthAsync(DateTime first)
     {
-        if (!HasSelection || DurationMinutes is not { } minutes)
+        if (!DurationOpen || DurationMinutes is not { } minutes)
         {
             return;
         }
@@ -528,7 +604,7 @@
 
         var user = (await AuthState).User;
         foreach (var (date, starts) in await Service.GetFreeStartsAsync(user, SlotIds(), minutes,
-                     first < today ? today : first, last, ForUserId))
+                     first < today ? today : first, last, ForUserId, selection.RuleValue()?.Id))
         {
             free[date] = starts;
         }
@@ -538,9 +614,15 @@
     private bool MonthHasFreeDay =>
         month is not { } m || free.Any(f => f.Value.Count > 0 && f.Key.Year == m.Year && f.Key.Month == m.Month);
 
-    /// <summary>1 to 4 hours, as far as they fit the grid and the minimum duration.</summary>
+    /// <summary>1 to 4 hours (1, 2, 3 or 7 days with <see cref="InDays"/>), as far as they fit the step and the minimum duration.</summary>
     private IEnumerable<int> QuickDurations() =>
-        new[] { 60, 120, 180, 240 }.Where(m => m >= MinDuration && m % Grid == 0);
+        (InDays ? new[] { 1440, 2880, 4320, 10080 } : [60, 120, 180, 240]).Where(m => m >= MinDuration && m % Step == 0);
+
+    /// <summary>Option name and value name of each chosen value of the booking.</summary>
+    private static IEnumerable<(string Option, string Value)> ChosenValues(BookingResourceInput input) =>
+        input.Resource.Options
+            .Where(a => a.Option is not null)
+            .SelectMany(a => a.Option!.Values.Where(v => input.Values.GetValueOrDefault(a.OptionId) == v.Id).Select(v => (a.Option.Name, v.Name)));
 
     /// <summary>Disabled: not loaded or without free start time.</summary>
     private bool IsDayDisabled(DateTime date) => free.GetValueOrDefault(date.Date) is not { Count: > 0 };

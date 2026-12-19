@@ -44,6 +44,10 @@ else
                         {
                             <MudText Typo="Typo.caption" Inline="true"> · @L["ResOpt_RestrictedTo", ResourceText.Access(value, L)]</MudText>
                         }
+                        @foreach (var rule in ResourceText.BookingRules(value, L))
+                        {
+                            <MudText Typo="Typo.caption" Inline="true" data-testid="value-rule"> · @rule</MudText>
+                        }
                     </div>
                 }
             </MudTd>

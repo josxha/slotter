@@ -215,18 +215,22 @@ booking-fields: Group and resource fields
 booking-fields: Required field missing
 booking-fields: Value changed by staff
 booking-fields: Value saved
+booking-ui: All sewing machines lend
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
 booking-ui: Blocked resource of the group not chosen
 booking-ui: Book without access
 booking-ui: Booking stores the chosen resource
+booking-ui: Booking type before the duration
 booking-ui: Broken machine
 booking-ui: Calendar after saving without view bookings
 booking-ui: Conflict shown before saving
 booking-ui: Day price in the details step
+booking-ui: Day steps for lending
 booking-ui: Deactivated users are not offered
 booking-ui: Duration below the minimum
+booking-ui: Duration in days
 booking-ui: Duration steps
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
@@ -237,10 +241,12 @@ booking-ui: From the calendar
 booking-ui: Fully booked day
 booking-ui: German page
 booking-ui: Group filter
+booking-ui: Group with mixed options
 booking-ui: ID in all bookings
 booking-ui: ID on the details page
 booking-ui: Interval on one day
 booking-ui: Interval over two days
+booking-ui: Lending starts at a start time of the resource
 booking-ui: My bookings of the responsible user
 booking-ui: Navigation entry and title
 booking-ui: No ID in my bookings
@@ -254,6 +260,7 @@ booking-ui: Only free resources
 booking-ui: Own booking
 booking-ui: Own booking of staff
 booking-ui: Payment status of an own booking
+booking-ui: Preselected interval with booking type
 booking-ui: Preselected resource
 booking-ui: Required option
 booking-ui: Save
@@ -606,8 +613,8 @@ resource-management-ui: Borrowed by the day
 resource-management-ui: Buffer shown in hours
 resource-management-ui: Cancel deletion
 resource-management-ui: Configured currency
-resource-management-ui: Day price shown in the form
 resource-management-ui: Create an option while editing
+resource-management-ui: Day price shown in the form
 resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
 resource-management-ui: Edit a resource
@@ -630,11 +637,14 @@ resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resource-options: Booking rules in the list
 resource-options: Create an option
 resource-options: Day price in the option list
 resource-options: Discount
 resource-options: Duplicate value
 resource-options: Edit values
+resource-options: Invalid value slot length
+resource-options: Lending value
 resource-options: Log change
 resource-options: Negative price
 resource-options: Option assigned twice
@@ -645,6 +655,7 @@ resource-options: Reuse an option
 resource-options: Similar material list
 resource-options: Two replacing options
 resource-options: Unrestricted value
+resource-options: Value minimum not a multiple
 resource-options: Value with a day price
 resources: 3D printer runs past closing
 resources: All rules satisfied
@@ -664,6 +675,8 @@ resources: Discount larger than the price
 resources: Discount only reduces its unit
 resources: Duplicate name
 resources: Invalid slot length
+resources: Lending for two days
+resources: Lending of 30 hours
 resources: Lent by the day
 resources: Loan ending while closed
 resources: Loan over the weekend
@@ -677,6 +690,7 @@ resources: Negative price
 resources: No hourly price left after replacing
 resources: No value
 resources: Not allowed to book for others
+resources: On site uses the resource rules
 resources: Other user lacks access
 resources: Override resource access
 resources: Override value access
@@ -696,10 +710,12 @@ resources: Several violations
 resources: Slot length of one day
 resources: Staff book for themselves
 resources: Student assistant books for a student
+resources: Two options with booking rules
 resources: Two values of one option
 resources: Unknown user
 resources: Value adds in another unit
 resources: Value replaces with another unit
+resources: Value slot length not a multiple of the resource slot length
 resources: Without book for others
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only

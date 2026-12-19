@@ -81,6 +81,8 @@ public static class ResourceOptionRules
                 issues.Add(new(ResourceIssueCodes.ValuePriceInvalid, ResourceFields.Value(i)));
             }
 
+            ValidateBookingRules(v, i, issues);
+
             v.Roles = v.UsableByAll
                 ? []
                 : v.Roles.Where(r => !string.IsNullOrEmpty(r.RoleId)).DistinctBy(r => r.RoleId).ToList();
@@ -91,5 +93,23 @@ public static class ResourceOptionRules
         }
 
         return issues;
+    }
+
+    /// <summary>Slot length on the resource rules' range; minimum duration positive and a multiple of the value's slot length.</summary>
+    private static void ValidateBookingRules(ResourceOptionValue v, int index, List<ResourceIssue> issues)
+    {
+        var slotValid = v.SlotMinutes is not { } slot || ResourceRules.IsValidSlotLength(slot);
+        if (!slotValid)
+        {
+            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.ValueSlot(index),
+                TimeSpan.FromMinutes(Resource.MinSlotMinutes), TimeSpan.FromMinutes(Resource.MaxSlotMinutes)));
+        }
+
+        if (v.MinDurationMinutes is { } min && (min <= 0 || (slotValid && v.SlotMinutes is { } step && min % step != 0)))
+        {
+            issues.Add(v.SlotMinutes is { } s
+                ? new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.ValueMinDuration(index), TimeSpan.FromMinutes(s))
+                : new(ResourceIssueCodes.ValueMinDurationInvalid, ResourceFields.ValueMinDuration(index)));
+        }
     }
 }

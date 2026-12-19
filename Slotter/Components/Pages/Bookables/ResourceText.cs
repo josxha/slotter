@@ -29,4 +29,23 @@ public static class ResourceText
 
     public static string Access(ResourceOptionValueSummary value, IStringLocalizer<AppStrings> l) =>
         value.UsableByAll ? l["Res_Access_All"] : string.Join(", ", value.Roles);
+
+    /// <summary>The booking rules a value sets, e.g. "slot length 1 day", "minimum 2 days", the end rule.</summary>
+    public static IEnumerable<string> BookingRules(ResourceOptionValueSummary value, IStringLocalizer<AppStrings> l)
+    {
+        if (value.SlotMinutes is { } slot)
+        {
+            yield return l["ResOpt_Rules_Slot", Duration(slot, l)];
+        }
+
+        if (value.MinDurationMinutes is { } min)
+        {
+            yield return l["ResOpt_Rules_Min", Duration(min, l)];
+        }
+
+        if (value.EndRule is { } rule)
+        {
+            yield return EndRule(rule, l);
+        }
+    }
 }

@@ -166,10 +166,11 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [When(@"^a resource is saved with price per hour (-?\d+)$")]
     public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.Price = price);
 
-    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after)$")]
+    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after|options)$")]
     public void RejectedAt(string field) => ExpectRejected(
         field switch
         {
+            "options" => ResourceIssueCodes.BookingRuleOptionsConflict,
             "price" => ResourceIssueCodes.PriceInvalid,
             "minimum duration" => ResourceIssueCodes.MinDurationInvalid,
             "schedule" => ResourceIssueCodes.ScheduleRequired,
@@ -179,6 +180,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         },
         field switch
         {
+            "options" => ResourceFields.Options,
             "price" => ResourceFields.Price,
             "minimum duration" => ResourceFields.MinDuration,
             "schedule" => ResourceFields.Schedule,
@@ -331,6 +333,9 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             case "Day slots start at midnight":
                 await OpenAllDay("Sewing machine", 1440);
                 break;
+            case "Lending of 30 hours":
+                await SewingAsync();
+                break;
             default:
                 throw new PendingStepException($"\"the same resource\" is not arranged for \"{scenario.ScenarioInfo.Title}\".");
         }
@@ -405,7 +410,11 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     }
 
     [Then(@"^""([^""]+)"" is reported$")]
-    public void Reported(string text) => Assert.Contains(ServiceSteps.Issue(text), _issues!);
+    public void Reported(string text)
+    {
+        var expected = ServiceSteps.Issue(text);
+        Assert.Contains(_issues!, i => i.Violation == expected.Violation && (expected.Subject is null || i.Subject == expected.Subject));
+    }
 
     // --- End rules ---
 
@@ -469,6 +478,90 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         await driver.AddToRoleAsync("anna", role);
         await CheckAsync("anna", "anna", service.At(start), service.At(end));
     }
+
+    // --- Options with booking rules ---
+
+    private readonly List<string> _ruleOptions = [];
+    private ResourceResult? _optionResult;
+
+    /// <summary>
+    /// "Sewing machine" (slot 1 hour, within opening hours, "Lab" Monday to Friday 12:00–18:00) with "Booking type": "On site" without rules,
+    /// "Lending" with slot length 1 day and end rule "end in a later opening window".
+    /// </summary>
+    private async Task SewingAsync()
+    {
+        var lab = await ScheduleAsync("Lab", "12:00", "18:00", DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+            DayOfWeek.Friday);
+        var option = await driver.OptionAsync("Booking type",
+            new ResourceOptionValue { Name = "On site" },
+            new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440, EndRule = EndRule.EndInLaterOpening });
+        await ResourceAsync("Sewing machine", r => (r.SlotMinutes, r.EndRule, r.DefaultScheduleId, r.Options) =
+            (60, EndRule.WithinOpeningHours, lab, [new ResourceOptionAssignment { OptionId = option, Required = true }]));
+        await UserAsync("anna", Permissions.BookResources);
+    }
+
+    private async Task<int> ValueIdAsync(string option, string value)
+    {
+        await using var db = await driver.DbAsync();
+        return await db.ResourceOptionValues.Where(v => v.Name == value && db.ResourceOptions.Any(o => o.Id == v.OptionId && o.Name == option))
+            .Select(v => v.Id).SingleAsync();
+    }
+
+    [Given(@"^options ""([^""]+)"" and ""([^""]+)"" each contain a value with slot length 1 day$")]
+    public async Task OptionsWithRules(string first, string second)
+    {
+        await driver.OptionAsync(first, new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 });
+        await driver.OptionAsync(second, new ResourceOptionValue { Name = "Week", SlotMinutes = 1440 });
+        _ruleOptions.AddRange([first, second]);
+    }
+
+    [When(@"^a resource is saved with both$")]
+    public async Task SavedWithBoth()
+    {
+        var ids = new List<int>();
+        foreach (var name in _ruleOptions)
+        {
+            ids.Add(await driver.OptionAsync(name));
+        }
+
+        await SaveNewAsync(r => r.Options = ids.Select(id => new ResourceOptionAssignment { OptionId = id }).ToList());
+    }
+
+    [Given(@"^""([^""]+)"" with slot length 1 hour uses ""([^""]+)""$")]
+    public async Task HourlyUses(string resource, string option)
+    {
+        var id = await driver.OptionAsync(option, new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 });
+        await ResourceAsync(resource, r => (r.SlotMinutes, r.Options) = (60, [new ResourceOptionAssignment { OptionId = id }]));
+    }
+
+    [When(@"^the value ""([^""]+)"" of ""([^""]+)"" is saved with slot length (\d+) minutes$")]
+    public async Task ValueSavedWithSlot(string value, string option, int minutes)
+    {
+        var id = await driver.OptionAsync(option);
+        _optionResult = await driver.WithAsync<ResourceOptionService, ResourceResult>(async s =>
+        {
+            var loaded = (await s.GetAsync(id))!;
+            loaded.Values.Single(v => v.Name == value).SlotMinutes = minutes;
+            return await s.SaveAsync(await driver.AdministratorAsync(), loaded);
+        });
+    }
+
+    [Then(@"^the save is rejected with the message that ""([^""]+)"" uses the option$")]
+    public void RejectedUsesOption(string resource)
+    {
+        Assert.NotNull(_optionResult);
+        Assert.Contains(_optionResult.Errors, e => e.Code == ResourceIssueCodes.OptionSlotNotMultiple && (string)e.Args[0] == resource);
+    }
+
+    [Given(@"^""Sewing machine"" with slot length 1 hour, end rule ""within opening hours"" and ""Lab"" open Monday to Friday 12:00–18:00; ""Lending"" of ""Booking type"" with slot length 1 day and end rule ""end in a later opening window""$")]
+    public Task Sewing() => SewingAsync();
+
+    [Given(@"^the same resource and the value ""On site"" without booking rules$")]
+    public Task SameSewing() => SewingAsync();
+
+    [When(@"^the interval (\w+) (\d\d:\d\d) to (\w+) (\d\d:\d\d) with ""([^""]+)"" is checked$")]
+    public async Task IntervalWithValueChecked(string startDay, string start, string endDay, string end, string value) =>
+        await CheckAsync("anna", "anna", Moment(startDay, start), Moment(endDay, end, startDay), [await ValueIdAsync("Booking type", value)]);
 
     // --- Price ---
 

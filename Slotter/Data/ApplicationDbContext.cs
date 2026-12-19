@@ -400,6 +400,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(v => v.Price).HasPrecision(9, 2);
             e.Property(v => v.PriceUnit).HasConversion<string>().HasMaxLength(16);
             e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
+            e.Property(v => v.EndRule).HasConversion<string>().HasMaxLength(32);
             e.HasIndex(v => new { v.OptionId, v.NormalizedName }).IsUnique();
             e.HasMany(v => v.Roles).WithOne().HasForeignKey(x => x.ValueId).OnDelete(DeleteBehavior.Cascade);
         });

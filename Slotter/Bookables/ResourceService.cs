@@ -169,6 +169,17 @@ public sealed class ResourceService(
             return ResourceResult.Fail(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Options, string.Join(", ", conflict));
         }
 
+        if (ResourceRules.BookingRuleOptionsConflict(assigned) is { Count: > 0 } rulesConflict)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.BookingRuleOptionsConflict, ResourceFields.Options, string.Join(", ", rulesConflict));
+        }
+
+        if (assigned.SelectMany(o => ResourceRules.ValuesOffGrid(o, input.SlotMinutes)).ToList() is { Count: > 0 } offGrid)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.ValueSlotNotMultiple, ResourceFields.Options, string.Join(", ", offGrid),
+                TimeSpan.FromMinutes(input.SlotMinutes));
+        }
+
         Resource entity;
         if (input.Id == 0)
         {

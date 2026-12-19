@@ -37,6 +37,11 @@ public static class ResourceIssueCodes
     public const string ValueNameDuplicate = "ValueNameDuplicate";
     public const string ValuePriceInvalid = "ValuePriceInvalid";
     public const string ValueRoleRequired = "ValueRoleRequired";
+    public const string ValueMinDurationInvalid = "ValueMinDurationInvalid";
+    public const string BookingRuleOptionsConflict = "BookingRuleOptionsConflict";
+    public const string ValueSlotNotMultiple = "ValueSlotNotMultiple";
+    public const string OptionSlotNotMultiple = "OptionSlotNotMultiple";
+    public const string OptionBookingRulesConflict = "OptionBookingRulesConflict";
     public const string UnknownRole = "UnknownRole";
     public const string UnknownSchedule = "UnknownSchedule";
     public const string ResourceNotFound = "ResourceNotFound";
@@ -73,6 +78,10 @@ public static class ResourceFields
     public const string ValuePrefix = "Value[";
 
     public static string Value(int index) => $"{ValuePrefix}{index}]";
+
+    public static string ValueSlot(int index) => $"{Value(index)}.{SlotMinutes}";
+
+    public static string ValueMinDuration(int index) => $"{Value(index)}.{MinDuration}";
 
     public static string RoleSchedule(int index) => $"{RoleSchedulePrefix}{index}]";
 
@@ -242,6 +251,25 @@ public static class ResourceRules
             }
         }
     }
+
+    /// <summary>Names of options with booking rules, if more than one; otherwise empty. Only one may set the booking rules.</summary>
+    public static List<string> BookingRuleOptionsConflict(IEnumerable<ResourceOption> assigned)
+    {
+        var withRules = assigned.Where(o => o.HasBookingRules).Select(o => o.Name).ToList();
+        return withRules.Count > 1 ? withRules : [];
+    }
+
+    /// <summary>
+    /// Values of <paramref name="option"/> whose slot length (or, without one, minimum duration) is not a multiple of
+    /// <paramref name="resourceSlotMinutes"/>: their bookings would leave the resource grid.
+    /// </summary>
+    public static List<string> ValuesOffGrid(ResourceOption option, int resourceSlotMinutes) =>
+        resourceSlotMinutes <= 0
+            ? []
+            : option.Values
+                .Where(v => (v.SlotMinutes ?? v.MinDurationMinutes) is { } m && m % resourceSlotMinutes != 0)
+                .Select(v => v.Name)
+                .ToList();
 
     /// <summary>Names of options with a replacing value, if more than one; otherwise empty. Only one may replace the resource price.</summary>
     public static List<string> ReplacingOptionsConflict(IEnumerable<ResourceOption> assigned)

@@ -7,7 +7,8 @@ using Slotter.EventLog;
 
 namespace Slotter.Bookables;
 
-public sealed record ResourceOptionValueSummary(string Name, decimal Price, PriceUnit PriceUnit, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles);
+public sealed record ResourceOptionValueSummary(string Name, decimal Price, PriceUnit PriceUnit, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles,
+    int? SlotMinutes = null, int? MinDurationMinutes = null, EndRule? EndRule = null);
 
 public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<ResourceOptionValueSummary> Values, int ResourceCount);
 
@@ -37,7 +38,8 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
                 o.Name,
                 o.Values.OrderBy(v => v.Id)
                     .Select(v => new ResourceOptionValueSummary(v.Name, v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
-                        v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                        v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                        v.SlotMinutes, v.MinDurationMinutes, v.EndRule))
                     .ToList(),
                 counts.GetValueOrDefault(o.Id)))
             .ToList();
@@ -84,6 +86,16 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         if (input.HasReplacingValue && await ReplacingConflictAsync(db, input.Id, ct) is { Count: > 0 } conflict)
         {
             return ResourceResult.Fail(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Values, string.Join(", ", conflict));
+        }
+
+        if (input.HasBookingRules && await BookingRulesConflictAsync(db, input.Id, ct) is { Count: > 0 } rulesConflict)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.OptionBookingRulesConflict, ResourceFields.Values, string.Join(", ", rulesConflict));
+        }
+
+        if (input.Id != 0 && await OffGridAsync(db, input, ct) is { Count: > 0 } offGrid)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.OptionSlotNotMultiple, ResourceFields.Values, string.Join(", ", offGrid));
         }
 
         ResourceOption entity;
@@ -192,6 +204,27 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .Select(r => r.Name)
             .ToListAsync(ct);
 
+    /// <summary>Resources that use option <paramref name="optionId"/> and another option with booking rules.</summary>
+    private static Task<List<string>> BookingRulesConflictAsync(ApplicationDbContext db, int optionId, CancellationToken ct) =>
+        db.Resources
+            .Where(r => r.Options.Any(a => a.OptionId == optionId)
+                && r.Options.Any(a => a.OptionId != optionId
+                    && a.Option!.Values.AsQueryable().Any(ResourceOptionValue.HasBookingRulesExpression)))
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name)
+            .ToListAsync(ct);
+
+    /// <summary>Resources using <paramref name="option"/> whose slot grid a value of it would leave (see <see cref="ResourceRules.ValuesOffGrid"/>).</summary>
+    private static async Task<List<string>> OffGridAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
+    {
+        var users = await db.Resources.AsNoTracking()
+            .Where(r => r.Options.Any(a => a.OptionId == option.Id))
+            .OrderBy(r => r.Name)
+            .Select(r => new { r.Name, r.SlotMinutes })
+            .ToListAsync(ct);
+        return users.Where(r => ResourceRules.ValuesOffGrid(option, r.SlotMinutes).Count > 0).Select(r => r.Name).ToList();
+    }
+
     private static void Copy(ResourceOption from, ResourceOption to)
     {
         to.Name = from.Name;
@@ -216,6 +249,9 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             target.PriceUnit = v.PriceUnit;
             target.PriceMode = v.PriceMode;
             target.UsableByAll = v.UsableByAll;
+            target.SlotMinutes = v.SlotMinutes;
+            target.MinDurationMinutes = v.MinDurationMinutes;
+            target.EndRule = v.EndRule;
 
             // Sync instead of replace: a removed and re-added row with the same key would conflict in the change tracker.
             target.Roles.RemoveAll(x => v.Roles.All(r => r.RoleId != x.RoleId));
