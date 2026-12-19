@@ -34,13 +34,14 @@ h1:focus {
     vertical-align: middle;
 }
 
-/* Page header: back button, title and actions in one row. On narrow screens the actions wrap below the title, and a
-   long title (e.g. an e-mail address) breaks instead of widening the page. */
-.page-header {
+/* Row with a text that takes the free space and controls beside it (page header with back button, title and actions;
+   section toolbar; help text with a button). On narrow screens the controls wrap below the text, and a long text
+   (e.g. an e-mail address as title) breaks instead of widening the page. */
+.header-row {
     flex-wrap: wrap;
 }
 
-.page-header > .mud-typography {
+.header-row > .mud-typography {
     flex: 1 1 12rem;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -51,28 +52,34 @@ h1:focus {
     overflow-wrap: anywhere;
 }
 
-/* Tables and data grids in their stacked phone layout (one card per row, label left, value right): long values break
-   instead of pushing the values out of the card; the label keeps its words whole. */
-.mud-xs-table td {
-    overflow-wrap: anywhere;
-}
+/* Phones, at MudBlazor's breakpoint for the stacked table layout (one card per row, label left, value right). */
+@media (max-width: 600px) {
+    /* Long values break instead of pushing the values out of the card; the label keeps its words whole. */
+    .mud-xs-table td {
+        overflow-wrap: anywhere;
+    }
 
-.mud-xs-table .mud-table-cell > .mud-input-control {
-    flex-shrink: 1;
-    min-width: 0;
-}
+    .mud-xs-table .mud-table-cell > .mud-input-control {
+        flex-shrink: 1;
+        min-width: 0;
+    }
 
-.mud-xs-table td::before {
-    flex: 0 0 auto;
-    max-width: 45%;
-    overflow-wrap: normal;
-    hyphens: manual;
-}
+    .mud-xs-table td::before {
+        flex: 0 0 auto;
+        max-width: 45%;
+        overflow-wrap: normal;
+    }
 
-/* Phones: long words in table cells and headers (e.g. German "Öffnungszeiten") hyphenate so that narrow tables fit. */
-@media (max-width: 599.98px) {
+    /* Simple tables use half the horizontal cell padding (8 instead of 16 px) so that three columns fit 320 px. */
+    .mud-simple-table .mud-table-container table * tr > td,
+    .mud-simple-table .mud-table-container table * tr > th {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    /* Long words in headers and labels (e.g. German "Öffnungszeiten") hyphenate so that narrow tables fit. */
     .mud-table-container th,
-    .mud-table-container td {
+    .mud-xs-table td::before {
         hyphens: auto;
     }
 }

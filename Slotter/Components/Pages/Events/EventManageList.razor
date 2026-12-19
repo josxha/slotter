@@ -3,8 +3,8 @@
 @inject IOptions<AppOptions> App
 
 @* The "Manage" tab of /events: all events with management actions, for users with "manage events". *@
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="page-header mb-4">
-    <MudText Class="flex-grow-1">@L["Event_List_Help"]</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="header-row mb-4">
+    <MudText>@L["Event_List_Help"]</MudText>
     <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
         @L["Event_List_New"]
     </MudButton>
