@@ -14,7 +14,7 @@ Registration (`Register.razor`) and resending the confirmation email (`ResendEma
 ## Decisions
 
 - **Options class `AccountOptions`** (section `Accounts`, `AllowRegistration = true`) in `Slotter/Configuration`, bound like `AppOptions`. #152 adds its key there. Alternative: key under `App`; rejected because account settings form their own configuration table.
-- **Block in the page**: both pages check the option in `OnInitialized` and call `IdentityRedirectManager.RedirectTo("account/login")`. In static rendering `OnInitialized` runs before the form handler, so a posted form never reaches `RegisterUser` or the resend handler. Alternative: an endpoint filter or middleware on the paths; rejected as more code for two pages and a second place to keep in sync with the routes.
+- **Block in a middleware**: `RegistrationGateMiddleware` redirects GET and POST for both paths to `/account/login` before the pages run. Alternative: a check in each page's `OnInitialized`; rejected because with `BlazorDisableThrowNavigationException` a posted form then gets 400 (the form handler is not found after the redirect) instead of the sign-in page.
 - **Redirect instead of 404**: a visitor with an old bookmark lands where they can sign in. The spec states it as "shows the sign-in page".
 - **Resend page blocked too**: administrator-created and OIDC accounts are confirmed on creation, so the page only serves self-registration.
 

@@ -22,6 +22,9 @@ public sealed class AppSettings
     /// <summary>The "App" section.</summary>
     public AppOptions App { get; set; } = new();
 
+    /// <summary>The "Accounts" section.</summary>
+    public AccountOptions Accounts { get; set; } = new();
+
     /// <summary>The "Email" section.</summary>
     public EmailOptions Email { get; set; } = new();
 

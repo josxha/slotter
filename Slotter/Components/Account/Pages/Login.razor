@@ -7,6 +7,9 @@
 @using Slotter.Data
 @using Slotter.EventLog
 
+@using Microsoft.Extensions.Options
+@using Slotter.Configuration
+
 @inject UserManager<ApplicationUser> UserManager
 @inject SlotterSignInManager SignInManager
 @inject ILogger<Login> Logger
@@ -14,6 +17,7 @@
 @inject IdentityRedirectManager RedirectManager
 @inject LdapAuthenticator LdapAuthenticator
 @inject LdapUserSync LdapUserSync
+@inject IOptions<AccountOptions> Accounts
 
 <AppPageTitle Title="@L["Login_Title"]"/>
 
@@ -37,8 +41,11 @@
                 </MudStaticButton>
                 <MudStack Spacing="1" Class="mt-6">
                     <MudLink Href="account/forgot-password">@L["Login_ForgotPassword"]</MudLink>
-                    <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
-                    <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
+                    @if (Accounts.Value.AllowRegistration)
+                    {
+                        <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
+                        <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
+                    }
                 </MudStack>
             </EditForm>
         </MudPaper>
