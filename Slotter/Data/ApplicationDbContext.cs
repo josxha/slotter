@@ -25,8 +25,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     /// <summary>Set while migrating: transactions then do not take the <see cref="WriteLock"/> (see there).</summary>
     internal bool SkipWriteLock { get; set; }
 
-    /// <summary>Set for the context of a running restore: its transaction is not rejected by the maintenance check of <see cref="WriteLock"/>.</summary>
-    internal bool IsRestore { get; set; }
+    /// <summary>Set for the context of a running restore and for event log entries: their transactions pass the maintenance check of <see cref="WriteLock"/>.</summary>
+    internal bool IgnoreMaintenance { get; set; }
 
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
 

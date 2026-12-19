@@ -1,0 +1,49 @@
+@* One checkbox per section. Sections pulled in by a dependency stay checked, are disabled and say which selected sections need them. *@
+<MudStack Spacing="0" data-testid="section-picker">
+    @foreach (var section in Available)
+    {
+        var required = requiredBy.GetValueOrDefault(section);
+        @* A new checkbox when the section becomes required, so it shows the checked state the parameter gives. *@
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" @key="(section, required is not null)">
+            <MudCheckBox T="bool" Value="@(Selected.Contains(section) || required is not null)" Disabled="@(required is not null || Disabled)"
+                         ValueChanged="v => ToggleAsync(section, v)" Label="@BackupText.Section(L, section)" Dense="true"
+                         data-testid="@($"section-{section}")"/>
+            @if (required is not null)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="@($"required-{section}")">
+                    @L["Backups_RequiredBy", BackupText.Sections(L, required)]
+                </MudText>
+            }
+        </MudStack>
+    }
+</MudStack>
+
+@code {
+    /// <summary>Sections the user selected (without the ones added as dependencies).</summary>
+    [Parameter] public IReadOnlyCollection<BackupSection> Selected { get; set; } = [];
+
+    [Parameter] public EventCallback<IReadOnlyCollection<BackupSection>> SelectedChanged { get; set; }
+
+    [Parameter] public IReadOnlyList<BackupSection> Available { get; set; } = Enum.GetValues<BackupSection>();
+
+    [Parameter] public bool Disabled { get; set; }
+
+    private IReadOnlyDictionary<BackupSection, IReadOnlyList<BackupSection>> requiredBy = new Dictionary<BackupSection, IReadOnlyList<BackupSection>>();
+
+    protected override void OnParametersSet() => requiredBy = BackupCatalog.RequiredBy(Selected);
+
+    private Task ToggleAsync(BackupSection section, bool value)
+    {
+        var selected = Selected.ToHashSet();
+        if (value)
+        {
+            selected.Add(section);
+        }
+        else
+        {
+            selected.Remove(section);
+        }
+
+        return SelectedChanged.InvokeAsync(selected.Order().ToList());
+    }
+}

@@ -381,7 +381,7 @@ public sealed partial class BackupService(
             IReadOnlyDictionary<BackupSection, int> counts;
             await using (var db = await dbFactory.CreateDbContextAsync(ct))
             {
-                db.IsRestore = true;
+                db.IgnoreMaintenance = true;
                 await using var tx = await db.Database.BeginTransactionAsync(ct);
                 await using var file = File.OpenRead(path);
                 var engine = await RestoreEngine.PlanAsync(db, modelProvider.Model, manifest, BackupFormat.ReadAsync(file, selected, ct), selected,

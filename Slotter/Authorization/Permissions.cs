@@ -54,6 +54,9 @@ public static class Permissions
     /// <summary>Preview and run restores, upload backups. Guards <c>/backups</c> (with <see cref="ManageBackups"/>); checked by the backup service.</summary>
     public const string RestoreBackups = "RestoreBackups";
 
+    /// <summary>Policy (not a permission) for <c>/backups</c>: <see cref="ManageBackups"/> or <see cref="RestoreBackups"/>.</summary>
+    public const string ManageOrRestoreBackups = "ManageOrRestoreBackups";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
@@ -83,6 +86,8 @@ public static class Permissions
             builder.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
         }
 
+        builder.AddPolicy(ManageOrRestoreBackups,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
         return builder;
     }
 }

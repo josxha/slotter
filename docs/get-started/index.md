@@ -31,14 +31,14 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data \
 ```
 
 - `compose.yaml` shows a setup with PostgreSQL in a container next to Slotter.
-- `/app/Data` holds the technical log (`logs/`). Mount a volume there to keep it.
+- `/app/Data` holds the technical log (`logs/`) and stored backups (`backups/`). Mount a volume there to keep them.
 - Settings are passed as environment variables, `:` becomes `__` (e.g. `Email__Host`). See [Configuration](configuration.md).
 - Behind a reverse proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` and let the proxy send `X-Forwarded-For` and `X-Forwarded-Proto`. Slotter then sees the public scheme (`https`), e.g. for sign-in redirects.
 - After the first start, create the first account. It becomes administrator (see [Accounts and sign-in](../features/sign-in.md#first-administrator)).
 
 ## Update
 
-1. Back up the database (e.g. `pg_dump`). Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
+1. Back up the database (e.g. `pg_dump`; a Slotter [backup](backups.md) does not restore an older schema). Database migrations run automatically at startup and cannot be undone; restoring the backup is the only way back to an older image.
 2. Pull the new image and restart the container.
 
 If the start fails before migrating, the log names the reason and nothing was changed. Start the previous image, fix the data and update again. Such checks:

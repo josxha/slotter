@@ -1,3 +1,4 @@
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Bookings;
 using Slotter.Data;
@@ -60,8 +61,13 @@ public sealed class BackupScheduler(IServiceScopeFactory scopeFactory, LocalCloc
     private async Task<bool> ClaimAsync(IServiceProvider services, DateTime scheduledFor, CancellationToken ct)
     {
         await using var db = await services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync(ct);
+        // Columns are "timestamp without time zone" holding UTC, as for other entities.
         var inserted = await db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO \"BackupRuns\" (\"ScheduledFor\", \"StartedAt\") VALUES ({0}, {1}) ON CONFLICT DO NOTHING", [DateTime.SpecifyKind(scheduledFor, DateTimeKind.Unspecified), DateTime.SpecifyKind(clock.UtcNow, DateTimeKind.Unspecified)], ct);
+            "INSERT INTO \"BackupRuns\" (\"ScheduledFor\", \"StartedAt\") VALUES (@p0, @p1) ON CONFLICT DO NOTHING",
+            [Timestamp("p0", scheduledFor), Timestamp("p1", clock.UtcNow)], ct);
         return inserted == 1;
     }
+
+    private static NpgsqlParameter Timestamp(string name, DateTime value) =>
+        new(name, NpgsqlTypes.NpgsqlDbType.Timestamp) { Value = DateTime.SpecifyKind(value, DateTimeKind.Unspecified) };
 }

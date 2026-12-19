@@ -59,7 +59,7 @@ public static class WriteLock
         private static bool Skip(TransactionEndEventData eventData) => eventData.Context is ApplicationDbContext { SkipWriteLock: true };
 
         /// <summary>Writes are rejected while a restore runs (see <see cref="Backups.InstanceSettings"/>); the restore itself is exempt.</summary>
-        private static bool CheckMaintenance(TransactionEndEventData eventData) => eventData.Context is not ApplicationDbContext { IsRestore: true };
+        private static bool CheckMaintenance(TransactionEndEventData eventData) => eventData.Context is not ApplicationDbContext { IgnoreMaintenance: true };
 
         private static DbCommand MaintenanceCommand(DbConnection connection, DbTransaction transaction)
         {

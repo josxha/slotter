@@ -18,7 +18,7 @@ Slotter describes what can be booked, when, and by whom, with a few building blo
 | [Announcements](announcements.md) | Short notes on the home page for everyone, signed-in users or some roles. | "Resin sold out" for role "Member" until Friday. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" Monday 09:45–11:15 uses the laser cutter, blocks 2 of 4 printers and has 5 places; participants get the role "Laser cutter" on completion. |
 
-Starting point with your next bookings and events: [Home page](home.md). Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md).
+Starting point with your next bookings and events: [Home page](home.md). Accounts, sign-in methods and the first administrator: [Accounts and sign-in](sign-in.md). Managing accounts: [Users](users.md). Who changed what: [Event log](event-log.md). Removing old personal data: [Data cleanup](data-cleanup.md). Saving and restoring data: [Backups](backups.md).
 
 ## General
 
@@ -37,6 +37,7 @@ The navigation has no submenus. Entries for daily work come first; management pa
 | System | [Announcements](announcements.md) | Manage announcements |
 | System | [Event log](event-log.md) | View event log |
 | System | [Data cleanup](data-cleanup.md) | Clean up data |
+| System | [Backups](backups.md) | Manage backups or Restore backups |
 
 Members of `Administrator` hold every permission. Permission changes take effect without signing in again. After sign-in you return to the page you asked for, or to the home page if you may not open it.
 

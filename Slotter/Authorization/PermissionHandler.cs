@@ -5,7 +5,8 @@ using Slotter.Data;
 
 namespace Slotter.Authorization;
 
-public sealed record PermissionRequirement(string Permission) : IAuthorizationRequirement;
+/// <summary>Met if the user holds <paramref name="Permission"/> or, if given, <paramref name="Alternative"/>.</summary>
+public sealed record PermissionRequirement(string Permission, string? Alternative = null) : IAuthorizationRequirement;
 
 /// <summary>Answers whether a user holds a permission, read from the database.</summary>
 public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory)
@@ -99,15 +100,20 @@ public sealed class PermissionHandler(PermissionStore store, PermissionCache cac
             return;
         }
 
-        if (!cache.TryGet(userId, requirement.Permission, out var granted))
-        {
-            granted = await store.HasPermissionAsync(userId, requirement.Permission);
-            cache.Set(userId, requirement.Permission, granted);
-        }
-
-        if (granted)
+        if (await HasAsync(userId, requirement.Permission) || (requirement.Alternative is { } alternative && await HasAsync(userId, alternative)))
         {
             context.Succeed(requirement);
         }
+    }
+
+    private async Task<bool> HasAsync(string userId, string permission)
+    {
+        if (!cache.TryGet(userId, permission, out var granted))
+        {
+            granted = await store.HasPermissionAsync(userId, permission);
+            cache.Set(userId, permission, granted);
+        }
+
+        return granted;
     }
 }

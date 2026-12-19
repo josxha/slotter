@@ -190,7 +190,7 @@ Per section, the user SHALL choose "prefer backup" (conflicting records take the
 - **THEN** "Laser cutter" exists again with its 4 bookings and other resources are unchanged
 
 ### Requirement: Records only in the system
-Per section, the user SHALL choose to keep records that are only in the system (merge, default) or delete them (replace). Deleting SHALL follow the same rules as deleting such a record by hand. The event log section SHALL always keep them.
+Per section, the user SHALL choose to keep records that are only in the system (merge, default) or delete them (replace). Deleting a record SHALL delete the data that belongs to it (e.g. a resource's bookings) and SHALL send no emails. The event log section SHALL always keep them.
 
 #### Scenario: Replace a section
 - **GIVEN** the system has a blocked time that is not in the backup

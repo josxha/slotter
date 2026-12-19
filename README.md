@@ -28,6 +28,7 @@ Documentation: https://josxha.github.io/slotter/
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Data cleanup: delete or anonymize old accounts, bookings, events, blocked times and event log entries before a date; deleted accounts leave anonymized usage data.
+- Backups: one-time and scheduled backups of selected sections, encrypted download, and restore of all or some sections with a preview of conflicts.
 - Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.
 - English and German UI.

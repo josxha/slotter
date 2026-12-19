@@ -40,6 +40,8 @@ public sealed class EventRecorder(
         try
         {
             await using var db = await dbFactory.CreateDbContextAsync(ct);
+            // Events are recorded while a restore runs, e.g. the restore's own events and failed sign-ins.
+            db.IgnoreMaintenance = true;
             db.EventLogEntries.Add(entry);
             await db.SaveChangesAsync(ct);
         }

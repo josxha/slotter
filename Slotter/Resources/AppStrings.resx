@@ -4116,4 +4116,415 @@ Visible: {Visible}</value>
   <data name="Ann_Form_EmailNotSent" xml:space="preserve">
     <value>Not sent by email.</value>
   </data>
+  <data name="Nav_Backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Permission_ManageBackups" xml:space="preserve">
+    <value>Manage backups</value>
+  </data>
+  <data name="Permission_ManageBackups_Description" xml:space="preserve">
+    <value>List, create, download and delete backups and set the backup schedule.</value>
+  </data>
+  <data name="Permission_RestoreBackups" xml:space="preserve">
+    <value>Restore backups</value>
+  </data>
+  <data name="Permission_RestoreBackups_Description" xml:space="preserve">
+    <value>Upload backups, preview and run restores. Replaces data of the selected sections.</value>
+  </data>
+  <data name="Event_System_BackupCreated" xml:space="preserve">
+    <value>Backup {Backup} created ({Kind}): {Sections}.</value>
+  </data>
+  <data name="Event_System_BackupFailed" xml:space="preserve">
+    <value>Backup ({Kind}) failed: {Error}</value>
+  </data>
+  <data name="Event_System_BackupDownloaded" xml:space="preserve">
+    <value>Backup {Backup} downloaded ({Encryption}).</value>
+  </data>
+  <data name="Event_System_BackupDeleted" xml:space="preserve">
+    <value>Backup {Backup} deleted.</value>
+  </data>
+  <data name="Event_System_BackupRestored" xml:space="preserve">
+    <value>Backup {Backup} restored: {Counts}.</value>
+  </data>
+  <data name="Event_System_RestoreFailed" xml:space="preserve">
+    <value>Restore of backup {Backup} failed: {Error}</value>
+  </data>
+  <data name="Event_System_BackupScheduleChanged" xml:space="preserve">
+    <value>Backup schedule changed: {Schedule}.</value>
+  </data>
+  <data name="EventDetail_Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="EventDetail_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="EventDetail_Sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="EventDetail_Encryption" xml:space="preserve">
+    <value>Encryption</value>
+  </data>
+  <data name="EventDetail_Counts" xml:space="preserve">
+    <value>Restored records</value>
+  </data>
+  <data name="EventDetail_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="EventDetail_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="EventValue_OneTime" xml:space="preserve">
+    <value>one-time</value>
+  </data>
+  <data name="EventValue_Scheduled" xml:space="preserve">
+    <value>scheduled</value>
+  </data>
+  <data name="EventValue_BeforeRestore" xml:space="preserve">
+    <value>before restore</value>
+  </data>
+  <data name="EventValue_Uploaded" xml:space="preserve">
+    <value>uploaded</value>
+  </data>
+  <data name="EventValue_Encrypted" xml:space="preserve">
+    <value>encrypted</value>
+  </data>
+  <data name="EventValue_Plain" xml:space="preserve">
+    <value>not encrypted</value>
+  </data>
+  <data name="Maintenance_Notice" xml:space="preserve">
+    <value>Maintenance: a restore is running. Changes are not possible.</value>
+  </data>
+  <data name="Backups_Title" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Backups_Intro" xml:space="preserve">
+    <value>Backups are stored on the server. Download them to keep a copy in another place.</value>
+  </data>
+  <data name="Backups_Create" xml:space="preserve">
+    <value>Create backup</value>
+  </data>
+  <data name="Backups_Upload" xml:space="preserve">
+    <value>Upload and restore</value>
+  </data>
+  <data name="Backups_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Backups_NoSchedule" xml:space="preserve">
+    <value>No scheduled backups</value>
+  </data>
+  <data name="Backups_Summary_Hourly" xml:space="preserve">
+    <value>Every {0} hours</value>
+  </data>
+  <data name="Backups_Summary_Daily" xml:space="preserve">
+    <value>Daily at {0}</value>
+  </data>
+  <data name="Backups_Summary_Weekly" xml:space="preserve">
+    <value>Weekly on {0} at {1}</value>
+  </data>
+  <data name="Backups_Summary_Keep" xml:space="preserve">
+    <value>{0}, keep {1}</value>
+  </data>
+  <data name="Backups_Summary_MaxAge" xml:space="preserve">
+    <value>{0}, delete after {1} days</value>
+  </data>
+  <data name="Backups_NextRun" xml:space="preserve">
+    <value>Next backup: {0}</value>
+  </data>
+  <data name="Backups_Empty" xml:space="preserve">
+    <value>No backups yet.</value>
+  </data>
+  <data name="Backups_Col_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Backups_Col_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Backups_Col_Sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Backups_Col_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Backups_Col_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Backups_Col_Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Backups_Kind_OneTime" xml:space="preserve">
+    <value>One-time</value>
+  </data>
+  <data name="Backups_Kind_Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Backups_Kind_BeforeRestore" xml:space="preserve">
+    <value>Before restore</value>
+  </data>
+  <data name="Backups_Kind_Uploaded" xml:space="preserve">
+    <value>Uploaded</value>
+  </data>
+  <data name="Backups_Section_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Backups_Section_Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Backups_Section_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Backups_Section_BlockedTimes" xml:space="preserve">
+    <value>Blocked times</value>
+  </data>
+  <data name="Backups_Section_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Backups_Section_Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Backups_Section_Announcements" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Backups_Section_EventLog" xml:space="preserve">
+    <value>Event log</value>
+  </data>
+  <data name="Backups_WithoutSecrets_Marker" xml:space="preserve">
+    <value>without passwords</value>
+  </data>
+  <data name="Backups_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Backups_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Backups_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Backups_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Backups_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Backups_Sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Backups_WithoutSecrets" xml:space="preserve">
+    <value>Without passwords and sign-in links</value>
+  </data>
+  <data name="Backups_WithoutSecrets_Help" xml:space="preserve">
+    <value>Leaves out password hashes and links to external sign-in. Restored accounts then need a new password.</value>
+  </data>
+  <data name="Backups_RequiredBy" xml:space="preserve">
+    <value>required by {0}</value>
+  </data>
+  <data name="Backups_Created" xml:space="preserve">
+    <value>Backup created</value>
+  </data>
+  <data name="Backups_Schedule_Title" xml:space="preserve">
+    <value>Backup schedule</value>
+  </data>
+  <data name="Backups_Frequency" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="Backups_Frequency_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Backups_Frequency_Hourly" xml:space="preserve">
+    <value>Every N hours</value>
+  </data>
+  <data name="Backups_Frequency_Daily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Backups_Frequency_Weekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="Backups_IntervalHours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Backups_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Backups_Weekday" xml:space="preserve">
+    <value>Weekday</value>
+  </data>
+  <data name="Backups_KeepLast" xml:space="preserve">
+    <value>Keep the newest N scheduled backups</value>
+  </data>
+  <data name="Backups_MaxAgeDays" xml:space="preserve">
+    <value>Delete backups older than N days</value>
+  </data>
+  <data name="Backups_MaxAgeDays_Help" xml:space="preserve">
+    <value>Optional. Applies to backups of every kind; the newest backup is kept.</value>
+  </data>
+  <data name="Backups_EnterTime" xml:space="preserve">
+    <value>Enter a time</value>
+  </data>
+  <data name="Backups_ScheduleSaved" xml:space="preserve">
+    <value>Schedule saved</value>
+  </data>
+  <data name="Backups_Download_Title" xml:space="preserve">
+    <value>Download backup</value>
+  </data>
+  <data name="Backups_Download_Hint" xml:space="preserve">
+    <value>Without a password the file is downloaded as stored. With a password it is encrypted. A lost password cannot be recovered.</value>
+  </data>
+  <data name="Backups_Password" xml:space="preserve">
+    <value>Password (optional)</value>
+  </data>
+  <data name="Backups_PasswordRepeat" xml:space="preserve">
+    <value>Repeat password</value>
+  </data>
+  <data name="Backups_PasswordsDiffer" xml:space="preserve">
+    <value>The passwords do not match</value>
+  </data>
+  <data name="Backups_Delete_Title" xml:space="preserve">
+    <value>Delete backup</value>
+  </data>
+  <data name="Backups_Delete_Text" xml:space="preserve">
+    <value>Delete the backup of {0}? This cannot be undone.</value>
+  </data>
+  <data name="Backups_Deleted" xml:space="preserve">
+    <value>Backup deleted</value>
+  </data>
+  <data name="Backups_Restore_Title" xml:space="preserve">
+    <value>Restore backup of {0}</value>
+  </data>
+  <data name="Backups_Upload_Title" xml:space="preserve">
+    <value>Upload and restore</value>
+  </data>
+  <data name="Backups_File" xml:space="preserve">
+    <value>Select backup file</value>
+  </data>
+  <data name="Backups_FilePassword" xml:space="preserve">
+    <value>Password of an encrypted file</value>
+  </data>
+  <data name="Backups_Upload_Run" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Backups_Uploaded" xml:space="preserve">
+    <value>Backup uploaded</value>
+  </data>
+  <data name="Backups_Strategy_PreferSystem" xml:space="preserve">
+    <value>Prefer system</value>
+  </data>
+  <data name="Backups_Strategy_PreferBackup" xml:space="preserve">
+    <value>Prefer backup</value>
+  </data>
+  <data name="Backups_Strategy_Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Backups_Strategy_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Backups_Conflicts_Label" xml:space="preserve">
+    <value>Conflicting records</value>
+  </data>
+  <data name="Backups_OnlyInSystem_Label" xml:space="preserve">
+    <value>Records only in the system</value>
+  </data>
+  <data name="Backups_Preview_Section" xml:space="preserve">
+    <value>Section</value>
+  </data>
+  <data name="Backups_Preview_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Backups_Preview_Identical" xml:space="preserve">
+    <value>Identical</value>
+  </data>
+  <data name="Backups_Preview_Conflicting" xml:space="preserve">
+    <value>Conflicting</value>
+  </data>
+  <data name="Backups_Preview_OnlyInSystem" xml:space="preserve">
+    <value>Only in the system</value>
+  </data>
+  <data name="Backups_Preview_Loading" xml:space="preserve">
+    <value>Comparing with the system …</value>
+  </data>
+  <data name="Backups_ShowConflicts" xml:space="preserve">
+    <value>Conflicts</value>
+  </data>
+  <data name="Backups_Conflicts_Title" xml:space="preserve">
+    <value>Conflicts: {0}</value>
+  </data>
+  <data name="Backups_Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="Backups_InBackup" xml:space="preserve">
+    <value>In the backup</value>
+  </data>
+  <data name="Backups_InSystem" xml:space="preserve">
+    <value>In the system</value>
+  </data>
+  <data name="Backups_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Backups_Run" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Backups_Confirm_Title" xml:space="preserve">
+    <value>Confirm restore</value>
+  </data>
+  <data name="Backups_Confirm_Text" xml:space="preserve">
+    <value>A backup of the current state is created first. Then these sections are restored:</value>
+  </data>
+  <data name="Backups_Confirm_Line" xml:space="preserve">
+    <value>{0}: {1}, records only in the system: {2}. {3} new, {4} conflicting, {5} only in the system.</value>
+  </data>
+  <data name="Backups_Restored" xml:space="preserve">
+    <value>Restore finished</value>
+  </data>
+  <data name="Backups_Restored_Line" xml:space="preserve">
+    <value>{0}: {1} records</value>
+  </data>
+  <data name="Backups_Restored_Safety" xml:space="preserve">
+    <value>Backup of the previous state: {0}</value>
+  </data>
+  <data name="Backups_Err_NotPermitted" xml:space="preserve">
+    <value>You do not have permission for this action.</value>
+  </data>
+  <data name="Backups_Err_NotFound" xml:space="preserve">
+    <value>The backup no longer exists.</value>
+  </data>
+  <data name="Backups_Err_Damaged" xml:space="preserve">
+    <value>The backup file is damaged.</value>
+  </data>
+  <data name="Backups_Err_NewerFormat" xml:space="preserve">
+    <value>The backup has format version {0}; this Slotter supports version {1} or older. Update Slotter first.</value>
+  </data>
+  <data name="Backups_Err_WrongPassword" xml:space="preserve">
+    <value>Wrong password or damaged file.</value>
+  </data>
+  <data name="Backups_Err_PasswordTooShort" xml:space="preserve">
+    <value>The password must have at least {0} characters.</value>
+  </data>
+  <data name="Backups_Err_Failed" xml:space="preserve">
+    <value>The backup failed: {0}</value>
+  </data>
+  <data name="Backups_Err_RestoreRunning" xml:space="preserve">
+    <value>A restore is running. Try again in a few minutes.</value>
+  </data>
+  <data name="Backups_Err_OwnAccountRemoved" xml:space="preserve">
+    <value>The restore would remove your account or your permission to restore backups.</value>
+  </data>
+  <data name="Backups_Err_NoAdministrator" xml:space="preserve">
+    <value>The restore would leave no administrator.</value>
+  </data>
+  <data name="Backups_Err_RecordFailed" xml:space="preserve">
+    <value>A record could not be restored: {0}</value>
+  </data>
+  <data name="Backups_Err_InvalidInterval" xml:space="preserve">
+    <value>Enter a number of hours from 1 to 24</value>
+  </data>
+  <data name="Backups_Err_InvalidKeepLast" xml:space="preserve">
+    <value>Enter a number from 1 to 1000</value>
+  </data>
+  <data name="Backups_Err_InvalidMaxAge" xml:space="preserve">
+    <value>Enter a number of days from 1 to 3650</value>
+  </data>
+  <data name="Backups_Err_NoSections" xml:space="preserve">
+    <value>Select at least one section</value>
+  </data>
+  <data name="Backups_Err_TooLarge" xml:space="preserve">
+    <value>The file is larger than {0} MB.</value>
+  </data>
 </root>
