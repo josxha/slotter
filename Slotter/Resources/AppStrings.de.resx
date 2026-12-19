@@ -1417,13 +1417,13 @@
     <value>Anzahl paralleler Buchungen</value>
   </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
-    <value>Zeitraster (Minuten)</value>
+    <value>Zeitraster</value>
   </data>
   <data name="Res_Form_SlotMinutesHelp" xml:space="preserve">
     <value>Buchungen beginnen und enden auf diesem Raster</value>
   </data>
   <data name="Res_Form_MinDuration" xml:space="preserve">
-    <value>Mindestdauer (Minuten)</value>
+    <value>Mindestdauer</value>
   </data>
   <data name="Res_Form_MinDurationHelp" xml:space="preserve">
     <value>Leer = ein Zeitraster</value>
@@ -1522,10 +1522,10 @@
     <value>Gib eine Zahl von {0} bis {1} ein.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Gib {0} bis {1} Minuten ein, die einen Tag ohne Rest teilen (z. B. 15, 30, 60).</value>
+    <value>Gib {0} bis {1} ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
-    <value>Gib ein Vielfaches des Zeitrasters ({0} Minuten) ein.</value>
+    <value>Gib ein Vielfaches des Zeitrasters ({0}) ein.</value>
   </data>
   <data name="Res_Err_ScheduleRequired" xml:space="preserve">
     <value>Wähle Öffnungszeiten aus.</value>
@@ -1709,7 +1709,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Keine Varianten. Beim Buchen ist keine Auswahl nötig.</value>
   </data>
   <data name="Res_Form_NoOptionsDefined" xml:space="preserve">
-    <value>Noch keine Varianten angelegt. Sie werden unter Varianten angelegt.</value>
+    <value>Noch keine Varianten angelegt. Lege eine mit „Neue Variante“ an.</value>
   </data>
   <data name="Res_Form_Option" xml:space="preserve">
     <value>Variante</value>
@@ -2153,7 +2153,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Gib Minuten von {0} bis {1} ein oder lass das Feld leer.</value>
+    <value>Gib höchstens {0} ein oder lass das Feld leer.</value>
   </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>Eine ausgewählte Ressource gibt es nicht mehr.</value>
@@ -2337,10 +2337,10 @@ deine Buchung wurde storniert.
     <value>Buchungen</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
-    <value>Stornofrist (Minuten)</value>
+    <value>Stornofrist</value>
   </data>
   <data name="Res_Form_CancellationDeadlineHelp" xml:space="preserve">
-    <value>Nutzer können eigene Buchungen bis so viele Minuten vor Beginn stornieren. Leer: Nutzer können nicht stornieren.</value>
+    <value>Nutzer können eigene Buchungen bis so lange vor Beginn stornieren. Leer: Nutzer können nicht stornieren.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
     <value>„{0}“ löschen? {1} Buchung(en) mit dieser Ressource werden gelöscht oder verlieren diese Ressource. Nutzer anstehender Buchungen werden per E-Mail benachrichtigt.</value>
@@ -3878,6 +3878,51 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
+  <data name="Duration_Unit" xml:space="preserve">
+    <value>Einheit</value>
+  </data>
+  <data name="TimeUnit_Minutes" xml:space="preserve">
+    <value>Minuten</value>
+  </data>
+  <data name="TimeUnit_Hours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="TimeUnit_Days" xml:space="preserve">
+    <value>Tage</value>
+  </data>
+  <data name="Duration_Minutes_One" xml:space="preserve">
+    <value>{0} Minute</value>
+  </data>
+  <data name="Duration_Minutes_Other" xml:space="preserve">
+    <value>{0} Minuten</value>
+  </data>
+  <data name="Duration_Hours_One" xml:space="preserve">
+    <value>{0} Stunde</value>
+  </data>
+  <data name="Duration_Hours_Other" xml:space="preserve">
+    <value>{0} Stunden</value>
+  </data>
+  <data name="Duration_Days_One" xml:space="preserve">
+    <value>{0} Tag</value>
+  </data>
+  <data name="Duration_Days_Other" xml:space="preserve">
+    <value>{0} Tage</value>
+  </data>
+  <data name="Res_Form_NewOption" xml:space="preserve">
+    <value>Neue Variante</value>
+  </data>
+  <data name="Res_Form_NewOptionName" xml:space="preserve">
+    <value>Name der Variante</value>
+  </data>
+  <data name="Res_Form_NewOptionValues" xml:space="preserve">
+    <value>Ausprägungen</value>
+  </data>
+  <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
+    <value>Nach jeder Ausprägung Enter drücken. Wird beim Speichern mit Preis 0 für alle angelegt; ändern auf der Seite der Variante.</value>
+  </data>
+  <data name="Res_Form_OpenOption" xml:space="preserve">
+    <value>Seite der Variante öffnen</value>
+  </data>
   <data name="Permission_CompleteBookings" xml:space="preserve">
     <value>Buchungen abschließen</value>
   </data>
@@ -4036,21 +4081,21 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="EventValue_NotPaid" xml:space="preserve">
     <value>nicht bezahlt</value>
-    </data>
+  </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
-    <value>Puffer davor (Minuten)</value>
+    <value>Puffer davor</value>
   </data>
   <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
     <value>Bleibt vor jeder Buchung frei, z. B. zum Rüsten.</value>
   </data>
   <data name="Res_Form_BufferAfter" xml:space="preserve">
-    <value>Puffer danach (Minuten)</value>
+    <value>Puffer danach</value>
   </data>
   <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
     <value>Bleibt nach jeder Buchung frei, z. B. zum Abkühlen oder Reinigen.</value>
   </data>
   <data name="Res_Err_BufferInvalid" xml:space="preserve">
-    <value>Gib Minuten von 0 bis {0} im Zeitraster ({1} Minuten) ein.</value>
+    <value>Gib 0 bis {0} im Zeitraster ({1}) ein.</value>
   </data>
   <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
     <value>Pufferzeiten ignorieren</value>

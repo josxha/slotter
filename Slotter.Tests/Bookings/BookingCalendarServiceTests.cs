@@ -109,6 +109,28 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Day_slot_resource_shows_one_slot_per_day()
+    {
+        await InitAsync();
+        var allDay = new OpeningHoursSchedule { Name = "All day" }.OpenWeekdays(DayOfWeek.Sunday, DayOfWeek.Saturday, "00:00", "24:00");
+        var allDayId = (await Scope.ServiceProvider.GetRequiredService<OpeningHoursService>().SaveAsync(Admin, allDay)).Id!.Value;
+        var sewing = await CreateResourceAsync("Sewing machine", r => (r.SlotMinutes, r.DefaultScheduleId) = (1440, allDayId));
+        await CreateResourceAsync("Laser cutter");
+        await BookAsync(Jdoe, Monday.AddDays(1), Monday.AddDays(2), sewing);
+
+        var monday = await DayAsync(Jdoe, Monday);
+        var tuesday = await DayAsync(Jdoe, Monday.AddDays(1));
+
+        Assert.Equal((Monday, Monday.AddDays(1)), (monday.From, monday.To));
+        var row = monday.Resources.Single(r => r.Name == "Sewing machine");
+        Assert.Equal([Monday], row.Slots);
+        Assert.Equal([true], row.FreeSlots);
+        Assert.Equal((Monday, Monday.AddDays(1)), CalendarLayout.Selection(row, 0, 0));
+        Assert.Equal(48, monday.Resources.Single(r => r.Name == "Laser cutter").Slots.Count);
+        Assert.Equal([false], tuesday.Resources.Single(r => r.Name == "Sewing machine").FreeSlots);
+    }
+
+    [Fact]
     public async Task Coloured_schedules_are_highlighted_for_every_viewer()
     {
         await InitAsync();
