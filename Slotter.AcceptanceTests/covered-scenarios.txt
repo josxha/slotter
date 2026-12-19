@@ -215,6 +215,7 @@ booking-fields: Value saved
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
 booking-ui: Any deselects single resources of the group
+booking-ui: Blocked resource of the group not chosen
 booking-ui: Book without access
 booking-ui: Booking stores the chosen resource
 booking-ui: Broken machine
@@ -232,10 +233,16 @@ booking-ui: From the calendar
 booking-ui: Fully booked day
 booking-ui: German page
 booking-ui: Group filter
+booking-ui: ID in all bookings
+booking-ui: ID on the details page
+booking-ui: Interval on one day
+booking-ui: Interval over two days
 booking-ui: My bookings of the responsible user
 booking-ui: Navigation entry and title
+booking-ui: No ID in my bookings
 booking-ui: No any with one resource
 booking-ui: No tab for bookings made for others
+booking-ui: Notice without conflict
 booking-ui: One free resource of a group is enough
 booking-ui: One of two printers blocked
 booking-ui: Only bookable resources
@@ -246,6 +253,7 @@ booking-ui: Payment status of an own booking
 booking-ui: Preselected resource
 booking-ui: Required option
 booking-ui: Save
+booking-ui: Search by ID
 booking-ui: Show a note change
 booking-ui: Single resource deselects any
 booking-ui: Staff book for a member
@@ -255,6 +263,7 @@ booking-ui: Taken in the meantime (2)
 booking-ui: Taken meanwhile
 booking-ui: Terms checkbox
 booking-ui: Time choices follow the slot grid
+booking-ui: Two-day lending
 booking-ui: Upcoming bookings
 booking-ui: User required first
 booking-ui: User without booking permission

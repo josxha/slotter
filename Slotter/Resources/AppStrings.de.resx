@@ -2209,6 +2209,9 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="Booking_Problem_SelfCancellationDisabled" xml:space="preserve">
     <value>Du kannst diese Buchung nicht stornieren.</value>
   </data>
+  <data name="Booking_Field_Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
   <data name="Booking_Field_Interval" xml:space="preserve">
     <value>Zeit</value>
   </data>
@@ -2535,7 +2538,7 @@ deine Buchung wurde storniert.
     <value>Bis</value>
   </data>
   <data name="AllBookings_Search" xml:space="preserve">
-    <value>Nutzer</value>
+    <value>Nutzer oder ID</value>
   </data>
   <data name="AllBookings_None" xml:space="preserve">
     <value>Keine Buchungen passen zum Filter.</value>
@@ -2741,11 +2744,11 @@ deine Buchung wurde storniert.
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} ist gesperrt {1}: {2}</value>
   </data>
+  <data name="Book_EndWeekdayDate" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
   <data name="Book_BlockedOpen" xml:space="preserve">
     <value>{0} ist ab {1} bis auf Weiteres gesperrt: {2}</value>
-  </data>
-  <data name="Book_BlockedInstances" xml:space="preserve">
-    <value>{0} von {1} Instanzen gesperrt</value>
   </data>
   <data name="ResOpt_Form_DiscountHelp" xml:space="preserve">
     <value>Negativ = Rabatt</value>

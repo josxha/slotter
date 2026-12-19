@@ -2209,6 +2209,9 @@ If it was not you, you can ignore this email.</value>
   <data name="Booking_Problem_SelfCancellationDisabled" xml:space="preserve">
     <value>This booking cannot be cancelled by you.</value>
   </data>
+  <data name="Booking_Field_Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
   <data name="Booking_Field_Interval" xml:space="preserve">
     <value>Time</value>
   </data>
@@ -2535,7 +2538,7 @@ your booking was cancelled.
     <value>To</value>
   </data>
   <data name="AllBookings_Search" xml:space="preserve">
-    <value>User</value>
+    <value>User or ID</value>
   </data>
   <data name="AllBookings_None" xml:space="preserve">
     <value>No bookings match the filter.</value>
@@ -2741,11 +2744,11 @@ your booking was cancelled.
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} is blocked {1}: {2}</value>
   </data>
+  <data name="Book_EndWeekdayDate" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
   <data name="Book_BlockedOpen" xml:space="preserve">
     <value>{0} is blocked from {1} until further notice: {2}</value>
-  </data>
-  <data name="Book_BlockedInstances" xml:space="preserve">
-    <value>{0} of {1} instances blocked</value>
   </data>
   <data name="ResOpt_Form_DiscountHelp" xml:space="preserve">
     <value>Negative = discount</value>

@@ -180,8 +180,9 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
             await Expect(_page!.GetByRole(AriaRole.Textbox, new() { Name = label, Exact = true })).ToBeVisibleAsync();
         }
 
-        var labels = (await _page!.Locator("label").AllInnerTextsAsync()).Select(l => l.Trim()).Where(l => l == first || l == second).ToList();
-        Assert.Equal([first, second], labels);
+        // Retries until both labels are rendered; a snapshot of the labels can run before the second render.
+        var pattern = new System.Text.RegularExpressions.Regex($"^\\s*({System.Text.RegularExpressions.Regex.Escape(first)}|{System.Text.RegularExpressions.Regex.Escape(second)})\\s*$");
+        await Expect(_page!.Locator("label").Filter(new() { HasTextRegex = pattern })).ToHaveTextAsync([first, second]);
     }
 
     [Given(@"^""([^""]+)"" has the field ""([^""]+)""$")]
