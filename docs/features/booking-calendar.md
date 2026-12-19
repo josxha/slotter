@@ -18,7 +18,7 @@ The booking calendar shows a day or a week with resources as rows and hours as c
 
 On phones the week view lists the days below each other and the hours scroll sideways.
 
-![Week view on a phone](../images/screenshots/calendar-week-phone.png){ .screenshot width="320" }
+![Week view on a phone](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/140/after-week.png){ .screenshot width="320" }
 
 ## Book from the calendar
 

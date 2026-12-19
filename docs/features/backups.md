@@ -18,7 +18,7 @@ Backups are stored on the server. Download them to keep a copy elsewhere, option
 
 Restore a stored backup or upload a file. Select the sections, then decide per section which version wins for records that differ, and whether records that exist only in the system are kept or deleted. A preview counts new, identical and differing records before anything changes.
 
-![Restore dialog with sections and a preview of the differences](../images/screenshots/backup-restore.png){ .screenshot }
+![Restore dialog with sections and a preview of the differences](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/146/restore.png){ .screenshot }
 
 Before restoring, Slotter backs up the current state. While a restore runs, users see a maintenance notice. Restoring the same backup twice creates no duplicates.
 

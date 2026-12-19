@@ -2,7 +2,7 @@
 
 An instance offers up to three ways to sign in. The sign-in page shows only those the operator has set up ([Configuration](../get-started/configuration.md)).
 
-![Sign-in page with a local account](../images/screenshots/sign-in.png){ .screenshot width="400" }
+![Sign-in page with a local account](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/156/login-after.png){ .screenshot width="400" }
 
 | Method | Account created | Profile and password managed in |
 |---|---|---|

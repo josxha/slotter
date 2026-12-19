@@ -24,7 +24,7 @@ Registration closes when the event starts or is full. You can cancel your regist
 6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and a role that participants get on completion.
 7. Save.
 
-![Registration settings of an event](../images/screenshots/event-registration.png){ .screenshot }
+![Registration settings of an event](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/113/registration-roles.png){ .screenshot }
 
 Saving fails if a used resource is not available, e.g. because of a block or another event. Ordinary bookings that no longer fit are listed before saving: keep or cancel each one.
 

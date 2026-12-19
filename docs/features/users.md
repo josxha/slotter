@@ -2,7 +2,7 @@
 
 Create and manage accounts under **Users and roles → Users** with the permission "Manage users".
 
-![User list with sign-in method, roles, status and last activity](../images/screenshots/users.png){ .screenshot }
+![User list with sign-in method, roles, status and last activity](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/157/users-after.png){ .screenshot }
 
 ## Find an account
 
