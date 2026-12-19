@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261219000134_AddBackups")]
+[Migration("20261219095800_AddBackups")]
 partial class AddBackups
 {
     /// <inheritdoc />
@@ -565,6 +565,13 @@ partial class AddBackups
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<string>("EndRule")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int?>("MinDurationMinutes")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -591,6 +598,9 @@ partial class AddBackups
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
+
+                b.Property<int?>("SlotMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<bool>("UsableByAll")
                     .HasColumnType("boolean");

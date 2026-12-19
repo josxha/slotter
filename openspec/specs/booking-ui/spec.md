@@ -43,11 +43,11 @@ The booking page SHALL offer the resources the user the booking is for may book,
 - **THEN** the resource with id 3 is selected
 
 ### Requirement: Booking form fields
-After the resource, the page SHALL ask for the duration in hours in steps of the slot grid, at least the minimum duration of the selected resource (for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a selection per assigned option with the values the user may use, a note and "send reminder", on by default.
+After the resource and its options (see Options after the resource), the page SHALL ask for the duration in steps of the slot grid, at least the minimum duration (both of the selected value with booking rules, if any, otherwise of the resource; for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a note and "send reminder", on by default.
 
 #### Scenario: Required option
 - **GIVEN** "Prusa MK4" with required option "Material"
-- **WHEN** the user selects "Prusa MK4" and a start time
+- **WHEN** the user selects "Prusa MK4"
 - **THEN** the page shows a required selection "Material" with the values the user may use
 
 #### Scenario: Time choices follow the slot grid
@@ -378,3 +378,48 @@ Blocked times and events shown on the booking page (see "Blocked times on the bo
 - **WHEN** the user with "any" of "3D printing" selects Monday 13:00–14:00
 - **THEN** only "Prusa XL" is offered and preselected
 - **AND** the note about the blocked time is shown as information
+
+### Requirement: Options after the resource
+After the resource, the page SHALL ask for one value per assigned option, with the values the user may use, before the duration; an option that is not required SHALL also offer "none". The options SHALL NOT be asked again after the start time. Choosing another value of an option with booking rules SHALL reset the duration and the later steps. The details step SHALL show the chosen values.
+
+#### Scenario: Booking type before the duration
+- **GIVEN** "Sewing machine" with the option "Booking type" with the values "On site" and "Lending"
+- **WHEN** "jdoe" selects "Sewing machine" on `/book`
+- **THEN** the page asks for "Booking type" before the duration
+
+#### Scenario: Day steps for lending
+- **GIVEN** the same resource with slot length 1 hour and "Lending" with slot length 1 day
+- **WHEN** "jdoe" selects "Sewing machine" and "Lending"
+- **THEN** only durations of whole days are accepted
+
+#### Scenario: Lending starts at a start time of the resource
+- **GIVEN** the same resource, "Lab" open Monday to Friday 12:00–18:00 and "Lending" with end rule "end in a later opening window"
+- **WHEN** "jdoe" selects "Sewing machine", "Lending", 1 day and Monday
+- **THEN** the start times are 13:00, 14:00, 15:00, 16:00 and 17:00
+
+#### Scenario: Preselected interval with booking type
+- **GIVEN** "Sewing machine" is free Monday 14:00 to Tuesday 14:00 for "jdoe"
+- **WHEN** "jdoe" opens `/book?resource=7&start=2026-03-02T14:00&end=2026-03-03T14:00`
+- **AND** "jdoe" selects the value "Lending"
+- **THEN** the details step for "Sewing machine", Monday 14:00 to Tuesday 14:00 is shown
+
+### Requirement: Options for any of a group
+For "any" of a group, the page SHALL ask after the group for the options that every resource of the group has; the other options of the chosen resource SHALL follow the resource choice (see Resource choice). Values with booking rules SHALL only be offered for an option that every resource of the group has.
+
+#### Scenario: All sewing machines lend
+- **GIVEN** "Sewing machine 1" and "Sewing machine 2" in "Sewing" both have "Booking type"
+- **WHEN** "jdoe" selects "any" of "Sewing"
+- **THEN** the page asks for "Booking type" before the duration
+
+#### Scenario: Group with mixed options
+- **GIVEN** "Sewing machine 1" has "Booking type" and "Sewing machine 2" has no option
+- **WHEN** "jdoe" selects "any" of "Sewing"
+- **THEN** the page asks for the duration without asking for "Booking type"
+
+### Requirement: Duration in days
+If the duration step is a whole number of days, the page SHALL ask for the duration in days; otherwise in hours.
+
+#### Scenario: Duration in days
+- **GIVEN** "Sewing machine" with "Lending" with slot length 1 day
+- **WHEN** "jdoe" selects "Sewing machine" and "Lending"
+- **THEN** the page asks for the duration in days

@@ -302,13 +302,16 @@
     "ValueId"
   ],
   "ResourceOptionValues": [
+    "EndRule",
     "Id",
+    "MinDurationMinutes",
     "Name",
     "NormalizedName",
     "OptionId",
     "Price",
     "PriceMode",
     "PriceUnit",
+    "SlotMinutes",
     "UsableByAll"
   ],
   "ResourceOptions": [

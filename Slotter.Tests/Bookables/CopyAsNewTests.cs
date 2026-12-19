@@ -33,7 +33,7 @@ public class CopyAsNewTests
             ["Id", "ResourceId", "ResourceGroupId"]
         },
         { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
-        { typeof(ResourceOptionValue), ["Name", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
+        { typeof(ResourceOptionValue), ["Name", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
         { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
         { typeof(AnnouncementRole), ["RoleId"], ["AnnouncementId"] },

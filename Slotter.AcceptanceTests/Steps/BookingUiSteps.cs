@@ -108,13 +108,6 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = optionId, Required = true }]);
     }
 
-    [When(@"^the user selects ""([^""]+)"" and a start time$")]
-    public async Task SelectResourceAndStart(string resource)
-    {
-        var page = await OpenBookAsync();
-        await ChooseAsync(page, [resource], 1, At("13:00"));
-    }
-
     [Then(@"^the page shows a required selection ""([^""]+)"" with the values the user may use$")]
     public async Task RequiredSelection(string option)
     {
@@ -339,7 +332,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     [Then(@"^the start times are ((?:\d\d:\d\d(?:, | and )?)+)$")]
     public async Task StartTimesAre(string list)
     {
-        var expected = Regex.Matches(list, @"\d\d:\d\d").Select(m => "^" + Regex.Escape(Time(At(m.Value)) + "–")).ToList();
+        var expected = Regex.Matches(list, @"\d\d:\d\d").Select(m => "^" + Regex.Escape(Time(At(m.Value))) + " ?–").ToList();
         var buttons = StartButtons(await driver.PageAsync());
         await Expect(buttons).ToHaveCountAsync(expected.Count);
         for (var i = 0; i < expected.Count; i++)
@@ -461,7 +454,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     public async Task SelectResource(string resource)
     {
         _resource = resource;
-        var page = await driver.PageAsync();
+        var page = await CurrentOrOpenBookAsync();
         if (resource == Laser)
         {
             // The group filter of the Given shows only the printers; add the laser's group.
@@ -682,18 +675,23 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
 
     /// <summary>The link's dates name a Monday; the step opens it for the app's Monday.</summary>
     [When(@"^""(\w+)"" opens `/book\?resource=(\d+)&start=(\d{4}-\d\d-\d\d)T(\d\d:\d\d)&end=(\d{4}-\d\d-\d\d)T(\d\d:\d\d)`$")]
-    public Task OpensLink(string userName, int resource, string startDate, string start, string endDate, string end) =>
-        OpenLinkAsync(userName, resource, OnMonday(startDate, start), OnMonday(endDate, end));
+    public Task OpensLink(string userName, int resource, string startDate, string start, string endDate, string end)
+    {
+        // The end may lie on a later day than the Monday of the start.
+        var days = DateOnly.ParseExact(endDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            .DayNumber - DateOnly.ParseExact(startDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).DayNumber;
+        return OpenLinkAsync(userName, resource, OnMonday(startDate, start), end, days);
+    }
 
     [When(@"^""(\w+)"" opens the booking page of ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public Task OpensBookingPage(string userName, string resource, string start, string end) =>
         OpenLinkAsync(userName, driver.Resource(resource), start, end);
 
-    private async Task OpenLinkAsync(string userName, int resource, string start, string end)
+    private async Task OpenLinkAsync(string userName, int resource, string start, string end, int endDays = 0)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
         await driver.SignInAsync(userName);
-        await driver.GotoAsync(Link(resource, start, end));
+        await driver.GotoAsync(Link(resource, start, end, endDays));
     }
 
     [Given(@"^""([^""]+)"" with minimum duration (\d+) and ""(\w+)"" holds ""Ignore minimum duration""$")]
@@ -859,8 +857,8 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         return time;
     }
 
-    private string Link(int resource, string start, string end) =>
-        $"/book?resource={resource}&start={At(start):yyyy-MM-ddTHH:mm}&end={At(end):yyyy-MM-ddTHH:mm}";
+    private string Link(int resource, string start, string end, int endDays = 0) =>
+        $"/book?resource={resource}&start={At(start):yyyy-MM-ddTHH:mm}&end={At(end, endDays):yyyy-MM-ddTHH:mm}";
 
     /// <summary>"The user" is a member who holds "Book resources" only, so the page shows no "Book for" step.</summary>
     private async Task<IPage> OpenBookAsync()
