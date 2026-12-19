@@ -36,9 +36,8 @@ else if (resource is not null)
                 </MudSelect>
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="decimal" @bind-Value="resource.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2" Min="0m"
-                                         Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"
-                                         Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>
+                        <PriceField @bind-Amount="resource.Price" @bind-Unit="resource.PriceUnit" Label="@L["Res_Form_Price"]"
+                                    Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
                         <MudNumericField T="int" @bind-Value="resource.Instances" Label="@L["Res_Form_Instances"]" HelperText="@L["Res_Form_InstancesHelp"]"

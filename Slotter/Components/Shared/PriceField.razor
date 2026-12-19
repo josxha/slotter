@@ -1,0 +1,57 @@
+@using Slotter.Bookables
+@using Slotter.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptions<AppOptions> App
+@*
+    A price as an amount and a unit in one field. Built like MudField on MudInputControl, which links the label to the amount
+    input; the unit select has no label of its own (aria-label only). Helper and error text span the whole field.
+*@
+
+<MudInputControl Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" ForId="@inputId" HelperId="@helperId"
+                 Class="mud-field unit-field">
+    <InputContent>
+        <div class="@InputClass">
+            <div class="mud-input-slot mud-input-root mud-input-slot-nopadding mud-input-root-text">
+                <div class="d-flex align-end">
+                    <MudInput T="decimal" InputId="@inputId" Value="Amount" ValueChanged="AmountChanged" Format="N2" Underline="false"
+                              Error="Error" Class="flex-grow-1" InputMode="@(InputMode.@decimal)" aria-describedby="@helperId"
+                              Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"/>
+                    <MudSelect T="PriceUnit" Value="Unit" ValueChanged="UnitChanged" Underline="false" ToStringFunc="UnitName"
+                               aria-label="@L["Price_Unit"]" Class="unit-select" PopoverClass="unit-select-list"
+                               Style="flex: 0 0 auto; width: 8.5rem" data-testid="price-unit">
+                        @foreach (var unit in Enum.GetValues<PriceUnit>())
+                        {
+                            <MudSelectItem T="PriceUnit" Value="unit">@UnitName(unit)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+            </div>
+        </div>
+    </InputContent>
+</MudInputControl>
+
+@code {
+    private readonly string inputId = $"price-{Guid.NewGuid():N}";
+    private string helperId => $"{inputId}-helper";
+
+    [Parameter] public decimal Amount { get; set; }
+
+    [Parameter] public EventCallback<decimal> AmountChanged { get; set; }
+
+    [Parameter] public PriceUnit Unit { get; set; }
+
+    [Parameter] public EventCallback<PriceUnit> UnitChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    private string InputClass => "mud-input mud-input-text mud-input-underline mud-shrink mud-typography-subtitle1"
+                                 + (string.IsNullOrEmpty(Label) ? "" : " mud-input-text-with-label") + (Error ? " mud-input-error" : "");
+
+    private string UnitName(PriceUnit unit) => PriceFormat.UnitName(unit, L);
+}

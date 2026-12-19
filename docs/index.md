@@ -59,7 +59,7 @@ hide:
 
     ---
 
-    Describe what can be booked, grouped and with options such as materials.
+    Describe what can be booked, priced per hour or per day, grouped and with options such as materials.
 
     [Resources](features/resources.md)
 

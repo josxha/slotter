@@ -45,13 +45,11 @@ else if (option is not null)
                         <MudItem xs="12" sm="4">
                             <MudTextField @bind-Value="row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
                         </MudItem>
-                        <MudItem xs="6" sm="3">
-                            <MudNumericField T="decimal" @bind-Value="row.Value.PricePerHour" Label="@L["Res_Form_Price"]" Format="N2"
-                                             Min="@(row.Value.PriceMode == PriceMode.Adds ? -ResourceRules.MaxPrice : 0m)"
-                                             HelperText="@(row.Value.PriceMode == PriceMode.Adds ? L["ResOpt_Form_DiscountHelp"].Value : null)"
-                                             Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" HideSpinButtons="true"/>
+                        <MudItem xs="12" sm="4">
+                            <PriceField @bind-Amount="row.Value.Price" @bind-Unit="row.Value.PriceUnit" Label="@L["Res_Form_Price"]"
+                                        HelperText="@(row.Value.PriceMode == PriceMode.Adds ? L["ResOpt_Form_DiscountHelp"].Value : null)"/>
                         </MudItem>
-                        <MudItem xs="4" sm="4">
+                        <MudItem xs="10" sm="3">
                             <MudSelect T="PriceMode" @bind-Value="row.Value.PriceMode" Label="@L["Res_Form_PriceMode"]">
                                 @foreach (var mode in Enum.GetValues<PriceMode>())
                                 {

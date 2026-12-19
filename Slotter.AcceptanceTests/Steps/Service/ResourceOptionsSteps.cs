@@ -3,6 +3,7 @@ using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
 using Slotter.Bookables;
+using Slotter.Configuration;
 using Slotter.EventLog;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
@@ -14,9 +15,10 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
 {
     private List<BookingIssue>? _issues;
     private string? _user;
+    private List<ResourceOptionSummary>? _list;
 
     private static ResourceOptionValue Value(string name, decimal price = 0m, PriceMode mode = PriceMode.Adds) =>
-        new() { Name = name, PricePerHour = price, PriceMode = mode };
+        new() { Name = name, Price = price, PriceMode = mode };
 
     private async Task<ResourceResult> SaveAsync(ResourceOption option)
     {
@@ -94,8 +96,49 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
     public async Task SavedWith(decimal price)
     {
         catalog.ExpectSaved();
-        Assert.Equal(price, (await FindAsync("Material"))!.Values.Single(v => v.Name == "Member").PricePerHour);
+        Assert.Equal(price, (await FindAsync("Material"))!.Values.Single(v => v.Name == "Member").Price);
     }
+
+    [When(@"^a value ""([^""]+)"" with mode ""(adds|replaces)"" and price per day (\d+\.\d\d) is saved$")]
+    public async Task SavesDayPrice(string name, string mode, decimal price) =>
+        await SaveAsync(new ResourceOption
+        {
+            Name = "Booking type",
+            Values = [new ResourceOptionValue { Name = name, Price = price, PriceUnit = PriceUnit.Day, PriceMode = Mode(mode) }],
+        });
+
+    [Then(@"^the value is saved with (\d+\.\d\d) per (hour|day)$")]
+    public async Task SavedWithUnit(decimal price, string unit)
+    {
+        catalog.ExpectSaved();
+        var value = Assert.Single((await FindAsync("Booking type"))!.Values);
+        Assert.Equal((price, Patterns.PriceUnit(unit)), (value.Price, value.PriceUnit));
+    }
+
+    [Given(@"^the option ""([^""]+)"" with the value ""([^""]+)"" (\d+\.\d\d) per (hour|day) \((adds|replaces)\)$")]
+    public async Task OptionWithPrice(string option, string value, decimal price, string unit, string mode) =>
+        await driver.OptionAsync(option, new ResourceOptionValue { Name = value, Price = price, PriceUnit = Patterns.PriceUnit(unit), PriceMode = Mode(mode) });
+
+    [When(@"^an authorized user opens `/resource-options`$")]
+    public async Task OpensList() => _list = await driver.WithAsync<ResourceOptionService, List<ResourceOptionSummary>>(s => s.GetAllAsync());
+
+    [Then(@"^""([^""]+)"" is shown with ""([^""]+)""$")]
+    public void ShownWith(string value, string price)
+    {
+        var shown = _list!.SelectMany(o => o.Values).Single(v => v.Name == value);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en");
+        try
+        {
+            Assert.Equal(price, $"{CurrencyFormat.Format(shown.Price, "EUR")} {SlotterDriver.TextIn("en", $"PriceUnit_{shown.PriceUnit}_Suffix")}");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    private static PriceMode Mode(string mode) => mode == "adds" ? PriceMode.Adds : PriceMode.Replaces;
 
     [When(@"^a value with mode ""replaces"" is saved with price per hour (-?\d+)$")]
     public async Task SavesNegative(decimal price) =>
@@ -114,7 +157,7 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
         var roleId = await driver.CreateRoleAsync(role, []);
         await PrinterWithAsync(Value("PLA", 0.5m), new ResourceOptionValue
         {
-            Name = value, PricePerHour = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = roleId }],
+            Name = value, Price = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = roleId }],
         });
     }
 
@@ -150,7 +193,7 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
     public async Task BothOffer(string option)
     {
         static List<(string, decimal, PriceMode)> Prices(Resource r) =>
-            [.. r.Options.Single().Option!.Values.Select(v => (v.Name, v.PricePerHour, v.PriceMode)).Order()];
+            [.. r.Options.Single().Option!.Values.Select(v => (v.Name, v.Price, v.PriceMode)).Order()];
 
         var first = await catalog.LoadResourceAsync("Prusa MK4");
         var second = await catalog.LoadResourceAsync("Bambu X1");
@@ -259,8 +302,8 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
         var copied = (await FindAsync(copy))!;
         var source = (await FindAsync(original))!;
         Assert.NotEqual(source.Id, copied.Id);
-        Assert.Equal([(first, 1m), (second, 2m)], copied.Values.Select(v => (v.Name, v.PricePerHour)).Order());
-        Assert.Equal(copied.Values.Select(v => (v.Name, v.PricePerHour)).Order(), source.Values.Select(v => (v.Name, v.PricePerHour)).Order());
+        Assert.Equal([(first, 1m), (second, 2m)], copied.Values.Select(v => (v.Name, v.Price)).Order());
+        Assert.Equal(copied.Values.Select(v => (v.Name, v.Price)).Order(), source.Values.Select(v => (v.Name, v.Price)).Order());
         await using var db = await driver.DbAsync();
         Assert.Equal(2, await db.ResourceOptionValues.CountAsync(v => v.OptionId == source.Id));
     }

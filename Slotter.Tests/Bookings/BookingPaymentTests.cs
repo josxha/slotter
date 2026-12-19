@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.EventLog;
@@ -13,8 +14,8 @@ public sealed class BookingPaymentTests : BookingTestBase
     private async Task<(int Paid, int Free)> BookPaidAndFreeAsync()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter", r => r.PricePerHour = 12m);
-        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 0m);
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 12m);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Price = 0m);
         return (await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser),
             await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer));
     }
@@ -107,9 +108,24 @@ public sealed class BookingPaymentTests : BookingTestBase
     public async Task Booking_whose_total_rounds_to_zero_is_in_no_payment_filter()
     {
         await InitAsync();
-        var cheap = await CreateResourceAsync("Cheap", r => (r.PricePerHour, r.SlotMinutes) = (0.01m, 15));
-        var cent = await CreateResourceAsync("Cent", r => (r.PricePerHour, r.SlotMinutes) = (0.02m, 15));
+        var cheap = await CreateResourceAsync("Cheap", r => (r.Price, r.SlotMinutes) = (0.01m, 15));
+        var cent = await CreateResourceAsync("Cent", r => (r.Price, r.SlotMinutes) = (0.02m, 15));
         var zero = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), cheap);
+        var rounded = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), cent);
+        Assert.Equal((0m, 0.01m), ((await LoadAsync(zero))!.Total, (await LoadAsync(rounded))!.Total));
+
+        var notPaid = (await Bookings.GetAllAsync(P(Assistant), new BookingFilter(Payment: PaymentStatus.NotPaid), 0, 25))!.Items;
+
+        Assert.Equal([rounded], notPaid.Select(b => b.Id));
+    }
+
+    [Fact]
+    public async Task Short_booking_at_a_day_price_is_in_the_payment_filter_only_if_its_total_is_above_zero()
+    {
+        await InitAsync();
+        var below = await CreateResourceAsync("Below", r => (r.Price, r.PriceUnit, r.SlotMinutes) = (0.47m, PriceUnit.Day, 15));
+        var cent = await CreateResourceAsync("Cent", r => (r.Price, r.PriceUnit, r.SlotMinutes) = (0.48m, PriceUnit.Day, 15));
+        var zero = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), below);
         var rounded = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "13:15"), cent);
         Assert.Equal((0m, 0.01m), ((await LoadAsync(zero))!.Total, (await LoadAsync(rounded))!.Total));
 

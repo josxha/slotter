@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Slotter.Bookables;
 
 namespace Slotter.Bookings;
@@ -57,8 +58,11 @@ public class Booking
     /// <summary>Name of the resource at booking time.</summary>
     public string ResourceName { get; set; } = "";
 
-    /// <summary>Price per hour at booking time: resource price with the selected option values.</summary>
+    /// <summary>Price per hour at booking time: hourly prices of the resource and the selected option values.</summary>
     public decimal PricePerHour { get; set; }
+
+    /// <summary>Price per day (24 hours) at booking time: daily prices of the resource and the selected option values.</summary>
+    public decimal PricePerDay { get; set; }
 
     public List<BookingValue> Values { get; set; } = [];
 
@@ -79,7 +83,7 @@ public class Booking
 
     public bool IsCancelled => CancelledAt is not null;
 
-    public decimal Total => BookingPrice.For(PricePerHour, Start, End);
+    public decimal Total => BookingPrice.For(PricePerHour, PricePerDay, Start, End);
 }
 
 /// <summary>A selected option value with snapshots of names and price. <see cref="ValueId"/> is null after the value was deleted.</summary>
@@ -95,7 +99,10 @@ public class BookingValue
 
     public string ValueName { get; set; } = "";
 
-    public decimal PricePerHour { get; set; }
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
 
     public PriceMode PriceMode { get; set; }
 }
@@ -124,9 +131,24 @@ public class BookingAttributeValue
 
 public static class BookingPrice
 {
-    /// <summary>Price per hour times the duration in hours, rounded to 2 decimals.</summary>
-    public static decimal For(decimal pricePerHour, DateTime start, DateTime end) =>
-        decimal.Round(pricePerHour * (decimal)(end - start).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
+    public const int MinutesPerDay = 1440;
+
+    /// <summary>
+    /// Query form of <see cref="Booking.Total"/> &gt; 0: the total rounds to at least 0.01, i.e. (price per hour × 24 +
+    /// price per day) × minutes ≥ 0.005 × 1440. The small margin absorbs floating-point error at exactly 0.005.
+    /// </summary>
+    public static readonly Expression<Func<Booking, bool>> HasTotal = b =>
+        ((double)b.PricePerHour * 24 + (double)b.PricePerDay) * (b.End - b.Start).TotalMinutes >= 7.2 - 1e-9;
+
+    /// <summary>
+    /// Price per hour times the duration in hours plus price per day times the duration in days (24 hours), rounded once
+    /// to 2 decimals.
+    /// </summary>
+    public static decimal For(decimal pricePerHour, decimal pricePerDay, DateTime start, DateTime end)
+    {
+        var minutes = (decimal)(end - start).TotalMinutes;
+        return decimal.Round(pricePerHour * minutes / 60m + pricePerDay * minutes / MinutesPerDay, 2, MidpointRounding.AwayFromZero);
+    }
 }
 
 public enum BookingChangeKind

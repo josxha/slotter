@@ -131,7 +131,7 @@ public sealed class ListRowsTests : IDisposable
     private static BookingPerson Person(string userName, string? fullName) => new(userName, userName, fullName);
 
     private static ResourceSummary Resource(string name, string? group = null, string schedule = "Default") =>
-        new(1, name, null, group, 0m, 1, schedule, true, []);
+        new(1, name, null, group, 0m, PriceUnit.Hour, 1, schedule, true, []);
 
     private static BlockedTimeSummary Blocked(string reason, string[] resources, BookingPerson? createdBy) =>
         new(1, [], resources, new DateTime(2027, 1, 1, 8, 0, 0), null, null, reason, createdBy, DateTime.MinValue, false);

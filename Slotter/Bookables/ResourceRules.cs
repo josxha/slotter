@@ -126,7 +126,7 @@ public static class ResourceRules
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, Resource.DescriptionMaxLength));
         }
 
-        if (!IsValidPrice(r.PricePerHour))
+        if (!IsValidPrice(r.Price))
         {
             issues.Add(new(ResourceIssueCodes.PriceInvalid, ResourceFields.Price));
         }
@@ -221,17 +221,29 @@ public static class ResourceRules
     }
 }
 
+/// <summary>Prices of a booking per hour and per day (24 hours).</summary>
+public readonly record struct PriceRates(decimal PerHour, decimal PerDay)
+{
+    /// <summary>Price per hour counting a price per day as a 24th of it, e.g. to sort prices of both units.</summary>
+    public static decimal HourlyEquivalent(decimal price, PriceUnit unit) => unit == PriceUnit.Day ? price / 24m : price;
+}
+
 public static class PriceCalculator
 {
     /// <summary>
-    /// Price per hour with the selected option values: the resource price, replaced by a replacing value's price,
-    /// plus all adding values, at least 0 (adding values may be discounts). At most one assigned option has replacing
-    /// values (see <see cref="ResourceRules"/>).
+    /// Prices per hour and per day with the selected option values. The base price is the resource price, replaced by a
+    /// replacing value's price, in the unit of that price. The base price and all adding values add to the sum of their
+    /// unit; each sum is at least 0 (adding values may be discounts). At most one assigned option has replacing values
+    /// (see <see cref="ResourceRules"/>).
     /// </summary>
-    public static decimal PerHour(Resource resource, IEnumerable<ResourceOptionValue> values)
+    public static PriceRates Rates(Resource resource, IEnumerable<ResourceOptionValue> values)
     {
         var list = values.ToList();
-        var basePrice = list.FirstOrDefault(v => v.PriceMode == PriceMode.Replaces)?.PricePerHour ?? resource.PricePerHour;
-        return Math.Max(0, basePrice + list.Where(v => v.PriceMode == PriceMode.Adds).Sum(v => v.PricePerHour));
+        var replacing = list.FirstOrDefault(v => v.PriceMode == PriceMode.Replaces);
+        var prices = list.Where(v => v.PriceMode == PriceMode.Adds).Select(v => (v.Price, v.PriceUnit))
+            .Prepend(replacing is null ? (resource.Price, resource.PriceUnit) : (replacing.Price, replacing.PriceUnit))
+            .ToList();
+        decimal Sum(PriceUnit unit) => Math.Max(0, prices.Where(p => p.PriceUnit == unit).Sum(p => p.Price));
+        return new PriceRates(Sum(PriceUnit.Hour), Sum(PriceUnit.Day));
     }
 }

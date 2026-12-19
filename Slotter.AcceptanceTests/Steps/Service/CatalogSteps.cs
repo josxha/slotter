@@ -29,7 +29,7 @@ public sealed class CatalogSteps(SlotterDriver driver, ServiceSteps service)
     public async Task<Resource> NewResourceAsync(string name) => new()
     {
         Name = name,
-        PricePerHour = 5m,
+        Price = 5m,
         Instances = 1,
         SlotMinutes = 30,
         DefaultScheduleId = await driver.ScheduleAsync(),

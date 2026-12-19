@@ -11,7 +11,7 @@ Resources are what users book: machines, rooms, introductions. Path: **Resources
     |---|---|
     | Name | Unique, at most 100 characters. |
     | Group | Optional [resource group](resource-groups.md) for ordering and filtering. |
-    | Price per hour | 0 or more, 2 decimals, in the instance currency (see [Configuration](../get-started/configuration.md)). |
+    | Price | 0 or more, 2 decimals, in the instance currency (see [Configuration](../get-started/configuration.md)), **per hour** or **per day**. A day counts as 24 hours: a booking of 8 hours at 30.00 per day costs 10.00. |
     | Instances | Parallel bookings, 1–100. |
     | Slot length | Minutes; bookings start and end on this grid. 5–240, must divide 24 hours. |
     | Minimum duration | Multiple of the slot length. Empty = one slot. |
@@ -54,4 +54,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md); prices per hour or per day: [resources](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/resources/spec.md), [resource management UI](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/resource-management-ui/spec.md), [app layout](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/app-layout/spec.md).

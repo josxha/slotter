@@ -20,7 +20,7 @@ public sealed class ResourceEditPageTests : PageTestContext
         Assert.True((await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User, new ResourceOption
         {
             Name = "Material",
-            Values = [new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m }],
+            Values = [new ResourceOptionValue { Name = "Acrylic", Price = 2m }],
         }))).Succeeded);
     }
 
@@ -91,6 +91,50 @@ public sealed class ResourceEditPageTests : PageTestContext
         var copy = Render();
         Assert.Equal("Laser cutter 2 (copy)", Field(copy, "Name").GetAttribute("value"));
     }
+
+    [Fact]
+    public async Task New_resource_starts_with_a_price_per_hour_and_takes_a_day_price()
+    {
+        var page = Render();
+        Assert.Equal("0.00", Field(page, "Price").GetAttribute("value"));
+        Assert.Equal("per hour", UnitText(page));
+
+        await FillAsync(page, "Name", "Sewing machine");
+        await FillAsync(page, "Price", "20");
+        await SelectAsync(page, "Unit", "per day");
+        await ChooseAsync(page, "All signed-in users");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await LoadAsync("Sewing machine");
+        Assert.Equal((20m, PriceUnit.Day), (saved.Price, saved.PriceUnit));
+    }
+
+    [Fact]
+    public async Task Day_price_is_shown_in_the_form()
+    {
+        var id = await ResourceAsync("Sewing machine", r => (r.Price, r.PriceUnit) = (20m, PriceUnit.Day));
+
+        var page = Render(id);
+
+        Assert.Equal("20.00", Field(page, "Price").GetAttribute("value"));
+        Assert.Equal("per day", UnitText(page));
+    }
+
+    [Fact]
+    public async Task Invalid_price_is_shown_at_the_price_field()
+    {
+        var page = Render();
+        await FillAsync(page, "Name", "Sewing machine");
+        await FillAsync(page, "Price", "-1");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("mud-input-error", page.Find(".unit-field .mud-input").ClassName));
+        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "Sewing machine")));
+    }
+
+    private static string? UnitText(IRenderedComponent<ResourceEdit> page) =>
+        page.Find("[role='combobox'][aria-label='Unit']").Closest(".mud-input-control")!.QuerySelector("input")?.GetAttribute("value");
 
     [Fact]
     public void Unknown_resource_is_not_found() =>

@@ -270,6 +270,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.ChangedById).OnDelete(DeleteBehavior.SetNull);
             e.Property(b => b.ResourceName).HasMaxLength(Resource.NameMaxLength).IsRequired();
             e.Property(b => b.PricePerHour).HasPrecision(9, 2);
+            e.Property(b => b.PricePerDay).HasPrecision(9, 2);
             e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Values).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
@@ -286,7 +287,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("BookingValues");
             e.Property(v => v.OptionName).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
             e.Property(v => v.ValueName).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
-            e.Property(v => v.PricePerHour).HasPrecision(9, 2);
+            e.Property(v => v.Price).HasPrecision(9, 2);
+            e.Property(v => v.PriceUnit).HasConversion<string>().HasMaxLength(16);
             e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
             e.HasOne<ResourceOptionValue>().WithMany().HasForeignKey(v => v.ValueId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -356,7 +358,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(r => r.NormalizedName).HasMaxLength(Resource.NameMaxLength).IsRequired();
             e.HasIndex(r => r.NormalizedName).IsUnique();
             e.Property(r => r.Description).HasMaxLength(Resource.DescriptionMaxLength);
-            e.Property(r => r.PricePerHour).HasPrecision(9, 2);
+            e.Property(r => r.Price).HasPrecision(9, 2);
+            e.Property(r => r.PriceUnit).HasConversion<string>().HasMaxLength(16);
             e.Property(r => r.EndRule).HasConversion<string>().HasMaxLength(32);
             // Existing rows get the default through the migration; no model default, so null (no self-cancellation) is stored as null.
             e.HasOne(r => r.DefaultSchedule)
@@ -394,7 +397,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("ResourceOptionValues");
             e.Property(v => v.Name).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
             e.Property(v => v.NormalizedName).HasMaxLength(ResourceOptionValue.NameMaxLength).IsRequired();
-            e.Property(v => v.PricePerHour).HasPrecision(9, 2);
+            e.Property(v => v.Price).HasPrecision(9, 2);
+            e.Property(v => v.PriceUnit).HasConversion<string>().HasMaxLength(16);
             e.Property(v => v.PriceMode).HasConversion<string>().HasMaxLength(16);
             e.HasIndex(v => new { v.OptionId, v.NormalizedName }).IsUnique();
             e.HasMany(v => v.Roles).WithOne().HasForeignKey(x => x.ValueId).OnDelete(DeleteBehavior.Cascade);

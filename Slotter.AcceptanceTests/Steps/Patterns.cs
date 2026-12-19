@@ -14,4 +14,8 @@ internal static class Patterns
 
     /// <summary>Exact text, ignoring case: specs write "the opening hours entry" for the entry "Opening hours".</summary>
     public static Regex IgnoreCase(string text) => new($"^{Regex.Escape(text)}$", RegexOptions.IgnoreCase);
+
+    /// <summary>Unit of " per day", "per day" or "day"; anything else, e.g. no unit, is per hour.</summary>
+    public static Slotter.Bookables.PriceUnit PriceUnit(string? text) =>
+        text?.Trim() is "per day" or "day" ? Slotter.Bookables.PriceUnit.Day : Slotter.Bookables.PriceUnit.Hour;
 }

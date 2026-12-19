@@ -19,8 +19,8 @@ public sealed class BookingListPagesTests : PageTestContext
     {
         await base.InitializeAsync();
         await SignInAsync("admin", [.. Permissions.All]);
-        var laser = await ResourceAsync("Laser cutter", r => r.PricePerHour = 12m);
-        var printer = await ResourceAsync("Printer", r => r.PricePerHour = 0m);
+        var laser = await ResourceAsync("Laser cutter", r => r.Price = 12m);
+        var printer = await ResourceAsync("Printer", r => r.Price = 0m);
         _ben = await App.CreateUserAsync("ben", Permissions.BookResources);
         var tuesday = Monday.AddDays(1);
         _paid = await BookAsync(_ben, laser, tuesday.AddHours(13), tuesday.AddHours(14));

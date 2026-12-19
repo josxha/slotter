@@ -6,7 +6,7 @@ Prices of resources, option values and bookings SHALL be shown with their unit: 
 #### Scenario: Day price of a resource
 - **GIVEN** "Sewing machine" with price 20.00 per day
 - **WHEN** an authorized user opens `/resources`
-- **THEN** the price of "Sewing machine" reads "20.00 € / day"
+- **THEN** the price of "Sewing machine" reads "€20.00 / day"
 
 #### Scenario: German unit
 - **GIVEN** "Sewing machine" with price 20.00 per day
@@ -17,4 +17,4 @@ Prices of resources, option values and bookings SHALL be shown with their unit: 
 #### Scenario: Booking with prices per hour and per day
 - **GIVEN** a booking of "Sewing machine" with 0.50 per hour and 20.00 per day
 - **WHEN** the user opens the details page of the booking
-- **THEN** the price reads "0.50 € / hour + 20.00 € / day"
+- **THEN** the price reads "€0.50 / hour + €20.00 / day"

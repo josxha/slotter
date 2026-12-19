@@ -20,7 +20,7 @@ A value SHALL have a name (required, at most 100 characters, unique within its o
 - **THEN** the value is saved with 5.00 per day
 
 ### Requirement: Option pages
-Users with "Manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price units, price modes and access. The option form SHALL take each value's price as an amount and a unit in one field. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency with their unit (see resource-management-ui, "Prices with unit").
+Users with "Manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price units, price modes and access. The option form SHALL take each value's price as an amount and a unit in one field. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency with their unit (see app-layout, "Prices with unit").
 
 #### Scenario: Edit values
 - **WHEN** the user restricts "Resin" to role "Resin trained" and saves
@@ -29,4 +29,4 @@ Users with "Manage resources" SHALL list options sorted by name with their value
 #### Scenario: Day price in the option list
 - **GIVEN** the option "Booking type" with the value "Lending" 5.00 per day (replaces)
 - **WHEN** an authorized user opens `/resource-options`
-- **THEN** "Lending" is shown with "5.00 € / day"
+- **THEN** "Lending" is shown with "€5.00 / day"

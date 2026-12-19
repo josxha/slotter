@@ -97,7 +97,7 @@ public sealed class ResourceServiceTests : IDisposable
         var groups = _scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
         var cutting = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutting" })).Id!.Value;
         var printing = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
-        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m });
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", Price = 2m });
         var finish = await CreateOptionAsync("Finish", new ResourceOptionValue { Name = "Engraving" });
 
         var r = New("Laser cutter", laser);
@@ -106,7 +106,7 @@ public sealed class ResourceServiceTests : IDisposable
         r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
         var id = await SaveAsync(r);
         var printer = New("Prusa MK4");
-        printer.PricePerHour = 1m;
+        printer.Price = 1m;
         printer.Instances = 4;
         printer.GroupId = printing;
         await SaveAsync(printer);
@@ -114,13 +114,13 @@ public sealed class ResourceServiceTests : IDisposable
 
         var loaded = (await _service.GetAsync(id))!;
         Assert.Equal("Acrylic", loaded.Options.Single().Option!.Values.Single().Name);
-        loaded.PricePerHour = 6m;
+        loaded.Price = 6m;
         loaded.Options.Single().Required = false;
         loaded.Options.Add(new ResourceOptionAssignment { OptionId = finish });
         await SaveAsync(loaded);
 
         var reloaded = (await _service.GetAsync(id))!;
-        Assert.Equal(6m, reloaded.PricePerHour);
+        Assert.Equal(6m, reloaded.Price);
         Assert.Equal([("Finish", false), ("Material", false)], reloaded.Options.Select(o => (o.Option!.Name, o.Required)));
         Assert.Equal(cutting, reloaded.GroupId);
         Assert.Equal(staffHours, reloaded.RoleSchedules.Single().ScheduleId);
@@ -144,9 +144,9 @@ public sealed class ResourceServiceTests : IDisposable
         var laser = await CreateRoleAsync("Laser");
         var staff = await CreateRoleAsync("Staff");
         var staffHours = await CreateScheduleAsync("Staff hours");
-        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m });
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", Price = 2m });
         var r = New("Laser cutter", laser);
-        r.PricePerHour = 5m;
+        r.Price = 5m;
         r.Instances = 2;
         r.MinDurationMinutes = 60;
         r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
@@ -159,7 +159,7 @@ public sealed class ResourceServiceTests : IDisposable
         var copy = (await _service.GetAsync(copyId))!;
         Assert.NotEqual(id, copyId);
         Assert.Equal(("Laser cutter", "Laser cutter 2"), (original.Name, copy.Name));
-        Assert.Equal((5m, 2, 60, _lab), (copy.PricePerHour, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
+        Assert.Equal((5m, 2, 60, _lab), (copy.Price, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
         Assert.Equal([laser], copy.RoleIds(ResourceRoleKind.Access));
         Assert.Equal([(material, true)], copy.Options.Select(o => (o.OptionId, o.Required)));
         Assert.Equal([(staff, staffHours)], copy.RoleSchedules.Select(s => (s.RoleId, s.ScheduleId)));
@@ -174,8 +174,8 @@ public sealed class ResourceServiceTests : IDisposable
         var staff = await CreateRoleAsync("Staff");
         var options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
         var id = await CreateOptionAsync("Material",
-            new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m },
-            new ResourceOptionValue { Name = "Wood", PricePerHour = -1m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = staff }] });
+            new ResourceOptionValue { Name = "Acrylic", Price = 2m },
+            new ResourceOptionValue { Name = "Wood", Price = -1m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = staff }] });
 
         var result = await options.SaveAsync(Admin, (await options.GetAsync(id))!.CopyAsNew("Material 2"));
 
@@ -183,7 +183,7 @@ public sealed class ResourceServiceTests : IDisposable
         var copy = (await options.GetAsync(result.Id!.Value))!;
         Assert.Equal("Material 2", copy.Name);
         Assert.Equal([("Acrylic", 2m, true, ""), ("Wood", -1m, false, staff)],
-            copy.Values.OrderBy(v => v.Name).Select(v => (v.Name, v.PricePerHour, v.UsableByAll, string.Join(",", v.Roles.Select(r => r.RoleId)))));
+            copy.Values.OrderBy(v => v.Name).Select(v => (v.Name, v.Price, v.UsableByAll, string.Join(",", v.Roles.Select(r => r.RoleId)))));
         Assert.Equal(2, (await options.GetAsync(id))!.Values.Count);
     }
 
