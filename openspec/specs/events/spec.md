@@ -70,8 +70,8 @@ For each used instance the system SHALL keep a booking of that resource for the 
 - **WHEN** an event using 2 instances Monday 14:00–17:00 with responsible "assistant" is saved
 - **THEN** two bookings of "Prusa MK4" for "assistant" Monday 14:00–17:00 exist, each showing the event
 
-### Requirement: Blocked resources are blocked times
-For each blocked resource the system SHALL keep a blocked time with the event period, the blocked instances and the event name as reason (see blocked-times, "Blocked times of events"). Blocked resources SHALL NOT count as usage.
+### Requirement: Blocked resources are blocks
+For each blocked resource the system SHALL keep a block with the event period, the blocked instances and the event name as reason (see blocks, "Blocks of events"). Blocked resources SHALL NOT count as usage.
 
 #### Scenario: Printer blocked during a workshop
 - **GIVEN** an event "3D printing workshop" blocks all instances of "Prusa MK4" Monday 14:00–17:00
@@ -79,7 +79,7 @@ For each blocked resource the system SHALL keep a blocked time with the event pe
 - **THEN** the booking is rejected with "Prusa MK4 is blocked Monday 14:00–17:00: 3D printing workshop"
 
 ### Requirement: Resources must be available
-Saving an event SHALL be rejected if, at some moment, the instances it uses or blocks of a resource plus the instances blocked by blocked times and occupied by other scheduled events exceed its instances. The message SHALL name the resource and each blocking blocked time (period and reason) or event (name). Other bookings SHALL NOT cause this rejection.
+Saving an event SHALL be rejected if, at some moment, the instances it uses or blocks of a resource plus the instances blocked by blocks and occupied by other scheduled events exceed its instances. The message SHALL name the resource and each blocking block (period and reason) or event (name). Other bookings SHALL NOT cause this rejection.
 
 #### Scenario: Machine out of order
 - **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
@@ -92,7 +92,7 @@ Saving an event SHALL be rejected if, at some moment, the instances it uses or b
 - **THEN** the save is rejected naming "Workshop A"
 
 ### Requirement: Conflicting bookings of an event
-When an event is created or changed, the other bookings that conflict with its used or blocked instances SHALL be listed and handled as for blocked times (see blocked-times): keep or cancel per booking, default keep, nothing saved before the choice is confirmed, cancelled bookings get the cancellation email naming the event. A kept booking SHALL remain valid.
+When an event is created or changed, the other bookings that conflict with its used or blocked instances SHALL be listed and handled as for blocks (see blocks): keep or cancel per booking, default keep, nothing saved before the choice is confirmed, cancelled bookings get the cancellation email naming the event. A kept booking SHALL remain valid.
 
 #### Scenario: Booking in the period
 - **GIVEN** "jdoe" has booked "Laser cutter" Monday 10:00–11:00
@@ -118,7 +118,7 @@ An authorized user SHALL change every field of a scheduled event until its end. 
 - **THEN** the second change is rejected with "changed in the meantime"
 
 ### Requirement: Cancel an event
-An authorized user SHALL cancel a scheduled event before its end with a required reason (at most 500 characters). Cancelling SHALL set the status to "cancelled" with reason, time and acting user, SHALL cancel the event's bookings and SHALL remove its blocked times. A cancelled event SHALL NOT be changed or cancelled again.
+An authorized user SHALL cancel a scheduled event before its end with a required reason (at most 500 characters). Cancelling SHALL set the status to "cancelled" with reason, time and acting user, SHALL cancel the event's bookings and SHALL remove its blocks. A cancelled event SHALL NOT be changed or cancelled again.
 
 #### Scenario: Cancel an introduction
 - **GIVEN** a scheduled event using "Laser cutter" Monday 09:45–11:15

@@ -47,7 +47,7 @@ Every page SHALL offer a language selection in the page header that shows the cu
 - **THEN** the registration page is shown in German
 
 ### Requirement: Return to the list after saving
-After a successful save, the forms for resources, resource groups, options, opening hours, users and blocked times SHALL show the list of their kind together with the success message. Creating a role SHALL open the new role's page so members can be added; saving an existing role SHALL show the role list. A save with errors SHALL keep the form.
+After a successful save, the forms for resources, resource groups, options, opening hours, users and blocks SHALL show the list of their kind together with the success message. Creating a role SHALL open the new role's page so members can be added; saving an existing role SHALL show the role list. A save with errors SHALL keep the form.
 
 #### Scenario: Save a resource group
 - **WHEN** a user saves the resource group "3D printers"

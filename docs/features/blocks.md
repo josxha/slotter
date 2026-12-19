@@ -44,4 +44,4 @@ Creating, changing and deleting a block is recorded with resources, period and r
 
 ## Rules
 
-[blocks spec](https://github.com/josxha/slotter/blob/main/openspec/changes/rename-blocked-times-to-blocks/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/rename-blocked-times-to-blocks/specs/block-management-ui/spec.md).
+[blocks spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/block-management-ui/spec.md).
