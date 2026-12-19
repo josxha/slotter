@@ -2,7 +2,7 @@
 
 An option is a choice made when booking, e.g. "Material" with the values "PLA" and "rPLA". An option is defined once and can be used by any number of resources. Options are managed under **Resources → Options** with the permission "Manage resources".
 
-![Option values with prices, access and booking rules](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/148/option-form.png){ .screenshot }
+![Option values with prices, access and booking rules](../images/screenshots/option-values.png){ .screenshot }
 
 ## Values
 
@@ -12,7 +12,7 @@ Each value of an option can have:
 - **Access**: everyone who may book the resource, or only holders of selected roles.
 - **Booking rules** that differ from the resource: slot length, minimum duration and end of booking. Example: a sewing machine with the values "On site" (by the hour) and "Lending" (by the day, returned at a later opening).
 
-![Booking a sewing machine for lending by the day](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/148/booking-lending.png){ .screenshot }
+![Booking a sewing machine for lending by the day](../images/screenshots/book-by-day.png){ .screenshot }
 
 Options are assigned in the [resource form](resources.md), where each can be marked as required. The form can also create a new option with just the names of its values.
 

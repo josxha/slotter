@@ -29,7 +29,7 @@ The [booking calendar](booking-calendar.md) is another way to start a booking: d
 
 The booking page shows time, resource and options, price, your answers and until when you can cancel. A history lists who created, changed or cancelled the booking and when, with the changed values.
 
-![Booking page with details, price and history](https://raw.githubusercontent.com/josxha/slotter/0c7863a5392d31f46da060925f2fb7471e9b5d7b/121/booking-page-staff.png){ .screenshot }
+![Booking page with details, price and history](../images/screenshots/booking-page.png){ .screenshot }
 
 After the end, the booking page also takes [feedback](booking-fields.md#feedback-and-completion).
 
