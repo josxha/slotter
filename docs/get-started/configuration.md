@@ -16,7 +16,7 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/changes/add-registration-setting/specs/local-accounts/spec.md). |
+| `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md). |
 
 ## Email
 
