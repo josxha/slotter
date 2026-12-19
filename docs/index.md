@@ -111,6 +111,14 @@ hide:
 
     [Data cleanup](features/data-cleanup.md)
 
+-   **Backups**
+
+    ---
+
+    Back up all or some data on a schedule and restore parts of it with a preview.
+
+    [Backups](features/backups.md)
+
 -   **Deployment**
 
     ---

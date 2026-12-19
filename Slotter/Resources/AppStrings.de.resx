@@ -66,9 +66,6 @@
   <data name="ConfirmEmailChange_Title" xml:space="preserve">
     <value>E-Mail-Änderung bestätigen</value>
   </data>
-  <data name="ConfirmEmailChange_UserNameError" xml:space="preserve">
-    <value>Fehler beim Ändern des Benutzernamens.</value>
-  </data>
   <data name="ConfirmEmail_Error" xml:space="preserve">
     <value>Fehler beim Bestätigen Ihrer E-Mail-Adresse.</value>
   </data>
@@ -4163,6 +4160,420 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="Ann_Form_EmailNotSent" xml:space="preserve">
     <value>Nicht per E-Mail gesendet.</value>
+  </data>
+  <data name="Nav_Backups" xml:space="preserve">
+    <value>Sicherungen</value>
+  </data>
+  <data name="Permission_ManageBackups" xml:space="preserve">
+    <value>Sicherungen verwalten</value>
+  </data>
+  <data name="Permission_ManageBackups_Description" xml:space="preserve">
+    <value>Sicherungen auflisten, erstellen, herunterladen und löschen und den Sicherungszeitplan festlegen.</value>
+  </data>
+  <data name="Permission_RestoreBackups" xml:space="preserve">
+    <value>Sicherungen wiederherstellen</value>
+  </data>
+  <data name="Permission_RestoreBackups_Description" xml:space="preserve">
+    <value>Sicherungen hochladen, Wiederherstellungen prüfen und ausführen. Ersetzt Daten der gewählten Bereiche.</value>
+  </data>
+  <data name="Event_System_BackupCreated" xml:space="preserve">
+    <value>Sicherung {Backup} erstellt ({Kind}): {Sections}.</value>
+  </data>
+  <data name="Event_System_BackupFailed" xml:space="preserve">
+    <value>Sicherung ({Kind}) fehlgeschlagen: {Error}</value>
+  </data>
+  <data name="Event_System_BackupDownloaded" xml:space="preserve">
+    <value>Sicherung {Backup} heruntergeladen ({Encryption}).</value>
+  </data>
+  <data name="Event_System_BackupDeleted" xml:space="preserve">
+    <value>Sicherung {Backup} gelöscht.</value>
+  </data>
+  <data name="Event_System_BackupRestored" xml:space="preserve">
+    <value>Sicherung {Backup} wiederhergestellt: {Counts}.</value>
+  </data>
+  <data name="Event_System_RestoreFailed" xml:space="preserve">
+    <value>Wiederherstellung der Sicherung {Backup} fehlgeschlagen: {Error}</value>
+  </data>
+  <data name="Event_System_BackupScheduleChanged" xml:space="preserve">
+    <value>Sicherungszeitplan geändert: {Schedule}.</value>
+  </data>
+  <data name="EventDetail_Backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="EventDetail_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="EventDetail_Sections" xml:space="preserve">
+    <value>Bereiche</value>
+  </data>
+  <data name="EventDetail_Encryption" xml:space="preserve">
+    <value>Verschlüsselung</value>
+  </data>
+  <data name="EventDetail_Counts" xml:space="preserve">
+    <value>Wiederhergestellte Datensätze</value>
+  </data>
+  <data name="EventDetail_Schedule" xml:space="preserve">
+    <value>Zeitplan</value>
+  </data>
+  <data name="EventDetail_Error" xml:space="preserve">
+    <value>Fehler</value>
+  </data>
+  <data name="EventValue_OneTime" xml:space="preserve">
+    <value>einmalig</value>
+  </data>
+  <data name="EventValue_Scheduled" xml:space="preserve">
+    <value>geplant</value>
+  </data>
+  <data name="EventValue_BeforeRestore" xml:space="preserve">
+    <value>vor Wiederherstellung</value>
+  </data>
+  <data name="EventValue_Uploaded" xml:space="preserve">
+    <value>hochgeladen</value>
+  </data>
+  <data name="EventValue_Encrypted" xml:space="preserve">
+    <value>verschlüsselt</value>
+  </data>
+  <data name="EventValue_Plain" xml:space="preserve">
+    <value>unverschlüsselt</value>
+  </data>
+  <data name="Maintenance_Notice" xml:space="preserve">
+    <value>Wartung: Eine Wiederherstellung läuft. Änderungen sind nicht möglich.</value>
+  </data>
+  <data name="Backups_Title" xml:space="preserve">
+    <value>Sicherungen</value>
+  </data>
+  <data name="Backups_Intro" xml:space="preserve">
+    <value>Sicherungen liegen auf dem Server. Lade sie herunter, um eine Kopie an einem anderen Ort aufzubewahren.</value>
+  </data>
+  <data name="Backups_Create" xml:space="preserve">
+    <value>Sicherung erstellen</value>
+  </data>
+  <data name="Backups_Upload" xml:space="preserve">
+    <value>Hochladen und wiederherstellen</value>
+  </data>
+  <data name="Backups_Schedule" xml:space="preserve">
+    <value>Zeitplan</value>
+  </data>
+  <data name="Backups_NoSchedule" xml:space="preserve">
+    <value>Keine geplanten Sicherungen</value>
+  </data>
+  <data name="Backups_Summary_Hourly" xml:space="preserve">
+    <value>Alle {0} Stunden</value>
+  </data>
+  <data name="Backups_Summary_Daily" xml:space="preserve">
+    <value>Täglich um {0}</value>
+  </data>
+  <data name="Backups_Summary_Weekly" xml:space="preserve">
+    <value>Wöchentlich am {0} um {1}</value>
+  </data>
+  <data name="Backups_Summary_Keep" xml:space="preserve">
+    <value>{0}, {1} behalten</value>
+  </data>
+  <data name="Backups_Summary_MaxAge" xml:space="preserve">
+    <value>{0}, nach {1} Tagen löschen</value>
+  </data>
+  <data name="Backups_NextRun" xml:space="preserve">
+    <value>Nächste Sicherung: {0}</value>
+  </data>
+  <data name="Backups_Empty" xml:space="preserve">
+    <value>Noch keine Sicherungen.</value>
+  </data>
+  <data name="Backups_Col_Time" xml:space="preserve">
+    <value>Zeitpunkt</value>
+  </data>
+  <data name="Backups_Col_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Backups_Col_Sections" xml:space="preserve">
+    <value>Bereiche</value>
+  </data>
+  <data name="Backups_Col_Size" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="Backups_Col_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Backups_Col_Actions" xml:space="preserve">
+    <value>Aktionen</value>
+  </data>
+  <data name="Backups_Kind_OneTime" xml:space="preserve">
+    <value>Einmalig</value>
+  </data>
+  <data name="Backups_Kind_Scheduled" xml:space="preserve">
+    <value>Geplant</value>
+  </data>
+  <data name="Backups_Kind_BeforeRestore" xml:space="preserve">
+    <value>Vor Wiederherstellung</value>
+  </data>
+  <data name="Backups_Kind_Uploaded" xml:space="preserve">
+    <value>Hochgeladen</value>
+  </data>
+  <data name="Backups_Section_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Backups_Section_Users" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Backups_Section_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="Backups_Section_BlockedTimes" xml:space="preserve">
+    <value>Sperrungen</value>
+  </data>
+  <data name="Backups_Section_Events" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="Backups_Section_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="Backups_Section_Announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="Backups_Section_EventLog" xml:space="preserve">
+    <value>Ereignisprotokoll</value>
+  </data>
+  <data name="Backups_WithoutSecrets_Marker" xml:space="preserve">
+    <value>ohne Passwörter</value>
+  </data>
+  <data name="Backups_Download" xml:space="preserve">
+    <value>Herunterladen</value>
+  </data>
+  <data name="Backups_Restore" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="Backups_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Backups_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Backups_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Backups_Sections" xml:space="preserve">
+    <value>Bereiche</value>
+  </data>
+  <data name="Backups_WithoutSecrets" xml:space="preserve">
+    <value>Ohne Passwörter und Anmeldeverknüpfungen</value>
+  </data>
+  <data name="Backups_WithoutSecrets_Help" xml:space="preserve">
+    <value>Lässt Passwort-Hashes und Verknüpfungen zu externen Anmeldungen weg. Wiederhergestellte Konten brauchen dann ein neues Passwort.</value>
+  </data>
+  <data name="Backups_RequiredBy" xml:space="preserve">
+    <value>benötigt von {0}</value>
+  </data>
+  <data name="Backups_Created" xml:space="preserve">
+    <value>Sicherung erstellt</value>
+  </data>
+  <data name="Backups_Schedule_Title" xml:space="preserve">
+    <value>Sicherungszeitplan</value>
+  </data>
+  <data name="Backups_Frequency" xml:space="preserve">
+    <value>Häufigkeit</value>
+  </data>
+  <data name="Backups_Frequency_Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="Backups_Frequency_Hourly" xml:space="preserve">
+    <value>Alle N Stunden</value>
+  </data>
+  <data name="Backups_Frequency_Daily" xml:space="preserve">
+    <value>Täglich</value>
+  </data>
+  <data name="Backups_Frequency_Weekly" xml:space="preserve">
+    <value>Wöchentlich</value>
+  </data>
+  <data name="Backups_IntervalHours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="Backups_Time" xml:space="preserve">
+    <value>Uhrzeit</value>
+  </data>
+  <data name="Backups_Weekday" xml:space="preserve">
+    <value>Wochentag</value>
+  </data>
+  <data name="Backups_KeepLast" xml:space="preserve">
+    <value>Die neuesten N geplanten Sicherungen behalten</value>
+  </data>
+  <data name="Backups_MaxAgeDays" xml:space="preserve">
+    <value>Sicherungen löschen, die älter als N Tage sind</value>
+  </data>
+  <data name="Backups_MaxAgeDays_Help" xml:space="preserve">
+    <value>Optional. Gilt für Sicherungen jeder Art; die neueste Sicherung bleibt.</value>
+  </data>
+  <data name="Backups_EnterTime" xml:space="preserve">
+    <value>Gib eine Uhrzeit ein</value>
+  </data>
+  <data name="Backups_ScheduleSaved" xml:space="preserve">
+    <value>Zeitplan gespeichert</value>
+  </data>
+  <data name="Backups_Download_Title" xml:space="preserve">
+    <value>Sicherung herunterladen</value>
+  </data>
+  <data name="Backups_Download_Hint" xml:space="preserve">
+    <value>Ohne Passwort wird die Datei so heruntergeladen, wie sie gespeichert ist. Mit Passwort wird sie verschlüsselt. Ein verlorenes Passwort lässt sich nicht wiederherstellen.</value>
+  </data>
+  <data name="Backups_Password" xml:space="preserve">
+    <value>Passwort (optional)</value>
+  </data>
+  <data name="Backups_PasswordRepeat" xml:space="preserve">
+    <value>Passwort wiederholen</value>
+  </data>
+  <data name="Backups_PasswordsDiffer" xml:space="preserve">
+    <value>Die Passwörter stimmen nicht überein</value>
+  </data>
+  <data name="Backups_Delete_Title" xml:space="preserve">
+    <value>Sicherung löschen</value>
+  </data>
+  <data name="Backups_Delete_Text" xml:space="preserve">
+    <value>Die Sicherung vom {0} löschen? Das lässt sich nicht rückgängig machen.</value>
+  </data>
+  <data name="Backups_Deleted" xml:space="preserve">
+    <value>Sicherung gelöscht</value>
+  </data>
+  <data name="Backups_Restore_Title" xml:space="preserve">
+    <value>Sicherung vom {0} wiederherstellen</value>
+  </data>
+  <data name="Backups_Upload_Title" xml:space="preserve">
+    <value>Hochladen und wiederherstellen</value>
+  </data>
+  <data name="Backups_File" xml:space="preserve">
+    <value>Sicherungsdatei auswählen</value>
+  </data>
+  <data name="Backups_FilePassword" xml:space="preserve">
+    <value>Passwort einer verschlüsselten Datei</value>
+  </data>
+  <data name="Backups_Upload_Run" xml:space="preserve">
+    <value>Hochladen</value>
+  </data>
+  <data name="Backups_Uploaded" xml:space="preserve">
+    <value>Sicherung hochgeladen</value>
+  </data>
+  <data name="Backups_Strategy_PreferSystem" xml:space="preserve">
+    <value>System bevorzugen</value>
+  </data>
+  <data name="Backups_Strategy_PreferBackup" xml:space="preserve">
+    <value>Sicherung bevorzugen</value>
+  </data>
+  <data name="Backups_Strategy_Keep" xml:space="preserve">
+    <value>Behalten</value>
+  </data>
+  <data name="Backups_Strategy_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Backups_Conflicts_Label" xml:space="preserve">
+    <value>Abweichende Datensätze</value>
+  </data>
+  <data name="Backups_OnlyInSystem_Label" xml:space="preserve">
+    <value>Datensätze nur im System</value>
+  </data>
+  <data name="Backups_Preview_Section" xml:space="preserve">
+    <value>Bereich</value>
+  </data>
+  <data name="Backups_Preview_New" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Backups_Preview_Identical" xml:space="preserve">
+    <value>Gleich</value>
+  </data>
+  <data name="Backups_Preview_Conflicting" xml:space="preserve">
+    <value>Abweichend</value>
+  </data>
+  <data name="Backups_Preview_OnlyInSystem" xml:space="preserve">
+    <value>Nur im System</value>
+  </data>
+  <data name="Backups_Preview_Loading" xml:space="preserve">
+    <value>Vergleiche mit dem System …</value>
+  </data>
+  <data name="Backups_ShowConflicts" xml:space="preserve">
+    <value>Abweichungen</value>
+  </data>
+  <data name="Backups_Conflicts_Title" xml:space="preserve">
+    <value>Abweichungen: {0}</value>
+  </data>
+  <data name="Backups_Field" xml:space="preserve">
+    <value>Feld</value>
+  </data>
+  <data name="Backups_InBackup" xml:space="preserve">
+    <value>In der Sicherung</value>
+  </data>
+  <data name="Backups_InSystem" xml:space="preserve">
+    <value>Im System</value>
+  </data>
+  <data name="Backups_Close" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="Backups_Run" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="Backups_Confirm_Title" xml:space="preserve">
+    <value>Wiederherstellung bestätigen</value>
+  </data>
+  <data name="Backups_Confirm_Text" xml:space="preserve">
+    <value>Zuerst wird eine Sicherung des aktuellen Stands erstellt. Dann werden diese Bereiche wiederhergestellt:</value>
+  </data>
+  <data name="Backups_Confirm_Line" xml:space="preserve">
+    <value>{0}: {1}, Datensätze nur im System: {2}. {3} neu, {4} abweichend, {5} nur im System.</value>
+  </data>
+  <data name="Backups_Confirm_Cascade" xml:space="preserve">
+    <value>Das Löschen entfernt auch: {0}.</value>
+  </data>
+  <data name="Backups_Restored" xml:space="preserve">
+    <value>Wiederherstellung abgeschlossen</value>
+  </data>
+  <data name="Backups_Restored_Line" xml:space="preserve">
+    <value>{0}: {1} Datensätze</value>
+  </data>
+  <data name="Backups_Restored_Safety" xml:space="preserve">
+    <value>Sicherung des vorherigen Stands: {0}</value>
+  </data>
+  <data name="Backups_Err_NotPermitted" xml:space="preserve">
+    <value>Dir fehlt die Berechtigung für diese Aktion.</value>
+  </data>
+  <data name="Backups_Err_NotFound" xml:space="preserve">
+    <value>Die Sicherung existiert nicht mehr.</value>
+  </data>
+  <data name="Backups_Err_Damaged" xml:space="preserve">
+    <value>Die Sicherungsdatei ist beschädigt.</value>
+  </data>
+  <data name="Backups_Err_NewerFormat" xml:space="preserve">
+    <value>Die Sicherung hat Formatversion {0}; dieses Slotter unterstützt Version {1} oder älter. Aktualisiere Slotter zuerst.</value>
+  </data>
+  <data name="Backups_Err_WrongPassword" xml:space="preserve">
+    <value>Falsches Passwort oder beschädigte Datei.</value>
+  </data>
+  <data name="Backups_Err_PasswordTooShort" xml:space="preserve">
+    <value>Das Passwort muss mindestens {0} Zeichen haben.</value>
+  </data>
+  <data name="Backups_Err_Failed" xml:space="preserve">
+    <value>Die Sicherung ist fehlgeschlagen: {0}</value>
+  </data>
+  <data name="Backups_Err_RestoreRunning" xml:space="preserve">
+    <value>Eine Wiederherstellung läuft. Versuche es in ein paar Minuten erneut.</value>
+  </data>
+  <data name="Backups_Err_OwnAccountRemoved" xml:space="preserve">
+    <value>Die Wiederherstellung würde dein Konto oder deine Berechtigung zum Wiederherstellen entfernen.</value>
+  </data>
+  <data name="Backups_Err_NoAdministrator" xml:space="preserve">
+    <value>Nach der Wiederherstellung gäbe es keinen Administrator mehr.</value>
+  </data>
+  <data name="Backups_Err_RecordFailed" xml:space="preserve">
+    <value>Ein Datensatz konnte nicht wiederhergestellt werden: {0}</value>
+  </data>
+  <data name="Backups_Err_InvalidInterval" xml:space="preserve">
+    <value>Gib eine Stundenzahl von 1 bis 24 ein</value>
+  </data>
+  <data name="Backups_Err_InvalidKeepLast" xml:space="preserve">
+    <value>Gib eine Zahl von 1 bis 1000 ein</value>
+  </data>
+  <data name="Backups_Err_InvalidMaxAge" xml:space="preserve">
+    <value>Gib eine Anzahl Tage von 1 bis 3650 ein</value>
+  </data>
+  <data name="Backups_Err_NoSections" xml:space="preserve">
+    <value>Wähle mindestens einen Bereich</value>
+  </data>
+  <data name="Backups_Err_TooLarge" xml:space="preserve">
+    <value>Die Datei ist größer als {0} MB.</value>
   </data>
   <data name="Book_Options" xml:space="preserve">
     <value>Varianten</value>

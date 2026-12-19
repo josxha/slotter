@@ -1,0 +1,127 @@
+@inject BackupService Service
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudSelect T="BackupFrequency" @bind-Value="frequency" Label="@L["Backups_Frequency"]" aria-label="@L["Backups_Frequency"]" data-testid="frequency">
+                @foreach (var f in Enum.GetValues<BackupFrequency>())
+                {
+                    <MudSelectItem Value="f">@L[$"Backups_Frequency_{f}"]</MudSelectItem>
+                }
+            </MudSelect>
+            @if (frequency == BackupFrequency.Hourly)
+            {
+                <MudNumericField T="int" @bind-Value="intervalHours" Label="@L["Backups_IntervalHours"]" Min="1" Max="24"
+                                 Error="@(problem == BackupProblem.InvalidInterval)" ErrorText="@L["Backups_Err_InvalidInterval"]"/>
+            }
+            @if (frequency is BackupFrequency.Daily or BackupFrequency.Weekly)
+            {
+                <MudStack Row="true" Spacing="3">
+                    @if (frequency == BackupFrequency.Weekly)
+                    {
+                        <MudSelect T="DayOfWeek" @bind-Value="weekday" Label="@L["Backups_Weekday"]" aria-label="@L["Backups_Weekday"]" data-testid="weekday">
+                            @foreach (var day in Week)
+                            {
+                                <MudSelectItem Value="day">@BackupText.Weekday(day)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    <MudTimePicker @bind-Time="time" Label="@L["Backups_Time"]" AmPm="false" TimeEditMode="TimeEditMode.Normal" Editable="true"
+                                   Clearable="true" Error="@timeMissing" ErrorText="@L["Backups_EnterTime"]"/>
+                </MudStack>
+            }
+            @if (frequency != BackupFrequency.Off)
+            {
+                <MudText Typo="Typo.subtitle2">@L["Backups_Sections"]</MudText>
+                <SectionPicker @bind-Selected="sections"/>
+                @if (problem == BackupProblem.NoSections)
+                {
+                    <MudText Color="Color.Error" Typo="Typo.caption">@L["Backups_Err_NoSections"]</MudText>
+                }
+                <MudCheckBox @bind-Value="withoutSecrets" Label="@L["Backups_WithoutSecrets"]" Dense="true"/>
+                <MudNumericField T="int" @bind-Value="keepLast" Label="@L["Backups_KeepLast"]" Min="1" Max="BackupScheduleRules.MaxKeepLast"
+                                 Error="@(problem == BackupProblem.InvalidKeepLast)" ErrorText="@L["Backups_Err_InvalidKeepLast"]"/>
+                <MudNumericField T="int?" @bind-Value="maxAgeDays" Label="@L["Backups_MaxAgeDays"]" HelperText="@L["Backups_MaxAgeDays_Help"]"
+                                 Min="1" Max="BackupScheduleRules.MaxAgeDaysLimit" Clearable="true"
+                                 Error="@(problem == BackupProblem.InvalidMaxAge)" ErrorText="@L["Backups_Err_InvalidMaxAge"]"/>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Backups_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="saving" OnClick="SaveAsync">@L["Backups_Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public BackupSchedule Schedule { get; set; } = null!;
+
+    [Parameter, EditorRequired] public System.Security.Claims.ClaimsPrincipal User { get; set; } = null!;
+
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private BackupFrequency frequency;
+    private int intervalHours;
+    private TimeSpan? time;
+    private DayOfWeek weekday;
+    private IReadOnlyCollection<BackupSection> sections = [];
+    private bool withoutSecrets;
+    private int keepLast;
+    private int? maxAgeDays;
+    private BackupProblem? problem;
+    private bool timeMissing;
+    private bool saving;
+
+    protected override void OnInitialized()
+    {
+        frequency = Schedule.Frequency;
+        intervalHours = Schedule.IntervalHours;
+        time = Schedule.Time.ToTimeSpan();
+        weekday = Schedule.Weekday;
+        sections = Schedule.Sections.ToList();
+        withoutSecrets = Schedule.WithoutSecrets;
+        keepLast = Schedule.KeepLast;
+        maxAgeDays = Schedule.MaxAgeDays;
+    }
+
+    private async Task SaveAsync()
+    {
+        problem = null;
+        timeMissing = frequency is BackupFrequency.Daily or BackupFrequency.Weekly && time is null;
+        if (timeMissing)
+        {
+            return;
+        }
+
+        var schedule = new BackupSchedule
+        {
+            Frequency = frequency,
+            IntervalHours = intervalHours,
+            Time = time is { } t ? TimeOnly.FromTimeSpan(t) : Schedule.Time,
+            Weekday = weekday,
+            Sections = sections.ToList(),
+            WithoutSecrets = withoutSecrets,
+            KeepLast = keepLast,
+            MaxAgeDays = maxAgeDays,
+        };
+        saving = true;
+        try
+        {
+            var result = await Service.SaveScheduleAsync(User, schedule);
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(result.Value));
+            }
+            else
+            {
+                problem = result.Problem;
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

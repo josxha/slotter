@@ -106,7 +106,7 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
         });
     }
 
-    private static string Link(EmailMessage mail) => Regex.Match(mail.TextBody, @"https?://\S+").Value;
+    private static string Link(EmailMessage mail) => mail.Link();
 
     // --- Permission ---
 

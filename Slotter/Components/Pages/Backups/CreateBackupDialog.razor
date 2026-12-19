@@ -1,0 +1,24 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.subtitle2">@L["Backups_Sections"]</MudText>
+            <SectionPicker @bind-Selected="selected"/>
+            <MudCheckBox @bind-Value="withoutSecrets" Label="@L["Backups_WithoutSecrets"]" Dense="true" data-testid="without-secrets"/>
+            <MudText Typo="Typo.caption">@L["Backups_WithoutSecrets_Help"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Backups_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(selected.Count == 0)"
+                   OnClick="() => MudDialog.Close(DialogResult.Ok(new Choice(selected, withoutSecrets)))">@L["Backups_Create"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    public sealed record Choice(IReadOnlyCollection<BackupSection> Sections, bool WithoutSecrets);
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private IReadOnlyCollection<BackupSection> selected = BackupCatalog.DefaultSections;
+    private bool withoutSecrets;
+}

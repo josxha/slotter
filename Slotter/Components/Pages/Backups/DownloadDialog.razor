@@ -1,0 +1,35 @@
+@* Posts a native form, so the browser downloads the file and the password never appears in a URL. *@
+<MudDialog>
+    <DialogContent>
+        <form method="post" action="@($"{BackupEndpoints.FilesPath}/{FileName}")" id="backup-download" data-testid="download-form">
+            <AntiforgeryToken/>
+            <input type="hidden" name="password" value="@password"/>
+        </form>
+        <MudStack Spacing="2">
+            <MudText>@L["Backups_Download_Hint"]</MudText>
+            <MudTextField @bind-Value="password" Label="@L["Backups_Password"]" InputType="InputType.Password" Immediate="true"
+                          autocomplete="new-password" Error="@tooShort" ErrorText="@L["Backups_Err_PasswordTooShort", BackupEncryption.MinPasswordLength]"/>
+            <MudTextField @bind-Value="repeat" Label="@L["Backups_PasswordRepeat"]" InputType="InputType.Password" Immediate="true"
+                          autocomplete="new-password" Error="@differ" ErrorText="@L["Backups_PasswordsDiffer"]"/>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Backups_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" ButtonType="ButtonType.Submit" Disabled="@(password != repeat || tooShort)"
+                   form="backup-download" OnClick="Downloaded">@L["Backups_Download"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string FileName { get; set; } = "";
+
+    private string password = "";
+    private string repeat = "";
+
+    private bool differ => repeat.Length > 0 && password != repeat;
+    private bool tooShort => password.Length is > 0 and < BackupEncryption.MinPasswordLength;
+
+    private void Downloaded() => MudDialog.Close(DialogResult.Ok(true));
+}

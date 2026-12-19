@@ -38,6 +38,7 @@ public class SlotterWebFactory(IReadOnlyDictionary<string, string>? settings = n
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", _database.ConnectionString);
         builder.UseSetting("Serilog:WriteTo:1:Args:path", Path.Combine(Directory, "logs", "slotter-.json"));
+        builder.UseSetting("Backups:Directory", Path.Combine(Directory, "backups"));
         foreach (var (key, value) in settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(key, value);

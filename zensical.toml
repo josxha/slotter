@@ -17,6 +17,7 @@ nav = [
     "get-started/index.md",
     "get-started/configuration.md",
     "get-started/email.md",
+    "get-started/backups.md",
   ] },
   { "Features" = [
     "features/index.md",
@@ -36,6 +37,7 @@ nav = [
     "features/users.md",
     "features/event-log.md",
     "features/data-cleanup.md",
+    "features/backups.md",
   ] },
   { "Development" = [
     "development/index.md",

@@ -1,0 +1,231 @@
+@inject BackupService Service
+@inject IDialogService DialogService
+@implements IDisposable
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (backup is null)
+            {
+                <MudFileUpload T="IBrowserFile" @bind-Files="file" Accept=".zip,.enc" data-testid="backup-file">
+                    <CustomContent>
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile" OnClick="@context.OpenFilePickerAsync">@L["Backups_File"]</MudButton>
+                    </CustomContent>
+                </MudFileUpload>
+                @if (file is not null)
+                {
+                    <MudText>@file.Name (@BackupText.Size(file.Size))</MudText>
+                }
+                <MudTextField @bind-Value="password" Label="@L["Backups_FilePassword"]" InputType="InputType.Password" autocomplete="off"/>
+                @if (error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@error</MudAlert>
+                }
+            }
+            else
+            {
+                <MudText Typo="Typo.subtitle2">@L["Backups_Sections"]</MudText>
+                <SectionPicker Selected="selected" SelectedChanged="SelectionChangedAsync" Available="backup.Sections"/>
+                @if (error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@error</MudAlert>
+                }
+                @if (loading)
+                {
+                    <MudProgressLinear Indeterminate="true"/>
+                    <MudText Typo="Typo.caption">@L["Backups_Preview_Loading"]</MudText>
+                }
+                else if (preview is { Previews.Count: > 0 })
+                {
+                    <MudSimpleTable Dense="true" data-testid="restore-preview">
+                        <thead>
+                        <tr>
+                            <th>@L["Backups_Preview_Section"]</th>
+                            <th>@L["Backups_Preview_New"]</th>
+                            <th>@L["Backups_Preview_Identical"]</th>
+                            <th>@L["Backups_Preview_Conflicting"]</th>
+                            <th>@L["Backups_Preview_OnlyInSystem"]</th>
+                            <th>@L["Backups_Conflicts_Label"]</th>
+                            <th>@L["Backups_OnlyInSystem_Label"]</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var row in preview.Previews)
+                        {
+                            var strategy = strategies.GetValueOrDefault(row.Section) ?? new SectionStrategy();
+                            <tr data-testid="@($"preview-{row.Section}")">
+                                <td>@BackupText.Section(L, row.Section)</td>
+                                <td data-testid="new">@row.New</td>
+                                <td data-testid="identical">@row.Identical</td>
+                                <td data-testid="conflicting">
+                                    @if (row.Conflicting > 0)
+                                    {
+                                        <MudLink OnClick="() => ShowConflictsAsync(row)">@row.Conflicting</MudLink>
+                                    }
+                                    else
+                                    {
+                                        @row.Conflicting
+                                    }
+                                </td>
+                                <td data-testid="only-in-system">@row.OnlyInSystem</td>
+                                @if (row.Section == BackupSection.EventLog)
+                                {
+                                    <td colspan="2"></td>
+                                }
+                                else
+                                {
+                                    <td>
+                                        <MudSelect T="bool" Value="strategy.PreferBackup" Dense="true" aria-label="@L["Backups_Conflicts_Label"]"
+                                                   ValueChanged="v => strategies[row.Section] = strategy with { PreferBackup = v }">
+                                            <MudSelectItem Value="false">@L["Backups_Strategy_PreferSystem"]</MudSelectItem>
+                                            <MudSelectItem Value="true">@L["Backups_Strategy_PreferBackup"]</MudSelectItem>
+                                        </MudSelect>
+                                    </td>
+                                    <td>
+                                        <MudSelect T="bool" Value="strategy.DeleteMissing" Dense="true" aria-label="@L["Backups_OnlyInSystem_Label"]"
+                                                   ValueChanged="v => strategies[row.Section] = strategy with { DeleteMissing = v }">
+                                            <MudSelectItem Value="false">@L["Backups_Strategy_Keep"]</MudSelectItem>
+                                            <MudSelectItem Value="true">@L["Backups_Strategy_Delete"]</MudSelectItem>
+                                        </MudSelect>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Backups_Cancel"]</MudButton>
+        @if (backup is null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(file is null || loading)" OnClick="UploadAsync">@L["Backups_Upload_Run"]</MudButton>
+        }
+        else
+        {
+            <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@(preview is null || loading)" OnClick="Run">@L["Backups_Run"]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>The dialog's result: the backup and the chosen restore with its preview.</summary>
+    public sealed record Choice(BackupInfo Backup, RestoreRequest Request, RestorePreview Preview);
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public System.Security.Claims.ClaimsPrincipal User { get; set; } = null!;
+
+    /// <summary>A stored backup; null asks for a file to upload first.</summary>
+    [Parameter] public BackupInfo? Backup { get; set; }
+
+    /// <summary>Called after an upload, so the page lists the uploaded backup.</summary>
+    [Parameter] public EventCallback<BackupInfo> Uploaded { get; set; }
+
+    private BackupInfo? backup;
+    private IBrowserFile? file;
+    private string password = "";
+    private IReadOnlyCollection<BackupSection> selected = [];
+    private readonly Dictionary<BackupSection, SectionStrategy> strategies = [];
+    private RestorePreview? preview;
+    private string? error;
+    private bool loading;
+    private CancellationTokenSource? pending;
+
+    protected override void OnInitialized() => backup = Backup;
+
+    private async Task UploadAsync()
+    {
+        if (file is null)
+        {
+            return;
+        }
+
+        loading = true;
+        error = null;
+        try
+        {
+            await using var stream = file.OpenReadStream(Service.MaxUploadBytes + 1);
+            var result = await Service.UploadAsync(User, stream, password);
+            if (result.Succeeded)
+            {
+                backup = result.Value;
+                await Uploaded.InvokeAsync(backup);
+            }
+            else
+            {
+                error = BackupText.Problem(L, result.Problem!.Value, result.Message, Service.MaxUploadBytes);
+            }
+        }
+        catch (IOException)
+        {
+            error = BackupText.Problem(L, BackupProblem.TooLarge, null, Service.MaxUploadBytes);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SelectionChangedAsync(IReadOnlyCollection<BackupSection> value)
+    {
+        selected = value;
+        pending?.Cancel();
+        var cts = pending = new CancellationTokenSource();
+        preview = null;
+        error = null;
+        if (selected.Count == 0 || backup is null)
+        {
+            return;
+        }
+
+        loading = true;
+        try
+        {
+            var result = await Service.PreviewAsync(User, backup.FileName, selected, cts.Token);
+            if (cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (result.Succeeded)
+            {
+                preview = result.Value;
+            }
+            else
+            {
+                error = BackupText.Problem(L, result.Problem!.Value, result.Message);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (pending == cts)
+            {
+                loading = false;
+            }
+        }
+    }
+
+    private Task ShowConflictsAsync(RestoreSectionPreview row) =>
+        DialogService.ShowAsync<ConflictsDialog>(L["Backups_Conflicts_Title", BackupText.Section(L, row.Section)],
+            new DialogParameters<ConflictsDialog> { { d => d.Conflicts, row.Conflicts } },
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+
+    private void Run()
+    {
+        if (backup is null || preview is null)
+        {
+            return;
+        }
+
+        var request = new RestoreRequest(preview.Sections,
+            preview.Sections.ToDictionary(s => s, s => strategies.GetValueOrDefault(s) ?? new SectionStrategy()));
+        MudDialog.Close(DialogResult.Ok(new Choice(backup, request, preview)));
+    }
+
+    public void Dispose() => pending?.Cancel();
+}

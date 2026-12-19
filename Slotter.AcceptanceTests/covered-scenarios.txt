@@ -82,6 +82,51 @@ app-layout: Sign-in page
 app-layout: Signed-in user
 app-layout: Switch on the registration page
 app-layout: Switch to German
+backup-management-ui: Cancelled restore
+backup-management-ui: Confirmed delete
+backup-management-ui: Conflict details
+backup-management-ui: Deletion reaches another section
+backup-management-ui: Dependency shown
+backup-management-ui: Entry visible
+backup-management-ui: German
+backup-management-ui: List of backups
+backup-management-ui: No permission
+backup-management-ui: Notice on another page
+backup-management-ui: Passwords differ
+backup-management-ui: Preview counts
+backup-management-ui: Restore only
+backup-management-ui: Set a weekly schedule
+backup-management-ui: Time missing
+backups: Backup deleted
+backups: Backup without passwords
+backups: Booking during a restore
+backups: Bookings pull in users and resources
+backups: Change without permission
+backups: Create without permission
+backups: Daily backup
+backups: Damaged file
+backups: Deleted resource restored
+backups: Directory not writable
+backups: Download recorded
+backups: Invalid interval
+backups: Keep the last backups
+backups: Newer format
+backups: Newest backup kept
+backups: Old entries skipped
+backups: One-time backup stored
+backups: Own account would be deleted
+backups: Prefer backup
+backups: Preview does not change data
+backups: Replace a section
+backups: Restore into another instance twice
+backups: Restore part of a backup
+backups: Restore without permission
+backups: Safety backup
+backups: Schedule off
+backups: Selected sections only
+backups: Short password
+backups: User matched by email
+backups: Wrong password on restore
 block-management-ui: Abort
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
@@ -505,6 +550,7 @@ ldap-sign-in: Not in the required group
 ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
+local-accounts: Address used as a user name
 local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
@@ -517,6 +563,8 @@ local-accounts: Sign in before confirming
 local-accounts: Sign in with a code
 local-accounts: Sign in with email
 local-accounts: Unknown user
+local-accounts: User name follows the email
+local-accounts: User name stays
 local-accounts: Weak password
 local-accounts: Wrong password on deletion
 oidc-sign-in: Administrator edits user

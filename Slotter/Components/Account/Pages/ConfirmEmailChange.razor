@@ -41,22 +41,36 @@
             return;
         }
 
+        // Verify the link before any lookup, so an invalid link does not tell which addresses are in use.
         var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
-        var result = await UserManager.ChangeEmailAsync(user, Email, code);
-        if (!result.Succeeded)
+        if (!await UserManager.VerifyUserTokenAsync(user, UserManager.Options.Tokens.ChangeEmailTokenProvider,
+                UserManager<ApplicationUser>.GetChangeEmailTokenPurpose(Email), code))
         {
-            message = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
-                ? L["ConfirmEmailChange_InUse"]
-                : L["ConfirmEmailChange_Error"];
+            message = L["ConfirmEmailChange_Error"];
             return;
         }
 
-        // In our UI email and user name are one and the same, so when we update the email
-        // we need to update the user name.
-        var setUserNameResult = await UserManager.SetUserNameAsync(user, Email);
-        if (!setUserNameResult.Succeeded)
+        // Sign-in accepts user name or email, so an address that is another account's user name is in use too.
+        if (await UserManager.FindByNameAsync(Email) is { } owner && owner.Id != user.Id)
         {
-            message = L["ConfirmEmailChange_UserNameError"];
+            message = L["ConfirmEmailChange_InUse"];
+            return;
+        }
+
+        // A user name equal to the old email (self-registration) follows the email; other user names stay.
+        // Set before ChangeEmailAsync so that its update validates and saves both together.
+        if (string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            user.UserName = Email;
+            user.NormalizedUserName = UserManager.NormalizeName(Email);
+        }
+
+        var result = await UserManager.ChangeEmailAsync(user, Email, code);
+        if (!result.Succeeded)
+        {
+            message = result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName))
+                ? L["ConfirmEmailChange_InUse"]
+                : L["ConfirmEmailChange_Error"];
             return;
         }
 

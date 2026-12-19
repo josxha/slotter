@@ -73,7 +73,9 @@ public sealed class TestDatabase : IDisposable
         using (var services = Services(With(server, Template)))
         using (var scope = services.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Database.Migrate();
+            db.EnsureInstanceSettingsAsync().GetAwaiter().GetResult();
         }
 
         // A template must have no open connections when it is cloned.

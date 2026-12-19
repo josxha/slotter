@@ -31,7 +31,7 @@
 </MudNavMenu>
 
 @code {
-    /// <param name="Permission">Required permission; null means any signed-in user.</param>
+    /// <param name="Permission">Required permission or policy; null means any signed-in user.</param>
     private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey);
 
     private sealed record Category(string Key, IReadOnlyList<Entry> Entries);
@@ -65,6 +65,7 @@
             new(Permissions.ManageAnnouncements, "announcements", Icons.Material.Filled.Campaign, "Nav_Announcements"),
             new(Permissions.ViewEventLog, "event-log", Icons.Material.Filled.ReceiptLong, "Nav_EventLog"),
             new(Permissions.CleanUpData, "data-cleanup", Icons.Material.Filled.CleaningServices, "Nav_DataCleanup"),
+            new(Permissions.ManageOrRestoreBackups, "backups", Icons.Material.Filled.Backup, "Nav_Backups"),
         ]),
     ];
 

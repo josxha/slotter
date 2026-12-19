@@ -20,10 +20,10 @@
 
 - `blocked-times`: all requirements removed (moved to `blocks`).
 - `blocked-time-management-ui`: all requirements removed (moved to `block-management-ui`).
-- `app-layout`, `booking-calendar`, `booking-emails`, `booking-ui`, `bookings`, `data-cleanup`, `data-cleanup-ui`, `event-management-ui`, `events`, `resources`: requirements that mention blocked times use "block"; four requirements are renamed.
+- `app-layout`, `backups`, `backup-management-ui`, `booking-calendar`, `booking-emails`, `booking-ui`, `bookings`, `data-cleanup`, `data-cleanup-ui`, `event-management-ui`, `events`, `resources`: requirements that mention blocked times use "block"; four requirements are renamed.
 
 ## Impact
 
 - UI texts in `AppStrings.resx` and `AppStrings.de.resx`; page routes and navigation link.
 - Acceptance tests: step bindings, feature scopes and `covered-scenarios.txt` follow the new wording and capability names.
-- Docs: feature page, roles page, feature index, README and `docs/index.md`.
+- Docs: feature page, roles, backups and other feature pages that mention blocked times, feature index, README, architecture overview.

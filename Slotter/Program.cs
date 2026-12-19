@@ -21,7 +21,8 @@ using Slotter.Localization;
 using Slotter.OpeningHours;
 using Slotter.Users;
 
-var builder = WebApplication.CreateBuilder(args);
+// Commands (backup, restore) take their own arguments; configuration then comes from files and environment variables only.
+var builder = WebApplication.CreateBuilder(Slotter.Backups.BackupCommands.IsCommand(args) ? [] : args);
 
 // Technical log: compact JSON to console and a daily rolling file (section "Serilog").
 builder.Services.AddSerilog((services, configuration) => configuration
@@ -130,6 +131,12 @@ builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistory
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
+builder.Services.AddSingleton<Slotter.Backups.BackupModelProvider>();
+builder.Services.AddScoped<Slotter.Backups.BackupService>();
+builder.Services.AddSingleton<Slotter.Backups.MaintenanceMonitor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.MaintenanceMonitor>());
+builder.Services.AddSingleton<Slotter.Backups.BackupScheduler>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.BackupScheduler>());
 builder.Services.AddHostedService<BookingReminderService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
@@ -151,6 +158,12 @@ if (!app.Environment.IsDevelopment() && !app.Services.GetRequiredService<Microso
 
 // Apply pending migrations before serving requests, so a deployment needs no manual `dotnet ef database update`.
 await app.Services.MigrateDatabaseAsync(DatabaseMigrationExtensions.DefaultTimeout);
+
+if (Slotter.Backups.BackupCommands.IsCommand(args))
+{
+    Environment.ExitCode = await Slotter.Backups.BackupCommands.RunAsync(app.Services, args, Console.Out);
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -183,6 +196,7 @@ app.MapRazorComponents<App>()
 app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
+app.MapBackupEndpoints();
 
 await app.RunAsync();
 public partial class Program;
