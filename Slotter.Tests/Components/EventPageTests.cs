@@ -115,6 +115,26 @@ public sealed class EventPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Cancelled_participant_without_reason_or_email_shows_only_the_status()
+    {
+        var id = await EventAsync();
+        await RegisterAsync(_ben, id);
+        await DbAsync(db => db.Users.Where(u => u.Id == _ben.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Email, (string?)null)));
+        var page = Render(id);
+        page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='participants']").TextContent));
+
+        var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
+        await AnswerDialogAsync("Remove participant");
+        await remove;
+
+        page.WaitForAssertion(() => Assert.Contains("No participants yet.", page.Markup));
+        var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
+        await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
+        page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));
+        Assert.Empty(page.Find("[data-testid='participants'] tbody td").QuerySelectorAll(".mud-typography-caption"));
+    }
+
+    [Fact]
     public async Task Manager_marks_completed_after_the_start()
     {
         var id = await EventAsync(start: Monday.AddHours(13));
