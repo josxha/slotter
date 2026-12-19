@@ -21,10 +21,10 @@
 - **Return URL**: passed through unchanged; `ExternalLogin.razor` already validates it as local before redirecting.
 - **Errors stay on the page**: the OIDC error redirects already add `error=<code>`. With that parameter the page renders, without the form when LDAP is off, with the provider button.
 - **Rejecting local passwords**: `Login.razor` skips the local lookup when local sign-in is off (LDAP path unchanged, fallback skipped) and shows the invalid sign-in message. `SlotterSignInManager.PasswordSignInAsync` also refuses, so no other caller can bypass the check.
-- **Forgot/reset password pages** redirect to `/account/login` in `OnInitialized` (same pattern as #151 for registration); GET and POST.
+- **Forgot/reset password pages**: extend `RegistrationGateMiddleware` from #151 (decides by the routed endpoint's `ComponentTypeMetadata`, not the path, so trailing slashes cannot bypass it) with `ForgotPassword` and `ResetPassword` while local sign-in is off, and switch its registration check to `RegistrationAllowed`. A redirect from `OnInitialized` is not used: with `BlazorDisableThrowNavigationException` a POST gets 400 instead of the redirect.
 - **Signed-out page** `/account/signed-out`, static, anonymous, with a "Log in" link to `/account/login` (which challenges again). The logout endpoint redirects there in OIDC-only mode, otherwise keeps the return URL.
 - **User management**: `UserAdminService.CreateAsync`, `SendSetPasswordEmailAsync`, `SetPasswordAsync` return an error result when local sign-in is off; the pages hide the actions. Creating accounts is only possible with a password or invitation today, so "New user" disappears entirely.
-- **Startup check** in the existing options validation (`AddAppSettings`), next to the OIDC completeness check.
+- **Startup check**: a validation rule on `AccountOptions` with `ValidateOnStart()` (removed in #151 for lack of a rule), next to the OIDC completeness check.
 
 ## Risks / Trade-offs
 
