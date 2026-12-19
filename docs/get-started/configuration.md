@@ -140,6 +140,10 @@ Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/
 |---|---|---|
 | `EventLog:RetentionDays` | `90` | Events older than this are deleted at startup and daily (1–3650). |
 
+## Backups
+
+Directory and upload limit: [Backups and restore](backups.md#storage).
+
 ## Query cache
 
 Results of queries that read only resources, groups, options, opening hours and role names are cached in memory. Queries with user data (accounts, bookings, attributes, event log) are never cached. Any change to the cached data clears the cache. Reasons: [decision 027](../development/decisions.md#027-second-level-cache-for-catalog-queries-only).

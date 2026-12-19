@@ -1,0 +1,255 @@
+@page "/backups"
+@attribute [Authorize(Policy = Permissions.ManageOrRestoreBackups)]
+@inject BackupService Service
+@inject Slotter.Bookings.LocalClock Clock
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Backups_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-2">@L["Backups_Title"]</MudText>
+<MudText Class="mb-4">@L["Backups_Intro"]</MudText>
+
+@if (schedule is not null)
+{
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="4">
+            <MudStack Spacing="0">
+                <MudText data-testid="schedule-summary">@BackupText.Schedule(L, schedule)</MudText>
+                @if (Service.NextRun(schedule) is { } next)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="next-run">
+                        @L["Backups_NextRun", BackupText.DateTime(Clock.ToLocal(next), weekday: true)]
+                    </MudText>
+                }
+            </MudStack>
+            <MudSpacer/>
+            @if (canManage)
+            {
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Schedule" OnClick="EditScheduleAsync">@L["Backups_Schedule"]</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Backup" Disabled="busy"
+                           OnClick="CreateAsync">@L["Backups_Create"]</MudButton>
+            }
+            @if (canRestore)
+            {
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile" Disabled="busy"
+                           OnClick="() => RestoreAsync(null)">@L["Backups_Upload"]</MudButton>
+            }
+        </MudStack>
+    </MudPaper>
+}
+
+@if (outcome is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-4" ShowCloseIcon="true" CloseIconClicked="() => outcome = null" data-testid="restore-outcome">
+        <MudText Typo="Typo.subtitle1">@L["Backups_Restored"]</MudText>
+        @foreach (var (section, count) in outcome.Counts)
+        {
+            <div>@L["Backups_Restored_Line", BackupText.Section(L, section), count]</div>
+        }
+        <div>@L["Backups_Restored_Safety", outcome.SafetyBackup]</div>
+    </MudAlert>
+}
+
+@if (busy)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-2"/>
+}
+
+<MudTable Items="backups" Dense="true" Hover="true" Elevation="1" data-testid="backup-list">
+    <HeaderContent>
+        <MudTh>@L["Backups_Col_Time"]</MudTh>
+        <MudTh>@L["Backups_Col_Kind"]</MudTh>
+        <MudTh>@L["Backups_Col_Sections"]</MudTh>
+        <MudTh>@L["Backups_Col_Size"]</MudTh>
+        <MudTh>@L["Backups_Col_Version"]</MudTh>
+        <MudTh>@L["Backups_Col_Actions"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Backups_Col_Time"]" Style="white-space: nowrap">@Time(context)</MudTd>
+        <MudTd DataLabel="@L["Backups_Col_Kind"]" data-testid="kind">@BackupText.Kind(L, context.Kind)</MudTd>
+        <MudTd DataLabel="@L["Backups_Col_Sections"]">
+            @BackupText.Sections(L, context.Sections)
+            @if (context.WithoutSecrets)
+            {
+                <MudChip T="string" Size="Size.Small">@L["Backups_WithoutSecrets_Marker"]</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="@L["Backups_Col_Size"]" Style="white-space: nowrap">@BackupText.Size(context.Size)</MudTd>
+        <MudTd DataLabel="@L["Backups_Col_Version"]">@context.SlotterVersion</MudTd>
+        <MudTd Style="text-align: right; white-space: nowrap">
+            @if (canManage)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Download" aria-label="@L["Backups_Download"]" title="@L["Backups_Download"]"
+                               OnClick="() => DownloadAsync(context)"/>
+            }
+            @if (canRestore)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.SettingsBackupRestore" aria-label="@L["Backups_Restore"]" title="@L["Backups_Restore"]"
+                               Disabled="busy" OnClick="() => RestoreAsync(context)"/>
+            }
+            @if (canManage)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" aria-label="@L["Backups_Delete"]" title="@L["Backups_Delete"]"
+                               Disabled="busy" OnClick="() => DeleteAsync(context)"/>
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["Backups_Empty"]</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private IReadOnlyList<BackupInfo> backups = [];
+    private BackupSchedule? schedule;
+    private bool canManage;
+    private bool canRestore;
+    private bool busy;
+    private RestoreOutcome? outcome;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = await Service.CanManageAsync(user);
+        canRestore = await Service.CanRestoreAsync(user);
+        schedule = await Service.GetScheduleAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Service.ListAsync((await AuthState).User);
+        backups = result.Value ?? [];
+    }
+
+    private string Time(BackupInfo backup) => BackupText.DateTime(Clock.ToLocal(backup.CreatedAt));
+
+    private void Fail<T>(BackupResult<T> result) =>
+        Snackbar.Add(BackupText.Problem(L, result.Problem!.Value, result.Message, Service.MaxUploadBytes), Severity.Error);
+
+    private async Task CreateAsync()
+    {
+        var dialog = await DialogService.ShowAsync<CreateBackupDialog>(L["Backups_Create"], new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is not { Canceled: false, Data: CreateBackupDialog.Choice choice })
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Service.CreateAsync((await AuthState).User, choice.Sections, choice.WithoutSecrets);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L["Backups_Created"], Severity.Success);
+                await LoadAsync();
+            }
+            else
+            {
+                Fail(result);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task EditScheduleAsync()
+    {
+        var dialog = await DialogService.ShowAsync<ScheduleDialog>(L["Backups_Schedule_Title"],
+            new DialogParameters<ScheduleDialog> { { d => d.Schedule, schedule! }, { d => d.User, (await AuthState).User } }, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false, Data: BackupSchedule saved })
+        {
+            schedule = saved;
+            Snackbar.Add(L["Backups_ScheduleSaved"], Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private Task DownloadAsync(BackupInfo backup) =>
+        DialogService.ShowAsync<DownloadDialog>(L["Backups_Download_Title"],
+            new DialogParameters<DownloadDialog> { { d => d.FileName, backup.FileName } }, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+
+    private async Task DeleteAsync(BackupInfo backup)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Backups_Delete_Title"], L["Backups_Delete_Text", Time(backup)].Value,
+            yesText: L["Backups_Delete"], cancelText: L["Backups_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, backup.FileName);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Backups_Deleted"], Severity.Success);
+        }
+        else
+        {
+            Fail(result);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RestoreAsync(BackupInfo? backup)
+    {
+        var title = backup is null ? L["Backups_Upload_Title"] : L["Backups_Restore_Title", Time(backup)];
+        var parameters = new DialogParameters<RestoreDialog>
+        {
+            { d => d.Backup, backup },
+            { d => d.User, (await AuthState).User },
+            { d => d.Uploaded, EventCallback.Factory.Create<BackupInfo>(this, LoadAsync) },
+        };
+        var dialog = await DialogService.ShowAsync<RestoreDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true });
+        if (await dialog.Result is not { Canceled: false, Data: RestoreDialog.Choice choice } || !await ConfirmAsync(choice))
+        {
+            return;
+        }
+
+        busy = true;
+        outcome = null;
+        try
+        {
+            var result = await Service.RestoreAsync((await AuthState).User, choice.Backup.FileName, choice.Request);
+            if (result.Succeeded)
+            {
+                outcome = result.Value;
+            }
+            else
+            {
+                Fail(result);
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(RestoreDialog.Choice choice)
+    {
+        var lines = choice.Preview.Previews.Select(p =>
+        {
+            var strategy = choice.Request.Strategies.GetValueOrDefault(p.Section) ?? new SectionStrategy();
+            return L["Backups_Confirm_Line", BackupText.Section(L, p.Section),
+                L[strategy.PreferBackup ? "Backups_Strategy_PreferBackup" : "Backups_Strategy_PreferSystem"],
+                L[strategy.DeleteMissing ? "Backups_Strategy_Delete" : "Backups_Strategy_Keep"],
+                p.New, p.Conflicting, p.OnlyInSystem].Value
+                + (strategy.DeleteMissing && p.Cascaded is { Count: > 0 } cascaded
+                    ? " " + L["Backups_Confirm_Cascade", string.Join(", ", cascaded.Select(c => $"{BackupText.Section(L, c.Key)} ({c.Value})"))].Value
+                    : "");
+        });
+        var message = new MarkupString($"<p>{System.Net.WebUtility.HtmlEncode(L["Backups_Confirm_Text"])}</p><ul>" +
+                                       string.Concat(lines.Select(l => $"<li>{System.Net.WebUtility.HtmlEncode(l)}</li>")) + "</ul>");
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Backups_Confirm_Title"], message,
+            yesText: L["Backups_Run"], cancelText: L["Backups_Cancel"]);
+        return confirmed == true;
+    }
+}

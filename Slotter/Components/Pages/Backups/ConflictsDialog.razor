@@ -1,0 +1,40 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3" data-testid="conflicts">
+            @foreach (var conflict in Conflicts)
+            {
+                <div data-testid="conflict">
+                    <MudText Typo="Typo.subtitle1">@conflict.Label</MudText>
+                    <MudSimpleTable Dense="true">
+                        <thead>
+                        <tr>
+                            <th>@L["Backups_Field"]</th>
+                            <th>@L["Backups_InBackup"]</th>
+                            <th>@L["Backups_InSystem"]</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var change in conflict.Changes)
+                        {
+                            <tr>
+                                <td>@change.Field</td>
+                                <td>@change.Backup</td>
+                                <td>@change.System</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Close()">@L["Backups_Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<RestoreConflict> Conflicts { get; set; } = [];
+}

@@ -88,6 +88,7 @@ Modules in `Slotter/`:
 | Announcements | `Announcements/` | Announcements on the home page |
 | Home | `Home/` | Home page agenda |
 | Data cleanup | `DataCleanup/` | Anonymize or delete old data |
+| Backups | `Backups/` | Backup files, schedule, restore, maintenance mode, command line ([decision 049](decisions.md#049-logical-backups-as-versioned-ndjson-sections)) |
 | Event log | `EventLog/` | Business events, retention |
 | History | `History/` | Field snapshots and diffs for change histories |
 | Email | `Email/` | Templates and SMTP delivery |
@@ -121,7 +122,7 @@ sequenceDiagram
 |---|---|
 | Booking | Page calls `BookingService`; it takes the write lock, checks rules, opening hours and free instances, saves, records the event, sends the confirmation email. |
 | Live calendar | After a commit, `DataChanges` notifies open calendars in the same process; they reload ([decision 031](decisions.md#031-live-calendar-updates-over-the-blazor-circuit)). |
-| Background work | Hosted services send booking reminders and delete expired event log entries. |
+| Background work | Hosted services send booking reminders, delete expired event log entries and run scheduled backups. |
 | Startup | Migrations run before the app accepts requests ([decision 015](decisions.md#015-apply-migrations-at-startup)). |
 
 ## 7. Deployment View
@@ -131,7 +132,7 @@ flowchart LR
     browser([Browser]) -- HTTPS --> proxy[Reverse proxy, TLS]
     subgraph host[Docker host]
         proxy -- HTTP, WebSocket :8080 --> app[Container ghcr.io/josxha/slotter]
-        app --- vol[(Volume /app/Data: technical log)]
+        app --- vol[(Volume /app/Data: technical log, backups)]
         app -- TCP 5432 --> db[(PostgreSQL)]
     end
     app -. optional .-> ldap[(LDAP)]
@@ -140,7 +141,7 @@ flowchart LR
 ```
 
 - Container `ghcr.io/josxha/slotter` (port 8080) and a PostgreSQL database.
-- Volume `/app/Data` for the technical log.
+- Volume `/app/Data` for the technical log and stored backups.
 - Reverse proxy terminates TLS.
 
 Setup, update and backup: [Get started](../get-started/index.md).

@@ -80,6 +80,11 @@ public static class ConfigurationExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<Slotter.Backups.BackupOptions>()
+            .Bind(configuration.GetSection(Slotter.Backups.BackupOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         return services;
     }
 

@@ -1,0 +1,16 @@
+@using Slotter.Backups
+@implements IDisposable
+@inject MaintenanceMonitor Monitor
+
+@if (Monitor.IsActive)
+{
+    <MudAlert Severity="Severity.Warning" Square="true" Dense="true" role="status" data-testid="maintenance-notice">@L["Maintenance_Notice"]</MudAlert>
+}
+
+@code {
+    protected override void OnInitialized() => Monitor.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Monitor.Changed -= OnChanged;
+}

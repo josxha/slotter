@@ -53,6 +53,9 @@ public sealed class AccessControlFixture : IDisposable
 
     public static readonly IReadOnlySet<string> LdapAttributeKeys = new HashSet<string> { "employee-id" };
 
+    /// <summary>Backup settings; the directory is a new temporary directory, deleted with the fixture.</summary>
+    public Slotter.Backups.BackupOptions Backups { get; } = new() { Directory = Path.Combine(Path.GetTempPath(), "slotter-backups-" + Guid.NewGuid().ToString("N")) };
+
     /// <summary>Hits and stores of the query cache.</summary>
     public QueryCacheProbe Cache { get; } = new();
 
@@ -129,6 +132,15 @@ public sealed class AccessControlFixture : IDisposable
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();
         services.AddSingleton<EventLogRetentionService>();
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment
+        {
+            ContentRootPath = Path.GetTempPath(), EnvironmentName = "Testing", ApplicationName = "Slotter",
+        });
+        services.AddSingleton(Options.Create(Backups));
+        services.AddSingleton<Slotter.Backups.BackupModelProvider>();
+        services.AddSingleton<Slotter.Backups.MaintenanceMonitor>();
+        services.AddScoped<Slotter.Backups.BackupService>();
+        services.AddSingleton<Slotter.Backups.BackupScheduler>();
         Services = services.BuildServiceProvider();
     }
 
@@ -137,6 +149,10 @@ public sealed class AccessControlFixture : IDisposable
         AssertOnlyCatalogCached();
         Services.Dispose();
         _database.Dispose();
+        if (Directory.Exists(Backups.Directory))
+        {
+            Directory.Delete(Backups.Directory, recursive: true);
+        }
     }
 
     /// <summary>Fails the test if any cached query result read a table outside <see cref="QueryCache.CachedTypes"/>.</summary>
