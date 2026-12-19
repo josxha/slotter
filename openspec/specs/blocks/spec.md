@@ -55,56 +55,27 @@ Blocks of the same resource MAY overlap. At every moment the blocked instances o
 - **THEN** the booking is rejected
 
 ### Requirement: Conflicting bookings
-When a block is created or changed, the system SHALL determine the bookings that are not cancelled, have not ended and, together with the blocked instances, exceed the instances of a resource at some moment. It SHALL list them with user, resources and interval. The user SHALL choose per booking to keep or cancel it; the default SHALL be keep. Nothing SHALL be saved before this choice is confirmed.
+A booking SHALL conflict with a block if it is not cancelled, has not ended, shares a resource with the block and, at some moment while the block is active, it and the other bookings together with the blocked instances of all blocks exceed the instances of that resource. Conflicting bookings SHALL NOT prevent saving a block and SHALL remain unchanged when it is saved.
 
 #### Scenario: Booking in the period
 - **GIVEN** "jdoe" has booked "Laser cutter" Wednesday 13:00–14:00
 - **WHEN** an authorized user saves a block for "Laser cutter" Monday–Friday
-- **THEN** the booking of "jdoe" is listed and the block is saved only after confirmation
+- **THEN** the block is saved and the booking of "jdoe" conflicts with it
 
 #### Scenario: Free instance left
 - **GIVEN** "Prusa MK4" with 2 instances is booked once Wednesday 13:00–14:00
 - **WHEN** a block with 1 instance is saved for that day
-- **THEN** no booking is listed
+- **THEN** no booking conflicts with the block
 
 #### Scenario: No interval changes
-- **GIVEN** the booking of "jdoe" is kept
-- **WHEN** the block is saved
+- **GIVEN** "jdoe" has booked "Laser cutter" Wednesday 13:00–14:00
+- **WHEN** a block for "Laser cutter" Monday–Friday is saved
 - **THEN** the block and the booking keep their intervals
 
-### Requirement: Only new conflicts are listed
-The conflicting bookings SHALL be only those that conflict because of the block or its change. A booking that already exceeds the instances with the other blocks alone, or with the stored version of a changed block, SHALL NOT be listed again.
-
-#### Scenario: Kept booking not listed again
-- **GIVEN** the booking of "jdoe" was kept for a block
-- **WHEN** an authorized user changes only the reason of that block, or saves another block over the same booking
-- **THEN** no booking is listed and the change is saved
-
-### Requirement: Cancel conflicting bookings
-Bookings chosen for cancellation SHALL be cancelled by the acting user when the block is saved, regardless of cancellation deadlines, with the same effects as any cancellation (history, event, email). Saving the block and cancelling SHALL succeed or fail together. If the conflicting bookings changed since they were listed, nothing SHALL be saved and the list SHALL be shown again.
-
-#### Scenario: Cancel a booking
-- **GIVEN** the booking of "jdoe" is listed
-- **WHEN** the user chooses cancel and confirms
-- **THEN** the block is saved, the booking is cancelled by the acting user and "jdoe" gets the cancellation email
-
-#### Scenario: New booking meanwhile
-- **GIVEN** the list was shown with one booking
-- **WHEN** "anna" books the resource in the period before the user confirms
-- **THEN** nothing is saved and the list now contains both bookings
-
-### Requirement: Kept bookings remain valid
-A kept booking SHALL remain unchanged and valid. A change that keeps its interval and resources SHALL NOT be rejected because of blocks; a change of interval or resources SHALL be checked against blocks like a new booking.
-
-#### Scenario: Note of a kept booking
-- **GIVEN** a kept booking of "jdoe" Wednesday 13:00–14:00 inside a block
-- **WHEN** "assistant" changes only its note
-- **THEN** the change is saved
-
-#### Scenario: Move a kept booking
-- **GIVEN** the same booking
-- **WHEN** "assistant" moves it to Wednesday 15:00–16:00, still inside the block
-- **THEN** the change is rejected with the block conflict
+#### Scenario: Two blocks over one booking
+- **GIVEN** "jdoe" has booked "Laser cutter" Wednesday 13:00–14:00 and "Laser cutter" is blocked Monday–Friday
+- **WHEN** a second block for "Laser cutter" Wednesday is saved
+- **THEN** the booking of "jdoe" conflicts with both blocks
 
 ### Requirement: Booking over a block
 Creating or changing a booking SHALL be rejected if a resource has no free instance at some moment because of blocks and bookings. This SHALL apply to all users, including holders of `Administrator`. The message SHALL name the resource, the period and the reason of the block.
@@ -119,7 +90,7 @@ Creating or changing a booking SHALL be rejected if a resource has no free insta
 - **THEN** the booking is rejected
 
 ### Requirement: Change, end and delete a block
-An authorized user SHALL change every field of a block; a change SHALL list the bookings that conflict because of it (see "Conflicting bookings"). "End now" SHALL set the end of a running block to the current local time; a block that starts at or after the current time is not running. Deleting SHALL remove the block after confirmation. Ended blocks SHALL remain until deleted.
+An authorized user SHALL change every field of a block; conflicting bookings SHALL NOT prevent the change (see "Conflicting bookings"). "End now" SHALL set the end of a running block to the current local time; a block that starts at or after the current time is not running. Deleting SHALL remove the block after confirmation. Ended blocks SHALL remain until deleted.
 
 #### Scenario: Machine repaired
 - **GIVEN** "Prusa MK4" is blocked since Monday 08:00 without end
@@ -129,7 +100,12 @@ An authorized user SHALL change every field of a block; a change SHALL list the 
 #### Scenario: Extend into a booking
 - **GIVEN** a block Monday–Wednesday and a booking of "anna" Thursday 10:00–11:00 on the same resource
 - **WHEN** the end is changed to Friday
-- **THEN** the booking of "anna" is listed as conflicting
+- **THEN** the change is saved and the booking of "anna" conflicts with the block
+
+#### Scenario: Only the reason changed
+- **GIVEN** the booking of "jdoe" conflicts with a block
+- **WHEN** an authorized user changes only the reason of that block
+- **THEN** the change is saved and the booking of "jdoe" still conflicts with the block
 
 ### Requirement: Block events
 The system SHALL record "block created", "block changed" and "block deleted" with the acting user, the resource names, the interval and the reason. Changes SHALL list the old and new values of changed fields.
@@ -163,3 +139,29 @@ A scheduled event SHALL have one block per blocked resource with the event's per
 - **GIVEN** the same event
 - **WHEN** the event is cancelled
 - **THEN** its block no longer exists and no "block deleted" entry is recorded
+
+### Requirement: Cancel a conflicting booking
+An authorized user SHALL cancel a booking that conflicts with a block from that block, regardless of cancellation deadlines, with the same effects as any cancellation (history, event, email stating the period and reason of the block). The cancellation SHALL be rejected if the booking no longer conflicts with the block.
+
+#### Scenario: Cancel a booking
+- **GIVEN** the booking of "jdoe" conflicts with a block
+- **WHEN** an authorized user cancels it from the block
+- **THEN** the booking is cancelled by the acting user and "jdoe" gets the cancellation email
+
+#### Scenario: No longer conflicting
+- **GIVEN** the booking of "jdoe" Wednesday 13:00–14:00 conflicts with a block Monday–Friday
+- **WHEN** the end of the block is changed to Tuesday before the user cancels the booking from the block
+- **THEN** the cancellation is rejected and the booking is not cancelled
+
+### Requirement: Conflicting bookings remain valid
+A booking that conflicts with a block SHALL remain unchanged and valid until it is cancelled. A change that keeps its interval and resources SHALL NOT be rejected because of blocks; a change of interval or resources SHALL be checked against blocks like a new booking.
+
+#### Scenario: Note of a conflicting booking
+- **GIVEN** a booking of "jdoe" Wednesday 13:00–14:00 that conflicts with a block
+- **WHEN** "assistant" changes only its note
+- **THEN** the change is saved
+
+#### Scenario: Move a conflicting booking
+- **GIVEN** the same booking
+- **WHEN** "assistant" moves it to Wednesday 15:00–16:00, still inside the block
+- **THEN** the change is rejected with the block conflict

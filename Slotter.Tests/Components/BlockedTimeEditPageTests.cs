@@ -8,7 +8,7 @@ using Slotter.Data;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The blocked time form: create, conflicts with bookings, copy, end now and delete (blocks).</summary>
+/// <summary>The blocked time form: create, conflicting bookings on its page, copy, end now and delete (blocks).</summary>
 public sealed class BlockedTimeEditPageTests : PageTestContext
 {
     private int _laser;
@@ -32,7 +32,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
     private async Task<int> BlockedAsync(DateTime start, DateTime? end, string reason = "Maintenance")
     {
-        var result = await WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(User, null, null, new BlockedTimeInput([_laser], start, end, null, reason), null));
+        var result = await WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(User, null, null, new BlockedTimeInput([_laser], start, end, null, reason)));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
         return result.Id!.Value;
     }
@@ -87,7 +87,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Conflicting_booking_is_cancelled_after_confirmation()
+    public async Task Saving_over_a_booking_shows_the_block_page_where_it_can_be_cancelled()
     {
         var booking = await BookAsync(_ben, _laser, Monday.AddHours(13), Monday.AddHours(14));
         var page = Render();
@@ -95,18 +95,59 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await FillAsync(page, "Reason", "Maintenance");
 
         await ClickAsync(page, "Save");
-        page.WaitForAssertion(() => Assert.Contains("Affected bookings", page.Markup));
-        await ClickAsync(page, "Abort");
-        Assert.DoesNotContain("Affected bookings", page.Markup);
 
-        await ClickAsync(page, "Save");
-        page.WaitForAssertion(() => Assert.Contains("Affected bookings", page.Markup));
-        await ClickAsync(page, "Cancel all");
-        await ClickAsync(page, "Confirm and save");
+        var id = Assert.Single(await AllAsync()).Id;
+        page.WaitForAssertion(() => Assert.EndsWith($"/blocks/{id}", Navigation.Uri));
+        Assert.Contains("Block saved. 1 booking conflicts with it.", Snackbars());
+        Assert.False(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
-        Assert.Contains("Block saved, 1 booking(s) cancelled.", Snackbars());
+        page = Render(id);
+        Assert.Contains("Conflicting bookings", page.Markup);
+        await FillAsync(page, "Reason", "Broken laser tube");
+        var cancel = page.InvokeAsync(() => page.Find($"[data-testid=cancel-{booking}]").ClickAsync(new()));
+        await AnswerDialogAsync("Cancel booking");
+        await cancel;
+
+        page.WaitForAssertion(() => Assert.DoesNotContain("Conflicting bookings", page.Markup));
+        Assert.Contains("Booking cancelled.", Snackbars());
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
+        Assert.Equal("Broken laser tube", Field(page, "Reason").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Changing_a_block_into_two_bookings_stays_on_its_page()
+    {
+        await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(15), Monday.AddDays(1).AddHours(16));
+        var id = await BlockedAsync(Monday.AddDays(1).AddHours(8), Monday.AddDays(1).AddHours(12));
+        var page = Render(id);
+        Assert.DoesNotContain("Conflicting bookings", page.Markup);
+
+        await FillAsync(page, "End time", "18:00");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Conflicting bookings", page.Markup));
+        Assert.Contains("Block saved. 2 bookings conflict with it.", Snackbars());
+        Assert.Equal(2, page.FindAll("[data-testid^=cancel-]").Count);
+    }
+
+    [Fact]
+    public async Task Cancelling_a_booking_that_no_longer_conflicts_is_reported()
+    {
+        var booking = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        var id = await BlockedAsync(Monday.AddDays(1).AddHours(8), Monday.AddDays(1).AddHours(18));
+        var page = Render(id);
+        await WithAsync<BlockedTimeService, BlockedTimeResult>(async s =>
+            await s.SaveAsync(User, id, (await s.GetAsync(User, id))!.ChangedAt,
+                new BlockedTimeInput([_laser], Monday.AddDays(1).AddHours(8), Monday.AddDays(1).AddHours(12), null, "Maintenance")));
+
+        var cancel = page.InvokeAsync(() => page.Find($"[data-testid=cancel-{booking}]").ClickAsync(new()));
+        await AnswerDialogAsync("Cancel booking");
+        await cancel;
+
+        page.WaitForAssertion(() => Assert.Contains("The booking no longer conflicts with this block.", Snackbars()));
+        Assert.DoesNotContain("Conflicting bookings", page.Markup);
+        Assert.False(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
     }
 
     [Fact]

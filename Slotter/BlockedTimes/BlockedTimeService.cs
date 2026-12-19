@@ -28,6 +28,9 @@ public enum BlockedTimeProblemCode
 
     /// <summary>The blocked time belongs to an event and is changed only through it.</summary>
     BelongsToEvent,
+
+    /// <summary>The booking to cancel is cancelled, has ended or no longer conflicts with the blocked time.</summary>
+    NoLongerConflicting,
 }
 
 public static class BlockedTimeFields
@@ -41,19 +44,19 @@ public static class BlockedTimeFields
 
 public sealed record BlockedTimeProblem(BlockedTimeProblemCode Code, string Field = BlockedTimeFields.General);
 
-/// <summary>A booking that conflicts with a blocked time; listed for the keep or cancel choice.</summary>
+/// <summary>A booking that conflicts with a blocked time or an event.</summary>
 public sealed record BlockedTimeConflict(int BookingId, BookingPerson? User, string Resource, DateTime Start, DateTime End);
 
 /// <summary>
-/// Outcome of a save. Problems: nothing saved. Conflicts without problems: nothing saved, the caller asks keep or cancel per booking
-/// and saves again with the choices. Otherwise <see cref="Id"/> is the saved blocked time.
+/// Outcome of an operation on a blocked time. Problems: nothing changed. Otherwise <see cref="Id"/> is the blocked time and, after a
+/// save, <see cref="ConflictCount"/> the number of bookings that conflict with it.
 /// </summary>
-public sealed record BlockedTimeResult(IReadOnlyList<BlockedTimeProblem> Problems, IReadOnlyList<BlockedTimeConflict> Conflicts, int? Id = null)
+public sealed record BlockedTimeResult(IReadOnlyList<BlockedTimeProblem> Problems, int? Id = null, int ConflictCount = 0)
 {
-    public bool Succeeded => Problems.Count == 0 && Conflicts.Count == 0;
+    public bool Succeeded => Problems.Count == 0;
 
     public static BlockedTimeResult Fail(BlockedTimeProblemCode code, string field = BlockedTimeFields.General) =>
-        new([new BlockedTimeProblem(code, field)], []);
+        new([new BlockedTimeProblem(code, field)]);
 }
 
 public enum BlockedTimePeriod
@@ -80,8 +83,9 @@ public sealed record BlockedTimeSummary(
     EventLink? Event = null);
 
 /// <summary>
-/// Manages blocked times ("blocks" in the UI and specs). Every method requires "Manage blocks" or the administrator role. Writes
-/// run under the database write lock (<see cref="Slotter.Data.WriteLock"/>), so the conflict list and the save see the same bookings.
+/// Manages blocked times ("blocks" in the UI and specs). Every method requires "Manage blocks" or the administrator role. Conflicting
+/// bookings are computed when read, never stored; they do not prevent saving. Writes run under the database write lock
+/// (<see cref="Slotter.Data.WriteLock"/>), so a cancellation checks the conflict against the bookings it changes.
 /// </summary>
 public sealed class BlockedTimeService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -134,11 +138,10 @@ public sealed class BlockedTimeService(
 
     /// <summary>
     /// Creates (<paramref name="id"/> null) or changes a blocked time. <paramref name="changedAt"/> is the version the form was opened
-    /// with. <paramref name="cancel"/> holds the choice per listed booking (true = cancel); null on the first attempt. If the
-    /// conflicting bookings differ from the keys of <paramref name="cancel"/>, nothing is saved and the result lists them.
+    /// with. Conflicting bookings are kept; the result counts them.
     /// </summary>
     public async Task<BlockedTimeResult> SaveAsync(ClaimsPrincipal actor, int? id, DateTime? changedAt, BlockedTimeInput input,
-        IReadOnlyDictionary<int, bool>? cancel, CancellationToken ct = default)
+        CancellationToken ct = default)
     {
         if (!await MayManageAsync(actor, ct))
         {
@@ -148,7 +151,7 @@ public sealed class BlockedTimeService(
         var problems = Validate(input);
         if (problems.Count > 0)
         {
-            return new BlockedTimeResult(problems, []);
+            return new BlockedTimeResult(problems);
         }
 
         var actorId = UserId(actor);
@@ -157,7 +160,7 @@ public sealed class BlockedTimeService(
         BlockedTime entity;
         BlockedTimeSnapshot? before = null;
         List<Resource> resources;
-        List<Booking> cancelled;
+        int conflicts;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -194,12 +197,6 @@ public sealed class BlockedTimeService(
                 entity = new BlockedTime { CreatedById = actorId, CreatedAt = clock.UtcNow };
             }
 
-            var conflicts = await ConflictsAsync(db, id == null ? null : entity, resources, input, ct);
-            if (cancel is null ? conflicts.Count > 0 : !conflicts.Select(c => c.BookingId).ToHashSet().SetEquals(cancel.Keys))
-            {
-                return new BlockedTimeResult([], conflicts);
-            }
-
             entity.Start = input.Start;
             entity.End = input.End;
             entity.Instances = input.Instances;
@@ -213,9 +210,8 @@ public sealed class BlockedTimeService(
                 db.BlockedTimes.Add(entity);
             }
 
-            var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
-            cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
             await db.SaveChangesAsync(ct);
+            conflicts = (await ConflictIdsAsync(db, entity.Id, resources, entity.Start, entity.End, entity.Instances, ct)).Count;
             await tx.CommitAsync(ct);
         }
 
@@ -229,8 +225,74 @@ public sealed class BlockedTimeService(
             await RecordAsync(actor, EventTypes.Resources.BlockedTimeChanged, entity.Id, after, changes, ct);
         }
 
-        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Reason), ct);
-        return new BlockedTimeResult([], [], entity.Id);
+        return new BlockedTimeResult([], entity.Id, conflicts);
+    }
+
+    /// <summary>
+    /// Bookings that conflict with the stored blocked time <paramref name="id"/>, by start: not cancelled, not ended and, with all
+    /// blocked times and bookings, above the instances of a resource at some moment of the blocked time. Empty for blocked times of
+    /// events (their conflicts are handled by the event); null if it does not exist or the actor lacks permission.
+    /// </summary>
+    public async Task<List<BlockedTimeConflict>?> GetConflictsAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    {
+        if (!await MayManageAsync(actor, ct))
+        {
+            return null;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var stored = await db.BlockedTimes.AsNoTracking().Include(b => b.Resources).ThenInclude(r => r.Resource)
+            .FirstOrDefaultAsync(b => b.Id == id, ct);
+        if (stored is null)
+        {
+            return null;
+        }
+
+        return stored.EventId is null ? await DescribeAsync(db, await ConflictIdsAsync(db, stored, ct), ct) : [];
+    }
+
+    /// <summary>
+    /// Cancels <paramref name="bookingId"/> because it conflicts with the blocked time <paramref name="id"/>, regardless of
+    /// cancellation deadlines; the user gets the cancellation email with period and reason of the blocked time. Rejected with
+    /// <see cref="BlockedTimeProblemCode.NoLongerConflicting"/> if the booking does not conflict with it (any more).
+    /// </summary>
+    public async Task<BlockedTimeResult> CancelConflictingAsync(ClaimsPrincipal actor, int id, int bookingId, CancellationToken ct = default)
+    {
+        if (!await MayManageAsync(actor, ct))
+        {
+            return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotAllowed);
+        }
+
+        BlockedTime stored;
+        List<Booking> cancelled;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var loaded = await db.BlockedTimes.AsNoTracking().Include(b => b.Resources).ThenInclude(r => r.Resource)
+                .FirstOrDefaultAsync(b => b.Id == id, ct);
+            if (loaded is null)
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.NotFound);
+            }
+
+            if (loaded.EventId is not null)
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.BelongsToEvent);
+            }
+
+            if (!(await ConflictIdsAsync(db, loaded, ct)).Contains(bookingId))
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.NoLongerConflicting);
+            }
+
+            stored = loaded;
+            cancelled = await bookings.CancelForBlockedTimeAsync(db, [bookingId], UserId(actor), ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(stored.Start, stored.End, stored.Reason), ct);
+        return new BlockedTimeResult([], id);
     }
 
     /// <summary>
@@ -276,7 +338,7 @@ public sealed class BlockedTimeService(
 
         var after = before with { End = now };
         await RecordAsync(actor, EventTypes.Resources.BlockedTimeChanged, id, after, BlockedTimeSnapshot.Changes(before, after), ct);
-        return new BlockedTimeResult([], [], id);
+        return new BlockedTimeResult([], id);
     }
 
     public async Task<BlockedTimeResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
@@ -306,7 +368,7 @@ public sealed class BlockedTimeService(
         }
 
         await RecordAsync(actor, EventTypes.Resources.BlockedTimeDeleted, id, snapshot, null, ct);
-        return new BlockedTimeResult([], [], id);
+        return new BlockedTimeResult([], id);
     }
 
     /// <summary>Field problems of <paramref name="input"/>; pure apart from the clock-free rules of <see cref="BlockedTime"/>.</summary>
@@ -341,33 +403,20 @@ public sealed class BlockedTimeService(
         return problems;
     }
 
-    /// <summary>
-    /// Bookings that have not ended, are not cancelled and exceed the instances together with the blocked time as in
-    /// <paramref name="input"/>, without those that already exceed them without this change: with the other blocked times alone, or with
-    /// the stored version of <paramref name="stored"/>. So kept bookings are not listed again.
-    /// </summary>
-    private async Task<List<BlockedTimeConflict>> ConflictsAsync(ApplicationDbContext db, BlockedTime? stored, List<Resource> resources,
-        BlockedTimeInput input, CancellationToken ct)
+    private Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, BlockedTime stored, CancellationToken ct) =>
+        ConflictIdsAsync(db, stored.Id, stored.Resources.Select(r => r.Resource!).ToList(), stored.Start, stored.End, stored.Instances, ct);
+
+    /// <summary>Ids of the bookings that conflict with the blocked time <paramref name="id"/> as given, over all its resources.</summary>
+    private async Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, int id, IEnumerable<Resource> resources, DateTime start,
+        DateTime? end, int? instances, CancellationToken ct)
     {
         var ids = new HashSet<int>();
         foreach (var resource in resources)
         {
-            var conflicting = await ConflictingAsync(db, stored?.Id, resource, input.Start, input.End, input.Instances, ct);
-            if (conflicting.Count == 0)
-            {
-                continue;
-            }
-
-            conflicting.ExceptWith(await ConflictingAsync(db, stored?.Id, resource, input.Start, input.End, blocked: 0, ct));
-            if (stored is not null && stored.Resources.Any(r => r.ResourceId == resource.Id))
-            {
-                conflicting.ExceptWith(await ConflictingAsync(db, stored.Id, resource, stored.Start, stored.End, stored.Instances, ct));
-            }
-
-            ids.UnionWith(conflicting);
+            ids.UnionWith(await ConflictingAsync(db, id, resource, start, end, instances, ct));
         }
 
-        return await DescribeAsync(db, ids, ct);
+        return ids;
     }
 
     /// <summary>The bookings <paramref name="ids"/> as conflicts, by start.</summary>

@@ -109,10 +109,8 @@ public sealed class DataCleanupServiceTests : BookingTestBase
         await InitAsync();
         var printer = await CreateResourceAsync("Printer");
         var blocked = Scope.ServiceProvider.GetRequiredService<BlockedTimeService>();
-        Assert.True((await blocked.SaveAsync(Admin, null, null, new BlockedTimeInput([printer], At(Monday, "13:00"), At(Monday, "15:00"), null, "Maintenance"),
-            null)).Succeeded);
-        Assert.True((await blocked.SaveAsync(Admin, null, null, new BlockedTimeInput([printer], At(Monday, "16:00"), null, null, "Broken"),
-            null)).Succeeded);
+        Assert.True((await blocked.SaveAsync(Admin, null, null, new BlockedTimeInput([printer], At(Monday, "13:00"), At(Monday, "15:00"), null, "Maintenance"))).Succeeded);
+        Assert.True((await blocked.SaveAsync(Admin, null, null, new BlockedTimeInput([printer], At(Monday, "16:00"), null, null, "Broken"))).Succeeded);
         F.Time.SetLocal(Later);
 
         Assert.Equal(1, await RunAsync(Req(DataCleanupSection.BlockedTimes)));

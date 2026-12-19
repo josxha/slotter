@@ -19,6 +19,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
 {
     private const string Laser = "Laser cutter";
     private int? _bookingId;
+    private int? _blockId;
     private string? _reason;
 
     /// <summary>Resources per group, as <see cref="ResourcesAsync"/> arranges them.</summary>
@@ -60,23 +61,111 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await driver.CreateEventAsync(name, Laser, driver.Day(0, 8), driver.Day(0, 12));
     }
 
-    /// <summary>A booking of "Laser cutter" tomorrow 13:00–14:00; the user enters a blocked time 12:00–15:00 and saves.</summary>
-    [Given(@"^the dialog lists one booking$")]
-    public async Task DialogListsOneBooking()
+    /// <summary>A booking of "jdoe" for "Laser cutter" Wednesday 13:00–14:00 and a block over it.</summary>
+    [Given(@"^the booking of ""(\w+)"" Wednesday (\d\d):(\d\d)–(\d\d):(\d\d) conflicts with a block for ""([^""]+)""$")]
+    public async Task BookingConflicts(string userName, int startHour, int startMinute, int endHour, int endMinute, string resource)
+    {
+        await ResourcesAsync();
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        _bookingId = await driver.BookAsync(userName, resource, driver.Day(2, startHour, startMinute), driver.Day(2, endHour, endMinute));
+        _blockId = await driver.CreateBlockedTimeAsync([resource], driver.Day(0, 8), driver.Day(4, 18), "Out of order");
+    }
+
+    [Given(@"^the page of a block lists the booking of ""(\w+)""$")]
+    public async Task PageListsBooking(string userName)
+    {
+        await BookingConflicts(userName, 13, 0, 14, 0, Laser);
+        var page = await OpenAsync($"/blocks/{_blockId}");
+        await Expect(SlotterDriver.Conflicts(page).Locator("tbody tr")).ToContainTextAsync(userName);
+    }
+
+    [Given(@"^no booking conflicts with a block$")]
+    public async Task NoConflicts()
     {
         await ResourcesAsync();
         await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
-        _bookingId = await driver.BookAsync("jdoe", Laser, driver.Day(1, 13), driver.Day(1, 14));
+        await driver.BookAsync("jdoe", Laser, driver.Day(2, 13), driver.Day(2, 14));
+        _blockId = await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 18), "Out of order");
+    }
+
+    [Given(@"^""(\w+)"" has booked ""([^""]+)"" Wednesday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
+    public async Task HasBooked(string userName, string resource, int startHour, int startMinute, int endHour, int endMinute)
+    {
+        await ResourcesAsync();
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        _bookingId = await driver.BookAsync(userName, resource, driver.Day(2, startHour, startMinute), driver.Day(2, endHour, endMinute));
+    }
+
+    [When(@"^an authorized user opens the page of that block$")]
+    public async Task AuthorizedOpensBlock()
+    {
+        await driver.EnsureUserAsync("authorized", [.. Permissions.All]);
+        await OpenAsync($"/blocks/{_blockId}");
+    }
+
+    [When(@"^an authorized user saves a block for ""([^""]+)"" Monday–Friday$")]
+    public async Task SavesWeek(string resource)
+    {
+        await driver.EnsureUserAsync("authorized", [.. Permissions.All]);
         var page = await OpenAsync("/blocks/new");
-        await SelectResourceAsync(page, Laser);
-        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", driver.Day(1, 12));
+        await SelectResourceAsync(page, resource);
+        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", driver.Day(0, 8));
         await page.GetByLabel(driver.Text("Blocked_OpenEnd")).UncheckAsync();
-        await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", driver.Day(1, 15));
-        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Maintenance");
+        await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", driver.Day(4, 18));
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Out of order");
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
-        var conflicts = SlotterDriver.Conflicts(page);
-        await Expect(conflicts.Locator("tbody tr")).ToHaveCountAsync(1);
-        await Expect(conflicts.Locator("tbody tr")).ToContainTextAsync("jdoe");
+    }
+
+    [When(@"^the user chooses ""Cancel booking"" and confirms$")]
+    public async Task CancelsBooking()
+    {
+        var page = await driver.PageAsync();
+        await SlotterDriver.Conflicts(page).GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel"), Exact = true }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the page lists the booking of ""(\w+)"" for ""([^""]+)"" Wednesday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
+    public async Task PageLists(string userName, string resource, int startHour, int startMinute, int endHour, int endMinute)
+    {
+        var rows = SlotterDriver.Conflicts(await driver.PageAsync()).Locator("tbody tr");
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows).ToContainTextAsync(userName);
+        await Expect(rows).ToContainTextAsync(resource);
+        await Expect(rows).ToContainTextAsync(driver.Period(driver.Day(2, startHour, startMinute), driver.Day(2, endHour, endMinute)));
+    }
+
+    [Then(@"^the booking of ""(\w+)"" is cancelled and no longer listed$")]
+    public async Task CancelledAndGone(string userName)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("Booking_Cancelled"));
+        await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
+        page = await driver.GotoAsync($"/bookings/{_bookingId}");
+        await Expect(page.GetByText(userName).First).ToBeVisibleAsync();
+        // A cancelled booking no longer offers cancelling.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^no list of conflicting bookings is shown$")]
+    public async Task NoList()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Blocked_Field_Reason"))).ToHaveValueAsync("Out of order");
+        await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the page of the block is shown with ""([^""]+)"" and lists the booking of ""(\w+)""$")]
+    public async Task BlockPageShown(string message, string userName)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/blocks/\\d+$"));
+        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("Blocked_SavedConflict"));
+        Assert.Equal(message, SlotterDriver.TextIn("en", "Blocked_SavedConflict"));
+        var rows = SlotterDriver.Conflicts(page).Locator("tbody tr");
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows).ToContainTextAsync(userName);
     }
 
     [Given(@"^a block ""([^""]+)"" for ""([^""]+)"" on Monday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
@@ -121,10 +210,6 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         var page = await OpenAsync("/blocks/new");
         await page.GetByText(group, new() { Exact = true }).ClickAsync();
     }
-
-    [When(@"^the user aborts$")]
-    public async Task Abort() =>
-        await (await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Blocked_Conflicts_Abort"), Exact = true }).ClickAsync();
 
     [When(@"^the user deletes a block and confirms$")]
     public async Task Delete()
@@ -185,20 +270,6 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
             members.RemoveAt(0);
             await Expect(select).ToHaveValueAsync(string.Join(", ", members));
         }
-    }
-
-    [Then(@"^neither the block nor the booking changes$")]
-    public async Task NothingChanged()
-    {
-        var page = await driver.PageAsync();
-        await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
-        await Expect(page).ToHaveURLAsync(new Regex("/blocks/new"));
-        page = await driver.GotoAsync("/blocks");
-        await Expect(page.GetByText(driver.Text("Blocked_List_Empty"))).ToBeVisibleAsync();
-        page = await driver.GotoAsync($"/bookings/{_bookingId}");
-        await Expect(page.GetByText("Laser cutter").First).ToBeVisibleAsync();
-        // An active booking still offers cancelling.
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToBeVisibleAsync();
     }
 
     [Then(@"^it is no longer listed$")]

@@ -65,7 +65,7 @@ The list and the event page SHALL offer "copy" for every event. It SHALL open `/
 - **THEN** a second event exists Thursday 09:45–11:15 with the same question and no registrations, and the first is unchanged
 
 ### Requirement: Event conflict dialog
-If saving finds conflicting bookings, the page SHALL show the same dialog as for blocks: user, resources, interval and "keep" or "cancel" per booking, preset to "keep", plus "cancel all". Confirming SHALL save; aborting SHALL save nothing.
+If saving finds conflicting bookings, the page SHALL show them with user, resources, interval and a choice "keep" or "cancel" per booking, preset to "keep", plus "cancel all". Confirming SHALL save; aborting SHALL save nothing.
 
 #### Scenario: Abort
 - **GIVEN** the dialog lists one booking

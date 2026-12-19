@@ -2708,9 +2708,6 @@ your booking was cancelled.
   <data name="Blocked_Conflicts_Title" xml:space="preserve">
     <value>Affected bookings</value>
   </data>
-  <data name="Blocked_Conflicts_Help" xml:space="preserve">
-    <value>These bookings exceed the free instances during the block. Choose for each booking whether to keep or cancel it. Nothing is saved before you confirm.</value>
-  </data>
   <data name="Blocked_Conflicts_Choice" xml:space="preserve">
     <value>Booking</value>
   </data>
@@ -2732,11 +2729,26 @@ your booking was cancelled.
   <data name="Blocked_Conflicts_Changed" xml:space="preserve">
     <value>The affected bookings changed. Check the list again.</value>
   </data>
+  <data name="Blocked_ConflictList_Title" xml:space="preserve">
+    <value>Conflicting bookings</value>
+  </data>
+  <data name="Blocked_ConflictList_Help" xml:space="preserve">
+    <value>These bookings exceed the free instances during the block. They stay valid until you cancel them.</value>
+  </data>
+  <data name="Blocked_CancelBooking_Confirm" xml:space="preserve">
+    <value>Cancel the booking of {0} for {1} ({2})? The user receives the cancellation email with the period and reason of the block.</value>
+  </data>
+  <data name="Blocked_SavedConflict" xml:space="preserve">
+    <value>Block saved. 1 booking conflicts with it.</value>
+  </data>
+  <data name="Blocked_SavedConflicts" xml:space="preserve">
+    <value>Block saved. {0} bookings conflict with it.</value>
+  </data>
+  <data name="BlockedTime_Problem_NoLongerConflicting" xml:space="preserve">
+    <value>The booking no longer conflicts with this block.</value>
+  </data>
   <data name="Blocked_Saved" xml:space="preserve">
     <value>Block saved.</value>
-  </data>
-  <data name="Blocked_SavedCancelled" xml:space="preserve">
-    <value>Block saved, {0} booking(s) cancelled.</value>
   </data>
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} is blocked {1}: {2}</value>

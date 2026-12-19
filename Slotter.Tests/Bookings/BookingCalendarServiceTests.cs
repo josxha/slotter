@@ -167,7 +167,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), ls);
         await BookAsync(Anna, At(Monday, "13:30"), At(Monday, "15:00"), ls);
         var blocked = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>().SaveAsync(Admin, null, null,
-            new BlockedTimeInput([printer], At(Monday, "08:00"), At(Monday, "18:00"), 1, "Maintenance"), null);
+            new BlockedTimeInput([printer], At(Monday, "08:00"), At(Monday, "18:00"), 1, "Maintenance"));
         Assert.True(blocked.Succeeded);
 
         var day = await DayAsync(Jdoe, Monday);

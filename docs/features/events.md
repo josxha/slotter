@@ -51,7 +51,7 @@ Saving is rejected if:
 - a used resource cannot be booked by the responsible user for the period: no booking access, no permission "Book resources", or outside the opening hours that apply to that user;
 - the resource is not available: its instances are taken by blocks or by other events. The message names each block (period, reason) or event.
 
-Ordinary bookings do not prevent saving. Those that no longer fit are listed under **Affected bookings**, as for [blocks](blocks.md#affected-bookings): keep or cancel each one, then **Confirm and save**.
+Ordinary bookings do not prevent saving. Those that no longer fit are listed under **Affected bookings** with user, resource and time. Choose **Keep** (default) or **Cancel** for each one, or **Cancel all**, then **Confirm and save**; **Abort** saves nothing. Cancelled bookings are cancelled regardless of deadlines, and the user receives the cancellation email naming the event.
 
 **Copy** opens a new event with all values of the original; change the date and save. Nothing is saved before that.
 

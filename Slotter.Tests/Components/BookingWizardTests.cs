@@ -294,7 +294,7 @@ public sealed class BookingWizardTests : PageTestContext
 
     private async Task BlockAsync(int resourceId, DateTime start, DateTime end) =>
         Assert.True((await WithAsync<BlockedTimeService, BlockedTimeResult>(s =>
-            s.SaveAsync(User, null, null, new BlockedTimeInput([resourceId], start, end, null, "Maintenance"), null))).Succeeded);
+            s.SaveAsync(User, null, null, new BlockedTimeInput([resourceId], start, end, null, "Maintenance")))).Succeeded);
 
     private static List<string> Severities(IRenderedComponent<BookingWizard> page) =>
         page.FindAll("[data-testid='blocked-note']")

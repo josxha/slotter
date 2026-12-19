@@ -103,7 +103,7 @@ public sealed class BackupServiceTests : BookingTestBase
     private async Task<int> BlockAsync(int resource, DateTime start, string reason)
     {
         var result = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>()
-            .SaveAsync(Admin, null, null, new BlockedTimeInput([resource], start, start.AddHours(1), null, reason), null);
+            .SaveAsync(Admin, null, null, new BlockedTimeInput([resource], start, start.AddHours(1), null, reason));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
         return result.Id!.Value;
     }

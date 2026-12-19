@@ -128,15 +128,18 @@ backups: Selected sections only
 backups: Short password
 backups: User matched by email
 backups: Wrong password on restore
-block-management-ui: Abort
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
+block-management-ui: Cancel from the list
+block-management-ui: Conflicts listed
 block-management-ui: Default filter
 block-management-ui: Delete
 block-management-ui: Entry shown
 block-management-ui: Filter by group
 block-management-ui: German page
 block-management-ui: Maintenance next week
+block-management-ui: No conflicts
+block-management-ui: Save over a booking
 block-management-ui: Search by reason
 block-management-ui: Select a group
 block-management-ui: Without permission
@@ -152,17 +155,18 @@ blocks: Event block
 blocks: Event cancelled
 blocks: Extend into a booking
 blocks: Free instance left
-blocks: Kept booking not listed again
 blocks: Last resource deleted
 blocks: Log creation
 blocks: Machine repaired
 blocks: Missing reason
-blocks: Move a kept booking
-blocks: New booking meanwhile
+blocks: Move a conflicting booking
 blocks: No interval changes
-blocks: Note of a kept booking
+blocks: No longer conflicting
+blocks: Note of a conflicting booking
 blocks: Number above instances
 blocks: One of two printers blocked
+blocks: Only the reason changed
+blocks: Two blocks over one booking
 blocks: Two partial blocks
 blocks: Until further notice
 booking-attributes: Definition removed
@@ -511,6 +515,7 @@ events: Machine out of order
 events: Missing name
 events: Missing reason
 events: Move an event
+events: New booking before confirming
 events: Odd times
 events: Own event
 events: Printer blocked during a workshop
