@@ -4,35 +4,37 @@
 #
 # Optional OIDC test provider:
 # docker compose --profile oidc up -d oidc
-# See docs/get-started/configuration.md.
+# See CONTRIBUTING.md.
 
 services:
 
-  # Slotter application (optional).
-  # Uncomment when running Slotter inside Docker.
-  #
-  # slotter:
-  #   image: slotter
-  #   build:
-  #     context: .
-  #     dockerfile: Slotter/Dockerfile
-  #   ports:
-  #     - "8080:8080"
-  #   volumes:
-  #     - ./data/slotter:/app/Data
-  #   environment:
-  #     ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
-  #     App__PublicUrl: "http://localhost:8080/"
-  #     Email__Enabled: "true"
-  #     Email__Host: mailpit
-  #     Email__Port: "1025"
-  #     Email__Security: None
-  #     Email__FromAddress: slotter@localhost
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     mailpit:
-  #       condition: service_started
+  # Slotter at http://localhost:8080.
+  # `docker compose up` pulls the image SLOTTER_IMAGE (default: latest main) and
+  # falls back to a local build; `docker compose up --build` builds this checkout.
+  # `docker compose up -d postgres` starts only the database (for `dotnet run`).
+  slotter:
+    image: ${SLOTTER_IMAGE:-ghcr.io/josxha/slotter:dev}
+    pull_policy: always
+    build:
+      context: .
+      dockerfile: Slotter/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - slotter-data:/app/Data
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
+      App__PublicUrl: "http://localhost:8080/"
+      Email__Enabled: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__Security: None
+      Email__FromAddress: slotter@localhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
   postgres:
     image: postgres:19-alpine
@@ -67,3 +69,6 @@ services:
       - "127.0.0.1:8090:8080"
     environment:
       JSON_CONFIG: '{"interactiveLogin": true}'
+
+volumes:
+  slotter-data:
