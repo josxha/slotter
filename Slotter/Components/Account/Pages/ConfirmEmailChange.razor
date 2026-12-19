@@ -41,6 +41,15 @@
             return;
         }
 
+        // Verify the link before any lookup, so an invalid link does not tell which addresses are in use.
+        var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
+        if (!await UserManager.VerifyUserTokenAsync(user, UserManager.Options.Tokens.ChangeEmailTokenProvider,
+                UserManager<ApplicationUser>.GetChangeEmailTokenPurpose(Email), code))
+        {
+            message = L["ConfirmEmailChange_Error"];
+            return;
+        }
+
         // Sign-in accepts user name or email, so an address that is another account's user name is in use too.
         if (await UserManager.FindByNameAsync(Email) is { } owner && owner.Id != user.Id)
         {
@@ -56,7 +65,6 @@
             user.NormalizedUserName = UserManager.NormalizeName(Email);
         }
 
-        var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
         var result = await UserManager.ChangeEmailAsync(user, Email, code);
         if (!result.Succeeded)
         {

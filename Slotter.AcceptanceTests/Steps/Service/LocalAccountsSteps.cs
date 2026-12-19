@@ -27,6 +27,7 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
     private readonly List<FormOutcome> _outcomes = [];
     private string? _download;
     private string? _page;
+    private string? _changedBy;
 
     public void Dispose() => _account.Dispose();
 
@@ -279,22 +280,24 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
         }
 
         Assert.True((await SignInAsync(userName)).SignedIn);
+        _changedBy = userName;
         driver.Server.Emails.Sent.Clear();
         await _account.PostAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = email });
         var mail = Assert.Single(driver.Server.Emails.Sent, m => m.To.Address == email && m.Type == EmailTypes.ConfirmEmail);
-        var link = new Uri(System.Text.RegularExpressions.Regex.Match(mail.TextBody, @"https?://\S+").Value);
+        var link = new Uri(mail.Link());
         _page = WebUtility.HtmlDecode(await _account.GetStringAsync(link.PathAndQuery));
     }
 
-    [Then(@"^the email of ""(\w+)"" is ""([^""]+)"" and the user name is still ""(\w+)""$")]
-    public async Task EmailChangedUserNameKept(string userName, string email, string same)
-    {
-        Assert.Equal(userName, same);
+    [Then(@"^the email of ""(\w+)"" is ""([^""]+)"" and the user name is still ""\1""$")]
+    public async Task EmailChangedUserNameKept(string userName, string email) =>
         Assert.Equal(email, (await FindAsync(userName))!.Email);
-    }
 
     [Then(@"^user name and email of the account are ""([^""]+)""$")]
-    public async Task UserNameFollowsEmail(string email) => Assert.Equal(email, (await FindAsync(email))?.Email);
+    public async Task UserNameFollowsEmail(string email)
+    {
+        Assert.Equal(email, (await FindAsync(email))?.Email);
+        Assert.Null(await FindAsync(_changedBy!));
+    }
 
     [Then(@"^the page says the address is in use and the email of ""(\w+)"" stays ""([^""]+)""$")]
     public async Task AddressInUse(string userName, string email)

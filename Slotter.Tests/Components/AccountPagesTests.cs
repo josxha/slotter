@@ -104,6 +104,18 @@ public sealed class AccountPagesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Change_link_with_a_wrong_code_does_not_tell_whether_a_user_name_is_taken()
+    {
+        await WithUsersAsync(async users => (await users.CreateAsync(new ApplicationUser { UserName = "eve@example.org" }, Password)).Succeeded);
+        var ben = await FindAsync("ben");
+
+        var html = await _client.GetStringAsync($"/account/confirm-email-change?userId={ben.Id}&email=eve%40example.org&code=AAAA");
+
+        Assert.Contains("Error changing email.", html);
+        Assert.DoesNotContain("used by another account", System.Net.WebUtility.HtmlDecode(html));
+    }
+
+    [Fact]
     public async Task Change_link_to_another_accounts_email_is_rejected()
     {
         var query = await ChangeLinkQueryAsync("ben", "carl@example.org");
