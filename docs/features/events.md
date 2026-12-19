@@ -26,7 +26,7 @@ Registration closes when the event starts or is full. You can cancel your regist
 
 ![Registration settings of an event](../images/screenshots/event-registration.png){ .screenshot }
 
-Saving fails if a used resource is not available, e.g. because of a block or another event. Ordinary bookings that no longer fit are listed, as for [blocks](blocks.md): keep or cancel each one.
+Saving fails if a used resource is not available, e.g. because of a block or another event. Ordinary bookings that no longer fit are listed before saving: keep or cancel each one.
 
 ## Participants
 

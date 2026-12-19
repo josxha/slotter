@@ -47,14 +47,6 @@ The navigation SHALL show "Blocks" among the entries for daily work, after "Even
 - **WHEN** the user selects group "3D printing" in the resource selection
 - **THEN** all resources of "3D printing" are selected and can be deselected one by one
 
-### Requirement: Conflict dialog
-If saving finds conflicting bookings, the page SHALL show them with user, resources, interval and a choice "keep" or "cancel" per booking, preset to "keep", plus "cancel all". Confirming SHALL save; aborting SHALL save nothing.
-
-#### Scenario: Abort
-- **GIVEN** the dialog lists one booking
-- **WHEN** the user aborts
-- **THEN** neither the block nor the booking changes
-
 ### Requirement: End now and delete from the UI
 The list and the form SHALL offer "end now" for running blocks and "delete" with confirmation for every block. Blocks of events SHALL offer neither and SHALL NOT open in the form.
 
@@ -90,3 +82,29 @@ The block list SHALL be sortable by period (by start), resources, instances, rea
 - **GIVEN** blocks with reasons "Maintenance" and "Inventory"
 - **WHEN** the user searches "maint"
 - **THEN** only the block "Maintenance" is listed
+
+### Requirement: Conflicting bookings on the block page
+`/blocks/{id}` SHALL list the bookings that conflict with the block (see blocks) with user, resources and interval, by start. Each SHALL offer "Cancel booking", which cancels it after confirmation. A cancelled or no longer conflicting booking SHALL disappear from the list. Without conflicting bookings the list SHALL NOT be shown.
+
+#### Scenario: Conflicts listed
+- **GIVEN** the booking of "jdoe" Wednesday 13:00–14:00 conflicts with a block for "Laser cutter"
+- **WHEN** an authorized user opens the page of that block
+- **THEN** the page lists the booking of "jdoe" for "Laser cutter" Wednesday 13:00–14:00
+
+#### Scenario: Cancel from the list
+- **GIVEN** the page of a block lists the booking of "jdoe"
+- **WHEN** the user chooses "Cancel booking" and confirms
+- **THEN** the booking of "jdoe" is cancelled and no longer listed
+
+#### Scenario: No conflicts
+- **GIVEN** no booking conflicts with a block
+- **WHEN** an authorized user opens the page of that block
+- **THEN** no list of conflicting bookings is shown
+
+### Requirement: Page after saving a block
+After a block is saved, the page of the block SHALL be shown with "Block saved. 2 bookings conflict with it." (number of conflicting bookings, singular for one) if bookings conflict with it; otherwise the block list SHALL be shown with "Block saved.".
+
+#### Scenario: Save over a booking
+- **GIVEN** "jdoe" has booked "Laser cutter" Wednesday 13:00–14:00
+- **WHEN** an authorized user saves a block for "Laser cutter" Monday–Friday
+- **THEN** the page of the block is shown with "Block saved. 1 booking conflicts with it." and lists the booking of "jdoe"

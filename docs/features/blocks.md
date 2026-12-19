@@ -11,7 +11,7 @@ A block makes resources unavailable for a period, for example while a machine is
 5. Enter a reason. Users see it when booking, e.g. "Maintenance".
 6. Save.
 
-If upcoming bookings no longer fit, Slotter lists them before saving. Keep each booking or cancel it; users of cancelled bookings get an email with the reason. **Abort** saves nothing.
+Saving never asks about bookings. Upcoming bookings that no longer fit stay valid, and the block's page lists them as **Conflicting bookings** as long as they conflict. Cancel a booking there if needed; its user gets an email with the reason.
 
 ## List
 

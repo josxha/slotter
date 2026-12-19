@@ -92,7 +92,7 @@ Saving an event SHALL be rejected if, at some moment, the instances it uses or b
 - **THEN** the save is rejected naming "Workshop A"
 
 ### Requirement: Conflicting bookings of an event
-When an event is created or changed, the other bookings that conflict with its used or blocked instances SHALL be listed and handled as for blocks (see blocks): keep or cancel per booking, default keep, nothing saved before the choice is confirmed, cancelled bookings get the cancellation email naming the event. A kept booking SHALL remain valid.
+When an event is created or changed, the system SHALL list the other bookings that are not cancelled, have not ended and, together with the event's used or blocked instances and all blocks, exceed the instances of a resource at some moment. The user SHALL choose per booking to keep or cancel it; the default SHALL be keep. Nothing SHALL be saved before this choice is confirmed. A kept booking SHALL remain valid.
 
 #### Scenario: Booking in the period
 - **GIVEN** "jdoe" has booked "Laser cutter" Monday 10:00–11:00
@@ -222,3 +222,11 @@ History entries SHALL NOT be edited or deleted except together with the event. W
 #### Scenario: Without permission
 - **WHEN** a user without "Manage events" requests the history of an event
 - **THEN** nothing is returned
+
+### Requirement: Cancel conflicting bookings of an event
+Bookings chosen for cancellation SHALL be cancelled by the acting user when the event is saved, regardless of cancellation deadlines, with the same effects as any cancellation (history, event, email naming the event). Saving the event and cancelling SHALL succeed or fail together. If the conflicting bookings changed since they were listed, nothing SHALL be saved and the list SHALL be shown again.
+
+#### Scenario: New booking before confirming
+- **GIVEN** the list was shown with one booking
+- **WHEN** "anna" books the resource in the event's period before the user confirms
+- **THEN** nothing is saved and the list now contains both bookings

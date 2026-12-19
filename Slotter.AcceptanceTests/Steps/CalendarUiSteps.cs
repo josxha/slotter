@@ -413,8 +413,8 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     public async Task FullBlockKeepsBooking(string resource, int instances, string start, string end, string bookingStart, string bookingEnd)
     {
         await InstancesAsync(resource, instances);
-        var booking = await BookAsync(resource, bookingStart, bookingEnd);
-        await driver.CreateBlockedTimeAsync([resource], At(start), At(end), "Maintenance", cancel: new Dictionary<int, bool> { [booking] = false });
+        await BookAsync(resource, bookingStart, bookingEnd);
+        await driver.CreateBlockedTimeAsync([resource], At(start), At(end), "Maintenance");
     }
 
     [Then(@"^""([^""]+)"" has (\d+) rows: (\d+) with one booking each and a free row$")]

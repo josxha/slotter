@@ -26,7 +26,7 @@ public sealed class BlockedTimeListPageTests : PageTestContext
     private async Task BlockedAsync(int resource, DateTime start, DateTime? end, string reason)
     {
         var result = await WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(User, null, null,
-            new BlockedTimeInput([resource], start, end, null, reason), null));
+            new BlockedTimeInput([resource], start, end, null, reason)));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
     }
 
