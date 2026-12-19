@@ -14,7 +14,7 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 - **Forgot your password?** on the sign-in page sends a reset link by email.
 - Invited by an administrator: open the link in the invitation email and set a password. The link is valid for one day.
 - Profile, email address, password and two-factor authentication are managed on the account page (**Profile** in the account menu at the top right).
-- A new email address takes effect when you open the link sent to it. Your user name stays, unless it is your old email address: then it becomes the new one. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/changes/keep-user-name-on-email-change/specs/local-accounts/spec.md).
+- A new email address takes effect when you open the link sent to it. Your user name stays, unless it is your old email address: then it becomes the new one. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md).
 
 ## Organization account (OIDC)
 
