@@ -17,7 +17,7 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
 
 4. Save. Removing a value deletes it.
 
-Assign options to resources in the [resource form](resources.md); it can also create an option with value names only. A booking has a price per hour and a price per day. The resource price, or the price of a selected replacing value, and the prices of all selected adding values each count towards their unit. Each of the two prices is at least 0: a discount only reduces prices of its own unit, so an hourly discount does not reduce a price per day. Rules: [prices per hour and per day](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/resources/spec.md).
+Assign options to resources in the [resource form](resources.md); it can also create an option with value names only. A booking has a price per hour and a price per day. The resource price, or the price of a selected replacing value, and the prices of all selected adding values each count towards their unit. Each of the two prices is at least 0: a discount only reduces prices of its own unit, so an hourly discount does not reduce a price per day. Rules: [prices per hour and per day](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md).
 
 !!! note
     A resource may use only one option with replacing values. Saving an option is rejected if a replacing value would break this for a resource.

@@ -57,4 +57,4 @@ Select the delete icon in the list and confirm. The dialog names the number of b
 
 ## Rules
 
-[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md); prices per hour or per day: [resources](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/resources/spec.md), [resource management UI](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/resource-management-ui/spec.md), [app layout](https://github.com/josxha/slotter/blob/main/openspec/changes/price-per-hour-or-day/specs/app-layout/spec.md).
+[resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md), [app layout spec](https://github.com/josxha/slotter/blob/main/openspec/specs/app-layout/spec.md).
