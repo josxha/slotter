@@ -638,8 +638,22 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason, blocked);
     }
 
-    [Then(@"^the note names ""([^""]+)""$")]
-    public async Task NoteNames(string text) => await Expect((await driver.PageAsync()).GetByTestId("blocked-notes")).ToContainTextAsync(text);
+    /// <summary>The day picker shows the free days first; the notes load with them.</summary>
+    [Then(@"^no note about a blocked time is shown and Monday is selectable$")]
+    public async Task NoNote()
+    {
+        var page = await driver.PageAsync();
+        await Expect(DayButton(page, At("00:00"))).ToBeEnabledAsync();
+        await Expect(page.GetByTestId("blocked-note")).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" is blocked Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)"" and ""([^""]+)"" is free$")]
+    public async Task OneBlockedOtherFree(string blocked, string start, string end, string reason, string free)
+    {
+        await ResourceAsync(blocked, Printing);
+        await ResourceAsync(free, Printing);
+        await driver.CreateBlockedTimeAsync([blocked], At(start), At(end), reason);
+    }
 
     [Given(@"^""([^""]+)"" is free Monday (\d\d:\d\d)–(\d\d:\d\d) for ""(\w+)""$")]
     public async Task FreeFor(string resource, string start, string end, string userName)
@@ -751,6 +765,84 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await Expect(first).ToHaveTextAsync(new Regex(Regex.Escape(Time(At("14:00")) + "–" + Time(At("14:00").AddHours(hours))) + "$"));
         await Expect(StartButton(page, At(taken))).ToHaveCountAsync(0);
         await Expect(page.Locator(".mud-alert-text-error")).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" \(slot (\d+)\) is open around the clock$")]
+    public async Task OpenAroundTheClock(string resource, int slot)
+    {
+        await AroundTheClockAsync(resource, r => r.SlotMinutes = slot);
+        _resource = resource;
+    }
+
+    [When(@"^the user selects ""([^""]+)"", (\d+) hours and (\w+ \d+ \w+ \d{4})$")]
+    public async Task SelectResourceHoursAndDay(string resource, int hours, string day)
+    {
+        var page = await OpenBookAsync();
+        await SelectChipAsync(page, resource);
+        await DurationFieldAsync(page, hours.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await DayAsync(page, SpecDay(day));
+    }
+
+    /// <summary>The button of a start time whose end is on a later day reads "{start} – {end}".</summary>
+    [Then(@"^the start time (\d\d:\d\d) reads ""([^""]+)""$")]
+    public async Task StartTimeReads(string time, string text)
+    {
+        var buttons = StartButtons(await driver.PageAsync()).Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(Time(At(time))) + @"\s") });
+        await Expect(buttons).ToHaveCountAsync(1);
+        await Expect(buttons).ToHaveTextAsync(text);
+    }
+
+    [Given(@"^""([^""]+)"" is blocked (Monday|Tuesday|Wednesday|Thursday|Friday) (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task BlockedOnDay(string resource, string day, string start, string end, string reason)
+    {
+        var offset = Enum.Parse<DayOfWeek>(day) - DayOfWeek.Monday;
+        await driver.CreateResourceAsync(resource);
+        await driver.CreateBlockedTimeAsync([resource], At(start, offset), At(end, offset), reason);
+    }
+
+    [When(@"^""(\w+)"" selects ""([^""]+)"", (\d+) hours?, Monday and (\d\d:\d\d)$")]
+    public async Task UserSelectsStart(string userName, string resource, int hours, string start)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/book");
+        await ChooseAsync(page, [resource], hours, At(start));
+        await Expect(StartButton(page, At(start))).ToHaveClassAsync(new Regex("mud-button-filled"));
+    }
+
+    /// <summary>MudBlazor marks the severity of an alert with the class <c>mud-alert-text-{severity}</c>.</summary>
+    [Then(@"^the note about the blocked time is shown as (information|a warning)$")]
+    public async Task NoteSeverity(string severity)
+    {
+        var note = (await driver.PageAsync()).GetByTestId("blocked-note");
+        await Expect(note).ToHaveCountAsync(1);
+        await Expect(note).ToHaveClassAsync(new Regex(severity == "information" ? "mud-alert-text-info" : "mud-alert-text-warning"));
+    }
+
+    /// <summary>Creates <paramref name="resource"/> open every day 00:00–00:00; a booking may end on a later day.</summary>
+    private async Task AroundTheClockAsync(string resource, Action<Resource>? configure = null)
+    {
+        var schedule = new OpeningHoursSchedule { Name = "Around the clock" };
+        foreach (var day in Enum.GetValues<DayOfWeek>())
+        {
+            schedule.WeeklyWindows.Add(new WeeklyTimeWindow { DayOfWeek = day, StartMinute = 0, EndMinute = 24 * 60 });
+        }
+
+        var scheduleId = await driver.CreateScheduleAsync(schedule);
+        await driver.CreateResourceAsync(resource, configure: r =>
+        {
+            r.DefaultScheduleId = scheduleId;
+            r.EndRule = EndRule.EndMayExceed;
+            configure?.Invoke(r);
+        });
+    }
+
+    /// <summary>A date as the spec writes it, e.g. "Monday 14 January 2030"; it must be the app's Monday or a day after it.</summary>
+    private DateTime SpecDay(string text)
+    {
+        var day = DateTime.ParseExact(text, "dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(day >= driver.Day(0, 0), $"{text} lies before the app's today.");
+        return day;
     }
 
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);

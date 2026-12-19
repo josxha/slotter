@@ -31,6 +31,19 @@ public sealed class BookingDetailsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Owner_sees_the_booking_id()
+    {
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        await ActAsAsync(_ben);
+
+        var page = Render(id);
+
+        var row = page.Find("[data-testid='booking-id']");
+        Assert.Equal("ID", row.QuerySelector("th")!.TextContent.Trim());
+        Assert.Equal(id.ToString(System.Globalization.CultureInfo.InvariantCulture), row.QuerySelector("td")!.TextContent.Trim());
+    }
+
+    [Fact]
     public async Task Changed_resource_is_named_in_the_history()
     {
         var printer = await ResourceAsync("3D printer");

@@ -31,6 +31,7 @@
 <MudTable T="BookingSummary" @ref="table" ServerData="LoadAsync" Hover="true" Dense="true" RowsPerPage="PageSize" RowStyle="cursor:pointer"
           OnRowClick="@((TableRowClickEventArgs<BookingSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
     <HeaderContent>
+        <MudTh>@L["Booking_Field_Id"]</MudTh>
         <MudTh>@L["Booking_Field_Interval"]</MudTh>
         <MudTh>@L["Booking_Field_Resource"]</MudTh>
         <MudTh>@L["Booking_For"]</MudTh>
@@ -40,8 +41,9 @@
         <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
+        <MudTd DataLabel="@L["Booking_Field_Id"]">@context.Id</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Interval"]">
-            <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+            <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.ShortInterval(context.Start, context.End)</MudLink>
         </MudTd>
         <MudTd DataLabel="@L["Booking_Field_Resource"]">
             @context.Resource
