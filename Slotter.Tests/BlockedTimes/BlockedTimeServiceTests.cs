@@ -182,8 +182,8 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var partial = await _service.SaveAsync(Admin, null, null,
             Input(At(Wednesday, "08:00"), At(Wednesday, "18:00"), "Maintenance", printer) with { Instances = 1 });
 
-        Assert.Equal((true, 1), (result.Succeeded, result.Conflicts));
-        Assert.Equal((true, 0), (partial.Succeeded, partial.Conflicts));
+        Assert.Equal((true, 1), (result.Succeeded, result.ConflictCount));
+        Assert.Equal((true, 0), (partial.Succeeded, partial.ConflictCount));
         var conflict = Assert.Single((await _service.GetConflictsAsync(Admin, result.Id!.Value))!);
         Assert.Equal((booking, "jdoe", "Laser cutter", At(Wednesday, "13:00"), At(Wednesday, "14:00")),
             (conflict.BookingId, conflict.User!.UserName, conflict.Resource, conflict.Start, conflict.End));
@@ -303,7 +303,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         var result = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
 
-        Assert.Equal((true, 1), (result.Succeeded, result.Conflicts));
+        Assert.Equal((true, 1), (result.Succeeded, result.ConflictCount));
         Assert.Equal([booking], await ConflictsAsync(id));
     }
 
@@ -318,8 +318,8 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var reasonOnly = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Broken laser tube", laser));
         var other = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "10:00"), At(Monday.AddDays(1), "18:00"), "Workshop", laser));
 
-        Assert.Equal((true, 1), (reasonOnly.Succeeded, reasonOnly.Conflicts));
-        Assert.Equal((true, 1), (other.Succeeded, other.Conflicts));
+        Assert.Equal((true, 1), (reasonOnly.Succeeded, reasonOnly.ConflictCount));
+        Assert.Equal((true, 1), (other.Succeeded, other.ConflictCount));
         Assert.Equal([booking], await ConflictsAsync(id));
         Assert.Equal([booking], await ConflictsAsync(other.Id!.Value));
     }

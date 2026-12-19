@@ -18,7 +18,7 @@ None.
 
 ### Modified Capabilities
 
-- `blocks`: conflicting bookings are determined, not decided on save; "Cancel conflicting bookings" is replaced by "Cancel a conflicting booking" (an action on the block); "Only new conflicts are listed" is removed.
+- `blocks`: conflicting bookings are determined, not decided on save; "Cancel conflicting bookings" is replaced by "Cancel a conflicting booking" (an action on the block); "Only new conflicts are listed" is removed; "Kept bookings remain valid" is renamed "Conflicting bookings remain valid" (same rule).
 - `block-management-ui`: the conflict dialog is replaced by the list of conflicting bookings on the block's page and the page shown after saving.
 - `app-layout`: "Return to the list after saving" excepts blocks with conflicting bookings.
 - `booking-emails`: the scenario for a cancellation caused by a block no longer saves the block in the same step.

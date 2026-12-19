@@ -49,9 +49,9 @@ public sealed record BlockedTimeConflict(int BookingId, BookingPerson? User, str
 
 /// <summary>
 /// Outcome of an operation on a blocked time. Problems: nothing changed. Otherwise <see cref="Id"/> is the blocked time and, after a
-/// save, <see cref="Conflicts"/> the number of bookings that conflict with it.
+/// save, <see cref="ConflictCount"/> the number of bookings that conflict with it.
 /// </summary>
-public sealed record BlockedTimeResult(IReadOnlyList<BlockedTimeProblem> Problems, int? Id = null, int Conflicts = 0)
+public sealed record BlockedTimeResult(IReadOnlyList<BlockedTimeProblem> Problems, int? Id = null, int ConflictCount = 0)
 {
     public bool Succeeded => Problems.Count == 0;
 

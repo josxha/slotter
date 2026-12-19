@@ -464,6 +464,8 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.DeleteAsync(Admin, blockedId)).Problems).Code);
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.SaveAsync(Admin, blockedId, null,
             new BlockedTimeInput([printer], At(Monday, "12:00"), At(Monday, "13:00"), null, "x"))).Problems).Code);
+        Assert.Equal([], await blocked.GetConflictsAsync(Admin, blockedId));
+        Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.CancelConflictingAsync(Admin, blockedId, bookingId)).Problems).Code);
         F.Time.SetLocal(At(Monday, "12:30"));
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.EndNowAsync(Admin, blockedId)).Problems).Code);
     }

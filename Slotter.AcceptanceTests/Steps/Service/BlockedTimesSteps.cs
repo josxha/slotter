@@ -264,7 +264,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     public async Task SavedWithConflict(string userName)
     {
         ExpectSaved();
-        Assert.Equal(1, _result!.Conflicts);
+        Assert.Equal(1, _result!.ConflictCount);
         Assert.Equal([_booking!.Value], await ConflictsAsync(_blocked!.Value));
         Assert.Equal(userName, (await BookingAsync(_booking.Value)).User?.UserName);
         Assert.Null((await BookingAsync(_booking.Value)).Booking.CancelledAt);
@@ -284,7 +284,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     public async Task NoneConflicting()
     {
         ExpectSaved();
-        Assert.Equal(0, _result!.Conflicts);
+        Assert.Equal(0, _result!.ConflictCount);
         Assert.Empty(await ConflictsAsync(_blocked!.Value));
     }
 
@@ -361,9 +361,9 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.Empty(driver.Server.Emails.Sent);
     }
 
-    // --- Kept bookings ---
+    // --- Conflicting bookings remain valid ---
 
-    [Given(@"^a kept booking of ""jdoe"" Wednesday 13:00–14:00 inside a block$")]
+    [Given(@"^a booking of ""jdoe"" Wednesday 13:00–14:00 that conflicts with a block$")]
     public Task KeptBooking() => KeptAsync();
 
     [Given(@"^the same booking$")]

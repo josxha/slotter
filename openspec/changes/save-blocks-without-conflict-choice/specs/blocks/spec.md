@@ -23,19 +23,6 @@ A booking SHALL conflict with a block if it is not cancelled, has not ended, sha
 - **WHEN** a second block for "Laser cutter" Wednesday is saved
 - **THEN** the booking of "jdoe" conflicts with both blocks
 
-### Requirement: Kept bookings remain valid
-A booking that conflicts with a block SHALL remain unchanged and valid until it is cancelled. A change that keeps its interval and resources SHALL NOT be rejected because of blocks; a change of interval or resources SHALL be checked against blocks like a new booking.
-
-#### Scenario: Note of a kept booking
-- **GIVEN** a kept booking of "jdoe" Wednesday 13:00–14:00 inside a block
-- **WHEN** "assistant" changes only its note
-- **THEN** the change is saved
-
-#### Scenario: Move a kept booking
-- **GIVEN** the same booking
-- **WHEN** "assistant" moves it to Wednesday 15:00–16:00, still inside the block
-- **THEN** the change is rejected with the block conflict
-
 ### Requirement: Change, end and delete a block
 An authorized user SHALL change every field of a block; conflicting bookings SHALL NOT prevent the change (see "Conflicting bookings"). "End now" SHALL set the end of a running block to the current local time; a block that starts at or after the current time is not running. Deleting SHALL remove the block after confirmation. Ended blocks SHALL remain until deleted.
 
@@ -69,6 +56,19 @@ An authorized user SHALL cancel a booking that conflicts with a block from that 
 - **WHEN** the end of the block is changed to Tuesday before the user cancels the booking from the block
 - **THEN** the cancellation is rejected and the booking is not cancelled
 
+### Requirement: Conflicting bookings remain valid
+A booking that conflicts with a block SHALL remain unchanged and valid until it is cancelled. A change that keeps its interval and resources SHALL NOT be rejected because of blocks; a change of interval or resources SHALL be checked against blocks like a new booking.
+
+#### Scenario: Note of a conflicting booking
+- **GIVEN** a booking of "jdoe" Wednesday 13:00–14:00 that conflicts with a block
+- **WHEN** "assistant" changes only its note
+- **THEN** the change is saved
+
+#### Scenario: Move a conflicting booking
+- **GIVEN** the same booking
+- **WHEN** "assistant" moves it to Wednesday 15:00–16:00, still inside the block
+- **THEN** the change is rejected with the block conflict
+
 ## REMOVED Requirements
 
 ### Requirement: Only new conflicts are listed
@@ -78,3 +78,7 @@ An authorized user SHALL cancel a booking that conflicts with a block from that 
 ### Requirement: Cancel conflicting bookings
 **Reason**: Cancelling no longer happens while saving a block; there is no list to confirm or show again.
 **Migration**: See "Cancel a conflicting booking".
+
+### Requirement: Kept bookings remain valid
+**Reason**: No one chooses to keep a booking any more; the rule is unchanged under the name "Conflicting bookings remain valid".
+**Migration**: See "Conflicting bookings remain valid".

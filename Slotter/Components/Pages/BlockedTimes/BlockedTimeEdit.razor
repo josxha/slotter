@@ -228,7 +228,7 @@ else if (loaded)
                 return;
             }
 
-            if (result.Conflicts == 0)
+            if (result.ConflictCount == 0)
             {
                 Snackbar.Add(L["Blocked_Saved"], Severity.Success);
                 Navigation.NavigateTo("blocks");
@@ -236,7 +236,7 @@ else if (loaded)
             }
 
             // Bookings conflict: show the block's page with the list, so they can be cancelled one by one.
-            Snackbar.Add(result.Conflicts == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.Conflicts], Severity.Warning);
+            Snackbar.Add(result.ConflictCount == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.ConflictCount], Severity.Warning);
             if (Id == result.Id)
             {
                 await LoadAsync(result.Id!.Value);
@@ -263,7 +263,8 @@ else if (loaded)
             return;
         }
 
-        var result = await Service.CancelConflictingAsync((await AuthState).User, current!.Id, conflict.BookingId);
+        var user = (await AuthState).User;
+        var result = await Service.CancelConflictingAsync(user, current!.Id, conflict.BookingId);
         if (result.Succeeded)
         {
             Snackbar.Add(L["Booking_Cancelled"], Severity.Success);
@@ -273,7 +274,8 @@ else if (loaded)
             Snackbar.Add(string.Join(" ", result.Problems.Select(p => BlockedTimeFormat.Problem(p, L))), Severity.Error);
         }
 
-        await LoadAsync(current.Id);
+        // Cancelling does not change the block: reload only the list, so unsaved form edits stay.
+        conflicts = await Service.GetConflictsAsync(user, current.Id) ?? [];
     }
 
     private async Task EndNowAsync()

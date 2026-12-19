@@ -159,10 +159,10 @@ blocks: Last resource deleted
 blocks: Log creation
 blocks: Machine repaired
 blocks: Missing reason
-blocks: Move a kept booking
+blocks: Move a conflicting booking
 blocks: No interval changes
 blocks: No longer conflicting
-blocks: Note of a kept booking
+blocks: Note of a conflicting booking
 blocks: Number above instances
 blocks: One of two printers blocked
 blocks: Only the reason changed
