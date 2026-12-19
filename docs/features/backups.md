@@ -38,4 +38,4 @@ Operators restore from the command line and find the file format in [Backups and
 
 ## Rules
 
-[backups spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-backups/specs/backups/spec.md), [backups page spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-backups/specs/backup-management-ui/spec.md).
+[backups spec](https://github.com/josxha/slotter/blob/main/openspec/specs/backups/spec.md), [backups page spec](https://github.com/josxha/slotter/blob/main/openspec/specs/backup-management-ui/spec.md).
