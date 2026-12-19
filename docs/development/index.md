@@ -19,11 +19,11 @@ How to change Slotter: from an idea to a merged pull request. You do not need to
 docker compose up -d postgres   # database for dotnet run (default connection string)
 dotnet run --project Slotter
 dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/net11.0/playwright.ps1 install chromium   # once
-dotnet test Slotter.Tests        # unit and integration tests; starts its own PostgreSQL container (Testcontainers)
+dotnet test Slotter.Tests        # full unit and integration suite (CI); locally use --filter, see below; starts its own PostgreSQL container (Testcontainers)
 ```
 
-- Locally, run the test classes your change touches, e.g. `dotnet test Slotter.Tests --filter "FullyQualifiedName~ResourceServiceTests|FullyQualifiedName~ResourceEditPageTests"`. The full suites run in CI on every pull request and catch regressions.
-
+- Locally, run the test classes your change touches: the ones you edited and those of the changed code (by convention `<Type>Tests`, e.g. `BookingService` → `BookingServiceTests`; search `Slotter.Tests` for the type to find others). Example: `dotnet test Slotter.Tests --filter "FullyQualifiedName~ResourceServiceTests|FullyQualifiedName~ResourceEditPageTests"`. `FullyQualifiedName~` matches a substring, so `~Bookings.` runs a whole folder. The full suites run in CI on every pull request and catch regressions.
+- Run `dotnet test Slotter.Tests` in full when you change migrations, the model, `Program.cs` or service registration, `WriteLock`, or test infrastructure (`TestDatabase`, `PageTestContext`, `SlotterWebFactory`); they affect almost every test.
 - Tests clone a migrated template database per test class instance, so each test starts with an empty database.
 - Without Docker, set `SLOTTER_TEST_POSTGRES` to the connection string of a PostgreSQL user that may create databases; the tests then use that server. Each run creates a `slotter_test_template_<process id>` database and one `slotter_test_<guid>` database per test, and drops them; an aborted run may leave some behind.
 - After changing the model: `dotnet ef migrations add <Name>` in `Slotter/`.
@@ -71,7 +71,7 @@ Concrete design (colours, components) lives in the theme and components in the c
 2. **Branch**: create a branch from `main`.
 3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
 4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. If the UI changes, add screenshots of each changed page to the description (drag them into the text field on GitHub). For a spec change, ask a maintainer in the pull request to review the proposal before you implement it.
-5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run the tests in `Slotter.Tests` your change touches, the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
+5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run the `Slotter.Tests` classes your change touches (see [Build and test](#build-and-test)), the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
 6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
 7. **Spec change only – human review**: keep the draft and ask a maintainer in the pull request to review it. The maintainer may request changes to code, docs and the OpenSpec change.
 8. **Spec change only – archive**: after approval, archive the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
