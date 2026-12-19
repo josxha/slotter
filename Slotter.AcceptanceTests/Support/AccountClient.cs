@@ -29,10 +29,13 @@ public sealed class AccountClient(SlotterDriver driver) : IDisposable
     public bool HasSessionCookie =>
         _cookies.GetCookies(Client.BaseAddress!).Any(c => c.Name == ".AspNetCore.Identity.Application");
 
-    /// <summary>Posts form <paramref name="formName"/> of <paramref name="path"/> with <paramref name="fields"/>.</summary>
-    public async Task<FormOutcome> PostAsync(string path, string formName, Dictionary<string, string> fields)
+    /// <summary>
+    /// Posts form <paramref name="formName"/> of <paramref name="path"/> with <paramref name="fields"/>, with the antiforgery token of
+    /// <paramref name="formPage"/> (default: <paramref name="path"/>).
+    /// </summary>
+    public async Task<FormOutcome> PostAsync(string path, string formName, Dictionary<string, string> fields, string? formPage = null)
     {
-        var response = await Client.PostFormAsync(path, formName, fields);
+        var response = await Client.PostFormAsync(path, formName, fields, formPage);
         return new FormOutcome(response.StatusCode, response.Headers.Location?.ToString(), await response.Content.ReadAsStringAsync(), HasSessionCookie);
     }
 

@@ -63,6 +63,9 @@ public static class ConfigurationExtensions
             .Validate(o => !string.IsNullOrWhiteSpace(o.Name), "App:Name must not be empty.")
             .ValidateOnStart();
 
+        services.AddOptions<AccountOptions>()
+            .Bind(configuration.GetSection(AccountOptions.SectionName));
+
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Host), "Email:Host is required when Email:Enabled is true.")

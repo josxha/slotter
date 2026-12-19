@@ -80,6 +80,14 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(MenuEntry(page, driver.Text("Nav_Register"))).ToBeVisibleAsync();
     }
 
+    [Then(@"^it shows ""Log in"" but not ""Register""$")]
+    public async Task VisitorMenuWithoutRegister()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Login"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Register"))).ToHaveCountAsync(0);
+    }
+
     /// <summary>The sign-in page is static, so both menus are HTML popovers; the check opens them like on every other page.</summary>
     [Then(@"^the page header offers the user menu and the language selection like every other page$")]
     public async Task HeaderOnSignIn()

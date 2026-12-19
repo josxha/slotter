@@ -187,6 +187,7 @@ app.UseRequestLocalization();
 
 app.UseAntiforgery();
 app.UseMiddleware<AccountActivityMiddleware>();
+app.UseMiddleware<RegistrationGateMiddleware>();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
