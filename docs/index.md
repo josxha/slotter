@@ -18,7 +18,7 @@ hide:
 
 </div>
 
-![Booking a 3D printer: resource, duration, day and free start times](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/book.png){ .screenshot }
+![Booking a 3D printer: resource, duration, day and free start times](images/screenshots/book.png){ .screenshot }
 
 ## What Slotter does
 
@@ -134,13 +134,13 @@ hide:
 
 <div class="grid screenshots" markdown>
 
-![Resource list with groups, prices and opening hours](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/resources.png){ .screenshot }
+![Resource list with groups, prices and opening hours](images/screenshots/resources.png){ .screenshot }
 
-![Opening hours with weekly time windows](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/opening-hours.png){ .screenshot }
+![Opening hours with weekly time windows](images/screenshots/opening-hours.png){ .screenshot }
 
-![Option with values that add to or replace the resource price](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/options.png){ .screenshot }
+![Option with values that add to or replace the resource price](images/screenshots/options.png){ .screenshot }
 
-![All bookings with filters](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/all-bookings.png){ .screenshot }
+![All bookings with filters](images/screenshots/all-bookings.png){ .screenshot }
 
 </div>
 

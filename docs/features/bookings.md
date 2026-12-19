@@ -2,7 +2,7 @@
 
 Book a resource for a period, keep track of your bookings and cancel them. Staff can book for others, see all bookings and change them.
 
-![Booking a 3D printer: resource, duration, day and free start times](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/book.png){ .screenshot }
+![Booking a 3D printer: resource, duration, day and free start times](../images/screenshots/book.png){ .screenshot }
 
 ## Book
 
@@ -41,7 +41,7 @@ Users cancel their own bookings on the booking page until the cancellation deadl
 
 With "View bookings", **Bookings** has a second tab **All bookings**: the bookings of all users, filtered by period, resource, payment status or a search for user or booking number.
 
-![All bookings with filters](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/all-bookings.png){ .screenshot }
+![All bookings with filters](../images/screenshots/all-bookings.png){ .screenshot }
 
 ## Change a booking (staff)
 

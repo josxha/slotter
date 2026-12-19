@@ -2,7 +2,7 @@
 
 The booking calendar shows a day or a week with resources as rows and hours as columns. Use it to see when resources are free and to start a booking. Every signed-in user finds it under **Calendar**.
 
-![Booking calendar with groups, bookings, a block and free rows](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/calendar.png){ .screenshot }
+![Booking calendar with groups, bookings, a block and free rows](../images/screenshots/calendar.png){ .screenshot }
 
 ## Find a time
 

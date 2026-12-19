@@ -2,7 +2,7 @@
 
 An event, such as an introduction or a workshop, takes resources for a period. Resources it **uses** are booked for the event; resources it **blocks** cannot be booked meanwhile. Users can register for events. Every signed-in user finds them under **Events**; creating and managing events needs the permission "Manage events".
 
-![Event list with a running introduction, a workshop with fee and a cancelled event](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/events.png){ .screenshot }
+![Event list with a running introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
 
 ## Register
 
@@ -12,7 +12,7 @@ An event, such as an introduction or a workshop, takes resources for a period. R
 
 Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter.
 
-![Event page with registration form and participant list](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/event-page.png){ .screenshot }
+![Event page with registration form and participant list](../images/screenshots/event-page.png){ .screenshot }
 
 ## Create an event
 

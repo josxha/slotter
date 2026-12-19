@@ -10,7 +10,7 @@ Status: early development. Opening hours, roles and permissions, resources with 
 
 Documentation: https://josxha.github.io/slotter/
 
-![Booking a 3D printer](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/book.png)
+![Booking a 3D printer](docs/images/screenshots/book.png)
 
 ## Features
 
