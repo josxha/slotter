@@ -2559,25 +2559,25 @@ your booking was cancelled.
     <value>from {0} until further notice</value>
   </data>
   <data name="Email_BlockedTime" xml:space="preserve">
-    <value>Cancelled because of the blocked time</value>
+    <value>Cancelled because of the block</value>
   </data>
   <data name="Permission_ManageBlockedTimes" xml:space="preserve">
-    <value>Manage blocked times</value>
+    <value>Manage blocks</value>
   </data>
   <data name="Permission_ManageBlockedTimes_Description" xml:space="preserve">
     <value>Block resources for a period and keep or cancel the affected bookings.</value>
   </data>
   <data name="Nav_BlockedTimes" xml:space="preserve">
-    <value>Blocked times</value>
+    <value>Blocks</value>
   </data>
   <data name="Event_Resources_BlockedTimeCreated" xml:space="preserve">
     <value>{Actor} blocked {Subject} ({Interval}): {BlockReason}</value>
   </data>
   <data name="Event_Resources_BlockedTimeChanged" xml:space="preserve">
-    <value>{Actor} changed the blocked time of {Subject} ({Interval}): {Changes}</value>
+    <value>{Actor} changed the block of {Subject} ({Interval}): {Changes}</value>
   </data>
   <data name="Event_Resources_BlockedTimeDeleted" xml:space="preserve">
-    <value>{Actor} deleted the blocked time of {Subject} ({Interval}): {BlockReason}</value>
+    <value>{Actor} deleted the block of {Subject} ({Interval}): {BlockReason}</value>
   </data>
   <data name="EventDetail_BlockReason" xml:space="preserve">
     <value>Reason</value>
@@ -2586,13 +2586,13 @@ your booking was cancelled.
     <value>Changes</value>
   </data>
   <data name="BlockedTime_Problem_NotAllowed" xml:space="preserve">
-    <value>You may not manage blocked times.</value>
+    <value>You may not manage blocks.</value>
   </data>
   <data name="BlockedTime_Problem_NotFound" xml:space="preserve">
-    <value>Blocked time not found.</value>
+    <value>Block not found.</value>
   </data>
   <data name="BlockedTime_Problem_ChangedMeanwhile" xml:space="preserve">
-    <value>Someone else changed this blocked time. Reload the page.</value>
+    <value>Someone else changed this block. Reload the page.</value>
   </data>
   <data name="BlockedTime_Problem_NoResource" xml:space="preserve">
     <value>Select at least one resource.</value>
@@ -2613,19 +2613,19 @@ your booking was cancelled.
     <value>Enter a number from 1 to {1}.</value>
   </data>
   <data name="BlockedTime_Problem_NotRunning" xml:space="preserve">
-    <value>Only a running blocked time can be ended.</value>
+    <value>Only a running block can be ended.</value>
   </data>
   <data name="Blocked_List_Title" xml:space="preserve">
-    <value>Blocked times</value>
+    <value>Blocks</value>
   </data>
   <data name="Blocked_List_New" xml:space="preserve">
-    <value>New blocked time</value>
+    <value>New block</value>
   </data>
   <data name="Blocked_List_Help" xml:space="preserve">
-    <value>Blocked resources cannot be booked during the period, for example while a machine is broken or during an event. Blocked times are not bookings and do not count as usage.</value>
+    <value>Blocked resources cannot be booked during the period, for example while a machine is broken or during an event. Blocks are not bookings and do not count as usage.</value>
   </data>
   <data name="Blocked_List_Empty" xml:space="preserve">
-    <value>No blocked times.</value>
+    <value>No blocks.</value>
   </data>
   <data name="Blocked_Filter_Period" xml:space="preserve">
     <value>Period</value>
@@ -2661,16 +2661,16 @@ your booking was cancelled.
     <value>End now</value>
   </data>
   <data name="Blocked_Ended" xml:space="preserve">
-    <value>Blocked time ended.</value>
+    <value>Block ended.</value>
   </data>
   <data name="Blocked_Delete_Title" xml:space="preserve">
-    <value>Delete blocked time</value>
+    <value>Delete block</value>
   </data>
   <data name="Blocked_Delete_Confirm" xml:space="preserve">
-    <value>Delete the blocked time of {0} ({1})?</value>
+    <value>Delete the block of {0} ({1})?</value>
   </data>
   <data name="Blocked_Deleted" xml:space="preserve">
-    <value>Blocked time deleted.</value>
+    <value>Block deleted.</value>
   </data>
   <data name="Blocked_AllInstances" xml:space="preserve">
     <value>All instances</value>
@@ -2703,16 +2703,16 @@ your booking was cancelled.
     <value>Shown to users on the booking page.</value>
   </data>
   <data name="Blocked_Form_TitleNew" xml:space="preserve">
-    <value>New blocked time</value>
+    <value>New block</value>
   </data>
   <data name="Blocked_Form_TitleEdit" xml:space="preserve">
-    <value>Edit blocked time</value>
+    <value>Edit block</value>
   </data>
   <data name="Blocked_Conflicts_Title" xml:space="preserve">
     <value>Affected bookings</value>
   </data>
   <data name="Blocked_Conflicts_Help" xml:space="preserve">
-    <value>These bookings exceed the free instances during the blocked time. Choose for each booking whether to keep or cancel it. Nothing is saved before you confirm.</value>
+    <value>These bookings exceed the free instances during the block. Choose for each booking whether to keep or cancel it. Nothing is saved before you confirm.</value>
   </data>
   <data name="Blocked_Conflicts_Choice" xml:space="preserve">
     <value>Booking</value>
@@ -2736,10 +2736,10 @@ your booking was cancelled.
     <value>The affected bookings changed. Check the list again.</value>
   </data>
   <data name="Blocked_Saved" xml:space="preserve">
-    <value>Blocked time saved.</value>
+    <value>Block saved.</value>
   </data>
   <data name="Blocked_SavedCancelled" xml:space="preserve">
-    <value>Blocked time saved, {0} booking(s) cancelled.</value>
+    <value>Block saved, {0} booking(s) cancelled.</value>
   </data>
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} is blocked {1}: {2}</value>
@@ -2847,7 +2847,7 @@ your booking was cancelled.
     <value>This booking belongs to an event. Change or cancel the event instead.</value>
   </data>
   <data name="BlockedTime_Problem_BelongsToEvent" xml:space="preserve">
-    <value>This blocked time belongs to an event. Change or cancel the event instead.</value>
+    <value>This block belongs to an event. Change or cancel the event instead.</value>
   </data>
   <data name="Permission_ManageEvents" xml:space="preserve">
     <value>Manage events</value>
@@ -3522,7 +3522,7 @@ this is a reminder of an event you registered for.
     <value>Clean up data</value>
   </data>
   <data name="Permission_CleanUpData_Description" xml:space="preserve">
-    <value>Delete or anonymize old bookings, events and blocked times. Accounts also need "Manage users", the event log also "View event log".</value>
+    <value>Delete or anonymize old bookings, events and blocks. Accounts also need "Manage users", the event log also "View event log".</value>
   </data>
   <data name="Event_System_DataCleanedUp" xml:space="preserve">
     <value>Cleaned up {Section} before {Cutoff} ({Mode}): {Count} records.</value>
@@ -3549,7 +3549,7 @@ this is a reminder of an event you registered for.
     <value>events</value>
   </data>
   <data name="EventValue_BlockedTimes" xml:space="preserve">
-    <value>blocked times</value>
+    <value>blocks</value>
   </data>
   <data name="EventValue_EventLog" xml:space="preserve">
     <value>event log entries</value>
@@ -3618,13 +3618,13 @@ this is a reminder of an event you registered for.
     <value>Events</value>
   </data>
   <data name="DataCleanup_Section_Events_Help" xml:space="preserve">
-    <value>Events that ended before the date. Anonymize keeps the events and removes participants, answers and reasons from registrations; delete removes the events with registrations, history, bookings and blocked times.</value>
+    <value>Events that ended before the date. Anonymize keeps the events and removes participants, answers and reasons from registrations; delete removes the events with registrations, history, bookings and blocks.</value>
   </data>
   <data name="DataCleanup_Section_BlockedTimes" xml:space="preserve">
-    <value>Blocked times</value>
+    <value>Blocks</value>
   </data>
   <data name="DataCleanup_Section_BlockedTimes_Help" xml:space="preserve">
-    <value>Blocked times that ended before the date. Blocked times of events go with their event.</value>
+    <value>Blocks that ended before the date. Blocks of events go with their event.</value>
   </data>
   <data name="DataCleanup_Section_EventLog" xml:space="preserve">
     <value>Event log</value>

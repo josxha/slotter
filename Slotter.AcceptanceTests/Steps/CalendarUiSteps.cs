@@ -493,7 +493,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         }
     }
 
-    [Then(@"^""([^""]+)"" has 2 rows: 1 with the blocked time and a free row$")]
+    [Then(@"^""([^""]+)"" has 2 rows: 1 with the block and a free row$")]
     public async Task OneBlockedRow(string resource)
     {
         _resource = resource;
@@ -503,7 +503,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(Entries(rows.Nth(1))).ToHaveCountAsync(0);
     }
 
-    [Then(@"^""([^""]+)"" has (\d+) rows with the blocked times? and no free row$")]
+    [Then(@"^""([^""]+)"" has (\d+) rows with the blocks? and no free row$")]
     public async Task BlockedRowsNoFree(string resource, int count)
     {
         var rows = Rows(await driver.PageAsync(), resource);
@@ -543,7 +543,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(Slot(rows, _booked.End)).ToHaveClassAsync(new Regex(@"\bfree\b"));
     }
 
-    [Then(@"^""([^""]+)"" has (\d+) rows with the blocked time, the booking is shown on top of one of them, and there is no free row$")]
+    [Then(@"^""([^""]+)"" has (\d+) rows with the block, the booking is shown on top of one of them, and there is no free row$")]
     public async Task BookingOnTop(string resource, int count)
     {
         var rows = Rows(await driver.PageAsync(), resource);

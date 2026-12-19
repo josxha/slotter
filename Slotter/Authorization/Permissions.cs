@@ -36,7 +36,7 @@ public static class Permissions
     /// <summary>Book shorter than the minimum duration; the violation is only a warning. Guards no page; checked by the booking service.</summary>
     public const string IgnoreMinimumDuration = "IgnoreMinimumDuration";
 
-    /// <summary>Create, change and delete blocked times. Guards <c>/blocked-times</c>; checked by the blocked time service.</summary>
+    /// <summary>Create, change and delete blocked times. Guards <c>/blocks</c>; checked by the blocked time service.</summary>
     public const string ManageBlockedTimes = "ManageBlockedTimes";
 
     /// <summary>Create, change, cancel and delete events. Guards the event pages; checked by the event service.</summary>

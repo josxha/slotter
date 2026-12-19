@@ -15,7 +15,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 
 /// <summary>
 /// Booking emails through <see cref="BookingService"/> and <see cref="BookingReminderService"/>. Users hold "Book resources";
-/// "assistant" and "staff" hold "Book for others", "View bookings" and "Manage blocked times". Bookings are of "Laser cutter" on
+/// "assistant" and "staff" hold "Book for others", "View bookings" and "Manage blocks". Bookings are of "Laser cutter" on
 /// Monday 13:00–14:00 unless a step names a time; "Monday" is today (09:00), lead time is the default 1440 minutes.
 /// </summary>
 [Binding]
@@ -271,7 +271,7 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
         Assert.Contains($"{SlotterDriver.TextIn("en", "Email_BookingCancelled_ActedBy")}: {actor}", mail.TextBody);
     }
 
-    [When(@"^""(\w+)"" saves a blocked time for ""([^""]+)"" with reason ""([^""]+)"" and cancels the conflicting booking of ""(\w+)""$")]
+    [When(@"^""(\w+)"" saves a block for ""([^""]+)"" with reason ""([^""]+)"" and cancels the conflicting booking of ""(\w+)""$")]
     public async Task BlockAndCancel(string actor, string resource, string reason, string userName)
     {
         await BookAsync(userName, driver.Day(2, 13), driver.Day(2, 14), resource);

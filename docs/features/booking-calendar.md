@@ -2,7 +2,7 @@
 
 The booking calendar shows one day or one week with resources as rows and hours as columns. Use it to see when resources are free and to start a booking. Path: **Calendar** (`/calendar`). Every signed-in user sees it; no permission is needed.
 
-![Booking calendar with groups, bookings, a blocked time and free rows](../images/screenshots/calendar.png){ .screenshot }
+![Booking calendar with groups, bookings, a block and free rows](../images/screenshots/calendar.png){ .screenshot }
 
 ## Navigation
 
@@ -11,7 +11,7 @@ The booking calendar shows one day or one week with resources as rows and hours 
 - **Groups** and **Resources**: select resource groups, search and pick single resources, or both, to show only these resources. Without a selection all resources are shown.
 - Day, groups and resources are part of the address, e.g. `/calendar?date=2027-01-04&view=week&group=2&resource=5`, so the view can be bookmarked or shared.
 
-The calendar updates itself: changes by other users (bookings, blocked times, resources, opening hours) appear within a few seconds without reloading, and past time is shaded as it passes.
+The calendar updates itself: changes by other users (bookings, blocks, resources, opening hours) appear within a few seconds without reloading, and past time is shaded as it passes.
 
 The hours shown span the opening hours of all shown resources on that day for any role, in full hours. Entries that reach beyond are cut at the edge and show their full time; only a booking entirely outside these hours extends them. Times outside the opening hours that apply to you are hatched; past times are shaded.
 
@@ -19,7 +19,7 @@ Schedules with a colour (see [Opening hours](opening-hours.md)) show their open 
 
 ## Rows
 
-Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row while an instance is still free. Only its top row is named, with the number of instances, e.g. "Prusa MK4 (2×)". If a blocked time blocks all instances, the free row is left out. The rows do not stand for physical instances; they show how much capacity is still free.
+Resources are sorted by group, then by name. A resource with one instance has one row. A resource with several instances shows its bookings on as few rows as possible, followed by one free row while an instance is still free. Only its top row is named, with the number of instances, e.g. "Prusa MK4 (2×)". If a block blocks all instances, the free row is left out. The rows do not stand for physical instances; they show how much capacity is still free.
 
 Entries in the grid:
 
@@ -28,10 +28,10 @@ Entries in the grid:
 | Your own booking | In its own colour with **My booking** and its time, links to the booking; holders of "View bookings" and administrators see their name instead |
 | Booking of another user | **Booked** and its time; holders of "View bookings" and administrators see the user's name and can open the booking |
 | Buffer time | Marked before or after a booking; these slots are not free |
-| Blocked time | **Blocked** with the public reason; a tooltip shows the blocked instances if not all are blocked |
-| Booking or blocked time of an event | The event name, for everyone; bookings of events have their own colour, blocked resources keep the blocked style. Users who may view the event (holders of "Manage events", participants, and users who may register) open the event page; otherwise the responsible user and holders of "View bookings" open the booking |
+| Block | **Blocked** with the public reason; a tooltip shows the blocked instances if not all are blocked |
+| Booking or block of an event | The event name, for everyone; bookings of events have their own colour, blocked resources keep the blocked style. Users who may view the event (holders of "Manage events", participants, and users who may register) open the event page; otherwise the responsible user and holders of "View bookings" open the booking |
 
-Pointing at or focusing an entry highlights all entries of the same booking, event or blocked time, e.g. both days of a booking over midnight in the week view.
+Pointing at or focusing an entry highlights all entries of the same booking, event or block, e.g. both days of a booking over midnight in the week view.
 
 ## Book from the calendar
 

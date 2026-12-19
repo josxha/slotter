@@ -3,8 +3,8 @@ using Slotter.Bookables;
 namespace Slotter.BlockedTimes;
 
 /// <summary>
-/// A period in which resources are not bookable. <see cref="Start"/> and <see cref="End"/> are local wall-clock times of the
-/// installation time zone (end exclusive); other timestamps are UTC.
+/// A period in which resources are not bookable; the UI and the specs call it a block. <see cref="Start"/> and <see cref="End"/>
+/// are local wall-clock times of the installation time zone (end exclusive); other timestamps are UTC.
 /// </summary>
 public class BlockedTime
 {

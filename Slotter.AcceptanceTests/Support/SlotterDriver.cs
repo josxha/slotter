@@ -631,13 +631,13 @@ public sealed class SlotterDriver
         _users[userName] = await db.Users.AsNoTracking().SingleAsync(u => u.UserName == userName);
     }
 
-    /// <summary>The permission constant for a name as the specs write it, e.g. "book resources" or "View bookings".</summary>
-    public static string Permission(string name)
-    {
-        var key = name.Replace(" ", "");
-        return Permissions.All.SingleOrDefault(p => p.Equals(key, StringComparison.OrdinalIgnoreCase))
-               ?? throw new ArgumentException($"Unknown permission \"{name}\".");
-    }
+    /// <summary>
+    /// The permission constant for a name as the specs write it, e.g. "book resources" or "View bookings": the permission whose English
+    /// UI name it is, ignoring case.
+    /// </summary>
+    public static string Permission(string name) =>
+        Permissions.All.SingleOrDefault(p => TextIn("en", $"Permission_{p}").Equals(name, StringComparison.OrdinalIgnoreCase))
+        ?? throw new ArgumentException($"Unknown permission \"{name}\".");
 
     /// <summary>Creates resource <paramref name="name"/> (1 instance, 30-minute slots, 5.00 per hour) open Monday–Friday 12:00–18:00.</summary>
     /// <remarks>

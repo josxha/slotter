@@ -39,7 +39,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver)
         await cutoff.PressAsync("Tab");
     }
 
-    [When(@"^the user runs the blocked times section with (\d+) affected records and confirms$")]
+    [When(@"^the user runs the blocks section with (\d+) affected records and confirms$")]
     public async Task RunAndConfirm(int count)
     {
         var dialog = await RunAsync(count);

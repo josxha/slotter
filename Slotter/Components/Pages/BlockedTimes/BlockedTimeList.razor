@@ -1,4 +1,4 @@
-@page "/blocked-times"
+@page "/blocks"
 @inject BlockedTimeService Service
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
@@ -10,7 +10,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Blocked_List_Title"]</MudText>
-    <MudButton Href="blocked-times/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+    <MudButton Href="blocks/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
         @L["Blocked_List_New"]
     </MudButton>
 </MudStack>
@@ -53,13 +53,13 @@ else if (items.Count == 0)
 else
 {
     <MudDataGrid T="BlockedTimeSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
-                 data-testid="blocked-times">
+                 data-testid="blocks">
         <Columns>
             <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Period"]" SortBy="b => b.Start">
                 <CellTemplate>
                     @if (context.Item.Event is null)
                     {
-                        <MudLink Href="@($"blocked-times/{context.Item.Id}")">@BlockedTimeFormat.Period(context.Item.Start, context.Item.End, L)</MudLink>
+                        <MudLink Href="@($"blocks/{context.Item.Id}")">@BlockedTimeFormat.Period(context.Item.Start, context.Item.End, L)</MudLink>
                     }
                     else
                     {
@@ -109,8 +109,8 @@ else
                             <MudIconButton OnClick="() => EndNowAsync(context.Item)" Icon="@Icons.Material.Filled.StopCircle" aria-label="@L["Blocked_EndNow"]"
                                            title="@L["Blocked_EndNow"]" Size="Size.Small"/>
                         }
-                        <CopyButton Href="@($"blocked-times/new?copy={context.Item.Id}")"/>
-                        <MudIconButton Href="@($"blocked-times/{context.Item.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                        <CopyButton Href="@($"blocks/new?copy={context.Item.Id}")"/>
+                        <MudIconButton Href="@($"blocks/{context.Item.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
                         <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                        aria-label="@L["Res_Delete"]" Size="Size.Small"/>
                     }

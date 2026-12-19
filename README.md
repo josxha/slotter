@@ -6,7 +6,7 @@
 
 Open source booking system for shared resources such as machines and rooms.
 
-Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, booking calendar, blocked times, events, event log and email are implemented.
+Status: early development. Opening hours, roles and permissions, resources with groups and options, bookings, booking calendar, blocks, events, event log and email are implemented.
 
 Documentation: https://josxha.github.io/slotter/
 
@@ -21,13 +21,13 @@ Documentation: https://josxha.github.io/slotter/
 - Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups and reusable options such as materials.
 - Bookings of one resource in steps (a resource or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per resource, changes by staff, list of all bookings and change history per booking.
 - Booking fields per resource or group, asked when booking or as feedback after the booking (e.g. a checklist of returned parts); staff complete bookings.
-- Booking calendar: one day of all resources with bookings, blocked times and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
-- Blocked times: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
+- Booking calendar: one day of all resources with bookings, blocks and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
+- Blocks: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy and cancel with reason. Users register themselves, optionally restricted to roles and with questions; organizers mark payments and completion, which can grant a role.
 - Home page with your bookings and events of the next 4 weeks and quick actions; visitors see upcoming open events.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
-- Data cleanup: delete or anonymize old accounts, bookings, events, blocked times and event log entries before a date; deleted accounts leave anonymized usage data.
+- Data cleanup: delete or anonymize old accounts, bookings, events, blocks and event log entries before a date; deleted accounts leave anonymized usage data.
 - Sign-in with local accounts, LDAP or an OpenID Connect provider.
 - Email over SMTP for account confirmation and password reset.
 - English and German UI.

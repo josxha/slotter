@@ -8,7 +8,7 @@ using Slotter.Events;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The blocked time list: filters, blocked times of events, end now and delete (blocked-times).</summary>
+/// <summary>The blocked time list: filters, blocked times of events, end now and delete (blocks).</summary>
 public sealed class BlockedTimeListPageTests : PageTestContext
 {
     private int _laser;
@@ -53,7 +53,7 @@ public sealed class BlockedTimeListPageTests : PageTestContext
         await SelectAsync(page, "Group", "Printers");
         page.WaitForAssertion(() => Assert.Contains("Toner", Assert.Single(Rows(page))));
         await SelectAsync(page, "Resource", "Laser cutter");
-        page.WaitForAssertion(() => Assert.Contains("No blocked times.", page.Markup));
+        page.WaitForAssertion(() => Assert.Contains("No blocks.", page.Markup));
     }
 
     [Fact]
@@ -79,14 +79,14 @@ public sealed class BlockedTimeListPageTests : PageTestContext
         page.WaitForElement("tbody tr");
 
         await ClickAsync(page, "End now");
-        Assert.Contains("Blocked time ended.", Snackbars());
+        Assert.Contains("Block ended.", Snackbars());
 
         var delete = page.InvokeAsync(() => page.FindAll("tbody tr").Single(r => r.TextContent.Contains("Toner"))
             .QuerySelector("button[aria-label='Delete']")!.ClickAsync(new()));
         await AnswerDialogAsync("Delete");
         await delete;
 
-        Assert.Contains("Blocked time deleted.", Snackbars());
+        Assert.Contains("Block deleted.", Snackbars());
         Assert.False(await DbAsync(db => db.BlockedTimes.AnyAsync(b => b.Reason == "Toner")));
     }
 }

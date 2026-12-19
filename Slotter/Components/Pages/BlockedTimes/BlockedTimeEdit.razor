@@ -1,5 +1,5 @@
-@page "/blocked-times/new"
-@page "/blocked-times/{Id:int}"
+@page "/blocks/new"
+@page "/blocks/{Id:int}"
 @inject BlockedTimeService Service
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
@@ -11,7 +11,7 @@
 <AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudIconButton Href="blocked-times" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudIconButton Href="blocks" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
     <MudText Typo="Typo.h4">@Title</MudText>
 </MudStack>
 
@@ -99,7 +99,7 @@ else if (loaded)
                 {
                     <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@L["Res_Delete"]</MudButton>
                 }
-                <MudButton Href="blocked-times">@L["Res_Form_Back"]</MudButton>
+                <MudButton Href="blocks">@L["Res_Form_Back"]</MudButton>
             </MudStack>
         }
     </MudStack>
@@ -217,7 +217,7 @@ else if (loaded)
 
             var cancelled = choices.Count(c => c.Value);
             Snackbar.Add(cancelled > 0 ? L["Blocked_SavedCancelled", cancelled] : L["Blocked_Saved"], Severity.Success);
-            Navigation.NavigateTo("blocked-times");
+            Navigation.NavigateTo("blocks");
         }
         finally
         {
@@ -248,7 +248,7 @@ else if (loaded)
             yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
         if (confirmed == true && Report(await Service.DeleteAsync((await AuthState).User, current.Id), L["Blocked_Deleted"]))
         {
-            Navigation.NavigateTo("blocked-times");
+            Navigation.NavigateTo("blocks");
         }
     }
 

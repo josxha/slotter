@@ -36,7 +36,7 @@ public sealed class NavMenuTests : IAsyncLifetime
         Assert.Equal(["Users and roles", "System"], categories.Keys);
         Assert.Equal(["roles"], categories["Users and roles"]);
         Assert.Equal(["event-log", "data-cleanup"], categories["System"]);
-        Assert.DoesNotContain("blocked-times", daily);
+        Assert.DoesNotContain("blocks", daily);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class NavMenuTests : IAsyncLifetime
         var (categories, daily) = await MenuAsync(Permissions.ManageBlockedTimes);
 
         Assert.Empty(categories);
-        Assert.Equal(["", "calendar", "bookings", "events", "blocked-times"], daily);
+        Assert.Equal(["", "calendar", "bookings", "events", "blocks"], daily);
     }
 
     [Fact]

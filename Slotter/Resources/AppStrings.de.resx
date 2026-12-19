@@ -2559,25 +2559,25 @@ deine Buchung wurde storniert.
     <value>ab {0} bis auf Weiteres</value>
   </data>
   <data name="Email_BlockedTime" xml:space="preserve">
-    <value>Storniert wegen der Sperrzeit</value>
+    <value>Storniert wegen der Sperrung</value>
   </data>
   <data name="Permission_ManageBlockedTimes" xml:space="preserve">
-    <value>Sperrzeiten verwalten</value>
+    <value>Sperrungen verwalten</value>
   </data>
   <data name="Permission_ManageBlockedTimes_Description" xml:space="preserve">
     <value>Ressourcen für einen Zeitraum sperren und betroffene Buchungen behalten oder stornieren.</value>
   </data>
   <data name="Nav_BlockedTimes" xml:space="preserve">
-    <value>Sperrzeiten</value>
+    <value>Sperrungen</value>
   </data>
   <data name="Event_Resources_BlockedTimeCreated" xml:space="preserve">
     <value>{Actor} hat {Subject} gesperrt ({Interval}): {BlockReason}</value>
   </data>
   <data name="Event_Resources_BlockedTimeChanged" xml:space="preserve">
-    <value>{Actor} hat die Sperrzeit von {Subject} geändert ({Interval}): {Changes}</value>
+    <value>{Actor} hat die Sperrung von {Subject} geändert ({Interval}): {Changes}</value>
   </data>
   <data name="Event_Resources_BlockedTimeDeleted" xml:space="preserve">
-    <value>{Actor} hat die Sperrzeit von {Subject} gelöscht ({Interval}): {BlockReason}</value>
+    <value>{Actor} hat die Sperrung von {Subject} gelöscht ({Interval}): {BlockReason}</value>
   </data>
   <data name="EventDetail_BlockReason" xml:space="preserve">
     <value>Grund</value>
@@ -2586,13 +2586,13 @@ deine Buchung wurde storniert.
     <value>Änderungen</value>
   </data>
   <data name="BlockedTime_Problem_NotAllowed" xml:space="preserve">
-    <value>Sie dürfen keine Sperrzeiten verwalten.</value>
+    <value>Sie dürfen keine Sperrungen verwalten.</value>
   </data>
   <data name="BlockedTime_Problem_NotFound" xml:space="preserve">
-    <value>Sperrzeit nicht gefunden.</value>
+    <value>Sperrung nicht gefunden.</value>
   </data>
   <data name="BlockedTime_Problem_ChangedMeanwhile" xml:space="preserve">
-    <value>Jemand anderes hat diese Sperrzeit geändert. Laden Sie die Seite neu.</value>
+    <value>Jemand anderes hat diese Sperrung geändert. Laden Sie die Seite neu.</value>
   </data>
   <data name="BlockedTime_Problem_NoResource" xml:space="preserve">
     <value>Wählen Sie mindestens eine Ressource.</value>
@@ -2613,19 +2613,19 @@ deine Buchung wurde storniert.
     <value>Geben Sie eine Zahl von 1 bis {1} ein.</value>
   </data>
   <data name="BlockedTime_Problem_NotRunning" xml:space="preserve">
-    <value>Nur eine laufende Sperrzeit kann beendet werden.</value>
+    <value>Nur eine laufende Sperrung kann beendet werden.</value>
   </data>
   <data name="Blocked_List_Title" xml:space="preserve">
-    <value>Sperrzeiten</value>
+    <value>Sperrungen</value>
   </data>
   <data name="Blocked_List_New" xml:space="preserve">
-    <value>Neue Sperrzeit</value>
+    <value>Neue Sperrung</value>
   </data>
   <data name="Blocked_List_Help" xml:space="preserve">
-    <value>Gesperrte Ressourcen können im Zeitraum nicht gebucht werden, zum Beispiel solange eine Maschine defekt ist oder während einer Veranstaltung. Sperrzeiten sind keine Buchungen und zählen nicht als Nutzung.</value>
+    <value>Gesperrte Ressourcen können im Zeitraum nicht gebucht werden, zum Beispiel solange eine Maschine defekt ist oder während einer Veranstaltung. Sperrungen sind keine Buchungen und zählen nicht als Nutzung.</value>
   </data>
   <data name="Blocked_List_Empty" xml:space="preserve">
-    <value>Keine Sperrzeiten.</value>
+    <value>Keine Sperrungen.</value>
   </data>
   <data name="Blocked_Filter_Period" xml:space="preserve">
     <value>Zeitraum</value>
@@ -2661,16 +2661,16 @@ deine Buchung wurde storniert.
     <value>Jetzt beenden</value>
   </data>
   <data name="Blocked_Ended" xml:space="preserve">
-    <value>Sperrzeit beendet.</value>
+    <value>Sperrung beendet.</value>
   </data>
   <data name="Blocked_Delete_Title" xml:space="preserve">
-    <value>Sperrzeit löschen</value>
+    <value>Sperrung löschen</value>
   </data>
   <data name="Blocked_Delete_Confirm" xml:space="preserve">
-    <value>Sperrzeit von {0} ({1}) löschen?</value>
+    <value>Sperrung von {0} ({1}) löschen?</value>
   </data>
   <data name="Blocked_Deleted" xml:space="preserve">
-    <value>Sperrzeit gelöscht.</value>
+    <value>Sperrung gelöscht.</value>
   </data>
   <data name="Blocked_AllInstances" xml:space="preserve">
     <value>Alle Instanzen</value>
@@ -2703,16 +2703,16 @@ deine Buchung wurde storniert.
     <value>Wird Nutzern auf der Buchungsseite angezeigt.</value>
   </data>
   <data name="Blocked_Form_TitleNew" xml:space="preserve">
-    <value>Neue Sperrzeit</value>
+    <value>Neue Sperrung</value>
   </data>
   <data name="Blocked_Form_TitleEdit" xml:space="preserve">
-    <value>Sperrzeit bearbeiten</value>
+    <value>Sperrung bearbeiten</value>
   </data>
   <data name="Blocked_Conflicts_Title" xml:space="preserve">
     <value>Betroffene Buchungen</value>
   </data>
   <data name="Blocked_Conflicts_Help" xml:space="preserve">
-    <value>Diese Buchungen überschreiten während der Sperrzeit die freien Instanzen. Wählen Sie je Buchung, ob sie bleibt oder storniert wird. Vor der Bestätigung wird nichts gespeichert.</value>
+    <value>Diese Buchungen überschreiten während der Sperrung die freien Instanzen. Wählen Sie je Buchung, ob sie bleibt oder storniert wird. Vor der Bestätigung wird nichts gespeichert.</value>
   </data>
   <data name="Blocked_Conflicts_Choice" xml:space="preserve">
     <value>Buchung</value>
@@ -2736,10 +2736,10 @@ deine Buchung wurde storniert.
     <value>Die betroffenen Buchungen haben sich geändert. Prüfen Sie die Liste erneut.</value>
   </data>
   <data name="Blocked_Saved" xml:space="preserve">
-    <value>Sperrzeit gespeichert.</value>
+    <value>Sperrung gespeichert.</value>
   </data>
   <data name="Blocked_SavedCancelled" xml:space="preserve">
-    <value>Sperrzeit gespeichert, {0} Buchung(en) storniert.</value>
+    <value>Sperrung gespeichert, {0} Buchung(en) storniert.</value>
   </data>
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} ist gesperrt {1}: {2}</value>
@@ -2847,7 +2847,7 @@ deine Buchung wurde storniert.
     <value>Diese Buchung gehört zu einer Veranstaltung. Ändere oder sage stattdessen die Veranstaltung ab.</value>
   </data>
   <data name="BlockedTime_Problem_BelongsToEvent" xml:space="preserve">
-    <value>Diese Sperrzeit gehört zu einer Veranstaltung. Ändere oder sage stattdessen die Veranstaltung ab.</value>
+    <value>Diese Sperrung gehört zu einer Veranstaltung. Ändere oder sage stattdessen die Veranstaltung ab.</value>
   </data>
   <data name="Permission_ManageEvents" xml:space="preserve">
     <value>Veranstaltungen verwalten</value>
@@ -3522,7 +3522,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Daten aufräumen</value>
   </data>
   <data name="Permission_CleanUpData_Description" xml:space="preserve">
-    <value>Alte Buchungen, Veranstaltungen und Sperrzeiten löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
+    <value>Alte Buchungen, Veranstaltungen und Sperrungen löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
   </data>
   <data name="Event_System_DataCleanedUp" xml:space="preserve">
     <value>{Section} vor dem {Cutoff} aufgeräumt ({Mode}): {Count} Datensätze.</value>
@@ -3549,7 +3549,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Veranstaltungen</value>
   </data>
   <data name="EventValue_BlockedTimes" xml:space="preserve">
-    <value>Sperrzeiten</value>
+    <value>Sperrungen</value>
   </data>
   <data name="EventValue_EventLog" xml:space="preserve">
     <value>Einträge im Ereignisprotokoll</value>
@@ -3618,13 +3618,13 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Veranstaltungen</value>
   </data>
   <data name="DataCleanup_Section_Events_Help" xml:space="preserve">
-    <value>Veranstaltungen, die vor dem Datum endeten. Anonymisieren behält die Veranstaltungen und entfernt Teilnehmende, Antworten und Gründe aus den Anmeldungen; Löschen entfernt die Veranstaltungen mit Anmeldungen, Verlauf, Buchungen und Sperrzeiten.</value>
+    <value>Veranstaltungen, die vor dem Datum endeten. Anonymisieren behält die Veranstaltungen und entfernt Teilnehmende, Antworten und Gründe aus den Anmeldungen; Löschen entfernt die Veranstaltungen mit Anmeldungen, Verlauf, Buchungen und Sperrungen.</value>
   </data>
   <data name="DataCleanup_Section_BlockedTimes" xml:space="preserve">
-    <value>Sperrzeiten</value>
+    <value>Sperrungen</value>
   </data>
   <data name="DataCleanup_Section_BlockedTimes_Help" xml:space="preserve">
-    <value>Sperrzeiten, die vor dem Datum endeten. Sperrzeiten von Veranstaltungen gehören zur Veranstaltung.</value>
+    <value>Sperrungen, die vor dem Datum endeten. Sperrungen von Veranstaltungen gehören zur Veranstaltung.</value>
   </data>
   <data name="DataCleanup_Section_EventLog" xml:space="preserve">
     <value>Ereignisprotokoll</value>
