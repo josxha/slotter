@@ -16,7 +16,7 @@ This starts Slotter at http://localhost:8080 with PostgreSQL and [Mailpit](https
 
 ## Install with Docker
 
-Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `v1.2.3`) for releases.
+Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `1.2.3`) and `latest` for releases. `pr-<number>` tags contain unreviewed pull requests and are only for testing.
 
 Slotter needs a PostgreSQL database (tested with version 17). Create an empty database with a UTF-8 locale and a user that owns it; Slotter creates the tables at startup. Under the `C` locale, search ignores case only for ASCII letters (not for umlauts):
 

@@ -17,7 +17,7 @@ Choose where your AI agent works:
 | Examples | A coding agent that works on GitHub repositories in the cloud | A coding agent in your terminal or editor |
 | Setup | A GitHub account connected to the agent | The [tools below](#set-up-your-computer) |
 | The agent | Works on its own copy, pushes a branch and opens a pull request | Works in your copy of the repository |
-| You try the result | By [running the pull request](#try-a-pull-request) with Docker | By [running your copy](#run-your-copy) |
+| You try the result | By [running the pull request](#try-a-pull-request) with Docker (from a fork: [run its branch](#pull-requests-from-forks)) | By [running your copy](#run-your-copy) |
 
 Without write access to this repository, the agent works on your [fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo) and opens the pull request from there.
 
@@ -42,8 +42,10 @@ Every pull request from this repository gets a Docker image `ghcr.io/josxha/slot
     ```powershell
     $env:SLOTTER_IMAGE = "ghcr.io/josxha/slotter:pr-123"
     docker compose down -v
-    docker compose up
+    docker compose up --no-build
     ```
+
+    Afterwards, `Remove-Item Env:SLOTTER_IMAGE` or open a new window, so later commands use the default image again.
 
 === "macOS"
 
@@ -51,19 +53,32 @@ Every pull request from this repository gets a Docker image `ghcr.io/josxha/slot
 
     ```sh
     docker compose down -v
-    SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-123 docker compose up
+    SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-123 docker compose up --no-build
     ```
 
 === "Linux"
 
     ```sh
     docker compose down -v
-    SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-123 docker compose up
+    SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-123 docker compose up --no-build
     ```
 
-Open http://localhost:8080 and register: the first account becomes administrator. Sent emails appear at http://localhost:8025. `docker compose down -v` starts with an empty database; do this before switching to another pull request, as a database cannot go back to an older version. Stop Slotter with ++ctrl+c++.
+Open http://localhost:8080 and register: the first account becomes administrator. Sent emails appear at http://localhost:8025. Stop Slotter with ++ctrl+c++. `docker compose down -v` deletes all data; do this before switching to another pull request, as a database cannot go back to an older version.
 
-Pull requests from forks get no image. Check out their branch and [run your copy](#run-your-copy).
+If the image is not found, the pull request comes from a fork (see below) or its image is still being built; the check "docker" on the pull request shows when it is done.
+
+### Pull requests from forks
+
+Pull requests from forks get no image. Get their branch and build it (example for pull request 123):
+
+```sh
+git fetch origin pull/123/head:pr-123
+git switch pr-123
+docker compose down -v
+docker compose up --build
+```
+
+`git switch main` returns to the main branch.
 
 ## Set up your computer
 
@@ -78,7 +93,7 @@ Only needed to try pull requests or to let an agent work on your computer.
         ```powershell
         winget install Git.Git Docker.DockerDesktop
         # for an agent on your computer:
-        winget install Microsoft.DotNet.SDK.11 OpenJS.NodeJS.LTS
+        winget install Microsoft.DotNet.SDK.11 OpenJS.NodeJS.LTS Microsoft.PowerShell
         ```
 
         Start Docker Desktop once after installing it.
@@ -117,6 +132,7 @@ Only needed to try pull requests or to let an agent work on your computer.
 To run the code in your folder, e.g. a branch your agent is working on, build it with Docker:
 
 ```sh
+docker compose down -v
 docker compose up --build
 ```
 

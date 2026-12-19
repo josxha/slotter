@@ -11,6 +11,12 @@ on:
 env:
   IMAGE: ghcr.io/josxha/slotter
 
+# A newer push to a pull request cancels the older build, so pr-<number> never
+# goes back to an older commit.
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -46,7 +52,8 @@ jobs:
 
       # main, version tags and pull requests from this repository publish the image;
       # pull requests from forks only build it. Reviewers run a pull request with
-      # SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-<number> docker compose up (see CONTRIBUTING.md).
+      # SLOTTER_IMAGE=ghcr.io/josxha/slotter:pr-<number> docker compose up --no-build.
+      # pr-<number> tags stay after merge; maintainers delete old versions in the package settings.
       - name: Build and push
         uses: docker/build-push-action@v7
         with:

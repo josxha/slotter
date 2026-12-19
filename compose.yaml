@@ -9,9 +9,12 @@
 services:
 
   # Slotter at http://localhost:8080.
-  # `docker compose up` pulls the image SLOTTER_IMAGE (default: latest main) and
-  # falls back to a local build; `docker compose up --build` builds this checkout.
+  # `docker compose up` pulls the image SLOTTER_IMAGE (default: latest main); if the
+  # pull fails, it builds this checkout instead. `--no-build` turns that fallback off.
+  # `docker compose up --build` builds this checkout and tags it as SLOTTER_IMAGE;
+  # the next plain `up` replaces it with the pulled image.
   # `docker compose up -d postgres` starts only the database (for `dotnet run`).
+  # `docker compose down -v` deletes all data.
   slotter:
     image: ${SLOTTER_IMAGE:-ghcr.io/josxha/slotter:dev}
     pull_policy: always
@@ -45,7 +48,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - ./data/postgres:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U slotter -d slotter"]
       interval: 2s
@@ -72,3 +75,4 @@ services:
 
 volumes:
   slotter-data:
+  postgres-data:

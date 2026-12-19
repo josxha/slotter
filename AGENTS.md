@@ -46,7 +46,7 @@ Contributors may have little software development experience. The agent leads th
 - `docs/get-started/` (nav "Self-hosting"): trying Slotter, installation, update, configuration, email, backups. One table per configuration section.
 - `docs/development/` (nav "Contributing"): `index.md` holds only what a person does (report, choose cloud or local agent, review, try a pull request, set up the computer with Windows, macOS and Linux tabs); architecture (`architecture.md`, arc42) and decision log (`decisions.md`, append-only, format defined there).
 - `CONTRIBUTING.md`: entry point that directs people to the site and agents to this file; tools, build and test, acceptance tests, change workflow, local services, documentation preview.
-- Screenshots live in `docs/images/screenshots/` (generic demo data). Replace a screenshot when its page changes visibly; screenshots from pull requests (`pr-screenshots` branch) may be reused.
+- Screenshots live in `docs/images/screenshots/` (generic demo data). Full pages are 1280 px wide at 2× scale; cropped sections from pull requests (`pr-screenshots`, 1×) may be reused. Replace a screenshot when its page changes visibly.
 - `docs/index.md`: home page with feature cards and screenshots.
 - `README.md`: overview, feature list, quick start. When a feature is added, update the README feature list, the cards on `docs/index.md` and the table in `docs/features/index.md`; each keeps one sentence per feature and links to the feature page for details.
 
