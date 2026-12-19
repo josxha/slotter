@@ -136,8 +136,9 @@
     "BookingId",
     "Id",
     "OptionName",
+    "Price",
     "PriceMode",
-    "PricePerHour",
+    "PriceUnit",
     "ValueId",
     "ValueName"
   ],
@@ -155,6 +156,7 @@
     "EventId",
     "Id",
     "Note",
+    "PricePerDay",
     "PricePerHour",
     "ReminderSentAt",
     "ResourceId",
@@ -304,8 +306,9 @@
     "Name",
     "NormalizedName",
     "OptionId",
+    "Price",
     "PriceMode",
-    "PricePerHour",
+    "PriceUnit",
     "UsableByAll"
   ],
   "ResourceOptions": [
@@ -338,7 +341,8 @@
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
-    "PricePerHour",
+    "Price",
+    "PriceUnit",
     "SlotMinutes"
   ],
   "UserAttributeValues": [

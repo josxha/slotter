@@ -4,6 +4,7 @@ using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
+using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.OpeningHours;
 using static Microsoft.Playwright.Assertions;
@@ -221,6 +222,37 @@ public sealed class LayoutSteps(SlotterDriver driver)
         var expected = $"{weekday}, {_start.ToString("d. MMMM yyyy", de)}, {start}–{end}";
         await Expect((await driver.PageAsync()).GetByText(expected, new() { Exact = true })).ToBeVisibleAsync();
     }
+
+    // --- Prices with unit ---
+
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per (hour|day)$")]
+    public async Task ResourceWithPrice(string resource, decimal price, string unit) =>
+        await driver.CreateResourceAsync(resource, configure: r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(unit)));
+
+    [Then(@"^the price of ""([^""]+)"" reads ""([^""]+)""$")]
+    public async Task PriceReads(string resource, string text) =>
+        await Expect(ListSteps.Row(await driver.PageAsync(), resource).Locator($"td[data-label='{driver.Text("Res_Col_Price")}']"))
+            .ToHaveTextAsync(text);
+
+    /// <summary>The resource has the price per day; an adding value "Thread" brings the price per hour. The booking belongs to "member1".</summary>
+    [Given(@"^a booking of ""([^""]+)"" with (\d+\.\d\d) per hour and (\d+\.\d\d) per day$")]
+    public async Task BookingWithPrices(string resource, decimal perHour, decimal perDay)
+    {
+        var option = await driver.OptionAsync("Material", new ResourceOptionValue { Name = "Thread", Price = perHour });
+        await driver.CreateResourceAsync(resource, configure: r =>
+        {
+            (r.Price, r.PriceUnit) = (perDay, PriceUnit.Day);
+            r.Options = [new ResourceOptionAssignment { OptionId = option }];
+        });
+        await driver.EnsureUserAsync("member1", Permissions.BookResources);
+        await using var db = await driver.DbAsync();
+        var thread = db.ResourceOptionValues.Single(v => v.OptionId == option).Id;
+        _bookingId = await driver.BookAsync("member1", resource, driver.Day(1, 13), driver.Day(1, 14), valueIds: [thread]);
+    }
+
+    [Then(@"^the price reads ""([^""]+)""$")]
+    public async Task BookingPriceReads(string text) =>
+        await Expect((await driver.PageAsync()).GetByRole(AriaRole.Cell, new() { Name = text, Exact = true })).ToBeVisibleAsync();
 
     private async Task<IPage> OpenAsAuthorizedAsync(string path)
     {

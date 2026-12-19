@@ -308,8 +308,8 @@ public sealed class SlotterDriver
     /// <summary>Resource option <paramref name="name"/> with the values "Standard" and "Premium" (+2.00 per hour), created on first use.</summary>
     public Task<int> OptionAsync(string name) =>
         OptionAsync(name,
-            new ResourceOptionValue { Name = "Standard", PricePerHour = 0m, PriceMode = PriceMode.Adds },
-            new ResourceOptionValue { Name = "Premium", PricePerHour = 2m, PriceMode = PriceMode.Adds });
+            new ResourceOptionValue { Name = "Standard", Price = 0m, PriceMode = PriceMode.Adds },
+            new ResourceOptionValue { Name = "Premium", Price = 2m, PriceMode = PriceMode.Adds });
 
     /// <summary>Resource option <paramref name="name"/> with <paramref name="values"/>, created on first use.</summary>
     public async Task<int> OptionAsync(string name, params ResourceOptionValue[] values)
@@ -414,6 +414,9 @@ public sealed class SlotterDriver
 
     /// <summary>The interval as the app shows it in the UI language.</summary>
     public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
+
+    /// <summary>The interval as booking lists show it in the UI language.</summary>
+    public string ShortPeriod(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.ShortInterval(start, end));
 
     /// <summary>Runs <paramref name="format"/> with the browser's UI culture, for app formatters that read the current culture.</summary>
     public string InUiCulture(Func<string> format)
@@ -670,7 +673,7 @@ public sealed class SlotterDriver
         var resource = new Resource
         {
             Name = name,
-            PricePerHour = 5m,
+            Price = 5m,
             Instances = 1,
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
@@ -685,13 +688,13 @@ public sealed class SlotterDriver
 
     /// <summary>
     /// Books <paramref name="resource"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times),
-    /// booked by <paramref name="bookedBy"/> (default: the user).
+    /// booked by <paramref name="bookedBy"/> (default: the user), with the option values <paramref name="valueIds"/>.
     /// </summary>
     public async Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end, string? bookedBy = null,
-        string? note = null)
+        string? note = null, IReadOnlyList<int>? valueIds = null)
     {
         using var scope = Server.Services.CreateScope();
-        var request = new BookingRequest(User(userName).Id, start, end, Resource(resource), [], note);
+        var request = new BookingRequest(User(userName).Id, start, end, Resource(resource), valueIds ?? [], note);
         var booker = bookedBy is null ? User(userName) : User(bookedBy);
         // A booking in the past is arranged with the clock set back.
         BookingResult? result = null;
@@ -700,6 +703,14 @@ public sealed class SlotterDriver
         Check(result!.Succeeded, $"book {resource}: {string.Join(", ", result.Problems)}");
         LastBookingId = result.Id!.Value;
         return LastBookingId.Value;
+    }
+
+    /// <summary>The next booking gets ID <paramref name="id"/>; IDs of later bookings follow it.</summary>
+    public async Task SetNextBookingIdAsync(int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Slotter.Data.ApplicationDbContext>();
+        await db.Database.ExecuteSqlAsync($"SELECT setval(pg_get_serial_sequence('\"Bookings\"', 'Id'), {id}, false)");
     }
 
     /// <summary>Cancels booking <paramref name="id"/>, as the administrator.</summary>

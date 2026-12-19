@@ -9,6 +9,13 @@ h1:focus {
     max-width: none !important;
 }
 
+/* UnitField (DurationField, PriceField): the unit sits at the right edge of the field, next to the arrow,
+   in the select and in its list. */
+.unit-select .mud-select-input,
+.unit-select-list .mud-list-item-text {
+    text-align: right;
+}
+
 /* Schedule colours (OpeningHoursSchedule.Color), Okabe–Ito hues: a light fill keeps bookings readable, the full colour
    (--oh) marks bands and swatches with a border. Translucent, so that overlapping schedules mix in the calendar. */
 .oh-green { --oh: rgb(0, 158, 115); background: rgba(0, 158, 115, 0.14); }

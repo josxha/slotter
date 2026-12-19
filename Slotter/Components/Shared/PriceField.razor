@@ -1,0 +1,35 @@
+@using Slotter.Bookables
+@using Slotter.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptions<AppOptions> App
+@* A price as an amount and a unit in one field. *@
+
+<UnitField TUnit="PriceUnit" Units="units" Unit="Unit" UnitChanged="UnitChanged" UnitName="UnitName" UnitWidth="8.5rem"
+           UnitAttributes="unitAttributes" Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" Class="price-field">
+    <MudInput T="decimal" InputId="@context" Value="Amount" ValueChanged="AmountChanged" Format="N2" Underline="false"
+              Error="Error" Class="flex-grow-1" InputMode="@(InputMode.@decimal)" aria-describedby="@($"{context}-helper")"
+              Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"/>
+</UnitField>
+
+@code {
+    private static readonly PriceUnit[] units = Enum.GetValues<PriceUnit>();
+    private static readonly Dictionary<string, object?> unitAttributes = new() { ["data-testid"] = "price-unit" };
+
+    [Parameter] public decimal Amount { get; set; }
+
+    [Parameter] public EventCallback<decimal> AmountChanged { get; set; }
+
+    [Parameter] public PriceUnit Unit { get; set; }
+
+    [Parameter] public EventCallback<PriceUnit> UnitChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    private string UnitName(PriceUnit unit) => PriceFormat.UnitName(unit, L);
+}

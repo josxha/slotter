@@ -69,7 +69,7 @@ The form SHALL show one field per booking attribute in configuration order: a te
 - **THEN** an unchecked, required checkbox "I accept the terms of use" with the link is shown
 
 ### Requirement: Live check and price
-The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price per hour of the resource and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
+The edit form SHALL show the result of the rule and conflict check for the current input while staff edit it. The details step of the booking page SHALL show the duration, the price of the booking with its unit and the total price in the configured currency, and the result of the rule check for option values and attributes. Saving SHALL check again on the server; if the time was taken in the meantime, the page SHALL return to the start times without the taken time and without an error message.
 
 #### Scenario: Conflict shown before saving
 - **GIVEN** "Laser cutter" is booked Monday 13:00–14:00
@@ -80,6 +80,12 @@ The edit form SHALL show the result of the rule and conflict check for the curre
 - **GIVEN** the user selected "Laser cutter" Monday 13:00–14:00
 - **WHEN** another user books it first and the user saves
 - **THEN** Monday's start times are shown again without 13:00 and no error message is shown
+
+#### Scenario: Day price in the details step
+- **GIVEN** "Sewing machine" with price 20.00 per day is free Monday 12:00–18:00 for "jdoe"
+- **WHEN** "jdoe" opens the booking page of "Sewing machine" for Monday 12:00–18:00
+- **THEN** the details step shows the price "€20.00 / day"
+- **AND** the details step shows the total "€5.00"
 
 ### Requirement: After saving
 After a successful save the user SHALL be taken to the booking details page with a success message. If the user may not open the booking (see bookings, "View bookings permission"), the calendar SHALL open instead (see "Book for another user").
@@ -204,7 +210,7 @@ For each selected group with at least two resources the user the booking is for 
 - **THEN** no "any" is offered for "Laser"
 
 ### Requirement: Resource choice
-For "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with price per hour, the first preselected. Option values, details and price SHALL then follow for the chosen resource. The booking SHALL contain the chosen resource. If no resource of the group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
+For "any" of a group, the page SHALL show after the start time the resources of the group that are free for the chosen interval, sorted by name with their price and its unit, the first preselected. Option values, details and price SHALL then follow for the chosen resource. The booking SHALL contain the chosen resource. If no resource of the group is free any more when the start time is selected, the page SHALL return to the start times of the day without a message.
 
 #### Scenario: Only free resources
 - **GIVEN** "Prusa MK4" is booked Monday 14:00–15:00 and "Prusa XL" is free
@@ -222,7 +228,7 @@ For "any" of a group, the page SHALL show after the start time the resources of 
 - **THEN** no resource choice is shown and 14:00 is no longer offered
 
 ### Requirement: Blocked times on the booking page
-For the selected resource, or each resource of a selected "any" of a group, the booking page SHALL show the blocked times that overlap the shown month with period ("until further notice" if open) and reason, and the number of blocked instances if not all are blocked. Start times and days SHALL be free only where no blocked time takes the last instance (see bookings).
+For the selected resource, or each resource of a selected "any" of a group, the booking page SHALL show the blocked times that overlap the shown month and block all instances of the resource, with period ("until further notice" if open) and reason. A blocked time of only some instances SHALL NOT be shown, as a booking takes one instance. Start times and days SHALL be free only where no blocked time takes the last instance (see bookings).
 
 #### Scenario: Broken machine
 - **GIVEN** "Laser cutter" is blocked from Monday 08:00 without end with reason "Out of order"
@@ -232,7 +238,7 @@ For the selected resource, or each resource of a selected "any" of a group, the 
 #### Scenario: One of two printers blocked
 - **GIVEN** "Prusa MK4" with 2 instances has a blocked time with 1 instance Monday 08:00–18:00 with reason "Maintenance"
 - **WHEN** "jdoe" selects "Prusa MK4"
-- **THEN** the note names "1 of 2 instances blocked"
+- **THEN** no note about a blocked time is shown and Monday is selectable
 
 ### Requirement: Preselected interval
 `/book?resource={id}&start={start}&end={end}` (local times, ISO 8601) SHALL preselect the resource, the duration end − start, the day and the start time, and show the details step. If the interval is not a free start time for this duration (see Start times), the page SHALL show the start times of that day with this duration instead, without error message. Invalid or past values SHALL be ignored.
@@ -314,3 +320,61 @@ The details page and the views "My bookings" and "All bookings" SHALL show the p
 - **GIVEN** "jdoe" has a paid booking
 - **WHEN** "jdoe" opens `/bookings`
 - **THEN** the booking shows "paid"
+
+### Requirement: Booking ID and interval in lists
+The view "All bookings" SHALL show the ID of each booking; "My bookings" SHALL NOT show it. The booking details page SHALL show the ID to every user who may open it. The text search of "All bookings" SHALL also find a booking by its ID. Both views SHALL show each interval as date, start time and end time in the short format of the UI language, e.g. "14.01.2030 09:00–11:00" in German, and with the end date if the booking ends on a later day, e.g. "14.01.2030 09:00 – 15.01.2030 11:00".
+
+#### Scenario: No ID in my bookings
+- **GIVEN** "jdoe" has a booking with ID 42
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the booking does not show its ID
+
+#### Scenario: ID in all bookings
+- **GIVEN** "desk" holds "View bookings" and bookings with ID 42 and 43 exist
+- **WHEN** "desk" opens "All bookings"
+- **THEN** the bookings show the IDs 42 and 43
+
+#### Scenario: ID on the details page
+- **GIVEN** "jdoe" has a booking with ID 42
+- **WHEN** "jdoe" opens its details page
+- **THEN** the details page shows the ID 42
+
+#### Scenario: Search by ID
+- **GIVEN** "desk" holds "View bookings" and bookings with ID 42 and 43 exist
+- **WHEN** "desk" searches "42" in "All bookings"
+- **THEN** only the booking with ID 42 is listed
+
+#### Scenario: Interval on one day
+- **GIVEN** the UI language is German
+- **AND** "jdoe" has a booking Monday 14 January 2030 09:00–11:00
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the booking shows "14.01.2030 09:00–11:00"
+
+#### Scenario: Interval over two days
+- **GIVEN** the UI language is German
+- **AND** "jdoe" has a booking from Monday 14 January 2030 09:00 to Tuesday 15 January 2030 11:00
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the booking shows "14.01.2030 09:00 – 15.01.2030 11:00"
+
+### Requirement: Start times over several days
+A start time whose end lies on a later day SHALL show the end with abbreviated weekday and date without year, e.g. "09:00 – Mi. 16.01. 09:00" in German. Start times that end on the same day SHALL show only the times, without spaces around the dash; an end with a date SHALL be set off by spaces around the dash, as in the lists.
+
+#### Scenario: Two-day lending
+- **GIVEN** the UI language is German
+- **AND** "Camera" (slot 60) is open around the clock
+- **WHEN** the user selects "Camera", 48 hours and Monday 14 January 2030
+- **THEN** the start time 09:00 reads "09:00 – Mi. 16.01. 09:00"
+
+### Requirement: Notices on the booking page
+Blocked times and events shown on the booking page (see "Blocked times on the booking page") SHALL be shown as information. A notice SHALL be shown as a warning only while the selected start time and duration overlap it and it concerns the resource of the booking: the selected resource or, with "any" of a group, the resource chosen for the booking. Notices of the other resources of the group, and all notices of the group before a resource is chosen, SHALL stay information.
+
+#### Scenario: Notice without conflict
+- **GIVEN** "Laser cutter" is blocked Tuesday 08:00–18:00 with reason "Maintenance"
+- **WHEN** "jdoe" selects "Laser cutter", 1 hour, Monday and 13:00
+- **THEN** the note about the blocked time is shown as information
+
+#### Scenario: Blocked resource of the group not chosen
+- **GIVEN** "Prusa MK4" is blocked Monday 13:00–14:00 with reason "Maintenance" and "Prusa XL" is free
+- **WHEN** the user with "any" of "3D printing" selects Monday 13:00–14:00
+- **THEN** only "Prusa XL" is offered and preselected
+- **AND** the note about the blocked time is shown as information

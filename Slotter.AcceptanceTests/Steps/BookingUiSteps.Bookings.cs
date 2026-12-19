@@ -40,8 +40,8 @@ public sealed partial class BookingUiSteps
     {
         var rows = MyRows(await driver.PageAsync());
         await Expect(rows).ToHaveCountAsync(2);
-        await Expect(rows.Nth(0)).ToContainTextAsync(driver.Period(At("13:00"), At("14:00")));
-        await Expect(rows.Nth(1)).ToContainTextAsync(driver.Period(At("13:00", 2), At("14:00", 2)));
+        await Expect(rows.Nth(0)).ToContainTextAsync(driver.ShortPeriod(At("13:00"), At("14:00")));
+        await Expect(rows.Nth(1)).ToContainTextAsync(driver.ShortPeriod(At("13:00", 2), At("14:00", 2)));
     }
 
     /// <summary>The bookings are arranged when the page opens (see <see cref="BookingsMadeForOthersHook"/>).</summary>
@@ -51,7 +51,7 @@ public sealed partial class BookingUiSteps
         var page = await driver.PageAsync();
         await Expect(MyRows(page)).ToHaveCountAsync(1);
         await Expect(MyRows(page)).ToContainTextAsync(Prusa);
-        await Expect(MyRows(page)).ToContainTextAsync(driver.Period(At("13:00"), At("14:00")));
+        await Expect(MyRows(page)).ToContainTextAsync(driver.ShortPeriod(At("13:00"), At("14:00")));
         await Expect(page.GetByRole(AriaRole.Tab, new() { Name = driver.Text("MyBookings_All") })).ToHaveCountAsync(0);
     }
 
@@ -107,7 +107,7 @@ public sealed partial class BookingUiSteps
     /// <summary>A one-hour booking of <see cref="Prusa"/> for <paramref name="userName"/> with total 12.00, marked as paid by the administrator if <paramref name="paid"/>.</summary>
     private async Task<int> BookingWithTotalAsync(string userName, string start, bool paid)
     {
-        await driver.CreateResourceAsync(Prusa, configure: r => r.PricePerHour = 12m);
+        await driver.CreateResourceAsync(Prusa, configure: r => r.Price = 12m);
         await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
         var id = await driver.BookAsync(userName, Prusa, At(start), At(start) + TimeSpan.FromHours(1));
         if (paid)
@@ -149,10 +149,6 @@ public sealed partial class BookingUiSteps
 
     [Given(@"^""(\w+)"" has a paid booking$")]
     public Task HasPaidBooking(string userName) => BookingWithTotalAsync(userName, "13:00", paid: true);
-
-    [Then(@"^the booking shows ""([^""]+)""$")]
-    public async Task BookingShowsPayment(string status) =>
-        await Expect(MyRows(await driver.PageAsync()).GetByTestId("booking-payment")).ToHaveTextAsync(status);
 
     /// <summary>The spec writes line breaks as "\n".</summary>
     [Given(@"^a history entry where the note changed from ""([^""]+)"" to ""([^""]+)""$")]
@@ -205,6 +201,102 @@ public sealed partial class BookingUiSteps
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToHaveCountAsync(0);
         await Expect(page.GetByText(driver.Text("Booking_Edit"), new() { Exact = true })).ToHaveCountAsync(0);
     }
+
+    [Given(@"^""(\w+)"" has a booking with ID (\d+)$")]
+    public async Task BookingWithId(string userName, int id)
+    {
+        await driver.CreateResourceAsync(Prusa);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        await driver.SetNextBookingIdAsync(id);
+        Assert.Equal(id, await driver.BookAsync(userName, Prusa, At("13:00"), At("14:00")));
+    }
+
+    /// <summary>Both bookings are for "jdoe", today, one after the other.</summary>
+    [Given(@"^""(\w+)"" holds ""([^""]+)"" and bookings with ID (\d+) and (\d+) exist$")]
+    public async Task ViewerAndBookingIds(string viewer, string permission, int first, int second)
+    {
+        Assert.Equal(first + 1, second);
+        await driver.CreateUserAsync(viewer, [SlotterDriver.Permission(permission)], act: false);
+        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        await driver.CreateResourceAsync(Prusa);
+        await driver.SetNextBookingIdAsync(first);
+        Assert.Equal(first, await driver.BookAsync("jdoe", Prusa, At("13:00"), At("14:00")));
+        Assert.Equal(second, await driver.BookAsync("jdoe", Prusa, At("14:00"), At("15:00")));
+    }
+
+    [When(@"^""(\w+)"" opens ""All bookings""$")]
+    public async Task OpensAllBookings(string userName)
+    {
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/bookings");
+        await page.GetByRole(AriaRole.Tab, new() { Name = driver.Text("MyBookings_All") }).ClickAsync();
+        await Expect(AllRows(page)).ToHaveCountAsync(2);
+    }
+
+    [When(@"^""(\w+)"" searches ""([^""]+)"" in ""All bookings""$")]
+    public async Task SearchesAllBookings(string userName, string text)
+    {
+        await OpensAllBookings(userName);
+        await (await driver.PageAsync()).GetByLabel(driver.Text("AllBookings_Search")).FillAsync(text);
+    }
+
+    [Then(@"^the bookings show the IDs (\d+) and (\d+)$")]
+    public async Task BookingsShowIds(int first, int second) =>
+        await Expect(Cell(AllRows(await driver.PageAsync()), "Booking_Field_Id"))
+            .ToHaveTextAsync([first.ToString(System.Globalization.CultureInfo.InvariantCulture), second.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+
+    [Then(@"^only the booking with ID (\d+) is listed$")]
+    public async Task OnlyBookingWithId(int id)
+    {
+        var rows = AllRows(await driver.PageAsync());
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(Cell(rows, "Booking_Field_Id")).ToHaveTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The list has no ID column, and no cell holds the ID alone.</summary>
+    [Then(@"^the booking does not show its ID$")]
+    public async Task BookingShowsNoId()
+    {
+        var page = await driver.PageAsync();
+        var rows = MyRows(page);
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(page.Locator(".mud-table").First.Locator("th").GetByText(driver.Text("Booking_Field_Id"), new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Cell(rows, "Booking_Field_Id")).ToHaveCountAsync(0);
+        await Expect(rows.Locator("td").GetByText(driver.LastBookingId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), new() { Exact = true }))
+            .ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the details page shows the ID (\d+)$")]
+    public async Task DetailsShowId(int id)
+    {
+        var row = (await driver.PageAsync()).GetByTestId("booking-id");
+        await Expect(row.Locator("th")).ToHaveTextAsync(driver.Text("Booking_Field_Id"));
+        await Expect(row.Locator("td")).ToHaveTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The spec names the app's Monday; the resource is open around the clock.</summary>
+    [Given(@"^""(\w+)"" has a booking (\w+ \d+ \w+ \d{4}) (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task BookingOnDay(string userName, string day, string start, string end) => BookingFromTo(userName, day, start, day, end);
+
+    [Given(@"^""(\w+)"" has a booking from (\w+ \d+ \w+ \d{4}) (\d\d:\d\d) to (\w+ \d+ \w+ \d{4}) (\d\d:\d\d)$")]
+    public async Task BookingFromTo(string userName, string startDay, string start, string endDay, string end)
+    {
+        await AroundTheClockAsync(Prusa);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        await driver.BookAsync(userName, Prusa, SpecDay(startDay) + TimeSpan.Parse(start), SpecDay(endDay) + TimeSpan.Parse(end));
+    }
+
+    /// <summary>The own booking shows <paramref name="text"/> as a whole value, e.g. its interval or its payment status.</summary>
+    [Then(@"^the booking shows ""([^""]+)""$")]
+    public async Task BookingShows(string text)
+    {
+        var rows = MyRows(await driver.PageAsync());
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows.GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>The cell of the column titled with resx key <paramref name="label"/>.</summary>
+    private ILocator Cell(ILocator rows, string label) => rows.Locator($"td[data-label='{driver.Text(label)}']");
 
     /// <summary>Rows of the own bookings: the first table, before the event registrations and the view "All bookings".</summary>
     private static ILocator MyRows(IPage page) => page.Locator(".mud-table").First.Locator("tbody tr");

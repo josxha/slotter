@@ -7,11 +7,19 @@ Defines bookable resources, their prices, who may book them for themselves or fo
 ## Requirements
 
 ### Requirement: Resource data
-A resource SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters), a price per hour (≥ 0, at most 2 decimals, default 0), a number of instances (1–100, default 1), a slot length and an optional minimum booking duration.
+A resource SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters), a price (≥ 0, at most 2 decimals, default 0) with the price unit "per hour" (default) or "per day", a number of instances (1–100, default 1), a slot length and an optional minimum booking duration.
 
 #### Scenario: Create a resource
 - **WHEN** an authorized user saves "Laser cutter" with price 5.00, 1 instance, slot length 30 minutes and default schedule "Lab"
 - **THEN** the resource "Laser cutter" exists with these values
+
+#### Scenario: Price per day
+- **WHEN** an authorized user saves "Sewing machine" with price 20.00 per day
+- **THEN** the resource "Sewing machine" has the price 20.00 per day
+
+#### Scenario: Price unit by default
+- **WHEN** an authorized user saves "Sewing machine" with price 2.00 and no price unit
+- **THEN** the resource "Sewing machine" has the price 2.00 per hour
 
 #### Scenario: Duplicate name
 - **GIVEN** a resource "Laser cutter"
@@ -23,7 +31,7 @@ A resource SHALL have a name (required, at most 100 characters after trimming, u
 - **THEN** the save is rejected with a message at the price
 
 ### Requirement: Slot length and minimum duration
-The slot length SHALL be between 5 and 240 minutes and divide 1440 without remainder. The minimum booking duration SHALL be empty (one slot) or a multiple of the slot length.
+The slot length SHALL be between 5 minutes and 1 day (1440 minutes) and divide 1440 without remainder. The minimum booking duration SHALL be empty (one slot) or a multiple of the slot length.
 
 #### Scenario: Invalid slot length
 - **WHEN** a resource is saved with slot length 25 minutes
@@ -32,6 +40,20 @@ The slot length SHALL be between 5 and 240 minutes and divide 1440 without remai
 #### Scenario: Minimum duration not a multiple
 - **WHEN** a resource with slot length 30 minutes is saved with minimum duration 45 minutes
 - **THEN** the save is rejected with a message at the minimum duration
+
+#### Scenario: Slot length of one day
+- **WHEN** a resource is saved with slot length 1440 minutes
+- **THEN** the save succeeds
+
+#### Scenario: Lent by the day
+- **GIVEN** "Sewing machine" with slot length 1440 minutes and "Lab" open every day 00:00–24:00
+- **WHEN** the interval Monday 00:00 to Tuesday 00:00 is checked
+- **THEN** no violation is reported
+
+#### Scenario: Day slots start at midnight
+- **GIVEN** the same resource
+- **WHEN** the interval Monday 10:00 to Tuesday 10:00 is checked
+- **THEN** only "not on a slot boundary" is reported
 
 ### Requirement: Default schedule
 Every resource SHALL reference exactly one opening hours schedule as its default schedule.
@@ -128,8 +150,8 @@ An interval SHALL fit the opening hours if it satisfies the end rule for at leas
 - **WHEN** a holder of "Staff" checks Monday 08:00–09:00
 - **THEN** the interval fits the opening hours
 
-### Requirement: Price per hour of a booking
-For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour: the resource price, replaced by the price of a selected value with mode "replaces", plus the prices of all selected values with mode "adds", and 0 if this sum is negative.
+### Requirement: Prices per hour and per day of a booking
+For a resource and the selected option values (at most one per assigned option), the system SHALL return the price per hour and the price per day. The base price is the resource price, replaced by the price of a selected value with mode "replaces", with the unit of that price. The base price and the prices of all selected values with mode "adds" SHALL each add to the sum of their unit. Each sum SHALL be 0 if it is negative.
 
 #### Scenario: No value
 - **GIVEN** "3D printer" with price 1.00
@@ -155,6 +177,31 @@ For a resource and the selected option values (at most one per assigned option),
 - **GIVEN** "3D printer" with price 1.00 and "Free" -2.00 (adds)
 - **WHEN** the price per hour with "Free" is requested
 - **THEN** it is 0.00
+
+#### Scenario: Day price without value
+- **GIVEN** "Sewing machine" with price 20.00 per day
+- **WHEN** the price per day without option values is requested
+- **THEN** it is 20.00
+
+#### Scenario: Value replaces with another unit
+- **GIVEN** "Sewing machine" with price 0.50 per hour and "Lending" 5.00 per day (replaces)
+- **WHEN** the price per day with "Lending" is requested
+- **THEN** it is 5.00
+
+#### Scenario: No hourly price left after replacing
+- **GIVEN** the same resource
+- **WHEN** the price per hour with "Lending" is requested
+- **THEN** it is 0.00
+
+#### Scenario: Value adds in another unit
+- **GIVEN** "Sewing machine" with price 20.00 per day and "Thread" 0.50 per hour (adds)
+- **WHEN** the price per hour with "Thread" is requested
+- **THEN** it is 0.50
+
+#### Scenario: Discount only reduces its unit
+- **GIVEN** "Sewing machine" with price 20.00 per day and "Member" -1.00 per hour (adds)
+- **WHEN** the price per day with "Member" is requested
+- **THEN** it is 20.00
 
 ### Requirement: Booking rule check
 For the booking user, the user the booking is for, a resource, an interval (start inclusive, end exclusive) and the selected option values, the system SHALL report every violated rule: book for others, access, self-booking, slot boundary, minimum duration, opening hours, required option, option of this resource, one value per option, value access. An empty result SHALL mean the request satisfies the resource rules.

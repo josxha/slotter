@@ -30,7 +30,7 @@
 
 - [x] 5.1 `docs/features/backups.md`, feature lists in README, `docs/index.md`, `docs/features/index.md`
 - [x] 5.2 Operator page on backups: configuration table (directory, upload limit), file and encryption format, command line, `pg_dump` as safety net, personal data and retention, no configuration in backups
-- [x] 5.3 Decision 048 in `docs/development/decisions.md`; arc42 building block view
+- [x] 5.3 Decision 049 in `docs/development/decisions.md`; arc42 building block view
 - [ ] 5.4 Screenshots for the pull request on `pr-screenshots`
 
 ## Workflow follow-up

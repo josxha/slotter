@@ -1,0 +1,37 @@
+@using Slotter.Time
+@* A duration as a number and a unit in one field, bound to minutes. Empty number = null. *@
+
+<UnitField TUnit="TimeUnit" Units="TimeUnits.All" Unit="input.Unit" UnitChanged="u => MinutesChanged.InvokeAsync(input.SetUnit(u))"
+           UnitName="UnitName" Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" Class="duration-field">
+    <MudInput T="int?" InputType="InputType.Number" InputId="@context" Value="input.Number"
+              ValueChanged="v => MinutesChanged.InvokeAsync(input.SetNumber(v))" Underline="false" Clearable="Clearable"
+              Error="Error" Class="flex-grow-1" min="0" aria-describedby="@($"{context}-helper")"/>
+</UnitField>
+
+@code {
+    private readonly DurationInput input = new();
+
+    [Parameter] public int? Minutes { get; set; }
+
+    [Parameter] public EventCallback<int?> MinutesChanged { get; set; }
+
+    /// <summary>Unit of the field while it is empty and the user has not picked one.</summary>
+    [Parameter] public TimeUnit EmptyUnit { get; set; } = TimeUnit.Hours;
+
+    /// <summary>Value a required field stores for an empty number; the field stays empty while bound to it after the user cleared it.</summary>
+    [Parameter] public int? EmptyValue { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Clearable { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    protected override void OnParametersSet() => input.Show(Minutes, EmptyUnit, EmptyValue);
+
+    private string UnitName(TimeUnit value) => L[$"TimeUnit_{value}"];
+}

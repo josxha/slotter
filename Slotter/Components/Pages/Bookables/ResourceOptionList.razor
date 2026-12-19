@@ -39,7 +39,7 @@ else
                 @foreach (var value in context.Values)
                 {
                     <div>
-                        @value.Name: @CurrencyFormat.Format(value.PricePerHour, App.Value.Currency) (@ResourceText.PriceMode(value.PriceMode, L))
+                        @value.Name: @PriceFormat.Format(value.Price, value.PriceUnit, App.Value.Currency, L) (@ResourceText.PriceMode(value.PriceMode, L))
                         @if (!value.UsableByAll)
                         {
                             <MudText Typo="Typo.caption" Inline="true"> · @L["ResOpt_RestrictedTo", ResourceText.Access(value, L)]</MudText>

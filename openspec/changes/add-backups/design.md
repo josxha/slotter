@@ -29,7 +29,7 @@ Slotter stores all data in PostgreSQL through EF Core (`ApplicationDbContext`). 
 - **Download and upload**: download through an endpoint `GET /backups/files/{name}` (plain) and `POST /backups/files/{name}` (form with password, antiforgery), both behind the policy "Manage backups"; the password never appears in a URL. Upload through `InputFile` streamed into the backup directory as kind "uploaded", limited by `Backups:MaxUploadMegabytes`.
 - **Command line**: `Program.cs` checks `args[0]` for `backup` or `restore`, builds the same service provider without starting the web server, runs migrations and the command, prints a summary and returns an exit code. Manual option parsing; the commands are small.
 - **Permissions and events**: `ManageBackups` and `RestoreBackups` in category "System"; the page uses the policy `ManageOrRestoreBackups`. Event types (category System) `BackupCreated`, `BackupFailed`, `BackupDownloaded`, `BackupDeleted`, `BackupRestored`, `RestoreFailed`, `BackupScheduleChanged`.
-- **Decision log**: entry 048 summarizes format, envelope and matching.
+- **Decision log**: entry 049 summarizes format, envelope and matching.
 
 ## Risks / Trade-offs
 

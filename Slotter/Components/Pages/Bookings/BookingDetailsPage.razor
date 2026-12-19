@@ -75,7 +75,8 @@ else
         <MudPaper Class="pa-4" Outlined="true">
             <MudSimpleTable Dense="true" Elevation="0">
                 <tbody>
-                <tr><th style="width:30%">@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
+                <tr data-testid="booking-id"><th style="width:30%">@L["Booking_Field_Id"]</th><td>@b.Id</td></tr>
+                <tr><th>@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
                 <tr><th>@L["Booking_For"]</th><td>@(details.User?.Display ?? L["Booking_DeletedUser"])</td></tr>
                 <tr><th>@L["Booking_BookedBy"]</th><td>@(details.BookedBy?.Display ?? L["Booking_DeletedUser"]) · @Local(b.CreatedAt)</td></tr>
                 @if (b.ChangedAt is { } changed)
@@ -174,14 +175,14 @@ else
                 <thead>
                 <tr>
                     <th>@L["Book_Resource"]</th>
-                    <th style="text-align:right">@L["Book_PricePerHour"]</th>
+                    <th style="text-align:right">@L["Book_Rate"]</th>
                     <th style="text-align:right">@L["Book_Price"]</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr>
                     <td>@BookingFormat.Resource(b)</td>
-                    <td style="text-align:right">@Money(b.PricePerHour)</td>
+                    <td style="text-align:right">@PriceFormat.Rates(b.PricePerHour, b.PricePerDay, App.Value.Currency, L)</td>
                     <td style="text-align:right">@Money(b.Total)</td>
                 </tr>
                 <tr>

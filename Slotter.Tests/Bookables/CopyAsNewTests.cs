@@ -13,14 +13,16 @@ public class CopyAsNewTests
     private static string[] Properties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.Name).Order().ToArray();
 
-    /// <summary>Copied: taken from the original. Not copied: keys, links to the original, normalized names and navigations.</summary>
+    /// <summary>
+    /// Copied: taken from the original. Not copied: keys, links to the original, normalized names, navigations and input-only lists.
+    /// </summary>
     public static TheoryData<Type, string[], string[]> CopiedTypes => new()
     {
         {
             typeof(Resource),
-            ["Name", "Description", "PricePerHour", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
+            ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "BookingFields"],
-            ["Id", "NormalizedName", "DefaultSchedule", "Group"]
+            ["Id", "NormalizedName", "DefaultSchedule", "Group", "NewOptions"]
         },
         { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
         { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },
@@ -31,7 +33,7 @@ public class CopyAsNewTests
             ["Id", "ResourceId", "ResourceGroupId"]
         },
         { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
-        { typeof(ResourceOptionValue), ["Name", "PricePerHour", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
+        { typeof(ResourceOptionValue), ["Name", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
         { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
         { typeof(AnnouncementRole), ["RoleId"], ["AnnouncementId"] },
@@ -64,5 +66,21 @@ public class CopyAsNewTests
         Assert.NotSame(resource.Roles[0], copy.Roles[0]);
         Assert.Equal((0, (int?)null, "Cost centre"), (copy.BookingFields[0].Id, copy.BookingFields[0].ResourceId, copy.BookingFields[0].Label));
         Assert.NotSame(resource.BookingFields[0].Choices, copy.BookingFields[0].Choices);
+    }
+
+    [Fact]
+    public void Copy_keeps_prices_with_their_units()
+    {
+        var resource = new Resource { Name = "Sewing machine", Price = 20m, PriceUnit = PriceUnit.Day };
+        var option = new ResourceOption
+        {
+            Name = "Booking type",
+            Values = [new ResourceOptionValue { Name = "Lending", Price = 5m, PriceUnit = PriceUnit.Day, PriceMode = PriceMode.Replaces }],
+        };
+
+        var value = option.CopyAsNew("Copy").Values.Single();
+
+        Assert.Equal((20m, PriceUnit.Day), (resource.CopyAsNew("Copy").Price, resource.CopyAsNew("Copy").PriceUnit));
+        Assert.Equal((5m, PriceUnit.Day, PriceMode.Replaces), (value.Price, value.PriceUnit, value.PriceMode));
     }
 }

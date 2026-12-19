@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Slotter.Bookings;
 using Slotter.OpeningHours;
 
@@ -23,6 +24,13 @@ public enum PriceMode
     Replaces,
 }
 
+/// <summary>Unit of a price of a resource or an option value. A day is 24 hours.</summary>
+public enum PriceUnit
+{
+    Hour,
+    Day,
+}
+
 public enum ResourceRoleKind
 {
     /// <summary>Holders have booking access: a booking may be made for them.</summary>
@@ -36,7 +44,7 @@ public class Resource
     public const int DescriptionMaxLength = 2000;
     public const int MaxInstances = 100;
     public const int MinSlotMinutes = 5;
-    public const int MaxSlotMinutes = 240;
+    public const int MaxSlotMinutes = 1440;
     public const int DefaultCancellationDeadlineMinutes = 1440;
     public const int MaxCancellationDeadlineMinutes = 525_600;
     public const int MaxBufferMinutes = 1440;
@@ -50,7 +58,10 @@ public class Resource
 
     public string? Description { get; set; }
 
-    public decimal PricePerHour { get; set; }
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
 
     /// <summary>Number of parallel bookings.</summary>
     public int Instances { get; set; } = 1;
@@ -89,6 +100,10 @@ public class Resource
 
     public List<ResourceRoleSchedule> RoleSchedules { get; set; } = [];
 
+    /// <summary>Options to create and assign (not required) when the resource is saved. Input only, not stored.</summary>
+    [NotMapped]
+    public List<NewResourceOption> NewOptions { get; set; } = [];
+
     /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingField.Position"/>.</summary>
     public List<BookingField> BookingFields { get; set; } = [];
 
@@ -103,7 +118,8 @@ public class Resource
     {
         Name = name,
         Description = Description,
-        PricePerHour = PricePerHour,
+        Price = Price,
+        PriceUnit = PriceUnit,
         Instances = Instances,
         SlotMinutes = SlotMinutes,
         MinDurationMinutes = MinDurationMinutes,
@@ -184,11 +200,28 @@ public class ResourceOption
         Values = Values.Select(v => new ResourceOptionValue
         {
             Name = v.Name,
-            PricePerHour = v.PricePerHour,
+            Price = v.Price,
+            PriceUnit = v.PriceUnit,
             PriceMode = v.PriceMode,
             UsableByAll = v.UsableByAll,
             Roles = v.Roles.Select(r => new ResourceOptionValueRole { RoleId = r.RoleId }).ToList(),
         }).ToList(),
+    };
+}
+
+/// <summary>An option entered in the resource form: name and value names. Values get the default price and are usable by all.</summary>
+public sealed class NewResourceOption
+{
+    public string Name { get; set; } = "";
+
+    public List<string> Values { get; set; } = [];
+
+    /// <summary>Unsaved option with these names, their normalized names and default values.</summary>
+    public ResourceOption ToOption() => new()
+    {
+        Name = Name,
+        NormalizedName = Resource.Normalize(Name),
+        Values = Values.Select(v => new ResourceOptionValue { Name = v, NormalizedName = Resource.Normalize(v) }).ToList(),
     };
 }
 
@@ -205,7 +238,10 @@ public class ResourceOptionValue
 
     public string NormalizedName { get; set; } = "";
 
-    public decimal PricePerHour { get; set; }
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
 
     public PriceMode PriceMode { get; set; }
 

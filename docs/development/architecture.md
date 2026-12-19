@@ -88,7 +88,7 @@ Modules in `Slotter/`:
 | Announcements | `Announcements/` | Announcements on the home page |
 | Home | `Home/` | Home page agenda |
 | Data cleanup | `DataCleanup/` | Anonymize or delete old data |
-| Backups | `Backups/` | Backup files, schedule, restore, maintenance mode, command line ([decision 048](decisions.md#048-logical-backups-as-versioned-ndjson-sections)) |
+| Backups | `Backups/` | Backup files, schedule, restore, maintenance mode, command line ([decision 049](decisions.md#049-logical-backups-as-versioned-ndjson-sections)) |
 | Event log | `EventLog/` | Business events, retention |
 | History | `History/` | Field snapshots and diffs for change histories |
 | Email | `Email/` | Templates and SMTP delivery |

@@ -51,11 +51,11 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     /// <summary>Resource <paramref name="resource"/> with option <paramref name="option"/> and the value <paramref name="value"/> (+0.50 per hour).</summary>
     private async Task ResourceWithValueAsync(string resource, string option, string value, decimal price = 0.5m, decimal resourcePrice = 5m)
     {
-        var optionId = await driver.OptionAsync(option, new ResourceOptionValue { Name = value, PricePerHour = price, PriceMode = PriceMode.Adds },
-            new ResourceOptionValue { Name = "PETG", PricePerHour = 1m, PriceMode = PriceMode.Adds });
+        var optionId = await driver.OptionAsync(option, new ResourceOptionValue { Name = value, Price = price, PriceMode = PriceMode.Adds },
+            new ResourceOptionValue { Name = "PETG", Price = 1m, PriceMode = PriceMode.Adds });
         await ResourceAsync(resource, r =>
         {
-            r.PricePerHour = resourcePrice;
+            r.Price = resourcePrice;
             r.Options = [new ResourceOptionAssignment { OptionId = optionId }];
         });
     }
@@ -343,13 +343,71 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.Equal(total, booking.Total);
     }
 
+    /// <summary>Resource with a price per day whose bookings may end after closing, so that they can last several days.</summary>
+    private async Task DayPriceResourceAsync(string resource, decimal price, IReadOnlyList<ResourceOptionValue>? values = null)
+    {
+        int? optionId = values is { Count: > 0 } ? await driver.OptionAsync("Material", [.. values]) : null;
+        await ResourceAsync(resource, r =>
+        {
+            (r.Price, r.PriceUnit, r.EndRule) = (price, PriceUnit.Day, EndRule.EndMayExceed);
+            if (optionId is { } id)
+            {
+                r.Options = [new ResourceOptionAssignment { OptionId = id }];
+            }
+        });
+    }
+
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per day$")]
+    public Task WithDayPrice(string resource, decimal price) => DayPriceResourceAsync(resource, price);
+
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per day and ""(\w+)"" (\d+\.\d\d) per hour \(adds\)$")]
+    public Task WithDayPriceAndValue(string resource, decimal price, string value, decimal valuePrice) =>
+        DayPriceResourceAsync(resource, price, [new ResourceOptionValue { Name = value, Price = valuePrice, PriceUnit = PriceUnit.Hour }]);
+
+    [Given(@"^""(\w+)"" booked ""([^""]+)"" with price (\d+\.\d\d) per day for (\d+) hours$")]
+    public async Task BookedWithDayPrice(string userName, string resource, decimal price, int hours)
+    {
+        await WithDayPrice(resource, price);
+        await BooksForHours(userName, hours);
+        Saved();
+    }
+
+    [When(@"^""(\w+)"" books it for (\d+) hours$")]
+    public async Task BooksForHours(string userName, int hours) =>
+        await BookAsync(userName, _resource!, service.At("13:00"), service.At("13:00").AddHours(hours));
+
+    [When(@"^""(\w+)"" books it with ""(\w+)"" for (\d+) hours$")]
+    public async Task BooksWithValueForHours(string userName, string value, int hours) =>
+        await BookAsync(userName, (_resource!, value), service.At("13:00"), service.At("13:00").AddHours(hours));
+
+    [Then(@"^the booking shows (\d+\.\d\d) per day and (\d+\.\d\d) in total$")]
+    public Task ShowsDayPrice(decimal perDay, decimal total) => ShowsPrices(0m, perDay, total);
+
+    [Then(@"^the booking shows (\d+\.\d\d) per hour, (\d+\.\d\d) per day and (\d+\.\d\d) in total$")]
+    public async Task ShowsPrices(decimal perHour, decimal perDay, decimal total)
+    {
+        Saved();
+        var booking = (await DetailsAsync(_booking!.Value)).Booking;
+        Assert.Equal((perHour, perDay, total), (booking.PricePerHour, booking.PricePerDay, booking.Total));
+    }
+
+    [When(@"^an administrator changes the price of ""([^""]+)"" to (\d+\.\d\d) per (hour|day)$")]
+    public async Task ChangeResourcePrice(string resource, decimal price, string unit)
+    {
+        var admin = await driver.AdministratorAsync();
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        (loaded.Price, loaded.PriceUnit) = (price, Patterns.PriceUnit(unit));
+        var result = await driver.WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(admin, loaded));
+        Assert.True(result.Succeeded);
+    }
+
     [When(@"^an administrator changes the price of ""(\w+)"" to (\d+\.\d\d)$")]
     public async Task ChangeValuePrice(string value, decimal price)
     {
         var admin = await driver.AdministratorAsync();
         await using var db = await driver.DbAsync();
         var option = await db.ResourceOptions.Include(o => o.Values).AsNoTracking().SingleAsync(o => o.Values.Any(v => v.Name == value));
-        option.Values.Single(v => v.Name == value).PricePerHour = price;
+        option.Values.Single(v => v.Name == value).Price = price;
         var result = await driver.WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(admin, option));
         Assert.True(result.Succeeded);
     }
@@ -455,7 +513,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     {
         var stored = Assert.Single((await DetailsAsync(_booking!.Value)).Booking.Values);
         Assert.Equal(value, stored.ValueName);
-        Assert.Equal(1m, stored.PricePerHour);
+        Assert.Equal(1m, stored.Price);
     }
 
     [Given(@"^""(\w+)"" has a past booking for ""([^""]+)"" with note ""([^""]+)""$")]
@@ -833,7 +891,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     private async Task BookingWithTotalAsync(string userName, decimal total)
     {
         await UserAsync(userName);
-        await ResourceAsync("Laser cutter", r => r.PricePerHour = total);
+        await ResourceAsync("Laser cutter", r => r.Price = total);
         _booking = await driver.BookAsync(userName, "Laser cutter", service.At("13:00", 1), service.At("14:00", 1));
     }
 

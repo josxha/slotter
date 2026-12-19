@@ -39,7 +39,7 @@ A backup is a ZIP file:
 - `manifest.json`: format version, Slotter version, instance id, creation time (UTC), kind, whether passwords were left out, and per section the number of rows and the SHA-256 of its file.
 - `sections/<section>.ndjson`: one JSON object per line, `{"table": "<table>", "row": {<column>: <value>}}`, in an order where referenced rows come first.
 
-Rows hold the columns of the database tables. Slotter reads files of its own and older format versions; a newer format version is rejected. Encrypted downloads (`.zip.enc`) wrap the ZIP file: header `SLOTTERENC`, version, PBKDF2-SHA256 key derivation from the UTF-8 password in Unicode form NFC (600,000 iterations, random salt) and AES-256-GCM in 64 KiB chunks. Details: [decision 048](../development/decisions.md#048-logical-backups-as-versioned-ndjson-sections).
+Rows hold the columns of the database tables. Slotter reads files of its own and older format versions; a newer format version is rejected. Encrypted downloads (`.zip.enc`) wrap the ZIP file: header `SLOTTERENC`, version, PBKDF2-SHA256 key derivation from the UTF-8 password in Unicode form NFC (600,000 iterations, random salt) and AES-256-GCM in 64 KiB chunks. Details: [decision 049](../development/decisions.md#049-logical-backups-as-versioned-ndjson-sections).
 
 ## Database dump
 

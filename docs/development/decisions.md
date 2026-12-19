@@ -344,7 +344,14 @@ Format:
 - Decision: Agents with push access commit screenshots to the orphan branch `pr-screenshots`, one folder per pull request (`<number>/<name>.png`), and embed their `raw.githubusercontent.com` URL with the commit SHA. A changed image gets a new file name, so older embeds keep showing what was reviewed. Agents working from a fork without write access use an orphan branch `pr-screenshots` in the fork and embed the fork's raw URL. Contributors in the browser upload images into the description, as before. The branch is only appended to; nobody force-pushes or rewrites it. Supersedes 042. Alternatives: a branch per pull request (042; many branches to delete), release assets (need a release per pull request), Actions artifacts (cannot be embedded), commits on the feature branch (images end up in `main`).
 - Consequences: One branch instead of one per pull request, nothing to delete after a merge, and embeds stay valid as long as the branch is only appended to. Parallel pushes can be rejected; the pusher rebases and pushes again. A full clone also fetches the screenshots; they stay small (1× scale, cropped), and `git clone --single-branch` skips them. Pruning the branch rewrites its history and breaks embeds in old pull requests. Embeds from a fork break when its owner deletes the fork or the branch; the maintainers cannot prevent that.
 
-## 048 – Logical backups as versioned NDJSON sections
+## 048 – Price unit stored with the price, booking prices per unit
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Resources and option values lent by the day need a price per day (change `price-per-hour-or-day`). A day price stored as an hourly price with 2 decimals is not exact: 10.00 per day is 0.41666… per hour.
+- Decision: `Resource` and `ResourceOptionValue` store `Price` and `PriceUnit` (`Hour`, `Day`, stored as string). A booking stores `PricePerHour` and `PricePerDay`; each booked value keeps its price and unit. `PriceCalculator.Rates` adds the base price (resource or replacing value) and the adding values to the sum of their unit and clamps each sum at 0. The total is price per hour × hours + price per day × days (1 day = 24 hours), rounded once to 2 decimals; the payment filter repeats this condition in SQL through `BookingPrice.HasTotal`. The migration `PriceUnit` renames the price columns and makes existing prices per hour, so stored totals stay the same; its down migration is not supported. Alternatives: convert day prices to hourly prices (inexact), one price with a unit per booking (a booking can combine units), one clamp on the total (shows negative rates and needs the interval).
+- Consequences: A discount in another unit than the base price is ignored where its unit has no price. A booking of a few hours at a day price costs a share of the day; calendar days are not counted.
+
+## 049 – Logical backups as versioned NDJSON sections
 - Date: 2026-12-19
 - Status: Accepted
 - Context: Administrators need scheduled and one-time backups, encrypted downloads and restores of single sections into the same or another installation (issue #144). `pg_dump` restores only whole databases and needs shell access.

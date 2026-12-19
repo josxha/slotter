@@ -37,10 +37,10 @@ public class BookingRulesTests
             Name = "Material",
             Values =
             [
-                new ResourceOptionValue { Id = 11, OptionId = 10, Name = "PLA", PricePerHour = 0.50m },
+                new ResourceOptionValue { Id = 11, OptionId = 10, Name = "PLA", Price = 0.50m },
                 new ResourceOptionValue
                 {
-                    Id = 12, OptionId = 10, Name = "Resin", PricePerHour = 3m, PriceMode = PriceMode.Replaces, UsableByAll = false,
+                    Id = 12, OptionId = 10, Name = "Resin", Price = 3m, PriceMode = PriceMode.Replaces, UsableByAll = false,
                     Roles = [new ResourceOptionValueRole { ValueId = 12, RoleId = "resin" }],
                 },
             ],
@@ -49,7 +49,7 @@ public class BookingRulesTests
         {
             Id = 20,
             Name = "Finish",
-            Values = [new ResourceOptionValue { Id = 21, OptionId = 20, Name = "Sanding", PricePerHour = 0.20m }],
+            Values = [new ResourceOptionValue { Id = 21, OptionId = 20, Name = "Sanding", Price = 0.20m }],
         };
         r.Options.Add(new ResourceOptionAssignment { OptionId = 10, Option = material, Required = true });
         r.Options.Add(new ResourceOptionAssignment { OptionId = 20, Option = finish });

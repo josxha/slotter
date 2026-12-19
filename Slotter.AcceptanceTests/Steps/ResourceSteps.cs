@@ -12,7 +12,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// <summary>
 /// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
 /// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (no group),
-/// all open by the opening hours "Lab", and the option "Material".
+/// all open by the opening hours "Lab". Steps that assign the option "Material" create it.
 /// </summary>
 [Binding]
 [Scope(Feature = "resource-management-ui")]
@@ -129,9 +129,10 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     [When(@"^the user assigns ""([^""]+)"" as required to ""([^""]+)"" and saves$")]
     public async Task AssignOption(string option, string name)
     {
+        await driver.OptionAsync(option);
         var page = await OpenEditAsync(name);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_AddOption") }).ClickAsync();
-        var select = page.GetByLabel(driver.Text("Res_Form_Option")).Last;
+        var select = page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true }).Last;
         await select.ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") }).Last.CheckAsync();
@@ -192,7 +193,64 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task AmountShownAs(string text)
     {
         Assert.Equal(1.5m, _coffeePrice);
-        await Expect(Cell(await driver.PageAsync(), "Coffee machine", "Res_Col_Price")).ToHaveTextAsync(text);
+        // The price follows the amount with its unit, e.g. "1,50 € / Stunde".
+        await Expect(Cell(await driver.PageAsync(), "Coffee machine", "Res_Col_Price")).ToContainTextAsync(text);
+    }
+
+    // --- Price with unit ---
+
+    [Given(@"^((?:""[^""]+"" with price \d+\.\d\d(?: per (?:hour|day))?(?:, | and )?)+)$")]
+    public async Task ResourcesWithPrices(string list)
+    {
+        foreach (Match item in Regex.Matches(list, @"""([^""]+)"" with price (\d+\.\d\d)( per (?:hour|day))?"))
+        {
+            var price = decimal.Parse(item.Groups[2].Value, CultureInfo.InvariantCulture);
+            await driver.CreateResourceAsync(item.Groups[1].Value, configure: r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(item.Groups[3].Value)));
+        }
+    }
+
+    [Given(@"^""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    public async Task HasPrice(string name, decimal price, string unit) =>
+        await driver.CreateResourceAsync(name, configure: r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(unit)));
+
+    [When(@"^the user enters the price (\d+\.\d\d) per (hour|day) for ""([^""]+)"" and saves$")]
+    public async Task EntersPrice(string price, string unit, string name)
+    {
+        await driver.CreateResourceAsync(name);
+        var page = await OpenEditAsync(name);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true }), price);
+        await SelectUnitAsync(page, unit);
+        await SaveSuccessfullyAsync(page);
+    }
+
+    [Then(@"^""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    public async Task HasSavedPrice(string name, decimal price, string unit)
+    {
+        await using var db = await driver.DbAsync();
+        var resource = db.Resources.Single(r => r.Name == name);
+        Assert.Equal((price, Patterns.PriceUnit(unit)), (resource.Price, resource.PriceUnit));
+    }
+
+    [When(@"^the user opens `/resources/new`$")]
+    public async Task OpensNew()
+    {
+        await EnsureCatalogAsync();
+        await driver.ActAsync();
+        await driver.GotoAsync("/resources/new");
+    }
+
+    [Then(@"^the price shows (\d+\.\d\d) per (hour|day)$")]
+    public async Task PriceShows(string price, string unit)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true })).ToHaveValueAsync(price);
+        await Expect(page.GetByTestId("price-unit")).ToHaveValueAsync(driver.Text($"PriceUnit_{Patterns.PriceUnit(unit)}"));
+    }
+
+    private async Task SelectUnitAsync(IPage page, string unit)
+    {
+        await page.GetByTestId("price-unit").ClickAsync();
+        await page.Locator(".mud-popover-open").GetByText(driver.Text($"PriceUnit_{Patterns.PriceUnit(unit)}"), new() { Exact = true }).ClickAsync();
     }
 
     [Then(@"^a success message is shown and the list shows ([\d.]+)$")]
@@ -209,7 +267,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.FieldError(page, SlotField(page)))
-            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
+            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", DurationText(Resource.MinSlotMinutes), DurationText(Resource.MaxSlotMinutes)));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
         await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
     }
@@ -218,7 +276,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task UsesOption(string name, string option)
     {
         var page = await OpenEditAsync(name);
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") })).ToBeCheckedAsync();
     }
 
@@ -241,7 +299,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"/resources/\d+$"));
             await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
-            await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+            await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         }
     }
 
@@ -251,7 +309,6 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         if (driver.ResourceNames.Count == 0)
         {
             await Resources(Catalog.Trim());
-            await driver.OptionAsync("Material");
         }
     }
 
@@ -315,7 +372,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(name, accessRoles: role is null ? null : [role], configure: r =>
         {
             r.GroupId = groupId;
-            r.PricePerHour = price;
+            r.Price = price;
             r.Instances = instances;
         });
         // Price: "5.00" in "€5.00"; the currency format itself is checked by the currency scenarios.

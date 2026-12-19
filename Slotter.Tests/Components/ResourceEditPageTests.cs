@@ -20,7 +20,7 @@ public sealed class ResourceEditPageTests : PageTestContext
         Assert.True((await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User, new ResourceOption
         {
             Name = "Material",
-            Values = [new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m }],
+            Values = [new ResourceOptionValue { Name = "Acrylic", Price = 2m }],
         }))).Succeeded);
     }
 
@@ -91,6 +91,110 @@ public sealed class ResourceEditPageTests : PageTestContext
         var copy = Render();
         Assert.Equal("Laser cutter 2 (copy)", Field(copy, "Name").GetAttribute("value"));
     }
+
+    [Fact]
+    public async Task Durations_are_entered_with_a_unit_and_saved_in_minutes()
+    {
+        await DbAsync(db => db.Resources.Where(r => r.Id == _existing)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.CancellationDeadlineMinutes, 1440).SetProperty(r => r.BufferAfterMinutes, 60)));
+        var page = Render(_existing);
+        Assert.Equal("1", Field(page, "Cancellation deadline").GetAttribute("value"));
+        // The empty minimum duration starts in the unit of the slot length (30 minutes).
+        Assert.Equal(["minutes", "minutes", "days", "minutes", "hours"], UnitTexts(page));
+
+        // Slot length 2 hours, minimum duration 1 day, buffer before 120 minutes; the buffer after keeps its unit hours.
+        await FillAsync(page, "Slot length", "2");
+        await SelectAsync(page, "Unit", "hours", 1);
+        await FillAsync(page, "Minimum duration", "1");
+        await SelectAsync(page, "Unit", "days", 2);
+        await FillAsync(page, "Buffer before", "120");
+        await FillAsync(page, "Buffer after", "2");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await LoadAsync("Laser cutter");
+        Assert.Equal((120, 1440, 120, 120, 1440),
+            (saved.SlotMinutes, saved.MinDurationMinutes, saved.BufferBeforeMinutes, saved.BufferAfterMinutes, saved.CancellationDeadlineMinutes));
+    }
+
+    [Fact]
+    public async Task Slot_length_of_one_day_is_saved()
+    {
+        var page = Render(_existing);
+        var slotUnit = page.Find(".duration-field [role='combobox'][aria-label='Unit']");
+        await page.InvokeAsync(() => slotUnit.Closest(".mud-input-control")!.MouseDownAsync(new()));
+        var popovers = Popovers!;
+        popovers.WaitForAssertion(() => Assert.Equal(["minutes", "hours", "days"], popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())));
+        await page.InvokeAsync(() => popovers.FindAll(".mud-list-item").Single(i => i.TextContent.Trim() == "days").ClickAsync(new()));
+        await FillAsync(page, "Slot length", "1");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        Assert.Equal(1440, (await LoadAsync("Laser cutter")).SlotMinutes);
+    }
+
+    [Fact]
+    public async Task Cleared_fields_are_validated()
+    {
+        var page = Render(_existing);
+        await FillAsync(page, "Slot length", "");
+        await FillAsync(page, "Cancellation deadline", "");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Enter 5 minutes to 1 day that divide", page.Find(".duration-field.mud-input-error").TextContent));
+        Assert.Equal(30, (await LoadAsync("Laser cutter")).SlotMinutes);
+
+        // The cleared slot length stays empty in its unit instead of showing 0 minutes.
+        Assert.Equal("", Field(page, "Slot length").GetAttribute("value") ?? "");
+        Assert.Equal("minutes", UnitTexts(page)[0]);
+    }
+
+    private static List<string> UnitTexts(IRenderedComponent<ResourceEdit> page) =>
+        [.. page.FindAll(".duration-field [role='combobox']").Where(i => i.GetAttribute("aria-label") == "Unit").Select(i => i.GetAttribute("value") ?? "")];
+
+    [Fact]
+    public async Task New_resource_starts_with_a_price_per_hour_and_takes_a_day_price()
+    {
+        var page = Render();
+        Assert.Equal("0.00", Field(page, "Price").GetAttribute("value"));
+        Assert.Equal("per hour", UnitText(page));
+
+        await FillAsync(page, "Name", "Sewing machine");
+        await FillAsync(page, "Price", "20");
+        await SelectAsync(page, "Unit", "per day", 0);
+        await ChooseAsync(page, "All signed-in users");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await LoadAsync("Sewing machine");
+        Assert.Equal((20m, PriceUnit.Day), (saved.Price, saved.PriceUnit));
+    }
+
+    [Fact]
+    public async Task Day_price_is_shown_in_the_form()
+    {
+        var id = await ResourceAsync("Sewing machine", r => (r.Price, r.PriceUnit) = (20m, PriceUnit.Day));
+
+        var page = Render(id);
+
+        Assert.Equal("20.00", Field(page, "Price").GetAttribute("value"));
+        Assert.Equal("per day", UnitText(page));
+    }
+
+    [Fact]
+    public async Task Invalid_price_is_shown_at_the_price_field()
+    {
+        var page = Render();
+        await FillAsync(page, "Name", "Sewing machine");
+        await FillAsync(page, "Price", "-1");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("mud-input-error", page.Find(".price-field .mud-input").ClassName));
+        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "Sewing machine")));
+    }
+
+    private static string? UnitText(IRenderedComponent<ResourceEdit> page) =>
+        page.Find("[role='combobox'][aria-label='Unit']").Closest(".mud-input-control")!.QuerySelector("input")?.GetAttribute("value");
 
     [Fact]
     public void Unknown_resource_is_not_found() =>
