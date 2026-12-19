@@ -64,8 +64,7 @@ public static class ConfigurationExtensions
             .ValidateOnStart();
 
         services.AddOptions<AccountOptions>()
-            .Bind(configuration.GetSection(AccountOptions.SectionName))
-            .ValidateOnStart();
+            .Bind(configuration.GetSection(AccountOptions.SectionName));
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))

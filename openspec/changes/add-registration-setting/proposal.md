@@ -25,5 +25,5 @@ None.
 ## Impact
 
 - New options class bound from section `Accounts`, `appsettings.json`.
-- `Login.razor`, `UserMenu.razor`, `Register.razor`, `ResendEmailConfirmation.razor`.
+- `Login.razor`, `UserMenu.razor`; a middleware in `Program.cs` blocks the registration pages.
 - Unit/bUnit tests, acceptance scenarios, `docs/get-started/configuration.md` (new section "Accounts").

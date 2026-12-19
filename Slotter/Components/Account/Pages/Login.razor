@@ -3,12 +3,11 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
 @using Slotter.Authentication
+@using Slotter.Configuration
 @using Slotter.Data
 @using Slotter.EventLog
-
-@using Microsoft.Extensions.Options
-@using Slotter.Configuration
 
 @inject UserManager<ApplicationUser> UserManager
 @inject SlotterSignInManager SignInManager

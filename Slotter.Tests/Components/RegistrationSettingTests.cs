@@ -28,7 +28,10 @@ public sealed class RegistrationSettingTests : IAsyncLifetime
 
     [Theory]
     [InlineData("/account/register")]
+    [InlineData("/account/register/")]
+    [InlineData("/Account/Register")]
     [InlineData("/account/resend-email-confirmation")]
+    [InlineData("/account/resend-email-confirmation/")]
     public async Task Registration_pages_redirect_to_sign_in(string path)
     {
         var response = await _client.GetAsync(path);
@@ -37,11 +40,13 @@ public sealed class RegistrationSettingTests : IAsyncLifetime
         Assert.Equal("/account/login", new Uri(new Uri("https://localhost"), response.Headers.Location!).AbsolutePath);
     }
 
-    [Fact]
-    public async Task Posted_registration_creates_no_account()
+    [Theory]
+    [InlineData("/account/register")]
+    [InlineData("/account/register/")]
+    public async Task Posted_registration_creates_no_account(string path)
     {
         // The antiforgery token comes from the sign-in page, as the registration page is not shown.
-        var response = await _client.PostFormAsync("/account/register", "register", new()
+        var response = await _client.PostFormAsync(path, "register", new()
         {
             ["Input.Email"] = "anna@example.org",
             ["Input.Password"] = Password,
