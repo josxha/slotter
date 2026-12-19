@@ -101,6 +101,8 @@ public sealed class EventPageTests : PageTestContext
         await EventuallyAsync(() => DbAsync(db => db.Payments.AnyAsync(p => p.EventRegistrationId != null && p.Status == Slotter.Payments.PaymentStatus.Paid)));
 
         var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
+        Dialogs!.WaitForAssertion(() => Assert.NotNull(Dialogs.Find("[data-testid='remove-reason'] textarea, textarea[data-testid='remove-reason']")));
+        await Dialogs.InvokeAsync(() => Dialogs.Find("[data-testid='remove-reason'] textarea, textarea[data-testid='remove-reason']").ChangeAsync(new() { Value = "Did not show up" }));
         await AnswerDialogAsync("Remove participant");
         await remove;
 
@@ -109,6 +111,7 @@ public sealed class EventPageTests : PageTestContext
         var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
         await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
         page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));
+        Assert.Contains("Did not show up", page.Find("[data-testid='participants']").TextContent);
     }
 
     [Fact]
