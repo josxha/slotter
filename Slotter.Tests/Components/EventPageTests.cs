@@ -101,6 +101,8 @@ public sealed class EventPageTests : PageTestContext
         await EventuallyAsync(() => DbAsync(db => db.Payments.AnyAsync(p => p.EventRegistrationId != null && p.Status == Slotter.Payments.PaymentStatus.Paid)));
 
         var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
+        Dialogs!.WaitForAssertion(() => Assert.NotNull(Dialogs.Find("[data-testid='remove-reason'] textarea, textarea[data-testid='remove-reason']")));
+        await Dialogs.InvokeAsync(() => Dialogs.Find("[data-testid='remove-reason'] textarea, textarea[data-testid='remove-reason']").ChangeAsync(new() { Value = "Did not show up" }));
         await AnswerDialogAsync("Remove participant");
         await remove;
 
@@ -109,6 +111,27 @@ public sealed class EventPageTests : PageTestContext
         var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
         await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
         page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));
+        Assert.Contains("Did not show up", page.Find("[data-testid='participants']").TextContent);
+    }
+
+    [Fact]
+    public async Task Cancelled_participant_without_reason_or_email_shows_only_the_status()
+    {
+        var id = await EventAsync();
+        await RegisterAsync(_ben, id);
+        await DbAsync(db => db.Users.Where(u => u.Id == _ben.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Email, (string?)null)));
+        var page = Render(id);
+        page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='participants']").TextContent));
+
+        var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
+        await AnswerDialogAsync("Remove participant");
+        await remove;
+
+        page.WaitForAssertion(() => Assert.Contains("No participants yet.", page.Markup));
+        var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
+        await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
+        page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));
+        Assert.Empty(page.Find("[data-testid='participants'] tbody td").QuerySelectorAll(".mud-typography-caption"));
     }
 
     [Fact]

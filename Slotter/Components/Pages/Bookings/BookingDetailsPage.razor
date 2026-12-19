@@ -8,7 +8,7 @@
 
 <AppPageTitle Title="@L["Booking_Title"]"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="page-header mb-4">
     <MudIconButton Href="bookings" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
     <MudText Typo="Typo.h4" Class="flex-grow-1">@L["Booking_Title"]</MudText>
     @if (details is not null)
@@ -73,7 +73,7 @@ else
             </MudAlert>
         }
         <MudPaper Class="pa-4" Outlined="true">
-            <MudSimpleTable Dense="true" Elevation="0">
+            <MudSimpleTable Dense="true" Elevation="0" Class="details-table">
                 <tbody>
                 <tr data-testid="booking-id"><th style="width:30%">@L["Booking_Field_Id"]</th><td>@b.Id</td></tr>
                 <tr><th>@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
@@ -134,7 +134,7 @@ else
                 }
                 @if (feedback.Count > 0)
                 {
-                    <MudSimpleTable Dense="true" Elevation="0">
+                    <MudSimpleTable Dense="true" Elevation="0" Class="details-table">
                         <tbody>
                         @foreach (var row in feedback)
                         {
