@@ -12,8 +12,9 @@ hide:
 
 **Open source booking system for shared resources such as machines, rooms and equipment.**
 
-[Get started](get-started/index.md){ .md-button .md-button--primary }
-[Features](features/index.md){ .md-button }
+[Features](features/index.md){ .md-button .md-button--primary }
+[Self-hosting](get-started/index.md){ .md-button }
+[Contributing](development/index.md){ .md-button }
 
 </div>
 
@@ -43,7 +44,7 @@ hide:
 
     ---
 
-    See one day of all resources and drag over free times to book.
+    See a day or week of all resources and drag over free times to book.
 
     [Booking calendar](features/booking-calendar.md)
 
@@ -125,7 +126,7 @@ hide:
 
     Run one Docker image with a PostgreSQL database.
 
-    [Get started](get-started/index.md)
+    [Self-hosting](get-started/index.md)
 
 </div>
 
@@ -143,6 +144,10 @@ hide:
 
 </div>
 
-## Where behavior is specified
+## Where to go next
 
-Slotter is built spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specifications in [`openspec/specs/`](https://github.com/josxha/slotter/tree/main/openspec/specs) define the exact behavior. These pages explain how to use and run Slotter and link to the specifications instead of repeating them. How to contribute: [Development](development/index.md).
+- **Find out what Slotter does**: [Features](features/index.md), with screenshots of each page.
+- **Run it for your organization**: [Self-hosting](get-started/index.md) covers trying it locally, installation, configuration, updates and backups.
+- **Improve it**: [Contributing](development/index.md) explains how to report issues, propose changes and try them out. You do not need to be a developer.
+
+Slotter is built spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec): the specifications in [`openspec/specs/`](https://github.com/josxha/slotter/tree/main/openspec/specs) define the exact behavior. These pages explain how to use and run Slotter and link to the specifications for the details.

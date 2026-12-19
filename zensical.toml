@@ -1,5 +1,5 @@
 # Documentation site, built with Zensical (https://zensical.org).
-# Preview: see docs/development/index.md
+# Preview: see CONTRIBUTING.md
 [project]
 site_name = "Slotter"
 site_description = "Open source booking system for shared resources"
@@ -13,12 +13,6 @@ extra_css = ["stylesheets/extra.css"]
 
 nav = [
   { "Home" = "index.md" },
-  { "Get started" = [
-    "get-started/index.md",
-    "get-started/configuration.md",
-    "get-started/email.md",
-    "get-started/backups.md",
-  ] },
   { "Features" = [
     "features/index.md",
     "features/home.md",
@@ -39,7 +33,13 @@ nav = [
     "features/data-cleanup.md",
     "features/backups.md",
   ] },
-  { "Development" = [
+  { "Self-hosting" = [
+    "get-started/index.md",
+    "get-started/configuration.md",
+    "get-started/email.md",
+    "get-started/backups.md",
+  ] },
+  { "Contributing" = [
     "development/index.md",
     "development/architecture.md",
     "development/decisions.md",
@@ -52,6 +52,7 @@ logo = "images/logo.png"
 favicon = "images/favicon.png"
 features = [
   "content.action.edit",
+  "content.tabs.link",
   "content.code.copy",
   "navigation.footer",
   "navigation.indexes",

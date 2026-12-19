@@ -13,7 +13,7 @@ Slotter manages shared resources such as machines and rooms: opening hours, book
 | Priority | Goal | Meaning |
 |---|---|---|
 | 1 | Correctness | Booking rules and capacity hold under concurrent requests; no double booking of an instance. |
-| 2 | Maintainability | Behavior is specified, tested and changeable by contributors with little experience ([change workflow](index.md#change-workflow)). |
+| 2 | Maintainability | Behavior is specified, tested and changeable by contributors with little experience ([contributing](index.md)). |
 | 3 | Usability | Occasional users book without instructions; English and German UI. |
 | 4 | Data protection | Personal data is visible only with permission and can be anonymized or deleted. |
 | 5 | Operability | One container and one PostgreSQL database; configuration by environment variables. |

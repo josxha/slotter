@@ -20,13 +20,6 @@ Links in emails use the instance URL `App:PublicUrl` (e.g. `https://slotter.exam
 
 Failed deliveries appear in the [event log](../features/event-log.md) (category Email).
 
-## Development with Mailpit
+## Test with Mailpit
 
-`compose.yaml` is for test operation: `docker compose up` starts Slotter (http://localhost:8080) and Mailpit; mail is visible at http://localhost:8025.
-
-For `dotnet run`, start Mailpit alone (`docker run -p 8025:8025 -p 1025:1025 axllent/mailpit:v1.34`) and add to `appsettings.Development.json`:
-
-```json
-"Email": { "Enabled": true, "Host": "localhost", "Port": 1025, "Security": "None", "FromAddress": "slotter@localhost" },
-"App": { "PublicUrl": "http://localhost:5147/" }
-```
+[Mailpit](https://mailpit.axllent.org/) catches email instead of delivering it. `docker compose up` in a checkout of Slotter starts it next to Slotter (see [Try it locally](index.md#try-it-locally)); sent email is visible at http://localhost:8025.

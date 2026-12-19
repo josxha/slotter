@@ -1,47 +1,24 @@
 # Blocks
 
-A block makes resources unavailable for a period, for example while a machine is broken, in maintenance or used for an event. Blocks are not bookings: they have no price or user, send no emails and do not count as usage. Path: **Blocks** in the main navigation (`/blocks`). Requires the permission "Manage blocks"; "Manage resources" is not enough.
+A block makes resources unavailable for a period, for example while a machine is broken or in maintenance. Blocks are not bookings: they have no user or price and send no emails. They are managed under **Blocks** with the permission "Manage blocks".
+
+## Create a block
+
+1. Select **New block**, or **Copy** on an existing block.
+2. Select the resources: single resources, whole groups or all resources.
+3. Enter the start and either an end or **Until further notice**.
+4. Block all instances, or only some, e.g. 1 of 2 printers.
+5. Enter a reason. Users see it when booking, e.g. "Maintenance".
+6. Save.
+
+If upcoming bookings no longer fit, Slotter lists them before saving. Keep each booking or cancel it; users of cancelled bookings get an email with the reason. **Abort** saves nothing.
 
 ## List
 
-The list shows resources, period, blocked instances, reason and creator, newest start first. Select a column header to sort by that column, or search by resource, reason or creator. A running block is marked **Running**. Filters:
+The list shows current and upcoming blocks by default, with filters for past blocks, resources and groups. A running block can be ended immediately with **End now**, which makes the resources bookable again.
 
-- **Period**: "Current and upcoming" (default), "Past" or "All".
-- **Resource** and **Group**.
-
-## Create or edit a block
-
-1. Select **New block**, a block in the list, or **Copy** on a block to start from its resources, period, instances and reason.
-2. Select the resources. **All resources** selects every resource; **Add group** adds all resources of a group. Deselect single resources as needed.
-3. Enter start date and time (default: now on create).
-4. Switch off **Until further notice** and enter end date and time, or leave it on for an open end.
-5. Switch off **All instances** to block only some instances of each resource (e.g. 1 of 2 printers). A number above the instances of a resource blocks all of them.
-6. Enter a reason (at most 200 characters). Users see it on the booking page when the block blocks all instances of a resource.
-7. Save.
-
-Blocks of the same resource may overlap; their blocked instances add up. They are not bound to opening hours or slots.
-
-## Affected bookings
-
-If bookings that have not ended exceed the free instances during the new or changed period, saving shows them under **Affected bookings** with user, resources and time. Nothing is saved yet. Choose per booking:
-
-- **Keep** (default): the booking stays valid. A later change that keeps its time and resources is allowed; moving it into the block is rejected.
-- **Cancel**: the booking is cancelled by you when you confirm, regardless of cancellation deadlines. The user receives the cancellation email with period and reason of the block.
-
-**Cancel all** selects cancel for every booking. **Confirm and save** saves the block and the cancellations together. **Abort** saves nothing. If someone booked or cancelled in the meantime, nothing is saved and the list is shown again.
-
-## End now and delete
-
-**End now** (list and form) sets the end of a running block to the current time; the resources are bookable again from then on. Delete removes a block after confirmation. Ended blocks stay until deleted.
-
-Blocks of [events](events.md) show "Event: name" as reason, link to the event for users with "Manage events" and have no actions; they change only through their event.
-
-Deleting a resource removes it from its blocks; a block without resources is deleted. Deleting the creator's account keeps the block ("deleted user").
-
-## Event log
-
-Creating, changing and deleting a block is recorded with resources, period and reason; changes list old and new values.
+Blocks created by an [event](events.md) show the event's name and change only through the event.
 
 ## Rules
 
-[blocks spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/block-management-ui/spec.md).
+[Blocks spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/block-management-ui/spec.md).

@@ -1,4 +1,4 @@
-# AI review runs while the pull request is a draft (see docs/development/index.md#change-workflow).
+# AI review runs while the pull request is a draft (see CONTRIBUTING.md#change-workflow).
 reviews:
   auto_review:
     drafts: true

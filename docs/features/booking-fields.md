@@ -1,41 +1,30 @@
 # Booking fields and feedback
 
-Resources and resource groups ask their own questions: when booking (e.g. "Cost centre", "Purpose") or as feedback after the booking (e.g. "Parts returned", "Defects"). Staff then complete the booking. Fields from [configuration](../get-started/configuration.md#bookings) still apply to every booking; use them for instance-wide questions such as terms of use.
+Resources and resource groups can ask their own questions: when booking (e.g. "Purpose", "Cost centre") or as feedback after the booking (e.g. "Parts returned", "Defects"). Staff then complete the booking. Questions for every booking of the instance, such as accepting the terms of use, are set up by the operator ([Configuration](../get-started/configuration.md#bookings)).
 
 ## Define fields
 
-In the [resource form](resources.md) or the [group form](resource-groups.md) under **Booking fields**, select **Add field** and enter:
+Fields are added under **Booking fields** in the [resource form](resources.md) or the [group form](resource-groups.md). Each field has a label, a type (text, checkbox, selection or, for feedback, checklist), may be required and may link to a page such as the terms of use. Feedback fields are answered by the user, by staff, by both, or by either of them.
 
-| Setting | Meaning |
-|---|---|
-| Label | At most 200 characters. |
-| Type | Text (with maximum length), checkbox, selection (one choice per line) or, for feedback, checklist (one item per line). |
-| Required | Text and selection need a value, a checkbox must be checked. A checklist is never required: unchecked items are shown as missing. |
-| Asked | **When booking** or **As feedback**. |
-| Given by | Feedback only: **User** (the user the booking is for), **Staff** (holders of "Complete bookings"), **Both**, each with a separate answer, or **Either**, one shared answer that the user or staff gives. |
-| Link | Optional page the label links to. |
+![Booking fields of a camera: purpose when booking, a checklist and a condition as feedback](../images/screenshots/booking-fields.png){ .screenshot }
 
-Up to 20 fields each; the arrows change the order. A booking asks the fields of its resource's group first, then those of the resource.
-
-Answers keep the label they were given with. Changing or removing a field does not change answers already given.
-
-## When booking
-
-The details step of [**Book**](bookings.md#book) and the staff edit form show the fields of the selected resource; for **any** of a group, those of the chosen resource. The booking page, its history and the confirmation email list the answers.
+A booking asks the fields of the group first, then those of the resource. Answers keep the label they were given with, so changing a field does not change earlier answers.
 
 ## Feedback and completion
 
-From the end of a booking:
+After the end of a booking:
 
-- The user the booking is for fills in **Your feedback** on the booking page and may change it until the booking is completed.
-- Holders of "Complete bookings" select **Complete** on the booking page, see the user's feedback, answer the staff fields, keep or change shared answers and confirm. A booking is completed once; cancelled bookings cannot be completed.
+- The user gives feedback on the booking page and may change it until the booking is completed.
+- Staff with "Complete bookings" select **Complete**, see the user's feedback, answer their own fields and confirm.
 
-The booking page then shows **Feedback** with who completed it and when, each answer (with the name of who gave it for fields for both or either side) and the missing checklist items. Completing and giving feedback are listed in the booking history; completing is also recorded in the [event log](event-log.md).
+![Completing a booking: staff tick the returned parts and record the condition](../images/screenshots/complete-booking.png){ .screenshot }
 
-Bookings of [events](events.md) take feedback too; the event's responsible user gives the user's answers.
+The booking page then shows who completed it and when, all answers and the missing checklist items.
 
-"Complete bookings" opens bookings of all users but does not list them; combine it with "View bookings" to find them under **All bookings**.
+![Feedback of a completed booking with a missing part](../images/screenshots/booking-feedback.png){ .screenshot }
+
+To find bookings to complete, combine "Complete bookings" with "View bookings".
 
 ## Rules
 
-[booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-completion/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).
+[Booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-completion/spec.md).
