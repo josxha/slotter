@@ -43,7 +43,15 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [When(@"^an authorized user opens `([^`]+)`$")]
     public async Task AuthorizedUserOpens(string path)
     {
-        await driver.EnsureUserAsync(AuthorizedUser, [.. Permissions.All]);
+        if (!driver.HasUser(AuthorizedUser))
+        {
+            await driver.EnsureUserAsync(AuthorizedUser, [.. Permissions.All]);
+            if (driver.LocalSignInOff)
+            {
+                await driver.MoveToDirectoryAsync(AuthorizedUser);
+            }
+        }
+
         await UserOpens(AuthorizedUser, path);
     }
 

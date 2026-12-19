@@ -8,11 +8,13 @@ using Slotter.Data;
 namespace Slotter.Components.Account;
 
 // Server-side AuthenticationStateProvider that revalidates the security stamp and the deactivation flag for the connected
-// user every minute while an interactive circuit is connected, so deactivated users are signed out quickly.
+// user every minute while an interactive circuit is connected, so deactivated users, and password accounts while local sign-in
+// is off, are signed out quickly.
 internal sealed class IdentityRevalidatingAuthenticationStateProvider(
     ILoggerFactory loggerFactory,
     IServiceScopeFactory scopeFactory,
-    IOptions<IdentityOptions> options)
+    IOptions<IdentityOptions> options,
+    Slotter.Authentication.SignInModes modes)
     : RevalidatingServerAuthenticationStateProvider(loggerFactory)
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -32,7 +34,7 @@ internal sealed class IdentityRevalidatingAuthenticationStateProvider(
         ClaimsPrincipal principal)
     {
         var user = await userManager.GetUserAsync(principal);
-        if (user is null || user.IsDeactivated)
+        if (user is null || user.IsDeactivated || (user.LoginMethod == LoginMethod.Password && !modes.LocalSignInAllowed))
         {
             return false;
         }

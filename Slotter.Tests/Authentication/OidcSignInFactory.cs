@@ -26,14 +26,25 @@ namespace Slotter.Tests.Authentication;
 /// back like the real callback, or reports a provider error.
 /// </summary>
 /// <param name="withProvider">False: no external scheme, as with <c>Oidc:Enabled</c> = false.</param>
-public sealed class OidcSignInFactory(bool withProvider = true) : SlotterWebFactory(new Dictionary<string, string>
+/// <param name="settings">Further configuration on top of the email settings.</param>
+public sealed class OidcSignInFactory(bool withProvider = true, IReadOnlyDictionary<string, string>? settings = null)
+    : SlotterWebFactory(new Dictionary<string, string>(settings ?? new Dictionary<string, string>())
+    {
+        ["App:PublicUrl"] = "https://slotter.example.org/",
+        ["Email:Enabled"] = "true",
+        ["Email:Host"] = "smtp.example.org",
+        ["Email:FromAddress"] = "slotter@example.org",
+    })
 {
-    ["App:PublicUrl"] = "https://slotter.example.org/",
-    ["Email:Enabled"] = "true",
-    ["Email:Host"] = "smtp.example.org",
-    ["Email:FromAddress"] = "slotter@example.org",
-})
-{
+    /// <summary>Settings for OIDC as the only sign-in method; the test provider replaces the configured one.</summary>
+    public static readonly IReadOnlyDictionary<string, string> OidcOnly = new Dictionary<string, string>
+    {
+        ["Accounts:AllowLocalSignIn"] = "false",
+        ["Oidc:Enabled"] = "true",
+        ["Oidc:Authority"] = "https://idp.example.org",
+        ["Oidc:ClientId"] = "slotter",
+    };
+
     public TestProvider Provider { get; } = new();
     public List<EmailMessage> Emails { get; } = [];
 
@@ -51,11 +62,29 @@ public sealed class OidcSignInFactory(bool withProvider = true) : SlotterWebFact
         });
     }
 
-    /// <summary>Registers <paramref name="provider"/> as the scheme <c>oidc</c> in place of a real provider.</summary>
+    /// <summary>
+    /// Registers <paramref name="provider"/> as the scheme <c>oidc</c> in place of a real provider. With <c>Oidc:Enabled</c> true the
+    /// app already registered the scheme; its handler is replaced.
+    /// </summary>
     public static void AddTestProvider(IServiceCollection services, TestProvider provider)
     {
         services.AddSingleton(provider);
-        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, TestProviderHandler>(OidcOptions.Scheme, "Test provider", _ => { });
+        services.AddAuthentication();
+        services.PostConfigure<AuthenticationOptions>(options =>
+        {
+            if (options.SchemeMap.TryGetValue(OidcOptions.Scheme, out var scheme))
+            {
+                scheme.HandlerType = typeof(TestProviderHandler);
+            }
+            else
+            {
+                options.AddScheme(OidcOptions.Scheme, b =>
+                {
+                    b.HandlerType = typeof(TestProviderHandler);
+                    b.DisplayName = "Test provider";
+                });
+            }
+        });
     }
 
     public async Task<T> WithUsersAsync<T>(Func<UserManager<ApplicationUser>, Task<T>> action)

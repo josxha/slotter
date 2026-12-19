@@ -4644,4 +4644,25 @@ Visible: {Visible}</value>
   <data name="PriceUnit_Day_Suffix" xml:space="preserve">
     <value>/ day</value>
   </data>
+  <data name="EventValue_LocalSignInDisabled" xml:space="preserve">
+    <value>local sign-in turned off</value>
+  </data>
+  <data name="Login_DirectoryAccount" xml:space="preserve">
+    <value>Use your directory account to log in.</value>
+  </data>
+  <data name="SignedOut_Title" xml:space="preserve">
+    <value>Signed out</value>
+  </data>
+  <data name="SignedOut_Text" xml:space="preserve">
+    <value>You are signed out. Your session at the sign-in provider stays active.</value>
+  </data>
+  <data name="SignedOut_Login" xml:space="preserve">
+    <value>Log in again</value>
+  </data>
+  <data name="User_Err_LocalSignInDisabled" xml:space="preserve">
+    <value>Local sign-in is turned off: accounts with a password cannot sign in.</value>
+  </data>
+  <data name="EventValue_LdapUnavailable" xml:space="preserve">
+    <value>LDAP directory unreachable</value>
+  </data>
 </root>

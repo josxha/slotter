@@ -12,13 +12,15 @@ An instance offers up to three ways to sign in. The sign-in page shows only thos
 
 ## Local account
 
-- Register and confirm your email address with the link sent to it. Operators can turn registration off, e.g. when everyone signs in through the organization.
+- Register and confirm your email address with the link sent to it. Operators can turn registration or local sign-in off, e.g. when everyone signs in through the organization.
 - **Forgot your password?** sends a link to set a new one.
 - On **Profile** in the account menu you change your name, email address and password and set up two-factor authentication.
 
 ## Directory and organization accounts
 
 With LDAP you sign in with your directory user name and password; with an organization account through the provider button. Name and email address come from the directory or provider and are updated on every sign-in. Passwords and two-factor authentication are managed there, not in Slotter.
+
+If the organization account is the only way to sign in, **Log in** leads straight to the provider. **Log out** signs you out of Slotter only, not of the provider.
 
 An email address belongs to at most one account, across all sign-in methods.
 

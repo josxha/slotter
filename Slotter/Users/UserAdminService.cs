@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Slotter.Authentication;
 using Slotter.Authorization;
 using Slotter.Data;
 using Slotter.Email;
@@ -110,6 +111,9 @@ public static class UserIssueCodes
     public const string AttributeSourced = "AttributeSourced";
     public const string AttributeReadOnly = "AttributeReadOnly";
 
+    /// <summary>Password accounts and password actions while <c>Accounts:AllowLocalSignIn</c> is false.</summary>
+    public const string LocalSignInDisabled = "LocalSignInDisabled";
+
     /// <summary>Identity error; the localized text is in <see cref="UserIssue.Message"/>.</summary>
     public const string Identity = "Identity";
 }
@@ -146,10 +150,14 @@ public sealed class UserAdminService(
     RoleService roleService,
     UserAttributeCatalog attributes,
     IEventRecorder events,
-    ILogger<UserAdminService> logger)
+    ILogger<UserAdminService> logger,
+    SignInModes modes)
 {
     public const int PageSize = 50;
     public const int MaxLength = 256;
+
+    /// <summary>Password accounts can sign in (<c>Accounts:AllowLocalSignIn</c>); otherwise they cannot be created and get no password actions.</summary>
+    public bool LocalSignInAllowed => modes.LocalSignInAllowed;
 
     /// <summary>Accounts sorted by user name, filtered by search term (see <see cref="UserSearch"/>, plus attribute values) and status.</summary>
     public Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, CancellationToken ct = default) =>
@@ -262,6 +270,11 @@ public sealed class UserAdminService(
         if (!await IsPermittedAsync(actor, ct))
         {
             return UserResult.Fail(UserIssueCodes.NotPermitted);
+        }
+
+        if (!LocalSignInAllowed)
+        {
+            return UserResult.Fail(UserIssueCodes.LocalSignInDisabled);
         }
 
         Normalize(input);
@@ -408,6 +421,11 @@ public sealed class UserAdminService(
     /// <summary>Replaces the password of a local account. The password is not sent anywhere.</summary>
     public async Task<UserResult> SetPasswordAsync(ClaimsPrincipal actor, string id, string password, CancellationToken ct = default)
     {
+        if (!LocalSignInAllowed)
+        {
+            return UserResult.Fail(UserIssueCodes.LocalSignInDisabled);
+        }
+
         if (string.IsNullOrEmpty(password))
         {
             return UserResult.Fail(UserIssueCodes.PasswordRequired, UserFields.Password);
@@ -428,8 +446,14 @@ public sealed class UserAdminService(
     }
 
     /// <summary>Sends the invitation email with a link to set a password. The current password stays valid.</summary>
-    public Task<UserResult> SendSetPasswordEmailAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default) =>
-        WithManagedAccountAsync(actor, id, requireLocal: true, ct, async (scope, users, user) =>
+    public Task<UserResult> SendSetPasswordEmailAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
+    {
+        if (!LocalSignInAllowed)
+        {
+            return Task.FromResult(UserResult.Fail(UserIssueCodes.LocalSignInDisabled));
+        }
+
+        return WithManagedAccountAsync(actor, id, requireLocal: true, ct, async (scope, users, user) =>
         {
             var sent = await SendInvitationAsync(scope, users, user, ct);
             if (sent)
@@ -439,6 +463,7 @@ public sealed class UserAdminService(
 
             return UserResult.Ok(user.Id, sent);
         });
+    }
 
     /// <summary>Deactivates or reactivates an account. Deactivation ends sessions at the next security stamp check.</summary>
     public Task<UserResult> SetDeactivatedAsync(ClaimsPrincipal actor, string id, bool deactivated, CancellationToken ct = default) =>
