@@ -81,7 +81,8 @@ After a booking is changed or cancelled, the system SHALL send an email to the u
 - **THEN** "jdoe" receives an email that "assistant" cancelled the booking
 
 #### Scenario: Cancelled because of a block
-- **WHEN** "assistant" saves a block for "Laser cutter" with reason "Out of order" and cancels the conflicting booking of "jdoe"
+- **GIVEN** the booking of "jdoe" conflicts with a block for "Laser cutter" with reason "Out of order"
+- **WHEN** "assistant" cancels it from the block
 - **THEN** "jdoe" receives an email that "assistant" cancelled the booking, with the period and "Out of order"
 
 #### Scenario: Start moved
