@@ -74,13 +74,13 @@
             {
                 <MudPaper Class="pa-4" Outlined="true">
                     <MudText Typo="Typo.h6" Class="mb-2">@L["Book_DurationStep"]</MudText>
-                    <MudNumericField T="decimal?" @ref="durationField" Value="hours" ValueChanged="HoursChangedAsync"
+                    <MudNumericField T="decimal?" @ref="durationField" Value="durationInput" ValueChanged="DurationChangedAsync"
                                      Label="@(InDays ? L["Book_DurationDays"] : L["Book_DurationHours"])"
                                      Min="MinDuration / (decimal)UnitMinutes" Step="Step / (decimal)UnitMinutes" Immediate="false" Style="max-width: 14rem"
                                      HelperText="@DurationHelp(L["Book_DurationHelp"], L["Book_DurationHelpDays"])"
                                      Validation="@(new Func<decimal?, string?>(DurationError))" data-testid="duration-field"/>
                     <MudChipSet T="int" SelectionMode="SelectionMode.SingleSelection" SelectedValue="@(DurationMinutes ?? 0)"
-                                SelectedValueChanged="m => HoursChangedAsync(m / (decimal)UnitMinutes)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
+                                SelectedValueChanged="m => DurationChangedAsync(m / (decimal)UnitMinutes)" Variant="Variant.Outlined" SelectedColor="Color.Primary"
                                 Class="mt-2" data-testid="duration-chips">
                         @foreach (var m in QuickDurations())
                         {
@@ -217,7 +217,8 @@
     private IReadOnlyCollection<int> groupFilter = [];
 
     private BookingSelection selection = new([]);
-    private decimal? hours;
+    /// <summary>Duration as entered: hours, or days with <see cref="InDays"/>.</summary>
+    private decimal? durationInput;
     private DateTime? month;
     private DateTime? day;
     private DateTime? start;
@@ -263,7 +264,7 @@
     private MudNumericField<decimal?>? durationField;
 
     /// <summary>The entered duration in minutes; null if it is not a multiple of the step of at least the minimum.</summary>
-    private int? DurationMinutes => Minutes(hours);
+    private int? DurationMinutes => Minutes(durationInput);
 
     /// <summary>
     /// Minutes of <paramref name="value"/> hours (days if <see cref="InDays"/>); null if it is not a multiple of the step of at least the
@@ -320,7 +321,7 @@
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
         groupFilter = [];
         selection = new BookingSelection(bookable);
-        (hours, day, start, check, submitted) = (null, null, null, null, false);
+        (durationInput, day, start, check, submitted) = (null, null, null, null, false);
         (free, blocked) = ([], []);
         attributes.Clear();
         fields.Clear();
@@ -365,7 +366,7 @@
             async (t, c) => await Service.SearchBookingUsersAsync((await AuthState).User, t, c), ct);
 
     /// <summary>
-    /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the hours; a day from today
+    /// Applies <see cref="PreselectStart"/>/<see cref="PreselectEnd"/>: a valid duration on the grid sets the duration; a day from today
     /// on shows that month and day; a free start opens the details step. Otherwise the start times of the day stay, without message.
     /// </summary>
     private async Task PreselectIntervalAsync()
@@ -375,11 +376,11 @@
             return;
         }
 
-        var previous = hours;
-        hours = (decimal)(e - s).TotalMinutes / UnitMinutes;
+        var previous = durationInput;
+        durationInput = (decimal)(e - s).TotalMinutes / UnitMinutes;
         if (DurationMinutes is null)
         {
-            hours = previous;
+            durationInput = previous;
             return;
         }
 
@@ -463,7 +464,7 @@
         if (DurationOpen && DurationMinutes is null)
         {
             var minutes = Math.Max(MinDuration, (int)Math.Ceiling((double)UnitMinutes / Step) * Step);
-            hours = minutes / (decimal)UnitMinutes;
+            durationInput = minutes / (decimal)UnitMinutes;
         }
     }
 
@@ -475,7 +476,7 @@
     {
         if (option.HasBookingRules || !stepWasComplete)
         {
-            (hours, day, start, check) = (null, null, null, null);
+            (durationInput, day, start, check) = (null, null, null, null);
             stepWasComplete = selection.StepComplete();
             SetDefaultDuration();
             if (durationField is not null)
@@ -488,13 +489,14 @@
             return;
         }
 
+        selection.ApplySharedValues();
         await RefreshAsync();
     }
 
-    private async Task HoursChangedAsync(decimal? value)
+    private async Task DurationChangedAsync(decimal? value)
     {
         preselectPending = false;
-        hours = value;
+        durationInput = value;
         await ReloadTimesAsync();
     }
 
@@ -532,7 +534,7 @@
         List<Resource>? choices = null;
         if (start is { } s && DurationMinutes is { } minutes && selection.AnyGroup is { } g)
         {
-            choices = await Service.GetFreeResourcesAsync((await AuthState).User, selection.Candidates(g).ToList(), s, s.AddMinutes(minutes),
+            choices = await Service.GetFreeResourcesAsync((await AuthState).User, SlotIds(), s, s.AddMinutes(minutes),
                 ForUserId, selection.RuleValue()?.Id);
         }
 

@@ -21,7 +21,7 @@ After the resource, the page SHALL ask for one value per assigned option, with t
 #### Scenario: Preselected interval with booking type
 - **GIVEN** "Sewing machine" is free Monday 14:00 to Tuesday 14:00 for "jdoe"
 - **WHEN** "jdoe" opens `/book?resource=7&start=2026-03-02T14:00&end=2026-03-03T14:00`
-- **AND** "jdoe" selects "Lending"
+- **AND** "jdoe" selects the value "Lending"
 - **THEN** the details step for "Sewing machine", Monday 14:00 to Tuesday 14:00 is shown
 
 ### Requirement: Options for any of a group

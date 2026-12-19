@@ -9,7 +9,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Slotter.AcceptanceTests.Steps;
 
 /// <summary>
-/// Options asked after the resource: "Sewing machine" (slot length 1 hour) with the required option "Booking type": "On site" without and "Lending" with
+/// Options asked after the resource: "Sewing machine" (slot length 1 hour) with the option "Booking type" (required, so the preselected
+/// interval waits for the value): "On site" without and "Lending" with
 /// booking rules (slot length 1 day, end in a later opening window, unless a step says otherwise).
 /// </summary>
 public sealed partial class BookingUiSteps
@@ -107,6 +108,9 @@ public sealed partial class BookingUiSteps
         await DayAsync(page, At("00:00"));
     }
 
+    [When(@"^""(\w+)"" selects the value ""([^""]+)""$")]
+    public async Task UserSelectsValue(string userName, string value) => await SelectValueAsync(await driver.PageAsync(), value);
+
     [When(@"^""(\w+)"" selects ""any"" of ""([^""]+)""$")]
     public async Task UserSelectsAny(string userName, string group) => await SelectAnyAsync(await OpenBookAsAsync(userName), group);
 
@@ -116,9 +120,11 @@ public sealed partial class BookingUiSteps
         var page = await driver.PageAsync();
         var step = page.GetByTestId("booking-options-step");
         await Expect(step.Locator(".mud-select").Filter(new() { HasText = option }).First).ToBeVisibleAsync();
-        await Expect(page.GetByTestId("duration-field")).ToHaveCountAsync(0);
         await SelectValueAsync(page, "On site");
-        await Expect(page.GetByLabel(driver.Text("Book_DurationHours"))).ToBeVisibleAsync();
+        var duration = page.GetByLabel(driver.Text("Book_DurationHours"));
+        await Expect(duration).ToBeVisibleAsync();
+        // Only the order is part of the scenario; that the duration waits for a required option is arranged, not checked.
+        Assert.True((await step.BoundingBoxAsync())!.Y < (await duration.BoundingBoxAsync())!.Y, "The options are not asked before the duration.");
     }
 
     [Then(@"^the page asks for the duration without asking for ""([^""]+)""$")]

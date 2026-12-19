@@ -4186,10 +4186,10 @@ Sichtbar: {Visible}</value>
     <value>Nur eine Variante darf Buchungsregeln setzen (Zeitraster, Mindestdauer, Buchungsende): {0}.</value>
   </data>
   <data name="Res_Err_ValueSlotNotMultiple" xml:space="preserve">
-    <value>Das Zeitraster von {0} muss ein Vielfaches des Zeitrasters der Ressource ({1}) sein.</value>
+    <value>Das Zeitraster von {0} (ohne Zeitraster: die Mindestdauer) muss ein Vielfaches des Zeitrasters der Ressource ({1}) sein.</value>
   </data>
   <data name="Res_Err_OptionSlotNotMultiple" xml:space="preserve">
-    <value>Das Zeitraster einer Ausprägung muss ein Vielfaches des Zeitrasters jeder Ressource mit dieser Variante sein. Verwendet von: {0}.</value>
+    <value>Das Zeitraster einer Ausprägung (ohne Zeitraster: die Mindestdauer) muss ein Vielfaches des Zeitrasters jeder Ressource mit dieser Variante sein. Verwendet von: {0}.</value>
   </data>
   <data name="Res_Err_OptionBookingRulesConflict" xml:space="preserve">
     <value>Diese Ressourcen nutzen schon eine andere Variante mit Buchungsregeln: {0}.</value>

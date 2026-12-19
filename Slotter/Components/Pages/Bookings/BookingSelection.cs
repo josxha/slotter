@@ -41,11 +41,20 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
     /// <summary>Selects one chip, replacing the previous one; resources no longer needed and the choice are dropped.</summary>
     public void Select(ChipKey? key)
     {
+        var wasAny = AnyGroup is not null;
         Selected = key;
         var needed = Needed().ToHashSet();
-        foreach (var id in inputs.Keys.Where(id => !needed.Contains(id)).ToList())
+        foreach (var id in inputs.Keys.ToList())
         {
-            inputs.Remove(id);
+            if (!needed.Contains(id))
+            {
+                inputs.Remove(id);
+            }
+            else if (wasAny)
+            {
+                // Values chosen for "any of group" do not carry over to the next selection.
+                inputs[id] = new BookingResourceInput(inputs[id].Resource);
+            }
         }
 
         (Choices, Chosen) = (null, null);
@@ -57,8 +66,30 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
 
     public void Add(Resource resource) => inputs.TryAdd(resource.Id, new BookingResourceInput(resource));
 
-    /// <summary>Loaded candidates for the start times: the selected resource, or the loaded resources of "any of group".</summary>
-    public List<Resource> SlotCandidates() => Needed().Where(inputs.ContainsKey).Select(id => inputs[id].Resource).ToList();
+    /// <summary>
+    /// Loaded candidates for the start times: the selected resource, or the loaded resources of "any of group" without those that
+    /// could not be booked after the resource choice (see <see cref="Completable"/>).
+    /// </summary>
+    public List<Resource> SlotCandidates()
+    {
+        var loaded = Loaded();
+        if (AnyGroup is null)
+        {
+            return loaded;
+        }
+
+        var asked = Shared(loaded).Select(a => a.OptionId).ToHashSet();
+        return loaded.Where(r => Completable(r, asked)).ToList();
+    }
+
+    private List<Resource> Loaded() => Needed().Where(inputs.ContainsKey).Select(id => inputs[id].Resource).ToList();
+
+    /// <summary>
+    /// For "any of group": every required option that is not asked before the duration keeps a value without booking rules (see
+    /// <see cref="RemainingOptions"/>).
+    /// </summary>
+    private static bool Completable(Resource resource, IReadOnlySet<int> asked) =>
+        resource.Options.All(a => a.Option is null || !a.Required || asked.Contains(a.OptionId) || a.Option.Values.Any(v => !v.HasBookingRules));
 
     /// <summary>
     /// Sets the free resources at the chosen start (null: no start). A chosen resource that is still free stays chosen, otherwise the
@@ -69,7 +100,7 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
         Choices = free;
         if (free is null || free.All(r => r.Id != Chosen))
         {
-            Chosen = free is { Count: > 0 } ? free[0].Id : null;
+            SetChosen(free is { Count: > 0 } ? free[0].Id : null);
         }
     }
 
@@ -77,7 +108,23 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
     {
         if (Choices?.Any(r => r.Id == resourceId) == true)
         {
-            Chosen = resourceId;
+            SetChosen(resourceId);
+        }
+    }
+
+    /// <summary>Gives the chosen resource of "any of group" the values chosen before the duration again, after one of them changed.</summary>
+    public void ApplySharedValues() => SetChosen(Chosen);
+
+    /// <summary>Chooses a resource of "any of group" and gives it the values chosen before the duration.</summary>
+    private void SetChosen(int? resourceId)
+    {
+        Chosen = resourceId;
+        if (resourceId is { } id && inputs.TryGetValue(id, out var input))
+        {
+            foreach (var (optionId, valueId) in sharedValues)
+            {
+                input.Values[optionId] = valueId;
+            }
         }
     }
 
@@ -88,20 +135,8 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
     /// The resource of the booking: the selected resource or the chosen resource of "any of group" with the values chosen before the
     /// duration; null while open.
     /// </summary>
-    public BookingResourceInput? Input()
-    {
-        if ((Selected?.ResourceId ?? Chosen) is not { } id || !inputs.TryGetValue(id, out var input))
-        {
-            return null;
-        }
-
-        foreach (var (optionId, valueId) in sharedValues)
-        {
-            input.Values[optionId] = valueId;
-        }
-
-        return input;
-    }
+    public BookingResourceInput? Input() =>
+        (Selected?.ResourceId ?? Chosen) is { } id && inputs.TryGetValue(id, out var input) ? input : null;
 
     /// <summary>
     /// Options asked right after the resource: all options of the selected resource, or for "any of group" the options every loaded
@@ -114,7 +149,11 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
             return inputs.TryGetValue(id, out var input) ? input.Resource.Options.Where(a => a.Option is not null).ToList() : [];
         }
 
-        var candidates = SlotCandidates();
+        return Shared(Loaded());
+    }
+
+    private static List<ResourceOptionAssignment> Shared(List<Resource> candidates)
+    {
         if (candidates.Count == 0)
         {
             return [];

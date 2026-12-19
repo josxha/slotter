@@ -597,13 +597,6 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     [When(@"^""(\w+)"" selects ""([^""]+)""$")]
     public async Task UserSelectsResource(string userName, string resource)
     {
-        if (!driver.ResourceNames.Contains(resource))
-        {
-            // Not a resource: a value of the option asked after the resource, on the page the user is on.
-            await SelectValueAsync(await driver.PageAsync(), resource);
-            return;
-        }
-
         await driver.EnsureUserAsync(userName, Permissions.BookResources);
         await driver.SignInAsync(userName);
         var page = await driver.GotoAsync("/book");

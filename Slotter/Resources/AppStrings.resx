@@ -4186,10 +4186,10 @@ Visible: {Visible}</value>
     <value>Only one option may set booking rules (slot length, minimum duration, end rule): {0}.</value>
   </data>
   <data name="Res_Err_ValueSlotNotMultiple" xml:space="preserve">
-    <value>The slot length of {0} must be a multiple of the slot length of the resource ({1}).</value>
+    <value>The slot length of {0} (without one: its minimum duration) must be a multiple of the slot length of the resource ({1}).</value>
   </data>
   <data name="Res_Err_OptionSlotNotMultiple" xml:space="preserve">
-    <value>The slot length of a value must be a multiple of the slot length of every resource using the option. Used by: {0}.</value>
+    <value>The slot length of a value (without one: its minimum duration) must be a multiple of the slot length of every resource using the option. Used by: {0}.</value>
   </data>
   <data name="Res_Err_OptionBookingRulesConflict" xml:space="preserve">
     <value>These resources already use another option with booking rules: {0}.</value>

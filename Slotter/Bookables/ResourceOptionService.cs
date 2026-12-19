@@ -209,7 +209,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         db.Resources
             .Where(r => r.Options.Any(a => a.OptionId == optionId)
                 && r.Options.Any(a => a.OptionId != optionId
-                    && a.Option!.Values.Any(v => v.SlotMinutes != null || v.MinDurationMinutes != null || v.EndRule != null)))
+                    && a.Option!.Values.AsQueryable().Any(ResourceOptionValue.HasBookingRulesExpression)))
             .OrderBy(r => r.Name)
             .Select(r => r.Name)
             .ToListAsync(ct);

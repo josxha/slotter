@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261219001900_OptionValueBookingRules : Migration
+public partial class OptionValueBookingRules : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

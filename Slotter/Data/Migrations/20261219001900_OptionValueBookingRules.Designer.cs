@@ -13,7 +13,7 @@ namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
 [Migration("20261219001900_OptionValueBookingRules")]
-partial class _20261219001900_OptionValueBookingRules
+partial class OptionValueBookingRules
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

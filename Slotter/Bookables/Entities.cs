@@ -250,8 +250,14 @@ public class ResourceOptionValue
     /// <summary>End rule of a booking with this value. Null = as the resource.</summary>
     public EndRule? EndRule { get; set; }
 
-    /// <summary>The value sets a slot length, minimum duration or end rule.</summary>
-    public bool HasBookingRules => SlotMinutes is not null || MinDurationMinutes is not null || EndRule is not null;
+    /// <summary>The value sets a slot length, minimum duration or end rule; as an expression for queries.</summary>
+    public static readonly System.Linq.Expressions.Expression<Func<ResourceOptionValue, bool>> HasBookingRulesExpression =
+        v => v.SlotMinutes != null || v.MinDurationMinutes != null || v.EndRule != null;
+
+    private static readonly Func<ResourceOptionValue, bool> HasBookingRulesCompiled = HasBookingRulesExpression.Compile();
+
+    /// <summary>The value sets a slot length, minimum duration or end rule (see <see cref="HasBookingRulesExpression"/>).</summary>
+    public bool HasBookingRules => HasBookingRulesCompiled(this);
 }
 
 public class ResourceOptionValueRole
