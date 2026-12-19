@@ -1,6 +1,6 @@
 ## Context
 
-`Login.razor` is a static server-rendered page with the local/LDAP form and, when OIDC is enabled, `ExternalLoginPicker`, which posts to `/account/perform-external-login` to start the OIDC challenge. The cookie `LoginPath` is `/account/login`; `RedirectToLogin` and the layout link there. `/account/logout` signs out and redirects to the return URL. `add-registration-setting` (PR 156) adds `AccountOptions` (section `Accounts`) and the registration switch.
+`Login.razor` is a static server-rendered page with the local/LDAP form and, when OIDC is enabled, `ExternalLoginPicker`, which posts to `/account/perform-external-login` to start the OIDC challenge. The cookie `LoginPath` is `/account/login`; `RedirectToLogin` and the layout link there. `/account/logout` signs out and redirects to the return URL. `add-registration-setting` (#156) added `AccountOptions` (section `Accounts`) and the registration switch.
 
 ## Goals / Non-Goals
 

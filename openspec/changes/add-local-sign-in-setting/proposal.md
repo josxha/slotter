@@ -32,5 +32,5 @@ None.
 - `AccountOptions` (from `add-registration-setting`), startup validation, `appsettings.json`.
 - `Login.razor`, `ForgotPassword.razor`, `ResetPassword.razor`, new `SignedOut.razor`, logout endpoint, a direct-challenge handler for `/account/login`.
 - `UserAdminService` and `UserEdit.razor` / `UserList.razor`.
-- Builds on `add-registration-setting` (PR 156); that change merges first.
+- Builds on `add-registration-setting` (#156, merged).
 - Unit/bUnit tests, acceptance scenarios, `docs/get-started/configuration.md`, `docs/features/sign-in.md`.
