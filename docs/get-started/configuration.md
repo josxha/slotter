@@ -67,20 +67,11 @@ Register Slotter at the provider:
 - Redirect URI: `https://<host>/signin-oidc`, where `<host>` is the host of `App:PublicUrl`.
 - Scopes and claims: `openid` and the claims named in `ClaimMapping`. Ask for a stable `sub` (public or persistent pairwise): accounts are linked only by `sub`, a changed `sub` creates a new account.
 
-Behind a reverse proxy that terminates TLS, the redirect URI uses `https` and the public host only with forwarded headers enabled (see [Self-hosting with Docker](index.md#self-hosting-with-docker)).
+Behind a reverse proxy that terminates TLS, the redirect URI uses `https` and the public host only with forwarded headers enabled (see [Install with Docker](index.md#install-with-docker)).
 
 Account linking and conflicts: [decision 021](../development/decisions.md#021-oidc-sign-in-linked-by-subject).
 
-### Local test provider
-
-`compose.yaml` contains a test provider under the profile `oidc`. Its login form accepts any user name as `sub` and a JSON object with further claims, e.g. `{"preferred_username": "anna", "email": "anna@example.org", "given_name": "Anna", "family_name": "Muster"}`.
-
-```sh
-docker compose --profile oidc up -d oidc
-cd Slotter
-Oidc__Enabled=true Oidc__Authority=http://localhost:8090/default Oidc__ClientId=slotter \
-  Oidc__ClientSecret=secret Oidc__RequireHttpsMetadata=false dotnet run
-```
+To try OIDC without a real provider, see the test provider in [`CONTRIBUTING.md`](https://github.com/josxha/slotter/blob/main/CONTRIBUTING.md#sign-in-providers).
 
 ## User attributes
 

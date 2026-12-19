@@ -1,41 +1,35 @@
 # Users
 
-Create and manage accounts. Path: **Users and roles → Users** (`/users`). Needs the permission "Manage users".
+Create and manage accounts under **Users and roles → Users** with the permission "Manage users".
+
+![User list with sign-in method, roles, status and last activity](../images/screenshots/users.png){ .screenshot }
 
 ## Find an account
 
-Search by user name, name, email or user attribute. Filter by status: all, active, deactivated. Select the header of user name, name, email or last activity to sort by that column. The list shows the last activity of each account (sign-in or use of Slotter, at most one update per day). Inactive accounts can be removed in bulk with [Data cleanup](data-cleanup.md).
+Search by user name, name, email or user attribute, and filter by status. The list shows each account's sign-in method, roles and last activity.
 
 ## Create an account
 
-1. Select **New user** and enter user name and email. Fill in the user attributes the instance defines (e.g. student number); fields marked with `*` are required.
-2. Choose the access:
-    - **Send invitation**: the user gets an email with a link to set a password. Requires email (see [Email](../get-started/email.md)).
-    - **Set password**: no email is sent. Pass the password on yourself.
-3. With "Manage roles", select the roles.
-4. Save. A message states whether the email was sent. If it failed, use **Send set-password email** later.
+1. Select **New user** and enter user name, email and the additional fields the instance defines, e.g. a student number.
+2. Send an invitation email with a link to set a password, or set a password yourself.
+3. Select roles, if you may manage roles.
+4. Save.
 
 ## Account actions
 
-Open an account to use the actions below the form:
-
 | Action | Effect |
 |---|---|
-| Send set-password email | Sends a link to set a new password. The current password stays valid until then. |
-| Set password | Sets a new password. No email is sent. |
-| Deactivate | Blocks sign-in. A signed-in user is signed out within about one minute. |
-| Reactivate | Allows sign-in again. |
-| Delete | Deletes the account. Choose whether the user's bookings and registrations are kept anonymized (default) or deleted. Upcoming bookings and registrations are always removed. The account's name is replaced by "deleted user" in the event log and event history. |
+| Send set-password email | Sends a link to set a new password. |
+| Set password | Sets a new password without email. |
+| Deactivate, Reactivate | Blocks or allows sign-in. |
+| Delete | Deletes the account. Past bookings and registrations are kept anonymized or deleted, as you choose. |
 
-Accounts from LDAP or another sign-in provider keep their profile read-only. User attributes mapped from the provider are read-only too and show the provider below the field.
+Accounts from LDAP or an organization provider keep the data from there; it cannot be changed in Slotter.
 
-## Own profile
+You can change another account only if you hold every permission it has. Accounts of administrators are managed only by administrators.
 
-**Profile** (`/account/manage`) shows the user name, the name and the user attributes. Attributes the operator made editable can be changed there and are entered at registration. Defining attributes: [configuration](../get-started/configuration.md#user-attributes).
-
-!!! note
-    You can change user name, email, password and status of another account only if you hold every permission of that account. Accounts of administrators are managed only by administrators.
+Users can delete their own account on their profile page. Inactive accounts can be removed in bulk with [Data cleanup](data-cleanup.md).
 
 ## Rules
 
-[user management spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management-ui/spec.md), [access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).
+[User management spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management-ui/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).

@@ -1,34 +1,21 @@
 # Roles
 
-A role bundles permissions. Users get permissions only through the roles assigned to them. Path: **Users and roles → Roles** (`/roles`).
+A role bundles permissions. Users get permissions only through their roles. Roles are managed under **Users and roles → Roles** with the permission "Manage roles".
 
-## Built-in role Administrator
+## Administrator
 
-- Holds every permission. Its name and permissions cannot be changed and it cannot be deleted.
-- Only members of `Administrator` can add or remove its members.
-- The last active member cannot be removed. Deactivated members do not count.
+The built-in role "Administrator" holds every permission and cannot be changed or deleted. Only administrators can add or remove its members, and the last active administrator cannot be removed.
 
 ## Create or edit a role
 
-1. Open **Roles** and select **New role**, an existing role, or **Copy** on a role that is not built in. A copy takes the permissions you hold, not the members, and the name with "(copy)".
-2. Enter a unique name and check the permissions the role grants. Permissions are grouped into Bookings, Resources, Users and roles, and System; each shows a description.
-3. Save.
+1. Select **New role**, an existing role, or **Copy** on one.
+2. Enter a unique name and check the permissions. Each permission shows a description; they are grouped into bookings, resources, users and roles, and system.
+3. Save, then add members: search users by name, user name or email.
 
-Permissions that guard no page: "Book resources", "Book for others", "Book without access", "Ignore buffer times", "Ignore minimum duration", "View bookings" (see [Resources](resources.md#who-may-book)) and "Complete bookings" (see [Booking fields and feedback](booking-fields.md)). "Manage blocks" guards [Blocks](blocks.md) and "Manage events" guards [Events](events.md); both are independent of "Manage resources".
+You can only create, change or delete a role, or change its members, if you hold every permission of that role yourself. This keeps users from granting more than they have.
 
-## Members
-
-In the role form, search a user by user name, first name, last name, full name or email and select the result to add the user. Removing a member asks for confirmation. The member list shows 25 members per page by user name; **Search members** filters it by user name, name or email.
-
-## Delete a role
-
-The confirmation dialog shows how many members lose the role. Members keep the permissions of their other roles.
-
-A role cannot be deleted while resources or option values restrict access to it, or while an event that has not ended uses it for registration access or as completion role. The message names them.
-
-!!! note
-    You can only create, change or delete a role, or change its members, if you hold every permission of the role. Permission checkboxes you do not hold are disabled.
+A role cannot be deleted while resources, option values or upcoming events depend on it; the message names them. Members keep the permissions of their other roles.
 
 ## Rules
 
-[access-control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).

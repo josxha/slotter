@@ -1,8 +1,10 @@
-# Get started
+# Self-hosting
+
+Slotter runs as one Docker container with a PostgreSQL database. This section is for operators: trying Slotter, installing and updating it, [configuration](configuration.md), [email](email.md) and [backups](backups.md).
 
 ## Try it locally
 
-Requires Docker.
+Requires [Docker](https://docs.docker.com/get-started/get-docker/) (Docker Desktop on Windows and macOS) and [Git](https://git-scm.com/downloads).
 
 ```sh
 git clone https://github.com/josxha/slotter.git
@@ -10,11 +12,11 @@ cd slotter
 docker compose up
 ```
 
-`compose.yaml` starts Slotter at http://localhost:8080, PostgreSQL and [Mailpit](https://mailpit.axllent.org/) at http://localhost:8025, where all sent email is visible. Register the [first account](../features/sign-in.md#first-administrator), then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md), see [Features](../features/index.md).
+This starts Slotter at http://localhost:8080 with PostgreSQL and [Mailpit](https://mailpit.axllent.org/), which catches all sent email at http://localhost:8025. Register the [first account](../features/sign-in.md#first-administrator), then set up [opening hours](../features/opening-hours.md), [resources](../features/resources.md) and [roles](../features/roles.md). Stop it with ++ctrl+c++; `docker compose down -v` also deletes the data.
 
-## Self-hosting with Docker
+## Install with Docker
 
-Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `v1.2.3`) for releases.
+Images are published to `ghcr.io/josxha/slotter`: tag `dev` for the latest `main`, version tags (e.g. `1.2.3`) and `latest` for releases. `pr-<number>` tags contain unreviewed pull requests and are only for testing.
 
 Slotter needs a PostgreSQL database (tested with version 17). Create an empty database with a UTF-8 locale and a user that owns it; Slotter creates the tables at startup. Under the `C` locale, search ignores case only for ASCII letters (not for umlauts):
 

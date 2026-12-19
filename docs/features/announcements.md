@@ -1,28 +1,22 @@
 # Announcements
 
-Announcements are short notes on the home page, for example "Closed on Friday" or "New resin available". Path: **System → Announcements** (`/announcements`). Needs the permission "Manage announcements".
+Announcements are short notes on the [home page](home.md), for example "Closed on Friday" or "New resin available". They are managed under **System → Announcements** with the permission "Manage announcements".
 
-## Create or edit an announcement
+## Create an announcement
 
-1. Open **Announcements** and select **New announcement**, an existing announcement, or **Copy** on one.
-2. Enter a title and the text. The text is plain text; line breaks are kept.
-3. Optionally set **Visible from** and **Visible until** (last day shown). Without them the announcement is shown from saving until it is deleted.
-4. Optionally pin it to the top.
-5. Choose the audience:
-    - **Everyone**: also visitors who are not signed in.
-    - **All signed-in users**.
-    - **Selected roles**: only holders of one of the roles, e.g. "Staff".
-6. Optionally switch on **Send by email** (new announcements only, offered when email delivery is set up). The email goes once, when saving, to the active accounts with a confirmed email address in the audience, and names the visibility period. **Only users active in the last N days** limits it to accounts with a sign-in or use of the app, a booking made for them or an attended event in that period.
-7. Save.
+1. Select **New announcement**, or **Copy** on an existing one.
+2. Enter a title and the text.
+3. Optionally limit the period in which it is shown, and pin it to the top.
+4. Choose the audience: everyone (also visitors who are not signed in), all signed-in users, or holders of selected roles.
+5. Optionally send it by email once to everyone in the audience, or only to users who were active recently. This needs email on the instance.
+6. Save.
 
-An existing announcement shows whether and when it was sent by email. Editing it does not send it again. Each sending is recorded in the [event log](event-log.md) with the number of recipients.
-
-The list shows all announcements, including those not yet visible and expired ones.
+The list shows all announcements, including those not yet visible and expired ones. Each email sending is recorded in the [event log](event-log.md).
 
 ## On the home page
 
-The home page shows the announcements for the viewer: pinned ones first, then the newest. Announcements whose first day is at most 7 days ago are marked **New**.
+Pinned announcements come first, then the newest. Announcements from the last 7 days are marked **New**.
 
 ## Rules
 
-[announcements spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements/spec.md), [UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements-ui/spec.md).
+[Announcements spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements/spec.md), [announcements UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/announcements-ui/spec.md).

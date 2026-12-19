@@ -4,35 +4,40 @@
 #
 # Optional OIDC test provider:
 # docker compose --profile oidc up -d oidc
-# See docs/get-started/configuration.md.
+# See CONTRIBUTING.md.
 
 services:
 
-  # Slotter application (optional).
-  # Uncomment when running Slotter inside Docker.
-  #
-  # slotter:
-  #   image: slotter
-  #   build:
-  #     context: .
-  #     dockerfile: Slotter/Dockerfile
-  #   ports:
-  #     - "8080:8080"
-  #   volumes:
-  #     - ./data/slotter:/app/Data
-  #   environment:
-  #     ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
-  #     App__PublicUrl: "http://localhost:8080/"
-  #     Email__Enabled: "true"
-  #     Email__Host: mailpit
-  #     Email__Port: "1025"
-  #     Email__Security: None
-  #     Email__FromAddress: slotter@localhost
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     mailpit:
-  #       condition: service_started
+  # Slotter at http://localhost:8080.
+  # `docker compose up` pulls the image SLOTTER_IMAGE (default: latest main); if the
+  # pull fails, it builds this checkout instead. `--no-build` turns that fallback off.
+  # `docker compose up --build` builds this checkout and tags it as SLOTTER_IMAGE;
+  # the next plain `up` replaces it with the pulled image.
+  # `docker compose up -d postgres` starts only the database (for `dotnet run`).
+  # `docker compose down -v` deletes all data.
+  slotter:
+    image: ${SLOTTER_IMAGE:-ghcr.io/josxha/slotter:dev}
+    pull_policy: always
+    build:
+      context: .
+      dockerfile: Slotter/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - slotter-data:/app/Data
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
+      App__PublicUrl: "http://localhost:8080/"
+      Email__Enabled: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__Security: None
+      Email__FromAddress: slotter@localhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
   postgres:
     image: postgres:19-alpine
@@ -43,7 +48,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - ./data/postgres:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U slotter -d slotter"]
       interval: 2s
@@ -67,3 +72,7 @@ services:
       - "127.0.0.1:8090:8080"
     environment:
       JSON_CONFIG: '{"interactiveLogin": true}'
+
+volumes:
+  slotter-data:
+  postgres-data:

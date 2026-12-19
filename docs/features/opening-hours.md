@@ -1,30 +1,31 @@
 # Opening hours
 
-Opening hours are named schedules (e.g. "Building", "Lab"). They define when something is open. Path: **Resources → Opening hours** (`/opening-hours`).
+Opening hours are named schedules, e.g. "Building" or "Lab", that define when resources can be booked. They are managed under **Resources → Opening hours** with the permission "Manage opening hours".
 
-## Concepts
+![Opening hours with weekly time windows](../images/screenshots/opening-hours.png){ .screenshot }
 
-- **Weekly windows**: per weekday open or closed, with one or more time windows (e.g. 12:30–13:15 and 13:45–18:30).
-- **Validity period**: optional start and end date. Outside of it the schedule is closed.
-- **Exceptions**: a date or date range with a reason, either closed (e.g. a holiday) or with its own time windows.
-- **Parent schedule**: limits a schedule. A child is only open when both the child and its parent are open, e.g. "Lab" inside "Building".
-- **Colour**: optional colour (e.g. green for "Lab", blue for "Staff hours"). The [booking calendar](booking-calendar.md) shows the open windows of coloured schedules as background bands with a legend.
-- Times are local wall-clock times in the instance time zone (see [Configuration](../get-started/configuration.md)).
+## What a schedule contains
+
+- **Weekly hours**: per weekday closed or open in one or more time windows, e.g. 12:30–13:15 and 13:45–18:30.
+- **Validity period**: optional first and last day. Outside of it the schedule is closed.
+- **Exceptions**: single days or date ranges with a reason, either closed (e.g. a holiday) or with other hours.
+- **Parent schedule**: a schedule inside another one is open only when both are open, e.g. "Lab" inside "Building". Closing the building on a holiday closes the lab too.
+- **Colour**: optional. The [booking calendar](booking-calendar.md) shows the hours of coloured schedules as background bands with a legend.
+
+Times are local times in the instance time zone.
 
 ## Create or edit a schedule
 
-1. Open **Opening hours** and select **New schedule**, an existing schedule, or **Copy** on a schedule. A copy takes the colour, all hours and exceptions and the name with "(copy)"; nothing is saved before you save.
+1. Select **New schedule**, an existing schedule, or **Copy** on one.
 2. Enter the name, and optionally a colour, a parent and a validity period.
-3. Per weekday, switch open or closed and enter the time windows. Use **Copy to** to apply one day's windows to other days.
-4. Add exceptions with **Add exception**.
-5. Save. Errors are shown at the affected field; nothing is saved while errors exist.
+3. Set the hours per weekday. **Copy to** applies one day's hours to other days.
+4. Add exceptions.
+5. Save.
 
-The week preview of a saved schedule shows the effective opening hours including exceptions and parent limits. Days changed by an exception show its reason.
+A saved schedule shows a week preview of the effective hours, including exceptions and parent limits.
 
-## Delete a schedule
-
-Delete asks for confirmation. A schedule that is still in use (e.g. as parent of another schedule) cannot be deleted; the page shows why.
+A schedule that is still in use, e.g. by a resource or as a parent, cannot be deleted; the page names what uses it.
 
 ## Rules
 
-Exact rules (overlaps, validity, intersection with parent, cycles): [opening-hours spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours/spec.md), [management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours-management-ui/spec.md).
+[Opening hours spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours/spec.md), [opening hours UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/opening-hours-management-ui/spec.md).

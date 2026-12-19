@@ -58,11 +58,11 @@ docker compose up
 
 Slotter runs at http://localhost:8080; sent email is visible in Mailpit at http://localhost:8025.
 
-Self-hosting, updates and configuration: [Get started](https://josxha.github.io/slotter/get-started/). Feature overview: [Features](https://josxha.github.io/slotter/features/).
+Self-hosting, updates and configuration: [Self-hosting](https://josxha.github.io/slotter/get-started/). Feature overview: [Features](https://josxha.github.io/slotter/features/).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+Start with the [contributing guide](https://josxha.github.io/slotter/development/); details for agents and developers are in [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
