@@ -41,14 +41,15 @@ Commit or discard your own changes first, or use a separate folder for trying pu
 git switch main
 git fetch --force https://github.com/josxha/slotter.git pull/123/head:pr-123
 git switch pr-123
-docker compose down -v
-docker compose up --build
+docker compose --profile local down -v
+docker compose up --build slotter-local
 ```
 
 Open http://localhost:8080 and register: the first account becomes administrator. Sent emails appear at http://localhost:8025. Stop Slotter with ++ctrl+c++.
 
 - **New commits**: run the commands again. This starts with an empty database.
-- **Another pull request or back to `main`**: `docker compose down -v` deletes all data first, because a database cannot go back to an older version. For `main`, run `git switch main`, `docker compose down -v` and `docker compose up --build`.
+- **Another pull request or back to `main`**: `docker compose --profile local down -v` deletes all data first, because a database cannot go back to an older version. For `main`, run `git switch main`, then the `down` and `up` commands above.
+- `docker compose up` without `--build slotter-local` runs the latest published version of `main`, not your build.
 
 ## Set up your computer
 
@@ -104,8 +105,8 @@ Needed to try pull requests and to let an agent work on your computer.
 To run the code in your folder, e.g. a branch your agent is working on, build it with Docker:
 
 ```sh
-docker compose down -v
-docker compose up --build
+docker compose --profile local down -v
+docker compose up --build slotter-local
 ```
 
 Slotter starts at http://localhost:8080.

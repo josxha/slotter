@@ -6,39 +6,46 @@
 # docker compose --profile oidc up -d oidc
 # See CONTRIBUTING.md.
 
+x-slotter: &slotter
+  ports:
+    - "127.0.0.1:8080:8080"
+  volumes:
+    - slotter-data:/app/Data
+  environment:
+    ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
+    App__PublicUrl: "http://localhost:8080/"
+    Email__Enabled: "true"
+    Email__Host: mailpit
+    Email__Port: "1025"
+    Email__Security: None
+    Email__FromAddress: slotter@localhost
+  depends_on:
+    postgres:
+      condition: service_healthy
+    mailpit:
+      condition: service_started
+
 services:
 
-  # Slotter at http://localhost:8080.
-  # `docker compose up` pulls the latest image of main. If the pull fails, it uses the
-  # last local build, or builds this checkout if there is none.
-  # `docker compose up --build` builds this checkout, e.g. a pull request branch, under
-  # the same image name; the next successful pull replaces it.
-  # `docker compose up -d postgres` starts only the database (for `dotnet run`).
-  # `docker compose down -v` deletes all data.
+  # Slotter at http://localhost:8080, latest image of main: `docker compose up`.
   slotter:
+    <<: *slotter
     image: ghcr.io/josxha/slotter:dev
     pull_policy: always
+
+  # Slotter built from this checkout, e.g. a pull request branch, under its own
+  # image name: `docker compose up --build slotter-local`.
+  slotter-local:
+    <<: *slotter
+    image: slotter:local
     build:
       context: .
       dockerfile: Slotter/Dockerfile
-    ports:
-      - "127.0.0.1:8080:8080"
-    volumes:
-      - slotter-data:/app/Data
-    environment:
-      ConnectionStrings__DefaultConnection: "Host=postgres;Database=slotter;Username=slotter;Password=slotter"
-      App__PublicUrl: "http://localhost:8080/"
-      Email__Enabled: "true"
-      Email__Host: mailpit
-      Email__Port: "1025"
-      Email__Security: None
-      Email__FromAddress: slotter@localhost
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
+    profiles:
+      - local
 
+  # `docker compose up -d postgres` starts only the database (for `dotnet run`).
+  # `docker compose --profile local down -v` deletes all data.
   postgres:
     image: postgres:19-alpine
     environment:

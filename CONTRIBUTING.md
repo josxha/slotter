@@ -28,7 +28,7 @@ dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/n
 dotnet test Slotter.Tests        # full unit and integration suite (CI); locally use --filter, see below; starts its own PostgreSQL container (Testcontainers)
 ```
 
-`docker compose up --build` instead runs the checkout as Docker image at http://localhost:8080, also for trying a pull request: [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request).
+`docker compose up --build slotter-local` instead runs the checkout as Docker image (image `slotter:local`, so `docker compose up` keeps running the published `dev` image) at http://localhost:8080, also for trying a pull request: [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request).
 
 - Locally, run the test classes your change touches: the ones you edited and those of the changed code (by convention `<Type>Tests`, e.g. `BookingService` → `BookingServiceTests`; search `Slotter.Tests` for the type to find others). Example: `dotnet test Slotter.Tests --filter "FullyQualifiedName~ResourceServiceTests|FullyQualifiedName~ResourceEditPageTests"`. `FullyQualifiedName~` matches a substring, so `~Bookings.` runs a whole folder. The full suites run in CI on every pull request and catch regressions.
 - Run `dotnet test Slotter.Tests` in full when you change migrations, the model, `Program.cs` or service registration, `WriteLock`, or test infrastructure (`TestDatabase`, `PageTestContext`, `SlotterWebFactory`); they affect almost every test.

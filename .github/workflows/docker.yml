@@ -48,7 +48,7 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
 
       # Pull requests (and runs without a tag) only build the image; main and version tags publish it.
-      # Reviewers build a pull request locally with docker compose up --build (see CONTRIBUTING.md).
+      # Reviewers build a pull request locally with docker compose up --build slotter-local (see CONTRIBUTING.md).
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
