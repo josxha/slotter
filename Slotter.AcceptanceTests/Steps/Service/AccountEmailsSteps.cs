@@ -27,7 +27,7 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
     private EmailMessage Sent(string email, string type) =>
         driver.Server.Emails.Sent.Single(m => m.To.Address == email && m.Type == type);
 
-    private static string Link(EmailMessage message) => LinkPattern().Match(message.TextBody).Value;
+    private static string Link(EmailMessage message) => message.Link();
 
     private async Task RegisterAsync(string email)
     {
@@ -186,6 +186,4 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
     public void InvitationToSetPassword(string userName) =>
         Assert.StartsWith(PublicUrl + "account/reset-password?code=", Link(Sent($"{userName}@example.org", EmailTypes.Invitation)));
 
-    [GeneratedRegex(@"https?://\S+")]
-    private static partial Regex LinkPattern();
 }
