@@ -12,7 +12,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// <summary>
 /// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
 /// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (no group),
-/// all open by the opening hours "Lab", and the option "Material".
+/// all open by the opening hours "Lab". Steps that assign the option "Material" create it.
 /// </summary>
 [Binding]
 [Scope(Feature = "resource-management-ui")]
@@ -129,9 +129,10 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     [When(@"^the user assigns ""([^""]+)"" as required to ""([^""]+)"" and saves$")]
     public async Task AssignOption(string option, string name)
     {
+        await driver.OptionAsync(option);
         var page = await OpenEditAsync(name);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_AddOption") }).ClickAsync();
-        var select = page.GetByLabel(driver.Text("Res_Form_Option")).Last;
+        var select = page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true }).Last;
         await select.ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") }).Last.CheckAsync();
@@ -209,7 +210,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.FieldError(page, SlotField(page)))
-            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
+            .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", DurationText(Resource.MinSlotMinutes), DurationText(Resource.MaxSlotMinutes)));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
         await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
     }
@@ -218,7 +219,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task UsesOption(string name, string option)
     {
         var page = await OpenEditAsync(name);
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") })).ToBeCheckedAsync();
     }
 
@@ -241,7 +242,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"/resources/\d+$"));
             await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
-            await Expect(page.GetByLabel(driver.Text("Res_Form_Option"))).ToHaveValueAsync(option);
+            await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         }
     }
 
@@ -251,7 +252,6 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         if (driver.ResourceNames.Count == 0)
         {
             await Resources(Catalog.Trim());
-            await driver.OptionAsync("Material");
         }
     }
 

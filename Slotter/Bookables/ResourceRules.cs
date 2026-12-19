@@ -1,6 +1,9 @@
 namespace Slotter.Bookables;
 
-/// <summary>A validation problem. <see cref="Field"/> is one of <see cref="ResourceFields"/>; UI text from resx <c>Res_Err_{Code}</c>.</summary>
+/// <summary>
+/// A validation problem. <see cref="Field"/> is one of <see cref="ResourceFields"/>; UI text from resx <c>Res_Err_{Code}</c>.
+/// <see cref="TimeSpan"/> arguments are durations, shown with a unit.
+/// </summary>
 public sealed record ResourceIssue(string Code, string Field, params object[] Args);
 
 public static class ResourceIssueCodes
@@ -65,6 +68,7 @@ public static class ResourceFields
 
     public const string RoleSchedulePrefix = "RoleSchedule[";
     public const string OptionPrefix = "Option[";
+    public const string NewOptionPrefix = "NewOption[";
     public const string Values = "Values";
     public const string ValuePrefix = "Value[";
 
@@ -73,6 +77,8 @@ public static class ResourceFields
     public static string RoleSchedule(int index) => $"{RoleSchedulePrefix}{index}]";
 
     public static string Option(int index) => $"{OptionPrefix}{index}]";
+
+    public static string NewOption(int index) => $"{NewOptionPrefix}{index}]";
 
     public const string BookingFields = "BookingFields";
     public const string BookingFieldPrefix = "BookingField[";
@@ -139,26 +145,27 @@ public static class ResourceRules
         var slotValid = IsValidSlotLength(r.SlotMinutes);
         if (!slotValid)
         {
-            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes, Resource.MinSlotMinutes, Resource.MaxSlotMinutes));
+            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes,
+                TimeSpan.FromMinutes(Resource.MinSlotMinutes), TimeSpan.FromMinutes(Resource.MaxSlotMinutes)));
         }
 
         if (r.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % r.SlotMinutes != 0)))
         {
-            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, r.SlotMinutes));
+            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, TimeSpan.FromMinutes(r.SlotMinutes)));
         }
 
         foreach (var (minutes, field) in new[] { (r.BufferBeforeMinutes, ResourceFields.BufferBefore), (r.BufferAfterMinutes, ResourceFields.BufferAfter) })
         {
             if (minutes is < 0 or > Resource.MaxBufferMinutes || (slotValid && minutes % r.SlotMinutes != 0))
             {
-                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, Resource.MaxBufferMinutes, r.SlotMinutes));
+                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, TimeSpan.FromMinutes(Resource.MaxBufferMinutes), TimeSpan.FromMinutes(r.SlotMinutes)));
             }
         }
 
         if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
         {
-            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline, 0,
-                Resource.MaxCancellationDeadlineMinutes));
+            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
+                TimeSpan.FromMinutes(Resource.MaxCancellationDeadlineMinutes)));
         }
 
         if (r.DefaultScheduleId <= 0)
@@ -210,7 +217,30 @@ public static class ResourceRules
             }
         }
 
+        ValidateNewOptions(r, issues);
         return issues;
+    }
+
+    /// <summary>
+    /// Trims the names of new options and their values and checks them with <see cref="ResourceOptionRules"/>; issues go to the row
+    /// (<see cref="ResourceFields.NewOption"/>). Uniqueness against stored options is checked by the service.
+    /// </summary>
+    private static void ValidateNewOptions(Resource r, List<ResourceIssue> issues)
+    {
+        var seen = new HashSet<string>();
+        for (var i = 0; i < r.NewOptions.Count; i++)
+        {
+            var input = r.NewOptions[i];
+            var option = input.ToOption();
+            var optionIssues = ResourceOptionRules.NormalizeAndValidate(option);
+            input.Name = option.Name;
+            input.Values = option.Values.Select(v => v.Name).ToList();
+            issues.AddRange(optionIssues.Select(issue => issue with { Field = ResourceFields.NewOption(i) }));
+            if (option.Name.Length > 0 && !seen.Add(option.NormalizedName))
+            {
+                issues.Add(new(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(i), option.Name));
+            }
+        }
     }
 
     /// <summary>Names of options with a replacing value, if more than one; otherwise empty. Only one may replace the resource price.</summary>

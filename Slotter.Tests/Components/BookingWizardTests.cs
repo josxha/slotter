@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,8 @@ using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Components.Pages.Bookings;
+using Slotter.OpeningHours;
+using Slotter.Tests.OpeningHours;
 
 namespace Slotter.Tests.Components;
 
@@ -41,6 +44,36 @@ public sealed class BookingWizardTests : PageTestContext
         page.WaitForAssertion(() => Assert.NotNull(saved));
         var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == saved!.Value.Id));
         Assert.Equal((xl, Tuesday.AddHours(13), Tuesday.AddHours(14)), (booking.ResourceId, booking.Start, booking.End));
+    }
+
+    [Fact]
+    public async Task Day_slot_offers_midnight_and_books_whole_days()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var allDay = (await WithAsync<OpeningHoursService, OpeningHoursResult>(s => s.SaveAsync(User,
+            new OpeningHoursSchedule { Name = "All day" }.OpenWeekdays(DayOfWeek.Sunday, DayOfWeek.Saturday, "00:00", "24:00")))).Id!.Value;
+        var sewing = await ResourceAsync("Sewing machine", r => (r.SlotMinutes, r.DefaultScheduleId) = (1440, allDay));
+        await SignInAsync("jdoe", Permissions.BookResources);
+        (int Id, bool ForOther)? saved = null;
+
+        var page = RenderPage<BookingWizard>(p => p
+            .Add(x => x.PreselectResourceId, sewing)
+            .Add(x => x.PreselectStart, Tuesday)
+            .Add(x => x.PreselectEnd, Tuesday.AddDays(1))
+            .Add(x => x.OnSaved, ((int Id, bool ForOther) result) => saved = result));
+
+        // One start time per day, at midnight; the quick choices of 1 to 4 hours do not fit the grid.
+        var midnight = Tuesday.ToString("t", CultureInfo.CurrentCulture);
+        page.WaitForAssertion(() => Assert.Equal($"{midnight}–{midnight}", page.Find("[data-testid='start-times'] button.mud-button-filled").TextContent.Trim()));
+        Assert.Single(page.FindAll("[data-testid='start-times'] button"));
+        Assert.Equal("24", Field(page, "Hours").GetAttribute("value"));
+        Assert.Empty(page.FindAll("[data-testid='duration-chips'] .mud-chip"));
+        page.WaitForAssertion(() => Assert.False(page.FindAll("button").Single(b => b.TextContent.Trim() == "Book").HasAttribute("disabled")));
+        await ClickAsync(page, "Book");
+
+        page.WaitForAssertion(() => Assert.NotNull(saved));
+        var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == saved!.Value.Id));
+        Assert.Equal((Tuesday, Tuesday.AddDays(1)), (booking.Start, booking.End));
     }
 
     private static Task ClickChipAsync(IRenderedComponent<BookingWizard> page, string testId, string text) =>

@@ -71,9 +71,12 @@ public class ResourceRulesTests
     [InlineData(5, true)]
     [InlineData(15, true)]
     [InlineData(240, true)]
+    [InlineData(480, true)]
+    [InlineData(1440, true)]
     [InlineData(4, false)]
     [InlineData(25, false)]
-    [InlineData(480, false)]
+    [InlineData(1000, false)]
+    [InlineData(2880, false)]
     public void Slot_length_divides_the_day(int minutes, bool valid)
     {
         var r = Valid();
@@ -219,8 +222,10 @@ public class ResourceRulesTests
     {
         var r = Valid();
         r.CancellationDeadlineMinutes = minutes;
-        Assert.Equal([(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline)],
-            ResourceRules.NormalizeAndValidate(r).Select(i => (i.Code, i.Field)));
+        var issue = Assert.Single(ResourceRules.NormalizeAndValidate(r));
+        Assert.Equal((ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline),
+            (issue.Code, issue.Field));
+        Assert.Equal(new object[] { TimeSpan.FromDays(365) }, issue.Args);
     }
 
     [Fact]
@@ -231,4 +236,39 @@ public class ResourceRulesTests
         r.CancellationDeadlineMinutes = null;
         Assert.Empty(ResourceRules.NormalizeAndValidate(r));
     }
+
+    [Fact]
+    public void New_options_are_trimmed_and_checked_with_the_option_rules_at_their_row()
+    {
+        var r = Valid();
+        r.NewOptions =
+        [
+            new NewResourceOption { Name = " Material ", Values = [" Wood "] },
+            new NewResourceOption { Name = "Colour" },
+            new NewResourceOption { Name = "material", Values = ["PLA"] },
+            new NewResourceOption { Name = "", Values = ["A", "a"] },
+        ];
+        var issues = ResourceRules.NormalizeAndValidate(r);
+        Assert.Equal("Material", r.NewOptions[0].Name);
+        Assert.Equal(["Wood"], r.NewOptions[0].Values);
+        Assert.Equal(
+            [
+                (ResourceIssueCodes.ValuesMissing, ResourceFields.NewOption(1)),
+                (ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(2)),
+                (ResourceIssueCodes.NameRequired, ResourceFields.NewOption(3)),
+                (ResourceIssueCodes.ValueNameDuplicate, ResourceFields.NewOption(3)),
+            ],
+            issues.Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void New_option_gets_default_values_usable_by_all()
+    {
+        var option = new NewResourceOption { Name = "Material", Values = ["Wood"] }.ToOption();
+        Assert.Equal("MATERIAL", option.NormalizedName);
+        var value = Assert.Single(option.Values);
+        Assert.Equal(("Wood", "WOOD", 0m, PriceMode.Adds, true),
+            (value.Name, value.NormalizedName, value.PricePerHour, value.PriceMode, value.UsableByAll));
+    }
 }
+

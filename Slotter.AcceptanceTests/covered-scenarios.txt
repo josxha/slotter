@@ -586,17 +586,27 @@ resource-groups: No group
 resource-management-ui: Add a field to a resource
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
+resource-management-ui: Borrowed by the day
+resource-management-ui: Buffer shown in hours
 resource-management-ui: Cancel deletion
 resource-management-ui: Configured currency
+resource-management-ui: Create an option while editing
 resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
 resource-management-ui: Edit a resource
 resource-management-ui: Filter by group
 resource-management-ui: German UI
+resource-management-ui: Leave without saving
 resource-management-ui: List resources
 resource-management-ui: No match
+resource-management-ui: Option name already used
 resource-management-ui: Second machine of the same kind
+resource-management-ui: Shown in days
+resource-management-ui: Shown in minutes
+resource-management-ui: Slot length in hours
 resource-management-ui: Sort and search
+resource-management-ui: Too long
+resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
@@ -619,6 +629,7 @@ resources: All rules satisfied
 resources: Bookable by all
 resources: Buffer not on the slot grid
 resources: Create a resource
+resources: Day slots start at midnight
 resources: Deadline out of range
 resources: Default for new resources
 resources: Default rule
@@ -629,6 +640,7 @@ resources: Discount
 resources: Discount larger than the price
 resources: Duplicate name
 resources: Invalid slot length
+resources: Lent by the day
 resources: Loan ending while closed
 resources: Loan over the weekend
 resources: Log deletion
@@ -654,6 +666,7 @@ resources: Same role twice
 resources: Self-booking requires access
 resources: Self-booking with permission
 resources: Several violations
+resources: Slot length of one day
 resources: Staff book for themselves
 resources: Student assistant books for a student
 resources: Two values of one option
