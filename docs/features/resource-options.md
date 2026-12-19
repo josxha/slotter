@@ -14,13 +14,14 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
     | Price per hour | 2 decimals. Same on every resource. Values that add to the resource price may be negative (a discount); replacing values are 0 or more. A booking never costs less than 0 per hour, however large the discount. |
     | Price | **Added to resource price** or **Replaces resource price**. |
     | Access | Everyone with access to the resource, or holders of selected roles. |
+    | Slot length, Minimum duration, End of booking | Optional booking rules of the value; empty means as the resource. Example: "Lending" with slot length 1 day and "End in a later opening" for lending by the day. |
 
 4. Save. Removing a value deletes it.
 
 Assign options to resources in the [resource form](resources.md); it can also create an option with value names only. Price per hour of a booking: resource price, replaced by a selected replacing value, plus all selected adding values, at least 0.
 
 !!! note
-    A resource may use only one option with replacing values. Saving an option is rejected if a replacing value would break this for a resource.
+    A resource may use only one option with replacing values and only one option with booking rules. The slot length of a value must be a multiple of the slot length of each resource that uses the option. Saving is rejected if this would break.
 
 ## Delete an option
 
@@ -28,4 +29,4 @@ Select the delete icon and confirm. An option used by a resource cannot be delet
 
 ## Rules
 
-[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-options/spec.md).
+[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-options/spec.md), [booking rules of option values](https://github.com/josxha/slotter/blob/main/openspec/changes/option-value-booking-rules/specs/resource-options/spec.md), [booking rules of the selected value](https://github.com/josxha/slotter/blob/main/openspec/changes/option-value-booking-rules/specs/resources/spec.md).
