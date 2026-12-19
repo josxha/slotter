@@ -21,14 +21,14 @@ The list shows resources, period, blocked instances, reason and creator, newest 
 
 Blocks of the same resource may overlap; their blocked instances add up. They are not bound to opening hours or slots.
 
-## Affected bookings
+## Conflicting bookings
 
-If bookings that have not ended exceed the free instances during the new or changed period, saving shows them under **Affected bookings** with user, resources and time. Nothing is saved yet. Choose per booking:
+Saving never asks about bookings. Bookings that have not ended and exceed the free instances during the block are kept, and the message after saving names their number. The block's page then lists them under **Conflicting bookings** with user, resource and time; the list stays as long as bookings conflict with the block, also when you open the block later.
 
-- **Keep** (default): the booking stays valid. A later change that keeps its time and resources is allowed; moving it into the block is rejected.
-- **Cancel**: the booking is cancelled by you when you confirm, regardless of cancellation deadlines. The user receives the cancellation email with period and reason of the block.
+- A conflicting booking stays valid. A later change that keeps its time and resources is allowed; moving it into the block is rejected.
+- **Cancel booking** cancels it after confirmation, regardless of cancellation deadlines. The user receives the cancellation email with period and reason of the block.
 
-**Cancel all** selects cancel for every booking. **Confirm and save** saves the block and the cancellations together. **Abort** saves nothing. If someone booked or cancelled in the meantime, nothing is saved and the list is shown again.
+A booking disappears from the list when it is cancelled or no longer conflicts, for example after the block was shortened. A booking under two blocks is listed on both.
 
 ## End now and delete
 
@@ -44,4 +44,4 @@ Creating, changing and deleting a block is recorded with resources, period and r
 
 ## Rules
 
-[blocks spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/block-management-ui/spec.md).
+[blocks spec](https://github.com/josxha/slotter/blob/main/openspec/changes/save-blocks-without-conflict-choice/specs/blocks/spec.md), [block management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/save-blocks-without-conflict-choice/specs/block-management-ui/spec.md).

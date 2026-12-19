@@ -29,7 +29,6 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     private BlockedTimeResult? _result;
     private readonly List<BlockedTimeResult> _results = [];
     private int? _booking;
-    private Dictionary<int, bool>? _choices;
     private BookingResult? _bookingResult;
     private int? _event;
 
@@ -55,13 +54,12 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     private DateTime WeekEnd => driver.Day(4, 18);
 
-    private async Task<BlockedTimeResult> SaveAsync(BlockedTimeInput input, int? id = null, IReadOnlyDictionary<int, bool>? choices = null,
-        string actor = Assistant)
+    private async Task<BlockedTimeResult> SaveAsync(BlockedTimeInput input, int? id = null, string actor = Assistant)
     {
         await UserAsync(actor);
         _input = input;
         DateTime? changedAt = id is null ? null : await ChangedAtAsync(id.Value);
-        _result = await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(driver.Principal(actor), id, changedAt, input, choices));
+        _result = await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(driver.Principal(actor), id, changedAt, input));
         _results.Add(_result);
         if (_result.Succeeded)
         {
@@ -72,8 +70,12 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     }
 
     private async Task<BlockedTimeResult> SaveAsync(string resource, DateTime start, DateTime? end, string reason = "Out of order", int? instances = null,
-        IReadOnlyDictionary<int, bool>? choices = null, string actor = Assistant) =>
-        await SaveAsync(new BlockedTimeInput([await ResourceAsync(resource)], start, end, instances, reason), null, choices, actor);
+        string actor = Assistant) =>
+        await SaveAsync(new BlockedTimeInput([await ResourceAsync(resource)], start, end, instances, reason), null, actor);
+
+    private async Task<List<int>> ConflictsAsync(int id) =>
+        (await driver.WithAsync<BlockedTimeService, List<BlockedTimeConflict>?>(async s => await s.GetConflictsAsync(await driver.AdministratorAsync(), id)))!
+        .Select(c => c.BookingId).ToList();
 
     private async Task<BlockedTimeSummary?> GetAsync(int id) =>
         await driver.WithAsync<BlockedTimeService, BlockedTimeSummary?>(async s => await s.GetAsync(await driver.AdministratorAsync(), id));
@@ -111,7 +113,6 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     private void ExpectSaved(BlockedTimeResult? result = null)
     {
         result ??= _result!;
-        Assert.Empty(result.Conflicts);
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
@@ -121,14 +122,20 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.Contains(_bookingResult.Problems, p => p.Code is BookingProblemCode.Blocked or BookingProblemCode.BlockedOpenEnd);
     }
 
-    /// <summary>"jdoe" booked Laser cutter Wednesday 13:00–14:00 and the Monday–Friday blocked time was saved keeping it.</summary>
+    /// <summary>"jdoe" booked Laser cutter Wednesday 13:00–14:00, then a Monday–Friday blocked time was saved over it.</summary>
     private async Task KeptAsync()
     {
         await ResourceAsync("Laser cutter");
         var booking = await BookedAsync("jdoe", "Laser cutter", driver.Day(2, 13), driver.Day(2, 14));
-        var first = await SaveAsync("Laser cutter", Week(driver), WeekEnd);
-        Assert.Contains(first.Conflicts, c => c.BookingId == booking);
-        ExpectSaved(await SaveAsync("Laser cutter", Week(driver), WeekEnd, choices: new Dictionary<int, bool> { [booking] = false }));
+        ExpectSaved(await SaveAsync("Laser cutter", Week(driver), WeekEnd));
+        Assert.Equal([booking], await ConflictsAsync(_blocked!.Value));
+    }
+
+    private async Task CancelFromBlockAsync()
+    {
+        driver.Server.Emails.Sent.Clear();
+        _result = await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s =>
+            s.CancelConflictingAsync(driver.Principal(Assistant), _blocked!.Value, _booking!.Value));
     }
 
     // --- Blocked time data ---
@@ -253,15 +260,14 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [When(@"^an authorized user saves a block for ""([^""]+)"" Monday–Friday$")]
     public async Task SavesWeek(string resource) => await SaveAsync(resource, Week(driver), WeekEnd);
 
-    [Then(@"^the booking of ""(\w+)"" is listed and the block is saved only after confirmation$")]
-    public async Task ListedThenConfirmed(string userName)
+    [Then(@"^the block is saved and the booking of ""(\w+)"" conflicts with it$")]
+    public async Task SavedWithConflict(string userName)
     {
-        var conflict = Assert.Single(_result!.Conflicts);
-        Assert.Equal((_booking!.Value, userName), (conflict.BookingId, conflict.User?.UserName));
-        Assert.Empty(_result.Problems);
-        Assert.Equal(0, await BlockedCountAsync());
-        ExpectSaved(await SaveAsync(_input!, choices: new Dictionary<int, bool> { [conflict.BookingId] = false }));
-        Assert.Equal(1, await BlockedCountAsync());
+        ExpectSaved();
+        Assert.Equal(1, _result!.Conflicts);
+        Assert.Equal([_booking!.Value], await ConflictsAsync(_blocked!.Value));
+        Assert.Equal(userName, (await BookingAsync(_booking.Value)).User?.UserName);
+        Assert.Null((await BookingAsync(_booking.Value)).Booking.CancelledAt);
     }
 
     [Given(@"^""([^""]+)"" with (\d+) instances is booked once Wednesday (\d\d:\d\d)–(\d\d:\d\d)$")]
@@ -274,19 +280,16 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [When(@"^a block with (\d+) instance is saved for that day$")]
     public async Task SavedForDay(int instances) => await SaveAsync(_resource, driver.Day(2, 8), driver.Day(2, 18), instances: instances);
 
-    [Then(@"^no booking is listed$")]
-    public void NoneListed() => ExpectSaved();
-
-    [Given(@"^the booking of ""(\w+)"" is kept$")]
-    public async Task IsKept(string userName)
+    [Then(@"^no booking conflicts with the block$")]
+    public async Task NoneConflicting()
     {
-        await ResourceAsync("Laser cutter");
-        var booking = await BookedAsync(userName, "Laser cutter", driver.Day(2, 13), driver.Day(2, 14));
-        _choices = new Dictionary<int, bool> { [booking] = false };
+        ExpectSaved();
+        Assert.Equal(0, _result!.Conflicts);
+        Assert.Empty(await ConflictsAsync(_blocked!.Value));
     }
 
-    [When(@"^the block is saved$")]
-    public async Task IsSaved() => await SaveAsync("Laser cutter", Week(driver), WeekEnd, choices: _choices);
+    [When(@"^a block for ""([^""]+)"" Monday–Friday is saved$")]
+    public async Task IsSaved(string resource) => await SaveAsync(resource, Week(driver), WeekEnd);
 
     [Then(@"^the block and the booking keep their intervals$")]
     public async Task KeepIntervals()
@@ -298,45 +301,38 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.Equal((driver.Day(2, 13), driver.Day(2, 14), false), (booking.Start, booking.End, booking.CancelledAt is not null));
     }
 
-    // --- Only new conflicts ---
-
-    [Given(@"^the booking of ""jdoe"" was kept for a block$")]
-    public Task WasKept() => KeptAsync();
-
-    [When(@"^an authorized user changes only the reason of that block, or saves another block over the same booking$")]
-    public async Task ChangesReasonOrAddsAnother()
+    [Given(@"^""(\w+)"" has booked ""([^""]+)"" Wednesday (\d\d:\d\d)–(\d\d:\d\d) and ""([^""]+)"" is blocked Monday–Friday$")]
+    public async Task BookedAndBlocked(string userName, string resource, string start, string end, string blocked)
     {
-        var kept = _blocked!.Value;
-        await SaveAsync(_input! with { Reason = "Waiting for parts" }, kept);
-        await SaveAsync("Laser cutter", driver.Day(2, 8), driver.Day(2, 18), "Inspection");
+        await HasBooked(userName, resource, start, end);
+        ExpectSaved(await SaveAsync(blocked, Week(driver), WeekEnd));
     }
 
-    [Then(@"^no booking is listed and the change is saved$")]
-    public async Task NoneListedAndSaved()
+    [When(@"^a second block for ""([^""]+)"" Wednesday is saved$")]
+    public async Task SecondBlock(string resource) => await SaveAsync(resource, driver.Day(2, 8), driver.Day(2, 18), "Inspection");
+
+    [Then(@"^the booking of ""(\w+)"" conflicts with both blocks$")]
+    public async Task ConflictsWithBoth(string userName)
     {
-        Assert.All(_results.Skip(2), ExpectSaved);
-        Assert.Equal("Waiting for parts", (await GetAsync(_results[1].Id!.Value))!.Reason);
-        Assert.Equal(2, await BlockedCountAsync());
+        Assert.Equal(2, _results.Count);
+        Assert.All(_results, ExpectSaved);
+        foreach (var result in _results)
+        {
+            Assert.Equal([_booking!.Value], await ConflictsAsync(result.Id!.Value));
+        }
+
+        Assert.Equal(userName, (await BookingAsync(_booking!.Value)).User?.UserName);
     }
 
-    // --- Cancel conflicting bookings ---
+    // --- Cancel a conflicting booking ---
 
-    [Given(@"^the booking of ""(\w+)"" is listed$")]
-    public async Task IsListed(string userName)
-    {
-        await HasBooked(userName, "Laser cutter", "13:00", "14:00");
-        await SavesWeek("Laser cutter");
-        Assert.Single(_result!.Conflicts);
-    }
+    [Given(@"^the booking of ""jdoe"" conflicts with a block$")]
+    public Task ConflictsWithBlock() => KeptAsync();
 
-    [When(@"^the user chooses cancel and confirms$")]
-    public async Task ChoosesCancel()
-    {
-        driver.Server.Emails.Sent.Clear();
-        await SaveAsync(_input!, choices: new Dictionary<int, bool> { [_booking!.Value] = true });
-    }
+    [When(@"^an authorized user cancels it from the block$")]
+    public Task CancelsFromBlock() => CancelFromBlockAsync();
 
-    [Then(@"^the block is saved, the booking is cancelled by the acting user and ""(\w+)"" gets the cancellation email$")]
+    [Then(@"^the booking is cancelled by the acting user and ""(\w+)"" gets the cancellation email$")]
     public async Task CancelledByActor(string userName)
     {
         ExpectSaved();
@@ -344,23 +340,25 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.NotNull(booking.Booking.CancelledAt);
         Assert.Equal(Assistant, booking.CancelledBy?.UserName);
         Assert.Contains(driver.Server.Emails.Sent, m => m.To.Address == $"{userName}@example.org" && m.Type == EmailTypes.BookingCancelled);
+        Assert.Empty(await ConflictsAsync(_blocked!.Value));
     }
 
-    [Given(@"^the list was shown with one booking$")]
-    public Task ListShown() => IsListed("jdoe");
+    [Given(@"^the booking of ""jdoe"" Wednesday 13:00–14:00 conflicts with a block Monday–Friday$")]
+    public Task ConflictsWithWeekBlock() => KeptAsync();
 
-    [When(@"^""(\w+)"" books the resource in the period before the user confirms$")]
-    public async Task BooksMeanwhile(string userName)
+    [When(@"^the end of the block is changed to Tuesday before the user cancels the booking from the block$")]
+    public async Task EndToTuesdayThenCancel()
     {
-        await BookedAsync(userName, "Laser cutter", driver.Day(3, 13), driver.Day(3, 14));
-        await SaveAsync(_input!, choices: new Dictionary<int, bool> { [_result!.Conflicts.Single().BookingId] = false });
+        ExpectSaved(await SaveAsync(_input! with { End = driver.Day(1, 18) }, _blocked));
+        await CancelFromBlockAsync();
     }
 
-    [Then(@"^nothing is saved and the list now contains both bookings$")]
-    public async Task BothListed()
+    [Then(@"^the cancellation is rejected and the booking is not cancelled$")]
+    public async Task CancellationRejected()
     {
-        Assert.Equal(0, await BlockedCountAsync());
-        Assert.Equal(["anna", "jdoe"], _result!.Conflicts.Select(c => c.User!.UserName).Order());
+        Assert.Contains(_result!.Problems, p => p.Code == BlockedTimeProblemCode.NoLongerConflicting);
+        Assert.Null((await BookingAsync(_booking!.Value)).Booking.CancelledAt);
+        Assert.Empty(driver.Server.Emails.Sent);
     }
 
     // --- Kept bookings ---
@@ -464,12 +462,25 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [When(@"^the end is changed to Friday$")]
     public async Task EndToFriday() => await SaveAsync(_input! with { End = WeekEnd }, _blocked);
 
-    [Then(@"^the booking of ""(\w+)"" is listed as conflicting$")]
-    public async Task ListedAsConflicting(string userName)
+    [Then(@"^the change is saved and the booking of ""(\w+)"" conflicts with the block$")]
+    public async Task SavedAndConflicting(string userName)
     {
-        var conflict = Assert.Single(_result!.Conflicts);
-        Assert.Equal((_booking!.Value, userName), (conflict.BookingId, conflict.User?.UserName));
-        Assert.Equal(driver.Day(2, 18), (await GetAsync(_blocked!.Value))!.End);
+        ExpectSaved();
+        Assert.Equal(WeekEnd, (await GetAsync(_blocked!.Value))!.End);
+        Assert.Equal([_booking!.Value], await ConflictsAsync(_blocked.Value));
+        Assert.Equal(userName, (await BookingAsync(_booking.Value)).User?.UserName);
+    }
+
+    [When(@"^an authorized user changes only the reason of that block$")]
+    public async Task ChangesReason() => await SaveAsync(_input! with { Reason = "Waiting for parts" }, _blocked);
+
+    [Then(@"^the change is saved and the booking of ""(\w+)"" still conflicts with the block$")]
+    public async Task SavedAndStillConflicting(string userName)
+    {
+        ExpectSaved();
+        Assert.Equal("Waiting for parts", (await GetAsync(_blocked!.Value))!.Reason);
+        Assert.Equal([_booking!.Value], await ConflictsAsync(_blocked.Value));
+        Assert.Equal(userName, (await BookingAsync(_booking.Value)).User?.UserName);
     }
 
     // --- Events ---

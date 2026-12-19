@@ -271,14 +271,21 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
         Assert.Contains($"{SlotterDriver.TextIn("en", "Email_BookingCancelled_ActedBy")}: {actor}", mail.TextBody);
     }
 
-    [When(@"^""(\w+)"" saves a block for ""([^""]+)"" with reason ""([^""]+)"" and cancels the conflicting booking of ""(\w+)""$")]
-    public async Task BlockAndCancel(string actor, string resource, string reason, string userName)
+    private int? _blockId;
+
+    [Given(@"^the booking of ""(\w+)"" conflicts with a block for ""([^""]+)"" with reason ""([^""]+)""$")]
+    public async Task ConflictsWithBlock(string userName, string resource, string reason)
     {
         await BookAsync(userName, driver.Day(2, 13), driver.Day(2, 14), resource);
+        _blockId = await driver.CreateBlockedTimeAsync([resource], driver.Day(0, 8), driver.Day(4, 18), reason);
+    }
+
+    [When(@"^""(\w+)"" cancels it from the block$")]
+    public async Task CancelsFromBlock(string actor)
+    {
         await UserAsync(actor);
-        var input = new BlockedTimeInput([driver.Resource(resource)], driver.Day(0, 8), driver.Day(4, 18), null, reason);
         var result = await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s =>
-            s.SaveAsync(driver.Principal(actor), null, null, input, new Dictionary<int, bool> { [_bookings.Single()] = true }));
+            s.CancelConflictingAsync(driver.Principal(actor), _blockId!.Value, _bookings.Single()));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 

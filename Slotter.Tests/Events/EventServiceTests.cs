@@ -310,7 +310,7 @@ public sealed class EventServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter");
         var blocked = Scope.ServiceProvider.GetRequiredService<BlockedTimeService>();
         Assert.True((await blocked.SaveAsync(Admin, null, null,
-            new BlockedTimeInput([laser], At(Monday, "13:00"), At(Monday, "14:00"), null, "Maintenance"), null)).Succeeded);
+            new BlockedTimeInput([laser], At(Monday, "13:00"), At(Monday, "14:00"), null, "Maintenance"))).Succeeded);
 
         var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "15:00"), Use(laser)), null);
 
@@ -463,7 +463,7 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal("Intro", Assert.Single((await blocked.GetAllAsync(Admin, new BlockedTimeFilter()))!).Event!.Name);
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.DeleteAsync(Admin, blockedId)).Problems).Code);
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.SaveAsync(Admin, blockedId, null,
-            new BlockedTimeInput([printer], At(Monday, "12:00"), At(Monday, "13:00"), null, "x"), null)).Problems).Code);
+            new BlockedTimeInput([printer], At(Monday, "12:00"), At(Monday, "13:00"), null, "x"))).Problems).Code);
         F.Time.SetLocal(At(Monday, "12:30"));
         Assert.Equal(BlockedTimeProblemCode.BelongsToEvent, Assert.Single((await blocked.EndNowAsync(Admin, blockedId)).Problems).Code);
     }

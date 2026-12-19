@@ -192,7 +192,7 @@ Format:
 
 ## 026 – Blocked times as blocked instances in the conflict check, save with explicit choices
 - Date: 2026-12-05
-- Status: Accepted
+- Status: Superseded by 050 (saving with explicit choices)
 - Context: Booked Scheduler cut blackouts and bookings automatically; operators need to block resources, sometimes single instances and without known end.
 - Decision: Blocked instances enter the existing instance check as intervals; saving a blocked time asks keep or cancel per affected booking and saves both in one transaction. Rules: [blocks spec](https://github.com/josxha/slotter/blob/main/openspec/specs/blocks/spec.md); details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-05-add-blocked-times/design.md) (D2, D5).
 - Consequences: Kept bookings can exceed the instances during a blocked time. No recurrence. Blocked times have no own history; the event log records changes.
@@ -357,3 +357,10 @@ Format:
 - Context: Administrators need scheduled and one-time backups, encrypted downloads and restores of single sections into the same or another installation (issue #144). `pg_dump` restores only whole databases and needs shell access.
 - Decision: A backup is a ZIP file with `manifest.json` and one NDJSON file per section; each line is a table row as `row_to_json`. Tables, keys and references come from the EF model, so new tables need only a section entry; a column snapshot test forces a new format version with an upgrade step when tables change. Restores match records by key in the same instance, otherwise by earlier restores (`BackupOrigins`), unique indexes or equal content, and write with `json_populate_record` in one transaction. A session advisory lock marks a running restore; writes check it in the write lock interceptor. Encrypted downloads use an own envelope: PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM in 64 KiB chunks with a final-chunk flag. The schedule is a database row edited in the UI; one row per scheduled time in `BackupRuns` lets only one instance run it. Rules: [backups spec](https://github.com/josxha/slotter/blob/main/openspec/specs/backups/spec.md). Alternatives: `pg_dump` from the app (whole database only, needs client tools in the image), record types per feature (more code per feature), `age` or ZIP AES for encryption (no maintained .NET library; weak key derivation).
 - Consequences: Backups follow migrations without exporter code, but restore through raw SQL bypasses feature services: deleting a record sends no emails and runs no deletion participants. Sections are loaded into memory for preview and restore. Backups do not contain the schema; `pg_dump` stays the safety net for updates.
+
+## 050 – Conflicts of a blocked time computed on read
+- Date: 2026-12-19
+- Status: Accepted
+- Context: Saving a blocked time no longer asks keep or cancel per booking (issue #136); its page lists the bookings that conflict with it until they are cancelled or no longer conflict.
+- Decision: Conflicts are not stored. `BlockedTimeService.GetConflictsAsync` computes them from the stored blocked time with the instance check of 026 (all blocked times and bookings, at every moment of the blocked time). `SaveAsync` saves without choices and returns the number of conflicts. `CancelConflictingAsync` checks the conflict and cancels one booking in one transaction. Events keep the keep-or-cancel dialog. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/save-blocks-without-conflict-choice/design.md).
+- Consequences: The block page runs the conflict query per resource on every load. Nobody is reminded of conflicts outside the block's page.

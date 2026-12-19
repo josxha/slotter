@@ -26,14 +26,14 @@ else if (loaded)
             <MudStack Spacing="3">
                 <div>
                     <MudSelect T="int" @bind-SelectedValues="selected" MultiSelection="true" SelectAll="true" SelectAllText="@L["Blocked_AllResources"]"
-                               Label="@L["Booking_Field_Resources"]" Disabled="conflicts is not null" ToStringFunc="ResourceName"
+                               Label="@L["Booking_Field_Resources"]" ToStringFunc="ResourceName"
                                Error="@HasError(BlockedTimeFields.Resources)" ErrorText="@ErrorText(BlockedTimeFields.Resources)" data-testid="resources">
                         @foreach (var resource in resources)
                         {
                             <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
                         }
                     </MudSelect>
-                    @if (groups.Count > 0 && conflicts is null)
+                    @if (groups.Count > 0)
                     {
                         <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
                             <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
@@ -47,32 +47,32 @@ else if (loaded)
                 </div>
 
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="conflicts is not null" Style="max-width: 180px"/>
-                    <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="conflicts is not null"
+                    <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Style="max-width: 180px"/>
+                    <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true"
                                    Style="max-width: 140px"/>
                 </MudStack>
 
-                <MudSwitch T="bool" @bind-Value="openEnd" Color="Color.Primary" Label="@L["Blocked_OpenEnd"]" Disabled="conflicts is not null"/>
+                <MudSwitch T="bool" @bind-Value="openEnd" Color="Color.Primary" Label="@L["Blocked_OpenEnd"]"/>
                 @if (!openEnd)
                 {
                     <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                        <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="conflicts is not null" Style="max-width: 180px"
+                        <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Style="max-width: 180px"
                                        Error="@HasError(BlockedTimeFields.End)" ErrorText="@ErrorText(BlockedTimeFields.End)"/>
-                        <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="conflicts is not null"
+                        <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true"
                                        Style="max-width: 140px"/>
                     </MudStack>
                 }
 
-                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]" Disabled="conflicts is not null"/>
+                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
                 @if (!allInstances)
                 {
                     <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="BlockedTime.MaxInstances"
-                                     HelperText="@L["Blocked_InstancesHelp"]" Disabled="conflicts is not null" Style="max-width: 14rem"
+                                     HelperText="@L["Blocked_InstancesHelp"]" Style="max-width: 14rem"
                                      Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
                 }
 
                 <MudTextField @bind-Value="reason" Label="@L["Blocked_Field_Reason"]" Required="true" MaxLength="BlockedTime.ReasonMaxLength"
-                              HelperText="@L["Blocked_ReasonHelp"]" Disabled="conflicts is not null"
+                              HelperText="@L["Blocked_ReasonHelp"]"
                               Error="@HasError(BlockedTimeFields.Reason)" ErrorText="@ErrorText(BlockedTimeFields.Reason)"/>
             </MudStack>
         </MudPaper>
@@ -82,25 +82,44 @@ else if (loaded)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
-        @if (conflicts is not null)
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            @if (current is { IsRunning: true })
+            {
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.StopCircle" OnClick="EndNowAsync">@L["Blocked_EndNow"]</MudButton>
+            }
+            @if (current is not null)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@L["Res_Delete"]</MudButton>
+            }
+            <MudButton Href="blocks">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+
+        @if (conflicts.Count > 0)
         {
-            <BookingConflictPanel Conflicts="conflicts" Choices="choices" Help="@L["Blocked_Conflicts_Help"]" Saving="saving" OnConfirm="SaveAsync"
-                                  OnAbort="Abort"/>
-        }
-        else
-        {
-            <MudStack Row="true">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
-                @if (current is { IsRunning: true })
-                {
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.StopCircle" OnClick="EndNowAsync">@L["Blocked_EndNow"]</MudButton>
-                }
-                @if (current is not null)
-                {
-                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@L["Res_Delete"]</MudButton>
-                }
-                <MudButton Href="blocks">@L["Res_Form_Back"]</MudButton>
-            </MudStack>
+            <MudPaper Class="pa-4" Outlined="true" data-testid="conflicts">
+                <MudText Typo="Typo.h6">@L["Blocked_ConflictList_Title"]</MudText>
+                <MudText Class="mb-2">@L["Blocked_ConflictList_Help"]</MudText>
+                <MudTable Items="conflicts" Dense="true">
+                    <HeaderContent>
+                        <MudTh>@L["Booking_For"]</MudTh>
+                        <MudTh>@L["Booking_Field_Resource"]</MudTh>
+                        <MudTh>@L["Booking_Field_Interval"]</MudTh>
+                        <MudTh/>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+                        <MudTd DataLabel="@L["Booking_Field_Resource"]">@context.Resource</MudTd>
+                        <MudTd DataLabel="@L["Booking_Field_Interval"]">
+                            <MudLink Href="@($"bookings/{context.BookingId}")" Target="_blank">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+                        </MudTd>
+                        <MudTd>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" OnClick="() => CancelBookingAsync(context)"
+                                       data-testid="@($"cancel-{context.BookingId}")">@L["Booking_Cancel"]</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
         }
     </MudStack>
 }
@@ -125,8 +144,7 @@ else if (loaded)
     private int instances = 1;
     private string? reason;
     private List<BlockedTimeProblem> problems = [];
-    private List<BlockedTimeConflict>? conflicts;
-    private Dictionary<int, bool> choices = [];
+    private List<BlockedTimeConflict> conflicts = [];
     private bool loaded;
     private bool notFound;
     private bool saving;
@@ -144,12 +162,7 @@ else if (loaded)
         groups = await Groups.GetAllAsync();
         if (Id is { } id)
         {
-            current = await Service.GetAsync((await AuthState).User, id);
-            notFound = current is null;
-            if (current is not null)
-            {
-                Fill(current);
-            }
+            await LoadAsync(id);
         }
         else if (Copy is { } copyId && await Service.GetAsync((await AuthState).User, copyId) is { } source)
         {
@@ -164,6 +177,19 @@ else if (loaded)
         }
 
         loaded = true;
+    }
+
+    private async Task LoadAsync(int id)
+    {
+        var user = (await AuthState).User;
+        current = await Service.GetAsync(user, id);
+        notFound = current is null;
+        if (current is not null)
+        {
+            Fill(current);
+        }
+
+        conflicts = current is null ? [] : await Service.GetConflictsAsync(user, id) ?? [];
     }
 
     private void Fill(BlockedTimeSummary item)
@@ -194,7 +220,7 @@ else if (loaded)
         saving = true;
         try
         {
-            var result = await Service.SaveAsync((await AuthState).User, Id, current?.ChangedAt, Input(), conflicts is null ? null : choices);
+            var result = await Service.SaveAsync((await AuthState).User, Id, current?.ChangedAt, Input());
             problems = result.Problems.ToList();
             if (problems.Count > 0)
             {
@@ -202,22 +228,23 @@ else if (loaded)
                 return;
             }
 
-            if (result.Conflicts.Count > 0)
+            if (result.Conflicts == 0)
             {
-                // First listing, or the bookings changed since: show the (new) list, keep earlier choices, default keep.
-                choices = result.Conflicts.ToDictionary(c => c.BookingId, c => choices.GetValueOrDefault(c.BookingId));
-                if (conflicts is not null)
-                {
-                    Snackbar.Add(L["Blocked_Conflicts_Changed"], Severity.Warning);
-                }
-
-                conflicts = result.Conflicts.ToList();
+                Snackbar.Add(L["Blocked_Saved"], Severity.Success);
+                Navigation.NavigateTo("blocks");
                 return;
             }
 
-            var cancelled = choices.Count(c => c.Value);
-            Snackbar.Add(cancelled > 0 ? L["Blocked_SavedCancelled", cancelled] : L["Blocked_Saved"], Severity.Success);
-            Navigation.NavigateTo("blocks");
+            // Bookings conflict: show the block's page with the list, so they can be cancelled one by one.
+            Snackbar.Add(result.Conflicts == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.Conflicts], Severity.Warning);
+            if (Id == result.Id)
+            {
+                await LoadAsync(result.Id!.Value);
+            }
+            else
+            {
+                Navigation.NavigateTo($"blocks/{result.Id}");
+            }
         }
         finally
         {
@@ -225,10 +252,28 @@ else if (loaded)
         }
     }
 
-    private void Abort()
+    private async Task CancelBookingAsync(BlockedTimeConflict conflict)
     {
-        conflicts = null;
-        choices = [];
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Booking_CancelTitle"],
+            L["Blocked_CancelBooking_Confirm", conflict.User?.Display ?? L["Booking_DeletedUser"], conflict.Resource,
+                BookingFormat.Interval(conflict.Start, conflict.End)],
+            yesText: L["Booking_Cancel"], cancelText: L["Book_Back"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.CancelConflictingAsync((await AuthState).User, current!.Id, conflict.BookingId);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Booking_Cancelled"], Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BlockedTimeFormat.Problem(p, L))), Severity.Error);
+        }
+
+        await LoadAsync(current.Id);
     }
 
     private async Task EndNowAsync()
@@ -236,8 +281,7 @@ else if (loaded)
         var result = await Service.EndNowAsync((await AuthState).User, current!.Id);
         if (Report(result, L["Blocked_Ended"]))
         {
-            current = await Service.GetAsync((await AuthState).User, current.Id);
-            Fill(current!);
+            await LoadAsync(current.Id);
         }
     }
 

@@ -28,12 +28,14 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     private static BlockedTimeInput Input(DateTime start, DateTime? end, string reason, params int[] resources) =>
         new(resources, start, end, null, reason);
 
-    private async Task<int> BlockAsync(BlockedTimeInput input, IReadOnlyDictionary<int, bool>? cancel = null)
+    private async Task<int> BlockAsync(BlockedTimeInput input)
     {
-        var result = await _service.SaveAsync(Admin, null, null, input, cancel);
-        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)) + string.Join(", ", result.Conflicts.Select(c => c.BookingId)));
+        var result = await _service.SaveAsync(Admin, null, null, input);
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
         return result.Id!.Value;
     }
+
+    private async Task<List<int>> ConflictsAsync(int id) => (await _service.GetConflictsAsync(Admin, id))!.Select(c => c.BookingId).ToList();
 
     private static List<BookingProblemCode> Codes(BookingResult r) => r.Problems.Select(p => p.Code).ToList();
 
@@ -64,7 +66,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter");
         var input = new BlockedTimeInput(resources.Select(_ => laser).ToList(), At(Monday, start), At(Monday, end), instances, reason);
 
-        var result = await _service.SaveAsync(Admin, null, null, input, null);
+        var result = await _service.SaveAsync(Admin, null, null, input);
 
         Assert.Equal(new BlockedTimeProblem(code, field), Assert.Single(result.Problems));
         await using var db = await DbAsync();
@@ -91,9 +93,9 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         Assert.Equal(BlockedTimeProblemCode.NotFound, Assert.Single((await _service.EndNowAsync(Admin, 999)).Problems).Code);
         Assert.Equal(BlockedTimeProblemCode.NotFound, Assert.Single((await _service.DeleteAsync(Admin, 999)).Problems).Code);
         Assert.Equal(BlockedTimeProblemCode.NotFound,
-            Assert.Single((await _service.SaveAsync(Admin, 999, Monday, Input(At(Monday, "08:00"), null, "x", laser), null)).Problems).Code);
+            Assert.Single((await _service.SaveAsync(Admin, 999, Monday, Input(At(Monday, "08:00"), null, "x", laser))).Problems).Code);
         Assert.Equal(BlockedTimeProblemCode.ResourceNotFound,
-            Assert.Single((await _service.SaveAsync(Admin, null, null, Input(At(Monday, "08:00"), null, "x", 999), null)).Problems).Code);
+            Assert.Single((await _service.SaveAsync(Admin, null, null, Input(At(Monday, "08:00"), null, "x", 999))).Problems).Code);
     }
 
     [Fact]
@@ -108,9 +110,9 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         Assert.True((await roles.AddMemberAsync(Admin, blockRole, Ben.Id)).Succeeded);
         var input = Input(At(Monday, "08:00"), null, "Broken", laser);
 
-        Assert.Equal(BlockedTimeProblemCode.NotAllowed, (await _service.SaveAsync(P(Anna), null, null, input, null)).Problems.Single().Code);
+        Assert.Equal(BlockedTimeProblemCode.NotAllowed, (await _service.SaveAsync(P(Anna), null, null, input)).Problems.Single().Code);
         Assert.Null(await _service.GetAllAsync(P(Anna), new BlockedTimeFilter()));
-        Assert.True((await _service.SaveAsync(P(Ben), null, null, input, null)).Succeeded);
+        Assert.True((await _service.SaveAsync(P(Ben), null, null, input)).Succeeded);
     }
 
     [Fact]
@@ -162,13 +164,13 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         Assert.EndsWith(": Maintenance", text);
 
         // The second block takes the last instance; the booking of jdoe now conflicts and is kept.
-        await BlockAsync(oneInstance, new Dictionary<int, bool> { [first] = false });
+        Assert.Equal([first], await ConflictsAsync(await BlockAsync(oneInstance)));
         Assert.Equal([BookingProblemCode.Blocked],
             Codes(await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "15:00"), At(Monday, "16:00"), printer))));
     }
 
     [Fact]
-    public async Task Conflicting_bookings_are_listed_and_nothing_saved_before_the_choice()
+    public async Task Conflicting_bookings_are_kept_counted_and_listed()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
@@ -176,43 +178,73 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var booking = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
         await BookAsync(Anna, At(Wednesday, "13:00"), At(Wednesday, "14:00"), printer);
 
-        var result = await _service.SaveAsync(Admin, null, null,
-            Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser) with { ResourceIds = [laser] }, null);
+        var result = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
         var partial = await _service.SaveAsync(Admin, null, null,
-            Input(At(Wednesday, "08:00"), At(Wednesday, "18:00"), "Maintenance", printer) with { Instances = 1 }, null);
+            Input(At(Wednesday, "08:00"), At(Wednesday, "18:00"), "Maintenance", printer) with { Instances = 1 });
 
-        var conflict = Assert.Single(result.Conflicts);
-        Assert.Equal((booking, "jdoe", At(Wednesday, "13:00")), (conflict.BookingId, conflict.User!.UserName, conflict.Start));
-        Assert.Equal("Laser cutter", conflict.Resource);
-        Assert.Null(result.Id);
-        Assert.True(partial.Succeeded);
-        await using var db = await DbAsync();
-        Assert.Single(db.BlockedTimes);
+        Assert.Equal((true, 1), (result.Succeeded, result.Conflicts));
+        Assert.Equal((true, 0), (partial.Succeeded, partial.Conflicts));
+        var conflict = Assert.Single((await _service.GetConflictsAsync(Admin, result.Id!.Value))!);
+        Assert.Equal((booking, "jdoe", "Laser cutter", At(Wednesday, "13:00"), At(Wednesday, "14:00")),
+            (conflict.BookingId, conflict.User!.UserName, conflict.Resource, conflict.Start, conflict.End));
+        Assert.Empty((await _service.GetConflictsAsync(Admin, partial.Id!.Value))!);
+        var stored = (await LoadAsync(booking))!;
+        Assert.Equal((At(Wednesday, "13:00"), false), (stored.Start, stored.IsCancelled));
     }
 
     [Fact]
-    public async Task Keep_and_cancel()
+    public async Task Cancelled_and_ended_bookings_do_not_conflict()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var cancelled = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
+        Assert.True((await Bookings.CancelAsync(Admin, cancelled)).Succeeded);
+        var ended = await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
+        Assert.Equal([ended], await ConflictsAsync(id));
+
+        F.Time.SetLocal(At(Monday, "14:00"));
+
+        Assert.Empty(await ConflictsAsync(id));
+    }
+
+    [Fact]
+    public async Task Conflicts_need_permission_and_an_existing_block()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var booking = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
+
+        Assert.Null(await _service.GetConflictsAsync(P(Anna), id));
+        Assert.Null(await _service.GetConflictsAsync(Admin, 999));
+        Assert.Equal(BlockedTimeProblemCode.NotAllowed, Assert.Single((await _service.CancelConflictingAsync(P(Anna), id, booking)).Problems).Code);
+        Assert.Equal(BlockedTimeProblemCode.NotFound, Assert.Single((await _service.CancelConflictingAsync(Admin, 999, booking)).Problems).Code);
+        Assert.False((await LoadAsync(booking))!.IsCancelled);
+    }
+
+    [Fact]
+    public async Task Cancel_a_conflicting_booking()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var kept = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
         var cancelled = await BookAsync(Anna, At(Wednesday, "15:00"), At(Wednesday, "16:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
         F.Emails.Sent.Clear();
 
-        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser),
-            new Dictionary<int, bool> { [kept] = false, [cancelled] = true });
+        Assert.True((await _service.CancelConflictingAsync(Admin, id, cancelled)).Succeeded);
 
         Assert.False((await LoadAsync(kept))!.IsCancelled);
         var booking = (await LoadAsync(cancelled))!;
         Assert.Equal((true, Admin.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value), (booking.IsCancelled, booking.CancelledById));
-        Assert.Equal((At(Wednesday, "13:00"), At(Wednesday, "14:00")), ((await LoadAsync(kept))!.Start, (await LoadAsync(kept))!.End));
         Assert.Equal(BookingChangeKind.Cancelled, (await Bookings.GetAsync(Admin, cancelled))!.History[0].Kind);
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.BookingCancelled, "anna@example.org"), (mail.Type, mail.To.Address));
         Assert.Contains("Cancelled because of the block:", mail.TextBody);
         Assert.Contains("Out of order", mail.TextBody);
         Assert.Contains((await F.EventsAsync()), e => e.Type == EventTypes.Bookings.Cancelled && e.SubjectId == cancelled.ToString());
-        Assert.NotNull(await _service.GetAsync(Admin, id));
+        Assert.Equal([kept], await ConflictsAsync(id));
     }
 
     [Fact]
@@ -221,28 +253,29 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter", r => r.CancellationDeadlineMinutes = null);
         var booking = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Out of order", laser));
 
-        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Out of order", laser), new Dictionary<int, bool> { [booking] = true });
+        Assert.True((await _service.CancelConflictingAsync(Admin, id, booking)).Succeeded);
 
         Assert.True((await LoadAsync(booking))!.IsCancelled);
     }
 
     [Fact]
-    public async Task New_booking_meanwhile_saves_nothing_and_lists_both()
+    public async Task Cancel_is_rejected_when_the_booking_no_longer_conflicts()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var first = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
-        var input = Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser);
-        var listed = await _service.SaveAsync(Admin, null, null, input, null);
-        var second = await BookAsync(Anna, At(Wednesday, "15:00"), At(Wednesday, "16:00"), laser);
+        var booking = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
+        Assert.True((await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Monday.AddDays(1), "18:00"), "Out of order", laser))).Succeeded);
+        F.Emails.Sent.Clear();
 
-        var result = await _service.SaveAsync(Admin, null, null, input, listed.Conflicts.ToDictionary(c => c.BookingId, _ => true));
+        var result = await _service.CancelConflictingAsync(Admin, id, booking);
 
-        Assert.Equal([first, second], result.Conflicts.Select(c => c.BookingId));
-        Assert.False((await LoadAsync(first))!.IsCancelled);
-        await using var db = await DbAsync();
-        Assert.Empty(db.BlockedTimes);
+        Assert.Equal(BlockedTimeProblemCode.NoLongerConflicting, Assert.Single(result.Problems).Code);
+        Assert.False((await LoadAsync(booking))!.IsCancelled);
+        Assert.Empty(F.Emails.Sent);
+        Assert.Equal(BlockedTimeProblemCode.NoLongerConflicting, Assert.Single((await _service.CancelConflictingAsync(Admin, id, 999)).Problems).Code);
     }
 
     [Fact]
@@ -251,7 +284,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var booking = await BookAsync(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser);
-        await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser), new Dictionary<int, bool> { [booking] = false });
+        await BlockAsync(Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
 
         var note = await ChangeAsync(Assistant, booking, Request(Jdoe, At(Wednesday, "13:00"), At(Wednesday, "14:00"), laser) with { Note = "Bring files" });
         var moved = await ChangeAsync(Assistant, booking, Request(Jdoe, At(Wednesday, "15:00"), At(Wednesday, "16:00"), laser));
@@ -261,40 +294,38 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Extend_into_a_booking_lists_it()
+    public async Task Extend_into_a_booking_saves_and_counts_it()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var id = await BlockAsync(Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Out of order", laser));
         var booking = await BookAsync(Anna, At(Monday.AddDays(3), "13:00"), At(Monday.AddDays(3), "14:00"), laser);
-        var current = (await _service.GetAsync(Admin, id))!;
 
-        var result = await _service.SaveAsync(Admin, id, current.ChangedAt, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser), null);
+        var result = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
 
-        Assert.Equal([booking], result.Conflicts.Select(c => c.BookingId));
+        Assert.Equal((true, 1), (result.Succeeded, result.Conflicts));
+        Assert.Equal([booking], await ConflictsAsync(id));
     }
 
     [Fact]
-    public async Task Change_lists_only_bookings_that_conflict_because_of_the_change()
+    public async Task All_current_conflicts_are_listed_also_on_other_blocks()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var kept = await BookAsync(Jdoe, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "14:00"), laser);
-        var later = await BookAsync(Anna, At(Monday.AddDays(3), "13:00"), At(Monday.AddDays(3), "14:00"), laser);
-        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Out of order", laser),
-            new Dictionary<int, bool> { [kept] = false });
+        var booking = await BookAsync(Jdoe, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "14:00"), laser);
+        var id = await BlockAsync(Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Out of order", laser));
 
         var reasonOnly = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Wednesday, "18:00"), "Broken laser tube", laser));
-        var extended = await SaveAgainAsync(id, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Broken laser tube", laser));
-        var other = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "10:00"), At(Monday.AddDays(1), "18:00"), "Workshop", laser), null);
+        var other = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "10:00"), At(Monday.AddDays(1), "18:00"), "Workshop", laser));
 
-        Assert.True(reasonOnly.Succeeded);
-        Assert.Equal([later], extended.Conflicts.Select(c => c.BookingId));
-        Assert.True(other.Succeeded, "A booking kept for another block is not listed again.");
+        Assert.Equal((true, 1), (reasonOnly.Succeeded, reasonOnly.Conflicts));
+        Assert.Equal((true, 1), (other.Succeeded, other.Conflicts));
+        Assert.Equal([booking], await ConflictsAsync(id));
+        Assert.Equal([booking], await ConflictsAsync(other.Id!.Value));
     }
 
     private async Task<BlockedTimeResult> SaveAgainAsync(int id, BlockedTimeInput input) =>
-        await _service.SaveAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, input, null);
+        await _service.SaveAsync(Admin, id, (await _service.GetAsync(Admin, id))!.ChangedAt, input);
 
     [Fact]
     public async Task End_now_at_the_start_is_rejected()
@@ -328,9 +359,9 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var id = await BlockAsync(Input(At(Monday, "08:00"), null, "Broken", laser));
         var opened = (await _service.GetAsync(Admin, id))!.ChangedAt;
         F.Time.Advance(TimeSpan.FromMinutes(1));
-        Assert.True((await _service.SaveAsync(Admin, id, opened, Input(At(Monday, "08:00"), null, "Broken laser tube", laser), null)).Succeeded);
+        Assert.True((await _service.SaveAsync(Admin, id, opened, Input(At(Monday, "08:00"), null, "Broken laser tube", laser))).Succeeded);
 
-        var stale = await _service.SaveAsync(Admin, id, opened, Input(At(Monday, "08:00"), null, "Other", laser), null);
+        var stale = await _service.SaveAsync(Admin, id, opened, Input(At(Monday, "08:00"), null, "Other", laser));
 
         Assert.Equal(BlockedTimeProblemCode.ChangedMeanwhile, stale.Problems.Single().Code);
         Assert.Equal("Broken laser tube", (await _service.GetAsync(Admin, id))!.Reason);
@@ -391,9 +422,9 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var id = await _service.SaveAsync(P(AdminUser), null, null, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser), null);
+        var id = await _service.SaveAsync(P(AdminUser), null, null, Input(At(Monday, "08:00"), At(Friday, "18:00"), "Out of order", laser));
         var current = (await _service.GetAsync(Admin, id.Id!.Value))!;
-        await _service.SaveAsync(Admin, current.Id, current.ChangedAt, Input(At(Monday, "08:00"), null, "Broken", laser), null);
+        await _service.SaveAsync(Admin, current.Id, current.ChangedAt, Input(At(Monday, "08:00"), null, "Broken", laser));
         await _service.DeleteAsync(Admin, current.Id);
 
         var events = (await F.EventsAsync()).Where(e => e.SubjectType == SubjectTypes.BlockedTime).OrderBy(e => e.Id).ToList();
@@ -434,7 +465,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter");
         var role = (await F.Roles(Scope).SaveAsync(Admin, null, "Blocker", [Permissions.ManageBlockedTimes])).Id!;
         Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, role, Ben.Id)).Succeeded);
-        var result = await _service.SaveAsync(P(Ben), null, null, Input(At(Monday, "08:00"), null, "Broken", laser), null);
+        var result = await _service.SaveAsync(P(Ben), null, null, Input(At(Monday, "08:00"), null, "Broken", laser));
 
         Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, true)).Succeeded);
 

@@ -2708,9 +2708,6 @@ deine Buchung wurde storniert.
   <data name="Blocked_Conflicts_Title" xml:space="preserve">
     <value>Betroffene Buchungen</value>
   </data>
-  <data name="Blocked_Conflicts_Help" xml:space="preserve">
-    <value>Diese Buchungen überschreiten während der Sperrung die freien Instanzen. Wählen Sie je Buchung, ob sie bleibt oder storniert wird. Vor der Bestätigung wird nichts gespeichert.</value>
-  </data>
   <data name="Blocked_Conflicts_Choice" xml:space="preserve">
     <value>Buchung</value>
   </data>
@@ -2732,11 +2729,26 @@ deine Buchung wurde storniert.
   <data name="Blocked_Conflicts_Changed" xml:space="preserve">
     <value>Die betroffenen Buchungen haben sich geändert. Prüfen Sie die Liste erneut.</value>
   </data>
+  <data name="Blocked_ConflictList_Title" xml:space="preserve">
+    <value>Kollidierende Buchungen</value>
+  </data>
+  <data name="Blocked_ConflictList_Help" xml:space="preserve">
+    <value>Diese Buchungen überschreiten während der Sperrung die freien Instanzen. Sie bleiben gültig, bis Sie sie stornieren.</value>
+  </data>
+  <data name="Blocked_CancelBooking_Confirm" xml:space="preserve">
+    <value>Die Buchung von {0} für {1} ({2}) stornieren? Die Person erhält die Stornierungs-E-Mail mit Zeitraum und Grund der Sperrung.</value>
+  </data>
+  <data name="Blocked_SavedConflict" xml:space="preserve">
+    <value>Sperrung gespeichert. 1 Buchung kollidiert damit.</value>
+  </data>
+  <data name="Blocked_SavedConflicts" xml:space="preserve">
+    <value>Sperrung gespeichert. {0} Buchungen kollidieren damit.</value>
+  </data>
+  <data name="BlockedTime_Problem_NoLongerConflicting" xml:space="preserve">
+    <value>Die Buchung kollidiert nicht mehr mit dieser Sperrung.</value>
+  </data>
   <data name="Blocked_Saved" xml:space="preserve">
     <value>Sperrung gespeichert.</value>
-  </data>
-  <data name="Blocked_SavedCancelled" xml:space="preserve">
-    <value>Sperrung gespeichert, {0} Buchung(en) storniert.</value>
   </data>
   <data name="Book_Blocked" xml:space="preserve">
     <value>{0} ist gesperrt {1}: {2}</value>

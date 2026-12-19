@@ -373,6 +373,35 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         Assert.Contains(driver.Server.Emails.Sent, m => m.To.Address == $"{userName}@example.org" && m.Type == EmailTypes.BookingCancelled && m.TextBody.Contains(name));
     }
 
+    private EventInput? _listedInput;
+
+    /// <summary>"jdoe" booked "Laser cutter" Monday 10:00–11:00; saving an event using it Monday 09:45–11:15 listed that booking.</summary>
+    [Given(@"^the list was shown with one booking$")]
+    public async Task ListShown()
+    {
+        await HasBooked("jdoe", "Laser cutter", "10:00", "11:00");
+        _listedInput = await InputAsync(service.At("09:45"), service.At("11:15"), resources: [Use(driver.Resource("Laser cutter"))]);
+        Assert.Equal([_jdoeBooking!.Value], (await SaveAsync("admin", null, _listedInput)).Conflicts.Select(c => c.BookingId));
+    }
+
+    [When(@"^""(\w+)"" books the resource in the event's period before the user confirms$")]
+    public async Task BooksBeforeConfirming(string userName)
+    {
+        await UserAsync(userName);
+        await driver.BookAsync(userName, "Laser cutter", service.At("11:00"), service.At("12:00"));
+        await SaveAsync("admin", null, _listedInput!, new Dictionary<int, bool> { [_jdoeBooking!.Value] = true });
+    }
+
+    [Then(@"^nothing is saved and the list now contains both bookings$")]
+    public async Task BothListed()
+    {
+        Assert.False(_result!.Succeeded);
+        Assert.Equal(["anna", "jdoe"], _result.Conflicts.Select(c => c.User!.UserName).Order());
+        await using var db = await driver.DbAsync();
+        Assert.False(await db.Events.AnyAsync());
+        Assert.Null((await db.Bookings.SingleAsync(b => b.Id == _jdoeBooking)).CancelledAt);
+    }
+
     // --- Change ---
 
     [Given(@"^an event Monday (\d\d:\d\d)–(\d\d:\d\d) for ""([^""]+)""$")]
