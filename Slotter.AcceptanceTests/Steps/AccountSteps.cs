@@ -54,8 +54,21 @@ public sealed class AccountSteps(SlotterDriver driver)
     public Task AUserHoldsNothing() => UserHoldsNothing(DefaultUser);
 
     /// <summary>Sets a configuration value before the app starts; <c>App:Currency</c> has its own step with demo data.</summary>
-    [Given(@"^the setting `(?!App:Currency`)([^`]+)` is `([^`]+)`$")]
+    [Given(@"^the setting `(?!App:Currency`|Accounts:AllowLocalSignIn`)([^`]+)` is `([^`]+)`$")]
     public void Setting(string key, string value) => driver.Configure(key, value);
+
+    /// <summary>
+    /// Turns off local sign-in. Slotter needs another sign-in method then, so LDAP is enabled against the fake directory, which knows no
+    /// account unless a step adds one. A step that wants another method overrides <c>Ldap:Enabled</c>.
+    /// </summary>
+    [Given(@"^the setting `Accounts:AllowLocalSignIn` is `false`$")]
+    public void LocalSignInOff()
+    {
+        driver.Configure("Accounts:AllowLocalSignIn", "false");
+        driver.Configure("Ldap:Enabled", "true");
+        driver.Configure("Ldap:Host", "ldap.example.org");
+        driver.Configure("Ldap:BaseDn", "dc=example,dc=org");
+    }
 
     /// <summary>Applies to the browser opened by the next step.</summary>
     [Given(@"^the UI language is German$")]

@@ -163,9 +163,15 @@ public static class SignInFailureReasons
     public const string UnknownUser = "UnknownUser";
     public const string WrongPassword = "WrongPassword";
     public const string LdapRejected = "LdapRejected";
+
+    /// <summary>The LDAP directory could not be reached and there is no local account to fall back to.</summary>
+    public const string LdapUnavailable = "LdapUnavailable";
     public const string WrongCode = "WrongCode";
     public const string NotAllowed = "NotAllowed";
     public const string Deactivated = "Deactivated";
+
+    /// <summary>Password stored in Slotter while <c>Accounts:AllowLocalSignIn</c> is false.</summary>
+    public const string LocalSignInDisabled = "LocalSignInDisabled";
 
     /// <summary>The OIDC provider returned an error or the user cancelled sign-in there.</summary>
     public const string ProviderError = "ProviderError";

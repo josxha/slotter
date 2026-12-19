@@ -1,0 +1,7 @@
+﻿@page "/account/signed-out"
+
+<AppPageTitle Title="@L["SignedOut_Title"]"/>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@L["SignedOut_Title"]</MudText>
+<MudAlert Severity="Severity.Info" Class="mb-4">@L["SignedOut_Text"]</MudAlert>
+<MudButton Href="account/login" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Login">@L["SignedOut_Login"]</MudButton>

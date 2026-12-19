@@ -23,6 +23,10 @@
 {
     <MudAlert Severity="Severity.Error">@L["User_Form_NotFound"]</MudAlert>
 }
+else if (Id is null && !Service.LocalSignInAllowed)
+{
+    <MudAlert Severity="Severity.Info">@L["User_Err_LocalSignInDisabled"]</MudAlert>
+}
 else if (loaded)
 {
     <MudStack Spacing="4">
@@ -111,7 +115,7 @@ else if (loaded)
                 else
                 {
                     <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                        @if (!ExternalProfile)
+                        @if (!ExternalProfile && Service.LocalSignInAllowed)
                         {
                             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Email" OnClick="SendSetPasswordEmailAsync"
                                        Disabled="busy">@L["User_SendSetPasswordEmail"]</MudButton>

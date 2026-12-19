@@ -489,7 +489,10 @@ public sealed class OidcSignInSteps(SlotterDriver driver, ServiceSteps service) 
     {
         Start();
         driver.Server.Oidc.Error = "access_denied";
-        _outcome = await _account.SignInWithProviderAsync();
+        // Without a sign-in page to start from, the sign-in page itself starts the challenge.
+        _outcome = _settings.ContainsKey("Accounts:AllowLocalSignIn")
+            ? (await _account.OpenAsync("/account/login")).Outcome
+            : await _account.SignInWithProviderAsync();
     }
 
     [Then(@"^the login page shows an error and a failed sign-in with method `Oidc` and reason `(\w+)` is recorded$")]
@@ -498,5 +501,81 @@ public sealed class OidcSignInSteps(SlotterDriver driver, ServiceSteps service) 
         Assert.EndsWith("/account/login", _outcome!.Location);
         Assert.True(_outcome.Shows("reported an error"));
         await FailedSignInAsync(reason);
+    }
+
+    // --- OIDC as the only sign-in method ---
+
+    private (FormOutcome Outcome, List<string> Paths)? _opened;
+
+    /// <summary>Local sign-in off, LDAP off, OIDC enabled; the stand-in provider replaces the configured one.</summary>
+    [Given(@"^OIDC is the only sign-in method$")]
+    public void OidcOnly()
+    {
+        foreach (var (key, value) in Slotter.Tests.Authentication.OidcSignInFactory.OidcOnly)
+        {
+            _settings[key] = value;
+        }
+    }
+
+    /// <summary>Over HTTP, following the redirects; the stand-in provider signs in on its challenge without a page of its own.</summary>
+    [When(@"^a visitor who is not signed in opens `([^`]+)`$")]
+    public async Task VisitorOpens(string path)
+    {
+        Start();
+        driver.Server.Oidc.Claims = [.. _claims.Where(c => c.Value is not null).Select(c => new Claim(c.Key, c.Value!))];
+        _opened = await _account.OpenAsync(path);
+    }
+
+    /// <summary>
+    /// The sign-in page answered with the provider's challenge: the stand-in provider took over at once and returned to the callback,
+    /// so no sign-in page was rendered.
+    /// </summary>
+    [Then(@"^the provider's sign-in page is shown$")]
+    public void ProviderPageShown()
+    {
+        var paths = _opened!.Value.Paths;
+        var login = paths.FindIndex(p => p.Contains("/account/login", StringComparison.Ordinal));
+        Assert.True(login >= 0, $"Not sent to sign-in: {string.Join(" > ", paths)}");
+        Assert.StartsWith("/account/external-login", new Uri(new Uri("https://localhost"), paths[login + 1]).AbsolutePath);
+    }
+
+    [Then(@"^after signing in at the provider the user is on `([^`]+)`$")]
+    public void UserIsOn(string path)
+    {
+        Assert.Equal(path, _opened!.Value.Outcome.Location);
+        Assert.True(_opened.Value.Outcome.SignedIn);
+    }
+
+    [Then(@"^the sign-in page shows the error and the provider's button and no local sign-in form$")]
+    public void ErrorWithButton()
+    {
+        Assert.EndsWith("/account/login", _outcome!.Location);
+        Assert.True(_outcome.Shows("reported an error"));
+        Assert.Contains("value=\"oidc\"", _outcome.Html);
+        Assert.DoesNotContain("type=\"password\"", _outcome.Html);
+    }
+
+    [Given(@"^""(\w+)"" is signed in through OIDC$")]
+    public async Task SignedInThroughOidc(string userName)
+    {
+        _claims["sub"] = $"s-{userName}";
+        _claims["preferred_username"] = userName;
+        _claims["email"] = $"{userName}@example.org";
+        await VisitorOpens("/account/manage");
+        Assert.True(_opened!.Value.Outcome.SignedIn, "The OIDC sign-in failed.");
+    }
+
+    private HttpResponseMessage? _signOut;
+
+    [When(@"^""(\w+)"" logs out$")]
+    public async Task LogsOut(string userName) => _signOut = await _account.PostSignOutAsync("bookings");
+
+    [Then(@"^`([^`]+)` is shown and ""(\w+)"" is not signed in$")]
+    public async Task ShownAndSignedOut(string path, string userName)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, _signOut!.StatusCode);
+        Assert.Equal(path, new Uri(new Uri("https://localhost"), _signOut.Headers.Location!).AbsolutePath);
+        Assert.False(_account.HasSessionCookie, $"\"{userName}\" is still signed in.");
+        Assert.Equal(HttpStatusCode.OK, (await _account.GetAsync(path)).StatusCode);
     }
 }

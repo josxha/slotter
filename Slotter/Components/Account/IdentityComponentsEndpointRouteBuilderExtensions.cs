@@ -3,11 +3,10 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Primitives;
-using Slotter.Components.Account.Pages;
+using Slotter.Authentication;
+using Slotter.Components.Account;
 using Slotter.Components.Account.Pages.Manage;
 using Slotter.Data;
 
@@ -28,28 +27,19 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
             [FromForm] string provider,
             [FromForm] string returnUrl) =>
         {
-            IEnumerable<KeyValuePair<string, StringValues>> query =
-            [
-                new("ReturnUrl", returnUrl),
-                new("Action", ExternalLogin.LoginCallbackAction)
-            ];
-
-            var redirectUrl = UriHelper.BuildRelative(
-                context.Request.PathBase,
-                "/account/external-login",
-                QueryString.Create(query));
-
-            var properties = signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
+            var properties = ExternalSignIn.Properties(context, signInManager, provider, returnUrl);
             return TypedResults.Challenge(properties, [provider]);
         });
 
         accountGroup.MapPost("/logout", async (
             ClaimsPrincipal user,
             [FromServices] SignInManager<ApplicationUser> signInManager,
+            [FromServices] SignInModes modes,
             [FromForm] string returnUrl) =>
         {
             await signInManager.SignOutAsync();
-            return TypedResults.LocalRedirect($"~/{returnUrl}");
+            // Returning to a page that needs an account would sign the user in again at the provider right away.
+            return TypedResults.LocalRedirect(modes.OidcOnly ? "~/account/signed-out" : $"~/{returnUrl}");
         });
 
         var manageGroup = accountGroup.MapGroup("/manage").RequireAuthorization();

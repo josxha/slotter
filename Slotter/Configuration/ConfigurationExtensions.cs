@@ -64,7 +64,11 @@ public static class ConfigurationExtensions
             .ValidateOnStart();
 
         services.AddOptions<AccountOptions>()
-            .Bind(configuration.GetSection(AccountOptions.SectionName));
+            .Bind(configuration.GetSection(AccountOptions.SectionName))
+            .Validate<IOptions<OidcOptions>, IOptions<LdapOptions>>(
+                (o, oidc, ldap) => o.AllowLocalSignIn || oidc.Value.Enabled || ldap.Value.Enabled,
+                "Accounts:AllowLocalSignIn can only be false when Oidc:Enabled or Ldap:Enabled is true; otherwise nobody can sign in.")
+            .ValidateOnStart();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
