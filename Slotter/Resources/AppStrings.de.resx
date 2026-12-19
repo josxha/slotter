@@ -3875,7 +3875,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Anmeldung offen</value>
   </data>
-  <data name="Duration_Unit" xml:space="preserve">
+  <data name="Field_Unit" xml:space="preserve">
     <value>Einheit</value>
   </data>
   <data name="TimeUnit_Minutes" xml:space="preserve">
@@ -4172,8 +4172,5 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="PriceUnit_Day_Suffix" xml:space="preserve">
     <value>/ Tag</value>
-  </data>
-  <data name="Price_Unit" xml:space="preserve">
-    <value>Einheit</value>
   </data>
 </root>

@@ -15,7 +15,7 @@ The edit form SHALL show the result of the rule and conflict check for the curre
 
 #### Scenario: Day price in the details step
 - **GIVEN** "Sewing machine" with price 20.00 per day is free Monday 12:00–18:00 for "jdoe"
-- **WHEN** "jdoe" opens `/book?resource=3&start=2026-03-02T12:00&end=2026-03-02T18:00`
+- **WHEN** "jdoe" opens the booking page of "Sewing machine" for Monday 12:00–18:00
 - **THEN** the details step shows the price "€20.00 / day"
 - **AND** the details step shows the total "€5.00"
 

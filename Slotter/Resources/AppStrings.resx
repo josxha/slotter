@@ -3875,7 +3875,7 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
-  <data name="Duration_Unit" xml:space="preserve">
+  <data name="Field_Unit" xml:space="preserve">
     <value>Unit</value>
   </data>
   <data name="TimeUnit_Minutes" xml:space="preserve">
@@ -4172,8 +4172,5 @@ Visible: {Visible}</value>
   </data>
   <data name="PriceUnit_Day_Suffix" xml:space="preserve">
     <value>/ day</value>
-  </data>
-  <data name="Price_Unit" xml:space="preserve">
-    <value>Unit</value>
   </data>
 </root>

@@ -189,7 +189,7 @@ public sealed class ResourceEditPageTests : PageTestContext
         await FillAsync(page, "Price", "-1");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("mud-input-error", page.Find(".unit-field .mud-input").ClassName));
+        page.WaitForAssertion(() => Assert.Contains("mud-input-error", page.Find(".price-field .mud-input").ClassName));
         Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "Sewing machine")));
     }
 

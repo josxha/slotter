@@ -671,6 +671,10 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     public Task OpensLink(string userName, int resource, string startDate, string start, string endDate, string end) =>
         OpenLinkAsync(userName, resource, OnMonday(startDate, start), OnMonday(endDate, end));
 
+    [When(@"^""(\w+)"" opens the booking page of ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task OpensBookingPage(string userName, string resource, string start, string end) =>
+        OpenLinkAsync(userName, driver.Resource(resource), start, end);
+
     private async Task OpenLinkAsync(string userName, int resource, string start, string end)
     {
         await driver.EnsureUserAsync(userName, Permissions.BookResources);

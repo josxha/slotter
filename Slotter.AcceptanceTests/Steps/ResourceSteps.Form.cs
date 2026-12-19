@@ -193,7 +193,7 @@ public sealed partial class ResourceSteps
 
     /// <summary>The unit select in the field of the number; it has no label of its own.</summary>
     private ILocator UnitField(IPage page, string field) => page.Locator(".duration-field").Filter(new() { Has = NumberField(page, field) })
-        .GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Duration_Unit"), Exact = true });
+        .GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Field_Unit"), Exact = true });
 
     private string UnitText(TimeUnit unit) => driver.Text($"TimeUnit_{unit}");
 
