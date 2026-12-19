@@ -336,7 +336,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
 
     // --- Blocked times and event log ---
 
-    [Given(@"^a blocked time that ended two years ago$")]
+    [Given(@"^a block that ended two years ago$")]
     public async Task OldBlockedTime()
     {
         await driver.CreateResourceAsync("Laser cutter");
@@ -344,10 +344,10 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         await driver.CreateBlockedTimeAsync(["Laser cutter"], driver.Day(-7, 8), driver.Day(-7, 18), "Maintenance");
     }
 
-    [When(@"^blocked times before one year ago are cleaned up$")]
+    [When(@"^blocks before one year ago are cleaned up$")]
     public Task CleanBlocked() => RunAsync(DataCleanupSection.BlockedTimes, OneYearAgo);
 
-    [Then(@"^the blocked time no longer exists$")]
+    [Then(@"^the block no longer exists$")]
     public async Task BlockedGone()
     {
         Assert.Equal(new DataCleanupResult(1), _result);
@@ -374,7 +374,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         Assert.Equal([$"Marker{days}"], (await service.EventEntriesAsync()).Where(e => e.Type.StartsWith("Marker", StringComparison.Ordinal)).Select(e => e.Type));
     }
 
-    [When(@"^an administrator deletes (\d+) blocked times before (\d{4}-\d\d-\d\d)$")]
+    [When(@"^an administrator deletes (\d+) blocks before (\d{4}-\d\d-\d\d)$")]
     public async Task DeletesBlocked(int count, DateOnly cutoff)
     {
         await driver.CreateResourceAsync("Laser cutter");
@@ -387,7 +387,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         await RunAsync(DataCleanupSection.BlockedTimes, cutoff);
     }
 
-    [Then(@"^the event log contains ""data cleaned up"" naming the administrator, blocked times, (\d{4}-\d\d-\d\d) and (\d+)$")]
+    [Then(@"^the event log contains ""data cleaned up"" naming the administrator, blocks, (\d{4}-\d\d-\d\d) and (\d+)$")]
     public async Task CleanupLogged(string cutoff, string count)
     {
         var entry = Assert.Single(await service.EventEntriesAsync(), e => e.Type == EventTypes.System.DataCleanedUp);

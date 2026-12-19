@@ -700,7 +700,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         Assert.Equal(0, await db.Bookings.CountAsync());
     }
 
-    [Given(@"^a blocked time for ""([^""]+)"" and ""([^""]+)""$")]
+    [Given(@"^a block for ""([^""]+)"" and ""([^""]+)""$")]
     public async Task BlockedTime(string first, string second)
     {
         await ResourceAsync(first);
@@ -711,7 +711,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [When(@"^""([^""]+)"" is deleted$")]
     public Task IsDeleted(string resource) => DeleteAsync(resource);
 
-    [Then(@"^the blocked time remains for ""([^""]+)"" only$")]
+    [Then(@"^the block remains for ""([^""]+)"" only$")]
     public async Task BlockedRemains(string resource)
     {
         await using var db = await driver.DbAsync();

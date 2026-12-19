@@ -8,7 +8,7 @@ using Slotter.Data;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The blocked time form: create, conflicts with bookings, copy, end now and delete (blocked-times).</summary>
+/// <summary>The blocked time form: create, conflicts with bookings, copy, end now and delete (blocks).</summary>
 public sealed class BlockedTimeEditPageTests : PageTestContext
 {
     private int _laser;
@@ -48,8 +48,8 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocked-times", Navigation.Uri));
-        Assert.Contains("Blocked time saved.", Snackbars());
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        Assert.Contains("Block saved.", Snackbars());
         var blocked = Assert.Single(await AllAsync());
         Assert.Null(blocked.End);
     }
@@ -80,7 +80,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await FillAsync(page, "Reason", "Maintenance");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocked-times", Navigation.Uri));
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
         var blocked = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).AsNoTracking().SingleAsync());
         Assert.Equal([second], blocked.Resources.Select(r => r.ResourceId));
         Assert.Equal(1, blocked.Instances);
@@ -104,8 +104,8 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await ClickAsync(page, "Cancel all");
         await ClickAsync(page, "Confirm and save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocked-times", Navigation.Uri));
-        Assert.Contains("Blocked time saved, 1 booking(s) cancelled.", Snackbars());
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        Assert.Contains("Block saved, 1 booking(s) cancelled.", Snackbars());
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
     }
 
@@ -113,13 +113,13 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     public async Task Copy_fills_the_form()
     {
         var id = await BlockedAsync(Monday.AddDays(1).AddHours(8), Monday.AddDays(1).AddHours(18), "Service");
-        Navigation.NavigateTo($"blocked-times/new?copy={id}");
+        Navigation.NavigateTo($"blocks/new?copy={id}");
         var page = Render();
 
         Assert.Equal("Service", Field(page, "Reason").GetAttribute("value"));
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocked-times", Navigation.Uri));
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
         Assert.Equal(2, (await AllAsync()).Count(b => b.Reason == "Service"));
     }
 
@@ -131,7 +131,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
         await ClickAsync(page, "End now");
 
-        Assert.Contains("Blocked time ended.", Snackbars());
+        Assert.Contains("Block ended.", Snackbars());
         Assert.NotNull(Assert.Single(await AllAsync()).End);
     }
 
@@ -145,7 +145,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await AnswerDialogAsync("Delete");
         await delete;
 
-        page.WaitForAssertion(() => Assert.EndsWith("/blocked-times", Navigation.Uri));
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
         Assert.Empty(await AllAsync());
     }
 
@@ -154,6 +154,6 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     {
         var page = RenderPage<BlockedTimeEdit>(p => p.Add(x => x.Id, 999));
 
-        page.WaitForAssertion(() => Assert.Contains("Blocked time not found.", page.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Block not found.", page.Markup));
     }
 }

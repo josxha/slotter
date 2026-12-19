@@ -14,12 +14,12 @@ using Slotter.Users;
 namespace Slotter.AcceptanceTests.Steps.Service;
 
 /// <summary>
-/// Blocked times through <see cref="BlockedTimeService"/>. "an authorized user" is "assistant" with "Manage blocked times", "Book for
+/// Blocked times through <see cref="BlockedTimeService"/>. "an authorized user" is "assistant" with "Manage blocks", "Book for
 /// others" and "View bookings"; other users hold "Book resources". Resources are open Monday–Friday 12:00–18:00. "Monday" is today
 /// (09:00); "Monday–Friday" means Monday 08:00 to Friday 18:00.
 /// </summary>
 [Binding]
-[Scope(Feature = "blocked-times")]
+[Scope(Feature = "blocks")]
 public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service)
 {
     private const string Assistant = "assistant";
@@ -137,7 +137,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     public async Task SavesPeriod(string resource, string start, string end, string reason) =>
         await SaveAsync(resource, service.At(start), service.At(end, 4), reason);
 
-    [Then(@"^a blocked time exists for ""([^""]+)"" with that interval, all instances and reason ""([^""]+)""$")]
+    [Then(@"^a block exists for ""([^""]+)"" with that interval, all instances and reason ""([^""]+)""$")]
     public async Task Exists(string resource, string reason)
     {
         ExpectSaved();
@@ -159,10 +159,10 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.True(blocked.IsRunning);
     }
 
-    [When(@"^a blocked time is saved from Monday (\d\d:\d\d) to Monday (\d\d:\d\d)$")]
+    [When(@"^a block is saved from Monday (\d\d:\d\d) to Monday (\d\d:\d\d)$")]
     public async Task SavedBackwards(string start, string end) => await SaveAsync("Laser cutter", service.At(start), service.At(end));
 
-    [When(@"^a blocked time is saved with an empty reason$")]
+    [When(@"^a block is saved with an empty reason$")]
     public async Task SavedWithoutReason() => await SaveAsync("Laser cutter", Week(driver), WeekEnd, " ");
 
     [Then(@"^the save is rejected with a message at the (end|reason)$")]
@@ -196,7 +196,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     // --- Instances ---
 
-    [Given(@"^""([^""]+)"" with (\d+) instances and a blocked time with (\d+) instance Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    [Given(@"^""([^""]+)"" with (\d+) instances and a block with (\d+) instance Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task PartialBlock(string resource, int instances, int blocked, string start, string end)
     {
         await ResourceAsync(resource, instances);
@@ -215,7 +215,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [Given(@"^""([^""]+)"" with (\d+) instance$")]
     public async Task OneInstance(string resource, int instances) => await ResourceAsync(resource, instances);
 
-    [When(@"^a blocked time with (\d+) instances is saved for it$")]
+    [When(@"^a block with (\d+) instances is saved for it$")]
     public async Task SavedWithInstances(int instances) => await SaveAsync(_resource, driver.Day(0, 8), driver.Day(0, 18), instances: instances);
 
     [Then(@"^the one instance is blocked$")]
@@ -230,7 +230,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         ExpectBookingRejected();
     }
 
-    [Given(@"^""([^""]+)"" with (\d+) instances and two blocked times with (\d+) instance each, both Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    [Given(@"^""([^""]+)"" with (\d+) instances and two blocks with (\d+) instance each, both Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task TwoPartial(string resource, int instances, int blocked, string start, string end)
     {
         await ResourceAsync(resource, instances);
@@ -250,10 +250,10 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         await BookedAsync(userName, resource, service.At(start, 2), service.At(end, 2));
     }
 
-    [When(@"^an authorized user saves a blocked time for ""([^""]+)"" Monday–Friday$")]
+    [When(@"^an authorized user saves a block for ""([^""]+)"" Monday–Friday$")]
     public async Task SavesWeek(string resource) => await SaveAsync(resource, Week(driver), WeekEnd);
 
-    [Then(@"^the booking of ""(\w+)"" is listed and the blocked time is saved only after confirmation$")]
+    [Then(@"^the booking of ""(\w+)"" is listed and the block is saved only after confirmation$")]
     public async Task ListedThenConfirmed(string userName)
     {
         var conflict = Assert.Single(_result!.Conflicts);
@@ -271,7 +271,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         await BookedAsync("jdoe", resource, service.At(start, 2), service.At(end, 2));
     }
 
-    [When(@"^a blocked time with (\d+) instance is saved for that day$")]
+    [When(@"^a block with (\d+) instance is saved for that day$")]
     public async Task SavedForDay(int instances) => await SaveAsync(_resource, driver.Day(2, 8), driver.Day(2, 18), instances: instances);
 
     [Then(@"^no booking is listed$")]
@@ -285,10 +285,10 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         _choices = new Dictionary<int, bool> { [booking] = false };
     }
 
-    [When(@"^the blocked time is saved$")]
+    [When(@"^the block is saved$")]
     public async Task IsSaved() => await SaveAsync("Laser cutter", Week(driver), WeekEnd, choices: _choices);
 
-    [Then(@"^the blocked time and the booking keep their intervals$")]
+    [Then(@"^the block and the booking keep their intervals$")]
     public async Task KeepIntervals()
     {
         ExpectSaved();
@@ -300,10 +300,10 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     // --- Only new conflicts ---
 
-    [Given(@"^the booking of ""jdoe"" was kept for a blocked time$")]
+    [Given(@"^the booking of ""jdoe"" was kept for a block$")]
     public Task WasKept() => KeptAsync();
 
-    [When(@"^an authorized user changes only the reason of that blocked time, or saves another blocked time over the same booking$")]
+    [When(@"^an authorized user changes only the reason of that block, or saves another block over the same booking$")]
     public async Task ChangesReasonOrAddsAnother()
     {
         var kept = _blocked!.Value;
@@ -336,7 +336,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         await SaveAsync(_input!, choices: new Dictionary<int, bool> { [_booking!.Value] = true });
     }
 
-    [Then(@"^the blocked time is saved, the booking is cancelled by the acting user and ""(\w+)"" gets the cancellation email$")]
+    [Then(@"^the block is saved, the booking is cancelled by the acting user and ""(\w+)"" gets the cancellation email$")]
     public async Task CancelledByActor(string userName)
     {
         ExpectSaved();
@@ -365,7 +365,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     // --- Kept bookings ---
 
-    [Given(@"^a kept booking of ""jdoe"" Wednesday 13:00–14:00 inside a blocked time$")]
+    [Given(@"^a kept booking of ""jdoe"" Wednesday 13:00–14:00 inside a block$")]
     public Task KeptBooking() => KeptAsync();
 
     [Given(@"^the same booking$")]
@@ -389,10 +389,10 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.Equal("Bring your own material", (await BookingAsync(_booking!.Value)).Booking.Note);
     }
 
-    [When(@"^""(\w+)"" moves it to Wednesday (\d\d:\d\d)–(\d\d:\d\d), still inside the blocked time$")]
+    [When(@"^""(\w+)"" moves it to Wednesday (\d\d:\d\d)–(\d\d:\d\d), still inside the block$")]
     public Task Moves(string actor, string start, string end) => ChangeBookingAsync(actor, service.At(start, 2), service.At(end, 2), null);
 
-    [Then(@"^the change is rejected with the blocked-time conflict$")]
+    [Then(@"^the change is rejected with the block conflict$")]
     public void ChangeRejected() => ExpectBookingRejected();
 
     // --- Booking over a blocked time ---
@@ -435,7 +435,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         _result = await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.EndNowAsync(driver.Principal(Assistant), _blocked!.Value));
     }
 
-    [Then(@"^the blocked time ends Wednesday (\d\d:\d\d) and ""([^""]+)"" is bookable from then on$")]
+    [Then(@"^the block ends Wednesday (\d\d:\d\d) and ""([^""]+)"" is bookable from then on$")]
     public async Task EndedAndBookable(string time, string resource)
     {
         ExpectSaved();
@@ -444,7 +444,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         BookingSaved();
     }
 
-    [Given(@"^a blocked time Monday–Wednesday and a booking of ""(\w+)"" Thursday (\d\d:\d\d)–(\d\d:\d\d) on the same resource$")]
+    [Given(@"^a block Monday–Wednesday and a booking of ""(\w+)"" Thursday (\d\d:\d\d)–(\d\d:\d\d) on the same resource$")]
     public async Task BlockAndLaterBooking(string userName, string start, string end)
     {
         // The booking lies outside the default opening hours (12:00–18:00), so this resource is open all day.
@@ -477,7 +477,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [When(@"^""(\w+)"" blocks ""([^""]+)"" with reason ""([^""]+)""$")]
     public async Task Blocks(string actor, string resource, string reason) => ExpectSaved(await SaveAsync(resource, Week(driver), WeekEnd, reason, actor: actor));
 
-    [Then(@"^the event log contains ""blocked time created"" naming ""(\w+)"", ""([^""]+)"" and ""([^""]+)""$")]
+    [Then(@"^the event log contains ""block created"" naming ""(\w+)"", ""([^""]+)"" and ""([^""]+)""$")]
     public async Task LogCreated(string actor, string resource, string reason)
     {
         var entry = Assert.Single(await service.EventEntriesAsync(), e => e.Type == EventTypes.Resources.BlockedTimeCreated);
@@ -487,7 +487,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     // --- Deleted resources and accounts ---
 
-    [Given(@"^a blocked time for ""([^""]+)"" only$")]
+    [Given(@"^a block for ""([^""]+)"" only$")]
     public async Task BlockedOnly(string resource)
     {
         await ResourceAsync("Laser cutter");
@@ -502,14 +502,14 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.True(result.Succeeded);
     }
 
-    [Then(@"^the blocked time no longer exists$")]
+    [Then(@"^the block no longer exists$")]
     public async Task NoLongerExists()
     {
         await using var db = await driver.DbAsync();
         Assert.False(await db.BlockedTimes.AnyAsync(b => b.Id == _blocked));
     }
 
-    [Given(@"^""(\w+)"" created a blocked time$")]
+    [Given(@"^""(\w+)"" created a block$")]
     public async Task Created(string userName) => ExpectSaved(await SaveAsync("Laser cutter", Week(driver), WeekEnd, actor: userName));
 
     [When(@"^the account ""(\w+)"" is deleted$")]
@@ -520,7 +520,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         Assert.True(result.Succeeded);
     }
 
-    [Then(@"^the blocked time remains and shows ""deleted user""$")]
+    [Then(@"^the block remains and shows ""deleted user""$")]
     public async Task RemainsDeletedUser()
     {
         var blocked = await GetAsync(_blocked!.Value);
@@ -546,7 +546,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [Given(@"^the same event$")]
     public Task SameEvent() => Occupies("Laser cutter introduction", "Laser cutter");
 
-    [When(@"^an authorized user tries to change its blocked time through the blocked time functions$")]
+    [When(@"^an authorized user tries to change its block through the block functions$")]
     public async Task TriesToChange()
     {
         var id = await EventBlockAsync();
@@ -560,7 +560,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         _results.Add(await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.DeleteAsync(driver.Principal(Assistant), id)));
     }
 
-    [Then(@"^the change is rejected with ""this blocked time belongs to an event""$")]
+    [Then(@"^the change is rejected with ""this block belongs to an event""$")]
     public async Task BelongsToEvent()
     {
         Assert.Equal(3, _results.Count);
@@ -576,7 +576,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         await driver.CancelEventAsync(_event!.Value, "Trainer ill");
     }
 
-    [Then(@"^its blocked time no longer exists and no ""blocked time deleted"" entry is recorded$")]
+    [Then(@"^its block no longer exists and no ""block deleted"" entry is recorded$")]
     public async Task EventBlockGone()
     {
         await NoLongerExists();

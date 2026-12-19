@@ -28,7 +28,7 @@ A booking SHALL be rejected if the slot that begins at its start has already end
 - **THEN** the booking is saved
 
 ### Requirement: Instances limit concurrent bookings
-At every moment of the interval, the number of bookings of a resource that overlap it, including the new one, plus the instances blocked by blocked times (see blocked-times) SHALL NOT exceed the resource's number of instances. Two intervals SHALL overlap if each starts before the other ends; adjacent bookings SHALL NOT overlap. A violation SHALL name the resource and the time range of the conflicting bookings, or the period and reason of the blocked time.
+At every moment of the interval, the number of bookings of a resource that overlap it, including the new one, plus the instances blocked by blocks (see blocks) SHALL NOT exceed the resource's number of instances. Two intervals SHALL overlap if each starts before the other ends; adjacent bookings SHALL NOT overlap. A violation SHALL name the resource and the time range of the conflicting bookings, or the period and reason of the block.
 
 #### Scenario: Resource already booked
 - **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
@@ -196,7 +196,7 @@ Each booking SHALL keep a history entry when it is created, changed or cancelled
 - **THEN** the booking and its history no longer exist
 
 ### Requirement: Bookings of events
-A booking of an event SHALL contain one resource, the event period and a link to the event. It SHALL be checked against blocked times and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL contain one resource, the event period and a link to the event. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"

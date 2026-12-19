@@ -6,7 +6,7 @@ Save the data of Slotter to a file and restore all or part of it, for example af
 
 ## What a backup contains
 
-A backup holds one or more sections: roles, users, resources (with groups, options and opening hours), blocked times, events, bookings, announcements and the event log. A section that needs another one includes it, e.g. bookings include users, resources and roles. The event log is left out unless you select it.
+A backup holds one or more sections: roles, users, resources (with groups, options and opening hours), blocks, events, bookings, announcements and the event log. A section that needs another one includes it, e.g. bookings include users, resources and roles. The event log is left out unless you select it.
 
 **Without passwords and sign-in links** leaves out password hashes and links to LDAP or OpenID Connect accounts. Restored local accounts then need a new password (password reset or set by a user manager).
 

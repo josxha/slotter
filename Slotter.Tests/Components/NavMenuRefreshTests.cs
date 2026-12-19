@@ -20,7 +20,7 @@ public sealed class NavMenuRefreshTests : PageTestContext
         var menu = RenderPage<NavMenu>();
         // Wait for the first check to finish; otherwise it may cache the old permissions after the clock moves.
         menu.WaitForAssertion(() => Assert.Contains("calendar", Hrefs(menu)));
-        Assert.DoesNotContain("blocked-times", Hrefs(menu));
+        Assert.DoesNotContain("blocks", Hrefs(menu));
         Assert.Empty(menu.FindAll("[data-testid='nav-category']"));
 
         using (var scope = App.Services.CreateScope())
@@ -36,7 +36,7 @@ public sealed class NavMenuRefreshTests : PageTestContext
 
         menu.WaitForAssertion(() =>
         {
-            Assert.Contains("blocked-times", Hrefs(menu));
+            Assert.Contains("blocks", Hrefs(menu));
             Assert.Contains("roles", Hrefs(menu));
         });
         var heading = menu.Find("[data-testid='nav-category-heading']");

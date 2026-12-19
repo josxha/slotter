@@ -61,9 +61,9 @@ Deleting a backup SHALL require confirming a dialog that names the backup's time
 "Restore" on a backup, or "Upload and restore" with a file (and a password field for encrypted files), SHALL open a dialog with: section selection (dependencies as when creating), per section "prefer system" or "prefer backup" and "keep" or "delete" records only in the system, and the preview of the current selection (see backups). Changing an option SHALL update the preview.
 
 #### Scenario: Preview counts
-- **GIVEN** a backup with 3 blocked times, one of them changed since and one deleted since
-- **WHEN** the user opens the restore dialog and selects blocked times
-- **THEN** the blocked times row shows 1 new, 1 identical, 1 conflicting
+- **GIVEN** a backup with 3 blocks, one of them changed since and one deleted since
+- **WHEN** the user opens the restore dialog and selects blocks
+- **THEN** the blocks row shows 1 new, 1 identical, 1 conflicting
 
 #### Scenario: Conflict details
 - **GIVEN** a backup in which "Laser cutter" has 2 instances and the system has 3

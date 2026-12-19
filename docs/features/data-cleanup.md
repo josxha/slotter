@@ -12,8 +12,8 @@ Each section has its own date. Only records before that date are affected. The d
 |---|---|---|---|
 | Inactive accounts | Accounts whose last activity (sign-in or use of Slotter) is before the date; accounts never active count from their creation. Administrators, your own account and accounts with permissions you lack are excluded. The date must be at least 30 days back. | Accounts are deleted; their past bookings and registrations stay anonymized. | Accounts are deleted with their bookings and registrations. |
 | Bookings | Bookings, including cancelled ones, that ended before the date. Bookings of events go with their event. | User, booking user, note, booking fields and history are removed; resources, options, period, price and status stay. | Bookings are deleted. |
-| Events | Events that ended before the date. | Participants, answers and cancellation reasons are removed from registrations; status, fee, payment and completion marks stay. The event's bookings are anonymized like in the bookings section. Name, description and cancellation reason of the event stay. | Events are deleted with registrations, history, bookings and blocked times. |
-| Blocked times | Blocked times that ended before the date. Open-ended blocked times and blocked times of events are not affected. | – | Blocked times are deleted. |
+| Events | Events that ended before the date. | Participants, answers and cancellation reasons are removed from registrations; status, fee, payment and completion marks stay. The event's bookings are anonymized like in the bookings section. Name, description and cancellation reason of the event stay. | Events are deleted with registrations, history, bookings and blocks. |
+| Blocks | Blocks that ended before the date. Open-ended blocks and blocks of events are not affected. | – | Blocks are deleted. |
 | Event log | Entries recorded before the date. | – | Entries are deleted. |
 
 Anonymized records show "deleted user".

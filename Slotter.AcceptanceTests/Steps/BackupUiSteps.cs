@@ -245,7 +245,7 @@ public sealed class BackupUiSteps(SlotterDriver driver, BackupData data)
         return dialog;
     }
 
-    [Given(@"^a backup with (\d+) blocked times, one of them changed since and one deleted since$")]
+    [Given(@"^a backup with (\d+) blocks, one of them changed since and one deleted since$")]
     public async Task ThreeBlockedTimes(int count)
     {
         await driver.CreateResourceAsync("Laser cutter");
@@ -261,14 +261,14 @@ public sealed class BackupUiSteps(SlotterDriver driver, BackupData data)
         await db.BlockedTimes.Where(b => b.Id == ids[1]).ExecuteDeleteAsync();
     }
 
-    [When(@"^the user opens the restore dialog and selects blocked times$")]
+    [When(@"^the user opens the restore dialog and selects blocks$")]
     public async Task SelectBlockedTimes()
     {
         var dialog = await OpenRestoreAsync();
         await SectionBox(dialog, BackupSection.BlockedTimes).CheckAsync();
     }
 
-    [Then(@"^the blocked times row shows (\d+) new, (\d+) identical, (\d+) conflicting$")]
+    [Then(@"^the blocks row shows (\d+) new, (\d+) identical, (\d+) conflicting$")]
     public async Task RowShows(int added, int identical, int conflicting)
     {
         var row = Dialog(await driver.PageAsync()).GetByTestId($"preview-{BackupSection.BlockedTimes}");

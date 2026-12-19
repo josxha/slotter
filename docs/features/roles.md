@@ -14,7 +14,7 @@ A role bundles permissions. Users get permissions only through the roles assigne
 2. Enter a unique name and check the permissions the role grants. Permissions are grouped into Bookings, Resources, Users and roles, and System; each shows a description.
 3. Save.
 
-Permissions that guard no page: "Book resources", "Book for others", "Book without access", "Ignore buffer times", "Ignore minimum duration", "View bookings" (see [Resources](resources.md#who-may-book)) and "Complete bookings" (see [Booking fields and feedback](booking-fields.md)). "Manage blocked times" guards [Blocked times](blocked-times.md) and "Manage events" guards [Events](events.md); both are independent of "Manage resources".
+Permissions that guard no page: "Book resources", "Book for others", "Book without access", "Ignore buffer times", "Ignore minimum duration", "View bookings" (see [Resources](resources.md#who-may-book)) and "Complete bookings" (see [Booking fields and feedback](booking-fields.md)). "Manage blocks" guards [Blocks](blocks.md) and "Manage events" guards [Events](events.md); both are independent of "Manage resources".
 
 ## Members
 
