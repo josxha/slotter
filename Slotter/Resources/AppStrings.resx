@@ -4662,4 +4662,7 @@ Visible: {Visible}</value>
   <data name="User_Err_LocalSignInDisabled" xml:space="preserve">
     <value>Local sign-in is turned off: accounts with a password cannot sign in.</value>
   </data>
+  <data name="EventValue_LdapUnavailable" xml:space="preserve">
+    <value>LDAP directory unreachable</value>
+  </data>
 </root>

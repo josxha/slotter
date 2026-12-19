@@ -26,6 +26,15 @@ The setting `Accounts:AllowLocalSignIn` (default `true`) SHALL control sign-in w
 - **WHEN** someone requests a password reset for "ben@example.org"
 - **THEN** no email is sent
 
+### Requirement: Local sessions end
+While local sign-in is off, accounts with a password stored in Slotter that are still signed in from before SHALL be signed out at their next request, also on pages that are already open.
+
+#### Scenario: Session from before the switch
+- **GIVEN** "ben" signed in with a local password
+- **AND** local sign-in was turned off afterwards
+- **WHEN** "ben" opens `/account/manage`
+- **THEN** the sign-in page is shown
+
 ### Requirement: Sign-in page without local sign-in
 While local sign-in is off, `/account/login` SHALL NOT link to password reset, registration or resending the confirmation email. It SHALL show the user name and password form only while LDAP sign-in is enabled, and the OIDC provider's button while OIDC is enabled.
 

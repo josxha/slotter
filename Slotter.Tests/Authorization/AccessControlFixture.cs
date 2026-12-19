@@ -91,6 +91,9 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<RoleService>();
         services.AddScoped<UserAdminService>();
+        services.AddSingleton<Slotter.Authentication.ILdapDirectory>(new Slotter.Tests.Authentication.FakeLdapDirectory());
+        services.AddSingleton<Slotter.Authentication.LdapAuthenticator>();
+        services.AddSingleton<Slotter.Authentication.SignInModes>();
         services.AddScoped<UserProfileService>();
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Attributes));
         services.AddSingleton<IUserAttributeSource>(new FixedAttributeSource(LoginMethod.Ldap, LdapAttributeKeys));

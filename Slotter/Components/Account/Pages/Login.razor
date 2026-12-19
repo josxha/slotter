@@ -128,6 +128,11 @@
                     await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.LdapRejected);
                     errorMessage = L["Login_Invalid"];
                     return;
+                case LdapAuthStatus.Error when !Modes.LocalSignInAllowed:
+                    // No local account to fall back to: record the outage, not the setting.
+                    await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.LdapUnavailable);
+                    errorMessage = L["Login_Invalid"];
+                    return;
             }
             // User not in the directory or directory unreachable: try the local account.
         }

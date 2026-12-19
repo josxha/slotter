@@ -67,6 +67,16 @@ public sealed class SlotterSignInManager(
     public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
         !user.IsDeactivated && await base.CanSignInAsync(user);
 
+    /// <summary>
+    /// Cookie check: also rejects password accounts while <c>Accounts:AllowLocalSignIn</c> is false, so sessions from before the switch
+    /// end at the next check.
+    /// </summary>
+    public override async Task<ApplicationUser?> ValidateSecurityStampAsync(ClaimsPrincipal? principal)
+    {
+        var user = await base.ValidateSecurityStampAsync(principal);
+        return user is { LoginMethod: LoginMethod.Password } && !accounts.Value.AllowLocalSignIn ? null : user;
+    }
+
     public override async Task<SignInResult> PasswordSignInAsync(ApplicationUser user, string password, bool isPersistent, bool lockoutOnFailure)
     {
         if (!accounts.Value.AllowLocalSignIn)

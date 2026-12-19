@@ -4,9 +4,8 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using Slotter.Authentication;
 using Slotter.Authorization;
-using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
@@ -152,13 +151,13 @@ public sealed class UserAdminService(
     UserAttributeCatalog attributes,
     IEventRecorder events,
     ILogger<UserAdminService> logger,
-    IOptions<AccountOptions> accounts)
+    SignInModes modes)
 {
     public const int PageSize = 50;
     public const int MaxLength = 256;
 
     /// <summary>Password accounts can sign in (<c>Accounts:AllowLocalSignIn</c>); otherwise they cannot be created and get no password actions.</summary>
-    public bool LocalSignInAllowed => accounts.Value.AllowLocalSignIn;
+    public bool LocalSignInAllowed => modes.LocalSignInAllowed;
 
     /// <summary>Accounts sorted by user name, filtered by search term (see <see cref="UserSearch"/>, plus attribute values) and status.</summary>
     public Task<UserPage> ListAsync(ClaimsPrincipal actor, string? term, UserStatusFilter status, int page, CancellationToken ct = default) =>

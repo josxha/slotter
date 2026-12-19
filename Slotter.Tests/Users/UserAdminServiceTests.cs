@@ -569,7 +569,8 @@ public sealed class UserAdminServiceTests : IDisposable
             _scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, _scope.ServiceProvider.GetRequiredService<UserAttributeCatalog>(),
             _scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance,
-            Microsoft.Extensions.Options.Options.Create(new Slotter.Configuration.AccountOptions { AllowLocalSignIn = false }));
+            ActivatorUtilities.CreateInstance<SignInModes>(_scope.ServiceProvider,
+                Microsoft.Extensions.Options.Options.Create(new Slotter.Configuration.AccountOptions { AllowLocalSignIn = false })));
 
         Assert.False(service.LocalSignInAllowed);
         Assert.Equal(UserIssueCodes.LocalSignInDisabled, (await service.CreateAsync(Admin, Input("carl"), Password)).Issues.Single().Code);
@@ -590,7 +591,7 @@ public sealed class UserAdminServiceTests : IDisposable
             scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, scope.ServiceProvider.GetRequiredService<UserAttributeCatalog>(),
             scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance,
-            scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AccountOptions>>());
+            scope.ServiceProvider.GetRequiredService<SignInModes>());
         return scope;
     }
 

@@ -6,7 +6,7 @@ When all users sign in through an OIDC provider, the sign-in page still shows th
 
 - New setting `Accounts:AllowLocalSignIn`, default `true`, in the `Accounts` section added by `add-registration-setting` (#151). Existing installations keep their behavior.
 - With `false`:
-  - passwords stored in Slotter no longer sign anyone in, also not through the LDAP fallback to local accounts,
+  - passwords stored in Slotter no longer sign anyone in, also not through the LDAP fallback to local accounts; sessions of local accounts from before end at their next request,
   - registration is off, and password reset (`/account/forgot-password`, `/account/reset-password`) shows the sign-in page and sends nothing,
   - the sign-in page links neither to password reset nor to registration; it keeps the user name and password form only for LDAP,
   - user management no longer creates password accounts or sets passwords; existing local accounts stay listed and can be changed, deactivated and deleted.
@@ -22,7 +22,7 @@ None.
 
 ### Modified Capabilities
 
-- `local-accounts`: new requirements "Turn off local sign-in", "Sign-in page without local sign-in", "No sign-in method left".
+- `local-accounts`: new requirements "Turn off local sign-in", "Local sessions end", "Sign-in page without local sign-in", "No sign-in method left".
 - `oidc-sign-in`: new requirements "Direct sign-in through the provider", "Signed-out page".
 - `user-management`: new requirement "No password accounts while local sign-in is off".
 - `user-management-ui`: new requirement "User pages while local sign-in is off".

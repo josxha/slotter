@@ -11,6 +11,8 @@
 - [x] 2.4 Direct challenge on `GET /account/login` in OIDC-only mode, not with `error`; shared helper with `perform-external-login`. Verify: `OidcOnlySignInTests` (302 to the provider authority with the callback carrying `ReturnUrl`; page rendered with `error`).
 - [x] 2.5 `/account/signed-out` page and logout redirect in OIDC-only mode. Verify: `OidcOnlySignInTests` (logout redirects to the page; other modes keep the return URL).
 
+- [x] 2.6 End sessions of password accounts while local sign-in is off (cookie check and circuit revalidation). Verify: `OidcOnlySignInTests` (cookie from before the switch is rejected), `LdapWithoutLocalSignInTests`.
+
 ## 3. User management
 
 - [x] 3.1 `UserAdminService` rejects creating password accounts, set-password email and set password while local sign-in is off. Verify: `UserAdminServiceTests`.
@@ -23,5 +25,5 @@
 
 ## 5. Docs
 
-- [x] 5.1 Add `AllowLocalSignIn` to the "Accounts" table in `docs/get-started/configuration.md` with the warning about local administrators. Verify: `zensical build --strict`.
+- [x] 5.1 Add `AllowLocalSignIn` to the "Accounts" table (spec links point to the change; archiving switches them to `openspec/specs/`) in `docs/get-started/configuration.md` with the warning about local administrators. Verify: `zensical build --strict`.
 - [x] 5.2 Describe OIDC-only sign-in on `docs/features/sign-in.md`, linking the change's spec. Verify: docs build.

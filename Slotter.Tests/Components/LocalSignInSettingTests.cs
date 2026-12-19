@@ -189,7 +189,7 @@ public sealed class LdapWithoutLocalSignInTests : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var failed = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EventLogEntries
             .Where(e => e.Type == EventTypes.Authentication.SignInFailed).AsEnumerable().Last();
-        Assert.Contains(directoryDown ? SignInFailureReasons.LocalSignInDisabled : SignInFailureReasons.LdapRejected, failed.Details.Values);
+        Assert.Contains(directoryDown ? SignInFailureReasons.LdapUnavailable : SignInFailureReasons.LdapRejected, failed.Details.Values);
     }
 
     [Fact]
@@ -201,6 +201,31 @@ public sealed class LdapWithoutLocalSignInTests : IAsyncLifetime
             new() { ["Input.UserName"] = "jdoe", ["Input.Password"] = "Ldap-123" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sessions_of_password_accounts_end_but_directory_sessions_stay()
+    {
+        await _factory.CreateUserAsync("ben");
+        _factory.Directory.Add("jdoe", "Ldap-123", new Dictionary<string, string?> { ["mail"] = "jdoe@example.org" });
+        await _client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "jdoe", ["Input.Password"] = "Ldap-123" });
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
+        signIn.Context = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var ben = (await users.FindByNameAsync("ben"))!;
+        var jdoe = (await users.FindByNameAsync("jdoe"))!;
+
+        Assert.Null(await signIn.ValidateSecurityStampAsync(await signIn.CreateUserPrincipalAsync(ben)));
+        Assert.NotNull(await signIn.ValidateSecurityStampAsync(await signIn.CreateUserPrincipalAsync(jdoe)));
+
+        var provider = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>();
+        var validate = provider.GetType().GetMethod("ValidateAuthenticationStateAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        async Task<bool> Valid(ApplicationUser user) => await (Task<bool>)validate.Invoke(provider,
+            [new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(await signIn.CreateUserPrincipalAsync(user)), CancellationToken.None])!;
+        Assert.False(await Valid(ben));
+        Assert.True(await Valid(jdoe));
     }
 
     private sealed class LdapFactory() : SlotterWebFactory(new Dictionary<string, string>

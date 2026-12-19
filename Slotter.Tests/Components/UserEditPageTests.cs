@@ -218,7 +218,8 @@ public sealed class UserEditPageTests : PageTestContext
     [Fact]
     public async Task Without_local_sign_in_offers_neither_new_users_nor_password_actions()
     {
-        Context.Services.AddSingleton(Options.Create(new AccountOptions { AllowLocalSignIn = false }));
+        Context.Services.AddSingleton(new Slotter.Authentication.SignInModes(Options.Create(new AccountOptions { AllowLocalSignIn = false }),
+            Options.Create(new Slotter.Authentication.OidcOptions()), App.Services.GetRequiredService<Slotter.Authentication.LdapAuthenticator>()));
         UseOnRendererSide<UserAdminService>();
 
         var create = RenderPage<UserEdit>(p => p.Add(x => x.Id, null));

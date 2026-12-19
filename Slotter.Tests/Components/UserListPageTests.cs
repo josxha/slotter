@@ -55,7 +55,8 @@ public sealed class UserListPageTests : PageTestContext
     [Fact]
     public void Without_local_sign_in_offers_no_new_user()
     {
-        Context.Services.AddSingleton(Options.Create(new AccountOptions { AllowLocalSignIn = false }));
+        Context.Services.AddSingleton(new Slotter.Authentication.SignInModes(Options.Create(new AccountOptions { AllowLocalSignIn = false }),
+            Options.Create(new Slotter.Authentication.OidcOptions()), App.Services.GetRequiredService<Slotter.Authentication.LdapAuthenticator>()));
         UseOnRendererSide<UserAdminService>();
 
         var page = RenderPage<UserList>();

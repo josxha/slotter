@@ -1,10 +1,9 @@
-@using Microsoft.Extensions.Options
 @using Slotter.Authorization
-@using Slotter.Configuration
+@using Slotter.Authentication
 @implements IDisposable
 
 @inject NavigationManager NavigationManager
-@inject IOptions<AccountOptions> Accounts
+@inject SignInModes Modes
 
 @* Account menu at the right of the app bar. Interactive pages use a MudMenu; static SSR pages (account pages) the same
    entries in a StaticMenu. Sign-out is a form post, as Identity requires. *@
@@ -40,7 +39,7 @@
                 <ActivatorContent Context="menu">@Activator((menu, L["Nav_Login"].Value))</ActivatorContent>
                 <ChildContent>
                     <MudMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</MudMenuItem>
-                    @if (Accounts.Value.RegistrationAllowed)
+                    @if (Modes.RegistrationAllowed)
                     {
                         <MudMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudMenuItem>
                     }
@@ -53,7 +52,7 @@
                 <Label><span class="d-none d-sm-inline">@L["Nav_Login"]</span></Label>
                 <ChildContent>
                     <StaticMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</StaticMenuItem>
-                    @if (Accounts.Value.RegistrationAllowed)
+                    @if (Modes.RegistrationAllowed)
                     {
                         <StaticMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</StaticMenuItem>
                     }
