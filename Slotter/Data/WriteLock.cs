@@ -32,6 +32,12 @@ public static class WriteLock
             if (Skip(eventData)) return result;
             using var command = Command(connection, result);
             command.ExecuteNonQuery();
+            if (CheckMaintenance(eventData))
+            {
+                using var check = MaintenanceCommand(connection, result);
+                if (check.ExecuteScalar() is true) throw new Backups.MaintenanceException();
+            }
+
             return result;
         }
 
@@ -41,10 +47,27 @@ public static class WriteLock
             if (Skip(eventData)) return result;
             await using var command = Command(connection, result);
             await command.ExecuteNonQueryAsync(cancellationToken);
+            if (CheckMaintenance(eventData))
+            {
+                await using var check = MaintenanceCommand(connection, result);
+                if (await check.ExecuteScalarAsync(cancellationToken) is true) throw new Backups.MaintenanceException();
+            }
+
             return result;
         }
 
         private static bool Skip(TransactionEndEventData eventData) => eventData.Context is ApplicationDbContext { SkipWriteLock: true };
+
+        /// <summary>Writes are rejected while a restore runs (see <see cref="Backups.InstanceSettings"/>); the restore itself is exempt.</summary>
+        private static bool CheckMaintenance(TransactionEndEventData eventData) => eventData.Context is not ApplicationDbContext { IsRestore: true };
+
+        private static DbCommand MaintenanceCommand(DbConnection connection, DbTransaction transaction)
+        {
+            var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = Backups.MaintenanceMonitor.ActiveSql;
+            return command;
+        }
 
         private static DbCommand Command(DbConnection connection, DbTransaction transaction)
         {

@@ -1,0 +1,219 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace Slotter.Backups;
+
+public enum BackupKind
+{
+    OneTime,
+    Scheduled,
+    BeforeRestore,
+    Uploaded,
+}
+
+public sealed record BackupSectionInfo(BackupSection Name, int Records, string Sha256);
+
+/// <summary>Content of <c>manifest.json</c> in a backup archive.</summary>
+public sealed record BackupManifest(
+    int FormatVersion,
+    string SlotterVersion,
+    Guid InstanceId,
+    DateTime CreatedAt,
+    BackupKind Kind,
+    bool WithoutSecrets,
+    IReadOnlyList<BackupSectionInfo> Sections);
+
+/// <summary>One row of a table as stored in a section file.</summary>
+public sealed record BackupRecord(string Table, JsonObject Row);
+
+/// <summary>Raised for files that are not a valid backup; <see cref="Problem"/> says why.</summary>
+public sealed class BackupFormatException(BackupProblem problem, string message) : Exception(message)
+{
+    public BackupProblem Problem { get; } = problem;
+}
+
+/// <summary>Turns a backup of an older format version into the current one (one version step).</summary>
+public interface IBackupUpgrade
+{
+    /// <summary>The version this step upgrades from; the result has version <c>FromVersion + 1</c>.</summary>
+    int FromVersion { get; }
+
+    /// <summary>Rewrites a record; returns null to drop it.</summary>
+    BackupRecord? Upgrade(BackupRecord record);
+}
+
+/// <summary>
+/// The backup file: a ZIP archive with <c>manifest.json</c> and one <c>sections/&lt;name&gt;.ndjson</c> per section, each line
+/// <c>{"table": "...", "row": {...}}</c> with the row's columns. See the operator documentation for the full format.
+/// </summary>
+public static class BackupFormat
+{
+    /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
+    public const int CurrentVersion = 1;
+
+    public const string ManifestEntry = "manifest.json";
+
+    /// <summary>Upgrade steps, one per older version.</summary>
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [];
+
+    public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+        WriteIndented = true,
+    };
+
+    private static readonly JsonSerializerOptions LineOptions = new(JsonSerializerDefaults.Web);
+
+    public static string SectionEntry(BackupSection section) => $"sections/{JsonNamingPolicy.CamelCase.ConvertName(section.ToString())}.ndjson";
+
+    /// <summary>Writes sections and manifest to <paramref name="output"/>.</summary>
+    public static async Task WriteAsync(Stream output, Func<BackupSection, IAsyncEnumerable<BackupRecord>> records, IReadOnlyList<BackupSection> sections,
+        Func<IReadOnlyList<BackupSectionInfo>, BackupManifest> manifest, CancellationToken ct)
+    {
+        await using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        var infos = new List<BackupSectionInfo>();
+        foreach (var section in sections)
+        {
+            var entry = zip.CreateEntry(SectionEntry(section), CompressionLevel.Optimal);
+            await using var stream = await entry.OpenAsync(ct);
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var count = 0;
+            await foreach (var record in records(section).WithCancellation(ct))
+            {
+                var line = Encoding.UTF8.GetBytes(new JsonObject { ["table"] = record.Table, ["row"] = record.Row.DeepClone() }.ToJsonString(LineOptions) + "\n");
+                sha.AppendData(line);
+                await stream.WriteAsync(line, ct);
+                count++;
+            }
+
+            infos.Add(new BackupSectionInfo(section, count, Convert.ToHexStringLower(sha.GetHashAndReset())));
+        }
+
+        var manifestEntry = zip.CreateEntry(ManifestEntry, CompressionLevel.Optimal);
+        await using (var stream = await manifestEntry.OpenAsync(ct))
+        {
+            await JsonSerializer.SerializeAsync(stream, manifest(infos), JsonOptions, ct);
+        }
+    }
+
+    /// <summary>Reads only the manifest.</summary>
+    public static async Task<BackupManifest> ReadManifestAsync(Stream input, CancellationToken ct)
+    {
+        await using var zip = await OpenAsync(input, ct);
+        return await ReadManifestAsync(zip, ct);
+    }
+
+    /// <summary>Checks the format version and every checksum and returns the manifest.</summary>
+    public static async Task<BackupManifest> VerifyAsync(Stream input, CancellationToken ct)
+    {
+        await using var zip = await OpenAsync(input, ct);
+        var manifest = await ReadManifestAsync(zip, ct);
+        foreach (var section in manifest.Sections)
+        {
+            var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
+            await using var stream = await entry.OpenAsync(ct);
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+            {
+                sha.AppendData(buffer, 0, read);
+            }
+
+            if (!string.Equals(Convert.ToHexStringLower(sha.GetHashAndReset()), section.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                throw Damaged();
+            }
+        }
+
+        return manifest;
+    }
+
+    /// <summary>Records of the given sections, upgraded to <see cref="CurrentVersion"/>. Call <see cref="VerifyAsync"/> first.</summary>
+    public static async IAsyncEnumerable<(BackupSection Section, BackupRecord Record)> ReadAsync(Stream input, IReadOnlyCollection<BackupSection> sections,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        await using var zip = await OpenAsync(input, ct);
+        var manifest = await ReadManifestAsync(zip, ct);
+        foreach (var section in manifest.Sections.Where(s => sections.Contains(s.Name)))
+        {
+            var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
+            await using var stream = await entry.OpenAsync(ct);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            while (await reader.ReadLineAsync(ct) is { } line)
+            {
+                if (line.Length == 0)
+                {
+                    continue;
+                }
+
+                BackupRecord? record;
+                try
+                {
+                    var node = JsonNode.Parse(line)!.AsObject();
+                    record = new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject());
+                }
+                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException)
+                {
+                    throw Damaged();
+                }
+
+                for (var version = manifest.FormatVersion; version < CurrentVersion && record is not null; version++)
+                {
+                    record = Upgrades.Single(u => u.FromVersion == version).Upgrade(record);
+                }
+
+                if (record is not null)
+                {
+                    yield return (section.Name, record);
+                }
+            }
+        }
+    }
+
+    private static async Task<ZipArchive> OpenAsync(Stream input, CancellationToken ct)
+    {
+        try
+        {
+            return await ZipArchive.CreateAsync(input, ZipArchiveMode.Read, leaveOpen: true, entryNameEncoding: null, ct);
+        }
+        catch (InvalidDataException)
+        {
+            throw Damaged();
+        }
+    }
+
+    private static async Task<BackupManifest> ReadManifestAsync(ZipArchive zip, CancellationToken ct)
+    {
+        var entry = zip.GetEntry(ManifestEntry) ?? throw Damaged();
+        BackupManifest? manifest;
+        try
+        {
+            await using var stream = await entry.OpenAsync(ct);
+            manifest = await JsonSerializer.DeserializeAsync<BackupManifest>(stream, JsonOptions, ct);
+        }
+        catch (Exception e) when (e is JsonException or InvalidDataException)
+        {
+            throw Damaged();
+        }
+
+        if (manifest is null || manifest.Sections is null)
+        {
+            throw Damaged();
+        }
+
+        if (manifest.FormatVersion > CurrentVersion)
+        {
+            throw new BackupFormatException(BackupProblem.NewerFormat,
+                $"Backup format version {manifest.FormatVersion} is newer than the supported version {CurrentVersion}.");
+        }
+
+        return manifest;
+    }
+
+    private static BackupFormatException Damaged() => new(BackupProblem.Damaged, "The backup file is damaged.");
+}

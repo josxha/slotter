@@ -41,6 +41,7 @@ public static class DatabaseMigrationExtensions
             if (pending.Count == 0)
             {
                 logger.LogInformation("Database schema is up to date");
+                await db.EnsureInstanceSettingsAsync(cts.Token);
                 return;
             }
 
@@ -57,6 +58,7 @@ public static class DatabaseMigrationExtensions
             logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync(cts.Token);
             logger.LogInformation("Migrations applied");
+            await db.EnsureInstanceSettingsAsync(cts.Token);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -71,6 +73,11 @@ public static class DatabaseMigrationExtensions
             throw;
         }
     }
+
+    /// <summary>Creates the settings row of this installation with a new random instance ID, once.</summary>
+    public static Task EnsureInstanceSettingsAsync(this ApplicationDbContext db, CancellationToken ct = default) =>
+        db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO \"InstanceSettings\" (\"Id\", \"InstanceId\") VALUES (1, {0}) ON CONFLICT (\"Id\") DO NOTHING", [Guid.NewGuid()], ct);
 
     private const string InitialMigration = "20261206165841_InitialCreate";
 

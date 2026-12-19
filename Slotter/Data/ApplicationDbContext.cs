@@ -25,6 +25,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     /// <summary>Set while migrating: transactions then do not take the <see cref="WriteLock"/> (see there).</summary>
     internal bool SkipWriteLock { get; set; }
 
+    /// <summary>Set for the context of a running restore: its transaction is not rejected by the maintenance check of <see cref="WriteLock"/>.</summary>
+    internal bool IsRestore { get; set; }
+
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
 
     public DbSet<EventLogEntry> EventLogEntries => Set<EventLogEntry>();
@@ -120,6 +123,44 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureBlockedTimes(builder);
         ConfigureEvents(builder);
         ConfigurePayments(builder);
+        ConfigureBackups(builder);
+    }
+
+    private static void ConfigureBackups(ModelBuilder builder)
+    {
+        builder.Entity<Backups.InstanceSettings>(e =>
+        {
+            e.ToTable("InstanceSettings");
+            e.Property(s => s.Id).ValueGeneratedNever();
+        });
+        builder.Entity<Backups.BackupSchedule>(e =>
+        {
+            e.ToTable("BackupSchedules");
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Frequency).HasConversion<string>().HasMaxLength(16);
+            e.Property(s => s.Weekday).HasConversion<string>().HasMaxLength(16);
+            // Section names, comma-separated: stable when sections are added.
+            e.Property(s => s.Sections).HasConversion(
+                    v => string.Join(",", v),
+                    v => v.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<Backups.BackupSection>).ToList(),
+                    JsonListComparer<Backups.BackupSection>())
+                .HasMaxLength(256)
+                .IsRequired();
+            e.HasData(new Backups.BackupSchedule { Id = Backups.BackupSchedule.SingletonId, Sections = [.. Backups.BackupCatalog.DefaultSections] });
+        });
+        builder.Entity<Backups.BackupOrigin>(e =>
+        {
+            e.ToTable("BackupOrigins");
+            e.Property(o => o.Table).HasMaxLength(64);
+            e.Property(o => o.SourceKey).HasMaxLength(256);
+            e.Property(o => o.LocalKey).HasMaxLength(256);
+            e.HasIndex(o => new { o.SourceInstanceId, o.Table, o.SourceKey }).IsUnique();
+        });
+        builder.Entity<Backups.BackupRun>(e =>
+        {
+            e.ToTable("BackupRuns");
+            e.HasKey(r => r.ScheduledFor);
+        });
     }
 
     private static void ConfigureEvents(ModelBuilder builder)

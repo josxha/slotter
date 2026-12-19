@@ -72,6 +72,13 @@ public static class EventTypes
     {
         public const string UnhandledException = "UnhandledException";
         public const string DataCleanedUp = "DataCleanedUp";
+        public const string BackupCreated = "BackupCreated";
+        public const string BackupFailed = "BackupFailed";
+        public const string BackupDownloaded = "BackupDownloaded";
+        public const string BackupDeleted = "BackupDeleted";
+        public const string BackupRestored = "BackupRestored";
+        public const string RestoreFailed = "RestoreFailed";
+        public const string BackupScheduleChanged = "BackupScheduleChanged";
     }
 
     public static class Announcements
@@ -131,6 +138,15 @@ public static class EventDetailKeys
     public const string Payment = "Payment";
     public const string Cutoff = "Cutoff";
     public const string Count = "Count";
+
+    /// <summary>Backups: file name, kind (code), sections, encryption of a download (code), restored records per section, schedule summary, error text.</summary>
+    public const string Backup = "Backup";
+    public const string Kind = "Kind";
+    public const string Sections = "Sections";
+    public const string Encryption = "Encryption";
+    public const string Counts = "Counts";
+    public const string Schedule = "Schedule";
+    public const string Error = "Error";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>

@@ -27,4 +27,8 @@
     <ProjectReference Include="..\Slotter\Slotter.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Backups\backup-format-v*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

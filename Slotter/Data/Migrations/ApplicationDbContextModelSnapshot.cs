@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218140100_BookingFieldValueUnbounded";
+    public override string LastMigrationId => "20261219000134_AddBackups";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -231,6 +231,119 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RoleId");
 
                 b.ToTable("AnnouncementRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Backups.BackupOrigin", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("LocalKey")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid>("SourceInstanceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SourceKey")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Table")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SourceInstanceId", "Table", "SourceKey")
+                    .IsUnique();
+
+                b.ToTable("BackupOrigins");
+            });
+
+        modelBuilder.Entity("Slotter.Backups.BackupRun", b =>
+            {
+                b.Property<DateTime>("ScheduledFor")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("StartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("ScheduledFor");
+
+                b.ToTable("BackupRuns");
+            });
+
+        modelBuilder.Entity("Slotter.Backups.BackupSchedule", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Frequency")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int>("IntervalHours")
+                    .HasColumnType("integer");
+
+                b.Property<int>("KeepLast")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("MaxAgeDays")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Sections")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<TimeOnly>("Time")
+                    .HasColumnType("time without time zone");
+
+                b.Property<string>("Weekday")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<bool>("WithoutSecrets")
+                    .HasColumnType("boolean");
+
+                b.HasKey("Id");
+
+                b.ToTable("BackupSchedules");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Frequency = "Off",
+                        IntervalHours = 24,
+                        KeepLast = 14,
+                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements",
+                        Time = new TimeOnly(3, 0, 0),
+                        Weekday = "Sunday",
+                        WithoutSecrets = false
+                    });
+            });
+
+        modelBuilder.Entity("Slotter.Backups.InstanceSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("InstanceId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.ToTable("InstanceSettings");
             });
 
         modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
