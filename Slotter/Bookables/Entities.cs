@@ -181,6 +181,9 @@ public class ResourceOption
 
     public bool HasReplacingValue => Values.Any(v => v.PriceMode == PriceMode.Replaces);
 
+    /// <summary>A value sets booking rules (see <see cref="ResourceOptionValue.HasBookingRules"/>).</summary>
+    public bool HasBookingRules => Values.Any(v => v.HasBookingRules);
+
     /// <summary>Unsaved option with copies of all values and their roles, named <paramref name="name"/>.</summary>
     public ResourceOption CopyAsNew(string name) => new()
     {
@@ -193,6 +196,9 @@ public class ResourceOption
             PriceMode = v.PriceMode,
             UsableByAll = v.UsableByAll,
             Roles = v.Roles.Select(r => new ResourceOptionValueRole { RoleId = r.RoleId }).ToList(),
+            SlotMinutes = v.SlotMinutes,
+            MinDurationMinutes = v.MinDurationMinutes,
+            EndRule = v.EndRule,
         }).ToList(),
     };
 }
@@ -234,6 +240,18 @@ public class ResourceOptionValue
     public bool UsableByAll { get; set; } = true;
 
     public List<ResourceOptionValueRole> Roles { get; set; } = [];
+
+    /// <summary>Duration step of a booking with this value in minutes; start and end stay on the resource grid. Null = as the resource.</summary>
+    public int? SlotMinutes { get; set; }
+
+    /// <summary>Minimum duration of a booking with this value in minutes. Null = one slot of <see cref="SlotMinutes"/>, or as the resource.</summary>
+    public int? MinDurationMinutes { get; set; }
+
+    /// <summary>End rule of a booking with this value. Null = as the resource.</summary>
+    public EndRule? EndRule { get; set; }
+
+    /// <summary>The value sets a slot length, minimum duration or end rule.</summary>
+    public bool HasBookingRules => SlotMinutes is not null || MinDurationMinutes is not null || EndRule is not null;
 }
 
 public class ResourceOptionValueRole

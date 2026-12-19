@@ -267,4 +267,72 @@ public class BookingRulesTests
             [BookingViolation.NotAllowedForOthers, BookingViolation.NoAccess, BookingViolation.NotOnSlotBoundary, BookingViolation.OutsideOpeningHours, BookingViolation.OptionRequired],
             Check(Printer(), carl, ben, "08:10", "09:10"));
     }
+
+    /// <summary>
+    /// "Sewing machine" (slot 60, end rule within opening hours) with "Booking type": "On site" without rules, "Lending" with slot length
+    /// 1 day and end rule "end in a later opening window".
+    /// </summary>
+    private static Resource Sewing()
+    {
+        var r = Laser();
+        r.BookableByAll = true;
+        r.SlotMinutes = 60;
+        var bookingType = new ResourceOption
+        {
+            Id = 30,
+            Name = "Booking type",
+            Values =
+            [
+                new ResourceOptionValue { Id = 31, OptionId = 30, Name = "On site" },
+                new ResourceOptionValue { Id = 32, OptionId = 30, Name = "Lending", SlotMinutes = 1440, EndRule = EndRule.EndInLaterOpening },
+            ],
+        };
+        r.Options.Add(new ResourceOptionAssignment { OptionId = 30, Option = bookingType, Required = true });
+        return r;
+    }
+
+    private static List<BookingViolation> CheckSewing(DateTime start, DateTime end, int value)
+    {
+        var jdoe = User("jdoe");
+        return BookingRules.Check(Sewing(), jdoe, jdoe, start, end, [value], Schedules).Select(i => i.Violation).ToList();
+    }
+
+    [Fact]
+    public void Lending_for_two_days_uses_the_rules_of_the_value() =>
+        Assert.Empty(CheckSewing(At("14:00"), At("14:00", 2), 32));
+
+    [Fact]
+    public void On_site_uses_the_rules_of_the_resource() =>
+        Assert.Equal([BookingViolation.OutsideOpeningHours], CheckSewing(At("14:00"), At("14:00", 1), 31));
+
+    [Fact]
+    public void Lending_of_30_hours_is_not_a_multiple_of_the_slot_length()
+    {
+        var jdoe = User("jdoe");
+        var issues = BookingRules.Check(Sewing(), jdoe, jdoe, At("14:00"), At("20:00", 1), [32], Schedules);
+        Assert.Contains(new BookingIssue(BookingViolation.DurationNotMultipleOfStep, "Lending"), issues);
+    }
+
+    [Fact]
+    public void Lending_starts_and_ends_on_the_grid_of_the_resource() =>
+        Assert.Contains(BookingViolation.NotOnSlotBoundary, CheckSewing(At("14:30"), At("14:30", 1), 32));
+
+    [Fact]
+    public void Lending_shorter_than_one_day_is_below_the_minimum() =>
+        Assert.Contains(BookingViolation.ShorterThanMinimum, CheckSewing(At("14:00"), At("16:00"), 32));
+
+    [Fact]
+    public void Effective_rules_take_empty_settings_from_the_resource()
+    {
+        var resource = Sewing();
+        resource.MinDurationMinutes = 120;
+        var endOnly = new ResourceOptionValue { Name = "Late", EndRule = EndRule.EndMayExceed };
+        var minOnly = new ResourceOptionValue { Name = "Long", MinDurationMinutes = 240 };
+
+        Assert.Equal(new BookingRuleSet(60, 60, 120, EndRule.WithinOpeningHours, null), BookingRules.Effective(resource, []));
+        Assert.Equal(new BookingRuleSet(60, 60, 120, EndRule.EndMayExceed, endOnly), BookingRules.Effective(resource, [endOnly]));
+        Assert.Equal(new BookingRuleSet(60, 60, 240, EndRule.WithinOpeningHours, minOnly), BookingRules.Effective(resource, [minOnly]));
+        var lending = resource.Options[0].Option!.Values[1];
+        Assert.Equal(new BookingRuleSet(60, 1440, 1440, EndRule.EndInLaterOpening, lending), BookingRules.Effective(resource, [lending]));
+    }
 }

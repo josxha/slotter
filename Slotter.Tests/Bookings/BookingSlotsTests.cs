@@ -135,4 +135,38 @@ public sealed class BookingSlotsTests
         Assert.Equal(["00:00"], AnyStarts(1440, any));
         Assert.Equal(["Sewing machine"], BookingSlots.FreeCandidates(any, Monday, Monday.AddDays(1), EarlyMonday).Select(r => r.Name));
     }
+
+    private static readonly ResourceOptionValue Lending =
+        new() { Id = 32, OptionId = 30, Name = "Lending", SlotMinutes = 1440, EndRule = EndRule.EndInLaterOpening };
+
+    [Fact]
+    public void Lending_starts_at_every_start_time_of_the_resource_whose_end_lies_in_an_open_window()
+    {
+        // Ending at 12:00, when the lab opens, is not in an open window (see "Booking end relative to opening hours").
+        var sewing = Slot("Sewing machine", slot: 60);
+        Assert.Equal(["13:00", "14:00", "15:00", "16:00", "17:00"],
+            BookingSlots.FreeStarts(Monday, 1440, new SlotItem([sewing], Lending), EarlyMonday).Select(s => s.ToString("HH:mm")));
+    }
+
+    [Fact]
+    public void Without_the_value_a_day_does_not_fit_the_opening_hours() =>
+        Assert.Empty(Starts(1440, EarlyMonday, Slot("Sewing machine", slot: 60)));
+
+    [Fact]
+    public void Lending_takes_whole_days_only()
+    {
+        var sewing = Slot("Sewing machine", slot: 60);
+        Assert.Empty(BookingSlots.FreeStarts(Monday, 1500, new SlotItem([sewing], Lending), EarlyMonday));
+        Assert.Equal(1440, BookingSlots.Step([sewing.Resource], Lending));
+        Assert.Equal(1440, BookingSlots.MinDuration([sewing.Resource], ruleValue: Lending));
+        Assert.Equal(60, BookingSlots.Step([sewing.Resource]));
+    }
+
+    [Fact]
+    public void Lending_respects_bookings_on_later_days()
+    {
+        var sewing = new SlotResource(new Resource { Name = "Sewing machine", SlotMinutes = 60 }, [Lab],
+            [new BookedInterval(Monday.AddDays(1).AddHours(15), Monday.AddDays(1).AddHours(16))]);
+        Assert.Equal(["13:00", "14:00", "15:00"], BookingSlots.FreeStarts(Monday, 1440, new SlotItem([sewing], Lending), EarlyMonday).Select(s => s.ToString("HH:mm")));
+    }
 }

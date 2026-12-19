@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
@@ -263,5 +264,85 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
         Assert.Equal(copied.Values.Select(v => (v.Name, v.PricePerHour)).Order(), source.Values.Select(v => (v.Name, v.PricePerHour)).Order());
         await using var db = await driver.DbAsync();
         Assert.Equal(2, await db.ResourceOptionValues.CountAsync(v => v.OptionId == source.Id));
+    }
+
+    // --- Booking rules of option values ---
+
+    private static readonly Dictionary<string, EndRule> EndRules = new()
+    {
+        ["end in a later opening window"] = EndRule.EndInLaterOpening,
+    };
+
+    private void ExpectRejectedAt(string field)
+    {
+        Assert.False(catalog.Result!.Succeeded, "The save succeeded.");
+        Assert.Contains(catalog.Result.Errors, e => e.Field == field);
+    }
+
+    [When(@"^an authorized user saves the option ""([^""]+)"" with the value ""([^""]+)"" and the value ""([^""]+)"" with slot length 1 day and end rule ""([^""]+)""$")]
+    public async Task SavesLending(string name, string plain, string lending, string rule)
+    {
+        var value = Value(lending);
+        value.SlotMinutes = 1440;
+        value.EndRule = EndRules[rule];
+        await SaveAsync(new ResourceOption { Name = name, Values = [Value(plain), value] });
+    }
+
+    [Then(@"^""([^""]+)"" has slot length (\d+) minutes and end rule ""([^""]+)""$")]
+    public async Task HasRules(string value, int slot, string rule)
+    {
+        catalog.ExpectSaved();
+        var saved = (await FindAsync("Booking type"))!.Values.Single(v => v.Name == value);
+        Assert.Equal(slot, saved.SlotMinutes);
+        Assert.Equal(EndRules[rule], saved.EndRule);
+        Assert.Null(saved.MinDurationMinutes);
+    }
+
+    [Then(@"^""([^""]+)"" has no booking rules$")]
+    public async Task NoRules(string value)
+    {
+        var saved = (await FindAsync("Booking type"))!.Values.Single(v => v.Name == value);
+        Assert.Null(saved.SlotMinutes);
+        Assert.Null(saved.MinDurationMinutes);
+        Assert.Null(saved.EndRule);
+    }
+
+    [When(@"^an option is saved with a value with slot length (\d+) minutes$")]
+    public async Task SavedWithSlot(int minutes)
+    {
+        var value = Value("Lending");
+        value.SlotMinutes = minutes;
+        await SaveAsync(new ResourceOption { Name = "Booking type", Values = [value] });
+    }
+
+    [Then(@"^the save is rejected with a message at the slot length of the value$")]
+    public void RejectedAtSlot() => ExpectRejectedAt(ResourceFields.ValueSlot(0));
+
+    [When(@"^an option is saved with a value with slot length 1 day and minimum duration (\d+) hours$")]
+    public async Task SavedWithMinimum(int hours)
+    {
+        var value = Value("Lending");
+        value.SlotMinutes = 1440;
+        value.MinDurationMinutes = hours * 60;
+        await SaveAsync(new ResourceOption { Name = "Booking type", Values = [value] });
+    }
+
+    [Then(@"^the save is rejected with a message at the minimum duration of the value$")]
+    public void RejectedAtMinimum() => ExpectRejectedAt(ResourceFields.ValueMinDuration(0));
+
+    [Given(@"^the option ""([^""]+)"" with the value ""([^""]+)"" with slot length 1 day$")]
+    public async Task OptionWithLending(string name, string value)
+    {
+        var lending = Value(value);
+        lending.SlotMinutes = 1440;
+        await driver.OptionAsync(name, lending);
+    }
+
+    [Then(@"^""([^""]+)"" is shown with the slot length ""([^""]+)""$")]
+    public async Task ShownWithSlot(string value, string slot)
+    {
+        var page = await driver.PageAsync();
+        var row = page.Locator("div", new() { HasText = value }).Filter(new() { Has = page.GetByTestId("value-rule") }).Last;
+        await Assertions.Expect(row.GetByTestId("value-rule")).ToContainTextAsync($"slot length {slot}");
     }
 }

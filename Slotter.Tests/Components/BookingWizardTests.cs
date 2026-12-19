@@ -62,18 +62,149 @@ public sealed class BookingWizardTests : PageTestContext
             .Add(x => x.PreselectEnd, Tuesday.AddDays(1))
             .Add(x => x.OnSaved, ((int Id, bool ForOther) result) => saved = result));
 
-        // One start time per day, at midnight; the quick choices of 1 to 4 hours do not fit the grid.
+        // One start time per day, at midnight; the duration is asked in days.
         var midnight = Tuesday.ToString("t", CultureInfo.CurrentCulture);
         page.WaitForAssertion(() => Assert.Equal($"{midnight}–{midnight}", page.Find("[data-testid='start-times'] button.mud-button-filled").TextContent.Trim()));
         Assert.Single(page.FindAll("[data-testid='start-times'] button"));
-        Assert.Equal("24", Field(page, "Hours").GetAttribute("value"));
-        Assert.Empty(page.FindAll("[data-testid='duration-chips'] .mud-chip"));
+        Assert.Equal("1", Field(page, "Days").GetAttribute("value"));
+        Assert.Equal(["1 d", "2 d", "3 d", "7 d"], page.FindAll("[data-testid='duration-chips'] .mud-chip").Select(c => c.TextContent.Trim()));
         page.WaitForAssertion(() => Assert.False(page.FindAll("button").Single(b => b.TextContent.Trim() == "Book").HasAttribute("disabled")));
         await ClickAsync(page, "Book");
 
         page.WaitForAssertion(() => Assert.NotNull(saved));
         var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == saved!.Value.Id));
         Assert.Equal((Tuesday, Tuesday.AddDays(1)), (booking.Start, booking.End));
+    }
+
+    /// <summary>Option "Booking type" (required): "On site" without rules, "Lending" with slot length 1 day, end in a later opening window.</summary>
+    private async Task<int> BookingTypeAsync()
+    {
+        var option = new ResourceOption
+        {
+            Name = "Booking type",
+            Values =
+            [
+                new ResourceOptionValue { Name = "On site" },
+                new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440, EndRule = EndRule.EndInLaterOpening },
+            ],
+        };
+        return (await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User, option))).Id!.Value;
+    }
+
+    [Fact]
+    public async Task Options_come_before_the_duration_and_lending_books_whole_days()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var bookingType = await BookingTypeAsync();
+        var sewing = await ResourceAsync("Sewing machine", r =>
+        {
+            r.SlotMinutes = 60;
+            r.Options = [new ResourceOptionAssignment { OptionId = bookingType, Required = true }];
+        });
+        await SignInAsync("jdoe", Permissions.BookResources);
+        (int Id, bool ForOther)? saved = null;
+
+        var page = RenderPage<BookingWizard>(p => p
+            .Add(x => x.PreselectResourceId, sewing)
+            .Add(x => x.OnSaved, ((int Id, bool ForOther) result) => saved = result));
+
+        // The required option is asked first; the duration follows once it has a value.
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='booking-options-step']")));
+        Assert.Empty(page.FindAll("[data-testid='duration-chips']"));
+        await SelectAsync(page, "Booking type", "Lending");
+        page.WaitForAssertion(() => Assert.Equal("1", Field(page, "Days").GetAttribute("value")));
+
+        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudDatePicker>().Instance.DateChanged.InvokeAsync(Tuesday));
+        page.WaitForAssertion(() => Assert.Equal(5, page.FindAll("[data-testid='start-times'] button").Count));
+        await page.InvokeAsync(() => page.FindAll("[data-testid='start-times'] button")[0].ClickAsync(new MouseEventArgs()));
+        page.WaitForAssertion(() => Assert.Equal("Booking type: Lending", page.Find("[data-testid='chosen-value']").TextContent.Trim()));
+        Assert.Single(page.FindAll("[data-testid='booking-options']"));
+        page.WaitForAssertion(() => Assert.False(page.FindAll("button").Single(b => b.TextContent.Trim() == "Book").HasAttribute("disabled")));
+        await ClickAsync(page, "Book");
+
+        page.WaitForAssertion(() => Assert.NotNull(saved));
+        var booking = await DbAsync(db => db.Bookings.Include(b => b.Values).SingleAsync(b => b.Id == saved!.Value.Id));
+        Assert.Equal((Tuesday.AddHours(13), Tuesday.AddDays(1).AddHours(13)), (booking.Start, booking.End));
+    }
+
+    [Fact]
+    public async Task Changing_to_a_value_without_rules_returns_to_hours()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var bookingType = await BookingTypeAsync();
+        var sewing = await ResourceAsync("Sewing machine", r =>
+        {
+            r.SlotMinutes = 60;
+            r.Options = [new ResourceOptionAssignment { OptionId = bookingType, Required = true }];
+        });
+        await SignInAsync("jdoe", Permissions.BookResources);
+
+        var page = RenderPage<BookingWizard>(p => p.Add(x => x.PreselectResourceId, sewing));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='booking-options-step']")));
+        await SelectAsync(page, "Booking type", "Lending");
+        page.WaitForAssertion(() => Assert.Equal("1", Field(page, "Days").GetAttribute("value")));
+        await SelectAsync(page, "Booking type", "On site");
+        page.WaitForAssertion(() => Assert.Equal("1", Field(page, "Hours").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task Preselected_interval_is_applied_after_the_value()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var bookingType = await BookingTypeAsync();
+        var sewing = await ResourceAsync("Sewing machine", r =>
+        {
+            r.SlotMinutes = 60;
+            r.Options = [new ResourceOptionAssignment { OptionId = bookingType, Required = true }];
+        });
+        await SignInAsync("jdoe", Permissions.BookResources);
+
+        var page = RenderPage<BookingWizard>(p => p
+            .Add(x => x.PreselectResourceId, sewing)
+            .Add(x => x.PreselectStart, Tuesday.AddHours(14))
+            .Add(x => x.PreselectEnd, Tuesday.AddDays(1).AddHours(14)));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='booking-options-step']")));
+        await SelectAsync(page, "Booking type", "Lending");
+
+        page.WaitForAssertion(() => Assert.NotNull(page.FindAll("[data-testid='start-times'] button").SingleOrDefault(b => b.ClassList.Contains("mud-button-filled"))));
+        Assert.Equal("1", Field(page, "Days").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Any_of_a_group_asks_shared_options_first_and_the_others_after_the_choice()
+    {
+        await SignInAsync("admin", [.. Permissions.All]);
+        var bookingType = await BookingTypeAsync();
+        var thread = (await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User,
+            new ResourceOption { Name = "Thread", Values = [new ResourceOptionValue { Name = "Cotton" }] }))).Id!.Value;
+        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Sewing" }))).Id!.Value;
+        await ResourceAsync("Sewing machine 1", r =>
+        {
+            (r.GroupId, r.SlotMinutes) = (group, 60);
+            r.Options = [new ResourceOptionAssignment { OptionId = bookingType, Required = true }, new ResourceOptionAssignment { OptionId = thread }];
+        });
+        await ResourceAsync("Sewing machine 2", r =>
+        {
+            (r.GroupId, r.SlotMinutes) = (group, 60);
+            r.Options = [new ResourceOptionAssignment { OptionId = bookingType, Required = true }];
+        });
+        await SignInAsync("jdoe", Permissions.BookResources);
+
+        var page = RenderPage<BookingWizard>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[data-testid='group-chips'] .mud-chip")));
+        await ClickChipAsync(page, "group-chips", "Sewing");
+        await ClickChipAsync(page, "resource-chips", "any");
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='booking-options-step']")));
+        Assert.Empty(page.FindAll("[role='combobox']").Where(c => c.GetAttribute("aria-label") == "Thread"));
+        await SelectAsync(page, "Booking type", "Lending");
+        page.WaitForAssertion(() => Assert.Equal("1", Field(page, "Days").GetAttribute("value")));
+
+        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudDatePicker>().Instance.DateChanged.InvokeAsync(Tuesday));
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[data-testid='start-times'] button")));
+        await page.InvokeAsync(() => page.FindAll("[data-testid='start-times'] button")[0].ClickAsync(new MouseEventArgs()));
+        await ClickChipAsync(page, $"choice-{group}", "Sewing machine 1");
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[role='combobox']").Where(c => c.GetAttribute("aria-label") == "Thread")));
+        page.WaitForAssertion(() => Assert.Contains("Booking type: Lending", page.FindAll("[data-testid='chosen-value']").Select(e => e.TextContent.Trim())));
     }
 
     private static Task ClickChipAsync(IRenderedComponent<BookingWizard> page, string testId, string text) =>

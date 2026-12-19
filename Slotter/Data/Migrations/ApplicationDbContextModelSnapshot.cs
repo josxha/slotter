@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218140100_BookingFieldValueUnbounded";
+    public override string LastMigrationId => "20261219001900_OptionValueBookingRules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -449,6 +449,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<string>("EndRule")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int?>("MinDurationMinutes")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -470,6 +477,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("PricePerHour")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<int?>("SlotMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<bool>("UsableByAll")
                     .HasColumnType("boolean");

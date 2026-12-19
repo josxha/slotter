@@ -89,4 +89,51 @@ public class CatalogRulesTests
         Assert.Empty(ResourceOptionRules.NormalizeAndValidate(o));
         Assert.Single(o.Values[0].Roles);
     }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(1440, null, true)]
+    [InlineData(1440, 2880, true)]
+    [InlineData(25, null, false)]
+    [InlineData(2880, null, false)]
+    [InlineData(1440, 2160, false)]
+    [InlineData(null, 90, true)]
+    [InlineData(null, 0, false)]
+    public void Value_booking_rules(int? slot, int? min, bool valid)
+    {
+        var o = Material(new ResourceOptionValue { Name = "Lending", SlotMinutes = slot, MinDurationMinutes = min, EndRule = EndRule.EndInLaterOpening });
+        var issues = ResourceOptionRules.NormalizeAndValidate(o);
+        Assert.Equal(valid, issues.Count == 0);
+        Assert.All(issues, i => Assert.StartsWith(ResourceFields.Value(0) + ".", i.Field));
+    }
+
+    [Fact]
+    public void Value_issues_name_the_field()
+    {
+        var o = Material(new ResourceOptionValue { Name = "A", SlotMinutes = 25 }, new ResourceOptionValue { Name = "B", SlotMinutes = 1440, MinDurationMinutes = 2160 });
+        Assert.Equal([(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.ValueSlot(0)), (ResourceIssueCodes.MinDurationInvalid, ResourceFields.ValueMinDuration(1))],
+            ResourceOptionRules.NormalizeAndValidate(o).Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void Values_off_the_resource_grid()
+    {
+        var o = Material(
+            new ResourceOptionValue { Name = "Day", SlotMinutes = 1440 },
+            new ResourceOptionValue { Name = "Ninety", SlotMinutes = 90 },
+            new ResourceOptionValue { Name = "Long", MinDurationMinutes = 90 },
+            new ResourceOptionValue { Name = "Plain" });
+        Assert.Equal(["Ninety", "Long"], ResourceRules.ValuesOffGrid(o, 60));
+        Assert.Empty(ResourceRules.ValuesOffGrid(o, 30));
+    }
+
+    [Fact]
+    public void Only_one_option_with_booking_rules()
+    {
+        var a = new ResourceOption { Name = "Booking type", Values = [new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 }] };
+        var b = new ResourceOption { Name = "Service", Values = [new ResourceOptionValue { Name = "Late", EndRule = EndRule.EndMayExceed }] };
+        var c = new ResourceOption { Name = "Material", Values = [new ResourceOptionValue { Name = "PLA" }] };
+        Assert.Empty(ResourceRules.BookingRuleOptionsConflict([a, c]));
+        Assert.Equal(["Booking type", "Service"], ResourceRules.BookingRuleOptionsConflict([a, b, c]));
+    }
 }

@@ -4161,4 +4161,61 @@ Sichtbar: {Visible}</value>
   <data name="Ann_Form_EmailNotSent" xml:space="preserve">
     <value>Nicht per E-Mail gesendet.</value>
   </data>
+  <data name="Book_Options" xml:space="preserve">
+    <value>Varianten</value>
+  </data>
+  <data name="Book_DurationDays" xml:space="preserve">
+    <value>Tage</value>
+  </data>
+  <data name="Book_DurationHelpDays" xml:space="preserve">
+    <value>Schritte von {0} Tagen, mindestens {1} Tage.</value>
+  </data>
+  <data name="Book_DurationInvalidDays" xml:space="preserve">
+    <value>Gib ein Vielfaches von {0} Tagen ein, mindestens {1} Tage.</value>
+  </data>
+  <data name="Book_Days" xml:space="preserve">
+    <value>{0} T.</value>
+  </data>
+  <data name="Booking_Violation_DurationNotMultipleOfStep" xml:space="preserve">
+    <value>Die Dauer muss ein Vielfaches des Zeitrasters von {0} sein.</value>
+  </data>
+  <data name="Res_Err_BookingRuleOptionsConflict" xml:space="preserve">
+    <value>Nur eine Variante darf Buchungsregeln setzen (Zeitraster, Mindestdauer, Buchungsende): {0}.</value>
+  </data>
+  <data name="Res_Err_ValueSlotNotMultiple" xml:space="preserve">
+    <value>Das Zeitraster von {0} muss ein Vielfaches des Zeitrasters der Ressource ({1}) sein.</value>
+  </data>
+  <data name="Res_Err_OptionSlotNotMultiple" xml:space="preserve">
+    <value>Das Zeitraster einer Ausprägung muss ein Vielfaches des Zeitrasters jeder Ressource mit dieser Variante sein. Verwendet von: {0}.</value>
+  </data>
+  <data name="Res_Err_OptionBookingRulesConflict" xml:space="preserve">
+    <value>Diese Ressourcen nutzen schon eine andere Variante mit Buchungsregeln: {0}.</value>
+  </data>
+  <data name="Res_Err_ValueMinDurationInvalid" xml:space="preserve">
+    <value>Die Mindestdauer muss größer als 0 sein.</value>
+  </data>
+  <data name="ResOpt_Form_SlotMinutes" xml:space="preserve">
+    <value>Zeitraster</value>
+  </data>
+  <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
+    <value>Leer: wie die Ressource. Schritt der Dauer bei Buchungen mit dieser Ausprägung.</value>
+  </data>
+  <data name="ResOpt_Form_MinDuration" xml:space="preserve">
+    <value>Mindestdauer</value>
+  </data>
+  <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
+    <value>Leer: ein Zeitraster-Schritt oder wie die Ressource.</value>
+  </data>
+  <data name="ResOpt_Form_EndRule" xml:space="preserve">
+    <value>Buchungsende</value>
+  </data>
+  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
+    <value>Wie die Ressource</value>
+  </data>
+  <data name="ResOpt_Rules_Slot" xml:space="preserve">
+    <value>Zeitraster {0}</value>
+  </data>
+  <data name="ResOpt_Rules_Min" xml:space="preserve">
+    <value>mindestens {0}</value>
+  </data>
 </root>

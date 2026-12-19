@@ -200,4 +200,45 @@ public sealed class CatalogServiceTests : IDisposable
         var result = await _options.SaveAsync(Admin, option);
         Assert.Equal((ResourceIssueCodes.ReplacingOptionsConflict, "Printer"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
     }
+
+    [Fact]
+    public async Task Value_booking_rules_are_stored_and_listed()
+    {
+        await InitAsync();
+        var id = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "On site" },
+            new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440, MinDurationMinutes = 2880, EndRule = EndRule.EndInLaterOpening });
+
+        var lending = (await _options.GetAsync(id))!.Values.Single(v => v.Name == "Lending");
+        Assert.Equal((1440, 2880, EndRule.EndInLaterOpening), (lending.SlotMinutes, lending.MinDurationMinutes, lending.EndRule));
+        var listed = (await _options.GetAllAsync()).Single().Values;
+        Assert.Equal([(null, null, null), (1440, 2880, EndRule.EndInLaterOpening)],
+            listed.Select(v => (v.SlotMinutes, v.MinDurationMinutes, v.EndRule)));
+    }
+
+    [Fact]
+    public async Task Value_slot_length_off_the_grid_of_a_resource_is_rejected()
+    {
+        await InitAsync();
+        var bookingType = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 });
+        await CreateResourceAsync("Sewing machine", null, bookingType);
+
+        var option = (await _options.GetAsync(bookingType))!;
+        option.Values[0].SlotMinutes = 45;
+        var result = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.OptionSlotNotMultiple, "Sewing machine"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
+    }
+
+    [Fact]
+    public async Task Booking_rules_are_rejected_when_a_resource_has_another_option_with_booking_rules()
+    {
+        await InitAsync();
+        var bookingType = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 });
+        var service = await CreateOptionAsync("Service", new ResourceOptionValue { Name = "Normal" });
+        await CreateResourceAsync("Sewing machine", null, bookingType, service);
+
+        var option = (await _options.GetAsync(service))!;
+        option.Values.Add(new ResourceOptionValue { Name = "Late", EndRule = EndRule.EndMayExceed });
+        var result = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.OptionBookingRulesConflict, "Sewing machine"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
+    }
 }

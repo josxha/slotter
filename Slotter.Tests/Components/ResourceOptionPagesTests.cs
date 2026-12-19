@@ -158,4 +158,37 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.Empty(page.FindAll("tbody tr")));
         Assert.Null(await FindAsync("Material"));
     }
+
+    [Fact]
+    public async Task Value_booking_rules_are_saved_and_listed()
+    {
+        var page = RenderPage<ResourceOptionEdit>();
+        page.WaitForElement("input");
+        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Value", "Lending");
+        await FillAsync(page, "Slot length", "24");
+        await SelectAsync(page, "End of booking", "End in a later opening");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
+        var lending = Assert.Single((await FindAsync("Booking type"))!.Values);
+        Assert.Equal((1440, (int?)null, EndRule.EndInLaterOpening), (lending.SlotMinutes, lending.MinDurationMinutes, lending.EndRule));
+
+        var list = RenderPage<ResourceOptionList>();
+        list.WaitForAssertion(() => Assert.Contains(list.FindAll("[data-testid='value-rule']"), e => e.TextContent.Contains("slot length 1 day")));
+    }
+
+    [Fact]
+    public async Task Invalid_value_slot_length_is_marked_at_the_field()
+    {
+        var page = RenderPage<ResourceOptionEdit>();
+        page.WaitForElement("input");
+        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Value", "Lending");
+        await FillAsync(page, "Slot length", "25");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("mud-input-error", Field(page, "Slot length").Closest(".mud-input-control")!.InnerHtml));
+        Assert.Null(await FindAsync("Booking type"));
+    }
 }

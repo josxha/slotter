@@ -158,6 +158,7 @@ public sealed class ServiceSteps(SlotterDriver driver)
             "no permission for this resource" => BookingViolation.NoAccess,
             "self-booking not allowed" => BookingViolation.SelfBookingNotAllowed,
             "not on a slot boundary" => BookingViolation.NotOnSlotBoundary,
+            "duration not a multiple of the slot length" => BookingViolation.DurationNotMultipleOfStep,
             "shorter than the minimum duration" => BookingViolation.ShorterThanMinimum,
             "outside opening hours" => BookingViolation.OutsideOpeningHours,
             "option required" => BookingViolation.OptionRequired,

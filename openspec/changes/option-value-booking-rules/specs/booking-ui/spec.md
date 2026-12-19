@@ -16,7 +16,7 @@ After the resource, the page SHALL ask for one value per assigned option, with t
 #### Scenario: Lending starts at a start time of the resource
 - **GIVEN** the same resource, "Lab" open Monday to Friday 12:00–18:00 and "Lending" with end rule "end in a later opening window"
 - **WHEN** "jdoe" selects "Sewing machine", "Lending", 1 day and Monday
-- **THEN** the start times are 12:00, 13:00, 14:00, 15:00, 16:00 and 17:00
+- **THEN** the start times are 13:00, 14:00, 15:00, 16:00 and 17:00
 
 #### Scenario: Preselected interval with booking type
 - **GIVEN** "Sewing machine" is free Monday 14:00 to Tuesday 14:00 for "jdoe"

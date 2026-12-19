@@ -81,6 +81,27 @@ else if (option is not null)
                                 </MudSelect>
                             </MudItem>
                         }
+                        <MudItem xs="12" sm="4">
+                            <DurationField @bind-Minutes="row.Value.SlotMinutes" Label="@L["ResOpt_Form_SlotMinutes"]" Clearable="true"
+                                           HelperText="@L["ResOpt_Form_SlotMinutesHelp"]"
+                                           Error="@HasError(ResourceFields.ValueSlot(index))" ErrorText="@ErrorText(ResourceFields.ValueSlot(index))"/>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <DurationField @bind-Minutes="row.Value.MinDurationMinutes" Label="@L["ResOpt_Form_MinDuration"]" Clearable="true"
+                                           HelperText="@L["ResOpt_Form_MinDurationHelp"]"
+                                           Error="@HasError(ResourceFields.ValueMinDuration(index))"
+                                           ErrorText="@ErrorText(ResourceFields.ValueMinDuration(index))"/>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="EndRule?" @bind-Value="row.Value.EndRule" Label="@L["ResOpt_Form_EndRule"]"
+                                       ToStringFunc="@(r => r is { } rule ? ResourceText.EndRule(rule, L) : L["ResOpt_Form_EndRuleAsResource"].Value)">
+                                <MudSelectItem T="EndRule?" Value="null">@L["ResOpt_Form_EndRuleAsResource"]</MudSelectItem>
+                                @foreach (var rule in Enum.GetValues<EndRule>())
+                                {
+                                    <MudSelectItem T="EndRule?" Value="rule">@ResourceText.EndRule(rule, L)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
                     </MudGrid>
                     @foreach (var message in Messages(ResourceFields.Value(index)))
                     {

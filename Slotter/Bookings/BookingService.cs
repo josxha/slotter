@@ -816,13 +816,15 @@ public sealed partial class BookingService(
     /// <paramref name="actor"/> for <paramref name="forUserId"/> (default: the actor) with <paramref name="durationMinutes"/>
     /// (see <see cref="BookingSlots"/>), using that user's schedules. <paramref name="candidateIds"/>: one id for a single resource,
     /// several for "any of a group". Candidates that may not be booked for the user are dropped; without candidates there is no start.
+    /// <paramref name="ruleValueId"/>: the selected option value with booking rules (see <see cref="BookingRules.Effective"/>).
     /// </summary>
     public async Task<Dictionary<DateTime, List<DateTime>>> GetFreeStartsAsync(ClaimsPrincipal actor,
         IReadOnlyCollection<int> candidateIds, int durationMinutes, DateTime from, DateTime to, string? forUserId = null,
-        CancellationToken ct = default)
+        int? ruleValueId = null, CancellationToken ct = default)
     {
         var rangeStart = from.Date;
-        var slots = await SlotItemAsync(actor, forUserId, candidateIds, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes), ct);
+        var slots = await SlotItemAsync(actor, forUserId, candidateIds, rangeStart, to.Date.AddDays(1).AddMinutes(durationMinutes),
+            ruleValueId, ct);
         var result = new Dictionary<DateTime, List<DateTime>>();
         var now = clock.Now;
         for (var day = rangeStart; day <= to.Date; day = day.AddDays(1))
@@ -838,9 +840,9 @@ public sealed partial class BookingService(
     /// (default: the actor) from <paramref name="start"/> to <paramref name="end"/>, sorted by name.
     /// </summary>
     public async Task<List<Resource>> GetFreeResourcesAsync(ClaimsPrincipal actor, IReadOnlyCollection<int> candidateIds, DateTime start,
-        DateTime end, string? forUserId = null, CancellationToken ct = default)
+        DateTime end, string? forUserId = null, int? ruleValueId = null, CancellationToken ct = default)
     {
-        var slots = await SlotItemAsync(actor, forUserId, candidateIds, start.Date, end, ct);
+        var slots = await SlotItemAsync(actor, forUserId, candidateIds, start.Date, end, ruleValueId, ct);
         return slots is null
             ? []
             : BookingSlots.FreeCandidates(slots, start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -851,7 +853,7 @@ public sealed partial class BookingService(
     /// <paramref name="rangeEnd"/>; null if the actor may not book for that user.
     /// </summary>
     private async Task<SlotItem?> SlotItemAsync(ClaimsPrincipal actor, string? forUserId, IReadOnlyCollection<int> candidateIds,
-        DateTime rangeStart, DateTime rangeEnd, CancellationToken ct)
+        DateTime rangeStart, DateTime rangeEnd, int? ruleValueId, CancellationToken ct)
     {
         if (await PartiesAsync(actor, forUserId, ct) is not { } parties)
         {
@@ -868,7 +870,10 @@ public sealed partial class BookingService(
             }
         }
 
-        return new SlotItem(candidates);
+        var ruleValue = ruleValueId is { } valueId
+            ? candidates.SelectMany(c => BookingRules.SelectedValues(c.Resource, [valueId])).FirstOrDefault(v => v.HasBookingRules)
+            : null;
+        return new SlotItem(candidates, ruleValue);
     }
 
     /// <summary>The resource with the target's schedules and the bookings, or null if it is missing or may not be booked for the target.</summary>

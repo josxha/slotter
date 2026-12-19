@@ -10,6 +10,7 @@ public enum BookingViolation
     NoAccess,
     SelfBookingNotAllowed,
     NotOnSlotBoundary,
+    DurationNotMultipleOfStep,
     ShorterThanMinimum,
     OutsideOpeningHours,
     OptionRequired,
@@ -24,6 +25,13 @@ public enum BookingViolation
 /// <see cref="Warning"/>: the booking user may override the rule; the booking can still be saved.
 /// </summary>
 public sealed record BookingIssue(BookingViolation Violation, string? Subject = null, bool Warning = false);
+
+/// <summary>
+/// The rules of a booking with the selected option values: start and end on <see cref="Grid"/> (the resource's slot length), duration a
+/// multiple of <see cref="Step"/>, at least <see cref="MinDuration"/>, <see cref="EndRule"/> against the opening hours.
+/// <see cref="Value"/>: the selected value with booking rules that replaced those of the resource, or null.
+/// </summary>
+public sealed record BookingRuleSet(int Grid, int Step, int MinDuration, EndRule EndRule, ResourceOptionValue? Value);
 
 /// <summary>A user taking part in a booking request. Permission flags are only evaluated for the booking user.</summary>
 /// <param name="RoleIds">Ids of all roles the user holds.</param>
@@ -72,6 +80,24 @@ public static class BookingRules
     }
 
     /// <summary>
+    /// Rules of a booking of <paramref name="resource"/> with <paramref name="values"/>: the first value with booking rules replaces the
+    /// slot length as duration step, the minimum duration (empty: one step if the value sets a slot length) and the end rule; settings it
+    /// leaves empty come from the resource. A resource has at most one option with booking rules (see <see cref="ResourceRules"/>).
+    /// </summary>
+    public static BookingRuleSet Effective(Resource resource, IEnumerable<ResourceOptionValue> values)
+    {
+        var value = values.FirstOrDefault(v => v.HasBookingRules);
+        if (value is null)
+        {
+            return new(resource.SlotMinutes, resource.SlotMinutes, resource.EffectiveMinDurationMinutes, resource.EndRule, null);
+        }
+
+        var step = value.SlotMinutes ?? resource.SlotMinutes;
+        var min = value.MinDurationMinutes ?? value.SlotMinutes ?? resource.EffectiveMinDurationMinutes;
+        return new(resource.SlotMinutes, step, min, value.EndRule ?? resource.EndRule, value);
+    }
+
+    /// <summary>
     /// Every violated rule for a booking by <paramref name="booker"/> for <paramref name="target"/> (same user = self-booking).
     /// <paramref name="resource"/> must have its options with values and value roles loaded;
     /// <paramref name="schedules"/> must contain the applicable schedules with their parent chains loaded.
@@ -111,12 +137,18 @@ public static class BookingRules
         }
         else
         {
-            if (!IsOnSlotBoundary(start, resource.SlotMinutes) || !IsOnSlotBoundary(end, resource.SlotMinutes))
+            var rules = Effective(resource, SelectedValues(resource, valueIds));
+            if (!IsOnSlotBoundary(start, rules.Grid) || !IsOnSlotBoundary(end, rules.Grid))
             {
                 violations.Add(new(BookingViolation.NotOnSlotBoundary));
             }
 
-            if ((end - start).TotalMinutes < resource.EffectiveMinDurationMinutes)
+            if (rules.Value?.SlotMinutes is not null && (end - start).Ticks % TimeSpan.FromMinutes(rules.Step).Ticks != 0)
+            {
+                violations.Add(new(BookingViolation.DurationNotMultipleOfStep, rules.Value.Name));
+            }
+
+            if ((end - start).TotalMinutes < rules.MinDuration)
             {
                 violations.Add(new(BookingViolation.ShorterThanMinimum, Warning: booker.IgnoresMinimumDuration));
             }
@@ -124,7 +156,7 @@ public static class BookingRules
             var applicable = ApplicableScheduleIds(resource, target)
                 .Select(id => schedules.GetValueOrDefault(id))
                 .OfType<OpeningHoursSchedule>();
-            if (!applicable.Any(s => FitsOpeningHours(resource.EndRule, s, start, end)))
+            if (!applicable.Any(s => FitsOpeningHours(rules.EndRule, s, start, end)))
             {
                 violations.Add(new(BookingViolation.OutsideOpeningHours));
             }

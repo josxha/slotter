@@ -1,14 +1,14 @@
 @inject IOptions<AppOptions> App
 
-@* One selection per option assigned to the selected resource, with the values the booking's user may use. *@
-@if (Input is { } item && item.Resource.Options.Where(a => a.Option is not null).ToList() is { Count: > 0 } options)
+@* One selection per given option assignment, with the values the booking's user may use (the caller passes them filtered). *@
+@if (Assignments.Where(a => a.Option is not null).ToList() is { Count: > 0 } options)
 {
-    <MudGrid Spacing="2" Class="mt-2">
+    <MudGrid Spacing="2" Class="mt-2" data-testid="booking-options">
         @foreach (var assignment in options)
         {
             var option = assignment.Option!;
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" Value="item.Values.GetValueOrDefault(option.Id)" ValueChanged="v => ValueChangedAsync(item, option.Id, v)"
+                <MudSelect T="int?" Value="Values.GetValueOrDefault(option.Id)" ValueChanged="v => ValueChangedAsync(option, v)"
                            Label="@option.Name" Required="assignment.Required" Clearable="!assignment.Required"
                            ToStringFunc="id => option.Values.FirstOrDefault(v => v.Id == id)?.Name ?? string.Empty">
                     @foreach (var value in option.Values)
@@ -22,15 +22,19 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public BookingResourceInput? Input { get; set; }
+    /// <summary>The options to show.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ResourceOptionAssignment> Assignments { get; set; } = [];
 
-    /// <summary>Called after a value changed.</summary>
-    [Parameter] public EventCallback OnChanged { get; set; }
+    /// <summary>Option id → selected value id; changed in place.</summary>
+    [Parameter, EditorRequired] public Dictionary<int, int?> Values { get; set; } = [];
 
-    private async Task ValueChangedAsync(BookingResourceInput item, int optionId, int? valueId)
+    /// <summary>Called after a value of the given option changed.</summary>
+    [Parameter] public EventCallback<ResourceOption> OnChanged { get; set; }
+
+    private async Task ValueChangedAsync(ResourceOption option, int? valueId)
     {
-        item.Values[optionId] = valueId;
-        await OnChanged.InvokeAsync();
+        Values[option.Id] = valueId;
+        await OnChanged.InvokeAsync(option);
     }
 
     private string ValueLabel(ResourceOptionValue value) => OptionValueLabel.Format(value, App.Value.Currency);

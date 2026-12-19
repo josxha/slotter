@@ -37,7 +37,10 @@
                 </MudGrid>
             }
 
-            <BookingOptionInputs Input="input" OnChanged="RefreshAsync"/>
+            @if (input is not null)
+            {
+                <BookingOptionInputs Assignments="input.Resource.Options" Values="input.Values" OnChanged="_ => RefreshAsync()"/>
+            }
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">

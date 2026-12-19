@@ -4161,4 +4161,61 @@ Visible: {Visible}</value>
   <data name="Ann_Form_EmailNotSent" xml:space="preserve">
     <value>Not sent by email.</value>
   </data>
+  <data name="Book_Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Book_DurationDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Book_DurationHelpDays" xml:space="preserve">
+    <value>Steps of {0} days, at least {1} days.</value>
+  </data>
+  <data name="Book_DurationInvalidDays" xml:space="preserve">
+    <value>Enter a multiple of {0} days, at least {1} days.</value>
+  </data>
+  <data name="Book_Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="Booking_Violation_DurationNotMultipleOfStep" xml:space="preserve">
+    <value>The duration must be a multiple of the slot length of {0}.</value>
+  </data>
+  <data name="Res_Err_BookingRuleOptionsConflict" xml:space="preserve">
+    <value>Only one option may set booking rules (slot length, minimum duration, end rule): {0}.</value>
+  </data>
+  <data name="Res_Err_ValueSlotNotMultiple" xml:space="preserve">
+    <value>The slot length of {0} must be a multiple of the slot length of the resource ({1}).</value>
+  </data>
+  <data name="Res_Err_OptionSlotNotMultiple" xml:space="preserve">
+    <value>The slot length of a value must be a multiple of the slot length of every resource using the option. Used by: {0}.</value>
+  </data>
+  <data name="Res_Err_OptionBookingRulesConflict" xml:space="preserve">
+    <value>These resources already use another option with booking rules: {0}.</value>
+  </data>
+  <data name="Res_Err_ValueMinDurationInvalid" xml:space="preserve">
+    <value>The minimum duration must be greater than 0.</value>
+  </data>
+  <data name="ResOpt_Form_SlotMinutes" xml:space="preserve">
+    <value>Slot length</value>
+  </data>
+  <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
+    <value>Empty: as the resource. Duration step of bookings with this value.</value>
+  </data>
+  <data name="ResOpt_Form_MinDuration" xml:space="preserve">
+    <value>Minimum duration</value>
+  </data>
+  <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
+    <value>Empty: one slot, or as the resource.</value>
+  </data>
+  <data name="ResOpt_Form_EndRule" xml:space="preserve">
+    <value>End of booking</value>
+  </data>
+  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
+    <value>As the resource</value>
+  </data>
+  <data name="ResOpt_Rules_Slot" xml:space="preserve">
+    <value>slot length {0}</value>
+  </data>
+  <data name="ResOpt_Rules_Min" xml:space="preserve">
+    <value>minimum {0}</value>
+  </data>
 </root>

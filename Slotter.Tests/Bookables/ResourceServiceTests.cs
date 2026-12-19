@@ -425,4 +425,32 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.Equal([BookingViolation.UserNotFound], Codes(await _service.CheckBookingAsync("missing", "missing", id, start, start.AddHours(1), [])));
         Assert.Equal([BookingViolation.UserNotFound], Codes(await _service.CheckBookingAsync(_admin.Id, "missing", id, start, start.AddHours(1), [])));
     }
+
+    [Fact]
+    public async Task Two_options_with_booking_rules_are_rejected()
+    {
+        await InitAsync();
+        var bookingType = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 });
+        var service = await CreateOptionAsync("Service", new ResourceOptionValue { Name = "Week", SlotMinutes = 1440 });
+        var r = New("Sewing machine");
+        r.Options.Add(new ResourceOptionAssignment { OptionId = bookingType });
+        r.Options.Add(new ResourceOptionAssignment { OptionId = service });
+        var result = await _service.SaveAsync(Admin, r);
+        Assert.Equal((ResourceIssueCodes.BookingRuleOptionsConflict, ResourceFields.Options), (result.Errors.Single().Code, result.Errors.Single().Field));
+    }
+
+    [Fact]
+    public async Task Value_slot_length_must_be_a_multiple_of_the_resource_slot_length()
+    {
+        await InitAsync();
+        var bookingType = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "Lending", SlotMinutes = 90 });
+        var r = New("Sewing machine");
+        r.SlotMinutes = 60;
+        r.Options.Add(new ResourceOptionAssignment { OptionId = bookingType });
+        var result = await _service.SaveAsync(Admin, r);
+        Assert.Equal((ResourceIssueCodes.ValueSlotNotMultiple, "Lending"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
+
+        r.SlotMinutes = 30;
+        Assert.True((await _service.SaveAsync(Admin, r)).Succeeded);
+    }
 }
