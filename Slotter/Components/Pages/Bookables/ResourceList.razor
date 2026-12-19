@@ -44,7 +44,7 @@ else
                 <CellTemplate><MudLink Href="@($"resources/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
-            <TemplateColumn Sortable="true" Title="@L["Res_Col_Price"]" SortBy="r => PriceRates.HourlyEquivalent(r.Price, r.PriceUnit)">
+            <TemplateColumn Sortable="true" Title="@L["Res_Col_Price"]" CellStyle="white-space: nowrap" SortBy="r => PriceRates.HourlyEquivalent(r.Price, r.PriceUnit)">
                 <CellTemplate>@PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)</CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Instances" Title="@L["Res_Col_Instances"]"/>

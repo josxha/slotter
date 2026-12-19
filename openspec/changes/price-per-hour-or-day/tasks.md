@@ -12,7 +12,7 @@
 - [x] 2.1 `PriceFormat` helper and resx (en, de) for "/ hour", "/ day", "per hour", "per day"; verified by `PriceFormatTests` (single unit, both units, both 0, German)
 - [x] 2.2 `PriceField` (amount and unit in one field, pattern of `DurationField`) in the resource form and for option values in the option form; verified by `ResourceEditPageTests` and an option form bUnit test (enter, show, default "per hour")
 - [x] 2.3 Prices with unit in resource list (sort by hourly equivalent), option list, option value labels, booking page (resource chips, resource choice, details step), details page and history; verified by bUnit tests of these pages
-- [ ] 2.4 Screenshots for the pull request: resource form with a day price, resource list, details step with a day price (before and after)
+- [x] 2.4 Screenshots for the pull request: resource form with a day price, resource list, details step with a day price (before and after)
 
 ## 3. Acceptance tests
 
