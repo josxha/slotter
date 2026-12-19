@@ -209,7 +209,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         Assert.Equal(BookingChangeKind.Cancelled, (await Bookings.GetAsync(Admin, cancelled))!.History[0].Kind);
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.BookingCancelled, "anna@example.org"), (mail.Type, mail.To.Address));
-        Assert.Contains("Cancelled because of the blocked time:", mail.TextBody);
+        Assert.Contains("Cancelled because of the block:", mail.TextBody);
         Assert.Contains("Out of order", mail.TextBody);
         Assert.Contains((await F.EventsAsync()), e => e.Type == EventTypes.Bookings.Cancelled && e.SubjectId == cancelled.ToString());
         Assert.NotNull(await _service.GetAsync(Admin, id));
@@ -290,7 +290,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         Assert.True(reasonOnly.Succeeded);
         Assert.Equal([later], extended.Conflicts.Select(c => c.BookingId));
-        Assert.True(other.Succeeded, "A booking kept for another blocked time is not listed again.");
+        Assert.True(other.Succeeded, "A booking kept for another block is not listed again.");
     }
 
     private async Task<BlockedTimeResult> SaveAgainAsync(int id, BlockedTimeInput input) =>

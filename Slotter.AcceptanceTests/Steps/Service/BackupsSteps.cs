@@ -496,10 +496,10 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         await driver.BookAsync("jdoe", "Laser cutter", driver.Day(8, 13), driver.Day(8, 14));
     }
 
-    [When(@"^only the section blocked times is restored$")]
+    [When(@"^only the section blocks is restored$")]
     public Task OnlyBlockedTimes() => RestoreAsync([BackupSection.BlockedTimes]);
 
-    [Then(@"^blocked times, resources and roles are restored and users and bookings are unchanged$")]
+    [Then(@"^blocks, resources and roles are restored and users and bookings are unchanged$")]
     public async Task PartRestored()
     {
         Assert.Null(_problem);
@@ -624,7 +624,7 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         Assert.Equal(1, await db.Set<Resource>().CountAsync(r => r.Name == "Prusa MK4"));
     }
 
-    [Given(@"^the system has a blocked time that is not in the backup$")]
+    [Given(@"^the system has a block that is not in the backup$")]
     public async Task BlockedNotInBackup()
     {
         await driver.CreateResourceAsync("Laser cutter");
@@ -632,10 +632,10 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         _ids.Add(await driver.CreateBlockedTimeAsync(["Laser cutter"], driver.Day(2, 8), driver.Day(2, 12), "Maintenance"));
     }
 
-    [When(@"^the blocked times section is restored with ""delete""$")]
+    [When(@"^the blocks section is restored with ""delete""$")]
     public Task BlockedDelete() => RestoreAsync([BackupSection.BlockedTimes], delete: true);
 
-    [Then(@"^that blocked time no longer exists$")]
+    [Then(@"^that block no longer exists$")]
     public async Task BlockedGone()
     {
         Assert.Null(_problem);

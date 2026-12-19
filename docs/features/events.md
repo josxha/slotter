@@ -49,21 +49,21 @@ Saving is rejected if:
 - registration access "selected roles" has no role, or the completion role has permissions you do not hold;
 - the places are fewer than the registered participants, or registration is switched off while participants are registered;
 - a used resource cannot be booked by the responsible user for the period: no booking access, no permission "Book resources", or outside the opening hours that apply to that user;
-- the resource is not available: its instances are taken by blocked times or by other events. The message names each blocked time (period, reason) or event.
+- the resource is not available: its instances are taken by blocks or by other events. The message names each block (period, reason) or event.
 
-Ordinary bookings do not prevent saving. Those that no longer fit are listed under **Affected bookings**, as for [blocked times](blocked-times.md#affected-bookings): keep or cancel each one, then **Confirm and save**.
+Ordinary bookings do not prevent saving. Those that no longer fit are listed under **Affected bookings**, as for [blocks](blocks.md#affected-bookings): keep or cancel each one, then **Confirm and save**.
 
 **Copy** opens a new event with all values of the original; change the date and save. Nothing is saved before that.
 
 Ended and cancelled events open read-only.
 
-## Bookings and blocked times of an event
+## Bookings and blocks of an event
 
 - Each used instance is one booking for the responsible user with price 0 and without reminder. It appears in **My bookings** and **All bookings** on **Bookings** marked with the event name.
-- Each blocked resource is one blocked time with the event name as reason. It appears under **Blocked times** marked with the event name, without edit actions.
-- Moving the event, changing its resources or the responsible user updates these bookings and blocked times. The booking history shows each change.
-- They cannot be changed or cancelled on the booking or blocked time pages; change the event instead.
-- No booking or blocked time emails are sent for them.
+- Each blocked resource is one block with the event name as reason. It appears under **Blocks** marked with the event name, without edit actions.
+- Moving the event, changing its resources or the responsible user updates these bookings and blocks. The booking history shows each change.
+- They cannot be changed or cancelled on the booking or block pages; change the event instead.
+- No booking or block emails are sent for them.
 
 ## Participants
 
@@ -77,7 +77,7 @@ Cancelled registrations stay in the list with time, user and reason.
 
 ## Cancel and delete
 
-**Cancel event** asks for a reason (at most 500 characters). Cancelling cancels the event's bookings, removes its blocked times and cancels all registrations; the resources are free again. The event stays in the list with "Show cancelled" on.
+**Cancel event** asks for a reason (at most 500 characters). Cancelling cancels the event's bookings, removes its blocks and cancels all registrations; the resources are free again. The event stays in the list with "Show cancelled" on.
 
 **Delete** removes a cancelled or ended event after confirmation. A scheduled event must be cancelled first.
 

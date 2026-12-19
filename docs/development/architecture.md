@@ -6,7 +6,7 @@ Architecture documentation of Slotter along the [arc42](https://arc42.org) templ
 
 ### 1.1 Requirements Overview
 
-Slotter manages shared resources such as machines and rooms: opening hours, booking, blocked times, events with registration, roles and permissions, accounts and data cleanup. Overview: [features](../features/index.md). Exact rules: specs.
+Slotter manages shared resources such as machines and rooms: opening hours, booking, blocks, events with registration, roles and permissions, accounts and data cleanup. Overview: [features](../features/index.md). Exact rules: specs.
 
 ### 1.2 Quality Goals
 
@@ -83,8 +83,8 @@ Modules in `Slotter/`:
 | Opening hours | `OpeningHours/` | Schedules with parents and exceptions, effective hours |
 | Resources | `Bookables/` | Resources, groups, options, booking access, booking rules |
 | Bookings | `Bookings/` | Booking, conflicts, prices, history, reminders, calendar layout |
-| Blocked times | `BlockedTimes/` | Blocked instances and their conflicts |
-| Events | `Events/` | Events, their bookings and blocked times, registration |
+| Blocks | `BlockedTimes/` | Blocked instances and their conflicts (code name: blocked time) |
+| Events | `Events/` | Events, their bookings and blocks, registration |
 | Announcements | `Announcements/` | Announcements on the home page |
 | Home | `Home/` | Home page agenda |
 | Data cleanup | `DataCleanup/` | Anonymize or delete old data |
@@ -191,7 +191,7 @@ Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on e
 | Group | Collection of resources for ordering and filtering. |
 | Option, value | Choice made when booking (e.g. material), optionally with price. |
 | Schedule | Opening hours of a resource, optionally per role. |
-| Blocked time | Period in which instances cannot be booked. |
+| Block | Period in which instances cannot be booked. |
 | Event | Scheduled activity that uses or blocks resources, optionally with registration. |
 | Spec | Specified behavior in `openspec/specs/`. |
 | Change | Proposal with spec deltas in `openspec/changes/`, archived after approval. |

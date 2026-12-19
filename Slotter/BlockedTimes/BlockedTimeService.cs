@@ -80,8 +80,8 @@ public sealed record BlockedTimeSummary(
     EventLink? Event = null);
 
 /// <summary>
-/// Manages blocked times. Every method requires "manage blocked times" or the administrator role. Writes run under the database write
-/// lock (<see cref="Slotter.Data.WriteLock"/>), so the conflict list and the save see the same bookings.
+/// Manages blocked times ("blocks" in the UI and specs). Every method requires "Manage blocks" or the administrator role. Writes
+/// run under the database write lock (<see cref="Slotter.Data.WriteLock"/>), so the conflict list and the save see the same bookings.
 /// </summary>
 public sealed class BlockedTimeService(
     IDbContextFactory<ApplicationDbContext> dbFactory,

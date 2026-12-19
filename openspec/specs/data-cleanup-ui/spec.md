@@ -7,7 +7,7 @@ The data cleanup page: one section per data type with cutoff, mode and preview c
 ## Requirements
 
 ### Requirement: Data cleanup page
-Users with "Clean up data" SHALL see page `/data-cleanup` with one section each for inactive accounts, bookings, events, blocked times and event log entries; accounts and event log only with their further permission (see data-cleanup). Each section SHALL have a cutoff date (default one year before today, latest allowed date as limit), a mode where the section has one, and the number of affected records for the current input. Others SHALL get the access denied page.
+Users with "Clean up data" SHALL see page `/data-cleanup` with one section each for inactive accounts, bookings, events, blocks and event log entries; accounts and event log only with their further permission (see data-cleanup). Each section SHALL have a cutoff date (default one year before today, latest allowed date as limit), a mode where the section has one, and the number of affected records for the current input. Others SHALL get the access denied page.
 
 #### Scenario: Count follows the cutoff
 - **GIVEN** bookings that ended 2 and 3 years ago
@@ -28,7 +28,7 @@ Users with "Clean up data" SHALL see page `/data-cleanup` with one section each 
 Running a section SHALL require confirming a dialog that names the section, mode, cutoff and number of affected records and states that the action cannot be undone. After the run the page SHALL show the number of affected records and update all counts. The run action SHALL be disabled while the count is 0.
 
 #### Scenario: Confirmed cleanup
-- **WHEN** the user runs the blocked times section with 4 affected records and confirms
+- **WHEN** the user runs the blocks section with 4 affected records and confirms
 - **THEN** a message "4 records cleaned up" is shown and the count is 0
 
 #### Scenario: Cancelled cleanup

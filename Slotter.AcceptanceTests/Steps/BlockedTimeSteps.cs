@@ -14,7 +14,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// Group "3D printing" holds "Prusa MK4" and "Ultimaker", group "Laser" holds "Laser cutter".
 /// </summary>
 [Binding]
-[Scope(Feature = "blocked-time-management-ui")]
+[Scope(Feature = "block-management-ui")]
 public sealed class BlockedTimeSteps(SlotterDriver driver)
 {
     private const string Laser = "Laser cutter";
@@ -28,7 +28,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         ["Laser"] = [Laser],
     };
 
-    [Given(@"^a blocked time that ended yesterday and one that starts tomorrow$")]
+    [Given(@"^a block that ended yesterday and one that starts tomorrow$")]
     public async Task EndedAndUpcoming()
     {
         await ResourcesAsync();
@@ -36,7 +36,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 10), "Tomorrow");
     }
 
-    [Given(@"^blocked times for ""([^""]+)"" \(group ""([^""]+)""\) and ""([^""]+)"" \(group ""([^""]+)""\)$")]
+    [Given(@"^blocks for ""([^""]+)"" \(group ""([^""]+)""\) and ""([^""]+)"" \(group ""([^""]+)""\)$")]
     public async Task BlockedTimesForGroups(string first, string firstGroup, string second, string secondGroup)
     {
         await ResourceAsync(first, firstGroup);
@@ -67,7 +67,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await ResourcesAsync();
         await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
         _bookingId = await driver.BookAsync("jdoe", Laser, driver.Day(1, 13), driver.Day(1, 14));
-        var page = await OpenAsync("/blocked-times/new");
+        var page = await OpenAsync("/blocks/new");
         await SelectResourceAsync(page, Laser);
         await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", driver.Day(1, 12));
         await page.GetByLabel(driver.Text("Blocked_OpenEnd")).UncheckAsync();
@@ -79,7 +79,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await Expect(conflicts.Locator("tbody tr")).ToContainTextAsync("jdoe");
     }
 
-    [Given(@"^a blocked time ""([^""]+)"" for ""([^""]+)"" on Monday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
+    [Given(@"^a block ""([^""]+)"" for ""([^""]+)"" on Monday (\d\d):(\d\d)–(\d\d):(\d\d)$")]
     public async Task BlockedTimeOnMonday(string reason, string resource, int startHour, int startMinute, int endHour, int endMinute)
     {
         await ResourcesAsync();
@@ -87,7 +87,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], driver.Day(0, startHour, startMinute), driver.Day(0, endHour, endMinute), reason);
     }
 
-    [Given(@"^blocked times with reasons ((?:""[^""]+""(?:, | and )?)+)$")]
+    [Given(@"^blocks with reasons ((?:""[^""]+""(?:, | and )?)+)$")]
     public async Task BlockedTimesWithReasons(string reasons)
     {
         await ResourcesAsync();
@@ -100,7 +100,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     [When(@"^the user filters by ""([^""]+)""$")]
     public async Task FilterByGroup(string group)
     {
-        var page = await OpenAsync("/blocked-times");
+        var page = await OpenAsync("/blocks");
         await page.GetByLabel(driver.Text("Blocked_Filter_Group")).First.ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = group, Exact = true }).ClickAsync();
     }
@@ -118,7 +118,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task SelectGroup(string group)
     {
         await ResourcesAsync();
-        var page = await OpenAsync("/blocked-times/new");
+        var page = await OpenAsync("/blocks/new");
         await page.GetByText(group, new() { Exact = true }).ClickAsync();
     }
 
@@ -126,12 +126,12 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task Abort() =>
         await (await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Blocked_Conflicts_Abort"), Exact = true }).ClickAsync();
 
-    [When(@"^the user deletes a blocked time and confirms$")]
+    [When(@"^the user deletes a block and confirms$")]
     public async Task Delete()
     {
         await ResourcesAsync();
         await driver.CreateBlockedTimeAsync([Laser], driver.Day(1, 8), driver.Day(1, 10), "Maintenance");
-        var page = await OpenAsync("/blocked-times");
+        var page = await OpenAsync("/blocks");
         await Row(page, "Maintenance").GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete"), Exact = true }).ClickAsync();
@@ -141,7 +141,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     [When(@"^the user chooses ""copy"", sets the date to the next Monday and saves$")]
     public async Task CopyToNextMonday()
     {
-        var page = await OpenAsync("/blocked-times");
+        var page = await OpenAsync("/blocks");
         await Row(page, _reason!).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/new\\?copy="));
         await driver.SetDateAsync(page, "Blocked_StartDate", driver.Day(7, 0));
@@ -154,10 +154,10 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     [Then(@"^only the one that starts tomorrow is listed$")]
     public Task OnlyTomorrow() => OnlyListed("Tomorrow");
 
-    [Then(@"^only the blocked time for ""([^""]+)"" is listed$")]
+    [Then(@"^only the block for ""([^""]+)"" is listed$")]
     public Task OnlyFor(string resource) => OnlyListed($"Block {resource}");
 
-    [Then(@"^only the blocked time ""([^""]+)"" is listed$")]
+    [Then(@"^only the block ""([^""]+)"" is listed$")]
     public Task OnlyReason(string reason) => OnlyListed(reason);
 
     [Then(@"^the list shows ""([^""]+)"" for ""([^""]+)"" without a link$")]
@@ -187,13 +187,13 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         }
     }
 
-    [Then(@"^neither the blocked time nor the booking changes$")]
+    [Then(@"^neither the block nor the booking changes$")]
     public async Task NothingChanged()
     {
         var page = await driver.PageAsync();
         await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
-        await Expect(page).ToHaveURLAsync(new Regex("/blocked-times/new"));
-        page = await driver.GotoAsync("/blocked-times");
+        await Expect(page).ToHaveURLAsync(new Regex("/blocks/new"));
+        page = await driver.GotoAsync("/blocks");
         await Expect(page.GetByText(driver.Text("Blocked_List_Empty"))).ToBeVisibleAsync();
         page = await driver.GotoAsync($"/bookings/{_bookingId}");
         await Expect(page.GetByText("Laser cutter").First).ToBeVisibleAsync();
@@ -206,7 +206,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(Row(page, "Maintenance")).ToHaveCountAsync(0);
-        await Expect(Row(await driver.GotoAsync("/blocked-times"), "Maintenance")).ToHaveCountAsync(0);
+        await Expect(Row(await driver.GotoAsync("/blocks"), "Maintenance")).ToHaveCountAsync(0);
     }
 
     [Then(@"^its row offers neither ""end now"" nor ""delete""$")]
@@ -218,10 +218,10 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await Expect(row.GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
     }
 
-    [Then(@"^a second blocked time exists on the next Monday (\d\d):(\d\d)–(\d\d):(\d\d), and the first is unchanged$")]
+    [Then(@"^a second block exists on the next Monday (\d\d):(\d\d)–(\d\d):(\d\d), and the first is unchanged$")]
     public async Task CopyExists(int startHour, int startMinute, int endHour, int endMinute)
     {
-        var page = await driver.GotoAsync("/blocked-times");
+        var page = await driver.GotoAsync("/blocks");
         var rows = Row(page, _reason!);
         await Expect(rows).ToHaveCountAsync(2);
         foreach (var days in new[] { 0, 7 })
@@ -238,7 +238,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(Row(page, reason)).ToHaveCountAsync(1);
-        await Expect(page.Locator("[data-testid=blocked-times] tbody tr")).ToHaveCountAsync(1);
+        await Expect(page.Locator("[data-testid=blocks] tbody tr")).ToHaveCountAsync(1);
     }
 
     private async Task ResourceAsync(string name, string group)

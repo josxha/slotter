@@ -20,14 +20,14 @@ The system SHALL define the permissions "Manage backups" (list, create, download
 - **THEN** the restore is rejected and no data is changed
 
 ### Requirement: Backup sections
-A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), bookings (with history, field answers and payments), blocked times, events (with registrations, questions and history), announcements, event log. Every kind of stored data SHALL belong to a section.
+A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), bookings (with history, field answers and payments), blocks, events (with registrations, questions and history), announcements, event log. Every kind of stored data SHALL belong to a section.
 
 #### Scenario: Selected sections only
 - **WHEN** a backup of the sections resources and roles is created
 - **THEN** the backup contains these two sections and no users or bookings
 
 ### Requirement: Section dependencies
-Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; bookings need users and resources; blocked times need resources; events need users and resources; announcements need roles. This SHALL apply when creating and when restoring.
+Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; bookings need users and resources; blocks need resources; events need users and resources; announcements need roles. This SHALL apply when creating and when restoring.
 
 #### Scenario: Bookings pull in users and resources
 - **WHEN** a backup of the section bookings is created
@@ -154,8 +154,8 @@ A restore SHALL use a stored backup or an uploaded file, plain or encrypted, up 
 
 #### Scenario: Restore part of a backup
 - **GIVEN** a backup with all sections
-- **WHEN** only the section blocked times is restored
-- **THEN** blocked times, resources and roles are restored and users and bookings are unchanged
+- **WHEN** only the section blocks is restored
+- **THEN** blocks, resources and roles are restored and users and bookings are unchanged
 
 ### Requirement: Record matching
 A restore SHALL match each record to an existing record: by its ID if the backup is from the same instance; otherwise by an earlier restore of the same record; otherwise users by email or external sign-in, roles, resources, resource groups, options and opening hours by name (case-insensitive). Unmatched records SHALL be new. Restoring the same backup twice SHALL NOT create duplicates.
@@ -195,9 +195,9 @@ Per section, the user SHALL choose "prefer backup" (conflicting records take the
 Per section, the user SHALL choose to keep records that are only in the system (merge, default) or delete them (replace). Deleting a record SHALL delete the data that belongs to it (e.g. a resource's bookings) and SHALL send no emails. The event log section SHALL always keep them.
 
 #### Scenario: Replace a section
-- **GIVEN** the system has a blocked time that is not in the backup
-- **WHEN** the blocked times section is restored with "delete"
-- **THEN** that blocked time no longer exists
+- **GIVEN** the system has a block that is not in the backup
+- **WHEN** the blocks section is restored with "delete"
+- **THEN** that block no longer exists
 
 ### Requirement: All-or-nothing restore
 A restore SHALL change data only if all selected sections succeed. If any record cannot be restored, no data SHALL be changed and the error SHALL name the section and record.

@@ -624,7 +624,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         }
     }
 
-    [Given(@"^""([^""]+)"" with (\d+) instances has a blocked time with (\d+) instances? Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    [Given(@"^""([^""]+)"" with (\d+) instances has a block with (\d+) instances? Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
     public async Task PartlyBlocked(string resource, int instances, int blocked, string start, string end, string reason)
     {
         await driver.CreateResourceAsync(resource, configure: r => r.Instances = instances);
@@ -632,7 +632,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     }
 
     /// <summary>The day picker shows the free days first; the notes load with them.</summary>
-    [Then(@"^no note about a blocked time is shown and Monday is selectable$")]
+    [Then(@"^no note about a block is shown and Monday is selectable$")]
     public async Task NoNote()
     {
         var page = await driver.PageAsync();
@@ -809,7 +809,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     }
 
     /// <summary>MudBlazor marks the severity of an alert with the class <c>mud-alert-text-{severity}</c>.</summary>
-    [Then(@"^the note about the blocked time is shown as (information|a warning)$")]
+    [Then(@"^the note about the block is shown as (information|a warning)$")]
     public async Task NoteSeverity(string severity)
     {
         var note = (await driver.PageAsync()).GetByTestId("blocked-note");
