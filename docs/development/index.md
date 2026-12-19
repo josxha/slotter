@@ -22,6 +22,8 @@ dotnet build Slotter.AcceptanceTests && pwsh Slotter.AcceptanceTests/bin/Debug/n
 dotnet test Slotter.Tests        # unit and integration tests; starts its own PostgreSQL container (Testcontainers)
 ```
 
+- Locally, run the test classes your change touches, e.g. `dotnet test Slotter.Tests --filter "FullyQualifiedName~ResourceServiceTests|FullyQualifiedName~ResourceEditPageTests"`. The full suites run in CI on every pull request and catch regressions.
+
 - Tests clone a migrated template database per test class instance, so each test starts with an empty database.
 - Without Docker, set `SLOTTER_TEST_POSTGRES` to the connection string of a PostgreSQL user that may create databases; the tests then use that server. Each run creates a `slotter_test_template_<process id>` database and one `slotter_test_<guid>` database per test, and drops them; an aborted run may leave some behind.
 - After changing the model: `dotnet ef migrations add <Name>` in `Slotter/`.
@@ -69,7 +71,7 @@ Concrete design (colours, components) lives in the theme and components in the c
 2. **Branch**: create a branch from `main`.
 3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
 4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. If the UI changes, add screenshots of each changed page to the description (drag them into the text field on GitHub). For a spec change, ask a maintainer in the pull request to review the proposal before you implement it.
-5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run `dotnet test Slotter.Tests`, the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
+5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run the tests in `Slotter.Tests` your change touches, the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
 6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
 7. **Spec change only – human review**: keep the draft and ask a maintainer in the pull request to review it. The maintainer may request changes to code, docs and the OpenSpec change.
 8. **Spec change only – archive**: after approval, archive the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
