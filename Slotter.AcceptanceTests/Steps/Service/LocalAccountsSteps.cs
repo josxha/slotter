@@ -26,6 +26,7 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
     private FormOutcome? _outcome;
     private readonly List<FormOutcome> _outcomes = [];
     private string? _download;
+    private string? _page;
 
     public void Dispose() => _account.Dispose();
 
@@ -251,6 +252,55 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
         var mail = Assert.Single(driver.Server.Emails.Sent, m => m.To.Address == email);
         Assert.Contains("/account/confirm-email-change", mail.TextBody);
         Assert.Equal(current, (await FindAsync("ben"))!.Email);
+    }
+
+    [Given(@"^the local account ""([^""]+@[^""]+)"" with email ""([^""]+)""$")]
+    public async Task LocalAccountNamedByEmail(string userName, string email)
+    {
+        await driver.AdministratorAsync();
+        Assert.True(await WithUsersAsync(async users =>
+            (await users.CreateAsync(new ApplicationUser { UserName = userName, Email = email, EmailConfirmed = true }, SlotterDriver.Password)).Succeeded));
+    }
+
+    [Given(@"^the local account ""(\w+)"" with email ""([^""]+)"" and an account with user name ""([^""]+)""$")]
+    public async Task LocalAccountAndUserName(string userName, string email, string otherUserName)
+    {
+        await UserAsync(userName);
+        Assert.Equal(email, (await FindAsync(userName))!.Email);
+        Assert.True(await WithUsersAsync(async users => (await users.CreateAsync(new ApplicationUser { UserName = otherUserName })).Succeeded));
+    }
+
+    [When(@"^""([^""]+)"" opens the confirmation link for ""([^""]+)""$")]
+    public async Task OpensChangeLink(string userName, string email)
+    {
+        if (!userName.Contains('@'))
+        {
+            await UserAsync(userName);
+        }
+
+        Assert.True((await SignInAsync(userName)).SignedIn);
+        driver.Server.Emails.Sent.Clear();
+        await _account.PostAsync("/account/manage/email", "change-email", new() { ["Input.NewEmail"] = email });
+        var mail = Assert.Single(driver.Server.Emails.Sent, m => m.To.Address == email && m.Type == EmailTypes.ConfirmEmail);
+        var link = new Uri(System.Text.RegularExpressions.Regex.Match(mail.TextBody, @"https?://\S+").Value);
+        _page = WebUtility.HtmlDecode(await _account.GetStringAsync(link.PathAndQuery));
+    }
+
+    [Then(@"^the email of ""(\w+)"" is ""([^""]+)"" and the user name is still ""(\w+)""$")]
+    public async Task EmailChangedUserNameKept(string userName, string email, string same)
+    {
+        Assert.Equal(userName, same);
+        Assert.Equal(email, (await FindAsync(userName))!.Email);
+    }
+
+    [Then(@"^user name and email of the account are ""([^""]+)""$")]
+    public async Task UserNameFollowsEmail(string email) => Assert.Equal(email, (await FindAsync(email))?.Email);
+
+    [Then(@"^the page says the address is in use and the email of ""(\w+)"" stays ""([^""]+)""$")]
+    public async Task AddressInUse(string userName, string email)
+    {
+        Assert.Contains(SlotterDriver.TextIn("en", "ConfirmEmailChange_InUse"), _page);
+        Assert.Equal(email, (await FindAsync(userName))!.Email);
     }
 
     [When(@"^""(\w+)"" enters the current and a new valid password$")]

@@ -66,7 +66,7 @@ public sealed class AccountPagesTests : IAsyncLifetime
         Assert.NotNull(ben);
     }
 
-    [Fact(Skip = "Bug #135: confirming an email change replaces the user name.")]
+    [Fact]
     public async Task Confirmed_email_change_keeps_the_user_name()
     {
         var query = await ChangeLinkQueryAsync("ben", "ben.new@example.org");
@@ -74,6 +74,44 @@ public sealed class AccountPagesTests : IAsyncLifetime
         await _client.GetStringAsync($"/account/confirm-email-change?{query}");
 
         Assert.Equal("ben", (await WithUsersAsync(users => users.FindByEmailAsync("ben.new@example.org")))!.UserName);
+    }
+
+    [Fact]
+    public async Task Confirmed_email_change_moves_a_user_name_equal_to_the_old_email()
+    {
+        await WithUsersAsync(async users => (await users.CreateAsync(
+            new ApplicationUser { UserName = "anna@example.org", Email = "Anna@example.org", EmailConfirmed = true }, Password)).Succeeded);
+        var query = await ChangeLinkQueryAsync("anna@example.org", "anna.new@example.org");
+
+        await _client.GetStringAsync($"/account/confirm-email-change?{query}");
+
+        var anna = await WithUsersAsync(users => users.FindByEmailAsync("anna.new@example.org"));
+        Assert.Equal("anna.new@example.org", anna!.UserName);
+        Assert.Null(await WithUsersAsync(users => users.FindByNameAsync("anna@example.org")));
+    }
+
+    [Fact]
+    public async Task Change_link_to_another_accounts_user_name_is_rejected()
+    {
+        await WithUsersAsync(async users => (await users.CreateAsync(new ApplicationUser { UserName = "eve@example.org" }, Password)).Succeeded);
+        var query = await ChangeLinkQueryAsync("ben", "eve@example.org");
+
+        var html = await _client.GetStringAsync($"/account/confirm-email-change?{query}");
+
+        Assert.Contains("This email address is used by another account.", System.Net.WebUtility.HtmlDecode(html));
+        var ben = await FindAsync("ben");
+        Assert.Equal(("ben", "ben@example.org"), (ben.UserName, ben.Email));
+    }
+
+    [Fact]
+    public async Task Change_link_to_another_accounts_email_is_rejected()
+    {
+        var query = await ChangeLinkQueryAsync("ben", "carl@example.org");
+
+        var html = await _client.GetStringAsync($"/account/confirm-email-change?{query}");
+
+        Assert.Contains("This email address is used by another account.", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Equal("ben@example.org", (await FindAsync("ben")).Email);
     }
 
     [Fact]

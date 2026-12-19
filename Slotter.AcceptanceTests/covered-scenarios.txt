@@ -498,6 +498,7 @@ ldap-sign-in: Not in the required group
 ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
+local-accounts: Address used as a user name
 local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
@@ -510,6 +511,8 @@ local-accounts: Sign in before confirming
 local-accounts: Sign in with a code
 local-accounts: Sign in with email
 local-accounts: Unknown user
+local-accounts: User name follows the email
+local-accounts: User name stays
 local-accounts: Weak password
 local-accounts: Wrong password on deletion
 oidc-sign-in: Administrator edits user
