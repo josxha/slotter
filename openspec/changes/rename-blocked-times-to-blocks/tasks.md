@@ -17,3 +17,4 @@
 ## Workflow follow-up
 
 - After human approval: archive the change (retires `blocked-times` and `blocked-time-management-ui`), point doc spec links to `openspec/specs/`.
+- After archiving: replace "blocked times" in the Purpose of `openspec/specs/booking-calendar/spec.md` (deltas do not reach it) and point the spec link of decision 026 in `docs/development/decisions.md` to `openspec/specs/blocks/spec.md` (link fix only).

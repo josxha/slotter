@@ -1,8 +1,3 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: Past blocked times`
-- TO: `### Requirement: Past blocks`
-
 ## MODIFIED Requirements
 
 ### Requirement: Past events
@@ -18,17 +13,25 @@ The events section SHALL affect events whose period ended before the cutoff, sch
 - **WHEN** events before one year ago are anonymized
 - **THEN** the event's booking of "Laser cutter" remains and shows "deleted user"
 
-### Requirement: Past blocks
-The blocks section SHALL delete blocks that ended before the cutoff and do not belong to an event.
-
-#### Scenario: Old blocked time
-- **GIVEN** a block that ended two years ago
-- **WHEN** blocks before one year ago are cleaned up
-- **THEN** the block no longer exists
-
 ### Requirement: Cleanup is atomic and recorded
 Each cleanup SHALL be atomic: if it fails, nothing SHALL be changed. A successful cleanup SHALL be recorded in the event log as "data cleaned up" with the acting user (none for a run by the system), section, mode, cutoff and count. Cleanups SHALL send no emails.
 
 #### Scenario: Cleanup recorded
 - **WHEN** an administrator deletes 4 blocks before 2025-12-01
 - **THEN** the event log contains "data cleaned up" naming the administrator, blocks, 2025-12-01 and 4
+
+## REMOVED Requirements
+
+### Requirement: Past blocked times
+**Reason**: Replaced by "Past blocks" to rename scenarios to the term "block".
+**Migration**: See "Past blocks"; the rules are unchanged.
+
+## ADDED Requirements
+
+### Requirement: Past blocks
+The blocks section SHALL delete blocks that ended before the cutoff and do not belong to an event.
+
+#### Scenario: Old block
+- **GIVEN** a block that ended two years ago
+- **WHEN** blocks before one year ago are cleaned up
+- **THEN** the block no longer exists

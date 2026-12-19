@@ -175,9 +175,9 @@ booking-calendar: Adjacent bookings share a row
 booking-calendar: All instances blocked
 booking-calendar: All instances blocked for some hours
 booking-calendar: All instances used at one moment
+booking-calendar: Block
+booking-calendar: Block beyond opening hours
 booking-calendar: Blocked resource of an event
-booking-calendar: Blocked time
-booking-calendar: Blocked time beyond opening hours
 booking-calendar: Booking beyond closing
 booking-calendar: Booking by another user
 booking-calendar: Booking kept during a full block
@@ -200,7 +200,7 @@ booking-calendar: German calendar
 booking-calendar: Group and resource together
 booking-calendar: Highlight shows the booked interval
 booking-calendar: Interval rejected by the booking rules
-booking-calendar: Legend with event and blocked time
+booking-calendar: Legend with event and block
 booking-calendar: Legend with own and other bookings
 booking-calendar: Minimum duration reaches a taken slot
 booking-calendar: Next day
@@ -223,7 +223,7 @@ booking-calendar: Shared link
 booking-calendar: Skip the weekend
 booking-calendar: Time passes
 booking-calendar: Today on a closed day
-booking-calendar: Two blocked times together
+booking-calendar: Two blocks together
 booking-calendar: Two coloured schedules
 booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
@@ -243,7 +243,7 @@ booking-completion: Shared answer left to staff
 booking-completion: Without permission
 booking-emails: Booked by someone else
 booking-emails: Booked shortly before the start
-booking-emails: Cancelled because of a blocked time
+booking-emails: Cancelled because of a block
 booking-emails: Cancelled by staff
 booking-emails: Cancelled while reminders are sent
 booking-emails: Confirmation for oneself
@@ -396,7 +396,7 @@ data-cleanup: Anonymize registrations
 data-cleanup: Cleanup recorded
 data-cleanup: Cutoff in the future
 data-cleanup: Inactive account deleted
-data-cleanup: Old blocked time
+data-cleanup: Old block
 data-cleanup: Old entries deleted
 data-cleanup: Preview does not change data
 data-cleanup: Recent booking untouched

@@ -20,7 +20,7 @@
 
 - `blocked-times`: all requirements removed (moved to `blocks`).
 - `blocked-time-management-ui`: all requirements removed (moved to `block-management-ui`).
-- `app-layout`, `backups`, `backup-management-ui`, `booking-calendar`, `booking-emails`, `booking-ui`, `bookings`, `data-cleanup`, `data-cleanup-ui`, `event-management-ui`, `events`, `resources`: requirements that mention blocked times use "block"; four requirements are renamed.
+- `app-layout`, `backups`, `backup-management-ui`, `booking-calendar`, `booking-emails`, `booking-ui`, `bookings`, `data-cleanup`, `data-cleanup-ui`, `event-management-ui`, `events`, `resources`: requirements that mention blocked times use "block"; four requirements are renamed; six requirements with renamed scenarios are replaced under a new name.
 
 ## Impact
 

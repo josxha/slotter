@@ -1,101 +1,4 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: Bookings and blocked times in the grid`
-- TO: `### Requirement: Bookings and blocks in the grid`
-
 ## MODIFIED Requirements
-
-### Requirement: Shown time range
-The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role. Entries reaching beyond SHALL be cut at the edge; only a booking entirely outside these hours SHALL extend the range. Periods outside the opening hours that apply to the viewer SHALL be marked as closed per row, and on today time before now as past. Without opening hours and bookings the page SHALL say "No resource is open on this day."
-
-#### Scenario: Range from opening hours
-- **GIVEN** "Laser cutter" opens Monday 12:00–18:00 and "Prusa MK4" Monday 09:30–16:00
-- **WHEN** the user opens Monday
-- **THEN** the columns span 09:00–18:00 and "Laser cutter" is marked as closed 09:00–12:00
-
-#### Scenario: Booking beyond closing
-- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is booked Monday 17:00–22:00
-- **WHEN** the user opens Monday
-- **THEN** the columns span 12:00–18:00 and the booking shows "17:00–22:00"
-
-#### Scenario: Booking outside opening hours
-- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is booked Monday 19:00–20:00
-- **WHEN** the user opens Monday
-- **THEN** the columns span 12:00–20:00
-
-#### Scenario: Blocked time beyond opening hours
-- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is blocked Monday 08:00–20:00 with reason "Out of order"
-- **WHEN** the user opens Monday
-- **THEN** the columns span 12:00–18:00
-
-#### Scenario: Closed day
-- **GIVEN** no resource opens on Sunday and no booking exists on Sunday
-- **WHEN** the user opens Sunday
-- **THEN** the page shows "No resource is open on this day."
-
-### Requirement: Bookings and blocks in the grid
-Each row SHALL show the uncancelled bookings and the blocks of the resource that overlap the day, each from start to end. Blocks SHALL show "Blocked" and their reason.
-
-#### Scenario: Cancelled booking
-- **GIVEN** a cancelled booking of "Laser cutter" Monday 13:00–14:00
-- **WHEN** the user opens Monday
-- **THEN** no booking is shown for "Laser cutter" 13:00–14:00
-
-#### Scenario: Blocked time
-- **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
-- **WHEN** the user opens Monday
-- **THEN** the row "Laser cutter" shows "Blocked: Out of order"
-
-### Requirement: Compact rows for instances
-Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row named "{name}". A resource with several instances SHALL get one more free row only while its rows with entries are fewer than its instances. Only its top row SHALL be named, "{name} ({n}×)" with n its instances. Rows SHALL NOT represent specific instances.
-
-#### Scenario: Four laser cutters, two bookings at once
-- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
-- **WHEN** the user opens Monday
-- **THEN** "LS200" has 3 rows: 2 with one booking each and a free row
-- **AND** only the top row is named "LS200 (4×)"
-
-#### Scenario: Adjacent bookings share a row
-- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 14:00–15:00
-- **WHEN** the user opens Monday
-- **THEN** "LS200" has 2 rows: 1 with both bookings and a free row
-
-#### Scenario: No bookings
-- **GIVEN** "LS200" with 4 instances has no booking on Monday
-- **WHEN** the user opens Monday
-- **THEN** "LS200" has 1 row named "LS200 (4×)"
-
-#### Scenario: All instances used at one moment
-- **GIVEN** "Prusa MK4" with 2 instances is booked Monday 13:00–14:00 twice
-- **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 2 rows with one booking each and no free row
-- **AND** the slots outside 13:00–14:00 are selectable in both rows
-
-#### Scenario: Partial block
-- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–18:00
-- **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 2 rows: 1 with the block and a free row
-
-#### Scenario: All instances blocked
-- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked all Monday
-- **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 2 rows with the block and no free row
-
-#### Scenario: All instances blocked for some hours
-- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked Monday 08:00–10:00 and is open until 18:00
-- **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 2 rows without free row
-- **AND** the slots from 10:00 are selectable in both rows
-
-#### Scenario: Two blocked times together
-- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–12:00 and 1 instance blocked 10:00–14:00
-- **WHEN** the user opens Monday
-- **THEN** "Prusa MK4" has 2 rows with the blocks and no free row
-
-#### Scenario: One instance
-- **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
-- **WHEN** the user opens Monday
-- **THEN** "Laser cutter" has one row with the booking and free slots before and after it
 
 ### Requirement: Live updates
 An open calendar SHALL show changes to bookings, blocks, resources, opening hours, roles and users made by any user of the instance within a few seconds, without reloading the page. It SHALL also update at least once a minute without changes, so that past time and ended slots stay current.
@@ -151,7 +54,119 @@ Pointing at or focusing an entry SHALL highlight every entry of the same booking
 - **THEN** the booking is highlighted on Monday and Tuesday
 - **AND** no other entry is highlighted
 
+## REMOVED Requirements
+
+### Requirement: Shown time range
+**Reason**: Replaced by "Time range shown" to rename scenarios to the term "block".
+**Migration**: See "Time range shown"; the rules are unchanged.
+
+### Requirement: Bookings and blocked times in the grid
+**Reason**: Replaced by "Bookings and blocks in the grid" to rename scenarios to the term "block".
+**Migration**: See "Bookings and blocks in the grid"; the rules are unchanged.
+
+### Requirement: Compact rows for instances
+**Reason**: Replaced by "Compact instance rows" to rename scenarios to the term "block".
+**Migration**: See "Compact instance rows"; the rules are unchanged.
+
 ### Requirement: Legend of entries
+**Reason**: Replaced by "Entry legend" to rename scenarios to the term "block".
+**Migration**: See "Entry legend"; the rules are unchanged.
+
+## ADDED Requirements
+
+### Requirement: Time range shown
+The columns SHALL span the full hours from the earliest opening to the latest closing of the shown resources on that day, for the opening hours of any role. Entries reaching beyond SHALL be cut at the edge; only a booking entirely outside these hours SHALL extend the range. Periods outside the opening hours that apply to the viewer SHALL be marked as closed per row, and on today time before now as past. Without opening hours and bookings the page SHALL say "No resource is open on this day."
+
+#### Scenario: Range from opening hours
+- **GIVEN** "Laser cutter" opens Monday 12:00–18:00 and "Prusa MK4" Monday 09:30–16:00
+- **WHEN** the user opens Monday
+- **THEN** the columns span 09:00–18:00 and "Laser cutter" is marked as closed 09:00–12:00
+
+#### Scenario: Booking beyond closing
+- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is booked Monday 17:00–22:00
+- **WHEN** the user opens Monday
+- **THEN** the columns span 12:00–18:00 and the booking shows "17:00–22:00"
+
+#### Scenario: Booking outside opening hours
+- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is booked Monday 19:00–20:00
+- **WHEN** the user opens Monday
+- **THEN** the columns span 12:00–20:00
+
+#### Scenario: Block beyond opening hours
+- **GIVEN** "Laser cutter" is the only resource, opens Monday 12:00–18:00 and is blocked Monday 08:00–20:00 with reason "Out of order"
+- **WHEN** the user opens Monday
+- **THEN** the columns span 12:00–18:00
+
+#### Scenario: Closed day
+- **GIVEN** no resource opens on Sunday and no booking exists on Sunday
+- **WHEN** the user opens Sunday
+- **THEN** the page shows "No resource is open on this day."
+
+### Requirement: Bookings and blocks in the grid
+Each row SHALL show the uncancelled bookings and the blocks of the resource that overlap the day, each from start to end. Blocks SHALL show "Blocked" and their reason.
+
+#### Scenario: Cancelled booking
+- **GIVEN** a cancelled booking of "Laser cutter" Monday 13:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** no booking is shown for "Laser cutter" 13:00–14:00
+
+#### Scenario: Block
+- **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
+- **WHEN** the user opens Monday
+- **THEN** the row "Laser cutter" shows "Blocked: Out of order"
+
+### Requirement: Compact instance rows
+Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row named "{name}". A resource with several instances SHALL get one more free row only while its rows with entries are fewer than its instances. Only its top row SHALL be named, "{name} ({n}×)" with n its instances. Rows SHALL NOT represent specific instances.
+
+#### Scenario: Four laser cutters, two bookings at once
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 13:30–15:00
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has 3 rows: 2 with one booking each and a free row
+- **AND** only the top row is named "LS200 (4×)"
+
+#### Scenario: Adjacent bookings share a row
+- **GIVEN** "LS200" with 4 instances is booked Monday 13:00–14:00 and 14:00–15:00
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has 2 rows: 1 with both bookings and a free row
+
+#### Scenario: No bookings
+- **GIVEN** "LS200" with 4 instances has no booking on Monday
+- **WHEN** the user opens Monday
+- **THEN** "LS200" has 1 row named "LS200 (4×)"
+
+#### Scenario: All instances used at one moment
+- **GIVEN** "Prusa MK4" with 2 instances is booked Monday 13:00–14:00 twice
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with one booking each and no free row
+- **AND** the slots outside 13:00–14:00 are selectable in both rows
+
+#### Scenario: Partial block
+- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–18:00
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows: 1 with the block and a free row
+
+#### Scenario: All instances blocked
+- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked all Monday
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with the block and no free row
+
+#### Scenario: All instances blocked for some hours
+- **GIVEN** "Prusa MK4" with 2 instances has both instances blocked Monday 08:00–10:00 and is open until 18:00
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows without free row
+- **AND** the slots from 10:00 are selectable in both rows
+
+#### Scenario: Two blocks together
+- **GIVEN** "Prusa MK4" with 2 instances has 1 instance blocked Monday 08:00–12:00 and 1 instance blocked 10:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** "Prusa MK4" has 2 rows with the blocks and no free row
+
+#### Scenario: One instance
+- **GIVEN** "Laser cutter" with 1 instance is booked Monday 13:00–14:00
+- **WHEN** the user opens Monday
+- **THEN** "Laser cutter" has one row with the booking and free slots before and after it
+
+### Requirement: Entry legend
 Besides the coloured schedules (see "Coloured opening hours"), the legend SHALL show a sample and a name for each kind of entry in the shown days: "My booking" (bookings for the viewer), "Booked" (bookings of other users), "Event" (bookings of events) and "Blocked". Kinds that do not occur in the shown days SHALL be left out. Entries of each kind SHALL be distinguishable from the other kinds.
 
 #### Scenario: Legend with own and other bookings
@@ -160,7 +175,7 @@ Besides the coloured schedules (see "Coloured opening hours"), the legend SHALL 
 - **THEN** the legend shows "My booking" and "Booked"
 - **AND** the legend does not show "Event" or "Blocked"
 
-#### Scenario: Legend with event and blocked time
+#### Scenario: Legend with event and block
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" Monday 09:45–11:15 and "Prusa MK4" is blocked Monday 08:00–18:00 with reason "Maintenance"
 - **WHEN** "jdoe" opens Monday
 - **THEN** the legend shows "Event" and "Blocked"

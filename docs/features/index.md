@@ -1,10 +1,10 @@
 # Features
 
-Slotter describes what can be booked, when, and by whom, with a few building blocks. The example below is a makerspace; the same blocks fit rooms, equipment loans or lab machines.
+Slotter describes what can be booked, when, and by whom, with a few concepts. The example below is a makerspace; the same concepts fit rooms, equipment loans or lab machines.
 
-## Building blocks
+## Concepts
 
-| Block | Purpose | Example |
+| Concept | Purpose | Example |
 |---|---|---|
 | [Opening hours](opening-hours.md) | When something is open. | "Workshop hours" Mon–Fri 09:00–18:00 inside "Building", closed on public holidays. |
 | [Resources](resources.md) | What is booked, at which price per hour or per day, in which opening hours and by whom. | "Laser cutter 60 W", €6.00 per hour, bookable in "Workshop hours". |
