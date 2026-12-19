@@ -68,6 +68,7 @@ announcements: Sending logged
 announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
+app-layout: Anonymous visitor without registration
 app-layout: Booking until midnight
 app-layout: Booking with prices per hour and per day
 app-layout: Create a role
@@ -555,9 +556,13 @@ local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
 local-accounts: German sign-in page
+local-accounts: Local sign-in still works
 local-accounts: Locked after wrong codes
+local-accounts: No registration links
 local-accounts: Register
+local-accounts: Register while turned off
 local-accounts: Register with a used email
+local-accounts: Registration turned off
 local-accounts: Remembered browser
 local-accounts: Sign in before confirming
 local-accounts: Sign in with a code

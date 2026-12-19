@@ -53,6 +53,10 @@ public sealed class AccountSteps(SlotterDriver driver)
     [Given(@"^a user who holds no permission$")]
     public Task AUserHoldsNothing() => UserHoldsNothing(DefaultUser);
 
+    /// <summary>Sets a configuration value before the app starts; <c>App:Currency</c> has its own step with demo data.</summary>
+    [Given(@"^the setting `(?!App:Currency`)([^`]+)` is `([^`]+)`$")]
+    public void Setting(string key, string value) => driver.Configure(key, value);
+
     /// <summary>Applies to the browser opened by the next step.</summary>
     [Given(@"^the UI language is German$")]
     public void UiLanguageGerman() => driver.Locale = "de-DE";

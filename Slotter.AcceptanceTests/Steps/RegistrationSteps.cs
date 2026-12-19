@@ -23,14 +23,48 @@ public sealed class RegistrationSteps(SlotterDriver driver)
         await driver.UpdateUserAsync(userName, user => user.Email = email);
     }
 
+    /// <summary>
+    /// Fills the registration form in the browser. If the page leads elsewhere (registration turned off), posts the form directly,
+    /// as a client could, with the antiforgery token of the sign-in page.
+    /// </summary>
     [When(@"^a visitor registers ""([^""]+)""(?: with a valid password)?$")]
     public async Task VisitorRegisters(string email)
     {
         var page = await driver.GotoAsync("/account/register");
+        if (!page.Url.Contains("/account/register", StringComparison.Ordinal))
+        {
+            using var client = new AccountClient(driver);
+            _posted = await client.PostAsync("/account/register", "register", new()
+            {
+                ["Input.Email"] = email,
+                ["Input.Password"] = SlotterDriver.Password,
+                ["Input.ConfirmPassword"] = SlotterDriver.Password,
+            }, "/account/login");
+            return;
+        }
+
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Field_Email"), new() { Exact = true }), email);
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Field_Password"), new() { Exact = true }), SlotterDriver.Password);
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Field_ConfirmPassword"), new() { Exact = true }), SlotterDriver.Password);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Register_Submit") }).ClickAsync();
+    }
+
+    private FormOutcome? _posted;
+
+    [Then(@"^no account ""([^""]+)"" exists and no email is sent$")]
+    public async Task NoAccountNoEmail(string email)
+    {
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, _posted?.Status);
+        Assert.Null(await FindByEmailAsync(email));
+        Assert.Empty(driver.Server.Emails.Sent);
+    }
+
+    [Then(@"^the page links to password reset but not to registration or resending the confirmation email$")]
+    public async Task OnlyPasswordResetLink()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = driver.Text("Login_ForgotPassword") })).ToBeVisibleAsync();
+        await Expect(page.Locator("main a[href*='account/register'], main a[href*='account/resend-email-confirmation']")).ToHaveCountAsync(0);
     }
 
     [Then(@"^an account ""([^""]+)"" exists, a confirmation email is sent and the confirmation page is shown$")]

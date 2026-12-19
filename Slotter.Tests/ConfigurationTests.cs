@@ -35,6 +35,20 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void Registration_is_allowed_by_default()
+    {
+        using var sp = Build([]);
+        Assert.True(sp.GetRequiredService<IOptions<AccountOptions>>().Value.AllowRegistration);
+    }
+
+    [Fact]
+    public void Registration_setting_binds()
+    {
+        using var sp = Build(new() { ["Accounts:AllowRegistration"] = "false" });
+        Assert.False(sp.GetRequiredService<IOptions<AccountOptions>>().Value.AllowRegistration);
+    }
+
+    [Fact]
     public void Unknown_time_zone_fails_validation()
     {
         using var sp = Build(new() { ["OpeningHours:TimeZone"] = "Mars/Olympus" });

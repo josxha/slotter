@@ -12,6 +12,12 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 | `OpeningHours:TimeZone` | `Europe/Berlin` | Time zone of opening hours and of times shown in the event log. |
 | `ConnectionStrings:DefaultConnection` | `Host=localhost;Database=slotter;Username=slotter;Password=slotter` | PostgreSQL connection string ([Npgsql format](https://www.npgsql.org/doc/connection-string-parameters.html)). |
 
+## Accounts
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md). |
+
 ## Email
 
 See [Email](email.md).
