@@ -29,4 +29,4 @@ Select the delete icon and confirm. An option used by a resource cannot be delet
 
 ## Rules
 
-[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-options/spec.md), [booking rules of option values](https://github.com/josxha/slotter/blob/main/openspec/changes/option-value-booking-rules/specs/resource-options/spec.md), [booking rules of the selected value](https://github.com/josxha/slotter/blob/main/openspec/changes/option-value-booking-rules/specs/resources/spec.md).
+[resource-options spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-options/spec.md), [booking rules of the selected value in the resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md).
