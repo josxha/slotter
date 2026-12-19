@@ -561,12 +561,18 @@ local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
 local-accounts: German sign-in page
+local-accounts: Local password rejected
 local-accounts: Local sign-in still works
 local-accounts: Locked after wrong codes
+local-accounts: No fallback to local accounts
 local-accounts: No registration links
+local-accounts: Nobody could sign in
+local-accounts: Only the directory form
+local-accounts: Password reset off
 local-accounts: Register
 local-accounts: Register while turned off
 local-accounts: Register with a used email
+local-accounts: Registration off with local sign-in
 local-accounts: Registration turned off
 local-accounts: Remembered browser
 local-accounts: Sign in before confirming
@@ -586,14 +592,17 @@ oidc-sign-in: Forgot password
 oidc-sign-in: Incomplete configuration
 oidc-sign-in: Local account with the same user name
 oidc-sign-in: Locked account
+oidc-sign-in: Log out
 oidc-sign-in: Name changed at the provider
 oidc-sign-in: Name claim not released
 oidc-sign-in: Neither user name nor email
 oidc-sign-in: New user
 oidc-sign-in: OIDC disabled
 oidc-sign-in: OIDC enabled
+oidc-sign-in: Page that needs an account
 oidc-sign-in: Password pages
 oidc-sign-in: Provider returns an error
+oidc-sign-in: Rejected sign-in
 oidc-sign-in: Returning user
 oidc-sign-in: Successful sign-in
 oidc-sign-in: Two-factor authentication
@@ -816,6 +825,7 @@ user-management-ui: Email failed
 user-management-ui: Entry visible
 user-management-ui: German UI
 user-management-ui: LDAP account read-only
+user-management-ui: No new user
 user-management-ui: No permission
 user-management-ui: Search
 user-management-ui: Send set-password email
@@ -824,6 +834,7 @@ user-management: Account with more permissions
 user-management: Active session ends
 user-management: Assign role on creation
 user-management: Change name
+user-management: Create rejected
 user-management: Create with password
 user-management: Created event
 user-management: Created with invitation
@@ -833,6 +844,7 @@ user-management: Delete own account
 user-management: Duplicate email
 user-management: Edit own account
 user-management: Email of an administrator
+user-management: Existing local account deleted
 user-management: Full permissions without Administrator
 user-management: LDAP account
 user-management: Missing permission

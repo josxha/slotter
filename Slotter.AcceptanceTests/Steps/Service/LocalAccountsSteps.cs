@@ -121,6 +121,63 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
         Assert.Contains(userName, page);
     }
 
+    // --- Local sign-in turned off ---
+
+    [Then(@"^""(\w+)"" is not signed in$")]
+    public void IsNotSignedIn(string userName) => Assert.False(_outcome!.SignedIn, $"\"{userName}\" is signed in.");
+
+    /// <summary>The fallback is on by default; LDAP is enabled by the setting step for <c>Accounts:AllowLocalSignIn</c>.</summary>
+    [Given(@"^a local account ""(\w+)"" that is not in the directory and the fallback is on$")]
+    public Task LocalAccountNotInDirectory(string userName) => UserAsync(userName);
+
+    [When(@"^""(\w+)"" signs in with the local password$")]
+    public Task SignsInWithLocalPassword(string userName) => SignInAsync(userName);
+
+    /// <summary>Posts the reset form directly, as a client could; the antiforgery token comes from the sign-in page.</summary>
+    [When(@"^someone requests a password reset for ""([^""]+)""$")]
+    public async Task RequestsReset(string email)
+    {
+        await driver.AdministratorAsync();
+        driver.Server.Emails.Sent.Clear();
+        _outcome = await _account.PostAsync("/account/forgot-password", "forgot-password", new() { ["Input.Email"] = email }, "/account/login");
+    }
+
+    [Then(@"^no email is sent$")]
+    public void NoEmail() => Assert.Empty(driver.Server.Emails.Sent);
+
+    /// <summary>The setting step for <c>Accounts:AllowLocalSignIn</c> already enabled LDAP against the fake directory.</summary>
+    [Given(@"^`Ldap:Enabled` is true$")]
+    public void LdapEnabled() => driver.Configure("Ldap:Enabled", "true");
+
+    [Then(@"^the page shows the user name and password form but no link to password reset, registration or resending the confirmation email$")]
+    public async Task DirectoryFormOnly()
+    {
+        var page = await driver.PageAsync();
+        await Microsoft.Playwright.Assertions.Expect(page.GetByLabel(driver.Text("Field_Password"), new() { Exact = true })).ToBeVisibleAsync();
+        await Microsoft.Playwright.Assertions.Expect(page.Locator(
+            "main a[href*='account/forgot-password'], main a[href*='account/register'], main a[href*='account/resend-email-confirmation']"))
+            .ToHaveCountAsync(0);
+    }
+
+    private Exception? _startup;
+
+    [When(@"^`Oidc:Enabled` and `Ldap:Enabled` are false$")]
+    public void NoOtherMethod()
+    {
+        using var app = new SlotterWebFactory(new Dictionary<string, string>
+        {
+            ["Accounts:AllowLocalSignIn"] = "false", ["Oidc:Enabled"] = "false", ["Ldap:Enabled"] = "false",
+        });
+        _startup = Record.Exception(() => app.Services);
+    }
+
+    [Then(@"^startup fails with a configuration error naming the setting$")]
+    public void StartupFails()
+    {
+        Assert.NotNull(_startup);
+        Assert.Contains("Accounts:AllowLocalSignIn", _startup.ToString());
+    }
+
     [When(@"^someone signs in as ""(\w+)""$")]
     public async Task SignsInAs(string userName)
     {

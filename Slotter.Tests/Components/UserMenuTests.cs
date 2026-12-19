@@ -15,7 +15,8 @@ public sealed class UserMenuTests : PageTestContext
     [InlineData(false, new[] { "account/login" })]
     public async Task Anonymous_visitor_gets_register_only_while_registration_is_allowed(bool allowed, string[] expected)
     {
-        Context.Services.AddSingleton(Options.Create(new AccountOptions { AllowRegistration = allowed }));
+        Context.Services.AddSingleton(new Slotter.Authentication.SignInModes(Options.Create(new AccountOptions { AllowRegistration = allowed }),
+            Options.Create(new Slotter.Authentication.OidcOptions()), App.Services.GetRequiredService<Slotter.Authentication.LdapAuthenticator>()));
         Context.Renderer.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
         var cut = RenderPage<UserMenu>();
 

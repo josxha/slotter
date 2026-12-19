@@ -18,13 +18,14 @@ An instance offers up to three ways to sign in. The sign-in page shows only the 
 
 ## Organization account (OIDC)
 
-1. Click the provider button next to the local sign-in form. Its label is set by the operator.
+1. Click the provider button on the sign-in page. Its label is set by the operator.
 2. Sign in at the provider.
 3. You are back in Slotter and signed in. On the first sign-in, Slotter creates your account from the data the provider sends.
 
 - User name, first name, last name, email address and attributes the operator maps (e.g. a student number) come from the provider and are updated on every sign-in. You cannot change them in Slotter.
 - There is no password in Slotter. Change your password at the provider. **Forgot your password?** sends no email for these accounts.
 - Two-factor authentication is set up at the provider, not in Slotter.
+- If the provider is the only way to sign in, **Log in** takes you straight to the provider, without the sign-in page. **Log out** signs you out of Slotter only; your session at the provider stays (see [Configuration](../get-started/configuration.md#accounts)).
 - If the sign-in page says that your user name or email address is already used by another account, an administrator has to remove or rename that account. Slotter does not merge accounts.
 
 Exact rules: [local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).

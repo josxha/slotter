@@ -204,4 +204,12 @@ public sealed class UserSteps(SlotterDriver driver)
         await Expect(dialog).ToContainTextAsync(driver.Text("User_Delete_Confirm", userName));
         return dialog;
     }
+
+    [Then(@"^the page offers no ""New user""$")]
+    public async Task NoNewUser()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("users")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = driver.Text("User_List_New") })).ToHaveCountAsync(0);
+    }
 }

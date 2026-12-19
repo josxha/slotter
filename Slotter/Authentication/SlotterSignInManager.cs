@@ -21,7 +21,8 @@ public sealed class SlotterSignInManager(
     IAuthenticationSchemeProvider schemes,
     IUserConfirmation<ApplicationUser> confirmation,
     IEventRecorder events,
-    Slotter.Users.AccountActivity activity)
+    Slotter.Users.AccountActivity activity,
+    IOptions<Slotter.Configuration.AccountOptions> accounts)
     : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
     /// <summary>Authentication method passed by <c>Login.razor</c> for LDAP sign-ins.</summary>
@@ -66,8 +67,24 @@ public sealed class SlotterSignInManager(
     public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
         !user.IsDeactivated && await base.CanSignInAsync(user);
 
+    /// <summary>
+    /// Cookie check: also rejects password accounts while <c>Accounts:AllowLocalSignIn</c> is false, so sessions from before the switch
+    /// end at the next check.
+    /// </summary>
+    public override async Task<ApplicationUser?> ValidateSecurityStampAsync(ClaimsPrincipal? principal)
+    {
+        var user = await base.ValidateSecurityStampAsync(principal);
+        return user is { LoginMethod: LoginMethod.Password } && !accounts.Value.AllowLocalSignIn ? null : user;
+    }
+
     public override async Task<SignInResult> PasswordSignInAsync(ApplicationUser user, string password, bool isPersistent, bool lockoutOnFailure)
     {
+        if (!accounts.Value.AllowLocalSignIn)
+        {
+            await RecordFailureAsync(SignInResult.Failed, user, SignInMethods.Local, SignInFailureReasons.LocalSignInDisabled);
+            return SignInResult.Failed;
+        }
+
         // Identity rejects deactivated accounts before the password check; reveal the deactivation only with the correct password.
         if (user.IsDeactivated && !await UserManager.CheckPasswordAsync(user, password))
         {

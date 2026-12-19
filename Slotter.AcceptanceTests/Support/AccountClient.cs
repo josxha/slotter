@@ -69,4 +69,23 @@ public sealed class AccountClient(SlotterDriver driver) : IDisposable
         return new FormOutcome(response.StatusCode, response.RequestMessage?.RequestUri?.AbsolutePath, await response.Content.ReadAsStringAsync(),
             HasSessionCookie);
     }
+
+    /// <summary>Opens <paramref name="path"/> and follows the redirects; the last response and every path requested on the way.</summary>
+    public async Task<(FormOutcome Outcome, List<string> Paths)> OpenAsync(string path)
+    {
+        var paths = new List<string> { path };
+        var response = await Client.GetAsync(path);
+        for (var i = 0; i < 10 && response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found or HttpStatusCode.SeeOther; i++)
+        {
+            paths.Add(response.Headers.Location!.ToString());
+            response = await Client.GetAsync(response.Headers.Location);
+        }
+
+        return (new FormOutcome(response.StatusCode, response.RequestMessage?.RequestUri?.AbsolutePath, await response.Content.ReadAsStringAsync(),
+            HasSessionCookie), paths);
+    }
+
+    /// <summary>Signs out through the form in the account menu; the response of the sign-out.</summary>
+    public async Task<HttpResponseMessage> PostSignOutAsync(string returnUrl) =>
+        await Client.PostFormAsync("/account/logout", null, new() { ["ReturnUrl"] = returnUrl }, "/account/manage");
 }
