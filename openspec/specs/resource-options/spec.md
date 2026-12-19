@@ -18,7 +18,7 @@ An option SHALL have a name (required, at most 100 characters after trimming, un
 - **THEN** the save is rejected with a message at the values
 
 ### Requirement: Option value data
-A value SHALL have a name (required, at most 100 characters, unique within its option case-insensitively), a price per hour (at most 2 decimals, default 0) and a price mode "adds to resource price" (default) or "replaces resource price". The price SHALL be ≥ 0 for "replaces resource price"; for "adds to resource price" it MAY be negative (a discount).
+A value SHALL have a name (required, at most 100 characters, unique within its option case-insensitively), a price (at most 2 decimals, default 0) with the price unit "per hour" (default) or "per day", and a price mode "adds to resource price" (default) or "replaces resource price". The price SHALL be ≥ 0 for "replaces resource price"; for "adds to resource price" it MAY be negative (a discount).
 
 #### Scenario: Duplicate value
 - **WHEN** "Material" is saved with values "PLA" and "pla"
@@ -31,6 +31,10 @@ A value SHALL have a name (required, at most 100 characters, unique within its o
 #### Scenario: Negative price
 - **WHEN** a value with mode "replaces" is saved with price per hour -1
 - **THEN** the save is rejected with a message at the price
+
+#### Scenario: Value with a day price
+- **WHEN** a value "Lending" with mode "replaces" and price per day 5.00 is saved
+- **THEN** the value is saved with 5.00 per day
 
 ### Requirement: Option value access
 A value SHALL be usable by all users with access to the resource, or only by holders of at least one selected role. Holders of `Administrator` SHALL always be allowed to use every value. Saving a value restricted to roles without any role SHALL be rejected.
@@ -80,11 +84,16 @@ The system SHALL record an event in the event log with acting user and option na
 - **THEN** the event log contains an entry naming the user and "Material"
 
 ### Requirement: Option pages
-Users with "Manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price modes and access. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency.
+Users with "Manage resources" SHALL list options sorted by name with their values and the number of resources using them, and create, edit and delete options with their values, prices, price units, price modes and access. The option form SHALL take each value's price as an amount and a unit in one field. All texts SHALL be available in English and German; prices SHALL be shown in the configured currency with their unit (see app-layout, "Prices with unit").
 
 #### Scenario: Edit values
 - **WHEN** the user restricts "Resin" to role "Resin trained" and saves
 - **THEN** a success message is shown and the list shows "Resin" as restricted
+
+#### Scenario: Day price in the option list
+- **GIVEN** the option "Booking type" with the value "Lending" 5.00 per day (replaces)
+- **WHEN** an authorized user opens `/resource-options`
+- **THEN** "Lending" is shown with "€5.00 / day"
 
 ### Requirement: Copy an option
 The option list SHALL offer "copy" for every option. It SHALL open the new option form filled with the description and all values with their prices, price modes and roles, and the name followed by "(copy)". Nothing SHALL be saved until the user saves the form.
