@@ -2,7 +2,7 @@
 
 Delete or anonymize data that is no longer needed, for example to keep personal data only as long as necessary. It is found under **System → Data cleanup** with the permission "Clean up data".
 
-![Data cleanup page with one section per data type](../images/screenshots/data-cleanup.png){ .screenshot }
+![Data cleanup page with one section per data type](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/data-cleanup.png){ .screenshot }
 
 Each section has its own date; only records before that date are affected:
 

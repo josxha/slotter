@@ -2,7 +2,7 @@
 
 Save the data of Slotter and restore all or part of it, for example after a mistake or to move data to another installation. Backups are found under **System → Backups**. "Manage backups" allows creating, downloading and scheduling backups; "Restore backups" allows restoring them.
 
-![Backups page with the schedule and the list of stored backups](../images/screenshots/backups.png){ .screenshot }
+![Backups page with the schedule and the list of stored backups](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/backups.png){ .screenshot }
 
 ## Create and schedule
 

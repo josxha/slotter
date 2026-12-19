@@ -2,7 +2,7 @@
 
 Opening hours are named schedules, e.g. "Building" or "Lab", that define when resources can be booked. They are managed under **Resources → Opening hours** with the permission "Manage opening hours".
 
-![Opening hours with weekly time windows](../images/screenshots/opening-hours.png){ .screenshot }
+![Opening hours with weekly time windows](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/opening-hours.png){ .screenshot }
 
 ## What a schedule contains
 

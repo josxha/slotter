@@ -2,7 +2,7 @@
 
 Resources are what users book: machines, rooms, equipment. They are managed under **Resources → Resources** with the permission "Manage resources".
 
-![Resource list with groups, prices and opening hours](../images/screenshots/resources.png){ .screenshot }
+![Resource list with groups, prices and opening hours](https://raw.githubusercontent.com/josxha/slotter/ee1db62df1727508925be05db8c2e25934b39449/docs/resources.png){ .screenshot }
 
 ## Settings of a resource
 
