@@ -7,7 +7,7 @@
 ## 2. Booking page
 
 - [ ] 2.1 `BookingSlots` uses the effective rules (duration step, minimum, end rule); verified by unit tests in `BookingSlotsTests`
-- [ ] 2.2 Wizard step for the option with booking rules after the resource, duration in days, "any" of a group, preselected interval; resx (en, de); verified by bUnit tests in `BookingWizardTests` and the bindings for the scenarios of "Option with booking rules on the booking page" and "Duration in days"
+- [ ] 2.2 Wizard: options step after the resource (shared options for "any" of a group, remaining options after the resource choice), duration in days, preselected interval; resx (en, de); verified by bUnit tests in `BookingWizardTests`, the bindings for the scenarios of "Options after the resource", "Options for any of a group" and "Duration in days", and the reworded binding of "Required option"
 
 ## 3. Option form
 

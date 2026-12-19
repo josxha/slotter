@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Option with booking rules on the booking page
-If the selected resource has an option with booking rules (see resource-options), the page SHALL ask for its value directly after the resource and before the duration, with the values the user may use; if the option is not required, the page SHALL also offer "none" (rules of the resource). The option SHALL NOT be asked again after the start time. Choosing another value SHALL reset the duration and the later steps.
+### Requirement: Options after the resource
+After the resource, the page SHALL ask for one value per assigned option, with the values the user may use, before the duration; an option that is not required SHALL also offer "none". The options SHALL NOT be asked again after the start time. Choosing another value of an option with booking rules SHALL reset the duration and the later steps. The details step SHALL show the chosen values.
 
 #### Scenario: Booking type before the duration
 - **GIVEN** "Sewing machine" with the option "Booking type" with the values "On site" and "Lending"
@@ -24,8 +24,8 @@ If the selected resource has an option with booking rules (see resource-options)
 - **AND** "jdoe" selects "Lending"
 - **THEN** the details step for "Sewing machine", Monday 14:00 to Tuesday 14:00 is shown
 
-### Requirement: Option with booking rules for any of a group
-For "any" of a group, the page SHALL ask for the option with booking rules before the duration only if every resource of the group has this option. Otherwise the page SHALL NOT offer values with booking rules for "any" of the group.
+### Requirement: Options for any of a group
+For "any" of a group, the page SHALL ask after the group for the options that every resource of the group has; the other options of the chosen resource SHALL follow the resource choice (see Resource choice). Values with booking rules SHALL only be offered for an option that every resource of the group has.
 
 #### Scenario: All sewing machines lend
 - **GIVEN** "Sewing machine 1" and "Sewing machine 2" in "Sewing" both have "Booking type"
@@ -48,11 +48,11 @@ If the duration step is a whole number of days, the page SHALL ask for the durat
 ## MODIFIED Requirements
 
 ### Requirement: Booking form fields
-After the resource, the page SHALL ask for the duration in steps of the slot grid, at least the minimum duration (both of the selected value with booking rules, if any, otherwise of the resource; for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a selection per other assigned option with the values the user may use, a note and "send reminder", on by default.
+After the resource and its options (see Options after the resource), the page SHALL ask for the duration in steps of the slot grid, at least the minimum duration (both of the selected value with booking rules, if any, otherwise of the resource; for "any" of a group: the common slot grid and the shortest minimum duration of its resources). After the start time, it SHALL show a note and "send reminder", on by default.
 
 #### Scenario: Required option
 - **GIVEN** "Prusa MK4" with required option "Material"
-- **WHEN** the user selects "Prusa MK4" and a start time
+- **WHEN** the user selects "Prusa MK4"
 - **THEN** the page shows a required selection "Material" with the values the user may use
 
 #### Scenario: Time choices follow the slot grid
