@@ -75,7 +75,7 @@ else
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["Booking_Field_Interval"]">
-                    <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.Interval(context.Start, context.End)</MudLink>
+                    <MudLink Href="@($"bookings/{context.Id}")">@BookingFormat.ShortInterval(context.Start, context.End)</MudLink>
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Resource"]">
                     @context.Resource

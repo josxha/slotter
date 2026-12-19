@@ -101,12 +101,14 @@ public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, i
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
-/// <summary>
-/// A blocked time of one resource as shown on the booking page. <see cref="Blocked"/> of <see cref="Instances"/> instances are blocked.
-/// </summary>
-public sealed record BlockedTimeNotice(string Resource, DateTime Start, DateTime? End, string Reason, int Blocked, int Instances)
+/// <summary>A blocked time that blocks all instances of one resource, as shown on the booking page.</summary>
+public sealed record BlockedTimeNotice(int ResourceId, string Resource, DateTime Start, DateTime? End, string Reason)
 {
-    public bool IsPartial => Blocked < Instances;
+    /// <summary>The blocked time overlaps the interval from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    public bool Overlaps(DateTime start, DateTime end) => Start < end && (End is null || start < End);
+
+    /// <summary>The blocked time concerns <paramref name="resourceId"/>, the resource of the booking, and overlaps its interval.</summary>
+    public bool ConflictsWith(int resourceId, DateTime start, DateTime end) => ResourceId == resourceId && Overlaps(start, end);
 }
 
 public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
@@ -503,8 +505,9 @@ public sealed partial class BookingService(
     }
 
     /// <summary>
-    /// Blocked times of <paramref name="resourceIds"/> that overlap [<paramref name="from"/>, <paramref name="to"/>), one entry per
-    /// resource, by resource name and start. Shown on the booking page.
+    /// Blocked times of <paramref name="resourceIds"/> that overlap [<paramref name="from"/>, <paramref name="to"/>) and block all
+    /// instances, one entry per resource, by resource name and start. Shown on the booking page; a booking takes one instance, so a
+    /// blocked time of some instances leaves the resource bookable and is left out.
     /// </summary>
     public async Task<List<BlockedTimeNotice>> GetBlockedTimesAsync(IReadOnlyCollection<int> resourceIds, DateTime from, DateTime to,
         CancellationToken ct = default)
@@ -513,11 +516,13 @@ public sealed partial class BookingService(
         var ids = resourceIds.Distinct().ToList();
         var rows = await db.BlockedTimeResources.AsNoTracking()
             .Where(r => ids.Contains(r.ResourceId))
-            .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id, (r, b) => new { r.Resource!.Name, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason })
+            .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id,
+                (r, b) => new { r.ResourceId, r.Resource!.Name, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason })
             .Where(x => x.Start < to && (x.End == null || from < x.End))
             .ToListAsync(ct);
         return rows
-            .Select(x => new BlockedTimeNotice(x.Name, x.Start, x.End, x.Reason, BlockedTimeConflicts.Blocked(x.Blocked, x.Instances), x.Instances))
+            .Where(x => BlockedTimeConflicts.Blocked(x.Blocked, x.Instances) == x.Instances)
+            .Select(x => new BlockedTimeNotice(x.ResourceId, x.Name, x.Start, x.End, x.Reason))
             .OrderBy(n => n.Resource, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Start)
             .ToList();
     }
@@ -638,7 +643,8 @@ public sealed partial class BookingService(
     /// <summary>
     /// A page of all bookings matching <paramref name="filter"/>, by start; null unless <paramref name="actor"/> holds "view bookings"
     /// or is an administrator. Period: bookings that end after the start of <see cref="BookingFilter.From"/> and start before the end
-    /// of <see cref="BookingFilter.To"/>. The search matches user name, email and full name of the user the booking is for.
+    /// of <see cref="BookingFilter.To"/>. The search matches user name, email and full name of the user the booking is for, and the
+    /// booking ID if the term is a number.
     /// </summary>
     public async Task<BookingPage?> GetAllAsync(ClaimsPrincipal actor, BookingFilter filter, int skip, int take, CancellationToken ct = default)
     {
@@ -666,10 +672,13 @@ public sealed partial class BookingService(
             query = query.Where(b => b.ResourceId == resourceId);
         }
 
-        if (UserSearch.NormalizeTerm(filter.Search) is { } term)
+        var bookingId = int.TryParse(filter.Search?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : (int?)null;
+        var term = UserSearch.NormalizeTerm(filter.Search);
+        if (term is not null || bookingId is not null)
         {
-            var userIds = db.Users.Matching(term).Select(u => u.Id);
-            query = query.Where(b => b.UserId != null && userIds.Contains(b.UserId));
+            var userIds = db.Users.Matching(term ?? "").Select(u => u.Id);
+            query = query.Where(b => (bookingId != null && b.Id == bookingId)
+                                     || (term != null && b.UserId != null && userIds.Contains(b.UserId)));
         }
 
         if (!filter.IncludeCancelled)

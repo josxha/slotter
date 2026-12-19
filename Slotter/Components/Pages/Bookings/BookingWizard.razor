@@ -95,15 +95,16 @@
                 <MudPaper Class="pa-4" Outlined="true">
                     @if (blocked.Count > 0)
                     {
-                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="blocked-notes">
+                        <div class="d-flex flex-column gap-1 mb-2" data-testid="blocked-notes">
                             @foreach (var b in blocked)
                             {
-                                <div>@(b.End is null
-                                         ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
-                                         : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])@(b.IsPartial
-                                         ? $" ({L["Book_BlockedInstances", b.Blocked, b.Instances]})" : "")</div>
+                                <MudAlert Severity="@(Conflicts(b) ? Severity.Warning : Severity.Info)" Dense="true" data-testid="blocked-note">
+                                    @(b.End is null
+                                        ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
+                                        : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])
+                                </MudAlert>
                             }
-                        </MudAlert>
+                        </div>
                     }
                     <MudGrid Spacing="4">
                         <MudItem xs="12" md="6">
@@ -624,15 +625,15 @@
     /// <summary>Disabled: not loaded or without free start time.</summary>
     private bool IsDayDisabled(DateTime date) => free.GetValueOrDefault(date.Date) is not { Count: > 0 };
 
-    private string SlotText(DateTime at)
-    {
-        var end = at.AddMinutes(DurationMinutes ?? 0);
-        var culture = CultureInfo.CurrentCulture;
-        var endText = end.Date == at.Date || (end.TimeOfDay == TimeSpan.Zero && end.Date == at.Date.AddDays(1))
-            ? end.ToString("t", culture)
-            : end.ToString("g", culture);
-        return $"{at.ToString("t", culture)}–{endText}";
-    }
+    private string SlotText(DateTime at) => BookingFormat.StartTime(at, at.AddMinutes(DurationMinutes ?? 0), L);
+
+    /// <summary>
+    /// The blocked time concerns the resource of the booking (the selected one or the chosen one of "any") and overlaps the selected
+    /// start time and duration; without a selected start it is information only.
+    /// </summary>
+    private bool Conflicts(BlockedTimeNotice notice) =>
+        start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
+        && notice.ConflictsWith(input.Resource.Id, s, s.AddMinutes(minutes));
 
     private BookingRequest? BuildRequest(string userId) =>
         start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input

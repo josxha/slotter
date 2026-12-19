@@ -7,7 +7,7 @@ using Slotter.Data;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The lists of own and all bookings: payment column and payment filter (booking-ui).</summary>
+/// <summary>The lists of own and all bookings: ID column, payment column and payment filter (booking-ui).</summary>
 public sealed class BookingListPagesTests : PageTestContext
 {
     private ApplicationUser _ben = default!;
@@ -62,5 +62,30 @@ public sealed class BookingListPagesTests : PageTestContext
 
         await SelectAsync(page, "Payment", "all");
         page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
+    }
+
+    /// <summary>Texts of the cells labelled "ID", by row.</summary>
+    private static List<string> IdColumn<TPage>(IRenderedComponent<TPage> page) where TPage : Microsoft.AspNetCore.Components.IComponent =>
+        page.FindAll("td[data-label='ID']").Select(c => c.TextContent.Trim()).ToList();
+
+    [Fact]
+    public async Task Own_bookings_do_not_show_the_id()
+    {
+        await ActAsAsync(_ben);
+
+        var page = RenderPage<MyBookings>();
+
+        page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
+        Assert.Empty(IdColumn(page));
+        Assert.DoesNotContain(page.FindAll("th"), th => th.TextContent.Trim() == "ID");
+    }
+
+    [Fact]
+    public void All_bookings_show_the_id()
+    {
+        var page = RenderPage<AllBookingsList>();
+
+        page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
+        Assert.Equal(new[] { _paid, _free, _unpaid }.Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order(), IdColumn(page).Order());
     }
 }

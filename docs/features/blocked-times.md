@@ -16,7 +16,7 @@ The list shows resources, period, blocked instances, reason and creator, newest 
 3. Enter start date and time (default: now on create).
 4. Switch off **Until further notice** and enter end date and time, or leave it on for an open end.
 5. Switch off **All instances** to block only some instances of each resource (e.g. 1 of 2 printers). A number above the instances of a resource blocks all of them.
-6. Enter a reason (at most 200 characters). Users see it on the booking page.
+6. Enter a reason (at most 200 characters). Users see it on the booking page when the blocked time blocks all instances of a resource.
 7. Save.
 
 Blocked times of the same resource may overlap; their blocked instances add up. They are not bound to opening hours or slots.

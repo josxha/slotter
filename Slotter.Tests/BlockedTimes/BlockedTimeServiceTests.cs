@@ -308,15 +308,16 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Booking_page_notice_for_a_partial_block()
+    public async Task Booking_page_shows_no_notice_for_a_partial_block()
     {
         await InitAsync();
         var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
         await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Maintenance", printer) with { Instances = 1 });
+        await BlockAsync(Input(At(Monday, "10:00"), At(Monday, "12:00"), "All", printer) with { Instances = 2 });
 
         var notice = Assert.Single(await Bookings.GetBlockedTimesAsync([printer], Monday, Monday.AddDays(7)));
 
-        Assert.Equal((1, 2, true), (notice.Blocked, notice.Instances, notice.IsPartial));
+        Assert.Equal("All", notice.Reason);
     }
 
     [Fact]
@@ -453,7 +454,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
 
         var notices = await Bookings.GetBlockedTimesAsync([laser], new DateTime(2027, 1, 1), new DateTime(2027, 2, 1));
 
-        Assert.Equal([new BlockedTimeNotice("Laser cutter", At(Monday, "08:00"), null, "Out of order", 1, 1)], notices);
+        Assert.Equal([new BlockedTimeNotice(laser, "Laser cutter", At(Monday, "08:00"), null, "Out of order")], notices);
     }
 
     private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();
