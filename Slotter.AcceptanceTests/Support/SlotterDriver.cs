@@ -308,8 +308,8 @@ public sealed class SlotterDriver
     /// <summary>Resource option <paramref name="name"/> with the values "Standard" and "Premium" (+2.00 per hour), created on first use.</summary>
     public Task<int> OptionAsync(string name) =>
         OptionAsync(name,
-            new ResourceOptionValue { Name = "Standard", PricePerHour = 0m, PriceMode = PriceMode.Adds },
-            new ResourceOptionValue { Name = "Premium", PricePerHour = 2m, PriceMode = PriceMode.Adds });
+            new ResourceOptionValue { Name = "Standard", Price = 0m, PriceMode = PriceMode.Adds },
+            new ResourceOptionValue { Name = "Premium", Price = 2m, PriceMode = PriceMode.Adds });
 
     /// <summary>Resource option <paramref name="name"/> with <paramref name="values"/>, created on first use.</summary>
     public async Task<int> OptionAsync(string name, params ResourceOptionValue[] values)
@@ -673,7 +673,7 @@ public sealed class SlotterDriver
         var resource = new Resource
         {
             Name = name,
-            PricePerHour = 5m,
+            Price = 5m,
             Instances = 1,
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
@@ -688,13 +688,13 @@ public sealed class SlotterDriver
 
     /// <summary>
     /// Books <paramref name="resource"/> for <paramref name="userName"/> from <paramref name="start"/> to <paramref name="end"/> (local times),
-    /// booked by <paramref name="bookedBy"/> (default: the user).
+    /// booked by <paramref name="bookedBy"/> (default: the user), with the option values <paramref name="valueIds"/>.
     /// </summary>
     public async Task<int> BookAsync(string userName, string resource, DateTime start, DateTime end, string? bookedBy = null,
-        string? note = null)
+        string? note = null, IReadOnlyList<int>? valueIds = null)
     {
         using var scope = Server.Services.CreateScope();
-        var request = new BookingRequest(User(userName).Id, start, end, Resource(resource), [], note);
+        var request = new BookingRequest(User(userName).Id, start, end, Resource(resource), valueIds ?? [], note);
         var booker = bookedBy is null ? User(userName) : User(bookedBy);
         // A booking in the past is arranged with the clock set back.
         BookingResult? result = null;

@@ -107,7 +107,7 @@ public sealed partial class BookingUiSteps
     /// <summary>A one-hour booking of <see cref="Prusa"/> for <paramref name="userName"/> with total 12.00, marked as paid by the administrator if <paramref name="paid"/>.</summary>
     private async Task<int> BookingWithTotalAsync(string userName, string start, bool paid)
     {
-        await driver.CreateResourceAsync(Prusa, configure: r => r.PricePerHour = 12m);
+        await driver.CreateResourceAsync(Prusa, configure: r => r.Price = 12m);
         await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
         var id = await driver.BookAsync(userName, Prusa, At(start), At(start) + TimeSpan.FromHours(1));
         if (paid)

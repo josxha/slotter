@@ -21,10 +21,10 @@ public sealed class BookingServiceTests() : BookingTestBase
     public async Task Booking_with_option_value()
     {
         await InitAsync();
-        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", Price = 0.5m });
         var printer = await CreateResourceAsync("Prusa MK4", r =>
         {
-            r.PricePerHour = 1m;
+            r.Price = 1m;
             r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
         });
         var laser = await CreateResourceAsync("Laser cutter");
@@ -37,7 +37,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.Equal((Jdoe.Id, Jdoe.Id, "First print", "en"), (booking.UserId, booking.BookedById, booking.Note, booking.Culture));
         Assert.Equal((printer, "Prusa MK4"), (booking.ResourceId, booking.ResourceName));
         var value = booking.Values.Single();
-        Assert.Equal(("Material", "PLA", 0.5m, (int?)pla), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+        Assert.Equal(("Material", "PLA", 0.5m, (int?)pla), (value.OptionName, value.ValueName, value.Price, value.ValueId));
         Assert.Empty((await LoadAsync(other))!.Values);
     }
 
@@ -138,22 +138,65 @@ public sealed class BookingServiceTests() : BookingTestBase
     public async Task Price_with_material_and_later_price_change()
     {
         await InitAsync();
-        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", Price = 0.5m });
         var printer = await CreateResourceAsync("Prusa MK4", r =>
         {
-            r.PricePerHour = 1m;
+            r.Price = 1m;
             r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
         });
         var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:30"), printer, material.Values[0].Id);
 
         var check = await Bookings.CheckAsync(P(Jdoe), request);
         var id = await BookAsync(Jdoe, request);
-        material.Values[0].PricePerHour = 0.8m;
+        material.Values[0].Price = 0.8m;
         Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, material)).Succeeded);
 
-        Assert.Equal((1.5m, 2.25m), (check.Line!.PricePerHour, check.Total));
+        Assert.Equal((1.5m, 2.25m), (check.Line!.Rates.PerHour, check.Total));
         var booking = (await LoadAsync(id))!;
         Assert.Equal((1.5m, 2.25m), (booking.PricePerHour, booking.Total));
+    }
+
+    [Fact]
+    public async Task Prices_per_hour_and_per_day_are_stored_and_kept_after_price_changes()
+    {
+        await InitAsync();
+        var thread = new ResourceOptionValue { Name = "Thread", Price = 0.5m, PriceUnit = PriceUnit.Hour };
+        var lending = new ResourceOptionValue { Name = "Lending", Price = 48m, PriceUnit = PriceUnit.Day, PriceMode = PriceMode.Replaces };
+        var material = await CreateOptionAsync("Material", thread);
+        var type = await CreateOptionAsync("Booking type", lending);
+        var machine = await CreateResourceAsync("Sewing machine", r =>
+        {
+            (r.Price, r.PriceUnit) = (24m, PriceUnit.Day);
+            r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
+            r.Options.Add(new ResourceOptionAssignment { OptionId = type.Id });
+        });
+        var request = Request(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), machine, material.Values[0].Id);
+
+        var check = await Bookings.CheckAsync(P(Jdoe), request);
+        var id = await BookAsync(Jdoe, request);
+
+        Assert.Equal((new PriceRates(0.5m, 24m), 3m), (check.Line!.Rates, check.Total));
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal((0.5m, 24m, 3m), (booking.PricePerHour, booking.PricePerDay, booking.Total));
+        Assert.Equal((0.5m, PriceUnit.Hour), (booking.Values.Single().Price, booking.Values.Single().PriceUnit));
+
+        // A change recomputes both prices: "Lending" replaces the day price.
+        Assert.True((await ChangeAsync(AdminUser, id,
+            Request(Jdoe, At(Monday, "13:00"), At(Monday, "16:00"), machine, material.Values[0].Id, type.Values[0].Id))).Succeeded);
+        booking = (await LoadAsync(id))!;
+        Assert.Equal((0.5m, 48m, 7.5m), (booking.PricePerHour, booking.PricePerDay, booking.Total));
+        Assert.Equal([("Lending", 48m, PriceUnit.Day), ("Thread", 0.5m, PriceUnit.Hour)],
+            booking.Values.OrderBy(v => v.ValueName).Select(v => (v.ValueName, v.Price, v.PriceUnit)));
+
+        // Later changes of price and unit keep the snapshot.
+        var resource = (await Resources.GetAsync(machine))!;
+        (resource.Price, resource.PriceUnit) = (2m, PriceUnit.Hour);
+        Assert.True((await Resources.SaveAsync(Admin, resource)).Succeeded);
+        type.Values[0].PriceUnit = PriceUnit.Hour;
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, type)).Succeeded);
+        booking = (await LoadAsync(id))!;
+        Assert.Equal((0.5m, 48m, 7.5m), (booking.PricePerHour, booking.PricePerDay, booking.Total));
+        Assert.Contains(booking.Values, v => (v.ValueName, v.PriceUnit) == ("Lending", PriceUnit.Day));
     }
 
     [Fact]
@@ -349,7 +392,7 @@ public sealed class BookingServiceTests() : BookingTestBase
     {
         await InitAsync();
         var material = await CreateOptionAsync("Material",
-            new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "PETG", PricePerHour = 0.7m });
+            new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "PETG", Price = 0.7m });
         var printer = await CreateResourceAsync("Prusa MK4", r => r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id }));
         var petg = material.Values.Single(v => v.Name == "PETG");
         var id = await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer, petg.Id));
@@ -358,7 +401,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, material)).Succeeded);
 
         var value = (await LoadAsync(id))!.Values.Single();
-        Assert.Equal(("PETG", 0.7m, (int?)null), (value.ValueName, value.PricePerHour, value.ValueId));
+        Assert.Equal(("PETG", 0.7m, (int?)null), (value.ValueName, value.Price, value.ValueId));
     }
 
     [Theory]
@@ -482,7 +525,7 @@ public sealed class BookingServiceTests() : BookingTestBase
     public async Task Staff_changes_an_own_booking_and_price_is_recomputed()
     {
         await InitAsync();
-        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 1m);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Price = 1m);
         var id = await BookAsync(Assistant, Request(Assistant, At(Monday, "13:00"), At(Monday, "15:00"), printer));
         Assert.True((await Bookings.GetAsync(P(Assistant), id))!.CanChange);
 
@@ -497,7 +540,7 @@ public sealed class BookingServiceTests() : BookingTestBase
     public async Task Staff_extends_a_running_booking_and_price_is_recomputed()
     {
         await InitAsync();
-        var printer = await CreateResourceAsync("Prusa MK4", r => r.PricePerHour = 1m);
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Price = 1m);
         var id = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "15:00"), printer);
         F.Time.SetLocal(At(Monday, "14:00"));
 

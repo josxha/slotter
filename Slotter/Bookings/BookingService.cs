@@ -32,7 +32,9 @@ public sealed record BookingRequest(
     bool SendReminder = true,
     IReadOnlyDictionary<string, string?>? Fields = null);
 
-public sealed record BookingPriceLine(int ResourceId, string ResourceName, decimal PricePerHour, decimal Price);
+/// <param name="Rates">Prices per hour and per day of the booking.</param>
+/// <param name="Price">Total of the interval.</param>
+public sealed record BookingPriceLine(int ResourceId, string ResourceName, PriceRates Rates, decimal Price);
 
 /// <summary>
 /// Result of a check without saving: problems and, if the resource exists, its price. <see cref="Warnings"/>: overridden rules;
@@ -142,8 +144,9 @@ public sealed partial class BookingService(
                 return null;
             }
 
-            var perHour = PriceCalculator.PerHour(Resource, Values);
-            return new BookingPriceLine(Resource.Id, Resource.Name, perHour, end > start ? BookingPrice.For(perHour, start, end) : 0m);
+            var rates = PriceCalculator.Rates(Resource, Values);
+            return new BookingPriceLine(Resource.Id, Resource.Name, rates,
+                end > start ? BookingPrice.For(rates.PerHour, rates.PerDay, start, end) : 0m);
         }
     }
 
@@ -185,11 +188,13 @@ public sealed partial class BookingService(
         }
 
         var culture = CultureInfo.CurrentUICulture.Name;
+        var rates = PriceCalculator.Rates(plan.Resource!, plan.Values);
         var booking = new Booking
         {
             ResourceId = plan.Resource!.Id,
             ResourceName = plan.Resource.Name,
-            PricePerHour = PriceCalculator.PerHour(plan.Resource, plan.Values),
+            PricePerHour = rates.PerHour,
+            PricePerDay = rates.PerDay,
             UserId = request.UserId,
             BookedById = actorId,
             Start = request.Start,
@@ -688,11 +693,8 @@ public sealed partial class BookingService(
 
         if (filter.Payment is { } payment)
         {
-            // A total above 0: the price rounds to at least 0.01 (BookingPrice.For), i.e. price per hour × minutes ≥ 0.3.
-            // The small margin absorbs floating-point error at exactly 0.005.
             var paid = PaymentQueries.PaidBookingIds(db);
-            query = query.Where(b => (double)b.PricePerHour * (b.End - b.Start).TotalMinutes >= 0.3 - 1e-9
-                                     && paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
+            query = query.Where(BookingPrice.HasTotal).Where(b => paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
         }
 
         var total = await query.CountAsync(ct);
@@ -1071,7 +1073,8 @@ public sealed partial class BookingService(
             ValueId = v.Id,
             OptionName = plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
             ValueName = v.Name,
-            PricePerHour = v.PricePerHour,
+            Price = v.Price,
+            PriceUnit = v.PriceUnit,
             PriceMode = v.PriceMode,
         })
         .ToList();
@@ -1091,7 +1094,7 @@ public sealed partial class BookingService(
 
         booking.ResourceId = plan.Resource!.Id;
         booking.ResourceName = plan.Resource.Name;
-        booking.PricePerHour = PriceCalculator.PerHour(plan.Resource, plan.Values);
+        (booking.PricePerHour, booking.PricePerDay) = PriceCalculator.Rates(plan.Resource, plan.Values);
         booking.Values.Clear();
         booking.Values.AddRange(Values(plan));
 

@@ -23,7 +23,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         {
             Name = "Material",
             Description = "Sheet material",
-            Values = [new ResourceOptionValue { Name = "Acrylic", PricePerHour = 2m }, new ResourceOptionValue { Name = "Wood", PricePerHour = 1m }],
+            Values = [new ResourceOptionValue { Name = "Acrylic", Price = 2m }, new ResourceOptionValue { Name = "Wood", Price = 1m }],
         })).Succeeded);
         return (await WithAsync<ResourceOptionService, List<ResourceOptionSummary>>(s => s.GetAllAsync())).Single(o => o.Name == "Material").Id;
     }
@@ -111,6 +111,33 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
         Assert.Equal(["Acrylic", "Wood"], (await FindAsync("Material (large)"))!.Values.Select(v => v.Name).Order());
         Assert.Equal(["Acrylic", "Wood"], (await FindAsync("Material"))!.Values.Select(v => v.Name).Order());
+    }
+
+    [Fact]
+    public async Task Value_price_is_entered_with_its_unit_and_shown_in_the_list()
+    {
+        var page = RenderPage<ResourceOptionEdit>();
+        page.WaitForElement("input");
+        Assert.Equal("per hour", page.Find("[role='combobox'][aria-label='Unit']").GetAttribute("value"));
+
+        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Value", "Lending");
+        await FillAsync(page, "Price", "5");
+        await SelectAsync(page, "Unit", "per day");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
+        var lending = Assert.Single((await FindAsync("Booking type"))!.Values);
+        Assert.Equal((5m, PriceUnit.Day), (lending.Price, lending.PriceUnit));
+
+        var id = (await FindAsync("Booking type"))!.Id;
+        var edit = RenderPage<ResourceOptionEdit>(p => p.Add(x => x.Id, id));
+        edit.WaitForElement("input");
+        Assert.Equal(("5.00", "per day"), (Field(edit, "Price").GetAttribute("value"),
+            edit.Find("[role='combobox'][aria-label='Unit']").GetAttribute("value")));
+
+        var list = RenderPage<ResourceOptionList>();
+        list.WaitForAssertion(() => Assert.Contains("Lending: €5.00 / day", list.Find("tbody tr").TextContent));
     }
 
     [Fact]

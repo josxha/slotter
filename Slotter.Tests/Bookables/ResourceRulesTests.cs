@@ -7,7 +7,7 @@ public class ResourceRulesTests
     internal static Resource Valid(string name = "Laser cutter") => new()
     {
         Name = name,
-        PricePerHour = 5m,
+        Price = 5m,
         Instances = 1,
         SlotMinutes = 30,
         DefaultScheduleId = 1,
@@ -51,7 +51,7 @@ public class ResourceRulesTests
     public void Price_is_non_negative_with_two_decimals(string price, bool valid)
     {
         var r = Valid();
-        r.PricePerHour = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture);
+        r.Price = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal(valid, !Codes(r).Contains(ResourceIssueCodes.PriceInvalid));
     }
 
@@ -195,25 +195,64 @@ public class ResourceRulesTests
     public void Price_per_hour_with_option_values()
     {
         var r = Valid();
-        r.PricePerHour = 1m;
-        var pla = new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m, PriceMode = PriceMode.Adds };
-        var resin = new ResourceOptionValue { Name = "Resin", PricePerHour = 3m, PriceMode = PriceMode.Replaces };
-        var support = new ResourceOptionValue { Name = "Support removal", PricePerHour = 0.2m, PriceMode = PriceMode.Adds };
-        Assert.Equal(1m, PriceCalculator.PerHour(r, []));
-        Assert.Equal(1.5m, PriceCalculator.PerHour(r, [pla]));
-        Assert.Equal(3.2m, PriceCalculator.PerHour(r, [resin, support]));
+        r.Price = 1m;
+        var pla = new ResourceOptionValue { Name = "PLA", Price = 0.5m, PriceMode = PriceMode.Adds };
+        var resin = new ResourceOptionValue { Name = "Resin", Price = 3m, PriceMode = PriceMode.Replaces };
+        var support = new ResourceOptionValue { Name = "Support removal", Price = 0.2m, PriceMode = PriceMode.Adds };
+        Assert.Equal(new PriceRates(1m, 0m), PriceCalculator.Rates(r, []));
+        Assert.Equal(new PriceRates(1.5m, 0m), PriceCalculator.Rates(r, [pla]));
+        Assert.Equal(new PriceRates(3.2m, 0m), PriceCalculator.Rates(r, [resin, support]));
     }
 
     [Fact]
     public void Discounts_reduce_the_price_per_hour_down_to_zero()
     {
         var r = Valid();
-        r.PricePerHour = 1m;
-        var member = new ResourceOptionValue { Name = "Member", PricePerHour = -0.3m, PriceMode = PriceMode.Adds };
-        var free = new ResourceOptionValue { Name = "Free", PricePerHour = -2m, PriceMode = PriceMode.Adds };
-        Assert.Equal(0.7m, PriceCalculator.PerHour(r, [member]));
-        Assert.Equal(0m, PriceCalculator.PerHour(r, [free]));
+        r.Price = 1m;
+        var member = new ResourceOptionValue { Name = "Member", Price = -0.3m, PriceMode = PriceMode.Adds };
+        var free = new ResourceOptionValue { Name = "Free", Price = -2m, PriceMode = PriceMode.Adds };
+        Assert.Equal(new PriceRates(0.7m, 0m), PriceCalculator.Rates(r, [member]));
+        Assert.Equal(new PriceRates(0m, 0m), PriceCalculator.Rates(r, [free]));
     }
+
+    [Fact]
+    public void Prices_of_both_units_add_to_their_own_sum()
+    {
+        var r = Valid();
+        (r.Price, r.PriceUnit) = (20m, PriceUnit.Day);
+        var thread = new ResourceOptionValue { Name = "Thread", Price = 0.5m, PriceUnit = PriceUnit.Hour };
+        var cover = new ResourceOptionValue { Name = "Cover", Price = 2m, PriceUnit = PriceUnit.Day };
+        Assert.Equal(new PriceRates(0m, 20m), PriceCalculator.Rates(r, []));
+        Assert.Equal(new PriceRates(0.5m, 22m), PriceCalculator.Rates(r, [thread, cover]));
+    }
+
+    [Fact]
+    public void Replacing_value_brings_its_own_unit()
+    {
+        var r = Valid();
+        (r.Price, r.PriceUnit) = (0.5m, PriceUnit.Hour);
+        var lending = new ResourceOptionValue { Name = "Lending", Price = 5m, PriceUnit = PriceUnit.Day, PriceMode = PriceMode.Replaces };
+        var thread = new ResourceOptionValue { Name = "Thread", Price = 0.3m, PriceUnit = PriceUnit.Hour };
+        Assert.Equal(new PriceRates(0m, 5m), PriceCalculator.Rates(r, [lending]));
+        Assert.Equal(new PriceRates(0.3m, 5m), PriceCalculator.Rates(r, [lending, thread]));
+    }
+
+    [Fact]
+    public void Discount_only_reduces_its_unit()
+    {
+        var r = Valid();
+        (r.Price, r.PriceUnit) = (20m, PriceUnit.Day);
+        var member = new ResourceOptionValue { Name = "Member", Price = -1m, PriceUnit = PriceUnit.Hour };
+        var dayDiscount = new ResourceOptionValue { Name = "Weekly", Price = -5m, PriceUnit = PriceUnit.Day };
+        Assert.Equal(new PriceRates(0m, 20m), PriceCalculator.Rates(r, [member]));
+        Assert.Equal(new PriceRates(0m, 15m), PriceCalculator.Rates(r, [member, dayDiscount]));
+    }
+
+    [Theory]
+    [InlineData(5, PriceUnit.Hour, 5)]
+    [InlineData(24, PriceUnit.Day, 1)]
+    public void Hourly_equivalent_counts_a_day_as_24_hours(int price, PriceUnit unit, int expected) =>
+        Assert.Equal(expected, PriceRates.HourlyEquivalent(price, unit));
 
     [Theory]
     [InlineData(-5)]
@@ -268,7 +307,7 @@ public class ResourceRulesTests
         Assert.Equal("MATERIAL", option.NormalizedName);
         var value = Assert.Single(option.Values);
         Assert.Equal(("Wood", "WOOD", 0m, PriceMode.Adds, true),
-            (value.Name, value.NormalizedName, value.PricePerHour, value.PriceMode, value.UsableByAll));
+            (value.Name, value.NormalizedName, value.Price, value.PriceMode, value.UsableByAll));
     }
 }
 

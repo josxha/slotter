@@ -23,7 +23,7 @@ public sealed class BookingWizardTests : PageTestContext
         await SignInAsync("admin", [.. Permissions.All]);
         var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Id!.Value;
         var mk4 = await ResourceAsync("Prusa MK4", r => (r.GroupId, r.SlotMinutes) = (group, 60));
-        var xl = await ResourceAsync("Prusa XL", r => (r.GroupId, r.SlotMinutes) = (group, 60));
+        var xl = await ResourceAsync("Prusa XL", r => (r.GroupId, r.SlotMinutes, r.Price, r.PriceUnit) = (group, 60, 24m, PriceUnit.Day));
         await SignInAsync("jdoe", Permissions.BookResources);
         (int Id, bool ForOther)? saved = null;
 
@@ -38,7 +38,10 @@ public sealed class BookingWizardTests : PageTestContext
         await ClickChipAsync(page, "resource-chips", "any");
         page.WaitForAssertion(() => Assert.Equal(["Prusa MK4", "Prusa XL"],
             page.FindAll($"[data-testid='choice-{group}'] .mud-chip").Select(c => c.TextContent.Split('·')[0].Trim())));
+        Assert.Contains(page.FindAll($"[data-testid='choice-{group}'] .mud-chip"), c => c.TextContent.Trim() == "Prusa XL · €24.00 / day");
         await ClickChipAsync(page, $"choice-{group}", "Prusa XL");
+        page.WaitForAssertion(() => Assert.Contains(page.FindAll("td"), td => td.TextContent.Trim() == "€24.00 / day"));
+        Assert.Contains(page.FindAll("td"), td => td.TextContent.Trim() == "€1.00");
         page.WaitForAssertion(() => Assert.False(page.FindAll("button").Single(b => b.TextContent.Trim() == "Book").HasAttribute("disabled")));
         await ClickAsync(page, "Book");
 

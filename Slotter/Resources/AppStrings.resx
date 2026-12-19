@@ -1357,7 +1357,7 @@
     <value>Name</value>
   </data>
   <data name="Res_Col_Price" xml:space="preserve">
-    <value>Price per hour</value>
+    <value>Price</value>
   </data>
   <data name="Res_Col_Instances" xml:space="preserve">
     <value>Instances</value>
@@ -1408,7 +1408,7 @@
     <value>Description</value>
   </data>
   <data name="Res_Form_Price" xml:space="preserve">
-    <value>Price per hour</value>
+    <value>Price</value>
   </data>
   <data name="Res_Form_Instances" xml:space="preserve">
     <value>Instances</value>
@@ -1486,7 +1486,7 @@
     <value>Roles</value>
   </data>
   <data name="Res_Form_PriceMode" xml:space="preserve">
-    <value>Price</value>
+    <value>Price mode</value>
   </data>
   <data name="Res_PriceMode_Adds" xml:space="preserve">
     <value>Added to resource price</value>
@@ -2429,8 +2429,8 @@ your booking was cancelled.
   <data name="Book_Resource" xml:space="preserve">
     <value>Resource</value>
   </data>
-  <data name="Book_PricePerHour" xml:space="preserve">
-    <value>Per hour</value>
+  <data name="Book_Rate" xml:space="preserve">
+    <value>Rate</value>
   </data>
   <data name="Book_Price" xml:space="preserve">
     <value>Price</value>
@@ -3878,7 +3878,7 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
-  <data name="Duration_Unit" xml:space="preserve">
+  <data name="Field_Unit" xml:space="preserve">
     <value>Unit</value>
   </data>
   <data name="TimeUnit_Minutes" xml:space="preserve">
@@ -4163,5 +4163,17 @@ Visible: {Visible}</value>
   </data>
   <data name="Ann_Form_EmailNotSent" xml:space="preserve">
     <value>Not sent by email.</value>
+  </data>
+  <data name="PriceUnit_Hour" xml:space="preserve">
+    <value>per hour</value>
+  </data>
+  <data name="PriceUnit_Day" xml:space="preserve">
+    <value>per day</value>
+  </data>
+  <data name="PriceUnit_Hour_Suffix" xml:space="preserve">
+    <value>/ hour</value>
+  </data>
+  <data name="PriceUnit_Day_Suffix" xml:space="preserve">
+    <value>/ day</value>
   </data>
 </root>

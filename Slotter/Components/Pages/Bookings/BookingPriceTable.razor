@@ -7,14 +7,14 @@
         <thead>
         <tr>
             <th>@L["Book_Resource"]</th>
-            <th style="text-align:right">@L["Book_PricePerHour"]</th>
+            <th style="text-align:right">@L["Book_Rate"]</th>
             <th style="text-align:right">@L["Book_Price"]</th>
         </tr>
         </thead>
         <tbody>
         <tr>
             <td>@line.ResourceName</td>
-            <td style="text-align:right">@Money(line.PricePerHour)</td>
+            <td style="text-align:right">@PriceFormat.Rates(line.Rates.PerHour, line.Rates.PerDay, App.Value.Currency, L)</td>
             <td style="text-align:right">@Money(line.Price)</td>
         </tr>
         <tr>

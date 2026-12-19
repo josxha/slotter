@@ -119,9 +119,31 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     public async Task SavesResource(string name, decimal price, int instances, int slot)
     {
         var resource = await NewAsync(name);
-        (resource.PricePerHour, resource.Instances, resource.SlotMinutes) = (price, instances, slot);
+        (resource.Price, resource.Instances, resource.SlotMinutes) = (price, instances, slot);
         await SaveAsync(resource);
         _resource = name;
+    }
+
+    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d)( per (?:hour|day)| and no price unit)$")]
+    public async Task SavesResourceWithPrice(string name, decimal price, string unit)
+    {
+        var resource = await NewAsync(name);
+        resource.Price = price;
+        if (unit != " and no price unit")
+        {
+            resource.PriceUnit = Patterns.PriceUnit(unit);
+        }
+
+        await SaveAsync(resource);
+        _resource = name;
+    }
+
+    [Then(@"^the resource ""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    public async Task HasPrice(string name, decimal price, string unit)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+        var resource = await LoadAsync(name);
+        Assert.Equal((price, Patterns.PriceUnit(unit)), (resource.Price, resource.PriceUnit));
     }
 
     [Then(@"^the resource ""([^""]+)"" exists with these values$")]
@@ -129,7 +151,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     {
         Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
         var resource = await LoadAsync(name);
-        Assert.Equal((5.00m, 1, 30, await driver.ScheduleAsync()), (resource.PricePerHour, resource.Instances, resource.SlotMinutes, resource.DefaultScheduleId));
+        Assert.Equal((5.00m, 1, 30, await driver.ScheduleAsync()), (resource.Price, resource.Instances, resource.SlotMinutes, resource.DefaultScheduleId));
     }
 
     [Given(@"^a resource ""([^""]+)""$")]
@@ -142,7 +164,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     public void NameUsed() => ExpectRejected(ResourceIssueCodes.NameDuplicate, ResourceFields.Name);
 
     [When(@"^a resource is saved with price per hour (-?\d+)$")]
-    public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.PricePerHour = price);
+    public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.Price = price);
 
     [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after)$")]
     public void RejectedAt(string field) => ExpectRejected(
@@ -303,6 +325,9 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             case "Several violations":
                 await AllRulesArranged();
                 break;
+            case "No hourly price left after replacing":
+                await WithPrice("Sewing machine", 0.50m, " per hour", @" and ""Lending"" 5.00 per day (replaces)");
+                break;
             case "Day slots start at midnight":
                 await OpenAllDay("Sewing machine", 1440);
                 break;
@@ -447,36 +472,39 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     // --- Price ---
 
-    [Given(@"^""([^""]+)"" with price (\d+\.\d\d)(.*)$")]
-    public async Task WithPrice(string resource, decimal price, string values)
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d)((?: per (?:hour|day))?)(.*)$")]
+    public async Task WithPrice(string resource, decimal price, string unit, string values)
     {
-        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(values, @"""([^""]+)"" (-?\d+\.\d\d) \((adds|replaces)\)"))
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(values,
+                     @"""([^""]+)"" (-?\d+\.\d\d)( per (?:hour|day))? \((adds|replaces)\)"))
         {
             _values[m.Groups[1].Value] = new ResourceOptionValue
             {
                 Name = m.Groups[1].Value,
-                PricePerHour = decimal.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
-                PriceMode = m.Groups[3].Value == "adds" ? PriceMode.Adds : PriceMode.Replaces,
+                Price = decimal.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
+                PriceUnit = Patterns.PriceUnit(m.Groups[3].Value),
+                PriceMode = m.Groups[4].Value == "adds" ? PriceMode.Adds : PriceMode.Replaces,
             };
         }
 
-        await ResourceAsync(resource, r => r.PricePerHour = price);
+        await ResourceAsync(resource, r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(unit)));
     }
 
-    private async Task PriceAsync(IEnumerable<string> values)
+    private async Task PriceAsync(string unit, IEnumerable<string> values)
     {
         var resource = await LoadAsync(_resource!);
-        _price = PriceCalculator.PerHour(resource, values.Select(v => _values[v]));
+        var rates = PriceCalculator.Rates(resource, values.Select(v => _values[v]));
+        _price = unit == "hour" ? rates.PerHour : rates.PerDay;
     }
 
-    [When(@"^the price per hour without option values is requested$")]
-    public Task PriceWithout() => PriceAsync([]);
+    [When(@"^the price per (hour|day) without option values is requested$")]
+    public Task PriceWithout(string unit) => PriceAsync(unit, []);
 
-    [When(@"^the price per hour with ""([^""]+)"" is requested$")]
-    public Task PriceWith(string value) => PriceAsync([value]);
+    [When(@"^the price per (hour|day) with ""([^""]+)"" is requested$")]
+    public Task PriceWith(string unit, string value) => PriceAsync(unit, [value]);
 
-    [When(@"^the price per hour with ""([^""]+)"" and ""([^""]+)"" is requested$")]
-    public Task PriceWithTwo(string first, string second) => PriceAsync([first, second]);
+    [When(@"^the price per (hour|day) with ""([^""]+)"" and ""([^""]+)"" is requested$")]
+    public Task PriceWithTwo(string unit, string first, string second) => PriceAsync(unit, [first, second]);
 
     [Then(@"^it is (\d+\.\d\d)$")]
     public void PriceIs(decimal price) => Assert.Equal(price, _price);
@@ -516,8 +544,8 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     private async Task MaterialAsync()
     {
         var option = await driver.OptionAsync("Material",
-            new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m },
-            new ResourceOptionValue { Name = "rPLA", PricePerHour = 0.4m });
+            new ResourceOptionValue { Name = "PLA", Price = 0.5m },
+            new ResourceOptionValue { Name = "rPLA", Price = 0.4m });
         await ResourceAsync("3D printer", r => r.Options = [new ResourceOptionAssignment { OptionId = option, Required = true }]);
         await UserAsync("anna", Permissions.BookResources);
     }
@@ -662,7 +690,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     {
         var role = await RoleAsync("Resin trained");
         var option = await driver.OptionAsync("Material",
-            new ResourceOptionValue { Name = "Resin", PricePerHour = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = role }] });
+            new ResourceOptionValue { Name = "Resin", Price = 3m, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = role }] });
         await ResourceAsync("3D printer", r => r.Options = [new ResourceOptionAssignment { OptionId = option }]);
         await UserAsync("staff", Permissions.BookForOthers, Permissions.BookWithoutAccess);
         await UserAsync("max");

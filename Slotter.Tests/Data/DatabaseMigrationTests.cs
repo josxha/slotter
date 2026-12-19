@@ -131,10 +131,50 @@ public sealed class DatabaseMigrationTests : IDisposable
             var booking = Assert.Single(await db.Bookings.AsNoTracking().Include(b => b.Values).ToListAsync());
             Assert.Equal((2, 2, "Prusa MK4 (old name)", 1.5m), (booking.Id, booking.ResourceId, booking.ResourceName, booking.PricePerHour));
             var value = Assert.Single(booking.Values);
-            Assert.Equal(("Material", "PLA", 0.5m, (int?)1), (value.OptionName, value.ValueName, value.PricePerHour, value.ValueId));
+            Assert.Equal(("Material", "PLA", 0.5m, (int?)1), (value.OptionName, value.ValueName, value.Price, value.ValueId));
             // History and attributes of the deleted booking go with it; those of the kept booking stay.
             Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
             Assert.Empty(await db.BookingAttributeValues.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Price_unit_makes_existing_prices_prices_per_hour_and_keeps_totals()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_PriceUnit")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "PricePerHour", "SlotMinutes", "BufferBeforeMinutes", "BufferAfterMinutes")
+                VALUES (1, 'Prusa MK4', 'PRUSA MK4', true, 1, 'WithinOpeningHours', 1, 1.25, 30, 0, 0);
+                INSERT INTO "ResourceOptions" ("Id", "Name", "NormalizedName") VALUES (1, 'Material', 'MATERIAL');
+                INSERT INTO "ResourceOptionValues" ("Id", "OptionId", "Name", "NormalizedName", "PriceMode", "PricePerHour", "UsableByAll")
+                VALUES (1, 1, 'PLA', 'PLA', 'Adds', 0.5, true);
+                INSERT INTO "Bookings" ("Id", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder", "ResourceId",
+                    "ResourceName", "PricePerHour")
+                VALUES (1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:30', now(), true, 1, 'Prusa MK4', 1.75);
+                INSERT INTO "BookingValues" ("BookingId", "ValueId", "OptionName", "ValueName", "PricePerHour", "PriceMode")
+                VALUES (1, 1, 'Material', 'PLA', 0.5, 'Adds');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var resource = await db.Resources.AsNoTracking().SingleAsync();
+            Assert.Equal((1.25m, Slotter.Bookables.PriceUnit.Hour), (resource.Price, resource.PriceUnit));
+            var value = await db.ResourceOptionValues.AsNoTracking().SingleAsync();
+            Assert.Equal((0.5m, Slotter.Bookables.PriceUnit.Hour), (value.Price, value.PriceUnit));
+            var booking = await db.Bookings.AsNoTracking().Include(b => b.Values).SingleAsync();
+            Assert.Equal((1.75m, 0m, 2.63m), (booking.PricePerHour, booking.PricePerDay, booking.Total));
+            var booked = Assert.Single(booking.Values);
+            Assert.Equal((0.5m, Slotter.Bookables.PriceUnit.Hour), (booked.Price, booked.PriceUnit));
         }
     }
 

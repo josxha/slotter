@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
+using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Components.Pages.Bookings;
 using Slotter.Data;
@@ -104,9 +105,23 @@ public sealed class BookingDetailsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Prices_per_hour_and_per_day_are_shown_with_their_units()
+    {
+        var machine = await ResourceAsync("Sewing machine", r => (r.Price, r.PriceUnit) = (24m, PriceUnit.Day));
+        var id = await BookAsync(_ben, machine, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        await DbAsync(db => db.Bookings.Where(b => b.Id == id).ExecuteUpdateAsync(u => u.SetProperty(b => b.PricePerHour, 0.5m)));
+
+        var page = Render(id);
+
+        var row = page.FindAll("tbody tr").First(r => r.TextContent.Contains("Sewing machine"));
+        Assert.Contains("€0.50 / hour + €24.00 / day", row.TextContent);
+        Assert.Contains("€1.50", row.TextContent);
+    }
+
+    [Fact]
     public async Task Staff_marks_a_booking_with_a_total_paid_and_back()
     {
-        var printer = await ResourceAsync("Printer", r => r.PricePerHour = 12m);
+        var printer = await ResourceAsync("Printer", r => r.Price = 12m);
         var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
         var page = Render(id);
         Assert.Equal("Payment not paid", Payment(page));
@@ -126,7 +141,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
     [Fact]
     public async Task Payment_of_a_deleted_booking_shows_the_problem()
     {
-        var printer = await ResourceAsync("Printer", r => r.PricePerHour = 12m);
+        var printer = await ResourceAsync("Printer", r => r.Price = 12m);
         var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
         var page = Render(id);
         await DbAsync(db => db.Bookings.Where(b => b.Id == id).ExecuteDeleteAsync());
@@ -140,7 +155,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
     [Fact]
     public async Task Free_booking_and_its_user_get_no_payment_button()
     {
-        var kiln = await ResourceAsync("Kiln", r => r.PricePerHour = 0m);
+        var kiln = await ResourceAsync("Kiln", r => r.Price = 0m);
         var free = await BookAsync(_ben, kiln, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
         var priced = await BookAsync(_ben, _laser, Monday.AddDays(2).AddHours(13), Monday.AddDays(2).AddHours(14));
 

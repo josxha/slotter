@@ -30,10 +30,10 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Confirmation_for_oneself()
     {
         await InitAsync();
-        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", Price = 0.5m });
         var printer = await CreateResourceAsync("Prusa MK4", r =>
         {
-            r.PricePerHour = 1m;
+            r.Price = 1m;
             r.Options.Add(new ResourceOptionAssignment { OptionId = material.Id });
         });
 
