@@ -7,7 +7,7 @@ using Slotter.EventLog;
 
 namespace Slotter.Bookables;
 
-public sealed record ResourceOptionValueSummary(string Name, decimal PricePerHour, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles,
+public sealed record ResourceOptionValueSummary(string Name, decimal Price, PriceUnit PriceUnit, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles,
     int? SlotMinutes = null, int? MinDurationMinutes = null, EndRule? EndRule = null);
 
 public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<ResourceOptionValueSummary> Values, int ResourceCount);
@@ -37,7 +37,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
                 o.Id,
                 o.Name,
                 o.Values.OrderBy(v => v.Id)
-                    .Select(v => new ResourceOptionValueSummary(v.Name, v.PricePerHour, v.PriceMode, v.UsableByAll,
+                    .Select(v => new ResourceOptionValueSummary(v.Name, v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
                         v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
                         v.SlotMinutes, v.MinDurationMinutes, v.EndRule))
                     .ToList(),
@@ -245,7 +245,8 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
 
             target.Name = v.Name;
             target.NormalizedName = v.NormalizedName;
-            target.PricePerHour = v.PricePerHour;
+            target.Price = v.Price;
+            target.PriceUnit = v.PriceUnit;
             target.PriceMode = v.PriceMode;
             target.UsableByAll = v.UsableByAll;
             target.SlotMinutes = v.SlotMinutes;

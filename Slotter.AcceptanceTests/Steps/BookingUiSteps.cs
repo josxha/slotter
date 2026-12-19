@@ -103,7 +103,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         var staffRole = await driver.RoleAsync("Staff");
         var optionId = await driver.OptionAsync(option,
             new ResourceOptionValue { Name = "Standard", PriceMode = PriceMode.Adds },
-            new ResourceOptionValue { Name = "Premium", PricePerHour = 2m, PriceMode = PriceMode.Adds },
+            new ResourceOptionValue { Name = "Premium", Price = 2m, PriceMode = PriceMode.Adds },
             new ResourceOptionValue { Name = "Expert", PriceMode = PriceMode.Adds, UsableByAll = false, Roles = [new ResourceOptionValueRole { RoleId = staffRole }] });
         await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = optionId, Required = true }]);
     }
@@ -554,7 +554,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     public async Task BookingContains(string resource)
     {
         var page = await driver.GotoAsync(new Uri((await driver.PageAsync()).Url).AbsolutePath);
-        var resources = page.Locator("table").Filter(new() { HasText = driver.Text("Book_PricePerHour") });
+        var resources = page.Locator("table").Filter(new() { HasText = driver.Text("Book_Rate") });
         await Expect(resources.GetByText(resource, new() { Exact = true })).ToBeVisibleAsync();
         foreach (var other in driver.ResourceNames.Where(n => n != resource))
         {
@@ -655,6 +655,24 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
     }
 
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per (hour|day) is free Monday (\d\d:\d\d)–(\d\d:\d\d) for ""(\w+)""$")]
+    public async Task WithPriceFreeFor(string resource, decimal price, string unit, string start, string end, string userName)
+    {
+        await ResourceWithId3Async(resource, r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(unit)));
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+    }
+
+    [Then(@"^the details step shows the price ""([^""]+)""$")]
+    public async Task DetailsPrice(string text) =>
+        await Expect(PriceTable(await driver.PageAsync()).GetByRole(AriaRole.Cell, new() { Name = text, Exact = true })).ToBeVisibleAsync();
+
+    [Then(@"^the details step shows the total ""([^""]+)""$")]
+    public async Task DetailsTotal(string text) =>
+        await Expect(PriceTable(await driver.PageAsync()).GetByRole(AriaRole.Row).Filter(new() { HasText = driver.Text("Booking_Field_Total") })
+            .GetByRole(AriaRole.Cell).Last).ToHaveTextAsync(text);
+
+    private ILocator PriceTable(IPage page) => page.Locator("table").Filter(new() { HasText = driver.Text("Book_Rate") });
+
     /// <summary>The link's dates name a Monday; the step opens it for the app's Monday.</summary>
     [When(@"^""(\w+)"" opens `/book\?resource=(\d+)&start=(\d{4}-\d\d-\d\d)T(\d\d:\d\d)&end=(\d{4}-\d\d-\d\d)T(\d\d:\d\d)`$")]
     public Task OpensLink(string userName, int resource, string startDate, string start, string endDate, string end)
@@ -664,6 +682,10 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
             .DayNumber - DateOnly.ParseExact(startDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).DayNumber;
         return OpenLinkAsync(userName, resource, OnMonday(startDate, start), end, days);
     }
+
+    [When(@"^""(\w+)"" opens the booking page of ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task OpensBookingPage(string userName, string resource, string start, string end) =>
+        OpenLinkAsync(userName, driver.Resource(resource), start, end);
 
     private async Task OpenLinkAsync(string userName, int resource, string start, string end, int endDays = 0)
     {

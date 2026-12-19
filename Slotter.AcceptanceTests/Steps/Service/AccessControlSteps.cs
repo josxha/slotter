@@ -559,7 +559,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         var roleId = await driver.CreateRoleAsync(role, []);
         await driver.OptionAsync(option, new Slotter.Bookables.ResourceOptionValue
         {
-            Name = value, PricePerHour = 3m, UsableByAll = false, Roles = [new Slotter.Bookables.ResourceOptionValueRole { RoleId = roleId }],
+            Name = value, Price = 3m, UsableByAll = false, Roles = [new Slotter.Bookables.ResourceOptionValueRole { RoleId = roleId }],
         });
     }
 

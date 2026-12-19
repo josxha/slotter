@@ -23,7 +23,8 @@ public sealed record ResourceSummary(
     string Name,
     int? GroupId,
     string? Group,
-    decimal PricePerHour,
+    decimal Price,
+    PriceUnit PriceUnit,
     int Instances,
     string DefaultSchedule,
     bool BookableByAll,
@@ -52,7 +53,8 @@ public sealed class ResourceService(
                 r.Name,
                 r.GroupId,
                 Group = r.Group == null ? null : r.Group.Name,
-                r.PricePerHour,
+                r.Price,
+                r.PriceUnit,
                 r.Instances,
                 Schedule = r.DefaultSchedule!.Name,
                 r.BookableByAll,
@@ -62,7 +64,7 @@ public sealed class ResourceService(
             })
             .ToListAsync(ct);
         return rows
-            .Select(r => new ResourceSummary(r.Id, r.Name, r.GroupId, r.Group, r.PricePerHour, r.Instances, r.Schedule, r.BookableByAll,
+            .Select(r => new ResourceSummary(r.Id, r.Name, r.GroupId, r.Group, r.Price, r.PriceUnit, r.Instances, r.Schedule, r.BookableByAll,
                 r.Roles.Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
@@ -417,7 +419,8 @@ public sealed class ResourceService(
         to.Name = from.Name;
         to.NormalizedName = from.NormalizedName;
         to.Description = from.Description;
-        to.PricePerHour = from.PricePerHour;
+        to.Price = from.Price;
+        to.PriceUnit = from.PriceUnit;
         to.Instances = from.Instances;
         to.SlotMinutes = from.SlotMinutes;
         to.MinDurationMinutes = from.MinDurationMinutes;

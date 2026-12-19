@@ -7,7 +7,7 @@ Slotter describes what can be booked, when, and by whom, with a few building blo
 | Block | Purpose | Example |
 |---|---|---|
 | [Opening hours](opening-hours.md) | When something is open. | "Workshop hours" Mon–Fri 09:00–18:00 inside "Building", closed on public holidays. |
-| [Resources](resources.md) | What is booked, at which price, in which opening hours and by whom. | "Laser cutter 60 W", €6.00 per hour, bookable in "Workshop hours". |
+| [Resources](resources.md) | What is booked, at which price per hour or per day, in which opening hours and by whom. | "Laser cutter 60 W", €6.00 per hour, bookable in "Workshop hours". |
 | [Resource groups](resource-groups.md) | Order resources and let users book any free resource of a group. | "3D printing" with two identical printers. |
 | [Options](resource-options.md) | Choices made when booking that change the price. | "Material": PLA +€0.50 per hour, own material −€0.50 per hour. |
 | [Roles](roles.md) | Permissions, plus access to resources, option values and [opening hours per role](resources.md#create-or-edit-a-resource). | "Member" may book; "Staff" manages resources and may also book in the evening. |

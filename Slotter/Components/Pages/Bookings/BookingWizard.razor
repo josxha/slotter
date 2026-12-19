@@ -150,7 +150,7 @@
                                 SelectedColor="Color.Primary" Class="mb-2" data-testid="@($"choice-{g}")">
                         @foreach (var resource in selection.Choices ?? [])
                         {
-                            <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {Money(resource.PricePerHour)}/h")"/>
+                            <MudChip T="int" Value="resource.Id" Text="@($"{resource.Name} · {PriceFormat.Format(resource.Price, resource.PriceUnit, App.Value.Currency, L)}")"/>
                         }
                     </MudChipSet>
                     @if (selection.Input() is { } chosen)
@@ -705,5 +705,4 @@
     private IEnumerable<string> GeneralMessages() =>
         (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
 
-    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
 }

@@ -9,9 +9,10 @@ h1:focus {
     max-width: none !important;
 }
 
-/* DurationField: the unit sits at the right edge of the field, next to the arrow, in the select and in its list. */
-.duration-unit .mud-select-input,
-.duration-unit-list .mud-list-item-text {
+/* UnitField (DurationField, PriceField): the unit sits at the right edge of the field, next to the arrow,
+   in the select and in its list. */
+.unit-select .mud-select-input,
+.unit-select-list .mud-list-item-text {
     text-align: right;
 }
 

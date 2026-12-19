@@ -1,0 +1,63 @@
+@typeparam TUnit
+@*
+    A number and a unit in one field (DurationField, PriceField). Built like MudField on MudInputControl, which links the label to
+    the number input; the unit select has no label of its own (aria-label "Unit"). Helper and error text span the whole field.
+    ChildContent renders the number input and gets the input id; its helper id is "{input id}-helper".
+*@
+
+<MudInputControl Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" ForId="@inputId" HelperId="@($"{inputId}-helper")"
+                 Class="@($"mud-field unit-field {Class}")">
+    <InputContent>
+        <div class="@InputClass">
+            <div class="mud-input-slot mud-input-root mud-input-slot-nopadding mud-input-root-text">
+                <div class="d-flex align-end">
+                    @ChildContent(inputId)
+                    <MudSelect T="TUnit" Value="Unit" ValueChanged="UnitChanged" Underline="false" ToStringFunc="UnitName"
+                               Class="unit-select" PopoverClass="unit-select-list"
+                               Style="@($"flex: 0 0 auto; width: {UnitWidth}")" UserAttributes="SelectAttributes">
+                        @foreach (var unit in Units)
+                        {
+                            <MudSelectItem T="TUnit" Value="unit">@UnitName(unit)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+            </div>
+        </div>
+    </InputContent>
+</MudInputControl>
+
+@code {
+    private readonly string inputId = $"unit-field-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<TUnit> Units { get; set; } = [];
+
+    [Parameter] public TUnit Unit { get; set; } = default!;
+
+    [Parameter] public EventCallback<TUnit> UnitChanged { get; set; }
+
+    [Parameter, EditorRequired] public Func<TUnit, string> UnitName { get; set; } = null!;
+
+    /// <summary>Width of the unit select, wide enough for the longest unit name.</summary>
+    [Parameter] public string UnitWidth { get; set; } = "7.5rem";
+
+    /// <summary>Extra attributes of the unit select, e.g. a test id.</summary>
+    [Parameter] public Dictionary<string, object?>? UnitAttributes { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    // UserAttributes replaces the attributes MudSelect would capture, so the aria-label goes in here too.
+    private Dictionary<string, object?> SelectAttributes => new(UnitAttributes ?? []) { ["aria-label"] = L["Field_Unit"].Value };
+
+    private string InputClass => "mud-input mud-input-text mud-input-underline mud-shrink mud-typography-subtitle1"
+                                 + (string.IsNullOrEmpty(Label) ? "" : " mud-input-text-with-label") + (Error ? " mud-input-error" : "");
+}

@@ -25,7 +25,7 @@ public class CatalogRulesTests
     [Fact]
     public void Valid_option_is_normalized()
     {
-        var o = Material(new ResourceOptionValue { Name = " PLA ", PricePerHour = 0.5m }, new ResourceOptionValue { Name = "rPLA" });
+        var o = Material(new ResourceOptionValue { Name = " PLA ", Price = 0.5m }, new ResourceOptionValue { Name = "rPLA" });
         Assert.Empty(ResourceOptionRules.NormalizeAndValidate(o));
         Assert.Equal("Material", o.Name);
         Assert.Equal("MATERIAL", o.NormalizedName);
@@ -51,7 +51,7 @@ public class CatalogRulesTests
     {
         var o = Material(new ResourceOptionValue
         {
-            Name = "Member", PricePerHour = decimal.Parse(price, CultureInfo.InvariantCulture), PriceMode = mode,
+            Name = "Member", Price = decimal.Parse(price, CultureInfo.InvariantCulture), PriceMode = mode,
         });
         Assert.Equal(valid, !ResourceOptionRules.NormalizeAndValidate(o).Any(i => i.Code == ResourceIssueCodes.ValuePriceInvalid));
     }
@@ -62,8 +62,8 @@ public class CatalogRulesTests
         var o = Material(
             new ResourceOptionValue { Name = "PLA" },
             new ResourceOptionValue { Name = " pla " },
-            new ResourceOptionValue { Name = "", PricePerHour = -1m, PriceMode = PriceMode.Replaces },
-            new ResourceOptionValue { Name = new string('x', ResourceOptionValue.NameMaxLength + 1), PricePerHour = 0.001m });
+            new ResourceOptionValue { Name = "", Price = -1m, PriceMode = PriceMode.Replaces },
+            new ResourceOptionValue { Name = new string('x', ResourceOptionValue.NameMaxLength + 1), Price = 0.001m });
         Assert.Equal(
             [
                 (ResourceIssueCodes.ValueNameDuplicate, ResourceFields.Value(1)),

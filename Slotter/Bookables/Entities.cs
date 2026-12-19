@@ -24,6 +24,13 @@ public enum PriceMode
     Replaces,
 }
 
+/// <summary>Unit of a price of a resource or an option value. A day is 24 hours.</summary>
+public enum PriceUnit
+{
+    Hour,
+    Day,
+}
+
 public enum ResourceRoleKind
 {
     /// <summary>Holders have booking access: a booking may be made for them.</summary>
@@ -51,7 +58,10 @@ public class Resource
 
     public string? Description { get; set; }
 
-    public decimal PricePerHour { get; set; }
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
 
     /// <summary>Number of parallel bookings.</summary>
     public int Instances { get; set; } = 1;
@@ -108,7 +118,8 @@ public class Resource
     {
         Name = name,
         Description = Description,
-        PricePerHour = PricePerHour,
+        Price = Price,
+        PriceUnit = PriceUnit,
         Instances = Instances,
         SlotMinutes = SlotMinutes,
         MinDurationMinutes = MinDurationMinutes,
@@ -192,7 +203,8 @@ public class ResourceOption
         Values = Values.Select(v => new ResourceOptionValue
         {
             Name = v.Name,
-            PricePerHour = v.PricePerHour,
+            Price = v.Price,
+            PriceUnit = v.PriceUnit,
             PriceMode = v.PriceMode,
             UsableByAll = v.UsableByAll,
             Roles = v.Roles.Select(r => new ResourceOptionValueRole { RoleId = r.RoleId }).ToList(),
@@ -232,7 +244,10 @@ public class ResourceOptionValue
 
     public string NormalizedName { get; set; } = "";
 
-    public decimal PricePerHour { get; set; }
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
 
     public PriceMode PriceMode { get; set; }
 

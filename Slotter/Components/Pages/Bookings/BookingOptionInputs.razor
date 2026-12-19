@@ -37,5 +37,5 @@
         await OnChanged.InvokeAsync(option);
     }
 
-    private string ValueLabel(ResourceOptionValue value) => OptionValueLabel.Format(value, App.Value.Currency);
+    private string ValueLabel(ResourceOptionValue value) => OptionValueLabel.Format(value, App.Value.Currency, L);
 }

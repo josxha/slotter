@@ -70,7 +70,7 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
     [When(@"^""(\w+)"" books ""([^""]+)"" with ""(\w+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task BooksWithValue(string userName, string resource, string value, string start, string end)
     {
-        var option = await driver.OptionAsync("Material", new ResourceOptionValue { Name = value, PricePerHour = 0.5m, PriceMode = PriceMode.Adds });
+        var option = await driver.OptionAsync("Material", new ResourceOptionValue { Name = value, Price = 0.5m, PriceMode = PriceMode.Adds });
         await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = option }]);
         await using var db = await driver.DbAsync();
         var valueId = db.ResourceOptionValues.Single(v => v.OptionId == option && v.Name == value).Id;

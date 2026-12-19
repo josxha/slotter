@@ -342,9 +342,14 @@ partial class OptionValueBookingRules
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
-                b.Property<decimal>("PricePerHour")
+                b.Property<decimal>("Price")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<string>("PriceUnit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<int>("SlotMinutes")
                     .HasColumnType("integer");
@@ -467,14 +472,19 @@ partial class OptionValueBookingRules
                 b.Property<int>("OptionId")
                     .HasColumnType("integer");
 
+                b.Property<decimal>("Price")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
                 b.Property<string>("PriceMode")
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
-                b.Property<decimal>("PricePerHour")
-                    .HasPrecision(9, 2)
-                    .HasColumnType("numeric(9,2)");
+                b.Property<string>("PriceUnit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<int?>("SlotMinutes")
                     .HasColumnType("integer");
@@ -590,6 +600,10 @@ partial class OptionValueBookingRules
                 b.Property<string>("Note")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<decimal>("PricePerDay")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
 
                 b.Property<decimal>("PricePerHour")
                     .HasPrecision(9, 2)
@@ -853,14 +867,19 @@ partial class OptionValueBookingRules
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<decimal>("Price")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
                 b.Property<string>("PriceMode")
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
-                b.Property<decimal>("PricePerHour")
-                    .HasPrecision(9, 2)
-                    .HasColumnType("numeric(9,2)");
+                b.Property<string>("PriceUnit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<int?>("ValueId")
                     .HasColumnType("integer");

@@ -193,7 +193,64 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task AmountShownAs(string text)
     {
         Assert.Equal(1.5m, _coffeePrice);
-        await Expect(Cell(await driver.PageAsync(), "Coffee machine", "Res_Col_Price")).ToHaveTextAsync(text);
+        // The price follows the amount with its unit, e.g. "1,50 € / Stunde".
+        await Expect(Cell(await driver.PageAsync(), "Coffee machine", "Res_Col_Price")).ToContainTextAsync(text);
+    }
+
+    // --- Price with unit ---
+
+    [Given(@"^((?:""[^""]+"" with price \d+\.\d\d(?: per (?:hour|day))?(?:, | and )?)+)$")]
+    public async Task ResourcesWithPrices(string list)
+    {
+        foreach (Match item in Regex.Matches(list, @"""([^""]+)"" with price (\d+\.\d\d)( per (?:hour|day))?"))
+        {
+            var price = decimal.Parse(item.Groups[2].Value, CultureInfo.InvariantCulture);
+            await driver.CreateResourceAsync(item.Groups[1].Value, configure: r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(item.Groups[3].Value)));
+        }
+    }
+
+    [Given(@"^""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    public async Task HasPrice(string name, decimal price, string unit) =>
+        await driver.CreateResourceAsync(name, configure: r => (r.Price, r.PriceUnit) = (price, Patterns.PriceUnit(unit)));
+
+    [When(@"^the user enters the price (\d+\.\d\d) per (hour|day) for ""([^""]+)"" and saves$")]
+    public async Task EntersPrice(string price, string unit, string name)
+    {
+        await driver.CreateResourceAsync(name);
+        var page = await OpenEditAsync(name);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true }), price);
+        await SelectUnitAsync(page, unit);
+        await SaveSuccessfullyAsync(page);
+    }
+
+    [Then(@"^""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    public async Task HasSavedPrice(string name, decimal price, string unit)
+    {
+        await using var db = await driver.DbAsync();
+        var resource = db.Resources.Single(r => r.Name == name);
+        Assert.Equal((price, Patterns.PriceUnit(unit)), (resource.Price, resource.PriceUnit));
+    }
+
+    [When(@"^the user opens `/resources/new`$")]
+    public async Task OpensNew()
+    {
+        await EnsureCatalogAsync();
+        await driver.ActAsync();
+        await driver.GotoAsync("/resources/new");
+    }
+
+    [Then(@"^the price shows (\d+\.\d\d) per (hour|day)$")]
+    public async Task PriceShows(string price, string unit)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true })).ToHaveValueAsync(price);
+        await Expect(page.GetByTestId("price-unit")).ToHaveValueAsync(driver.Text($"PriceUnit_{Patterns.PriceUnit(unit)}"));
+    }
+
+    private async Task SelectUnitAsync(IPage page, string unit)
+    {
+        await page.GetByTestId("price-unit").ClickAsync();
+        await page.Locator(".mud-popover-open").GetByText(driver.Text($"PriceUnit_{Patterns.PriceUnit(unit)}"), new() { Exact = true }).ClickAsync();
     }
 
     [Then(@"^a success message is shown and the list shows ([\d.]+)$")]
@@ -315,7 +372,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(name, accessRoles: role is null ? null : [role], configure: r =>
         {
             r.GroupId = groupId;
-            r.PricePerHour = price;
+            r.Price = price;
             r.Instances = instances;
         });
         // Price: "5.00" in "€5.00"; the currency format itself is checked by the currency scenarios.

@@ -118,7 +118,7 @@ public sealed class CatalogServiceTests : IDisposable
         await InitAsync();
         var roles = _f.Roles(_scope);
         var resin = (await roles.SaveAsync(Admin, null, "Resin trained", [])).Id!;
-        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", PricePerHour = 0.5m });
+        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA", Price = 0.5m });
 
         var option = (await _options.GetAsync(id))!;
         var plaId = option.Values.Single().Id;
