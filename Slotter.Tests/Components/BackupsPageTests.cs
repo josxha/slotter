@@ -198,6 +198,72 @@ public sealed class BackupsPageTests : PageTestContext
         Assert.DoesNotContain(await ListAsync(), b => b.Kind == BackupKind.BeforeRestore);
     }
 
+    private string PathOf(BackupInfo backup) => Path.Combine(App.Services.GetRequiredService<BackupService>().Directory, backup.FileName);
+
+    [Fact]
+    public async Task Delete_can_be_cancelled_and_reports_a_missing_file()
+    {
+        var backup = await CreateAsync(BackupSection.Roles);
+        var page = RenderPage<BackupsPage>();
+        page.WaitForAssertion(() => page.Find("[data-testid='kind']"));
+        var delete = ClickRowAsync(page, "Delete");
+        await AnswerDialogAsync("Cancel");
+        await delete;
+        Assert.Single(await ListAsync());
+
+        delete = ClickRowAsync(page, "Delete");
+        File.Delete(PathOf(backup));
+        await AnswerDialogAsync("Delete");
+        await delete;
+        page.WaitForAssertion(() => Assert.NotEmpty(Snackbars()));
+        Assert.DoesNotContain("Backup deleted", Snackbars());
+    }
+
+    [Fact]
+    public async Task Preview_and_restore_report_problems()
+    {
+        var backup = await CreateAsync(BackupSection.Roles, BackupSection.EventLog);
+        var page = RenderPage<BackupsPage>();
+        page.WaitForAssertion(() => page.Find("[data-testid='kind']"));
+        var restore = ClickRowAsync(page, "Restore");
+        Dialogs!.WaitForAssertion(() => Dialogs!.Find("[data-testid='section-EventLog']"));
+
+        // The event log has no strategies.
+        await CheckSectionAsync("EventLog");
+        Dialogs!.WaitForAssertion(() => Assert.Equal("2", Dialogs!.Find("[data-testid='preview-EventLog'] td[colspan]").GetAttribute("colspan")));
+        await Dialogs!.InvokeAsync(() => Dialogs!.Find("[data-testid='section-EventLog']").ChangeAsync(new ChangeEventArgs { Value = false }));
+        Dialogs!.WaitForAssertion(() => Assert.Empty(Dialogs!.FindAll("[data-testid='restore-preview']")));
+
+        // A file that is damaged after it was listed.
+        await File.WriteAllTextAsync(PathOf(backup), "not a backup");
+        await CheckSectionAsync("Roles");
+        Dialogs!.WaitForAssertion(() => Assert.NotEmpty(Dialogs!.FindAll(".mud-alert")));
+        Assert.Empty(Dialogs!.FindAll("[data-testid='restore-preview']"));
+        await ClickAsync(Dialogs!, "Cancel");
+        await restore;
+    }
+
+    [Fact]
+    public async Task Failed_restore_is_reported()
+    {
+        var backup = await CreateAsync(BackupSection.Resources);
+        await SetInstancesAsync(3);
+        var page = RenderPage<BackupsPage>();
+        page.WaitForAssertion(() => page.Find("[data-testid='kind']"));
+        var restore = ClickRowAsync(page, "Restore");
+        Dialogs!.WaitForAssertion(() => Dialogs!.Find("[data-testid='section-Resources']"));
+        await CheckSectionAsync("Resources");
+        Dialogs!.WaitForAssertion(() => Dialogs!.Find("[data-testid='preview-Resources']"));
+        await ClickAsync(Dialogs!, "Restore");
+        File.Delete(PathOf(backup));
+        await AnswerDialogAsync("Restore");
+        await restore;
+
+        page.WaitForAssertion(() => Assert.NotEmpty(Snackbars()));
+        Assert.Empty(page.FindAll("[data-testid='restore-outcome']"));
+        Assert.Equal(3, await InstancesAsync());
+    }
+
     [Fact]
     public async Task Upload_and_restore()
     {

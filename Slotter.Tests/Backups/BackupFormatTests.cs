@@ -60,6 +60,52 @@ public sealed class BackupFormatTests
         Assert.Equal("The backup file is damaged.", e.Message);
     }
 
+    private static async Task<MemoryStream> ZipAsync(params (string Name, string Text)[] entries)
+    {
+        var stream = new MemoryStream();
+        await using (var zip = await ZipArchive.CreateAsync(stream, ZipArchiveMode.Create, true, null, default))
+        {
+            foreach (var (name, text) in entries)
+            {
+                await using var writer = new StreamWriter(await zip.CreateEntry(name).OpenAsync(), new UTF8Encoding(false));
+                await writer.WriteAsync(text);
+            }
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("{\"formatVersion\": 1}")]
+    public async Task Missing_or_invalid_manifest_is_damaged(string? manifest)
+    {
+        var stream = manifest is null ? await ZipAsync(("other.txt", "x")) : await ZipAsync((BackupFormat.ManifestEntry, manifest));
+        var e = await Assert.ThrowsAsync<BackupFormatException>(() => BackupFormat.ReadManifestAsync(stream, default));
+        Assert.Equal(BackupProblem.Damaged, e.Problem);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"row\": {}}")]
+    public async Task Invalid_record_line_is_damaged(string line)
+    {
+        var archive = await ArchiveAsync();
+        string manifest;
+        await using (var zip = await ZipArchive.CreateAsync(archive, ZipArchiveMode.Read, true, null, default))
+        {
+            using var reader = new StreamReader(await zip.GetEntry(BackupFormat.ManifestEntry)!.OpenAsync());
+            manifest = await reader.ReadToEndAsync();
+        }
+
+        var stream = await ZipAsync((BackupFormat.ManifestEntry, manifest), (BackupFormat.SectionEntry(BackupSection.Roles), "\n" + line + "\n"));
+        var e = await Assert.ThrowsAsync<BackupFormatException>(async () => await BackupFormat.ReadAsync(stream, [BackupSection.Roles], default).ToListAsync());
+        Assert.Equal(BackupProblem.Damaged, e.Problem);
+    }
+
     [Fact]
     public async Task Not_a_zip_file_is_damaged()
     {

@@ -1,3 +1,7 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +54,50 @@ public sealed class BackupServiceTests : BookingTestBase
     {
         await using var db = await DbAsync();
         await db.Database.ExecuteSqlRawAsync("UPDATE \"InstanceSettings\" SET \"InstanceId\" = {0}", [Guid.NewGuid()]);
+    }
+
+    /// <summary>Changes rows of <paramref name="table"/> in the backup file and updates the section checksums, so the file stays valid.</summary>
+    private async Task RewriteRowsAsync(BackupInfo backup, string table, Action<JsonObject> change)
+    {
+        var path = Path.Combine(_backups.Directory, backup.FileName);
+        var entries = new Dictionary<string, string>();
+        await using (var source = await ZipArchive.CreateAsync(File.OpenRead(path), ZipArchiveMode.Read, false, null))
+        {
+            foreach (var entry in source.Entries)
+            {
+                using var reader = new StreamReader(await entry.OpenAsync());
+                entries[entry.FullName] = await reader.ReadToEndAsync();
+            }
+        }
+
+        static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        var manifest = entries[BackupFormat.ManifestEntry];
+        foreach (var name in entries.Keys.Where(n => n != BackupFormat.ManifestEntry).ToList())
+        {
+            var lines = entries[name].Split('\n').Select(line =>
+            {
+                if (line.Length == 0 || JsonNode.Parse(line) is not JsonObject node || node["table"]!.GetValue<string>() != table)
+                {
+                    return line;
+                }
+
+                change(node["row"]!.AsObject());
+                return node.ToJsonString();
+            });
+            var text = string.Join('\n', lines);
+            manifest = manifest.Replace(Hash(entries[name]), Hash(text));
+            entries[name] = text;
+        }
+
+        entries[BackupFormat.ManifestEntry] = manifest;
+        await using (var target = await ZipArchive.CreateAsync(File.Create(path), ZipArchiveMode.Create, false, null))
+        {
+            foreach (var (name, text) in entries)
+            {
+                await using var writer = new StreamWriter(await target.CreateEntry(name).OpenAsync(), new UTF8Encoding(false));
+                await writer.WriteAsync(text);
+            }
+        }
     }
 
     private async Task<int> BlockAsync(int resource, DateTime start, string reason)
@@ -306,6 +354,111 @@ public sealed class BackupServiceTests : BookingTestBase
         var preview = await PreviewAsync(backup, BackupSection.Resources);
         Assert.Equal(1, preview.OnlyInSystem);
         Assert.Equal(2, preview.Cascaded![BackupSection.Bookings]);
+    }
+
+    [Fact]
+    public async Task Reference_to_a_missing_record_fails_preview_and_restore()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var booking = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var backup = await CreateAsync();
+        await RewriteRowsAsync(backup, "Bookings", row => row["ResourceId"] = 999999);
+        await using (var db = await DbAsync())
+        {
+            await db.Bookings.Where(b => b.Id == booking).ExecuteDeleteAsync();
+        }
+
+        var preview = await _backups.PreviewAsync(Admin, backup.FileName, [BackupSection.Bookings]);
+        Assert.Equal(BackupProblem.RecordFailed, preview.Problem);
+        var restore = await _backups.RestoreAsync(Admin, backup.FileName, Request([BackupSection.Bookings]));
+        Assert.Equal(BackupProblem.RecordFailed, restore.Problem);
+        Assert.Contains("refers to a missing Resources record", restore.Message);
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal(0, await db.Bookings.CountAsync());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Invalid_value_fails_the_restore_and_names_the_record(bool existing)
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var blocked = await BlockAsync(laser, At(Monday, "08:00"), "Maintenance");
+        var backup = await CreateAsync(BackupSection.BlockedTimes);
+        await RewriteRowsAsync(backup, "BlockedTimes", row =>
+        {
+            row["Start"] = "not a time";
+            row["Reason"] = "Changed";
+        });
+        if (!existing)
+        {
+            await using var db = await DbAsync();
+            await db.BlockedTimes.Where(b => b.Id == blocked).ExecuteDeleteAsync();
+        }
+
+        var result = await _backups.RestoreAsync(Admin, backup.FileName, Request([BackupSection.BlockedTimes], preferBackup: true));
+        Assert.Equal(BackupProblem.RecordFailed, result.Problem);
+        Assert.Contains("BlockedTimes \"Changed\" cannot be restored", result.Message);
+    }
+
+    [Fact]
+    public async Task Unknown_files_and_empty_selections_are_rejected()
+    {
+        await InitAsync();
+        Assert.Equal(BackupProblem.NoSections, (await _backups.CreateAsync(Admin, [], false)).Problem);
+        Assert.Equal(BackupProblem.NotFound, (await _backups.DeleteAsync(Admin, "slotter-missing.zip")).Problem);
+        Assert.Equal(BackupProblem.NotFound, (await _backups.PreviewAsync(Admin, "../etc/passwd", [BackupSection.Roles])).Problem);
+        Assert.Equal(BackupProblem.NotFound, (await _backups.RestoreAsync(Admin, "slotter-missing.zip", Request([BackupSection.Roles]))).Problem);
+        Assert.Equal(BackupProblem.NotPermitted, (await _backups.UploadAsync(P(Jdoe), new MemoryStream([1, 2, 3]), null)).Problem);
+        Assert.Equal(BackupProblem.Damaged, (await _backups.UploadAsync(Admin, new MemoryStream("not a backup"u8.ToArray()), null)).Problem);
+        Assert.Empty((await _backups.ListAsync(Admin)).Value!);
+    }
+
+    [Fact]
+    public async Task Upload_over_the_limit_is_rejected_and_leaves_no_file()
+    {
+        await InitAsync();
+        var options = Scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<BackupOptions>>().Value;
+        var limit = options.MaxUploadMegabytes;
+        options.MaxUploadMegabytes = 1;
+        try
+        {
+            var result = await _backups.UploadAsync(Admin, new MemoryStream(new byte[1024 * 1024 + 1]), null);
+            Assert.Equal(BackupProblem.TooLarge, result.Problem);
+            Assert.Empty(System.IO.Directory.Exists(_backups.Directory) ? System.IO.Directory.GetFiles(_backups.Directory) : []);
+        }
+        finally
+        {
+            options.MaxUploadMegabytes = limit;
+        }
+    }
+
+    [Fact]
+    public async Task Restore_without_an_active_administrator_is_rejected()
+    {
+        await InitAsync();
+        await using (var db = await DbAsync())
+        {
+            await db.Users.ExecuteUpdateAsync(u => u.SetProperty(x => x.IsDeactivated, true));
+        }
+
+        var backup = await CreateAsync();
+        await using (var db = await DbAsync())
+        {
+            await db.Users.ExecuteUpdateAsync(u => u.SetProperty(x => x.IsDeactivated, false));
+        }
+
+        var result = await _backups.RestoreAsSystemAsync(Path.Combine(_backups.Directory, backup.FileName),
+            Request([BackupSection.Users], preferBackup: true), default);
+        Assert.Equal(BackupProblem.NoAdministrator, result.Problem);
+        await using (var db = await DbAsync())
+        {
+            Assert.False(await db.Users.AnyAsync(u => u.IsDeactivated));
+        }
     }
 
     [Fact]
