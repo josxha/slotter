@@ -88,7 +88,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             {
                 DayOfWeek = day,
                 StartMinute = (int)TimeSpan.Parse(start).TotalMinutes,
-                EndMinute = (int)TimeSpan.Parse(end).TotalMinutes,
+                EndMinute = end == "24:00" ? TimeWindow.MinutesPerDay : (int)TimeSpan.Parse(end).TotalMinutes,
             });
         }
 
@@ -195,6 +195,17 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     {
         Assert.NotEqual(0, 1440 % minutes);
         ExpectRejected(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes);
+    }
+
+    [Then(@"^the save succeeds$")]
+    public void SaveSucceeds() => Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+
+    [Given(@"^""([^""]+)"" with slot length (\d+) minutes and ""Lab"" open every day 00:00–24:00$")]
+    public async Task OpenAllDay(string resource, int slot)
+    {
+        var lab = await driver.CreateScheduleAsync(Hours("Lab", Enum.GetValues<DayOfWeek>(), "00:00", "24:00"));
+        await ResourceAsync(resource, r => (r.SlotMinutes, r.DefaultScheduleId) = (slot, lab));
+        await UserAsync("anna", Permissions.BookResources);
     }
 
     [When(@"^a resource with slot length (\d+) minutes is saved with minimum duration (\d+) minutes$")]
@@ -316,6 +327,9 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
                 break;
             case "No hourly price left after replacing":
                 await WithPrice("Sewing machine", 0.50m, " per hour", @" and ""Lending"" 5.00 per day (replaces)");
+                break;
+            case "Day slots start at midnight":
+                await OpenAllDay("Sewing machine", 1440);
                 break;
             default:
                 throw new PendingStepException($"\"the same resource\" is not arranged for \"{scenario.ScenarioInfo.Title}\".");

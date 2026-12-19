@@ -13,14 +13,16 @@ public class CopyAsNewTests
     private static string[] Properties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.Name).Order().ToArray();
 
-    /// <summary>Copied: taken from the original. Not copied: keys, links to the original, normalized names and navigations.</summary>
+    /// <summary>
+    /// Copied: taken from the original. Not copied: keys, links to the original, normalized names, navigations and input-only lists.
+    /// </summary>
     public static TheoryData<Type, string[], string[]> CopiedTypes => new()
     {
         {
             typeof(Resource),
             ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "BookingFields"],
-            ["Id", "NormalizedName", "DefaultSchedule", "Group"]
+            ["Id", "NormalizedName", "DefaultSchedule", "Group", "NewOptions"]
         },
         { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
         { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },

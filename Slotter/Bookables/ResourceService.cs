@@ -130,7 +130,10 @@ public sealed class ResourceService(
         return schedules.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>Creates (<see cref="Resource.Id"/> = 0) or updates a resource; child collections are replaced.</summary>
+    /// <summary>
+    /// Creates (<see cref="Resource.Id"/> = 0) or updates a resource; child collections are replaced. <see cref="Resource.NewOptions"/>
+    /// are created and assigned in the same transaction.
+    /// </summary>
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
         var issues = ResourceRules.NormalizeAndValidate(input);
@@ -151,6 +154,11 @@ public sealed class ResourceService(
         if (await MissingReferenceAsync(db, input, ct) is { } missing)
         {
             return missing;
+        }
+
+        if (await NewOptionDuplicateAsync(db, input, ct) is { } duplicateOption)
+        {
+            return duplicateOption;
         }
 
         var optionIds = input.Options.Select(o => o.OptionId).ToList();
@@ -186,6 +194,13 @@ public sealed class ResourceService(
 
         Copy(input, entity);
         db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
+        // ResourceRules has trimmed and validated the new options.
+        var created = input.NewOptions.Select(n => n.ToOption()).ToList();
+        foreach (var option in created)
+        {
+            entity.Options.Add(new ResourceOptionAssignment { Option = option });
+        }
+
         try
         {
             await db.SaveChangesAsync(ct);
@@ -206,7 +221,17 @@ public sealed class ResourceService(
                 return missingNow;
             }
 
+            if (await NewOptionDuplicateAsync(check, input, ct) is { } duplicateNow)
+            {
+                return duplicateNow;
+            }
+
             throw;
+        }
+
+        foreach (var option in created)
+        {
+            await events.RecordAsync(ResourceOptionService.OptionEvent(actor, EventTypes.Resources.OptionCreated, option));
         }
 
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.Created : EventTypes.Resources.Changed, entity);
@@ -362,6 +387,20 @@ public sealed class ResourceService(
         }
 
         return null;
+    }
+
+    /// <summary>Error at the row of the first new option whose name an option already has, otherwise null.</summary>
+    private static async Task<ResourceResult?> NewOptionDuplicateAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
+    {
+        if (input.NewOptions.Count == 0)
+        {
+            return null;
+        }
+
+        var names = input.NewOptions.Select(o => Resource.Normalize(o.Name)).ToList();
+        var used = (await db.ResourceOptions.Where(o => names.Contains(o.NormalizedName)).Select(o => o.NormalizedName).ToListAsync(ct)).ToHashSet();
+        var index = names.FindIndex(used.Contains);
+        return index < 0 ? null : ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(index), input.NewOptions[index].Name);
     }
 
     private static void Copy(Resource from, Resource to)

@@ -1417,13 +1417,13 @@
     <value>Number of parallel bookings</value>
   </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
-    <value>Slot length (minutes)</value>
+    <value>Slot length</value>
   </data>
   <data name="Res_Form_SlotMinutesHelp" xml:space="preserve">
     <value>Bookings start and end on this grid</value>
   </data>
   <data name="Res_Form_MinDuration" xml:space="preserve">
-    <value>Minimum duration (minutes)</value>
+    <value>Minimum duration</value>
   </data>
   <data name="Res_Form_MinDurationHelp" xml:space="preserve">
     <value>Empty = one slot</value>
@@ -1522,10 +1522,10 @@
     <value>Enter a number from {0} to {1}.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
-    <value>Enter {0} to {1} minutes that divide a day evenly (e.g. 15, 30, 60).</value>
+    <value>Enter {0} to {1} that divide a day evenly (e.g. 15 minutes, 2 hours, 1 day).</value>
   </data>
   <data name="Res_Err_MinDurationInvalid" xml:space="preserve">
-    <value>Enter a multiple of the slot length ({0} minutes).</value>
+    <value>Enter a multiple of the slot length ({0}).</value>
   </data>
   <data name="Res_Err_ScheduleRequired" xml:space="preserve">
     <value>Select opening hours.</value>
@@ -1709,7 +1709,7 @@ If it was not you, you can ignore this email.</value>
     <value>No options. Bookings need no choice.</value>
   </data>
   <data name="Res_Form_NoOptionsDefined" xml:space="preserve">
-    <value>No options defined yet. Create them under Options.</value>
+    <value>No options defined yet. Create one with "New option".</value>
   </data>
   <data name="Res_Form_Option" xml:space="preserve">
     <value>Option</value>
@@ -2153,7 +2153,7 @@ If it was not you, you can ignore this email.</value>
     <value>Name</value>
   </data>
   <data name="Res_Err_CancellationDeadlineInvalid" xml:space="preserve">
-    <value>Enter minutes from {0} to {1}, or leave empty.</value>
+    <value>Enter at most {0}, or leave empty.</value>
   </data>
   <data name="Booking_Problem_ResourceNotFound" xml:space="preserve">
     <value>A selected resource no longer exists.</value>
@@ -2334,10 +2334,10 @@ your booking was cancelled.
     <value>Bookings</value>
   </data>
   <data name="Res_Form_CancellationDeadline" xml:space="preserve">
-    <value>Cancellation deadline (minutes)</value>
+    <value>Cancellation deadline</value>
   </data>
   <data name="Res_Form_CancellationDeadlineHelp" xml:space="preserve">
-    <value>Users can cancel their own bookings until this many minutes before the start. Empty: users cannot cancel.</value>
+    <value>Users can cancel their own bookings until this long before the start. Empty: users cannot cancel.</value>
   </data>
   <data name="Res_Delete_ConfirmBookings" xml:space="preserve">
     <value>Delete "{0}"? {1} booking(s) with this resource will be deleted or lose this resource. Users of upcoming bookings are notified by email.</value>
@@ -3875,6 +3875,51 @@ this is a reminder of an event you registered for.
   <data name="Home_Kind_Open" xml:space="preserve">
     <value>Open for registration</value>
   </data>
+  <data name="Duration_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="TimeUnit_Minutes" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="TimeUnit_Hours" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="TimeUnit_Days" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Duration_Minutes_One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Duration_Minutes_Other" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Duration_Hours_One" xml:space="preserve">
+    <value>{0} hour</value>
+  </data>
+  <data name="Duration_Hours_Other" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Duration_Days_One" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Duration_Days_Other" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Res_Form_NewOption" xml:space="preserve">
+    <value>New option</value>
+  </data>
+  <data name="Res_Form_NewOptionName" xml:space="preserve">
+    <value>Option name</value>
+  </data>
+  <data name="Res_Form_NewOptionValues" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="Res_Form_NewOptionValuesHelp" xml:space="preserve">
+    <value>Press Enter after each value. Created on save with price 0, usable by all; change this on the option page.</value>
+  </data>
+  <data name="Res_Form_OpenOption" xml:space="preserve">
+    <value>Open option page</value>
+  </data>
   <data name="Permission_CompleteBookings" xml:space="preserve">
     <value>Complete bookings</value>
   </data>
@@ -4033,21 +4078,21 @@ this is a reminder of an event you registered for.
   </data>
   <data name="EventValue_NotPaid" xml:space="preserve">
     <value>not paid</value>
-    </data>
+  </data>
   <data name="Res_Form_BufferBefore" xml:space="preserve">
-    <value>Buffer before (minutes)</value>
+    <value>Buffer before</value>
   </data>
   <data name="Res_Form_BufferBeforeHelp" xml:space="preserve">
     <value>Kept free before each booking, e.g. for setup.</value>
   </data>
   <data name="Res_Form_BufferAfter" xml:space="preserve">
-    <value>Buffer after (minutes)</value>
+    <value>Buffer after</value>
   </data>
   <data name="Res_Form_BufferAfterHelp" xml:space="preserve">
     <value>Kept free after each booking, e.g. for cooling or cleaning.</value>
   </data>
   <data name="Res_Err_BufferInvalid" xml:space="preserve">
-    <value>Enter minutes from 0 to {0} on the slot grid ({1} minutes).</value>
+    <value>Enter 0 to {0} on the slot grid ({1}).</value>
   </data>
   <data name="Permission_IgnoreBufferTimes" xml:space="preserve">
     <value>Ignore buffer times</value>

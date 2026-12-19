@@ -235,7 +235,10 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
     private static Task<bool> IsDuplicateAsync(ApplicationDbContext db, ResourceOption input, CancellationToken ct) =>
         db.ResourceOptions.AnyAsync(o => o.NormalizedName == input.NormalizedName && o.Id != input.Id, ct);
 
-    private Task RecordAsync(ClaimsPrincipal actor, string type, ResourceOption option) =>
-        events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, type, EventActor.From(actor),
-            new EventSubject(SubjectTypes.ResourceOption, option.Id.ToString(CultureInfo.InvariantCulture), option.Name)));
+    private Task RecordAsync(ClaimsPrincipal actor, string type, ResourceOption option) => events.RecordAsync(OptionEvent(actor, type, option));
+
+    /// <summary>Event of type <paramref name="type"/> with the saved <paramref name="option"/> as subject.</summary>
+    internal static EventRecord OptionEvent(ClaimsPrincipal actor, string type, ResourceOption option) =>
+        new(EventLevel.Information, EventCategory.Resources, type, EventActor.From(actor),
+            new EventSubject(SubjectTypes.ResourceOption, option.Id.ToString(CultureInfo.InvariantCulture), option.Name));
 }

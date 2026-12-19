@@ -201,6 +201,56 @@ public sealed class ResourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task New_option_is_created_and_assigned_with_the_resource()
+    {
+        await InitAsync();
+        var id = await SaveAsync(New("Laser cutter"));
+        var r = (await _service.GetAsync(id))!;
+        r.Price = 6m;
+        r.NewOptions = [new NewResourceOption { Name = "Material", Values = ["Wood", "Acrylic"] }];
+        Assert.True((await _service.SaveAsync(Admin, r)).Succeeded);
+
+        var saved = (await _service.GetAsync(id))!;
+        Assert.Equal(6m, saved.Price);
+        var assignment = Assert.Single(saved.Options);
+        Assert.False(assignment.Required);
+        Assert.Equal("Material", assignment.Option!.Name);
+        Assert.Equal([("Wood", 0m, true), ("Acrylic", 0m, true)],
+            assignment.Option.Values.Select(v => (v.Name, v.Price, v.UsableByAll)));
+        Assert.Contains(await _f.EventsAsync(), e => e.Type == EventTypes.Resources.OptionCreated && e.SubjectName == "Material");
+    }
+
+    [Fact]
+    public async Task New_option_with_a_used_name_rejects_the_whole_save()
+    {
+        await InitAsync();
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" });
+        var id = await SaveAsync(New("Laser cutter"));
+        var r = (await _service.GetAsync(id))!;
+        r.Price = 6m;
+        r.NewOptions = [new NewResourceOption { Name = "Colour", Values = ["Red"] }, new NewResourceOption { Name = " material ", Values = ["Wood"] }];
+        var result = await _service.SaveAsync(Admin, r);
+
+        Assert.Equal((ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(1)), (result.Errors.Single().Code, result.Errors.Single().Field));
+        var saved = (await _service.GetAsync(id))!;
+        Assert.Equal(5m, saved.Price);
+        Assert.Empty(saved.Options);
+        var options = _scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        Assert.Equal([material], (await options.GetAllAsync()).Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task New_option_without_value_is_rejected()
+    {
+        await InitAsync();
+        var r = New("Laser cutter");
+        r.NewOptions = [new NewResourceOption { Name = "Material" }];
+        var result = await _service.SaveAsync(Admin, r);
+        Assert.Equal((ResourceIssueCodes.ValuesMissing, ResourceFields.NewOption(0)), (result.Errors.Single().Code, result.Errors.Single().Field));
+        Assert.Empty(await _service.GetAllAsync());
+    }
+
+    [Fact]
     public async Task Duplicate_name_is_rejected()
     {
         await InitAsync();

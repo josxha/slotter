@@ -244,6 +244,25 @@ public sealed class CalendarLayoutTests
     }
 
     [Fact]
+    public void Day_slot_needs_the_whole_day_shown_and_open()
+    {
+        var day = Monday.AddDays(1);
+        IReadOnlyList<TimeWindow> allDay = [W("00:00", "24:00")];
+
+        Assert.Equal([Monday], CalendarLayout.Slots(Monday, day, 1440));
+        Assert.Empty(CalendarLayout.Slots(At("08:00"), day, 1440));
+        Assert.True(CalendarLayout.IsFree(Monday, 1440, 1, allDay, [], At("13:00"))); // running
+        Assert.False(CalendarLayout.IsFree(Monday, 1440, 1, [W("08:00", "24:00")], [], At("07:00")));
+        Assert.False(CalendarLayout.IsFree(Monday, 1440, 1, allDay, [new(At("13:00"), At("14:00"))], At("07:00")));
+        // A buffer of one day after Sunday's loan takes Monday.
+        Assert.False(CalendarLayout.IsFree(Monday, 1440, 1, allDay, [new(Monday.AddDays(-1), Monday)], At("07:00"), bufferAfter: 1440));
+
+        var resource = new CalendarResource(1, "Sewing machine", null, null, 1, 1440, 1440, true, [], false, [], [Monday], [true], []);
+        Assert.Equal((Monday, day), CalendarLayout.Selection(resource, 0, 0));
+        Assert.Null(CalendarLayout.Selection(resource with { MinDurationMinutes = 2880 }, 0, 0)); // two days do not fit one day's grid
+    }
+
+    [Fact]
     public void Highlights_are_clipped_to_the_shown_range()
     {
         var windows = new ColoredWindows("Lab", ScheduleColor.Green, [new TimeWindow(8 * 60, 12 * 60), new TimeWindow(19 * 60, 22 * 60)]);

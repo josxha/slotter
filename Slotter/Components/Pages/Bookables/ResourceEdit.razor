@@ -45,29 +45,31 @@ else if (resource is not null)
                                          Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.SlotMinutes" Label="@L["Res_Form_SlotMinutes"]" HelperText="@L["Res_Form_SlotMinutesHelp"]"
-                                         Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
+                        <DurationField Minutes="resource.SlotMinutes" MinutesChanged="m => resource.SlotMinutes = m ?? 0" EmptyValue="0"
+                                       Label="@L["Res_Form_SlotMinutes"]"
+                                       HelperText="@L["Res_Form_SlotMinutesHelp"]"
+                                       Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int?" @bind-Value="resource.MinDurationMinutes" Label="@L["Res_Form_MinDuration"]"
-                                         HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
-                                         Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
+                        <DurationField @bind-Minutes="resource.MinDurationMinutes" EmptyUnit="SlotUnit" Label="@L["Res_Form_MinDuration"]"
+                                       HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
+                                       Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <DurationField @bind-Minutes="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
+                                       HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true"
+                                       Error="@HasError(ResourceFields.CancellationDeadline)"
+                                       ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int?" @bind-Value="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
-                                         HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true" Min="0"
-                                         Max="Resource.MaxCancellationDeadlineMinutes"
-                                         Error="@HasError(ResourceFields.CancellationDeadline)" ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
+                        <DurationField Minutes="resource.BufferBeforeMinutes" MinutesChanged="m => resource.BufferBeforeMinutes = m ?? 0" EmptyValue="0"
+                                       Label="@L["Res_Form_BufferBefore"]" HelperText="@L["Res_Form_BufferBeforeHelp"]"
+                                       Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
                     </MudItem>
                     <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.BufferBeforeMinutes" Label="@L["Res_Form_BufferBefore"]"
-                                         HelperText="@L["Res_Form_BufferBeforeHelp"]" Min="0" Max="Resource.MaxBufferMinutes"
-                                         Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <MudNumericField T="int" @bind-Value="resource.BufferAfterMinutes" Label="@L["Res_Form_BufferAfter"]"
-                                         HelperText="@L["Res_Form_BufferAfterHelp"]" Min="0" Max="Resource.MaxBufferMinutes"
-                                         Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
+                        <DurationField Minutes="resource.BufferAfterMinutes" MinutesChanged="m => resource.BufferAfterMinutes = m ?? 0" EmptyValue="0"
+                                       Label="@L["Res_Form_BufferAfter"]" HelperText="@L["Res_Form_BufferAfterHelp"]"
+                                       Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
                     </MudItem>
                 </MudGrid>
             </MudStack>
@@ -161,12 +163,13 @@ else if (resource is not null)
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
                 <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Options"]</MudText>
                 <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddOption" Disabled="options.Count == 0">@L["Res_Form_AddOption"]</MudButton>
+                <MudButton StartIcon="@Icons.Material.Filled.AddCircleOutline" OnClick="() => newOptions.Add()">@L["Res_Form_NewOption"]</MudButton>
             </MudStack>
-            @if (options.Count == 0)
+            @if (options.Count == 0 && resource.NewOptions.Count == 0)
             {
                 <MudText>@L["Res_Form_NoOptionsDefined"]</MudText>
             }
-            else if (resource.Options.Count == 0)
+            else if (resource.Options.Count == 0 && resource.NewOptions.Count == 0)
             {
                 <MudText>@L["Res_Form_NoOptions"]</MudText>
             }
@@ -175,7 +178,7 @@ else if (resource is not null)
                 var index = i;
                 var assignment = resource.Options[i];
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="7">
+                    <MudItem xs="12" sm="6">
                         <MudSelect T="int" @bind-Value="assignment.OptionId" Label="@L["Res_Form_Option"]" ToStringFunc="OptionName">
                             @foreach (var option in options)
                             {
@@ -186,7 +189,13 @@ else if (resource is not null)
                     <MudItem xs="10" sm="4" Class="d-flex align-center">
                         <MudCheckBox T="bool" @bind-Value="assignment.Required" Color="Color.Primary" Label="@L["Res_Form_OptionRequired"]"/>
                     </MudItem>
-                    <MudItem xs="2" sm="1" Class="d-flex align-center">
+                    <MudItem xs="2" sm="2" Class="d-flex align-center justify-end">
+                        @if (assignment.OptionId > 0)
+                        {
+                            <MudIconButton Href="@($"resource-options/{assignment.OptionId}")" Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small"
+                                           Target="_blank" Rel="noopener"
+                                           aria-label="@L["Res_Form_OpenOption"]"/>
+                        }
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
                                        OnClick="() => RemoveOption(index)"/>
                     </MudItem>
@@ -195,6 +204,35 @@ else if (resource is not null)
                 {
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
                 }
+            }
+            @for (var i = 0; i < newOptions.Rows.Count; i++)
+            {
+                var index = i;
+                var row = newOptions.Rows[i];
+                <div class="new-option mt-2">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudTextField @bind-Value="row.Name" Label="@L["Res_Form_NewOptionName"]" MaxLength="ResourceOption.NameMaxLength"/>
+                        </MudItem>
+                        <MudItem xs="10" sm="7">
+                            <MudTextField T="string" Value="@newOptions.Pending(row)" ValueChanged="v => newOptions.SetPending(row, v)" Immediate="true"
+                                          Label="@L["Res_Form_NewOptionValues"]" HelperText="@L["Res_Form_NewOptionValuesHelp"]"
+                                          MaxLength="ResourceOptionValue.NameMaxLength" OnKeyDown="e => CommitOnEnter(e, row)"/>
+                            @foreach (var value in row.Values)
+                            {
+                                <MudChip T="string" Text="@value" Size="Size.Small" OnClose="_ => row.Values.Remove(value)"/>
+                            }
+                        </MudItem>
+                        <MudItem xs="2" sm="1" Class="d-flex align-center">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                           OnClick="() => { newOptions.Remove(index); ClearRowErrors(ResourceFields.NewOptionPrefix); }"/>
+                        </MudItem>
+                    </MudGrid>
+                    @foreach (var message in Messages(ResourceFields.NewOption(index)))
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                    }
+                </div>
             }
             @foreach (var message in Messages(ResourceFields.Options))
             {
@@ -244,6 +282,7 @@ else if (resource is not null)
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
     private List<ResourceIssue> errors = [];
+    private NewOptionRows newOptions = new([]);
     private List<FieldModel> fields = [];
     private bool notFound;
     private bool saving;
@@ -277,6 +316,7 @@ else if (resource is not null)
         }
 
         accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
+        newOptions = new NewOptionRows(resource?.NewOptions ?? []);
         fields = resource?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
     }
@@ -286,6 +326,7 @@ else if (resource is not null)
         saving = true;
         try
         {
+            newOptions.CommitAll();
             resource!.Roles = (resource.BookableByAll ? [] : accessRoles)
                 .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
                 .ToList();
@@ -320,6 +361,9 @@ else if (resource is not null)
     private string RoleNames(IEnumerable<string> ids) =>
         string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
 
+    /// <summary>Unit of an empty minimum duration: the unit the slot length is shown in.</summary>
+    private TimeUnit SlotUnit => TimeUnits.Split(resource!.SlotMinutes).Unit;
+
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 
     private string? ErrorText(string field) => string.Join(" ", Messages(field));
@@ -345,6 +389,14 @@ else if (resource is not null)
     {
         resource!.Options.RemoveAt(index);
         ClearRowErrors(ResourceFields.OptionPrefix);
+    }
+
+    private void CommitOnEnter(KeyboardEventArgs e, NewResourceOption row)
+    {
+        if (e.Key == "Enter")
+        {
+            newOptions.Commit(row);
+        }
     }
 
     private void ClearFieldErrors() =>
