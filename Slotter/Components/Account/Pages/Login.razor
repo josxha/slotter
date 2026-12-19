@@ -3,9 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.Extensions.Options
 @using Slotter.Authentication
-@using Slotter.Configuration
 @using Slotter.Data
 @using Slotter.EventLog
 
@@ -16,43 +14,53 @@
 @inject IdentityRedirectManager RedirectManager
 @inject LdapAuthenticator LdapAuthenticator
 @inject LdapUserSync LdapUserSync
-@inject IOptions<AccountOptions> Accounts
+@inject SignInModes Modes
 
 <AppPageTitle Title="@L["Login_Title"]"/>
 
 <MudText Typo="Typo.h4" GutterBottom="true">@L["Login_Title"]</MudText>
 <MudGrid>
-    <MudItem xs="12" md="6">
-        <MudPaper Elevation="1" Class="pa-6">
-            <StatusMessage Message="@errorMessage"/>
-            <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
-                <DataAnnotationsValidator/>
-                <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_LocalAccount"]</MudText>
-                <MudStaticTextField @bind-Value="Input.UserName" For="() => Input.UserName"
-                                    Label="@L["Field_UserNameOrEmail"]" Variant="Variant.Outlined" Class="mb-3"
-                                    autocomplete="username" aria-required="true"/>
-                <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
-                                    InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
-                                    autocomplete="current-password" aria-required="true"/>
-                <MudStaticCheckBox @bind-Value="Input.RememberMe" Color="Color.Primary">@L["Login_RememberMe"]</MudStaticCheckBox>
-                <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-3">
-                    @L["Login_Submit"]
-                </MudStaticButton>
-                <MudStack Spacing="1" Class="mt-6">
-                    <MudLink Href="account/forgot-password">@L["Login_ForgotPassword"]</MudLink>
-                    @if (Accounts.Value.AllowRegistration)
+    @if (Modes.ShowsPasswordForm)
+    {
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-6">
+                <StatusMessage Message="@errorMessage"/>
+                <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
+                    <DataAnnotationsValidator/>
+                    <MudText Typo="Typo.h6" GutterBottom="true">@L[Modes.LocalSignInAllowed ? "Login_LocalAccount" : "Login_DirectoryAccount"]</MudText>
+                    <MudStaticTextField @bind-Value="Input.UserName" For="() => Input.UserName"
+                                        Label="@L["Field_UserNameOrEmail"]" Variant="Variant.Outlined" Class="mb-3"
+                                        autocomplete="username" aria-required="true"/>
+                    <MudStaticTextField @bind-Value="Input.Password" For="() => Input.Password" Label="@L["Field_Password"]"
+                                        InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3"
+                                        autocomplete="current-password" aria-required="true"/>
+                    <MudStaticCheckBox @bind-Value="Input.RememberMe" Color="Color.Primary">@L["Login_RememberMe"]</MudStaticCheckBox>
+                    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-3">
+                        @L["Login_Submit"]
+                    </MudStaticButton>
+                    @if (Modes.LocalSignInAllowed)
                     {
-                        <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
-                        <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
+                        <MudStack Spacing="1" Class="mt-6">
+                            <MudLink Href="account/forgot-password">@L["Login_ForgotPassword"]</MudLink>
+                            @if (Modes.RegistrationAllowed)
+                            {
+                                <MudLink Href="@(NavigationManager.GetUriWithQueryParameters("account/register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["Login_RegisterNewUser"]</MudLink>
+                                <MudLink Href="account/resend-email-confirmation">@L["Login_ResendConfirmation"]</MudLink>
+                            }
+                        </MudStack>
                     }
-                </MudStack>
-            </EditForm>
-        </MudPaper>
-    </MudItem>
+                </EditForm>
+            </MudPaper>
+        </MudItem>
+    }
     @if (hasExternalLogins)
     {
         <MudItem xs="12" md="6">
             <MudPaper Elevation="1" Class="pa-6">
+                @if (!Modes.ShowsPasswordForm)
+                {
+                    <StatusMessage Message="@errorMessage"/>
+                }
                 <MudText Typo="Typo.h6" GutterBottom="true">@L["Login_ExternalService"]</MudText>
                 <ExternalLoginPicker/>
             </MudPaper>
@@ -116,12 +124,19 @@
                     await SignInLdapUser(ldap.User!);
                     return;
                 case LdapAuthStatus.InvalidCredentials or LdapAuthStatus.NotInRequiredGroup:
-                case LdapAuthStatus.UserNotFound when !LdapAuthenticator.FallbackToLocalWhenUserNotFound:
+                case LdapAuthStatus.UserNotFound when !LdapAuthenticator.FallbackToLocalWhenUserNotFound || !Modes.LocalSignInAllowed:
                     await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Ldap, SignInFailureReasons.LdapRejected);
                     errorMessage = L["Login_Invalid"];
                     return;
             }
             // User not in the directory or directory unreachable: try the local account.
+        }
+
+        if (!Modes.LocalSignInAllowed)
+        {
+            await SignInManager.RecordSignInFailedAsync(Input.UserName, SignInMethods.Local, SignInFailureReasons.LocalSignInDisabled);
+            errorMessage = L["Login_Invalid"];
+            return;
         }
 
         // This doesn't count login failures towards account lockout

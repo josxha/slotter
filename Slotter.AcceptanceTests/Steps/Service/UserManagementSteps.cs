@@ -158,6 +158,17 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
         Assert.True(await CanSignInAsync(userName, SlotterDriver.Password));
     }
 
+    /// <summary>A local account created outside user management, e.g. before local sign-in was turned off.</summary>
+    [Given(@"^the local account ""ben"" with email ""ben@example.org""$")]
+    public async Task LocalBen() => _ben = (await driver.CreateUserAsync("ben", [], act: false)).Id;
+
+    [Then(@"^no account ""(\w+)"" exists$")]
+    public async Task NoAccount(string userName)
+    {
+        Assert.False(Last.Succeeded);
+        Assert.Null(await FindAsync(userName));
+    }
+
     [Given(@"^an account with email ""([^""]+)""$")]
     public async Task AccountWithEmail(string email) => await BenAsync();
 

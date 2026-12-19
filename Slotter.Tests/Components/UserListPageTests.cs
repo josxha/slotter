@@ -1,6 +1,9 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Slotter.Authorization;
+using Slotter.Configuration;
 using Slotter.Components.Pages.Users;
 using Slotter.Users;
 
@@ -47,5 +50,17 @@ public sealed class UserListPageTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.DoesNotContain("user00", Grid(page)));
         Assert.Contains("user07", Grid(page));
+    }
+
+    [Fact]
+    public void Without_local_sign_in_offers_no_new_user()
+    {
+        Context.Services.AddSingleton(Options.Create(new AccountOptions { AllowLocalSignIn = false }));
+        UseOnRendererSide<UserAdminService>();
+
+        var page = RenderPage<UserList>();
+
+        page.WaitForAssertion(() => Assert.Contains("admin", Grid(page)));
+        Assert.DoesNotContain(page.FindAll("a"), a => a.GetAttribute("href") == "users/new");
     }
 }

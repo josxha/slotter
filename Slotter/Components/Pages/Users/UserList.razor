@@ -1,4 +1,4 @@
-@page "/users"
+﻿@page "/users"
 @inject UserAdminService Service
 @inject Slotter.Bookings.LocalClock Clock
 @using System.Globalization
@@ -7,9 +7,12 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1">@L["User_List_Title"]</MudText>
-    <MudButton Href="users/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd">
-        @L["User_List_New"]
-    </MudButton>
+    @if (Service.LocalSignInAllowed)
+    {
+        <MudButton Href="users/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd">
+            @L["User_List_New"]
+        </MudButton>
+    }
 </MudStack>
 
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap">

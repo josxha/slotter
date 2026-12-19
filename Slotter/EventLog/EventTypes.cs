@@ -167,6 +167,9 @@ public static class SignInFailureReasons
     public const string NotAllowed = "NotAllowed";
     public const string Deactivated = "Deactivated";
 
+    /// <summary>Password stored in Slotter while <c>Accounts:AllowLocalSignIn</c> is false.</summary>
+    public const string LocalSignInDisabled = "LocalSignInDisabled";
+
     /// <summary>The OIDC provider returned an error or the user cancelled sign-in there.</summary>
     public const string ProviderError = "ProviderError";
 

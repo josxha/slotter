@@ -40,7 +40,7 @@
                 <ActivatorContent Context="menu">@Activator((menu, L["Nav_Login"].Value))</ActivatorContent>
                 <ChildContent>
                     <MudMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</MudMenuItem>
-                    @if (Accounts.Value.AllowRegistration)
+                    @if (Accounts.Value.RegistrationAllowed)
                     {
                         <MudMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudMenuItem>
                     }
@@ -53,7 +53,7 @@
                 <Label><span class="d-none d-sm-inline">@L["Nav_Login"]</span></Label>
                 <ChildContent>
                     <StaticMenuItem Href="account/login" Icon="@Icons.Material.Filled.Login">@L["Nav_Login"]</StaticMenuItem>
-                    @if (Accounts.Value.AllowRegistration)
+                    @if (Accounts.Value.RegistrationAllowed)
                     {
                         <StaticMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</StaticMenuItem>
                     }

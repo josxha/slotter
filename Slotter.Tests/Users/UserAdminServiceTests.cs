@@ -559,6 +559,28 @@ public sealed class UserAdminServiceTests : IDisposable
         Assert.Equal(["admin", "zoe", "aerger", "ann", "bob", "nobody"], await Sorted(UserSortField.LastActivity, true));
     }
 
+    [Fact]
+    public async Task Without_local_sign_in_password_accounts_and_actions_are_rejected()
+    {
+        await InitAsync();
+        var ben = await CreateAsync("ben");
+        var service = new UserAdminService(_f.Services.GetRequiredService<IServiceScopeFactory>(),
+            _scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
+            _scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, _scope.ServiceProvider.GetRequiredService<UserAttributeCatalog>(),
+            _scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance,
+            Microsoft.Extensions.Options.Options.Create(new Slotter.Configuration.AccountOptions { AllowLocalSignIn = false }));
+
+        Assert.False(service.LocalSignInAllowed);
+        Assert.Equal(UserIssueCodes.LocalSignInDisabled, (await service.CreateAsync(Admin, Input("carl"), Password)).Issues.Single().Code);
+        Assert.Equal(UserIssueCodes.LocalSignInDisabled, (await service.CreateAsync(Admin, Input("carl"), null)).Issues.Single().Code);
+        Assert.Equal(UserIssueCodes.LocalSignInDisabled, (await service.SetPasswordAsync(Admin, ben, "Other-123")).Issues.Single().Code);
+        Assert.Equal(UserIssueCodes.LocalSignInDisabled, (await service.SendSetPasswordEmailAsync(Admin, ben)).Issues.Single().Code);
+        Assert.True((await service.UpdateAsync(Admin, ben, Input("ben", "ben.new@example.org"))).Succeeded);
+        Assert.True((await service.DeleteAsync(Admin, ben, deleteOwnedData: false)).Succeeded);
+        Assert.Null(await _f.Services.CreateScope().ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByNameAsync("carl"));
+    }
+
     /// <summary>Service provider of the fixture plus <paramref name="participant"/>, sharing the fixture's database.</summary>
     private IDisposable WithParticipant(IUserDeletionParticipant participant, out UserAdminService service)
     {
@@ -567,7 +589,8 @@ public sealed class UserAdminServiceTests : IDisposable
         service = new UserAdminService(scopeFactory, scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
             scope.ServiceProvider.GetRequiredService<PermissionStore>(), _roles, scope.ServiceProvider.GetRequiredService<UserAttributeCatalog>(),
             scope.ServiceProvider.GetRequiredService<IEventRecorder>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UserAdminService>.Instance,
+            scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AccountOptions>>());
         return scope;
     }
 

@@ -61,6 +61,19 @@ public sealed class SlotterDriver
         _settings[key] = value;
     }
 
+    /// <summary>Whether a step turned off sign-in with passwords stored in Slotter (<c>Accounts:AllowLocalSignIn</c>).</summary>
+    public bool LocalSignInOff => _settings.GetValueOrDefault("Accounts:AllowLocalSignIn") == "false";
+
+    /// <summary>
+    /// Makes <paramref name="userName"/> an LDAP account known to the fake directory with the same password, so it can still sign in
+    /// through the sign-in form while local sign-in is off.
+    /// </summary>
+    public async Task MoveToDirectoryAsync(string userName)
+    {
+        Server.Ldap.Add(userName, Password, new Dictionary<string, string?> { ["mail"] = $"{userName}@example.org" });
+        await UpdateUserAsync(userName, user => user.LoginMethod = LoginMethod.Ldap);
+    }
+
     /// <summary>The user the spec means with "the user"; the last user a step named or created.</summary>
     public string? Actor { get; set; }
 

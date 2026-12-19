@@ -91,6 +91,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInter
 
 builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();
 builder.Services.AddSingleton<LdapAuthenticator>();
+builder.Services.AddSingleton<SignInModes>();
 builder.Services.AddScoped<LdapUserSync>();
 builder.Services.AddScoped<OidcUserSync>();
 builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
@@ -187,7 +188,7 @@ app.UseRequestLocalization();
 
 app.UseAntiforgery();
 app.UseMiddleware<AccountActivityMiddleware>();
-app.UseMiddleware<RegistrationGateMiddleware>();
+app.UseMiddleware<AccountPageGateMiddleware>();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

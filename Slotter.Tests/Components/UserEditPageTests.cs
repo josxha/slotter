@@ -1,6 +1,10 @@
 using Bunit;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Slotter.Authorization;
+using Slotter.Configuration;
+using Slotter.Users;
 using Slotter.Components.Pages.Users;
 using Slotter.Data;
 
@@ -209,5 +213,20 @@ public sealed class UserEditPageTests : PageTestContext
 
         Assert.Contains("This account has permissions you do not hold.", page.Markup);
         Assert.True(Field(page, "Email").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task Without_local_sign_in_offers_neither_new_users_nor_password_actions()
+    {
+        Context.Services.AddSingleton(Options.Create(new AccountOptions { AllowLocalSignIn = false }));
+        UseOnRendererSide<UserAdminService>();
+
+        var create = RenderPage<UserEdit>(p => p.Add(x => x.Id, null));
+        create.WaitForAssertion(() => Assert.Contains("Local sign-in is turned off", create.Markup));
+        Assert.Empty(create.FindAll("input"));
+
+        var edit = await EditAsync("ben");
+        Assert.DoesNotContain(edit.FindAll("button"), b => b.TextContent.Contains("Set password") || b.TextContent.Contains("set-password email"));
+        Assert.Contains(edit.FindAll("button"), b => b.TextContent.Contains("Delete"));
     }
 }

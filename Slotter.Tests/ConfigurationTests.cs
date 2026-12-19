@@ -49,6 +49,46 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void Local_sign_in_is_allowed_by_default()
+    {
+        using var sp = Build([]);
+        Assert.True(sp.GetRequiredService<IOptions<AccountOptions>>().Value.AllowLocalSignIn);
+    }
+
+    [Fact]
+    public void Local_sign_in_off_turns_off_registration()
+    {
+        var options = new AccountOptions { AllowLocalSignIn = false };
+        Assert.True(options.AllowRegistration);
+        Assert.False(options.RegistrationAllowed);
+    }
+
+    [Fact]
+    public void Local_sign_in_off_without_oidc_or_ldap_fails_validation()
+    {
+        using var sp = Build(new() { ["Accounts:AllowLocalSignIn"] = "false" });
+        var e = Assert.Throws<OptionsValidationException>(() => sp.GetRequiredService<IOptions<AccountOptions>>().Value);
+        Assert.Contains("Accounts:AllowLocalSignIn", e.Message);
+    }
+
+    [Theory]
+    [InlineData("Oidc")]
+    [InlineData("Ldap")]
+    public void Local_sign_in_off_with_another_method_is_valid(string method)
+    {
+        using var sp = Build(new()
+        {
+            ["Accounts:AllowLocalSignIn"] = "false",
+            [$"{method}:Enabled"] = "true",
+            ["Oidc:Authority"] = "https://idp.example.org",
+            ["Oidc:ClientId"] = "slotter",
+            ["Ldap:Host"] = "ldap.example.org",
+            ["Ldap:BaseDn"] = "dc=example,dc=org",
+        });
+        Assert.False(sp.GetRequiredService<IOptions<AccountOptions>>().Value.AllowLocalSignIn);
+    }
+
+    [Fact]
     public void Unknown_time_zone_fails_validation()
     {
         using var sp = Build(new() { ["OpeningHours:TimeZone"] = "Mars/Olympus" });

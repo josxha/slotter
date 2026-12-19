@@ -17,6 +17,7 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 | Key | Default | Meaning |
 |---|---|---|
 | `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md). |
+| `Accounts:AllowLocalSignIn` | `true` | Whether passwords stored in Slotter sign users in. With `false`, local accounts cannot sign in, registration and password reset are off, and user management creates no password accounts; the sign-in form stays only for LDAP. If OIDC is the only method left, **Log in** goes straight to the provider. Slotter does not start when neither OIDC nor LDAP is enabled. Give an OIDC or LDAP account the role `Administrator` before turning local sign-in off; setting it back to `true` restores access for local administrators. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/changes/add-local-sign-in-setting/specs/local-accounts/spec.md) and [oidc-sign-in](https://github.com/josxha/slotter/blob/main/openspec/changes/add-local-sign-in-setting/specs/oidc-sign-in/spec.md). |
 
 ## Email
 
