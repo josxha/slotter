@@ -73,4 +73,4 @@ Bookings that an [event](events.md) makes for its responsible user show "Event: 
 
 ## Rules
 
-[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md), [booking ID, list times, start times and notices](https://github.com/josxha/slotter/blob/main/openspec/changes/refine-booking-pages/specs/booking-ui/spec.md).
+[bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md).
