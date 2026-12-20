@@ -7,9 +7,11 @@
 
 <AppPageTitle Title="@Title"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="header-row mb-4">
-    <MudIconButton Href="opening-hours" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["OH_Form_Back"]"/>
-    <MudText Typo="Typo.h4">@Title</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="opening-hours" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["OH_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+    </MudStack>
 </MudStack>
 
 @if (notFound)

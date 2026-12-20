@@ -34,21 +34,9 @@ h1:focus {
     vertical-align: middle;
 }
 
-/* Row with a text that takes the free space and controls beside it (page header with back button, title and actions;
-   section toolbar; help text with a button). On narrow screens the controls wrap below the text, and a long text
-   (e.g. an e-mail address as title) breaks instead of widening the page. */
-.header-row {
-    flex-wrap: wrap;
-}
-
-.header-row > .mud-typography {
-    flex: 1 1 12rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-/* Label/value tables (th + td per row): long values such as e-mail addresses break instead of scrolling. */
-.details-table td {
+/* Long words (e.g. an e-mail address in a page title or a label/value table) break instead of widening the page.
+   MudBlazor has no utility class for overflow-wrap. */
+.break-words {
     overflow-wrap: anywhere;
 }
 

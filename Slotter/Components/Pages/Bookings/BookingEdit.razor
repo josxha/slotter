@@ -6,9 +6,11 @@
 
 <AppPageTitle Title="@L["Book_EditTitle"]"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="header-row mb-4">
-    <MudIconButton Href="@($"bookings/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
-    <MudText Typo="Typo.h4">@L["Book_EditTitle"]</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="@($"bookings/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@L["Book_EditTitle"]</MudText>
+    </MudStack>
 </MudStack>
 
 @if (details is null)
