@@ -98,9 +98,9 @@ public static class EventHistory
     /// <summary>The reason of a cancelled entry.</summary>
     public static List<EventFieldChange> Cancellation(string reason) => [new(Reason, [], FieldHistory.Lines(reason))];
 
-    /// <summary>Sorted by name, case-insensitive and culture-independent.</summary>
+    /// <summary>Sorted by name, case-insensitive and culture-independent, then by mode.</summary>
     public static List<string> ResourceLines(IEnumerable<EventResource> resources) =>
-        resources.OrderBy(r => r.Resource!.Name, StringComparer.OrdinalIgnoreCase).Select(ResourceLine).ToList();
+        resources.OrderBy(r => r.Resource!.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Mode).Select(ResourceLine).ToList();
 
     /// <summary><c>use:all:Laser cutter</c>, <c>block:2:Prusa MK4</c>.</summary>
     public static string ResourceLine(EventResource r) =>

@@ -312,7 +312,8 @@ public sealed class EventService(
                 problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].Name));
             }
 
-            foreach (var group in input.Resources.GroupBy(r => r.ResourceId).Where(g => g.Count() > 1))
+            foreach (var group in input.Resources.GroupBy(r => r.ResourceId)
+                         .Where(g => g.Count() > 1 && g.All(r => r.Instances is null || r.Instances <= byId[g.Key].Instances)))
             {
                 var resource = byId[group.Key];
                 if (group.Sum(r => r.Instances ?? resource.Instances) > resource.Instances)

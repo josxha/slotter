@@ -246,7 +246,6 @@ else if (loaded)
     private HashSet<int> uses = [];
     private HashSet<int> blocks = [];
 
-    /// <summary>Instances per resource that does not use or block all of them.</summary>
     /// <summary>Instances per selection and resource; missing = all.</summary>
     private Dictionary<(EventResourceMode Mode, int ResourceId), int> instances = [];
     private List<EventProblem> problems = [];

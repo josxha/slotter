@@ -2993,7 +2993,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>A selected resource no longer exists.</value>
   </data>
   <data name="Event_Problem_ResourceTwice" xml:space="preserve">
-    <value>Select each resource only once.</value>
+    <value>Select each resource only once per selection.</value>
   </data>
   <data name="Event_Problem_InstancesExceedResource" xml:space="preserve">
     <value>used and blocked instances together exceed its {0} instances.</value>

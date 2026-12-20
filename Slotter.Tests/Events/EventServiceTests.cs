@@ -182,6 +182,18 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Part_out_of_range_is_reported_once()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 4);
+
+        var result = await _service.SaveAsync(Admin, null, null,
+            Input("x", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 5), Block(printer, 1)), null);
+
+        Assert.Equal(EventProblemCode.InstancesOutOfRange, Assert.Single(result.Problems).Code);
+    }
+
+    [Fact]
     public async Task Used_and_blocked_parts_count_together_against_other_events()
     {
         await InitAsync();
