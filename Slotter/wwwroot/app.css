@@ -33,3 +33,41 @@ h1:focus {
     border: 2px solid var(--oh, var(--mud-palette-lines-default));
     vertical-align: middle;
 }
+
+/* Long words (e.g. an e-mail address in a page title or a label/value table) break instead of widening the page.
+   MudBlazor has no utility class for overflow-wrap. */
+.break-words {
+    overflow-wrap: anywhere;
+}
+
+/* Phones, at MudBlazor's breakpoint for the stacked table layout (one card per row, label left, value right). */
+@media (max-width: 600px) {
+    /* Long values break instead of pushing the values out of the card; the label keeps its words whole. */
+    .mud-xs-table td {
+        overflow-wrap: anywhere;
+    }
+
+    .mud-xs-table .mud-table-cell > .mud-input-control {
+        flex-shrink: 1;
+        min-width: 0;
+    }
+
+    .mud-xs-table td::before {
+        flex: 0 0 auto;
+        max-width: 45%;
+        overflow-wrap: normal;
+    }
+
+    /* Simple tables use half the horizontal cell padding (8 instead of 16 px) so that three columns fit 320 px. */
+    .mud-simple-table .mud-table-container table * tr > td,
+    .mud-simple-table .mud-table-container table * tr > th {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    /* Long words in headers and labels (e.g. German "Öffnungszeiten") hyphenate so that narrow tables fit. */
+    .mud-table-container th,
+    .mud-xs-table td::before {
+        hyphens: auto;
+    }
+}

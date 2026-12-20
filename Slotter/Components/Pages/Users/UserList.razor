@@ -5,8 +5,8 @@
 
 <AppPageTitle Title="@L["User_List_Title"]"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["User_List_Title"]</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["User_List_Title"]</MudText>
     @if (Service.LocalSignInAllowed)
     {
         <MudButton Href="users/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd">

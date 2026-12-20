@@ -8,8 +8,8 @@
 
 <AppPageTitle Title="@L["MyBookings_Title"]"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudText Typo="Typo.h4" Class="flex-grow-1">@L["MyBookings_Title"]</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["MyBookings_Title"]</MudText>
     @if (canBook)
     {
         <MudButton Href="book" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["Nav_Book"]</MudButton>

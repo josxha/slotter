@@ -10,9 +10,11 @@
 
 <AppPageTitle Title="@Title"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudIconButton Href="users" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["User_Form_Back"]"/>
-    <MudText Typo="Typo.h4">@Title</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="users" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["User_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+    </MudStack>
     @if (details?.IsDeactivated == true)
     {
         <MudChip T="string" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>

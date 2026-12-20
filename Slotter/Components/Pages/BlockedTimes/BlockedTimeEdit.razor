@@ -10,9 +10,11 @@
 
 <AppPageTitle Title="@Title"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudIconButton Href="blocks" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
-    <MudText Typo="Typo.h4">@Title</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="blocks" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+    </MudStack>
 </MudStack>
 
 @if (notFound)

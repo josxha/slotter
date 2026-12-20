@@ -13,9 +13,11 @@
 
 <AppPageTitle Title="@(info?.Name ?? L["Event_List_Title"])"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap">
-    <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "events")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
-    <MudText Typo="Typo.h4" Class="flex-grow-1">@(info?.Name ?? L["Event_List_Title"])</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "events")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@(info?.Name ?? L["Event_List_Title"])</MudText>
+    </MudStack>
     @if (summary is not null)
     {
         @if (summary.IsChangeable)
@@ -60,7 +62,7 @@ else
         }
 
         <MudPaper Class="pa-4" Outlined="true">
-            <MudSimpleTable Dense="true" Elevation="0">
+            <MudSimpleTable Dense="true" Elevation="0" Class="break-words">
                 <tbody>
                 <tr>
                     <th style="width: 12rem">@L["Event_Field_Period"]</th>
@@ -105,7 +107,7 @@ else
                 </MudAlert>
                 @if (own.Answers.Count > 0 || own.Fee is > 0)
                 {
-                    <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
+                    <MudSimpleTable Dense="true" Elevation="0" Class="break-words mt-2">
                         <tbody>
                         @if (own.Fee is { } ownFee && ownFee > 0)
                         {
