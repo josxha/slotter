@@ -472,9 +472,14 @@ else
             : text;
     }
 
-    /// <summary>The event page if the viewer may view the event, else the booking details page if allowed; null = no link.</summary>
-    private static string? Link(CalendarEntry entry) =>
-        entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null;
+    /// <summary>
+    /// The event page if the viewer may view the event, else the booking details page if allowed; null = no link. The page's back
+    /// button returns to this calendar view.
+    /// </summary>
+    private string? Link(CalendarEntry entry) =>
+        (entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null) is { } href
+            ? ReturnLink.With(href, Navigation.ToBaseRelativePath(Navigation.Uri))
+            : null;
 
     private List<(string Schedule, ScheduleColor Color)> Legend() => CalendarLayout.Legend(days ?? []);
 
@@ -505,7 +510,7 @@ else
     {
         var now = Clock.Now;
         <div class="@(firstOfResource ? "cal-row cal-first" : "cal-row")" data-testid="calendar-row" data-resource="@resource.Id">
-            <div class="cal-name">
+            <div class="cal-name" title="@name">
                 @if (name is not null)
                 {
                     @if (resource.CanBook)

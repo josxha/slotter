@@ -6,8 +6,8 @@ A block makes resources unavailable for a period, for example while a machine is
 
 1. Select **New block**, or **Copy** on an existing block.
 2. Select the resources: single resources, whole groups or all resources.
-3. Enter the start and either an end or **Until further notice**.
-4. Block all instances, or only some, e.g. 1 of 2 printers.
+3. Block all instances, or only some, e.g. 1 of 2 printers.
+4. Enter the start and either an end or **Until further notice**.
 5. Enter a reason. Users see it when booking, e.g. "Maintenance".
 6. Save.
 

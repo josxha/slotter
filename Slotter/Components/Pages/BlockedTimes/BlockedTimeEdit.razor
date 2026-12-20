@@ -25,7 +25,7 @@ else if (loaded)
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="3">
                 <div>
-                    <MudSelect T="int" @bind-SelectedValues="selected" MultiSelection="true" SelectAll="true" SelectAllText="@L["Blocked_AllResources"]"
+                    <MudSelect T="int" SelectedValues="selected" SelectedValuesChanged="ResourcesChanged" MultiSelection="true" SelectAll="true" SelectAllText="@L["Blocked_AllResources"]"
                                Label="@L["Booking_Field_Resources"]" ToStringFunc="ResourceName"
                                Error="@HasError(BlockedTimeFields.Resources)" ErrorText="@ErrorText(BlockedTimeFields.Resources)" data-testid="resources">
                         @foreach (var resource in resources)
@@ -46,6 +46,14 @@ else if (loaded)
                     }
                 </div>
 
+                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
+                @if (!allInstances)
+                {
+                    <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="MaxInstances"
+                                     HelperText="@L["Blocked_InstancesHelp"]" Style="max-width: 14rem"
+                                     Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
+                }
+
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
                     <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Style="max-width: 180px"/>
                     <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true"
@@ -61,14 +69,6 @@ else if (loaded)
                         <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true"
                                        Style="max-width: 140px"/>
                     </MudStack>
-                }
-
-                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
-                @if (!allInstances)
-                {
-                    <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="BlockedTime.MaxInstances"
-                                     HelperText="@L["Blocked_InstancesHelp"]" Style="max-width: 14rem"
-                                     Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
                 }
 
                 <MudTextField @bind-Value="reason" Label="@L["Blocked_Field_Reason"]" Required="true" MaxLength="BlockedTime.ReasonMaxLength"
@@ -199,14 +199,24 @@ else if (loaded)
         openEnd = item.End is null;
         (endDate, endTime) = (item.End?.Date, item.End?.TimeOfDay);
         allInstances = item.Instances is null;
-        instances = item.Instances ?? 1;
+        instances = Math.Min(item.Instances ?? 1, MaxInstances);
         reason = item.Reason;
     }
 
     private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
     private void SelectGroup(int groupId) =>
-        selected = selected.Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)).ToHashSet();
+        ResourcesChanged(selected.Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)));
+
+    private void ResourcesChanged(IEnumerable<int> ids)
+    {
+        selected = ids.ToHashSet();
+        instances = Math.Min(instances, MaxInstances);
+    }
+
+    /// <summary>Most instances among the selected resources: a larger number blocks no more than all of them.</summary>
+    private int MaxInstances =>
+        resources.Where(r => selected.Contains(r.Id)).Select(r => r.Instances).DefaultIfEmpty(BlockedTime.MaxInstances).Max();
 
     private BlockedTimeInput Input()
     {

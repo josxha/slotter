@@ -115,6 +115,9 @@
 
     [Parameter] public EventCallback<int> OnSaved { get; set; }
 
+    /// <summary>Target of "Back"; default the booking's details page.</summary>
+    [Parameter] public string? BackHref { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private bool loaded;
@@ -135,7 +138,7 @@
     private bool submitted;
     private bool saving;
 
-    private string CancelHref => $"bookings/{Booking.Id}";
+    private string CancelHref => BackHref ?? $"bookings/{Booking.Id}";
 
     /// <summary>Slot grid of the selected resource; 30 minutes without selection.</summary>
     private int Grid => BookingSlots.Grid(input is null ? [] : [input.Resource]);
