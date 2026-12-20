@@ -473,8 +473,11 @@ else
     }
 
     /// <summary>The event page if the viewer may view the event, else the booking details page if allowed; null = no link.</summary>
-    private static string? Link(CalendarEntry entry) =>
-        entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null;
+    /// <summary>Page of the entry; its back button returns to this calendar view.</summary>
+    private string? Link(CalendarEntry entry) =>
+        (entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null) is { } href
+            ? ReturnLink.With(href, Navigation.ToBaseRelativePath(Navigation.Uri))
+            : null;
 
     private List<(string Schedule, ScheduleColor Color)> Legend() => CalendarLayout.Legend(days ?? []);
 

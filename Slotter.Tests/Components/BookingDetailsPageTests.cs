@@ -44,6 +44,22 @@ public sealed class BookingDetailsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Back_returns_to_the_calendar_it_was_opened_from()
+    {
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
+        Assert.Equal("bookings", BackHref(Render(id)));
+
+        Navigation.NavigateTo($"bookings/{id}?returnUrl=calendar%3Fdate%3D2027-01-05");
+        var page = Render(id);
+
+        Assert.Equal("calendar?date=2027-01-05", BackHref(page));
+        Assert.Equal($"bookings/{id}/edit?returnUrl=calendar%3Fdate%3D2027-01-05",
+            page.Find("a[href*='/edit']").GetAttribute("href"));
+    }
+
+    private static string? BackHref(IRenderedComponent<BookingDetailsPage> page) => page.Find("a[aria-label='Back']").GetAttribute("href");
+
+    [Fact]
     public async Task Changed_resource_is_named_in_the_history()
     {
         var printer = await ResourceAsync("3D printer");

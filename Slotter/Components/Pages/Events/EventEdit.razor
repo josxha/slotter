@@ -93,21 +93,23 @@ else if (loaded)
                                 }
                             </MudStack>
                         }
-                    </div>
-                }
-                @foreach (var resource in resources.Where(r => r.Instances > 1 && (uses.Contains(r.Id) || blocks.Contains(r.Id))))
-                {
-                    var r = resource;
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                        <MudText Style="min-width: 12rem">@r.Name</MudText>
-                        <MudSwitch T="bool" Value="!instances.ContainsKey(r.Id)" ValueChanged="all => SetAll(r.Id, all)" Color="Color.Primary"
-                                   Label="@L["Event_AllInstances", r.Instances]" Disabled="Locked"/>
-                        @if (instances.TryGetValue(r.Id, out var n))
+                        @* Instances of the resources of this selection, directly below it. *@
+                        @foreach (var resource in resources.Where(r => r.Instances > 1 && Selected(m).Contains(r.Id)))
                         {
-                            <MudNumericField T="int" Value="n" ValueChanged="v => instances[r.Id] = v" Label="@L["Event_Field_Instances"]" Min="1"
-                                             Max="Math.Min(r.Instances, Event.MaxInstances)" Disabled="Locked" Style="max-width: 10rem"/>
+                            var r = resource;
+                            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mt-2"
+                                      data-testid="@($"instances-{m.ToString().ToLowerInvariant()}")">
+                                <MudText Style="min-width: 12rem">@r.Name</MudText>
+                                <MudSwitch T="bool" Value="!instances.ContainsKey(r.Id)" ValueChanged="all => SetAll(r.Id, all)" Color="Color.Primary"
+                                           Label="@L["Event_AllInstances", r.Instances]" Disabled="Locked"/>
+                                @if (instances.TryGetValue(r.Id, out var n))
+                                {
+                                    <MudNumericField T="int" Value="n" ValueChanged="v => instances[r.Id] = v" Label="@L["Event_Field_Instances"]" Min="1"
+                                                     Max="Math.Min(r.Instances, Event.MaxInstances)" Disabled="Locked" Style="max-width: 10rem"/>
+                                }
+                            </MudStack>
                         }
-                    </MudStack>
+                    </div>
                 }
                 @foreach (var message in Messages(EventFields.Resources))
                 {
@@ -215,6 +217,8 @@ else if (loaded)
 
     /// <summary>Event whose values prefill a new event.</summary>
     [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -358,7 +362,7 @@ else if (loaded)
         questions = ev.Questions.Select(FieldModel.From).ToList();
     }
 
-    private string BackHref => Id is { } id ? $"events/{id}" : "events?tab=manage";
+    private string BackHref => Id is { } id ? ReturnLink.With($"events/{id}", ReturnUrl) : "events?tab=manage";
 
     private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
@@ -444,7 +448,7 @@ else if (loaded)
 
             var cancelled = choices.Count(c => c.Value);
             Snackbar.Add(cancelled > 0 ? L["Event_SavedCancelled", cancelled] : L["Event_Saved"], Severity.Success);
-            Navigation.NavigateTo($"events/{result.Id}");
+            Navigation.NavigateTo(ReturnLink.With($"events/{result.Id}", ReturnUrl));
         }
         finally
         {

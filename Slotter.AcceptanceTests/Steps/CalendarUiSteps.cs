@@ -627,7 +627,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     public async Task MyBookingOpens()
     {
         var page = await driver.PageAsync();
-        await Expect(page).ToHaveURLAsync(new Regex($"/bookings/{_bookingId}$"));
+        await Expect(page).ToHaveURLAsync(new Regex($@"/bookings/{_bookingId}\?returnUrl=calendar"));
         await page.GoBackAsync();
         var entry = Entries(Rows(page, _resource!));
         await Expect(entry).ToHaveTextAsync(new Regex("^" + Regex.Escape(driver.Text("Calendar_MyBooking")) + " "));
@@ -642,7 +642,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await Expect(entry).ToContainTextAsync(name);
         await Expect(entry).Not.ToHaveClassAsync(new Regex(@"\bcal-own\b"));
         await entry.ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex($"/bookings/{_bookingId}$"));
+        await Expect(page).ToHaveURLAsync(new Regex($@"/bookings/{_bookingId}\?returnUrl=calendar"));
     }
 
     [Then(@"^the booking shows ""([^""]+)"" distinguishable as own booking$")]
@@ -1075,7 +1075,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     public async Task EventPageOpens(string name)
     {
         var page = await driver.PageAsync();
-        await Expect(page).ToHaveURLAsync(new Regex($"/events/{_eventId}$"));
+        await Expect(page).ToHaveURLAsync(new Regex($@"/events/{_eventId}\?returnUrl=calendar"));
         await Expect(page.GetByText(name, new() { Exact = true }).First).ToBeVisibleAsync();
     }
 

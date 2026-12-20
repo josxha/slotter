@@ -14,13 +14,13 @@
 <AppPageTitle Title="@(info?.Name ?? L["Event_List_Title"])"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap">
-    <MudIconButton Href="events" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "events")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
     <MudText Typo="Typo.h4" Class="flex-grow-1">@(info?.Name ?? L["Event_List_Title"])</MudText>
     @if (summary is not null)
     {
         @if (summary.IsChangeable)
         {
-            <MudButton Href="@($"events/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
+            <MudButton Href="@ReturnLink.With($"events/{Id}/edit", ReturnUrl)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
                 @L["Event_Edit"]
             </MudButton>
         }
@@ -179,6 +179,8 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
