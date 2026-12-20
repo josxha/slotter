@@ -87,6 +87,25 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Instances_follow_the_resources_and_stop_at_their_most_instances()
+    {
+        await ResourceAsync("Printer", r => r.Instances = 4);
+        var page = Render();
+        await SelectAsync(page, "Resources", "Printer");
+        var allInstances = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("All instances")).QuerySelector("input")!;
+        await page.InvokeAsync(() => allInstances.ChangeAsync(new() { Value = false }));
+
+        var markup = page.Markup;
+        Assert.True(markup.IndexOf("Blocked instances", StringComparison.Ordinal) < markup.IndexOf("Start date", StringComparison.Ordinal));
+        await FillAsync(page, "Blocked instances", "99");
+        await FillAsync(page, "Reason", "Maintenance");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        Assert.Equal(4, Assert.Single(await AllAsync()).Instances);
+    }
+
+    [Fact]
     public async Task Saving_over_a_booking_shows_the_block_page_where_it_can_be_cancelled()
     {
         var booking = await BookAsync(_ben, _laser, Monday.AddHours(13), Monday.AddHours(14));

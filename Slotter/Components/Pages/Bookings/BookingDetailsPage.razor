@@ -10,14 +10,14 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
-        <MudIconButton Href="bookings" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+        <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "bookings")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@L["Booking_Title"]</MudText>
     </MudStack>
     @if (details is not null)
     {
         @if (details.CanChange)
         {
-            <MudButton Href="@($"bookings/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
+            <MudButton Href="@ReturnLink.With($"bookings/{Id}/edit", ReturnUrl)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
         }
         @if (details.Completion.CanComplete)
         {
@@ -202,6 +202,8 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 

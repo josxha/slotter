@@ -15,14 +15,14 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
-        <MudIconButton Href="events" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "events")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@(info?.Name ?? L["Event_List_Title"])</MudText>
     </MudStack>
     @if (summary is not null)
     {
         @if (summary.IsChangeable)
         {
-            <MudButton Href="@($"events/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
+            <MudButton Href="@ReturnLink.With($"events/{Id}/edit", ReturnUrl)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
                 @L["Event_Edit"]
             </MudButton>
         }
@@ -182,6 +182,8 @@ else
 @code {
     [Parameter] public int Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private EventPageInfo? info;
@@ -291,7 +293,7 @@ else
     {
         if (await Actions.DeleteAsync((await AuthState).User, summary!))
         {
-            Navigation.NavigateTo("events?tab=manage");
+            Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "events?tab=manage"));
         }
     }
 

@@ -8,7 +8,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
-        <MudIconButton Href="@($"bookings/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+        <MudIconButton Href="@ReturnLink.With($"bookings/{Id}", ReturnUrl)" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@L["Book_EditTitle"]</MudText>
     </MudStack>
 </MudStack>
@@ -29,11 +29,13 @@ else if (!details.CanChange)
 else
 {
     <MudText Class="mb-4">@L["Book_ForUser", details.User?.Display ?? L["Booking_DeletedUser"]]</MudText>
-    <BookingForm Booking="details.Booking" OnSaved="Saved"/>
+    <BookingForm Booking="details.Booking" OnSaved="Saved" BackHref="@ReturnLink.With($"bookings/{Id}", ReturnUrl)"/>
 }
 
 @code {
     [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -52,6 +54,6 @@ else
     private void Saved(int id)
     {
         Snackbar.Add(L["Book_Changed"], Severity.Success);
-        Navigation.NavigateTo($"bookings/{id}");
+        Navigation.NavigateTo(ReturnLink.With($"bookings/{id}", ReturnUrl));
     }
 }

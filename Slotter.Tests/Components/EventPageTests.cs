@@ -53,6 +53,19 @@ public sealed class EventPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Back_returns_to_the_calendar_it_was_opened_from()
+    {
+        var id = await EventAsync();
+        Assert.Equal("events", Render(id).Find("a[aria-label='Back']").GetAttribute("href"));
+
+        Navigation.NavigateTo($"events/{id}?returnUrl=calendar%3Fview%3Dweek");
+        var page = Render(id);
+
+        Assert.Equal("calendar?view=week", page.Find("a[aria-label='Back']").GetAttribute("href"));
+        Assert.Equal($"events/{id}/edit?returnUrl=calendar%3Fview%3Dweek", page.Find("[data-testid='edit']").GetAttribute("href"));
+    }
+
+    [Fact]
     public async Task Participant_answers_the_question_registers_and_cancels()
     {
         var id = await EventAsync(fee: 15m, question: true);

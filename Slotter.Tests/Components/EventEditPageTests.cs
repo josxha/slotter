@@ -149,6 +149,20 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Instances_of_a_blocked_resource_sit_below_blocks()
+    {
+        await ResourceAsync("Scanner", r => r.Instances = 2);
+        var page = Render();
+
+        await SelectAsync(page, "Blocks", "Scanner");
+
+        page.WaitForAssertion(() => Assert.Contains("All 2 instances", page.Find("[data-testid='instances-block']").TextContent));
+        Assert.Empty(page.FindAll("[data-testid='instances-use']"));
+        var markup = page.Markup;
+        Assert.True(markup.IndexOf("resources-block", StringComparison.Ordinal) < markup.IndexOf("instances-block", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Group_and_instances_of_a_used_resource()
     {
         var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }));
