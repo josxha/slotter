@@ -37,6 +37,19 @@ public sealed class BookingEditPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.Contains("The booking is possible.", page.Markup));
 
     [Fact]
+    public async Task Back_links_keep_the_calendar_to_return_to()
+    {
+        var id = await BookAsync(_ben, _laser, Tuesday.AddHours(13), Tuesday.AddHours(14));
+        Navigation.NavigateTo($"bookings/{id}/edit?returnUrl=calendar%3Fview%3Dweek");
+
+        var page = Render(id);
+
+        var expected = $"bookings/{id}?returnUrl=calendar%3Fview%3Dweek";
+        Assert.Equal(expected, page.Find("a[aria-label='Back']").GetAttribute("href"));
+        Assert.Equal(expected, page.FindAll("a").Single(a => a.TextContent.Trim() == "Back").GetAttribute("href"));
+    }
+
+    [Fact]
     public async Task New_end_is_saved()
     {
         var id = await BookAsync(_ben, _laser, Tuesday.AddHours(13), Tuesday.AddHours(14));

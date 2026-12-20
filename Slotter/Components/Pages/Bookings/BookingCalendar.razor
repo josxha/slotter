@@ -472,8 +472,10 @@ else
             : text;
     }
 
-    /// <summary>The event page if the viewer may view the event, else the booking details page if allowed; null = no link.</summary>
-    /// <summary>Page of the entry; its back button returns to this calendar view.</summary>
+    /// <summary>
+    /// The event page if the viewer may view the event, else the booking details page if allowed; null = no link. The page's back
+    /// button returns to this calendar view.
+    /// </summary>
     private string? Link(CalendarEntry entry) =>
         (entry.EventId is { } eventId ? $"events/{eventId}" : entry.BookingId is { } bookingId ? $"bookings/{bookingId}" : null) is { } href
             ? ReturnLink.With(href, Navigation.ToBaseRelativePath(Navigation.Uri))

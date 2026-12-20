@@ -291,7 +291,7 @@ else
     {
         if (await Actions.DeleteAsync((await AuthState).User, summary!))
         {
-            Navigation.NavigateTo("events?tab=manage");
+            Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "events?tab=manage"));
         }
     }
 

@@ -199,7 +199,7 @@ else if (loaded)
         openEnd = item.End is null;
         (endDate, endTime) = (item.End?.Date, item.End?.TimeOfDay);
         allInstances = item.Instances is null;
-        instances = item.Instances ?? 1;
+        instances = Math.Min(item.Instances ?? 1, MaxInstances);
         reason = item.Reason;
     }
 

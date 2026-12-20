@@ -27,7 +27,7 @@ else if (!details.CanChange)
 else
 {
     <MudText Class="mb-4">@L["Book_ForUser", details.User?.Display ?? L["Booking_DeletedUser"]]</MudText>
-    <BookingForm Booking="details.Booking" OnSaved="Saved"/>
+    <BookingForm Booking="details.Booking" OnSaved="Saved" BackHref="@ReturnLink.With($"bookings/{Id}", ReturnUrl)"/>
 }
 
 @code {
