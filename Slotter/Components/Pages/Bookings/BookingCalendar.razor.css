@@ -28,8 +28,8 @@
     background: var(--mud-palette-surface);
     border-right: 1px solid var(--mud-palette-lines-default);
     font-size: 0.875rem;
+    /* Cut at the edge like the entries; the tooltip has the full name. */
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
 

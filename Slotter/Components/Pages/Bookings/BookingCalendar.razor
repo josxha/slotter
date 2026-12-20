@@ -508,7 +508,7 @@ else
     {
         var now = Clock.Now;
         <div class="@(firstOfResource ? "cal-row cal-first" : "cal-row")" data-testid="calendar-row" data-resource="@resource.Id">
-            <div class="cal-name">
+            <div class="cal-name" title="@name">
                 @if (name is not null)
                 {
                     @if (resource.CanBook)
