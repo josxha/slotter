@@ -183,7 +183,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<EventResource>(e =>
         {
             e.ToTable("EventResources");
-            e.HasKey(r => new { r.EventId, r.ResourceId });
+            e.HasKey(r => new { r.EventId, r.ResourceId, r.Mode });
             e.Property(r => r.Mode).HasConversion<string>().HasMaxLength(16);
             e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(r => r.ResourceId);

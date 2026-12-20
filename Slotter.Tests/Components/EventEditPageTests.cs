@@ -163,6 +163,33 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Resource_used_and_blocked_with_instances_per_selection()
+    {
+        var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }));
+        var printer = await ResourceAsync("Printer", r => { r.GroupId = group.Id; r.Instances = 4; });
+        var page = Render();
+        await FillAsync(page, "Name", "Printing course");
+        await InOpeningHoursAsync(page);
+
+        await SelectAsync(page, "Blocks", "Printer");
+        // The first "Printers" chip belongs to "Uses".
+        await page.InvokeAsync(() => page.FindAll(".mud-chip").First(c => c.TextContent.Contains("Printers")).ClickAsync(new()));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("label.mud-switch").Count(l => l.TextContent.Contains("All 4 instances"))));
+        foreach (var testId in new[] { "instances-use", "instances-block" })
+        {
+            var input = page.Find($"[data-testid='{testId}'] label.mud-switch input");
+            await page.InvokeAsync(() => input.ChangeAsync(new() { Value = false }));
+        }
+
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        var saved = (await FindAsync("Printing course"))!.Resources.OrderBy(r => r.Mode).ToList();
+        Assert.Equal([(printer, EventResourceMode.Use, (int?)1), (printer, EventResourceMode.Block, (int?)1)],
+            saved.Select(r => (r.ResourceId, r.Mode, r.Instances)));
+    }
+
+    [Fact]
     public async Task Group_and_instances_of_a_used_resource()
     {
         var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }));

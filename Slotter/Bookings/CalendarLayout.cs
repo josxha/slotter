@@ -25,11 +25,12 @@ public enum CalendarEntryKind
 /// <param name="Blocked">For blocked times: number of blocked instances, with <see cref="Instances"/> of the resource.</param>
 /// <param name="BufferFrom">For bookings: start of the buffer before (clipped like <see cref="Start"/>); equals <see cref="Start"/> without one.</param>
 /// <param name="BufferTo">For bookings: end of the buffer after (clipped like <see cref="End"/>); equals <see cref="End"/> without one.</param>
+/// <param name="BlockId">For blocks of no event, if the viewer may manage blocks; null otherwise.</param>
 /// <param name="Key">Same for all entries of one booking, event or blocked time within one response; used to highlight related
 /// entries. It is not an id, so that it reveals nothing beyond the response.</param>
 public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKind Kind, int? BookingId = null, string? UserName = null,
     string? Reason = null, int Blocked = 0, int Instances = 0, string? EventName = null, int? EventId = null, DateTime? BufferFrom = null,
-    DateTime? BufferTo = null, string? Key = null)
+    DateTime? BufferTo = null, string? Key = null, int? BlockId = null)
 {
     /// <summary>Start for the label: the real start, clipped to the day only (<see cref="Start"/> is clipped to the shown hours).</summary>
     public DateTime LabelStart { get; init; } = Start;

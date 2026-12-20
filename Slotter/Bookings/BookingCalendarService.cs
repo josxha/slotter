@@ -147,6 +147,7 @@ public sealed class BookingCalendarService(
         var party = await resources.GetPartyAsync(userId, ct);
         var mayViewAll = party.IsAdministrator || await permissions.HasPermissionAsync(userId, Permissions.ViewBookings, ct);
         var mayBookSelf = party.IsAdministrator || party.MayBookSelf;
+        var mayManageBlocks = party.IsAdministrator || await permissions.HasPermissionAsync(userId, Permissions.ManageBlockedTimes, ct);
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var list = await filter.Apply(db.Resources.AsNoTracking()
@@ -295,6 +296,7 @@ public sealed class BookingCalendarService(
                             Instances: resource.Instances,
                             EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
                             EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
+                            BlockId: b.EventId is null && mayManageBlocks ? b.Id : null,
                             Key: KeyOf(b.EventId is { } k ? $"e{k}" : $"x{b.Id}"))
                         {
                             LabelStart = Clip(b.Start, day, dayEnd), LabelEnd = Clip(b.End ?? dayEnd, day, dayEnd),

@@ -12,7 +12,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
-        <MudIconButton Href="blocks" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudIconButton Href="@ReturnLink.Or(ReturnUrl, "blocks")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
@@ -94,7 +94,7 @@ else if (loaded)
             {
                 <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@L["Res_Delete"]</MudButton>
             }
-            <MudButton Href="blocks">@L["Res_Form_Back"]</MudButton>
+            <MudButton Href="@ReturnLink.Or(ReturnUrl, "blocks")">@L["Res_Form_Back"]</MudButton>
         </MudStack>
 
         @if (conflicts.Count > 0)
@@ -130,6 +130,8 @@ else if (loaded)
     [Parameter] public int? Id { get; set; }
 
     [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -243,7 +245,7 @@ else if (loaded)
             if (result.ConflictCount == 0)
             {
                 Snackbar.Add(L["Blocked_Saved"], Severity.Success);
-                Navigation.NavigateTo("blocks");
+                Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "blocks"));
                 return;
             }
 
@@ -255,7 +257,7 @@ else if (loaded)
             }
             else
             {
-                Navigation.NavigateTo($"blocks/{result.Id}");
+                Navigation.NavigateTo(ReturnLink.With($"blocks/{result.Id}", ReturnUrl));
             }
         }
         finally
@@ -306,7 +308,7 @@ else if (loaded)
             yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
         if (confirmed == true && Report(await Service.DeleteAsync((await AuthState).User, current.Id), L["Blocked_Deleted"]))
         {
-            Navigation.NavigateTo("blocks");
+            Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "blocks"));
         }
     }
 

@@ -25,7 +25,7 @@ public static class EventProblemText
             EventProblemCode.TooManyQuestions => EventQuestion.MaxCount,
             EventProblemCode.QuestionLabelTooLong => EventQuestion.LabelMaxLength,
             EventProblemCode.QuestionMaxLengthOutOfRange => EventQuestion.MaxTextLength,
-            _ => 0,
+            _ => problem.Count ?? 0,
         };
         var text = localizer[$"Event_Problem_{problem.Code}", limit].Value;
         return problem.Resource is null ? text : $"{problem.Resource}: {text}";

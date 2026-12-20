@@ -30,6 +30,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     private const string ViewKey = "slotter.calendar.view";
 
     private int? _bookingId;
+    private int? _blockId;
     private int? _eventId;
     private string? _resource;
     private (DateTime Start, DateTime End) _booked;
@@ -312,6 +313,35 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         await driver.CreateResourceAsync(resource);
         await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason);
+    }
+
+    [Given(@"^""([^""]+)"" is blocked Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)"" and ""(\w+)"" holds (no permission|""[^""]+"")$")]
+    public async Task BlockedAndViewer(string resource, string start, string end, string reason, string viewer, string holds)
+    {
+        var permission = holds == "no permission" ? null : holds.Trim('"');
+        await driver.CreateResourceAsync(resource);
+        _blockId = await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason);
+        _resource = resource;
+        await driver.CreateUserAsync(viewer, string.IsNullOrEmpty(permission) ? [] : [SlotterDriver.Permission(permission)], act: false);
+    }
+
+    [When(@"^""(\w+)"" opens Monday and selects the block$")]
+    public Task UserOpensAndSelectsBlock(string userName) => UserOpensAndSelects(userName);
+
+    [Then(@"^""Blocked: ([^""]+)"" is shown without a link$")]
+    public async Task BlockWithoutLink(string reason)
+    {
+        var entry = Entries(Rows(await driver.PageAsync(), _resource!));
+        await Expect(entry).ToContainTextAsync(driver.Text("Calendar_Blocked", reason));
+        await Expect(entry).ToHaveJSPropertyAsync("tagName", "DIV");
+    }
+
+    [Then(@"^the form of the block opens$")]
+    public async Task BlockFormOpens()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($@"/blocks/{_blockId}\?returnUrl=calendar"));
+        await Expect(page.GetByLabel(driver.Text("Blocked_Field_Reason"))).ToBeVisibleAsync();
     }
 
     [Then(@"^the row ""([^""]+)"" shows ""([^""]+)""$")]

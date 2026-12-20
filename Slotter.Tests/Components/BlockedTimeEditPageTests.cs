@@ -55,6 +55,18 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Back_returns_to_the_calendar_it_was_opened_from()
+    {
+        var id = await BlockedAsync(Monday.AddHours(8), Monday.AddHours(18));
+        Navigation.NavigateTo($"blocks/{id}?returnUrl=calendar%3Fview%3Dweek");
+
+        var page = Render(id);
+
+        Assert.Equal("calendar?view=week", page.Find("a[aria-label='Back']").GetAttribute("href"));
+        Assert.Equal("calendar?view=week", page.FindAll("a").Single(a => a.TextContent.Trim() == "Back").GetAttribute("href"));
+    }
+
+    [Fact]
     public async Task Missing_reason_and_resources_are_reported()
     {
         var page = Render();

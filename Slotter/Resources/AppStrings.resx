@@ -2995,6 +2995,9 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_ResourceTwice" xml:space="preserve">
     <value>Select each resource only once.</value>
   </data>
+  <data name="Event_Problem_InstancesExceedResource" xml:space="preserve">
+    <value>used and blocked instances together exceed its {0} instances.</value>
+  </data>
   <data name="Event_Problem_InstancesOutOfRange" xml:space="preserve">
     <value>Enter a number of instances from 1 to the instances of the resource.</value>
   </data>

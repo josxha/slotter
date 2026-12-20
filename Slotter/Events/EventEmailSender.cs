@@ -50,7 +50,7 @@ public sealed class EventEmailSender(
         };
         if (ev.Resources.Count > 0)
         {
-            lines.Add($"{localizer["Event_Field_Resources"]}: {string.Join(", ", ev.Resources.Select(r => r.Resource!.Name).Order(StringComparer.CurrentCultureIgnoreCase))}");
+            lines.Add($"{localizer["Event_Field_Resources"]}: {string.Join(", ", ev.Resources.Select(r => r.Resource!.Name).Distinct().Order(StringComparer.CurrentCultureIgnoreCase))}");
         }
 
         if (actor is not null)

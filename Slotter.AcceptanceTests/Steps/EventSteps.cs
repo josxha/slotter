@@ -184,6 +184,36 @@ public sealed class EventSteps(SlotterDriver driver)
         await Expect(page.Locator("td").Filter(new() { HasText = resources })).ToHaveCountAsync(1);
     }
 
+    /// <summary>The event is tomorrow 13:00–15:00, within the opening hours of the used resource.</summary>
+    [When(@"^the user adds ""([^""]+)"" with (\d+) instances to ""Uses"" with (\d+) instances? and to ""Blocks"" with (\d+) instances?$")]
+    public async Task AddResourceToBoth(string resource, int instances, int used, int blocked)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.Instances = instances);
+        var page = await OpenFormAsync("Workshop");
+        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", driver.Day(1, 13));
+        await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", driver.Day(1, 15));
+        await SelectAsync(page, EventResourceMode.Use, resource);
+        await SelectAsync(page, EventResourceMode.Block, resource);
+        foreach (var (testId, count) in new[] { ("instances-use", used), ("instances-block", blocked) })
+        {
+            var part = page.GetByTestId(testId);
+            await part.GetByLabel(driver.Text("Event_AllInstances", instances)).UncheckAsync();
+            await SlotterDriver.FillAsync(part.GetByRole(AriaRole.Spinbutton, new() { Name = driver.Text("Event_Field_Instances"), Exact = true }),
+                count.ToString());
+        }
+
+        await SaveAsync(page);
+    }
+
+    [Then(@"^the event is saved using (\d+) of (\d+) and blocking (\d+) of (\d+) instances of ""([^""]+)""$")]
+    public async Task SavedUsedAndBlocked(int used, int instances, int blocked, int instancesAgain, string resource)
+    {
+        var page = await driver.GotoAsync(new Uri((await driver.PageAsync()).Url).PathAndQuery);
+        var text = $"{driver.Text("Event_Mode_Use")}: {resource} ({driver.Text("Event_InstancesOf", used, instances)}) · "
+                   + $"{driver.Text("Event_Mode_Block")}: {resource} ({driver.Text("Event_InstancesOf", blocked, instancesAgain)})";
+        await Expect(page.Locator("td").Filter(new() { HasText = text })).ToHaveCountAsync(1);
+    }
+
     /// <summary>"anna" is registered for the event, so the copy can show that registrations are not copied.</summary>
     [Given(@"^an event ""([^""]+)"" Monday (\d\d):(\d\d)–(\d\d):(\d\d) with registration and the question ""([^""]+)""$")]
     public async Task EventWithQuestion(string name, int startHour, int startMinute, int endHour, int endMinute, string question)

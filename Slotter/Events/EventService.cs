@@ -62,6 +62,7 @@ public enum EventProblemCode
     ResponsibleNotFound,
     ResourceNotFound,
     ResourceTwice,
+    InstancesExceedResource,
     InstancesOutOfRange,
 
     /// <summary>The start lies in the past and is new or changed.</summary>
@@ -121,7 +122,9 @@ public static class EventFields
 
 /// <param name="Resource">The resource for <see cref="EventProblemCode.InstancesOutOfRange"/>.</param>
 /// <param name="Detail">For <see cref="EventProblemCode.Resource"/>: a booking problem naming the resource and the cause.</param>
-public sealed record EventProblem(EventProblemCode Code, string Field = EventFields.General, string? Resource = null, BookingProblem? Detail = null);
+/// <param name="Count">Number for the message where it depends on the data, e.g. the instances of <see cref="Resource"/>.</param>
+public sealed record EventProblem(EventProblemCode Code, string Field = EventFields.General, string? Resource = null, BookingProblem? Detail = null,
+    int? Count = null);
 
 /// <summary>
 /// Outcome of an operation. Problems: nothing saved. Conflicts without problems: nothing saved, the caller asks keep or cancel per
@@ -269,7 +272,7 @@ public sealed class EventService(
 
         var actorId = UserId(actor);
         var responsibleId = input.ResponsibleUserId!;
-        var resourceIds = input.Resources.Select(r => r.ResourceId).ToList();
+        var resourceIds = input.Resources.Select(r => r.ResourceId).Distinct().ToList();
 
         // Booking rules need their own context; they read configuration, not the rows this save writes.
         var ruleIssues = new List<(int ResourceId, BookingIssue Issue)>();
@@ -307,6 +310,16 @@ public sealed class EventService(
             foreach (var r in input.Resources.Where(r => r.Instances > byId[r.ResourceId].Instances))
             {
                 problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].Name));
+            }
+
+            foreach (var group in input.Resources.GroupBy(r => r.ResourceId).Where(g => g.Count() > 1))
+            {
+                var resource = byId[group.Key];
+                if (group.Sum(r => r.Instances ?? resource.Instances) > resource.Instances)
+                {
+                    problems.Add(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, resource.Name,
+                        Count: resource.Instances));
+                }
             }
 
             var registration = input.Registration ?? EventRegistrationInput.Off;
@@ -394,17 +407,17 @@ public sealed class EventService(
             entity.ResponsibleUserId = responsibleId;
             entity.ChangedAt = clock.UtcNow;
             ApplyRegistration(entity, registration, accessRoleIds);
-            entity.Resources.RemoveAll(r => !resourceIds.Contains(r.ResourceId));
+            entity.Resources.RemoveAll(e => !input.Resources.Any(r => r.ResourceId == e.ResourceId && r.Mode == e.Mode));
             foreach (var r in input.Resources)
             {
-                var row = entity.Resources.FirstOrDefault(e => e.ResourceId == r.ResourceId);
+                var row = entity.Resources.FirstOrDefault(e => e.ResourceId == r.ResourceId && e.Mode == r.Mode);
                 if (row is null)
                 {
-                    row = new EventResource { ResourceId = r.ResourceId };
+                    row = new EventResource { ResourceId = r.ResourceId, Mode = r.Mode };
                     entity.Resources.Add(row);
                 }
 
-                (row.Mode, row.Instances, row.Resource) = (r.Mode, r.Instances, byId[r.ResourceId]);
+                (row.Instances, row.Resource) = (r.Instances, byId[r.ResourceId]);
             }
 
             if (id is null)
@@ -711,7 +724,7 @@ public sealed class EventService(
             problems.Add(new(EventProblemCode.ResponsibleRequired, EventFields.Responsible));
         }
 
-        if (input.Resources.Select(r => r.ResourceId).Distinct().Count() != input.Resources.Count)
+        if (input.Resources.Select(r => (r.ResourceId, r.Mode)).Distinct().Count() != input.Resources.Count)
         {
             problems.Add(new(EventProblemCode.ResourceTwice, EventFields.Resources));
         }
@@ -889,9 +902,9 @@ public sealed class EventService(
         CancellationToken ct)
     {
         var problems = new List<EventProblem>();
-        foreach (var r in input.Resources)
+        foreach (var (resourceId, instances) in Occupied(input.Resources))
         {
-            var resource = byId[r.ResourceId];
+            var resource = byId[resourceId];
             var blocked = await db.BlockedTimes.AsNoTracking()
                 .Where(b => (id == null || b.EventId != id) && b.Resources.Any(x => x.ResourceId == resource.Id)
                             && b.Start < input.End && (b.End == null || input.Start < b.End))
@@ -904,7 +917,7 @@ public sealed class EventService(
                 .Select(b => new Occupation(b.Start, b.End ?? DateTime.MaxValue, BlockedTimeConflicts.Blocked(b.Instances, resource.Instances), b.Id, b.EventId))
                 .Concat(used.Select(b => new Occupation(b.Start, b.End, 1, EventId: b.EventId)))
                 .ToList();
-            var blocking = EventAvailability.Blocking(resource.Instances, BlockedTimeConflicts.Blocked(r.Instances, resource.Instances),
+            var blocking = EventAvailability.Blocking(resource.Instances, BlockedTimeConflicts.Blocked(instances, resource.Instances),
                 input.Start, input.End, others);
             if (blocking.Count == 0)
             {
@@ -951,21 +964,22 @@ public sealed class EventService(
         EventInput input, Dictionary<int, Resource> byId, CancellationToken ct)
     {
         var ids = new HashSet<int>();
-        foreach (var r in input.Resources)
+        var before = stored is null ? [] : Occupied(stored.Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)));
+        foreach (var (resourceId, instances) in Occupied(input.Resources))
         {
-            var resource = byId[r.ResourceId];
+            var resource = byId[resourceId];
             var own = ownBlockedTimes.FirstOrDefault(b => b.Resources.Any(x => x.ResourceId == resource.Id))?.Id;
-            var conflicting = await blockedTimes.ConflictingAsync(db, own, stored?.Id, resource, input.Start, input.End, r.Instances, ct);
+            var conflicting = await blockedTimes.ConflictingAsync(db, own, stored?.Id, resource, input.Start, input.End, instances, ct);
             if (conflicting.Count == 0)
             {
                 continue;
             }
 
             conflicting.ExceptWith(await blockedTimes.ConflictingAsync(db, own, stored?.Id, resource, input.Start, input.End, 0, ct));
-            if (stored?.Resources.FirstOrDefault(x => x.ResourceId == resource.Id) is { } before)
+            if (stored is not null && before.TryGetValue(resource.Id, out var storedInstances))
             {
                 conflicting.ExceptWith(await blockedTimes.ConflictingAsync(db, own, stored.Id, resource, stored.Start, stored.End,
-                    before.Instances, ct));
+                    storedInstances, ct));
             }
 
             ids.UnionWith(conflicting);
@@ -977,19 +991,10 @@ public sealed class EventService(
     /// <summary>One blocked time per blocked resource with the event's period and name; others of the event are removed.</summary>
     private void SyncBlockedTimes(ApplicationDbContext db, Event ev, List<BlockedTime> existing, string actorId)
     {
-        foreach (var r in ev.Resources)
+        var blockedResources = ev.Resources.Where(r => r.Mode == EventResourceMode.Block).ToList();
+        foreach (var r in blockedResources)
         {
             var blockedTime = existing.FirstOrDefault(b => b.Resources.Any(x => x.ResourceId == r.ResourceId));
-            if (r.Mode != EventResourceMode.Block)
-            {
-                if (blockedTime is not null)
-                {
-                    db.BlockedTimes.Remove(blockedTime);
-                }
-
-                continue;
-            }
-
             if (blockedTime is null)
             {
                 blockedTime = new BlockedTime
@@ -1006,11 +1011,18 @@ public sealed class EventService(
             blockedTime.ChangedAt = clock.UtcNow;
         }
 
-        db.BlockedTimes.RemoveRange(existing.Where(b => !ev.Resources.Any(r => b.Resources.Any(x => x.ResourceId == r.ResourceId))));
+        db.BlockedTimes.RemoveRange(existing.Where(b => !blockedResources.Any(r => b.Resources.Any(x => x.ResourceId == r.ResourceId))));
     }
 
     private EventChange HistoryEntry(int eventId, string? actorId, EventChangeKind kind, List<EventFieldChange> fields) =>
         new() { EventId = eventId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields };
+
+    /// <summary>
+    /// Instances an event takes of each resource, used and blocked together; null = all. "All" in one part excludes the other part
+    /// (validated before), so a sum never includes "all".
+    /// </summary>
+    private static Dictionary<int, int?> Occupied(IEnumerable<EventResourceInput> resources) =>
+        resources.GroupBy(r => r.ResourceId).ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().Instances : g.Sum(r => r.Instances));
 
     private static Dictionary<int, int> UsedCounts(Event ev) =>
         ev.Resources.Where(r => r.Mode == EventResourceMode.Use)
