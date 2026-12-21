@@ -286,7 +286,7 @@ The columns SHALL span the full hours from the earliest opening to the latest cl
 - **THEN** the page shows "No resource is open on this day."
 
 ### Requirement: Bookings and blocks in the grid
-Each row SHALL show the uncancelled bookings and the blocks of the resource that overlap the day, each from start to end. Blocks SHALL show "Blocked" and their reason.
+Each row SHALL show the uncancelled bookings and the blocks of the resource that overlap the day, each from start to end. Blocks SHALL show "Blocked" and their reason. Holders of "Manage blocks" SHALL open a block that belongs to no event in its form `/blocks/{id}`; for other viewers such a block SHALL NOT open. Blocks of events follow "Events in the grid".
 
 #### Scenario: Cancelled booking
 - **GIVEN** a cancelled booking of "Laser cutter" Monday 13:00–14:00
@@ -297,6 +297,16 @@ Each row SHALL show the uncancelled bookings and the blocks of the resource that
 - **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order"
 - **WHEN** the user opens Monday
 - **THEN** the row "Laser cutter" shows "Blocked: Out of order"
+
+#### Scenario: Block without permission
+- **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order" and "jdoe" holds no permission
+- **WHEN** "jdoe" opens Monday
+- **THEN** "Blocked: Out of order" is shown without a link
+
+#### Scenario: Open a block
+- **GIVEN** "Laser cutter" is blocked Monday 08:00–18:00 with reason "Out of order" and "desk" holds "Manage blocks"
+- **WHEN** "desk" opens Monday and selects the block
+- **THEN** the form of the block opens
 
 ### Requirement: Compact instance rows
 Bookings of a resource SHALL be placed on as few rows as possible, so that overlapping bookings use different rows (see "Blocked instances in rows"). A resource with one instance SHALL have one row named "{name}". A resource with several instances SHALL get one more free row only while its rows with entries are fewer than its instances. Only its top row SHALL be named, "{name} ({n}×)" with n its instances. Rows SHALL NOT represent specific instances.
