@@ -182,6 +182,7 @@ booking-calendar: All instances blocked for some hours
 booking-calendar: All instances used at one moment
 booking-calendar: Block
 booking-calendar: Block beyond opening hours
+booking-calendar: Block without permission
 booking-calendar: Blocked resource of an event
 booking-calendar: Booking beyond closing
 booking-calendar: Booking by another user
@@ -214,6 +215,7 @@ booking-calendar: No bookings
 booking-calendar: No selection without access
 booking-calendar: Not signed in
 booking-calendar: One instance
+booking-calendar: Open a block
 booking-calendar: Open for registration
 booking-calendar: Open the calendar
 booking-calendar: Organizer
@@ -452,6 +454,7 @@ event-management-ui: Move the start time
 event-management-ui: Next introduction date
 event-management-ui: Odd end time
 event-management-ui: Participant opens the overview
+event-management-ui: Resource in both selections
 event-management-ui: Show a resource change
 event-management-ui: Show cancelled
 event-management-ui: Sort by name
@@ -495,6 +498,7 @@ event-registration: Required checkbox
 event-registration: Restricted without role
 event-registration: Role with more permissions than the organizer
 events: Actor deleted
+events: All instances used and some blocked
 events: Assigned by someone else
 events: Book during an event
 events: Booking in the period
@@ -529,7 +533,9 @@ events: Saved without changes
 events: Second event at the same time
 events: Start in the past
 events: Two of four printers used
+events: Use one printer and block another
 events: Use the lasers, block the printer
+events: Used and blocked instances exceed the resource
 events: Without permission
 home-page: Booking made for another user
 home-page: Cancelled registration

@@ -55,6 +55,52 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Back_returns_to_the_calendar_it_was_opened_from()
+    {
+        var id = await BlockedAsync(Monday.AddHours(8), Monday.AddHours(18));
+        Navigation.NavigateTo($"blocks/{id}?returnUrl=calendar%3Fview%3Dweek");
+
+        var page = Render(id);
+
+        Assert.Equal("calendar?view=week", page.Find("a[aria-label='Back']").GetAttribute("href"));
+        Assert.Equal("calendar?view=week", page.FindAll("a").Single(a => a.TextContent.Trim() == "Back").GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Saving_and_deleting_return_to_the_calendar_it_was_opened_from()
+    {
+        var id = await BlockedAsync(Monday.AddDays(1).AddHours(8), Monday.AddDays(1).AddHours(18));
+        Navigation.NavigateTo($"blocks/{id}?returnUrl=calendar%3Fview%3Dweek");
+        var page = Render(id);
+
+        await ClickAsync(page, "Save");
+        page.WaitForAssertion(() => Assert.EndsWith("/calendar?view=week", Navigation.Uri));
+
+        Navigation.NavigateTo($"blocks/{id}?returnUrl=calendar%3Fview%3Dweek");
+        page = Render(id);
+        var delete = ClickAsync(page, "Delete");
+        await AnswerDialogAsync("Delete");
+        await delete;
+        page.WaitForAssertion(() => Assert.EndsWith("/calendar?view=week", Navigation.Uri));
+        Assert.Empty(await AllAsync());
+    }
+
+    [Fact]
+    public async Task Saving_over_a_booking_keeps_the_calendar_as_return_target()
+    {
+        await BookAsync(_ben, _laser, Monday.AddHours(13), Monday.AddHours(14));
+        Navigation.NavigateTo("blocks/new?returnUrl=calendar");
+        var page = Render();
+        await SelectAsync(page, "Resources", "Laser cutter");
+        await FillAsync(page, "Reason", "Maintenance");
+
+        await ClickAsync(page, "Save");
+
+        var id = Assert.Single(await AllAsync()).Id;
+        page.WaitForAssertion(() => Assert.EndsWith($"/blocks/{id}?returnUrl=calendar", Navigation.Uri));
+    }
+
+    [Fact]
     public async Task Missing_reason_and_resources_are_reported()
     {
         var page = Render();

@@ -14,6 +14,7 @@ The booking calendar shows a day or a week with resources as rows and hours as c
 
 - Your own bookings, bookings of others (with names only for staff), events and blocks.
 - A resource with several instances shows how many are still free: its bookings fill as few rows as possible, followed by a free row.
+- Select an entry to open it: your bookings, all bookings for staff, events you may see and, for block managers, blocks. Back returns to the same calendar view.
 - Times outside your opening hours are hatched, past times shaded. Coloured [opening hours](opening-hours.md) appear as bands, explained in the legend.
 
 On phones the week view lists the days below each other and the hours scroll sideways.

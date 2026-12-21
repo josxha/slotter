@@ -261,6 +261,27 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         Assert.Contains(resources, r => r.Name == blocked && r.Mode == EventResourceMode.Block && r.Instances == 1 && r.ResourceInstances == 2);
     }
 
+    [When(@"^an authorized user saves an event using (all|\d+) instances? of ""([^""]+)"" and blocking (\d+) instances? of ""([^""]+)""$")]
+    public async Task UsesAndBlocksParts(string used, string usedResource, int blocked, string blockedResource)
+    {
+        var resources = new[]
+        {
+            Use(driver.Resource(usedResource), used == "all" ? null : int.Parse(used, System.Globalization.CultureInfo.InvariantCulture)),
+            Block(driver.Resource(blockedResource), blocked),
+        };
+        await SaveAsync("admin", null, await InputAsync(service.At("13:00"), service.At("14:00"), resources: resources));
+    }
+
+    [Then(@"^the event shows ""([^""]+)"" as used with (\d+) of (\d+) instances and as blocked with (\d+) of (\d+) instances$")]
+    public async Task ShowsUsedAndBlockedParts(string resource, int used, int total, int blocked, int totalAgain)
+    {
+        ExpectSaved();
+        var resources = (await GetAsync(_event!.Value))!.Resources.Where(r => r.Name == resource).ToList();
+        Assert.Equal(total, totalAgain);
+        Assert.Contains(resources, r => r.Mode == EventResourceMode.Use && r.Instances == used && r.ResourceInstances == total);
+        Assert.Contains(resources, r => r.Mode == EventResourceMode.Block && r.Instances == blocked && r.ResourceInstances == total);
+    }
+
     [Given(@"^a scheduled event uses all instances of ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public async Task EventUsesAll(string resource, string start, string end) =>
         await ArrangeAsync(await InputAsync(service.At(start), service.At(end), resources: [Use(await ResourceAsync(resource))]));

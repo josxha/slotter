@@ -2993,7 +2993,10 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Eine ausgewählte Ressource existiert nicht mehr.</value>
   </data>
   <data name="Event_Problem_ResourceTwice" xml:space="preserve">
-    <value>Wähle jede Ressource nur einmal aus.</value>
+    <value>Wähle jede Ressource je Auswahl nur einmal aus.</value>
+  </data>
+  <data name="Event_Problem_InstancesExceedResource" xml:space="preserve">
+    <value>genutzte und blockierte Instanzen zusammen überschreiten ihre {0} Instanzen.</value>
   </data>
   <data name="Event_Problem_InstancesOutOfRange" xml:space="preserve">
     <value>Gib eine Anzahl von 1 bis zur Anzahl der Instanzen der Ressource ein.</value>

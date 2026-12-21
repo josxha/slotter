@@ -127,7 +127,7 @@ public sealed class EventServiceTests : BookingTestBase
     public void Validation_of_resources_and_responsible()
     {
         var input = new EventInput(new string('x', Event.NameMaxLength + 1), new string('x', Event.DescriptionMaxLength + 1), Monday,
-            Monday.AddHours(1), null, 12.5m, null, [Use(1), Block(1), Use(2, 0)]);
+            Monday.AddHours(1), null, 12.5m, null, [Use(1), Use(1), Block(1), Use(2, 0)]);
 
         Assert.Equal(
             [EventProblemCode.NameTooLong, EventProblemCode.DescriptionTooLong, EventProblemCode.ResponsibleRequired,
@@ -144,6 +144,68 @@ public sealed class EventServiceTests : BookingTestBase
         var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Block(printer, 4)), null);
 
         Assert.Equal(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, "3D printer"), Assert.Single(result.Problems));
+    }
+
+    [Fact]
+    public async Task One_resource_used_and_blocked_in_parts()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 4);
+
+        var id = await CreateAsync(Input("Workshop", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 1), Block(printer, 1)));
+
+        Assert.Equal(printer, Assert.Single(await EventBookingsAsync(id)).ResourceId);
+        var blocked = Assert.Single(await EventBlockedTimesAsync(id));
+        Assert.Equal((printer, (int?)1), (Assert.Single(blocked.Resources).ResourceId, blocked.Instances));
+
+        // Dropping the blocked part keeps the booking and removes the block.
+        Assert.True((await ChangeAsync(id, Input("Workshop", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 2)))).Succeeded);
+        Assert.Equal(2, (await EventBookingsAsync(id)).Count);
+        Assert.Empty(await EventBlockedTimesAsync(id));
+    }
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(null, 1)]
+    public async Task Used_and_blocked_instances_at_most_those_of_the_resource(int? used, int blocked)
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 4);
+
+        var result = await _service.SaveAsync(Admin, null, null,
+            Input("x", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, used), Block(printer, blocked)), null);
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, "3D printer", Count: 4), problem);
+        Assert.Equal("3D printer: used and blocked instances together exceed its 4 instances.",
+            EventProblemText.Format(L, problem));
+    }
+
+    [Fact]
+    public async Task Part_out_of_range_is_reported_once()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 4);
+
+        var result = await _service.SaveAsync(Admin, null, null,
+            Input("x", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 5), Block(printer, 1)), null);
+
+        Assert.Equal(EventProblemCode.InstancesOutOfRange, Assert.Single(result.Problems).Code);
+    }
+
+    [Fact]
+    public async Task Used_and_blocked_parts_count_together_against_other_events()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("3D printer", r => r.Instances = 3);
+        await CreateAsync(Input("Other", At(Monday, "12:45"), At(Monday, "14:15"), Block(printer, 1)));
+
+        var result = await _service.SaveAsync(Admin, null, null,
+            Input("x", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 1), Block(printer, 2)), null);
+
+        Assert.Equal(EventProblemCode.Resource, Assert.Single(result.Problems).Code);
+        Assert.True((await _service.SaveAsync(Admin, null, null,
+            Input("y", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 1), Block(printer, 1)), null)).Succeeded);
     }
 
     [Fact]

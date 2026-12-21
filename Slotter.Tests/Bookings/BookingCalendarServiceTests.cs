@@ -183,6 +183,32 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Blocks_carry_their_id_only_for_block_managers()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("3D printer");
+        var blocked = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>().SaveAsync(Admin, null, null,
+            new BlockedTimeInput([laser], At(Monday, "08:00"), At(Monday, "18:00"), null, "Out of order"));
+        var ev = await Scope.ServiceProvider.GetRequiredService<EventService>().SaveAsync(Admin, null, null,
+            new EventInput("Workshop", null, At(Monday, "13:00"), At(Monday, "14:00"), null, null, Ben.Id,
+                [new(printer, EventResourceMode.Block, null)]), null);
+        Assert.True(blocked.Succeeded && ev.Succeeded);
+        var managers = (await F.Roles(Scope).SaveAsync(Admin, null, "Block managers", [Permissions.ManageBlockedTimes])).Id!;
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, managers, Anna.Id)).Succeeded);
+
+        async Task<(int? Block, int? EventBlock)> IdsAsync(Slotter.Data.ApplicationUser viewer)
+        {
+            var day = await DayAsync(viewer, Monday);
+            return (day.Resources.Single(r => r.Id == laser).Rows.Single().Single().BlockId,
+                day.Resources.Single(r => r.Id == printer).Rows.Single().Single().BlockId);
+        }
+
+        Assert.Equal((blocked.Id, (int?)null), await IdsAsync(Anna));
+        Assert.Equal(((int?)null, (int?)null), await IdsAsync(Jdoe));
+    }
+
+    [Fact]
     public async Task Cancelled_bookings_are_not_shown()
     {
         await InitAsync();
