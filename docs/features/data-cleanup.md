@@ -12,6 +12,7 @@ Each section has its own date; only records before that date are affected:
 | Bookings | Bookings that ended before the date. |
 | Events | Events that ended before the date, with their registrations. |
 | Blocks | Blocks that ended before the date. |
+| Material sales | Sales and internal use recorded before the date. The stock does not change. |
 | Event log | Entries recorded before the date. |
 
 **Anonymize** removes the personal data and keeps the rest for statistics, e.g. resource, period and price of a booking. **Delete** removes the records. Each section shows how many records are affected before you confirm. A cleanup cannot be undone and is recorded in the [event log](event-log.md).

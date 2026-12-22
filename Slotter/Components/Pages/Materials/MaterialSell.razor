@@ -1,0 +1,177 @@
+@page "/materials/sell"
+@attribute [Authorize(Policy = Permissions.SellMaterials)]
+@inject MaterialService Materials
+@inject MaterialSaleService Sales
+@inject IOptions<AppOptions> App
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Sell_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4 break-words">@L["Sell_Title"]</MudText>
+
+@if (offered is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (offered.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">@L["Sell_NoMaterials"]</MudAlert>
+}
+else
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudRadioGroup T="MaterialSaleKind" @bind-Value="kind">
+                <MudRadio T="MaterialSaleKind" Value="MaterialSaleKind.Sale" Color="Color.Primary">@L["Sell_Kind_Sale"]</MudRadio>
+                <MudRadio T="MaterialSaleKind" Value="MaterialSaleKind.InternalUse" Color="Color.Primary">@L["Sell_Kind_InternalUse"]</MudRadio>
+            </MudRadioGroup>
+            @if (!IsSale)
+            {
+                <MudText Typo="Typo.caption" Class="d-block">@L["Sell_InternalHelp"]</MudText>
+            }
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="3">
+                @for (var i = 0; i < rows.Count; i++)
+                {
+                    var (row, index) = (rows[i], i);
+                    <MudStack @key="row" Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="sell-row">
+                        <div class="flex-grow-1" style="min-width: 220px">
+                            <MudAutocomplete T="Material" Value="row.Material" ValueChanged="m => Change(() => row.Material = m)" Label="@L["Sell_Material"]"
+                                             SearchFunc="SearchMaterials" ToStringFunc="@(m => m?.Name)" OpenOnFocus="true" MaxItems="null"
+                                             HelperText="@Available(row.Material)"
+                                             Error="@(Problem(MaterialFields.Material, index) is not null)" ErrorText="@Problem(MaterialFields.Material, index)"/>
+                        </div>
+                        <div style="width: 160px">
+                            <MudNumericField T="decimal?" Value="row.Quantity" ValueChanged="q => Change(() => row.Quantity = q)" Label="@L["Mat_Quantity"]"
+                                             Immediate="true" Format="@MaterialText.QuantityFormat" HideSpinButtons="true" InputMode="@(InputMode.@decimal)"
+                                             Adornment="Adornment.End" AdornmentText="@(row.Material is { } m ? L[$"MaterialUnit_{m.Unit}_Many"] : null)"
+                                             Error="@(Problem(MaterialFields.Quantity, index) is not null)" ErrorText="@Problem(MaterialFields.Quantity, index)"/>
+                        </div>
+                        <MudText Class="pt-5" Style="min-width: 90px; text-align: right">@Money(row.Amount)</MudText>
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" aria-label="@L["Sell_RemoveRow"]" Class="mt-2" Disabled="@(rows.Count == 1)"
+                                       OnClick="() => Change(() => rows.Remove(row))"/>
+                    </MudStack>
+                }
+                <div>
+                    <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => Change(() => rows.Add(new Row()))">@L["Sell_AddRow"]</MudButton>
+                </div>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            @if (IsSale)
+            {
+                <MudAutocomplete T="BookingPerson" @bind-Value="buyer" Label="@L["Sell_Buyer"]" HelperText="@L["Sell_BuyerHelp"]"
+                                 SearchFunc="SearchBuyersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
+                                 DebounceInterval="300" Clearable="true"
+                                 Error="@(Problem(MaterialFields.Buyer) is not null)" ErrorText="@Problem(MaterialFields.Buyer)"/>
+            }
+            else
+            {
+                <MudTextField @bind-Value="purpose" Label="@L["Sell_Purpose"]" HelperText="@L["Sell_PurposeHelp"]" MaxLength="MaterialSale.PurposeMaxLength"
+                              Error="@(Problem(MaterialFields.Purpose) is not null)" ErrorText="@Problem(MaterialFields.Purpose)"/>
+            }
+        </MudPaper>
+
+        @if (Problem(MaterialFields.General) is { } general)
+        {
+            <MudAlert Severity="Severity.Error">@general</MudAlert>
+        }
+
+        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="4">
+            <div>
+                <MudText Typo="Typo.h6" data-testid="sell-total">@L["Sell_Total"]: @Money(IsSale ? Value : 0)</MudText>
+                @if (!IsSale)
+                {
+                    <MudText Typo="Typo.caption">@L["Sell_Value", Money(Value)]</MudText>
+                }
+            </div>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RecordAsync" Disabled="saving">
+                @L[IsSale ? "Sell_RecordSale" : "Sell_RecordInternalUse"]
+            </MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private sealed class Row
+    {
+        public Material? Material { get; set; }
+        public decimal? Quantity { get; set; }
+        public decimal Amount => Material is { } m && Quantity is > 0 and <= MaterialRules.MaxQuantity ? MaterialRules.Amount(Quantity.Value, m.Price) : 0;
+    }
+
+    private List<Material>? offered;
+    private List<Row> rows = [new()];
+    private MaterialSaleKind kind;
+    private BookingPerson? buyer;
+    private string? purpose;
+    private IReadOnlyList<MaterialProblem> problems = [];
+    private bool saving;
+
+    private bool IsSale => kind == MaterialSaleKind.Sale;
+
+    private decimal Value => rows.Sum(r => r.Amount);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Loads the materials; rows keep their material with its current price and stock.</summary>
+    private async Task LoadAsync()
+    {
+        offered = (await Materials.GetAllAsync((await AuthState).User)).Where(m => m.Offered).ToList();
+        foreach (var row in rows)
+        {
+            row.Material = offered.FirstOrDefault(m => m.Id == row.Material?.Id);
+        }
+    }
+
+    /// <summary>Problems refer to rows by index, so they end with the next change of a row.</summary>
+    private void Change(Action change)
+    {
+        change();
+        problems = [];
+    }
+
+    private Task<IEnumerable<Material>> SearchMaterials(string? term, CancellationToken ct) =>
+        Task.FromResult(offered!.Where(m => ListSearch.Matches(term, m.Name, m.Type)));
+
+    private async Task<IEnumerable<BookingPerson>> SearchBuyersAsync(string? term, CancellationToken ct) =>
+        await Sales.SearchBuyersAsync((await AuthState).User, term, ct);
+
+    private string? Available(Material? material) => material is null
+        ? null
+        : L["Sell_Available", MaterialText.Price(material, App.Value.Currency, L), MaterialText.Quantity(material.Stock, material.Unit, L)];
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    private string? Problem(string field, int? row = null) => MaterialText.Problems(problems, field, L, row);
+
+    private async Task RecordAsync()
+    {
+        saving = true;
+        // Fields reset their error on input; clearing it here shows the same error again.
+        problems = [];
+        try
+        {
+            var lines = rows.Select(r => new MaterialSaleLineInput(r.Material?.Id ?? 0, r.Quantity ?? 0)).ToList();
+            var result = await Sales.SellAsync((await AuthState).User, new MaterialSaleInput(kind, lines, buyer?.Id, purpose));
+            if (result.Succeeded)
+            {
+                Snackbar.Add(IsSale ? L["Sell_SaleRecorded", Money(Value)] : L["Sell_InternalUseRecorded"], Severity.Success);
+                rows = [new()];
+                (kind, buyer, purpose) = (MaterialSaleKind.Sale, null, null);
+            }
+
+            await LoadAsync();
+            problems = result.Problems;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

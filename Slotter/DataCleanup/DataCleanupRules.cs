@@ -8,6 +8,7 @@ public enum DataCleanupSection
     Events,
     BlockedTimes,
     EventLog,
+    MaterialSales,
 }
 
 /// <summary>
@@ -65,7 +66,7 @@ public static class DataCleanupRules
     public static DateTime LocalStart(DateOnly cutoff) => cutoff.ToDateTime(TimeOnly.MinValue);
 
     /// <summary>
-    /// Start of the cutoff day in UTC, for UTC fields (account activity, event log). If a daylight saving switch skips midnight,
+    /// Start of the cutoff day in UTC, for UTC fields (account activity, event log, material sales). If a daylight saving switch skips midnight,
     /// the first valid local time of that day counts.
     /// </summary>
     public static DateTime UtcStart(DateOnly cutoff, TimeZoneInfo zone)

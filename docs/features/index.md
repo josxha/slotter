@@ -16,6 +16,7 @@ Slotter describes what can be booked, when, and by whom, with a few concepts. Th
 | [Booking calendar](booking-calendar.md) | A day or week of all resources, with free times to book. | Jane sees that one of two printers is free from 13:00 and drags 13:00–15:00. |
 | [Blocks](blocks.md) | Periods in which resources cannot be booked. | "Table saw" blocked for maintenance on Wednesday morning. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" with 5 places; participants get the role "Laser cutter" on completion. |
+| [Materials](materials.md) | Materials with price and stock that staff sell or use internally. | "Acrylic glass 3 mm", €8.50 per sheet, 18 sheets in stock. |
 | [Announcements](announcements.md) | Short notes on the home page. | "Resin sold out" for members until Friday. |
 
 More pages:
@@ -36,6 +37,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | Book, Calendar, Bookings | Every signed-in user sees the calendar and their bookings; booking needs "Book resources" or "Book for others" |
 | [Events](events.md) | None to register; "Manage events" to create and manage |
 | [Blocks](blocks.md) | Manage blocks |
+| [Materials](materials.md) | None to see materials and own purchases; "Sell materials", "Manage materials" and "Take inventory" for the other pages |
 | [Resources](resources.md), [Resource groups](resource-groups.md), [Options](resource-options.md) | Manage resources |
 | [Opening hours](opening-hours.md) | Manage opening hours |
 | [Users](users.md) | Manage users |

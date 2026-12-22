@@ -1,0 +1,171 @@
+@page "/materials/stocktaking/{Id:int}"
+@attribute [Authorize(Policy = Permissions.TakeInventory)]
+@inject StocktakingService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="materials/stocktaking" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+
+@if (loaded && stocktaking is null)
+{
+    <MudAlert Severity="Severity.Error">@L["Stk_NotFound"]</MudAlert>
+}
+else if (stocktaking is not null)
+{
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+        <ListSearchField @bind-Value="search"/>
+        <MudChip T="string" Color="@(IsOpen ? Color.Info : Color.Success)">@L[IsOpen ? "Stk_Open" : "Stk_Completed"]</MudChip>
+        <MudText Class="flex-grow-1" data-testid="counted">@L["Stk_CountedOf", stocktaking.Lines.Count(l => l.Counted is not null), stocktaking.Lines.Count]</MudText>
+        @if (IsOpen)
+        {
+            <MudButton Color="Color.Error" OnClick="DiscardAsync" Disabled="saving">@L["Stk_Discard"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CompleteAsync" Disabled="saving">@L["Stk_Complete"]</MudButton>
+        }
+    </MudStack>
+    @foreach (var problem in problems)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2">@MaterialText.Problem(problem, L)</MudAlert>
+    }
+
+    <MudTable Items="stocktaking.Lines" Filter="@(l => ListSearch.Matches(search, l.Material!.Name, l.Material.Type))" Hover="true" Dense="true"
+              data-testid="stocktaking-lines">
+        <HeaderContent>
+            <MudTh>@L["Mat_Name"]</MudTh>
+            <MudTh>@L["Mat_Type"]</MudTh>
+            <MudTh Style="text-align: right">@L["Mat_Stock"]</MudTh>
+            <MudTh>@L["Stk_Counted"]</MudTh>
+            <MudTh Style="text-align: right">@L["Stk_Difference"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Mat_Name"]">@context.Material!.Name</MudTd>
+            <MudTd DataLabel="@L["Mat_Type"]">@context.Material.Type</MudTd>
+            <MudTd DataLabel="@L["Mat_Stock"]" Style="text-align: right">@Stock(context)</MudTd>
+            <MudTd DataLabel="@L["Stk_Counted"]">
+                @if (IsOpen)
+                {
+                    <MudNumericField T="decimal?" Value="context.Counted" ValueChanged="q => CountAsync(context, q)" Format="@MaterialText.QuantityFormat"
+                                     HideSpinButtons="true" InputMode="@(InputMode.@decimal)" Margin="Margin.Dense" Style="max-width: 180px"
+                                     Adornment="Adornment.End" AdornmentText="@L[$"MaterialUnit_{context.Material.Unit}_Many"]"
+                                     aria-label="@L["Stk_CountOf", context.Material.Name]"/>
+                    @* Not ErrorText: the field resets its own error after ValueChanged, where this message is set. *@
+                    @if (rowProblems.TryGetValue(context.MaterialId, out var message))
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" role="alert">@message</MudText>
+                    }
+                }
+                else
+                {
+                    @(context.Counted is { } counted ? MaterialText.Quantity(counted, context.Material.Unit, L) : L["Stk_NotCounted"].Value)
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Stk_Difference"]" Style="text-align: right" data-testid="difference">
+                @if (context.Difference is { } difference)
+                {
+                    <MudText Color="@(difference == 0 ? Color.Default : Color.Warning)">@MaterialText.Change(difference)</MudText>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>@L["List_NoMatches"]</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private readonly Dictionary<int, string> rowProblems = [];
+    private Stocktaking? stocktaking;
+    private IReadOnlyList<MaterialProblem> problems = [];
+    private string? search;
+    private bool loaded;
+    private bool saving;
+
+    private bool IsOpen => stocktaking?.CompletedAt is null;
+
+    private string Title => stocktaking is null
+        ? L["Stk_Title"]
+        : L["Stk_DetailTitle", Clock.ToLocal(stocktaking.StartedAt).ToString("d", CultureInfo.CurrentCulture)];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        stocktaking = await Service.GetAsync((await AuthState).User, Id);
+        loaded = true;
+    }
+
+    /// <summary>The stock the count refers to; for a material not counted the current stock while the stocktaking is open.</summary>
+    private string Stock(StocktakingLine line) =>
+        (line.StockAtCount ?? (IsOpen ? line.Material!.Stock : null)) is { } stock ? MaterialText.Quantity(stock, line.Material!.Unit, L) : "–";
+
+    /// <summary>Saves the count at once, so it refers to the stock of this moment. A rejected count stays in the field with its message.</summary>
+    private async Task CountAsync(StocktakingLine line, decimal? counted)
+    {
+        var result = await Service.CountAsync((await AuthState).User, Id, line.MaterialId, counted);
+        if (result.Succeeded)
+        {
+            rowProblems.Remove(line.MaterialId);
+            await LoadAsync();
+            return;
+        }
+
+        (line.Counted, line.StockAtCount) = (counted, null);
+        rowProblems[line.MaterialId] = string.Join(" ", result.Problems.Select(p => MaterialText.Problem(p, L)));
+    }
+
+    private async Task CompleteAsync()
+    {
+        if (rowProblems.Count > 0)
+        {
+            Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+            return;
+        }
+
+        if (await ConfirmAsync("Stk_Complete", "Stk_CompleteConfirm"))
+        {
+            await RunAsync(user => Service.CompleteAsync(user, Id), "Stk_CompleteDone");
+        }
+    }
+
+    private async Task DiscardAsync()
+    {
+        if (await ConfirmAsync("Stk_Discard", "Stk_DiscardConfirm") && await RunAsync(user => Service.DiscardAsync(user, Id), "Stk_DiscardDone"))
+        {
+            Navigation.NavigateTo("materials/stocktaking");
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string text) =>
+        await DialogService.ShowMessageBoxAsync(L[title], L[text].Value, yesText: L[title], cancelText: L["Res_Cancel"]) == true;
+
+    private async Task<bool> RunAsync(Func<System.Security.Claims.ClaimsPrincipal, Task<MaterialResult>> action, string done)
+    {
+        saving = true;
+        try
+        {
+            var result = await action((await AuthState).User);
+            problems = result.Problems;
+            if (result.Succeeded)
+            {
+                Snackbar.Add(L[done], Severity.Success);
+            }
+
+            await LoadAsync();
+            return result.Succeeded;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

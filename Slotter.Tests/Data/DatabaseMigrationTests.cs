@@ -260,4 +260,21 @@ public sealed class DatabaseMigrationTests : IDisposable
         using var scope = _services.CreateScope();
         Assert.False(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.HasPendingModelChanges());
     }
+
+    /// <summary>Migration AddMaterials extends the default backup schedule, but not one an administrator changed.</summary>
+    [Theory]
+    [InlineData("Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements", "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,Materials")]
+    [InlineData("Roles,Users", "Roles,Users")]
+    public async Task Materials_join_only_the_default_backup_schedule(string before, string after)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_AddMaterials")) - 1]);
+        await db.Database.ExecuteSqlAsync($"""UPDATE "BackupSchedules" SET "Sections" = {before}""");
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(after, await db.Database.SqlQuery<string>($"""SELECT "Sections" AS "Value" FROM "BackupSchedules" """).SingleAsync());
+    }
 }

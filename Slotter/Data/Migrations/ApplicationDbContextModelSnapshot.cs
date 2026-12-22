@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220100656_EventResourceKeyWithMode";
+    public override string LastMigrationId => "20261222111035_AddMaterials";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -326,7 +326,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements",
+                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,Materials",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -1440,6 +1440,257 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("EventResources");
             });
 
+        modelBuilder.Entity("Slotter.Materials.Material", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<bool>("Offered")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal>("Price")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
+                b.Property<decimal>("Stock")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Materials", t =>
+                    {
+                        t.HasCheckConstraint("CK_Materials_Stock", "\"Stock\" >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("Slotter.Materials.MaterialSale", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("BuyerId")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("CancelledAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("CancelledById")
+                    .HasColumnType("text");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Purpose")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("SoldAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("SoldById")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BuyerId");
+
+                b.HasIndex("CancelledById");
+
+                b.HasIndex("SoldAt");
+
+                b.HasIndex("SoldById");
+
+                b.ToTable("MaterialSales");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.MaterialSaleLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("MaterialId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.Property<int>("SaleId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MaterialId");
+
+                b.HasIndex("SaleId");
+
+                b.ToTable("MaterialSaleLines");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.StockMovement", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int>("MaterialId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int?>("SaleId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("StockAfter")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.Property<int?>("StocktakingId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("MaterialId");
+
+                b.HasIndex("SaleId");
+
+                b.HasIndex("StocktakingId");
+
+                b.ToTable("StockMovements");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.Stocktaking", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("CompletedById")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("StartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("StartedById")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                var index = b.HasIndex("CompletedAt")
+                    .IsUnique()
+                    .HasFilter("\"CompletedAt\" IS NULL");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.HasIndex("CompletedById");
+
+                b.HasIndex("StartedById");
+
+                b.ToTable("Stocktakings");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.StocktakingLine", b =>
+            {
+                b.Property<int>("StocktakingId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MaterialId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("Counted")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.Property<decimal?>("StockAtCount")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)");
+
+                b.HasKey("StocktakingId", "MaterialId");
+
+                b.HasIndex("MaterialId");
+
+                b.ToTable("StocktakingLines");
+            });
+
         modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2029,6 +2280,93 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Resource");
             });
 
+        modelBuilder.Entity("Slotter.Materials.MaterialSale", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("BuyerId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CancelledById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("SoldById")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Materials.MaterialSaleLine", b =>
+            {
+                b.HasOne("Slotter.Materials.Material", null)
+                    .WithMany()
+                    .HasForeignKey("MaterialId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Materials.MaterialSale", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("SaleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Materials.StockMovement", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Materials.Material", null)
+                    .WithMany()
+                    .HasForeignKey("MaterialId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Materials.MaterialSale", null)
+                    .WithMany()
+                    .HasForeignKey("SaleId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Materials.Stocktaking", null)
+                    .WithMany()
+                    .HasForeignKey("StocktakingId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Materials.Stocktaking", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CompletedById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("StartedById")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Materials.StocktakingLine", b =>
+            {
+                b.HasOne("Slotter.Materials.Material", "Material")
+                    .WithMany()
+                    .HasForeignKey("MaterialId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Materials.Stocktaking", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("StocktakingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Material");
+            });
+
         modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
             {
                 b.HasOne("Slotter.OpeningHours.OpeningHoursException", null)
@@ -2145,6 +2483,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("RegistrationRoles");
 
                 b.Navigation("Resources");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.MaterialSale", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("Slotter.Materials.Stocktaking", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("Slotter.OpeningHours.OpeningHoursException", b =>

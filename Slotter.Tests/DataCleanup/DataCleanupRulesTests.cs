@@ -19,6 +19,7 @@ public sealed class DataCleanupRulesTests
     [InlineData(DataCleanupSection.BlockedTimes, DataCleanupMode.Anonymize, 0, DataCleanupProblem.ModeNotSupported)]
     [InlineData(DataCleanupSection.EventLog, DataCleanupMode.Anonymize, 0, DataCleanupProblem.ModeNotSupported)]
     [InlineData(DataCleanupSection.EventLog, DataCleanupMode.Delete, 0, null)]
+    [InlineData(DataCleanupSection.MaterialSales, DataCleanupMode.Anonymize, 0, null)]
     public void Check(DataCleanupSection section, DataCleanupMode mode, int days, DataCleanupProblem? expected) =>
         Assert.Equal(expected, DataCleanupRules.Check(new DataCleanupRequest(section, mode, Today.AddDays(days)), Today));
 

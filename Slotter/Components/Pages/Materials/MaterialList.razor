@@ -1,0 +1,134 @@
+@page "/materials"
+@attribute [Authorize]
+@inject MaterialService Service
+@inject IAuthorizationService Authorization
+@inject IOptions<AppOptions> App
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Mat_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Mat_Title"]</MudText>
+    <MudButton Href="materials/purchases" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ShoppingBag">@L["Mat_MyPurchases"]</MudButton>
+    @if (canManage)
+    {
+        <MudButton Href="materials/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["Mat_New"]</MudButton>
+    }
+</MudStack>
+
+@if (materials is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (materials.Count == 0)
+{
+    <MudText>@L["Mat_Empty"]</MudText>
+}
+else
+{
+    <MudStack Class="mb-2">
+        <ListSearchField @bind-Value="search"/>
+    </MudStack>
+    <MudTable Items="materials" Filter="@(m => ListSearch.Matches(search, m.Name, m.Type))" Hover="true" Dense="true" data-testid="material-list">
+        <HeaderContent>
+            <MudTh><MudTableSortLabel T="Material" SortBy="m => m.Name">@L["Mat_Name"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="Material" SortBy="m => m.Type">@L["Mat_Type"]</MudTableSortLabel></MudTh>
+            <MudTh Style="text-align: right">@L["Mat_Price"]</MudTh>
+            <MudTh Style="text-align: right">@L["Mat_Stock"]</MudTh>
+            @if (canSeeStock)
+            {
+                <MudTh></MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Mat_Name"]">
+                @if (canSeeStock)
+                {
+                    <MudLink Href="@($"materials/{context.Id}/stock")">@context.Name</MudLink>
+                }
+                else
+                {
+                    @context.Name
+                }
+                @if (!context.Offered)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">@L["Mat_NotOffered"]</MudChip>
+                }
+                @if (context.Description is { } description)
+                {
+                    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary break-words">@description</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Mat_Type"]">@context.Type</MudTd>
+            <MudTd DataLabel="@L["Mat_Price"]" Style="text-align: right">@MaterialText.Price(context, App.Value.Currency, L)</MudTd>
+            <MudTd DataLabel="@L["Mat_Stock"]" Style="text-align: right">
+                @if (context.Stock == 0)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ma-0">@L["Mat_OutOfStock"]</MudChip>
+                }
+                else
+                {
+                    @MaterialText.Quantity(context.Stock, context.Unit, L)
+                }
+            </MudTd>
+            @if (canSeeStock)
+            {
+                <MudTd Style="text-align: right; white-space: nowrap">
+                    <MudIconButton Href="@($"materials/{context.Id}/stock")" Icon="@Icons.Material.Filled.History" aria-label="@L["Mat_ShowStock"]"
+                                   title="@L["Mat_ShowStock"]" Size="Size.Small"/>
+                    @if (canManage)
+                    {
+                        <MudIconButton Href="@($"materials/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Mat_Edit"]" Size="Size.Small"/>
+                        <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                       aria-label="@L["Common_Delete"]" Size="Size.Small"/>
+                    }
+                </MudTd>
+            }
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>@L["List_NoMatches"]</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<Material>? materials;
+    private string? search;
+    private bool canManage;
+    private bool canSeeStock;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageMaterials)).Succeeded;
+        canSeeStock = (await Authorization.AuthorizeAsync(user, Permissions.ManageOrSellMaterials)).Succeeded;
+        materials = await Service.GetAllAsync(user);
+    }
+
+    private async Task DeleteAsync(Material material)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Mat_DeleteTitle"], L["Mat_DeleteConfirm", material.Name].Value,
+            yesText: L["Common_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var user = (await AuthState).User;
+        var result = await Service.DeleteAsync(user, material.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Mat_Deleted", material.Name], Severity.Success);
+        }
+
+        foreach (var problem in result.Problems)
+        {
+            Snackbar.Add(MaterialText.Problem(problem, L), Severity.Error);
+        }
+
+        materials = await Service.GetAllAsync(user);
+    }
+}

@@ -8,6 +8,7 @@ using Slotter.Data;
 using Slotter.DataCleanup;
 using Slotter.EventLog;
 using Slotter.Events;
+using Slotter.Materials;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
 
@@ -17,7 +18,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "data-cleanup")]
-public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
+public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service, MaterialData materials)
 {
     private const int TwoYears = -728;
     private DataCleanupResult? _result;
@@ -394,5 +395,35 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         Assert.Equal(SlotterDriver.AdminName, entry.ActorName);
         Assert.Equal(nameof(DataCleanupSection.BlockedTimes), entry.Details[EventDetailKeys.Section]);
         Assert.Equal((cutoff, count), (entry.Details[EventDetailKeys.Cutoff], entry.Details[EventDetailKeys.Count]));
+    }
+
+    // --- Material sales ---
+
+    [Given(@"^a material sale to ""(\w+)"" from two years ago$")]
+    public Task OldMaterialSale(string buyer) => driver.Server.AtAsync(driver.Day(TwoYears, 13), async () =>
+    {
+        await materials.CreateAsync("Acrylic glass 3 mm", 20);
+        Assert.True((await materials.SellAsync(MaterialData.Seller, [("Acrylic glass 3 mm", 2)], buyer)).Succeeded);
+    });
+
+    [When(@"^material sales before one year ago are (anonymized|deleted)$")]
+    public async Task CleanMaterialSales(string mode)
+    {
+        await RunAsync(DataCleanupSection.MaterialSales, OneYearAgo, mode == "anonymized" ? DataCleanupMode.Anonymize : DataCleanupMode.Delete);
+        Assert.Equal(new DataCleanupResult(1), _result);
+    }
+
+    [Then(@"^the sale still exists with its total and without buyer and seller$")]
+    public async Task MaterialSaleAnonymized()
+    {
+        var sale = Assert.Single((await materials.SalesAsync()).Items).Sale;
+        Assert.Equal((17.00m, null, null), (sale.Total, sale.BuyerId, sale.SoldById));
+    }
+
+    [Then(@"^the sale no longer exists and the stock is unchanged$")]
+    public async Task MaterialSaleDeleted()
+    {
+        Assert.Empty((await materials.SalesAsync()).Items);
+        Assert.Equal(18m, (await materials.FindAsync("Acrylic glass 3 mm"))!.Stock);
     }
 }

@@ -1,0 +1,139 @@
+@page "/materials/sales"
+@attribute [Authorize(Policy = Permissions.SellMaterials)]
+@inject MaterialSaleService Service
+@inject IOptions<AppOptions> App
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Sales_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4 break-words">@L["Sales_Title"]</MudText>
+
+<MudStack Row="true" Spacing="2" Class="mb-4" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudDatePicker @bind-Date="from" @bind-Date:after="LoadAsync" Label="@L["Sales_From"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
+    <MudDatePicker @bind-Date="to" @bind-Date:after="LoadAsync" Label="@L["Sales_To"]" Editable="true" Clearable="true" Style="max-width: 170px"/>
+    <div style="width: 200px">
+        <MudSelect T="MaterialSaleKind?" @bind-Value="kind" Label="@L["Mat_Kind"]"
+                   ToStringFunc="@(k => k is { } value ? L[$"Sell_Kind_{value}"] : L["Sales_KindAll"])">
+            <MudSelectItem T="MaterialSaleKind?" Value="null">@L["Sales_KindAll"]</MudSelectItem>
+            <MudSelectItem T="MaterialSaleKind?" Value="MaterialSaleKind.Sale">@L["Sell_Kind_Sale"]</MudSelectItem>
+            <MudSelectItem T="MaterialSaleKind?" Value="MaterialSaleKind.InternalUse">@L["Sell_Kind_InternalUse"]</MudSelectItem>
+        </MudSelect>
+    </div>
+    <MudSwitch T="bool" @bind-Value="showCancelled" Color="Color.Primary" Label="@L["Sales_ShowCancelled"]"/>
+</MudStack>
+
+<MudStack Row="true" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudPaper Class="pa-4" Outlined="true">
+        <MudText Typo="Typo.caption">@L["Sales_Revenue"]</MudText>
+        <MudText Typo="Typo.h6" data-testid="sales-revenue">@Money(sales.Revenue)</MudText>
+    </MudPaper>
+    <MudPaper Class="pa-4" Outlined="true">
+        <MudText Typo="Typo.caption">@L["Sales_InternalValue"]</MudText>
+        <MudText Typo="Typo.h6" data-testid="sales-internal-value">@Money(sales.InternalUseValue)</MudText>
+    </MudPaper>
+</MudStack>
+
+<MudTable Items="Shown" Hover="true" Dense="true" Loading="loading" RowsPerPage="25" data-testid="sales-list">
+    <HeaderContent>
+        <MudTh>@L["Mat_Time"]</MudTh>
+        <MudTh>@L["Sales_Materials"]</MudTh>
+        <MudTh>@L["Sales_BuyerOrPurpose"]</MudTh>
+        <MudTh>@L["Sales_SoldBy"]</MudTh>
+        <MudTh Style="text-align: right">@L["Sell_Total"]</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Mat_Time"]">@Time(context.Sale.SoldAt)</MudTd>
+        <MudTd DataLabel="@L["Sales_Materials"]">
+            @foreach (var line in context.Sale.Lines)
+            {
+                <div class="break-words">@MaterialText.Line(line, L)</div>
+            }
+            @if (context.Sale.Kind == MaterialSaleKind.InternalUse)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-0">@L["Sell_Kind_InternalUse"]</MudChip>
+            }
+            @if (context.Cancelled)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-0">@L["Sales_Cancelled"]</MudChip>
+                <MudText Typo="Typo.caption" Class="d-block">
+                    @L["Sales_CancelledBy", Time(context.Sale.CancelledAt!.Value), ListRows.Person(context.CancelledBy, L)]
+                </MudText>
+            }
+        </MudTd>
+        <MudTd DataLabel="@L["Sales_BuyerOrPurpose"]" Class="break-words">@(context.Buyer?.Display ?? context.Sale.Purpose ?? "–")</MudTd>
+        <MudTd DataLabel="@L["Sales_SoldBy"]">@ListRows.Person(context.SoldBy, L)</MudTd>
+        <MudTd DataLabel="@L["Sell_Total"]" Style="text-align: right">@Money(context.Sale.Total)</MudTd>
+        <MudTd Style="text-align: right">
+            @if (!context.Cancelled)
+            {
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => CancelAsync(context.Sale)">@L["Sales_Cancel"]</MudButton>
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["Sales_Empty"]</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager HideRowsPerPage="true"/>
+    </PagerContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private MaterialSales sales = new([]);
+    private DateTime? from;
+    private DateTime? to;
+    private MaterialSaleKind? kind;
+    private bool showCancelled;
+    private bool loading;
+
+    private IEnumerable<MaterialSaleSummary> Shown =>
+        sales.Items.Where(s => (showCancelled || !s.Cancelled) && (kind is null || s.Sale.Kind == kind));
+
+    protected override Task OnInitializedAsync()
+    {
+        from = Clock.Now.Date.AddDays(-30);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        sales = await Service.GetAllAsync((await AuthState).User, Day(from), Day(to)) ?? new([]);
+        loading = false;
+    }
+
+    private static DateOnly? Day(DateTime? date) => date is { } d ? DateOnly.FromDateTime(d) : null;
+
+    private string Time(DateTime utc) => Clock.ToLocal(utc).ToString("g", CultureInfo.CurrentCulture);
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    private async Task CancelAsync(MaterialSale sale)
+    {
+        var lines = string.Join(", ", sale.Lines.Select(l => MaterialText.Line(l, L)));
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Sales_CancelTitle"], L["Sales_CancelConfirm", lines].Value,
+            yesText: L["Sales_Cancel"], cancelText: L["Res_Form_Back"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.CancelAsync((await AuthState).User, sale.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Sales_CancelDone"], Severity.Success);
+        }
+
+        foreach (var problem in result.Problems)
+        {
+            Snackbar.Add(MaterialText.Problem(problem, L), Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+}

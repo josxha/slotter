@@ -128,6 +128,10 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, EventLogDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
+        services.AddScoped<IUserDeletionParticipant, Slotter.Materials.MaterialSaleDeletionParticipant>();
+        services.AddScoped<Slotter.Materials.MaterialService>();
+        services.AddScoped<Slotter.Materials.MaterialSaleService>();
+        services.AddScoped<Slotter.Materials.StocktakingService>();
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();
         services.AddScoped<Slotter.DataCleanup.DataCleanupService>();

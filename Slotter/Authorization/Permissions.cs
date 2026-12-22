@@ -57,10 +57,22 @@ public static class Permissions
     /// <summary>Policy (not a permission) for <c>/backups</c>: <see cref="ManageBackups"/> or <see cref="RestoreBackups"/>.</summary>
     public const string ManageOrRestoreBackups = "ManageOrRestoreBackups";
 
+    /// <summary>Create, change and delete materials and record deliveries. Guards the material form; checked by the material service.</summary>
+    public const string ManageMaterials = "ManageMaterials";
+
+    /// <summary>Sell and use materials, cancel sales, write off quantities. Guards the selling and sales pages; checked by the material services.</summary>
+    public const string SellMaterials = "SellMaterials";
+
+    /// <summary>Count materials and correct their stock. Guards <c>/materials/stocktaking</c>; checked by the stocktaking service.</summary>
+    public const string TakeInventory = "TakeInventory";
+
+    /// <summary>Policy (not a permission) for the stock page of a material: <see cref="ManageMaterials"/> or <see cref="SellMaterials"/>.</summary>
+    public const string ManageOrSellMaterials = "ManageOrSellMaterials";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups, ManageMaterials, SellMaterials, TakeInventory];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -74,6 +86,7 @@ public static class Permissions
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
+        ("Materials", [ManageMaterials, SellMaterials, TakeInventory]),
         ("UsersAndRoles", [ManageUsers, ManageRoles]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups]),
     ];
@@ -88,6 +101,8 @@ public static class Permissions
 
         builder.AddPolicy(ManageOrRestoreBackups,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
+        builder.AddPolicy(ManageOrSellMaterials,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageMaterials, SellMaterials)));
         return builder;
     }
 }

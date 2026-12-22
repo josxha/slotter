@@ -3534,7 +3534,7 @@ this is a reminder of an event you registered for.
     <value>Clean up data</value>
   </data>
   <data name="Permission_CleanUpData_Description" xml:space="preserve">
-    <value>Delete or anonymize old bookings, events and blocks. Accounts also need "Manage users", the event log also "View event log".</value>
+    <value>Delete or anonymize old bookings, events, blocks and material sales. Accounts also need "Manage users", the event log also "View event log".</value>
   </data>
   <data name="Event_System_DataCleanedUp" xml:space="preserve">
     <value>Cleaned up {Section} before {Cutoff} ({Mode}): {Count} records.</value>
@@ -4679,5 +4679,551 @@ Visible: {Visible}</value>
   </data>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP directory unreachable</value>
+  </data>
+  <data name="Permission_ManageMaterials" xml:space="preserve">
+    <value>Manage materials</value>
+  </data>
+  <data name="Permission_ManageMaterials_Description" xml:space="preserve">
+    <value>Create, change and delete materials, set prices and record deliveries.</value>
+  </data>
+  <data name="Permission_SellMaterials" xml:space="preserve">
+    <value>Sell materials</value>
+  </data>
+  <data name="Permission_SellMaterials_Description" xml:space="preserve">
+    <value>Sell materials, record internal use, cancel sales and write off quantities.</value>
+  </data>
+  <data name="Permission_TakeInventory" xml:space="preserve">
+    <value>Take inventory</value>
+  </data>
+  <data name="Permission_TakeInventory_Description" xml:space="preserve">
+    <value>Count materials and correct their stock.</value>
+  </data>
+  <data name="PermissionCategory_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Nav_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Nav_SellMaterials" xml:space="preserve">
+    <value>Sell materials</value>
+  </data>
+  <data name="Nav_MaterialSales" xml:space="preserve">
+    <value>Material sales</value>
+  </data>
+  <data name="Nav_Stocktaking" xml:space="preserve">
+    <value>Stocktaking</value>
+  </data>
+  <data name="EventCategory_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Event_Materials_Created" xml:space="preserve">
+    <value>{Actor} created material {Subject}.</value>
+  </data>
+  <data name="Event_Materials_Changed" xml:space="preserve">
+    <value>{Actor} changed material {Subject}.</value>
+  </data>
+  <data name="Event_Materials_Deleted" xml:space="preserve">
+    <value>{Actor} deleted material {Subject}.</value>
+  </data>
+  <data name="Event_Materials_Delivered" xml:space="preserve">
+    <value>{Actor} recorded a delivery of {Subject}: {Quantity}.</value>
+  </data>
+  <data name="Event_Materials_WrittenOff" xml:space="preserve">
+    <value>{Actor} has written off {Quantity} of {Subject}: {BlockReason}.</value>
+  </data>
+  <data name="Event_Materials_Sold" xml:space="preserve">
+    <value>{Actor} sold {Subject} for {Total}.</value>
+  </data>
+  <data name="Event_Materials_UsedInternally" xml:space="preserve">
+    <value>{Actor} took {Subject} for internal use.</value>
+  </data>
+  <data name="Event_Materials_SaleCancelled" xml:space="preserve">
+    <value>{Actor} cancelled the sale or internal use of {Subject}.</value>
+  </data>
+  <data name="Event_Materials_StocktakingStarted" xml:space="preserve">
+    <value>{Actor} started the stocktaking of {Subject}.</value>
+  </data>
+  <data name="Event_Materials_StocktakingCompleted" xml:space="preserve">
+    <value>{Actor}: stocktaking completed ({Subject}). Corrected materials: {Count}.</value>
+  </data>
+  <data name="Event_Materials_StocktakingDiscarded" xml:space="preserve">
+    <value>{Actor} discarded the stocktaking of {Subject}.</value>
+  </data>
+  <data name="EventDetail_Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="EventDetail_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="EventValue_MaterialSales" xml:space="preserve">
+    <value>material sales</value>
+  </data>
+  <data name="Backups_Section_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="DataCleanup_Section_MaterialSales" xml:space="preserve">
+    <value>Material sales</value>
+  </data>
+  <data name="DataCleanup_Section_MaterialSales_Help" xml:space="preserve">
+    <value>Sales and internal use of materials, including cancelled ones, recorded before the date. Anonymize keeps them and removes users and purposes; delete removes them. Stock and stock history stay.</value>
+  </data>
+  <data name="Mat_Title" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Mat_New" xml:space="preserve">
+    <value>New material</value>
+  </data>
+  <data name="Mat_MyPurchases" xml:space="preserve">
+    <value>My purchases</value>
+  </data>
+  <data name="Mat_Empty" xml:space="preserve">
+    <value>No materials yet.</value>
+  </data>
+  <data name="Mat_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Mat_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Mat_TypeHelp" xml:space="preserve">
+    <value>Groups similar materials, e.g. "Acrylic glass".</value>
+  </data>
+  <data name="Mat_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Mat_UnitHelp" xml:space="preserve">
+    <value>Cannot be changed after creation.</value>
+  </data>
+  <data name="Mat_Price" xml:space="preserve">
+    <value>Price per unit</value>
+  </data>
+  <data name="Mat_Stock" xml:space="preserve">
+    <value>Stock</value>
+  </data>
+  <data name="Mat_OpeningStock" xml:space="preserve">
+    <value>Opening stock</value>
+  </data>
+  <data name="Mat_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Mat_Offered" xml:space="preserve">
+    <value>Offered for sale</value>
+  </data>
+  <data name="Mat_NotOffered" xml:space="preserve">
+    <value>Not offered</value>
+  </data>
+  <data name="Mat_OutOfStock" xml:space="preserve">
+    <value>Out of stock</value>
+  </data>
+  <data name="Mat_PricePerUnit" xml:space="preserve">
+    <value>{0} per {1}</value>
+  </data>
+  <data name="Mat_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Mat_ShowStock" xml:space="preserve">
+    <value>Stock and history</value>
+  </data>
+  <data name="Mat_EditTitle" xml:space="preserve">
+    <value>Edit material</value>
+  </data>
+  <data name="Mat_NotFound" xml:space="preserve">
+    <value>The material does not exist (anymore).</value>
+  </data>
+  <data name="Mat_DeleteTitle" xml:space="preserve">
+    <value>Delete material</value>
+  </data>
+  <data name="Mat_DeleteConfirm" xml:space="preserve">
+    <value>Delete "{0}"?</value>
+  </data>
+  <data name="Mat_Deleted" xml:space="preserve">
+    <value>"{0}" deleted.</value>
+  </data>
+  <data name="Mat_StockTitle" xml:space="preserve">
+    <value>Stock: {0}</value>
+  </data>
+  <data name="Mat_Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="Mat_Delivery" xml:space="preserve">
+    <value>Record delivery</value>
+  </data>
+  <data name="Mat_DeliveryNote" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="Mat_Delivered" xml:space="preserve">
+    <value>Delivery recorded.</value>
+  </data>
+  <data name="Mat_WriteOff" xml:space="preserve">
+    <value>Write off</value>
+  </data>
+  <data name="Mat_WriteOffHelp" xml:space="preserve">
+    <value>For loss, breakage or waste. Record sales and internal use under "Sell materials".</value>
+  </data>
+  <data name="Mat_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Mat_WrittenOff" xml:space="preserve">
+    <value>Quantity written off.</value>
+  </data>
+  <data name="Mat_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Mat_HistoryEmpty" xml:space="preserve">
+    <value>No stock changes yet.</value>
+  </data>
+  <data name="Mat_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Mat_Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Mat_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Mat_StockAfter" xml:space="preserve">
+    <value>Stock after</value>
+  </data>
+  <data name="Mat_By" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="Mat_Note" xml:space="preserve">
+    <value>Reason or note</value>
+  </data>
+  <data name="StockMovement_Opening" xml:space="preserve">
+    <value>Opening stock</value>
+  </data>
+  <data name="StockMovement_Delivery" xml:space="preserve">
+    <value>Delivery</value>
+  </data>
+  <data name="StockMovement_Sale" xml:space="preserve">
+    <value>Sale</value>
+  </data>
+  <data name="StockMovement_InternalUse" xml:space="preserve">
+    <value>Internal use</value>
+  </data>
+  <data name="StockMovement_Cancellation" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="StockMovement_WriteOff" xml:space="preserve">
+    <value>Write-off</value>
+  </data>
+  <data name="StockMovement_Stocktaking" xml:space="preserve">
+    <value>Stocktaking</value>
+  </data>
+  <data name="Sell_Title" xml:space="preserve">
+    <value>Sell materials</value>
+  </data>
+  <data name="Sell_Kind_Sale" xml:space="preserve">
+    <value>Sale</value>
+  </data>
+  <data name="Sell_Kind_InternalUse" xml:space="preserve">
+    <value>Internal use</value>
+  </data>
+  <data name="Sell_InternalHelp" xml:space="preserve">
+    <value>Taken without payment, e.g. for a workshop. It does not count as revenue.</value>
+  </data>
+  <data name="Sell_Material" xml:space="preserve">
+    <value>Material</value>
+  </data>
+  <data name="Sell_Available" xml:space="preserve">
+    <value>{0}, {1} in stock</value>
+  </data>
+  <data name="Sell_AddRow" xml:space="preserve">
+    <value>Add material</value>
+  </data>
+  <data name="Sell_RemoveRow" xml:space="preserve">
+    <value>Remove material</value>
+  </data>
+  <data name="Sell_NoMaterials" xml:space="preserve">
+    <value>No materials are offered.</value>
+  </data>
+  <data name="Sell_Buyer" xml:space="preserve">
+    <value>Buyer</value>
+  </data>
+  <data name="Sell_BuyerHelp" xml:space="preserve">
+    <value>Optional. The buyer sees the purchase under "My purchases".</value>
+  </data>
+  <data name="Sell_Purpose" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="Sell_PurposeHelp" xml:space="preserve">
+    <value>Optional, e.g. "Workshop".</value>
+  </data>
+  <data name="Sell_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Sell_Value" xml:space="preserve">
+    <value>Material value: {0}</value>
+  </data>
+  <data name="Sell_RecordSale" xml:space="preserve">
+    <value>Record sale</value>
+  </data>
+  <data name="Sell_RecordInternalUse" xml:space="preserve">
+    <value>Record internal use</value>
+  </data>
+  <data name="Sell_SaleRecorded" xml:space="preserve">
+    <value>Sale of {0} recorded.</value>
+  </data>
+  <data name="Sell_InternalUseRecorded" xml:space="preserve">
+    <value>Internal use recorded.</value>
+  </data>
+  <data name="Sales_Title" xml:space="preserve">
+    <value>Material sales</value>
+  </data>
+  <data name="Sales_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Sales_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Sales_KindAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Sales_ShowCancelled" xml:space="preserve">
+    <value>Show cancelled</value>
+  </data>
+  <data name="Sales_Revenue" xml:space="preserve">
+    <value>Revenue</value>
+  </data>
+  <data name="Sales_InternalValue" xml:space="preserve">
+    <value>Value of internal use</value>
+  </data>
+  <data name="Sales_Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="Sales_BuyerOrPurpose" xml:space="preserve">
+    <value>Buyer or purpose</value>
+  </data>
+  <data name="Sales_SoldBy" xml:space="preserve">
+    <value>Recorded by</value>
+  </data>
+  <data name="Sales_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Sales_CancelledBy" xml:space="preserve">
+    <value>Cancelled on {0} by {1}</value>
+  </data>
+  <data name="Sales_Empty" xml:space="preserve">
+    <value>No sales in this period.</value>
+  </data>
+  <data name="Sales_Cancel" xml:space="preserve">
+    <value>Cancel entry</value>
+  </data>
+  <data name="Sales_CancelTitle" xml:space="preserve">
+    <value>Cancel entry?</value>
+  </data>
+  <data name="Sales_CancelConfirm" xml:space="preserve">
+    <value>The quantities go back to the stock: {0}. A refund happens outside Slotter.</value>
+  </data>
+  <data name="Sales_CancelDone" xml:space="preserve">
+    <value>Cancelled. The quantities are back in stock.</value>
+  </data>
+  <data name="Purchases_Title" xml:space="preserve">
+    <value>My purchases</value>
+  </data>
+  <data name="Purchases_Empty" xml:space="preserve">
+    <value>No purchases yet.</value>
+  </data>
+  <data name="Stk_Title" xml:space="preserve">
+    <value>Stocktaking</value>
+  </data>
+  <data name="Stk_Help" xml:space="preserve">
+    <value>Count the materials and complete the stocktaking to correct the stock. Sales can continue meanwhile.</value>
+  </data>
+  <data name="Stk_Start" xml:space="preserve">
+    <value>Start stocktaking</value>
+  </data>
+  <data name="Stk_Empty" xml:space="preserve">
+    <value>No stocktaking yet.</value>
+  </data>
+  <data name="Stk_Started" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="Stk_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Stk_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Stk_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Stk_CountedOf" xml:space="preserve">
+    <value>{0} of {1} counted</value>
+  </data>
+  <data name="Stk_Differences" xml:space="preserve">
+    <value>Differences</value>
+  </data>
+  <data name="Stk_DetailTitle" xml:space="preserve">
+    <value>Stocktaking of {0}</value>
+  </data>
+  <data name="Stk_NotFound" xml:space="preserve">
+    <value>The stocktaking does not exist (anymore).</value>
+  </data>
+  <data name="Stk_Counted" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="Stk_CountOf" xml:space="preserve">
+    <value>Counted quantity of {0}</value>
+  </data>
+  <data name="Stk_Difference" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="Stk_NotCounted" xml:space="preserve">
+    <value>Not counted</value>
+  </data>
+  <data name="Stk_Complete" xml:space="preserve">
+    <value>Complete stocktaking</value>
+  </data>
+  <data name="Stk_CompleteConfirm" xml:space="preserve">
+    <value>Correct the stock by the differences? Materials without a count stay unchanged. This cannot be undone.</value>
+  </data>
+  <data name="Stk_CompleteDone" xml:space="preserve">
+    <value>Stocktaking completed. The stock is corrected.</value>
+  </data>
+  <data name="Stk_Discard" xml:space="preserve">
+    <value>Discard stocktaking</value>
+  </data>
+  <data name="Stk_DiscardConfirm" xml:space="preserve">
+    <value>Delete this stocktaking with its counts? The stock stays unchanged.</value>
+  </data>
+  <data name="Stk_DiscardDone" xml:space="preserve">
+    <value>Stocktaking discarded.</value>
+  </data>
+  <data name="MaterialUnit_Piece_One" xml:space="preserve">
+    <value>piece</value>
+  </data>
+  <data name="MaterialUnit_Piece_Many" xml:space="preserve">
+    <value>pieces</value>
+  </data>
+  <data name="MaterialUnit_Sheet_One" xml:space="preserve">
+    <value>sheet</value>
+  </data>
+  <data name="MaterialUnit_Sheet_Many" xml:space="preserve">
+    <value>sheets</value>
+  </data>
+  <data name="MaterialUnit_Metre_One" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="MaterialUnit_Metre_Many" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="MaterialUnit_SquareMetre_One" xml:space="preserve">
+    <value>m²</value>
+  </data>
+  <data name="MaterialUnit_SquareMetre_Many" xml:space="preserve">
+    <value>m²</value>
+  </data>
+  <data name="MaterialUnit_Kilogram_One" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="MaterialUnit_Kilogram_Many" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="MaterialUnit_Gram_One" xml:space="preserve">
+    <value>g</value>
+  </data>
+  <data name="MaterialUnit_Gram_Many" xml:space="preserve">
+    <value>g</value>
+  </data>
+  <data name="MaterialUnit_Litre_One" xml:space="preserve">
+    <value>l</value>
+  </data>
+  <data name="MaterialUnit_Litre_Many" xml:space="preserve">
+    <value>l</value>
+  </data>
+  <data name="MaterialUnit_Millilitre_One" xml:space="preserve">
+    <value>ml</value>
+  </data>
+  <data name="MaterialUnit_Millilitre_Many" xml:space="preserve">
+    <value>ml</value>
+  </data>
+  <data name="Material_Problem_NotAllowed" xml:space="preserve">
+    <value>You are not allowed to do this.</value>
+  </data>
+  <data name="Material_Problem_NotFound" xml:space="preserve">
+    <value>The entry does not exist (anymore).</value>
+  </data>
+  <data name="Material_Problem_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Material_Problem_NameTooLong" xml:space="preserve">
+    <value>The name is too long.</value>
+  </data>
+  <data name="Material_Problem_NameDuplicate" xml:space="preserve">
+    <value>This name is already in use.</value>
+  </data>
+  <data name="Material_Problem_TypeRequired" xml:space="preserve">
+    <value>Enter a type.</value>
+  </data>
+  <data name="Material_Problem_TypeTooLong" xml:space="preserve">
+    <value>The type is too long.</value>
+  </data>
+  <data name="Material_Problem_DescriptionTooLong" xml:space="preserve">
+    <value>The description is too long.</value>
+  </data>
+  <data name="Material_Problem_PriceInvalid" xml:space="preserve">
+    <value>Enter a price from 0 to 99,999.99 with up to 2 decimals.</value>
+  </data>
+  <data name="Material_Problem_QuantityRequired" xml:space="preserve">
+    <value>Enter a quantity greater than 0.</value>
+  </data>
+  <data name="Material_Problem_QuantityNotWhole" xml:space="preserve">
+    <value>Enter a whole number.</value>
+  </data>
+  <data name="Material_Problem_QuantityTooPrecise" xml:space="preserve">
+    <value>Enter up to 3 decimals.</value>
+  </data>
+  <data name="Material_Problem_QuantityTooLarge" xml:space="preserve">
+    <value>The quantity is too large.</value>
+  </data>
+  <data name="Material_Problem_NotEnoughStock" xml:space="preserve">
+    <value>Only {0} in stock.</value>
+  </data>
+  <data name="Material_Problem_ReasonRequired" xml:space="preserve">
+    <value>Enter a reason.</value>
+  </data>
+  <data name="Material_Problem_ReasonTooLong" xml:space="preserve">
+    <value>The text is too long.</value>
+  </data>
+  <data name="Material_Problem_PurposeTooLong" xml:space="preserve">
+    <value>The purpose is too long.</value>
+  </data>
+  <data name="Material_Problem_CannotBeDeleted" xml:space="preserve">
+    <value>The material was already sold, used, written off or counted and can no longer be deleted. Turn off "Offered for sale" instead.</value>
+  </data>
+  <data name="Material_Problem_NoMaterial" xml:space="preserve">
+    <value>Add at least one material.</value>
+  </data>
+  <data name="Material_Problem_MaterialRequired" xml:space="preserve">
+    <value>Choose a material.</value>
+  </data>
+  <data name="Material_Problem_MaterialTwice" xml:space="preserve">
+    <value>This material is already in the list.</value>
+  </data>
+  <data name="Material_Problem_NotOffered" xml:space="preserve">
+    <value>This material is not offered.</value>
+  </data>
+  <data name="Material_Problem_BuyerNotFound" xml:space="preserve">
+    <value>This account does not exist or is deactivated.</value>
+  </data>
+  <data name="Material_Problem_AlreadyCancelled" xml:space="preserve">
+    <value>This entry is already cancelled.</value>
+  </data>
+  <data name="Material_Problem_StocktakingOpen" xml:space="preserve">
+    <value>A stocktaking is already open.</value>
+  </data>
+  <data name="Material_Problem_StocktakingCompleted" xml:space="preserve">
+    <value>This stocktaking is already completed.</value>
+  </data>
+  <data name="Material_Problem_NoMaterials" xml:space="preserve">
+    <value>There are no materials to count.</value>
+  </data>
+  <data name="Material_Problem_NothingCounted" xml:space="preserve">
+    <value>Count at least one material.</value>
+  </data>
+  <data name="Material_Problem_CountAgain" xml:space="preserve">
+    <value>Count {0} again: more was taken since the count than was there.</value>
   </data>
 </root>

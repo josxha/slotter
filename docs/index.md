@@ -88,6 +88,14 @@ hide:
 
     [Home page](features/home.md)
 
+-   **Materials**
+
+    ---
+
+    Sell materials, record internal use and count the stock.
+
+    [Materials](features/materials.md)
+
 -   **Announcements**
 
     ---

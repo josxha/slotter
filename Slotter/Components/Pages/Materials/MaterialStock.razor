@@ -1,0 +1,158 @@
+@page "/materials/{Id:int}/stock"
+@attribute [Authorize(Policy = Permissions.ManageOrSellMaterials)]
+@inject MaterialService Service
+@inject IAuthorizationService Authorization
+@inject IOptions<AppOptions> App
+@inject LocalClock Clock
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@(material?.Name ?? L["Mat_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="materials" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@(material?.Name ?? L["Mat_Title"])</MudText>
+</MudStack>
+
+@if (loaded && material is null)
+{
+    <MudAlert Severity="Severity.Error">@L["Mat_NotFound"]</MudAlert>
+}
+else if (material is not null)
+{
+    <MudStack Spacing="4">
+        <div>
+            <MudText Typo="Typo.h6" data-testid="material-stock">@L["Mat_StockTitle", MaterialText.Quantity(material.Stock, material.Unit, L)]</MudText>
+            <MudText Class="mud-text-secondary">@material.Type · @MaterialText.Price(material, App.Value.Currency, L)</MudText>
+        </div>
+
+        <MudGrid>
+            @if (canManage)
+            {
+                <MudItem xs="12" md="6">@StockForm(delivery, "Mat_Delivery", null, "Mat_DeliveryNote")</MudItem>
+            }
+            @if (canSell)
+            {
+                <MudItem xs="12" md="6">@StockForm(writeOff, "Mat_WriteOff", "Mat_WriteOffHelp", "Mat_Reason")</MudItem>
+            }
+        </MudGrid>
+
+        <div>
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Mat_History"]</MudText>
+            <MudTable Items="history" Hover="true" Dense="true" RowsPerPage="25" data-testid="stock-history">
+                <HeaderContent>
+                    <MudTh>@L["Mat_Time"]</MudTh>
+                    <MudTh>@L["Mat_Kind"]</MudTh>
+                    <MudTh Style="text-align: right">@L["Mat_Change"]</MudTh>
+                    <MudTh Style="text-align: right">@L["Mat_StockAfter"]</MudTh>
+                    <MudTh>@L["Mat_Note"]</MudTh>
+                    <MudTh>@L["Mat_By"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["Mat_Time"]">@Clock.ToLocal(context.At).ToString("g", CultureInfo.CurrentCulture)</MudTd>
+                    <MudTd DataLabel="@L["Mat_Kind"]">@L[$"StockMovement_{context.Kind}"]</MudTd>
+                    <MudTd DataLabel="@L["Mat_Change"]" Style="text-align: right">@MaterialText.Change(context.Quantity)</MudTd>
+                    <MudTd DataLabel="@L["Mat_StockAfter"]" Style="text-align: right">@context.StockAfter.ToString(MaterialText.QuantityFormat, CultureInfo.CurrentCulture)</MudTd>
+                    <MudTd DataLabel="@L["Mat_Note"]" Class="break-words">@context.Reason</MudTd>
+                    <MudTd DataLabel="@L["Mat_By"]">@ListRows.Person(context.By, L)</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText>@L["Mat_HistoryEmpty"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    @if (history.Count > 25)
+                    {
+                        <MudTablePager HideRowsPerPage="true"/>
+                    }
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private sealed class FormState
+    {
+        public decimal? Quantity { get; set; }
+        public string? Reason { get; set; }
+        public IReadOnlyList<MaterialProblem> Problems { get; set; } = [];
+    }
+
+    private Material? material;
+    private List<StockHistoryEntry> history = [];
+    private FormState delivery = new();
+    private FormState writeOff = new();
+    private bool loaded;
+    private bool canManage;
+    private bool canSell;
+    private bool saving;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageMaterials)).Succeeded;
+        canSell = (await Authorization.AuthorizeAsync(user, Permissions.SellMaterials)).Succeeded;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var user = (await AuthState).User;
+        material = await Service.GetAsync(user, Id);
+        history = await Service.GetHistoryAsync(user, Id) ?? [];
+        loaded = true;
+    }
+
+    private RenderFragment StockForm(FormState form, string title, string? help, string reasonLabel) => __builder =>
+    {
+        <MudPaper Class="pa-4" Outlined="true" data-testid="@title">
+            <MudText Typo="Typo.h6">@L[title]</MudText>
+            @if (help is not null)
+            {
+                <MudText Typo="Typo.caption" Class="d-block">@L[help]</MudText>
+            }
+            <MudNumericField T="decimal?" @bind-Value="form.Quantity" Label="@L["Mat_Quantity"]" Format="@MaterialText.QuantityFormat" HideSpinButtons="true"
+                             InputMode="@(InputMode.@decimal)" Adornment="Adornment.End" AdornmentText="@L[$"MaterialUnit_{material!.Unit}_Many"]"
+                             Error="@(MaterialText.Problems(form.Problems, MaterialFields.Quantity, L) is not null)"
+                             ErrorText="@MaterialText.Problems(form.Problems, MaterialFields.Quantity, L)"/>
+            <MudTextField @bind-Value="form.Reason" Label="@L[reasonLabel]" MaxLength="StockMovement.ReasonMaxLength"
+                          Error="@(MaterialText.Problems(form.Problems, MaterialFields.Reason, L) is not null)"
+                          ErrorText="@MaterialText.Problems(form.Problems, MaterialFields.Reason, L)"/>
+            @if (MaterialText.Problems(form.Problems, MaterialFields.General, L) is { } general)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@general</MudAlert>
+            }
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="() => SaveAsync(form)" Disabled="saving">@L[title]</MudButton>
+        </MudPaper>
+    };
+
+    private async Task SaveAsync(FormState form)
+    {
+        saving = true;
+        // Fields reset their error on input; clearing it here shows the same error again.
+        form.Problems = [];
+        try
+        {
+            var user = (await AuthState).User;
+            var isDelivery = form == delivery;
+            var result = isDelivery
+                ? await Service.DeliverAsync(user, Id, form.Quantity ?? 0, form.Reason)
+                : await Service.WriteOffAsync(user, Id, form.Quantity ?? 0, form.Reason);
+            form.Problems = result.Problems;
+            if (result.Succeeded)
+            {
+                (form.Quantity, form.Reason) = (null, null);
+                Snackbar.Add(L[isDelivery ? "Mat_Delivered" : "Mat_WrittenOff"], Severity.Success);
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

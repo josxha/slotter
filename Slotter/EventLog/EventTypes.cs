@@ -89,6 +89,21 @@ public static class EventTypes
         public const string Sent = "Sent";
     }
 
+    public static class Materials
+    {
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Deleted = "Deleted";
+        public const string Delivered = "Delivered";
+        public const string WrittenOff = "WrittenOff";
+        public const string Sold = "Sold";
+        public const string UsedInternally = "UsedInternally";
+        public const string SaleCancelled = "SaleCancelled";
+        public const string StocktakingStarted = "StocktakingStarted";
+        public const string StocktakingCompleted = "StocktakingCompleted";
+        public const string StocktakingDiscarded = "StocktakingDiscarded";
+    }
+
     public static class Email
     {
         public const string DeliveryFailed = "DeliveryFailed";
@@ -118,7 +133,7 @@ public static class EventDetailKeys
     public const string EmailType = "EmailType";
     public const string Interval = "Interval";
 
-    /// <summary>Free-text reason of a blocked time (not a code like <see cref="Reason"/>).</summary>
+    /// <summary>Free-text reason of a blocked time or a stock change (not a code like <see cref="Reason"/>).</summary>
     public const string BlockReason = "BlockReason";
 
     /// <summary>"Field: old → new" entries separated by "; ".</summary>
@@ -147,6 +162,10 @@ public static class EventDetailKeys
     public const string Counts = "Counts";
     public const string Schedule = "Schedule";
     public const string Error = "Error";
+
+    /// <summary>Materials: quantity with unit, total of a sale with currency.</summary>
+    public const string Quantity = "Quantity";
+    public const string Total = "Total";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>
