@@ -54,6 +54,9 @@ public sealed class StocktakingServiceTests : MaterialTestBase
         var problem = Assert.Single((await Stocktakings.CompleteAsync(Admin, id)).Problems);
         Assert.Equal((MaterialProblemCode.CountAgain, "Glass"), (problem.Code, problem.MaterialName));
         Assert.Equal((15m, 20m), (await StockAsync(glass), await StockAsync(board)));
+        var lines = (await Stocktakings.GetAsync(Admin, id))!.Lines.ToDictionary(l => l.MaterialId);
+        Assert.Equal((null, null), (lines[glass].Counted, lines[glass].StockAtCount));
+        Assert.Equal((10m, 20m), (lines[board].Counted, lines[board].StockAtCount));
 
         Ok(await Stocktakings.CountAsync(Admin, id, glass, 14));
         Ok(await Stocktakings.CompleteAsync(Admin, id));

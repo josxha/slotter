@@ -47,14 +47,15 @@ public sealed class MaterialData(SlotterDriver driver)
         return driver.Principal(userName);
     }
 
-    public async Task<MaterialResult> SellAsync(string seller, IEnumerable<(string Material, decimal Quantity)> lines, string? buyer = null)
+    public async Task<MaterialResult> SellAsync(string seller, IEnumerable<(string Material, decimal Quantity)> lines, string? buyer = null,
+        decimal? shownPrice = null)
     {
         if (buyer is not null)
         {
             await UserAsync(buyer);
         }
 
-        return await RecordAsync(seller, new MaterialSaleInput(MaterialSaleKind.Sale, Lines(lines), buyer is null ? null : driver.User(buyer).Id));
+        return await RecordAsync(seller, new MaterialSaleInput(MaterialSaleKind.Sale, Lines(lines, shownPrice), buyer is null ? null : driver.User(buyer).Id));
     }
 
     public Task<MaterialResult> UseAsync(string user, string material, decimal quantity, string? purpose) =>
@@ -66,8 +67,8 @@ public sealed class MaterialData(SlotterDriver driver)
         return await driver.WithAsync<MaterialSaleService, MaterialResult>(s => s.SellAsync(actor, input));
     }
 
-    private List<MaterialSaleLineInput> Lines(IEnumerable<(string Material, decimal Quantity)> lines) =>
-        lines.Select(l => new MaterialSaleLineInput(Id(l.Material), l.Quantity)).ToList();
+    private List<MaterialSaleLineInput> Lines(IEnumerable<(string Material, decimal Quantity)> lines, decimal? shownPrice = null) =>
+        lines.Select(l => new MaterialSaleLineInput(Id(l.Material), l.Quantity, shownPrice)).ToList();
 
     public async Task<Material?> FindAsync(string name)
     {

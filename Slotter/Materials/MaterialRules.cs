@@ -24,6 +24,7 @@ public enum MaterialProblemCode
     NoMaterial,
     MaterialRequired,
     MaterialTwice,
+    PriceChanged,
     NotOffered,
     BuyerNotFound,
     AlreadyCancelled,

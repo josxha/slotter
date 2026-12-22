@@ -115,4 +115,39 @@ public sealed class MaterialDataTests : MaterialTestBase
         Assert.Equal(17m, Assert.Single((await Stocktakings.GetAsync(Admin, discarded))!.Lines).Counted);
         Assert.Equal(19m, Assert.Single((await Stocktakings.GetAsync(Admin, newer))!.Lines).Counted);
     }
+
+    /// <summary>Only one stocktaking can be open, so the open one of the backup takes the place of the open one in the system.</summary>
+    [Theory]
+    [InlineData(false, false, false, 19)]
+    [InlineData(false, true, false, 17)]
+    [InlineData(true, true, false, 17)]
+    [InlineData(false, false, true, 19)]
+    [InlineData(false, true, true, 17)]
+    public async Task Restore_with_another_open_stocktaking(bool completed, bool preferBackup, bool otherInstance, decimal counted)
+    {
+        await InitShopAsync();
+        var glass = await MaterialAsync("Glass");
+        var first = Ok(await Stocktakings.StartAsync(Admin));
+        Ok(await Stocktakings.CountAsync(Admin, first, glass, 17));
+        var backups = Scope.ServiceProvider.GetRequiredService<BackupService>();
+        var backup = await backups.CreateAsync(Admin, [BackupSection.Materials], withoutSecrets: false);
+        Assert.True(backup.Succeeded, backup.Message);
+        Ok(completed ? await Stocktakings.CompleteAsync(Admin, first) : await Stocktakings.DiscardAsync(Admin, first));
+        var second = Ok(await Stocktakings.StartAsync(Admin));
+        Ok(await Stocktakings.CountAsync(Admin, second, glass, 19));
+        if (otherInstance)
+        {
+            await using var db = await DbAsync();
+            await db.Database.ExecuteSqlAsync($"""UPDATE "InstanceSettings" SET "InstanceId" = {Guid.NewGuid()}""");
+        }
+
+        var strategies = Enum.GetValues<BackupSection>().ToDictionary(s => s, s => new SectionStrategy(preferBackup && s == BackupSection.Materials, false));
+        var restored = await backups.RestoreAsync(Admin, backup.Value!.FileName, new RestoreRequest([BackupSection.Materials], strategies));
+        Assert.True(restored.Succeeded, restored.Message);
+
+        Assert.Equal(second, Assert.Single((await Stocktakings.GetAllAsync(Admin))!, s => s.CompletedAt is null).Id);
+        Assert.Equal(completed ? 2 : 1, (await Stocktakings.GetAllAsync(Admin))!.Count);
+        Assert.Equal(counted, Assert.Single((await Stocktakings.GetAsync(Admin, second))!.Lines).Counted);
+        await AssertLedgerAsync();
+    }
 }

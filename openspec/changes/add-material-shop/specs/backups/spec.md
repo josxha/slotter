@@ -13,3 +13,21 @@ Selecting a section SHALL also select the sections its records refer to: resourc
 #### Scenario: Bookings pull in users and resources
 - **WHEN** a backup of the section bookings is created
 - **THEN** the backup contains the sections bookings, users, resources and roles
+
+### Requirement: Record matching
+A restore SHALL match each record to an existing record: by its ID if the backup is from the same instance; otherwise by an earlier restore of the same record; otherwise users by email or external sign-in, roles, resources, resource groups, options and opening hours by name (case-insensitive). An open stocktaking SHALL always match the open one in the system, if there is one. Unmatched records SHALL be new. Restoring the same backup twice SHALL NOT create duplicates.
+
+#### Scenario: Restore into another instance twice
+- **GIVEN** a backup of another instance with 5 bookings
+- **WHEN** its bookings section is restored twice with "prefer system"
+- **THEN** the instance has exactly 5 more bookings
+
+#### Scenario: User matched by email
+- **GIVEN** a backup of another instance with user "jdoe@example.org" and this instance has an account with "JDoe@example.org"
+- **WHEN** the users section is restored
+- **THEN** no second account is created
+
+#### Scenario: Another stocktaking is open
+- **GIVEN** a backup with an open stocktaking that was discarded since, and another open stocktaking
+- **WHEN** the materials section is restored with "prefer system"
+- **THEN** only the other stocktaking exists, with its counts

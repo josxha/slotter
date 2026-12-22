@@ -20,11 +20,11 @@ Slotter has no stock or sales data. Prices exist only for bookings and events, w
 
 ### A sale is paid when it is recorded
 
-No `Payment` rows. Cancelling returns the quantities; a refund happens outside Slotter.
+No `Payment` rows. The selling page sends the price it shows with each line; the service rejects the sale if it differs, so the seller never collects another amount than recorded. Cancelling returns the quantities; a refund happens outside Slotter.
 
 ### Stocktaking stores the stock at counting time
 
-A line stores the counted quantity and `StockAtCount`. The difference is `Counted - StockAtCount`; completing adds it to the current stock. Movements after counting stay correct without pausing sales. If the result would be negative, completing is rejected and names the material. One open stocktaking at a time (partial unique index). Alternative: set the stock to the counted quantity (loses sales made after counting).
+A line stores the counted quantity and `StockAtCount`. The difference is `Counted - StockAtCount`; completing adds it to the current stock. Movements after counting stay correct without pausing sales. If the result would be negative, completing is rejected, names the material and removes its count, so the material is counted anew. One open stocktaking at a time (partial unique index). Alternative: set the stock to the counted quantity (loses sales made after counting).
 
 ### Quantities
 
@@ -37,6 +37,8 @@ Buyer, seller and acting users are foreign keys with set null. The event log nam
 ### Backup
 
 Section `Materials` depends on `Users`. The format version becomes 2, so an older Slotter reports "newer format" instead of a damaged file. The upgrade step from 1 changes no record. The migration adds the section to the backup schedule only if the schedule still has the old default sections.
+
+Only one stocktaking can be open, so a restore matches the open one of the backup with the open one of the system before it matches by ID (`BackupTable.SingleWhenNull`). Otherwise the restore would violate the unique index.
 
 ## Risks / Trade-offs
 

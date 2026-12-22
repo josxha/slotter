@@ -123,7 +123,10 @@ public sealed class StocktakingService(IDbContextFactory<ApplicationDbContext> d
         return MaterialResult.Ok(id);
     }
 
-    /// <summary>Adds the differences to the current stocks and closes the stocktaking.</summary>
+    /// <summary>
+    /// Adds the differences to the current stocks and closes the stocktaking. If a stock would become invalid, no stock changes and the
+    /// counts of those materials are removed, so they are counted anew.
+    /// </summary>
     public async Task<MaterialResult> CompleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         if (!await MayAsync(actor, ct))
@@ -148,23 +151,20 @@ public sealed class StocktakingService(IDbContextFactory<ApplicationDbContext> d
             }
 
             var changed = stocktaking.Lines.Where(l => l.Difference is not (null or 0)).ToList();
-            var problems = new List<MaterialProblem>();
-            foreach (var line in changed)
+            var again = changed.Where(l => l.Material!.Stock + l.Difference is < 0 or > MaterialRules.MaxQuantity).ToList();
+            if (again.Count > 0)
             {
-                var (movement, rejected) = StockLedger.Apply(line.Material!, line.Difference!.Value,
-                    new StockChange(StockMovementKind.Stocktaking, clock.UtcNow, actor.UserId(), StocktakingId: id));
-                if (rejected is not null)
-                {
-                    problems.Add(new MaterialProblem(MaterialProblemCode.CountAgain, MaterialName: line.Material!.Name));
-                    continue;
-                }
-
-                db.StockMovements.Add(movement!);
+                again.ForEach(l => (l.Counted, l.StockAtCount) = (null, null));
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return new MaterialResult(again.Select(l => new MaterialProblem(MaterialProblemCode.CountAgain, MaterialName: l.Material!.Name)).ToList());
             }
 
-            if (problems.Count > 0)
+            foreach (var line in changed)
             {
-                return new MaterialResult(problems);
+                var (movement, _) = StockLedger.Apply(line.Material!, line.Difference!.Value,
+                    new StockChange(StockMovementKind.Stocktaking, clock.UtcNow, actor.UserId(), StocktakingId: id));
+                db.StockMovements.Add(movement!);
             }
 
             corrected = changed.Count;

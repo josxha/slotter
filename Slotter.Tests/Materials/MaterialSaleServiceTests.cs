@@ -61,6 +61,22 @@ public sealed class MaterialSaleServiceTests : MaterialTestBase
     }
 
     [Fact]
+    public async Task Sale_at_an_outdated_price_is_rejected()
+    {
+        await InitShopAsync();
+        var glass = await MaterialAsync("Glass", price: 10);
+        var board = await MaterialAsync("Board", price: 2);
+        MaterialSaleInput Input(MaterialSaleKind kind, decimal shown) => new(kind, [new(board, 1, 2.00m), new(glass, 2, shown)]);
+
+        var problem = Assert.Single((await Sales.SellAsync(P(Assistant), Input(MaterialSaleKind.Sale, 8.50m))).Problems);
+        Assert.Equal((MaterialProblemCode.PriceChanged, MaterialFields.Price, 1), (problem.Code, problem.Field, problem.Row));
+        Assert.Equal((20m, 20m), (await StockAsync(glass), await StockAsync(board)));
+
+        Assert.Equal(22m, (await SaleAsync(Ok(await Sales.SellAsync(P(Assistant), Input(MaterialSaleKind.Sale, 10m))))).Sale.Total);
+        Ok(await Sales.SellAsync(P(Assistant), Input(MaterialSaleKind.InternalUse, 8.50m)));
+    }
+
+    [Fact]
     public async Task Internal_use_is_free_and_reported_separately()
     {
         await InitShopAsync();

@@ -175,6 +175,10 @@ public sealed class MaterialShopSteps(SlotterDriver driver, MaterialData data)
         _sale = _result.Id ?? _sale;
     }
 
+    [When("^" + User + " sells " + Items + " at the shown price " + Number + "$")]
+    public async Task SellsAt(string seller, string items, string price) =>
+        _result = await data.SellAsync(seller, Parse(items), shownPrice: MaterialData.Number(price));
+
     [When("^" + User + " takes " + Number + @" of ""([^""]+)"" for internal use with purpose ""([^""]+)""$")]
     public async Task Takes(string user, string quantity, string name, string purpose)
     {
@@ -301,6 +305,14 @@ public sealed class MaterialShopSteps(SlotterDriver driver, MaterialData data)
         var admin = await driver.AdministratorAsync();
         var stocktaking = (await driver.WithAsync<StocktakingService, Stocktaking?>(s => s.GetAsync(admin, _stocktaking!.Value)))!;
         Assert.Equal(difference, stocktaking.Lines.Single(l => l.MaterialId == data.Id(name)).Difference);
+    }
+
+    [Then(@"^""([^""]+)"" is not counted$")]
+    public async Task NotCounted(string name)
+    {
+        var admin = await driver.AdministratorAsync();
+        var stocktaking = (await driver.WithAsync<StocktakingService, Stocktaking?>(s => s.GetAsync(admin, _stocktaking!.Value)))!;
+        Assert.Null(stocktaking.Lines.Single(l => l.MaterialId == data.Id(name)).Counted);
     }
 
     // --- Event log ---

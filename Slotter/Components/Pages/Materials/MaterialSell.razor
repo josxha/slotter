@@ -42,6 +42,11 @@ else
                                              SearchFunc="SearchMaterials" ToStringFunc="@(m => m?.Name)" OpenOnFocus="true" MaxItems="null"
                                              HelperText="@Available(row.Material)"
                                              Error="@(Problem(MaterialFields.Material, index) is not null)" ErrorText="@Problem(MaterialFields.Material, index)"/>
+                            @* Not ErrorText: that would replace the helper text, which shows the new price. *@
+                            @if (Problem(MaterialFields.Price, index) is { } priceProblem)
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Error" role="alert">@priceProblem</MudText>
+                            }
                         </div>
                         <div style="width: 160px">
                             <MudNumericField T="decimal?" Value="row.Quantity" ValueChanged="q => Change(() => row.Quantity = q)" Label="@L["Mat_Quantity"]"
@@ -163,7 +168,7 @@ else
         problems = [];
         try
         {
-            var lines = rows.Select(r => new MaterialSaleLineInput(r.Material?.Id ?? 0, r.Quantity ?? 0)).ToList();
+            var lines = rows.Select(r => new MaterialSaleLineInput(r.Material?.Id ?? 0, r.Quantity ?? 0, r.Material?.Price)).ToList();
             var result = await Sales.SellAsync((await AuthState).User, new MaterialSaleInput(kind, lines, buyer?.Id, purpose));
             if (result.Succeeded)
             {

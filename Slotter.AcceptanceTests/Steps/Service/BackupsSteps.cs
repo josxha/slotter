@@ -9,6 +9,7 @@ using Slotter.Bookables;
 using Slotter.Components.Pages.Backups;
 using Slotter.Data;
 using Slotter.EventLog;
+using Slotter.Materials;
 using Slotter.Resources;
 using Microsoft.Extensions.Localization;
 
@@ -20,7 +21,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "backups")]
-public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data)
+public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, MaterialData materials)
 {
     private const string Password = "a long backup password";
 
@@ -622,6 +623,39 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         var laser = await db.Set<Resource>().SingleAsync(r => r.Name == "Laser cutter");
         Assert.Equal(count, await db.Bookings.CountAsync(b => b.ResourceId == laser.Id));
         Assert.Equal(1, await db.Set<Resource>().CountAsync(r => r.Name == "Prusa MK4"));
+    }
+
+    private async Task<int> StocktakingAsync(Func<StocktakingService, System.Security.Claims.ClaimsPrincipal, Task<MaterialResult>> action)
+    {
+        var admin = await driver.AdministratorAsync();
+        var result = await driver.WithAsync<StocktakingService, MaterialResult>(s => action(s, admin));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        return result.Id!.Value;
+    }
+
+    [Given(@"^a backup with an open stocktaking that was discarded since, and another open stocktaking$")]
+    public async Task OtherStocktaking()
+    {
+        var glass = await materials.CreateAsync("Acrylic glass 3 mm", 20);
+        var discarded = await StocktakingAsync((s, admin) => s.StartAsync(admin));
+        await StocktakingAsync((s, admin) => s.CountAsync(admin, discarded, glass, 17));
+        await data.CreateAsync([BackupSection.Materials]);
+        await StocktakingAsync((s, admin) => s.DiscardAsync(admin, discarded));
+        _ids.Add(await StocktakingAsync((s, admin) => s.StartAsync(admin)));
+        await StocktakingAsync((s, admin) => s.CountAsync(admin, _ids[0], glass, 19));
+    }
+
+    [When(@"^the materials section is restored with ""prefer system""$")]
+    public Task MaterialsSection() => RestoreAsync([BackupSection.Materials]);
+
+    [Then(@"^only the other stocktaking exists, with its counts$")]
+    public async Task OnlyOtherStocktaking()
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var stocktaking = await db.Stocktakings.Include(s => s.Lines).SingleAsync();
+        Assert.Equal(_ids[0], stocktaking.Id);
+        Assert.Equal(19m, Assert.Single(stocktaking.Lines).Counted);
     }
 
     [Given(@"^the system has a block that is not in the backup$")]

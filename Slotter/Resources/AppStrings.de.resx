@@ -5202,6 +5202,9 @@ Sichtbar: {Visible}</value>
   <data name="Material_Problem_MaterialTwice" xml:space="preserve">
     <value>Dieses Material ist bereits in der Liste.</value>
   </data>
+  <data name="Material_Problem_PriceChanged" xml:space="preserve">
+    <value>Der Preis hat sich geändert. Betrag prüfen und den Verkauf erneut erfassen.</value>
+  </data>
   <data name="Material_Problem_NotOffered" xml:space="preserve">
     <value>Dieses Material wird nicht angeboten.</value>
   </data>

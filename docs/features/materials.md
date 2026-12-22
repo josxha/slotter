@@ -10,7 +10,7 @@ Every signed-in user sees the offered materials with price and stock under **Mat
 
 ## Sell and use internally
 
-With the permission "Sell materials", record a sale under **Sell materials**: choose one or several materials with quantities and, if you like, the buyer. A sale counts as paid when it is recorded; Slotter takes no payments.
+With the permission "Sell materials", record a sale under **Sell materials**: choose one or several materials with quantities and, if you like, the buyer. If a price changes while you enter the sale, the new price is shown before anything is recorded. A sale counts as paid when it is recorded; Slotter takes no payments.
 
 Choose **Internal use** for material that is not paid, for example for a workshop or a repair. It has no buyer and an amount of zero. You can enter what it is for.
 

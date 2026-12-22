@@ -158,6 +158,7 @@ else if (stocktaking is not null)
         if (result.Succeeded)
         {
             rowProblems.Remove(line.MaterialId);
+            problems = problems.Where(p => p.MaterialName != line.Material!.Name).ToList();
             await LoadAsync();
             return;
         }

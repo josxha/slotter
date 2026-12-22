@@ -28,13 +28,20 @@ A sale SHALL hold one or more offered materials, each once with a quantity, the 
 - **AND** the stock of "Acrylic glass 3 mm" is 20
 
 ### Requirement: Price of a sale
-A sale SHALL use the prices at the time of the sale; each material's amount SHALL be rounded to 2 decimals. Later changes of price or name SHALL NOT change it. A sale SHALL count as paid when it is recorded.
+A sale SHALL use the prices at the time of the sale. If a price is no longer the one shown to the seller, the sale SHALL be rejected, and the selling page SHALL show the new price. Each material's amount SHALL be rounded to 2 decimals. Later changes of price or name SHALL NOT change it. A sale SHALL count as paid when it is recorded.
 
 #### Scenario: Price changed later
 - **GIVEN** the material "Acrylic glass 3 mm" with 20 sheets at 8.50
 - **AND** "assistant" sold 2 of "Acrylic glass 3 mm"
 - **WHEN** an administrator changes the price of "Acrylic glass 3 mm" to 10.00
 - **THEN** the total of the sale is 17.00
+
+#### Scenario: Price changed before recording
+- **GIVEN** the material "Acrylic glass 3 mm" with 20 sheets at 8.50
+- **WHEN** an administrator changes the price of "Acrylic glass 3 mm" to 10.00
+- **AND** "assistant" sells 2 of "Acrylic glass 3 mm" at the shown price 8.50
+- **THEN** the sale is rejected with "price has changed"
+- **AND** the stock of "Acrylic glass 3 mm" is 20
 
 ### Requirement: Buyer
 A sale MAY name an active account as buyer. Users SHALL see their own purchases with materials, quantities, total and whether they were cancelled, and no purchases of others.

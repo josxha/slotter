@@ -367,4 +367,54 @@ public sealed class MaterialPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.DoesNotContain("Enter a whole number.", page.Markup));
         Assert.Contains("2 of 2 counted", page.Markup);
     }
+
+    [Fact]
+    public async Task Changed_price_is_shown_before_the_sale_is_recorded()
+    {
+        var id = await MaterialAsync("Acrylic glass");
+        var page = RenderPage<MaterialSell>();
+        page.WaitForElement("[data-testid='sell-row']");
+        await ChooseMaterialAsync(page, "Acrylic glass");
+        await page.InvokeAsync(() => Field(page, "Quantity").InputAsync(new() { Value = "2" }));
+        var material = await LoadAsync(id);
+        material.Price = 10;
+        Ok(await WithAsync<MaterialService, MaterialResult>(s => s.SaveAsync(User, material)));
+
+        await ClickAsync(page, "Record sale");
+        page.WaitForAssertion(() => Assert.Contains("The price has changed.", page.Find("[data-testid='sell-row'] [role='alert']").TextContent));
+        Assert.Contains("10.00 per sheet", page.Find("[data-testid='sell-row']").TextContent);
+        Assert.Contains("20.00", page.Find("[data-testid='sell-total']").TextContent);
+        Assert.False(await DbAsync(db => db.MaterialSales.AnyAsync()));
+
+        await ClickAsync(page, "Record sale");
+        page.WaitForAssertion(() => Assert.Contains(Snackbars(), s => s.Contains("20.00")));
+        Assert.Equal(1, await DbAsync(db => db.MaterialSales.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Same_number_can_be_counted_again()
+    {
+        var glass = await MaterialAsync("Acrylic glass");
+        var id = Ok(await WithAsync<StocktakingService, MaterialResult>(s => s.StartAsync(User)));
+        var page = RenderPage<StocktakingDetails>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("tbody input");
+        Task Count() => page.InvokeAsync(() => page.Find("tbody input").ChangeAsync(new() { Value = "2" }));
+        await Count();
+        page.WaitForAssertion(() => Assert.Contains("1 of 1 counted", page.Markup));
+        await SellAsync(glass, 5);
+
+        var complete = ClickAsync(page, "Complete stocktaking");
+        await AnswerDialogAsync("Complete stocktaking");
+        await complete;
+        page.WaitForAssertion(() => Assert.Contains("Count Acrylic glass again", page.Markup));
+        Assert.True(string.IsNullOrEmpty(page.Find("tbody input").GetAttribute("value")));
+
+        await Count();
+        page.WaitForAssertion(() => Assert.Contains("1 of 1 counted", page.Markup));
+        Assert.DoesNotContain("Count Acrylic glass again", page.Markup);
+        complete = ClickAsync(page, "Complete stocktaking");
+        await AnswerDialogAsync("Complete stocktaking");
+        await complete;
+        Assert.Equal(2m, (await LoadAsync(glass)).Stock);
+    }
 }

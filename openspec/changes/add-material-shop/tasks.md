@@ -22,3 +22,10 @@
 - [x] 4.1 Bind all scenarios and list them in `covered-scenarios.txt`
 - [x] 4.2 Feature page `docs/features/materials.md`, overview pages, README, roles, backups and data cleanup pages, architecture, decision log
 - [x] 4.3 `openspec validate --all --strict`, `dotnet test Slotter.Tests` in full (model and DI change)
+
+## 5. Review findings
+
+- [x] 5.1 Reject a sale if a shown price changed; verified by `MaterialSaleServiceTests` and `MaterialPagesTests`
+- [x] 5.2 Remove the counts to repeat when completing is rejected; verified by `StocktakingServiceTests` and `MaterialPagesTests`
+- [x] 5.3 Match open stocktakings when restoring; verified by `MaterialDataTests`
+- [x] 5.4 Bind the new scenarios and list them in `covered-scenarios.txt`

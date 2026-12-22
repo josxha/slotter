@@ -98,6 +98,7 @@ backup-management-ui: Preview counts
 backup-management-ui: Restore only
 backup-management-ui: Set a weekly schedule
 backup-management-ui: Time missing
+backups: Another stocktaking is open
 backups: Backup deleted
 backups: Backup without passwords
 backups: Booking during a restore
@@ -596,6 +597,7 @@ material-sales: Cancelled twice
 material-sales: Material for a workshop
 material-sales: One material short
 material-sales: Own purchases
+material-sales: Price changed before recording
 material-sales: Price changed later
 material-sales: Sale cancelled
 material-sales: Sale recorded

@@ -26,7 +26,7 @@ Per material the counted quantity (0 or more) SHALL be entered, changed or remov
 - **AND** the stock of "Acrylic glass 3 mm" is 20
 
 ### Requirement: Complete a stocktaking
-Completing SHALL add each difference to the current stock, so changes after counting stay included. Materials without a count SHALL stay unchanged. At least one material SHALL be counted. If a stock would become negative, completing SHALL be rejected with the name of the material to count again. A completed stocktaking SHALL NOT change and SHALL stay viewable.
+Completing SHALL add each difference to the current stock, so changes after counting stay included. Materials without a count SHALL stay unchanged. At least one material SHALL be counted. If a stock would become negative, completing SHALL be rejected with the name of the material to count again, and the count of that material SHALL be removed. A completed stocktaking SHALL NOT change and SHALL stay viewable.
 
 #### Scenario: Stock corrected
 - **GIVEN** an open stocktaking of "Acrylic glass 3 mm" with 20 sheets
@@ -53,6 +53,7 @@ Completing SHALL add each difference to the current stock, so changes after coun
 - **AND** an administrator completes the stocktaking
 - **THEN** it is rejected with "Count Acrylic glass 3 mm again"
 - **AND** the stock of "Acrylic glass 3 mm" is 15
+- **AND** "Acrylic glass 3 mm" is not counted
 
 ### Requirement: Discard a stocktaking
 An open stocktaking SHALL be discardable. Its counts SHALL be deleted and the stock SHALL stay unchanged.

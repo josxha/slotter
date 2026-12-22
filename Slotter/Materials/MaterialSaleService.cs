@@ -10,7 +10,8 @@ using Slotter.EventLog;
 
 namespace Slotter.Materials;
 
-public sealed record MaterialSaleLineInput(int MaterialId, decimal Quantity);
+/// <param name="ShownPrice">Price per unit the seller saw; a sale is rejected if it changed. Null skips the check.</param>
+public sealed record MaterialSaleLineInput(int MaterialId, decimal Quantity, decimal? ShownPrice = null);
 
 /// <param name="BuyerId">Ignored for internal use.</param>
 /// <param name="Purpose">Ignored for a sale.</param>
@@ -61,7 +62,7 @@ public sealed class MaterialSaleService(
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var ids = input.Lines.Select(l => l.MaterialId).ToList();
             var materials = await db.Materials.Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
-            var problems = CheckLines(input.Lines, materials);
+            var problems = CheckLines(input.Lines, materials, isSale);
             if (sale.Purpose?.Length > MaterialSale.PurposeMaxLength)
             {
                 problems.Add(new MaterialProblem(MaterialProblemCode.PurposeTooLong, MaterialFields.Purpose));
@@ -114,7 +115,7 @@ public sealed class MaterialSaleService(
     }
 
     /// <summary>Problems of the lines that do not depend on the stock.</summary>
-    private static List<MaterialProblem> CheckLines(IReadOnlyList<MaterialSaleLineInput> lines, Dictionary<int, Material> materials)
+    private static List<MaterialProblem> CheckLines(IReadOnlyList<MaterialSaleLineInput> lines, Dictionary<int, Material> materials, bool isSale)
     {
         if (lines.Count == 0)
         {
@@ -139,6 +140,12 @@ public sealed class MaterialSaleService(
             if (lines.Take(row).Any(l => l.MaterialId == line.MaterialId))
             {
                 problems.Add(new MaterialProblem(MaterialProblemCode.MaterialTwice, MaterialFields.Material, row));
+            }
+
+            // Internal use collects no money, so its price does not matter to the user.
+            if (isSale && line.ShownPrice is { } shown && shown != material.Price)
+            {
+                problems.Add(new MaterialProblem(MaterialProblemCode.PriceChanged, MaterialFields.Price, row));
             }
 
             if (MaterialRules.CheckQuantity(line.Quantity, material.Unit, row: row) is { } invalid)
