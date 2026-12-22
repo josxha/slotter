@@ -87,6 +87,8 @@ Agents run the OpenSpec steps with the skills in `.agents/skills/` (copies in `.
 | Archive | `/openspec-archive-change` | Merge the spec deltas into `openspec/specs/` and move the change to the archive |
 | Status | `/openspec` | Where a change stands and what comes next |
 
+The person who asked for the change confirms the proposal and the pull request, also for an outside contributor's change; a maintainer reviews only after the pull request is ready.
+
 1. **Issue**: describe the change in an [issue](https://github.com/josxha/slotter/issues/new/choose) with a template. A maintainer adds a priority label (`P1` highest to `P4`).
 2. **Branch**: create a branch from `main`.
 3. **Spec change or not**: decide with [Spec change or not](#spec-change-or-not) and say why. Then follow one of the two paths.
