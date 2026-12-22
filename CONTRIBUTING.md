@@ -14,7 +14,7 @@ Where to read:
 The [setup](https://josxha.github.io/slotter/development/#set-up-your-computer) lists Git, Docker, .NET 11 SDK, Node.js and PowerShell per operating system. In addition:
 
 - EF Core CLI in the same major version as the SDK, for schema changes: `dotnet tool install -g dotnet-ef` (or `dotnet tool update -g dotnet-ef`).
-- OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>` (needs Node.js), with the version used in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Check with `openspec --version`. The OpenSpec skills are part of the repository (`.agents/skills/`, `.claude/skills/`); do not run `openspec init`. If your agent does not list them as commands, restart it in the repository folder; agents that load neither folder read the `SKILL.md` files directly.
+- OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>` with the version of the `openspec` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); it needs the Node.js version in its `engines` field (22.20 or later for 2.3.0). Check with `openspec --version`. The OpenSpec skills are part of the repository (`.agents/skills/`, `.claude/skills/`); do not run `openspec init`. If your agent does not list them as commands, restart it in the repository folder; agents that load neither folder read the `SKILL.md` files directly.
 - Chromium for the acceptance tests: see [Build and test](#build-and-test).
 - Docker Desktop on Windows and macOS, Docker Engine on Linux: runs the database for development and tests.
 
@@ -95,11 +95,11 @@ Agents run the OpenSpec steps with the skills in `.agents/skills/` (copies in `.
 
 4. **Explore** (`/openspec-explore`): clarify the goal and read the affected specs in `openspec/specs/`.
 5. **Propose** (`/openspec-propose`): create the OpenSpec change in `openspec/changes/<change>/`.
-6. **Confirm the proposal**: the person who asked for the change reads proposal, spec deltas and design and confirms them or asks for changes (`/openspec-update-change`). Nothing is implemented before the confirmation.
+6. **Confirm the proposal**: the agent shows proposal and spec deltas; the person who asked for the change reads them and confirms them or asks for changes (`/openspec-update-change`). Nothing is implemented before the confirmation.
 7. **Apply** (`/openspec-apply-change`): implement the tasks, see [Implement](#implement).
 8. **Draft pull request**: see [Draft pull request](#draft-pull-request).
 9. **AI review**: see [AI review](#ai-review).
-10. **Try and confirm**: the person tries the pull request and confirms it or asks for changes. Changes to the behavior go into the OpenSpec change first (`/openspec-update-change`), then into the code.
+10. **Try and confirm**: after the AI review fixes, the person tries the pull request and confirms it or asks for changes. Changes to the behavior go into the OpenSpec change first (`/openspec-update-change`), then into the code.
 11. **Archive** (`/openspec-archive-change`): after the confirmation, archive the change in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
 12. **Ready**: see [Ready and merge](#ready-and-merge).
 
@@ -108,7 +108,7 @@ Agents run the OpenSpec steps with the skills in `.agents/skills/` (copies in `.
 4. **Implement**: see [Implement](#implement).
 5. **Draft pull request**: see [Draft pull request](#draft-pull-request).
 6. **AI review**: see [AI review](#ai-review).
-7. **Try and confirm**: the person tries the pull request and confirms it or asks for changes. If a requested change turns out to change the specs, close the pull request and start again with the spec change path.
+7. **Try and confirm**: after the AI review fixes, the person tries the pull request and confirms it or asks for changes. If a requested change turns out to change the specs, close the pull request and start again with the spec change path.
 8. **Ready**: see [Ready and merge](#ready-and-merge).
 
 #### Implement
@@ -117,7 +117,7 @@ Code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` fo
 
 #### Draft pull request
 
-Push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue and, for a spec change, name the OpenSpec change. If the UI changes, add screenshots of each changed page to the description (agents: see `AGENTS.md`). Offer the person to run the pull request for them to try it ([Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request), [Run your copy](https://josxha.github.io/slotter/development/#run-your-copy)). Until a contributor's first pull request is merged, CI for each push from their fork may wait for a maintainer's approval (repository setting for fork pull request workflows).
+Push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue and, for a spec change, name the OpenSpec change. If the UI changes, add screenshots of each changed page to the description (agents: see `AGENTS.md`). To try it, see [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request). Until a contributor's first pull request is merged, CI for each push from their fork may wait for a maintainer's approval (repository setting for fork pull request workflows).
 
 #### AI review
 

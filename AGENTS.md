@@ -25,31 +25,31 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
     - Without write access (working from a fork): use or create the orphan branch `pr-screenshots` in the fork (a public repository, as every fork of this one) and embed the fork's raw URL (`<owner>/<repo>` = the fork). If the contributor does not want the branch in their fork, ask them to drag the images into the description instead.
 - UI: use MudBlazor components, parameters and utility classes (e.g. `MudStack Wrap`, `flex-grow-1`). Add CSS to `Slotter/wwwroot/app.css` only for what MudBlazor offers no parameter or class for, with a comment why.
 - Follow the [change workflow](CONTRIBUTING.md#change-workflow) and the [OpenSpec workflow](#openspec-workflow) below.
-- Draft means steps are missing: mark a pull request ready only when review and merge are left: after the person confirmed it and, for a spec change, after archiving, so the confirmation can still change the spec deltas.
+- Draft means steps are missing; ready means only review and merge are left (see [OpenSpec workflow](#openspec-workflow)).
 
 ## OpenSpec workflow
 
 Every change goes through this workflow, also small ones and changes asked for in passing. Details of each step: [Steps](CONTRIBUTING.md#steps).
 
 1. **Check for a spec change** before writing code: read the affected specs in `openspec/specs/` and decide with [Spec change or not](CONTRIBUTING.md#spec-change-or-not). Tell the person the result and the reason in one sentence.
-2. **With spec change**: explore (`/openspec-explore`) → propose (`/openspec-propose`) → the person confirms the proposal → apply (`/openspec-apply-change`) → draft pull request with screenshots, offer to run it for the person to try → AI review → the person confirms → archive (`/openspec-archive-change`) → ready.
-3. **Without spec change**: implement → draft pull request with screenshots, offer to run it for the person to try → AI review → the person confirms → ready.
+2. **With spec change**: explore (`/openspec-explore`) → propose (`/openspec-propose`) → the person confirms the proposal → apply (`/openspec-apply-change`) → draft pull request with screenshots → AI review and fixes → offer to run it for the person to try → the person confirms → archive (`/openspec-archive-change`) → ready.
+3. **Without spec change**: implement → draft pull request with screenshots → AI review and fixes → offer to run it for the person to try → the person confirms → ready.
 
 Rules:
 
 - Name each OpenSpec step when you start it, with its command, e.g. "OpenSpec step: propose (`/openspec-propose`)". Say when it is done and what it produced (change name, files).
-- Run OpenSpec steps with the OpenSpec skills (`.agents/skills/`, `.claude/skills/`) and the `openspec` CLI. Do not write or move change files and specs by hand instead.
-- Wait for the person's confirmation of the proposal before applying it, and for their confirmation of the pull request before archiving and marking it ready. Do not count silence or a confirmation of an earlier step.
-- Feedback that changes behavior goes into the change first (`/openspec-update-change`), then into the code. If a change without spec change turns out to need one, stop, tell the person, and restart with the spec change path in a new pull request.
-- To let the person try the pull request: on their computer, offer to run it ([Run your copy](https://josxha.github.io/slotter/development/#run-your-copy)); in the cloud, give them the commands of [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request) for its number.
-- Missing OpenSpec: if `openspec --version` fails, guide the person through the setup before the first OpenSpec step: install Node.js if `node --version` fails ([download](https://nodejs.org/en/download)), then install the CLI in the version of `.github/workflows/ci.yml` (see [Tools](CONTRIBUTING.md#tools)) and check `openspec --version` again. Do not run `openspec init`; the skills are part of the repository. If the CLI cannot run in the current environment, do the OpenSpec steps in a local checkout.
+- Run OpenSpec steps with the OpenSpec skills (`.agents/skills/`, `.claude/skills/`) and the `openspec` CLI. Create, sync and archive changes only through them; do not create change folders, move changes or merge deltas into `openspec/specs/` by hand. Editing the artifacts of a change as the skills instruct is fine.
+- Show the proposal before asking for confirmation: summarize proposal and spec deltas in the conversation and name the files (`openspec/changes/<change>/`), so a person working with a cloud agent can review it without local files.
+- Wait for the person's confirmation of the proposal before applying it, and for their confirmation of the pull request before archiving and marking it ready, so the confirmation can still change the spec deltas. Do not count silence or a confirmation of an earlier step; a confirmation of the pull request counts only for the commit the person tried.
+- Feedback that changes behavior goes into the change first (`/openspec-update-change`), then into the code. If a change without spec change turns out to need one, stop, tell the person, and close the pull request and restart with the spec change path in a new one.
+- To let the person try the pull request: on their computer, offer to run it ([Run your copy](https://josxha.github.io/slotter/development/#run-your-copy)); it deletes the local Slotter data (`down -v`), so ask first. In the cloud, give them the commands of [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request) for its number.
+- Missing OpenSpec: if `openspec --version` fails, guide the person through the setup before the first OpenSpec step: install Node.js if `node --version` fails or is older than the CLI requires (`npm view @fission-ai/openspec@<version> engines`, 22.20 for 2.3.0; [download](https://nodejs.org/en/download), on Windows open a new terminal afterwards), then install the CLI in the version of the `openspec` job in `.github/workflows/ci.yml` (see [Tools](CONTRIBUTING.md#tools)) and check `openspec --version` again. Do not run `openspec init`; the skills are part of the repository. If the CLI cannot run in the current environment, do the OpenSpec steps in a local checkout.
 
 ## Guiding contributors
 
 Contributors may have little software development experience. The agent leads them through the change workflow.
 
 - Ask for the goal in plain words. Restate it in one sentence before starting.
-- Classify the change as spec change or not (see [Spec change or not](CONTRIBUTING.md#spec-change-or-not)) and say why in one sentence.
 - Before each step, say what it does and why, in one or two sentences. Explain unavoidable terms (branch, pull request, spec delta) on first use.
 - Run commands for the contributor. Check prerequisites first (see [Tools](CONTRIBUTING.md#tools)) and link install guides instead of explaining them.
 - Ask before steps others can see or that are hard to undo: push, opening or merging a pull request, archiving a change, deleting data.
