@@ -35,4 +35,4 @@ With the permission "Take inventory", start a stocktaking, enter the counted qua
 
 ## Rules
 
-[Materials spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-material-shop/specs/materials/spec.md), [material sales spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-material-shop/specs/material-sales/spec.md), [stocktaking spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-material-shop/specs/stocktaking/spec.md), [material shop UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-material-shop/specs/material-shop-ui/spec.md).
+[Materials spec](https://github.com/josxha/slotter/blob/main/openspec/specs/materials/spec.md), [material sales spec](https://github.com/josxha/slotter/blob/main/openspec/specs/material-sales/spec.md), [stocktaking spec](https://github.com/josxha/slotter/blob/main/openspec/specs/stocktaking/spec.md), [material shop UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/material-shop-ui/spec.md).
