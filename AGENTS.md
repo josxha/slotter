@@ -19,14 +19,30 @@ Applies to code comments, docs, specs, proposals, designs, tasks and commit mess
 - Every pull request that adds or changes scenarios adds their acceptance tests: it binds the steps and lists the scenarios in `covered-scenarios.txt`.
 - Store each piece of information once. Behavior belongs in OpenSpec specs, technical decisions in the decision log. Other documents link there instead of repeating it.
 - Every pull request updates the documentation in `docs/` where it changes what users, operators or contributors see or do (features, self-hosting, contributing). Feature pages describe and showcase features; they stay general and do not explain every fix, rule or visual detail such as line styles or colours (rules are in the specs).
-- A pull request that changes the UI shows screenshots in its description (see [change workflow](CONTRIBUTING.md#change-workflow), step 4): before and after if the change is subtle, generic demo data, 1× scale, cropped to the changed area.
+- A pull request that changes the UI shows screenshots in its description (see [Draft pull request](CONTRIBUTING.md#draft-pull-request)): before and after if the change is subtle, generic demo data, 1× scale, cropped to the changed area.
   - Agents cannot upload images through GitHub's API. They commit screenshots to an orphan branch `pr-screenshots`, one folder per pull request (`<number>/<name>.png`, new file name when an image changes), and embed them by raw URL with the commit SHA (`https://raw.githubusercontent.com/<owner>/<repo>/<sha>/<number>/<name>.png`). Never commit them to the feature branch and do not create a branch per pull request. See decision 047.
     - With write access to this repository: use its `pr-screenshots` branch (`<owner>/<repo>` = `josxha/slotter`). Fetch the branch before adding files; if the push is rejected, rebase onto `origin/pr-screenshots` and push again. Use the SHA of the pushed commit in the URL. Never force-push the branch.
     - Without write access (working from a fork): use or create the orphan branch `pr-screenshots` in the fork (a public repository, as every fork of this one) and embed the fork's raw URL (`<owner>/<repo>` = the fork). If the contributor does not want the branch in their fork, ask them to drag the images into the description instead.
 - UI: use MudBlazor components, parameters and utility classes (e.g. `MudStack Wrap`, `flex-grow-1`). Add CSS to `Slotter/wwwroot/app.css` only for what MudBlazor offers no parameter or class for, with a comment why.
-- Follow the [change workflow](CONTRIBUTING.md#change-workflow).
-- Draft means steps are missing: mark a pull request ready only when review and merge are left. For a spec change that is after human approval and archiving, so the review can still change the spec deltas.
-- OpenSpec steps use the `openspec` CLI. If it cannot run in the current environment, do these steps in a local checkout instead of editing the generated files by hand.
+- Follow the [change workflow](CONTRIBUTING.md#change-workflow) and the [OpenSpec workflow](#openspec-workflow) below.
+- Draft means steps are missing: mark a pull request ready only when review and merge are left: after the person confirmed it and, for a spec change, after archiving, so the confirmation can still change the spec deltas.
+
+## OpenSpec workflow
+
+Every change goes through this workflow, also small ones and changes asked for in passing. Details of each step: [Steps](CONTRIBUTING.md#steps).
+
+1. **Check for a spec change** before writing code: read the affected specs in `openspec/specs/` and decide with [Spec change or not](CONTRIBUTING.md#spec-change-or-not). Tell the person the result and the reason in one sentence.
+2. **With spec change**: explore (`/openspec-explore`) → propose (`/openspec-propose`) → the person confirms the proposal → apply (`/openspec-apply-change`) → draft pull request with screenshots, offer to run it for the person to try → AI review → the person confirms → archive (`/openspec-archive-change`) → ready.
+3. **Without spec change**: implement → draft pull request with screenshots, offer to run it for the person to try → AI review → the person confirms → ready.
+
+Rules:
+
+- Name each OpenSpec step when you start it, with its command, e.g. "OpenSpec step: propose (`/openspec-propose`)". Say when it is done and what it produced (change name, files).
+- Run OpenSpec steps with the OpenSpec skills (`.agents/skills/`, `.claude/skills/`) and the `openspec` CLI. Do not write or move change files and specs by hand instead.
+- Wait for the person's confirmation of the proposal before applying it, and for their confirmation of the pull request before archiving and marking it ready. Do not count silence or a confirmation of an earlier step.
+- Feedback that changes behavior goes into the change first (`/openspec-update-change`), then into the code. If a change without spec change turns out to need one, stop, tell the person, and restart with the spec change path in a new pull request.
+- To let the person try the pull request: on their computer, offer to run it ([Run your copy](https://josxha.github.io/slotter/development/#run-your-copy)); in the cloud, give them the commands of [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request) for its number.
+- Missing OpenSpec: if `openspec --version` fails, guide the person through the setup before the first OpenSpec step: install Node.js if `node --version` fails ([download](https://nodejs.org/en/download)), then install the CLI in the version of `.github/workflows/ci.yml` (see [Tools](CONTRIBUTING.md#tools)) and check `openspec --version` again. Do not run `openspec init`; the skills are part of the repository. If the CLI cannot run in the current environment, do the OpenSpec steps in a local checkout.
 
 ## Guiding contributors
 

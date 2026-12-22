@@ -14,7 +14,7 @@ Where to read:
 The [setup](https://josxha.github.io/slotter/development/#set-up-your-computer) lists Git, Docker, .NET 11 SDK, Node.js and PowerShell per operating system. In addition:
 
 - EF Core CLI in the same major version as the SDK, for schema changes: `dotnet tool install -g dotnet-ef` (or `dotnet tool update -g dotnet-ef`).
-- OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>`, with the version used in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- OpenSpec CLI: `npm install -g @fission-ai/openspec@<version>` (needs Node.js), with the version used in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Check with `openspec --version`. The OpenSpec skills are part of the repository (`.agents/skills/`, `.claude/skills/`); do not run `openspec init`. If your agent does not list them as commands, restart it in the repository folder; agents that load neither folder read the `SKILL.md` files directly.
 - Chromium for the acceptance tests: see [Build and test](#build-and-test).
 - Docker Desktop on Windows and macOS, Docker Engine on Linux: runs the database for development and tests.
 
@@ -75,16 +75,59 @@ Concrete design (colours, components) lives in the theme and components in the c
 
 ### Steps
 
+Agents run the OpenSpec steps with the skills in `.agents/skills/` (copies in `.claude/skills/`). In Claude Code they are slash commands; other agents invoke the skill of the same name.
+
+| Step | Command | Use |
+|---|---|---|
+| Explore | `/openspec-explore` | Think an idea through, investigate the current specs and code; writes no code |
+| Propose | `/openspec-propose` | Create a change with proposal, design, spec deltas and tasks |
+| Update | `/openspec-update-change` | Revise the change's artifacts after feedback |
+| Apply | `/openspec-apply-change` | Implement the tasks of the change |
+| Sync | `/openspec-sync-specs` | Merge spec deltas into `openspec/specs/` without archiving (rarely needed) |
+| Archive | `/openspec-archive-change` | Merge the spec deltas into `openspec/specs/` and move the change to the archive |
+| Status | `/openspec` | Where a change stands and what comes next |
+
 1. **Issue**: describe the change in an [issue](https://github.com/josxha/slotter/issues/new/choose) with a template. A maintainer adds a priority label (`P1` highest to `P4`).
 2. **Branch**: create a branch from `main`.
-3. **Spec change only – proposal**: create an OpenSpec change with proposal, design, spec deltas and tasks (agent skill `openspec-propose`; to think an idea through first, `openspec-explore`).
-4. **Draft pull request**: push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue. If the UI changes, add screenshots of each changed page to the description (drag them into the text field on GitHub). For a spec change, ask a maintainer in the pull request to review the proposal before you implement it. Reviewers try it as described in [Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request). Until a contributor's first pull request is merged, CI for each push from their fork may wait for a maintainer's approval (repository setting for fork pull request workflows).
-5. **Implement**: code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run the `Slotter.Tests` classes your change touches (see [Build and test](#build-and-test)), the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
-6. **AI review**: ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
-7. **Spec change only – human review**: keep the draft and ask a maintainer in the pull request to review it. The maintainer may request changes to code, docs and the OpenSpec change.
-8. **Spec change only – archive**: after approval, archive the change (`openspec archive <change>`) in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
-9. **Ready**: mark the pull request [ready for review](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request). A draft means steps are missing; ready means only review and merge are left.
-10. **Merge**: a maintainer reviews the pull request (for a spec change only the archive commit) and enables [auto-merge](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request); GitHub merges into `main` once the required CI checks pass. If changes are needed, the maintainer requests them and converts the pull request back to a draft. The author fixes them, answers and resolves the threads and marks the pull request ready again.
+3. **Spec change or not**: decide with [Spec change or not](#spec-change-or-not) and say why. Then follow one of the two paths.
+
+#### With spec change
+
+4. **Explore** (`/openspec-explore`): clarify the goal and read the affected specs in `openspec/specs/`.
+5. **Propose** (`/openspec-propose`): create the OpenSpec change in `openspec/changes/<change>/`.
+6. **Confirm the proposal**: the person who asked for the change reads proposal, spec deltas and design and confirms them or asks for changes (`/openspec-update-change`). Nothing is implemented before the confirmation.
+7. **Apply** (`/openspec-apply-change`): implement the tasks, see [Implement](#implement).
+8. **Draft pull request**: see [Draft pull request](#draft-pull-request).
+9. **AI review**: see [AI review](#ai-review).
+10. **Try and confirm**: the person tries the pull request and confirms it or asks for changes. Changes to the behavior go into the OpenSpec change first (`/openspec-update-change`), then into the code.
+11. **Archive** (`/openspec-archive-change`): after the confirmation, archive the change in a separate commit. This merges the spec deltas into `openspec/specs/`. Update spec links in `docs/` from `openspec/changes/` to `openspec/specs/`.
+12. **Ready**: see [Ready and merge](#ready-and-merge).
+
+#### Without spec change
+
+4. **Implement**: see [Implement](#implement).
+5. **Draft pull request**: see [Draft pull request](#draft-pull-request).
+6. **AI review**: see [AI review](#ai-review).
+7. **Try and confirm**: the person tries the pull request and confirms it or asks for changes. If a requested change turns out to change the specs, close the pull request and start again with the spec change path.
+8. **Ready**: see [Ready and merge](#ready-and-merge).
+
+#### Implement
+
+Code, tests in `Slotter.Tests`, acceptance tests in `Slotter.AcceptanceTests` for every scenario the pull request adds or changes, docs in `docs/` (spec change: check off the tasks of the change). Run the `Slotter.Tests` classes your change touches (see [Build and test](#build-and-test)), the [acceptance scenarios](#acceptance-tests) you added or changed, and `openspec validate --all --strict`.
+
+#### Draft pull request
+
+Push the branch and open a [draft pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request). Title in [Conventional Commits](https://www.conventionalcommits.org) form (e.g. `feat: …`, `fix: …`), link the issue and, for a spec change, name the OpenSpec change. If the UI changes, add screenshots of each changed page to the description (agents: see `AGENTS.md`). Offer the person to run the pull request for them to try it ([Try a pull request](https://josxha.github.io/slotter/development/#try-a-pull-request), [Run your copy](https://josxha.github.io/slotter/development/#run-your-copy)). Until a contributor's first pull request is merged, CI for each push from their fork may wait for a maintainer's approval (repository setting for fork pull request workflows).
+
+#### AI review
+
+Ask your AI agent to review the pull request for bugs and maintainability, or use a review tool on GitHub. Fix the findings, then [answer and resolve](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request) each comment thread.
+
+#### Ready and merge
+
+Mark the pull request [ready for review](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request) only after the person confirmed it and, for a spec change, the change is archived. A draft means steps are missing; ready means only review and merge are left.
+
+A maintainer reviews the pull request and enables [auto-merge](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request); GitHub merges into `main` once the required CI checks pass. If changes are needed, the maintainer requests them and converts the pull request back to a draft. The author fixes them, answers and resolves the threads and marks the pull request ready again.
 
 CI (`.github/workflows/ci.yml`) runs the tests, the acceptance tests and `openspec validate --all --strict` on every pull request; `.github/workflows/docker.yml` builds the Docker image. All four are required for merging. The test jobs upload code coverage to [Codecov](https://codecov.io/gh/josxha/slotter), which comments on the pull request. Its check `codecov/project` fails if coverage drops below that of the base commit, `codecov/project/minimum` if it drops below 85 %, `codecov/patch` if they cover less than 90 % of the lines the pull request adds or changes. Rules for code, commits and docs: [`AGENTS.md`](AGENTS.md). Architecture: [arc42 documentation](docs/development/architecture.md).
 

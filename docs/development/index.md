@@ -24,10 +24,10 @@ First [fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-re
 ### Your part
 
 1. **Describe the goal** in plain words, in an issue or directly to the agent. The agent restates it and decides whether it is a spec change.
-2. **Spec change only – review the proposal.** The [specs](https://github.com/josxha/slotter/tree/main/openspec/specs) describe what Slotter does, not how it looks or is built. A new feature, a changed rule, permission or text changes the specs; a colour, layout or refactoring does not. For a spec change the agent first writes a proposal in a draft pull request. Read it and confirm, or ask for changes, before anything is built.
+2. **Spec change only – review the proposal.** The [specs](https://github.com/josxha/slotter/tree/main/openspec/specs) describe what Slotter does, not how it looks or is built. A new feature, a changed rule, permission or text changes the specs; a colour, layout or refactoring does not. For a spec change the agent first writes a proposal with [OpenSpec](https://github.com/Fission-AI/OpenSpec) and tells you each OpenSpec step it runs. Read the proposal and confirm, or ask for changes, before anything is built.
 3. **Let the agent build it.** It implements the change, runs the tests, updates the docs, opens a draft pull request with screenshots of changed pages and has it reviewed by an AI reviewer. Until your first pull request is merged, the automated checks of each push may wait for a maintainer to approve them; you can try the pull request before that.
-4. **Try it.** Look at the screenshots in the pull request and [run it](#try-a-pull-request). Tell the agent what to change.
-5. **Ask for review.** A maintainer reviews the pull request and merges it, or asks for changes.
+4. **Try it and confirm.** Look at the screenshots in the pull request and [run it](#try-a-pull-request); the agent offers to start it for you. Tell the agent what to change, or confirm that it is done. Only then does the agent mark the pull request ready.
+5. **Wait for review.** A maintainer reviews the pull request and merges it, or asks for changes.
 
 The agent asks before steps others can see, such as pushing or opening a pull request. Full workflow: [change workflow](https://github.com/josxha/slotter/blob/main/CONTRIBUTING.md#change-workflow).
 
