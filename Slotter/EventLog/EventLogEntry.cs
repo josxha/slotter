@@ -17,6 +17,7 @@ public enum EventCategory
     Email,
     Bookings,
     Announcements,
+    Materials,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>
@@ -33,6 +34,9 @@ public static class SubjectTypes
     public const string BlockedTime = "BlockedTime";
     public const string Event = "Event";
     public const string Announcement = "Announcement";
+    public const string Material = "Material";
+    public const string MaterialSale = "MaterialSale";
+    public const string Stocktaking = "Stocktaking";
 }
 
 /// <summary>

@@ -1,0 +1,45 @@
+@page "/materials/purchases"
+@attribute [Authorize]
+@inject MaterialSaleService Service
+@inject IOptions<AppOptions> App
+@inject LocalClock Clock
+
+<AppPageTitle Title="@L["Purchases_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="materials" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@L["Purchases_Title"]</MudText>
+</MudStack>
+
+<MudTable Items="purchases" Hover="true" Dense="true" Loading="@(purchases is null)" data-testid="purchases">
+    <HeaderContent>
+        <MudTh>@L["Mat_Time"]</MudTh>
+        <MudTh>@L["Sales_Materials"]</MudTh>
+        <MudTh Style="text-align: right">@L["Sell_Total"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Mat_Time"]">@Clock.ToLocal(context.SoldAt).ToString("g", CultureInfo.CurrentCulture)</MudTd>
+        <MudTd DataLabel="@L["Sales_Materials"]">
+            @foreach (var line in context.Lines)
+            {
+                <div class="break-words">@MaterialText.Line(line, L)</div>
+            }
+            @if (context.CancelledAt is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-0">@L["Sales_Cancelled"]</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="@L["Sell_Total"]" Style="text-align: right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["Purchases_Empty"]</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<MaterialSale>? purchases;
+
+    protected override async Task OnInitializedAsync() => purchases = await Service.GetMineAsync((await AuthState).User);
+}

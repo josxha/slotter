@@ -98,6 +98,7 @@ backup-management-ui: Preview counts
 backup-management-ui: Restore only
 backup-management-ui: Set a weekly schedule
 backup-management-ui: Time missing
+backups: Another stocktaking is open
 backups: Backup deleted
 backups: Backup without passwords
 backups: Booking during a restore
@@ -398,10 +399,12 @@ data-cleanup: Account with more permissions excluded
 data-cleanup: Accounts without "Manage users"
 data-cleanup: Administrator excluded
 data-cleanup: Anonymize a booking
+data-cleanup: Anonymize a material sale
 data-cleanup: Anonymize event bookings
 data-cleanup: Anonymize registrations
 data-cleanup: Cleanup recorded
 data-cleanup: Cutoff in the future
+data-cleanup: Delete a material sale
 data-cleanup: Inactive account deleted
 data-cleanup: Old block
 data-cleanup: Old entries deleted
@@ -589,6 +592,46 @@ local-accounts: User name follows the email
 local-accounts: User name stays
 local-accounts: Weak password
 local-accounts: Wrong password on deletion
+material-sales: Buyer deleted
+material-sales: Cancelled twice
+material-sales: Material for a workshop
+material-sales: One material short
+material-sales: Own purchases
+material-sales: Price changed before recording
+material-sales: Price changed later
+material-sales: Sale cancelled
+material-sales: Sale recorded
+material-sales: Sell without permission
+material-sales: Separate sums
+material-sales: Several materials
+material-shop-ui: Cancel on the page
+material-shop-ui: Count and complete on the page
+material-shop-ui: Entries for sellers
+material-shop-ui: Entries of a user
+material-shop-ui: Form without permission
+material-shop-ui: German materials page
+material-shop-ui: German selling page
+material-shop-ui: Internal use marked
+material-shop-ui: Internal use on the page
+material-shop-ui: New material
+material-shop-ui: Not enough stock
+material-shop-ui: Own purchases listed
+material-shop-ui: Search
+material-shop-ui: Sell on the page
+material-shop-ui: Stock for everyone
+material-shop-ui: Stocktaking without permission
+material-shop-ui: Write off on the page
+materials: Create a material
+materials: Create without permission
+materials: Duplicate name
+materials: History of a material
+materials: Not offered
+materials: Part of a sheet
+materials: Reason missing
+materials: Sold material
+materials: Unused material
+materials: Write off more than in stock
+materials: Write-off recorded
 oidc-sign-in: Administrator edits user
 oidc-sign-in: Attribute claim no longer released
 oidc-sign-in: Change email
@@ -813,6 +856,15 @@ role-management-ui: Role in use
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+stocktaking: Completion recorded
+stocktaking: Count does not change the stock
+stocktaking: Discarded
+stocktaking: More sold than counted
+stocktaking: Nothing counted
+stocktaking: Sale after counting
+stocktaking: Second stocktaking
+stocktaking: Start without permission
+stocktaking: Stock corrected
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number

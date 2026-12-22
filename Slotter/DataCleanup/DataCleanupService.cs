@@ -7,6 +7,7 @@ using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.Events;
+using Slotter.Materials;
 using Slotter.Users;
 
 namespace Slotter.DataCleanup;
@@ -130,6 +131,8 @@ public sealed class DataCleanupService(
             DataCleanupSection.Events => await DeleteEventsAsync(db, request, ct),
             DataCleanupSection.BlockedTimes => await BlockedTimes(db, request).ExecuteDeleteAsync(ct),
             DataCleanupSection.EventLog => await EventLogEntries(db, request).ExecuteDeleteAsync(ct),
+            DataCleanupSection.MaterialSales when anonymize => await MaterialSaleAnonymizer.AnonymizeAsync(db, MaterialSales(db, request), ct),
+            DataCleanupSection.MaterialSales => await MaterialSaleAnonymizer.DeleteAsync(db, MaterialSales(db, request), ct),
             _ => throw new ArgumentOutOfRangeException(nameof(request)),
         };
         await tx.CommitAsync(ct);
@@ -148,6 +151,9 @@ public sealed class DataCleanupService(
             DataCleanupSection.Events => await Events(db, request).CountAsync(ct),
             DataCleanupSection.BlockedTimes => await BlockedTimes(db, request).CountAsync(ct),
             DataCleanupSection.EventLog => await EventLogEntries(db, request).CountAsync(ct),
+            DataCleanupSection.MaterialSales when anonymize =>
+                await MaterialSaleAnonymizer.WithPersonalData(db, MaterialSales(db, request)).CountAsync(ct),
+            DataCleanupSection.MaterialSales => await MaterialSales(db, request).CountAsync(ct),
             _ => throw new ArgumentOutOfRangeException(nameof(request)),
         };
     }
@@ -215,6 +221,12 @@ public sealed class DataCleanupService(
     {
         var cutoff = DataCleanupRules.UtcStart(request.Cutoff, clock.Zone);
         return db.EventLogEntries.Where(e => e.OccurredAt < cutoff);
+    }
+
+    private IQueryable<MaterialSale> MaterialSales(ApplicationDbContext db, DataCleanupRequest request)
+    {
+        var cutoff = DataCleanupRules.UtcStart(request.Cutoff, clock.Zone);
+        return db.MaterialSales.Where(s => s.SoldAt < cutoff);
     }
 
     /// <summary>Event bookings only lose their event link on event deletion (foreign key set null), so they are deleted first.</summary>

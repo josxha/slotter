@@ -1,0 +1,74 @@
+@page "/materials/stocktaking"
+@attribute [Authorize(Policy = Permissions.TakeInventory)]
+@inject StocktakingService Service
+@inject LocalClock Clock
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["Stk_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Stk_Title"]</MudText>
+    @if (items is not null && items.All(i => i.CompletedAt is not null))
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="StartAsync">@L["Stk_Start"]</MudButton>
+    }
+</MudStack>
+<MudText Class="mb-4">@L["Stk_Help"]</MudText>
+
+<MudTable Items="items" Hover="true" Dense="true" Loading="@(items is null)" data-testid="stocktakings">
+    <HeaderContent>
+        <MudTh>@L["Stk_Started"]</MudTh>
+        <MudTh>@L["Mat_By"]</MudTh>
+        <MudTh>@L["Stk_Status"]</MudTh>
+        <MudTh>@L["Stk_Counted"]</MudTh>
+        <MudTh Style="text-align: right">@L["Stk_Differences"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Stk_Started"]"><MudLink Href="@($"materials/stocktaking/{context.Id}")">@Time(context.StartedAt)</MudLink></MudTd>
+        <MudTd DataLabel="@L["Mat_By"]">@ListRows.Person(context.StartedBy, L)</MudTd>
+        <MudTd DataLabel="@L["Stk_Status"]">
+            @if (context.CompletedAt is { } completed)
+            {
+                <span>@L["Stk_Completed"], @Time(completed), @ListRows.Person(context.CompletedBy, L)</span>
+            }
+            else
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ma-0">@L["Stk_Open"]</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="@L["Stk_Counted"]">@L["Stk_CountedOf", context.Counted, context.Materials]</MudTd>
+        <MudTd DataLabel="@L["Stk_Differences"]" Style="text-align: right">@context.Differences</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["Stk_Empty"]</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<StocktakingSummary>? items;
+
+    protected override async Task OnInitializedAsync() => items = await Service.GetAllAsync((await AuthState).User) ?? [];
+
+    private string Time(DateTime utc) => Clock.ToLocal(utc).ToString("g", CultureInfo.CurrentCulture);
+
+    private async Task StartAsync()
+    {
+        var user = (await AuthState).User;
+        var result = await Service.StartAsync(user);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo($"materials/stocktaking/{result.Id}");
+            return;
+        }
+
+        foreach (var problem in result.Problems)
+        {
+            Snackbar.Add(MaterialText.Problem(problem, L), Severity.Error);
+        }
+
+        items = await Service.GetAllAsync(user) ?? [];
+    }
+}

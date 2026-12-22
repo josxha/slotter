@@ -46,6 +46,14 @@ public interface IBackupUpgrade
     BackupRecord? Upgrade(BackupRecord record);
 }
 
+/// <summary>Version 2 adds the section <see cref="BackupSection.Materials"/>; the records of version 1 stay as they are.</summary>
+public sealed class AddMaterialsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 1;
+
+    public BackupRecord? Upgrade(BackupRecord record) => record;
+}
+
 /// <summary>
 /// The backup file: a ZIP archive with <c>manifest.json</c> and one <c>sections/&lt;name&gt;.ndjson</c> per section, each line
 /// <c>{"table": "...", "row": {...}}</c> with the row's columns. See the operator documentation for the full format.
@@ -53,12 +61,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddMaterialsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {

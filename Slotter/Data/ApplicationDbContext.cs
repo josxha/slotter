@@ -9,6 +9,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.EventLog;
 using Slotter.Events;
+using Slotter.Materials;
 using Slotter.OpeningHours;
 using Slotter.Users;
 
@@ -80,6 +81,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
+    public DbSet<Material> Materials => Set<Material>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<MaterialSale> MaterialSales => Set<MaterialSale>();
+
+    public DbSet<MaterialSaleLine> MaterialSaleLines => Set<MaterialSaleLine>();
+
+    public DbSet<Stocktaking> Stocktakings => Set<Stocktaking>();
+
+    public DbSet<StocktakingLine> StocktakingLines => Set<StocktakingLine>();
+
     /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
     public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
 
@@ -123,7 +136,83 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureBlockedTimes(builder);
         ConfigureEvents(builder);
         ConfigurePayments(builder);
+        ConfigureMaterials(builder);
         ConfigureBackups(builder);
+    }
+
+    private static void ConfigureMaterials(ModelBuilder builder)
+    {
+        builder.Entity<Material>(e =>
+        {
+            e.ToTable("Materials", t => t.HasCheckConstraint("CK_Materials_Stock", "\"Stock\" >= 0"));
+            e.Property(m => m.Name).HasMaxLength(Material.NameMaxLength).IsRequired();
+            e.Property(m => m.NormalizedName).HasMaxLength(Material.NameMaxLength).IsRequired();
+            e.HasIndex(m => m.NormalizedName).IsUnique();
+            e.Property(m => m.Type).HasMaxLength(Material.TypeMaxLength).IsRequired();
+            e.Property(m => m.Unit).HasConversion<string>().HasMaxLength(16);
+            e.Property(m => m.Price).HasPrecision(9, 2);
+            e.Property(m => m.Description).HasMaxLength(Material.DescriptionMaxLength);
+            e.Property(m => m.Stock).HasPrecision(12, 3);
+        });
+
+        builder.Entity<MaterialSale>(e =>
+        {
+            e.ToTable("MaterialSales");
+            e.Property(s => s.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(s => s.Purpose).HasMaxLength(MaterialSale.PurposeMaxLength);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.SoldById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.BuyerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.CancelledById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.SaleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(s => s.SoldAt);
+            e.Ignore(s => s.Value);
+            e.Ignore(s => s.Total);
+        });
+
+        builder.Entity<MaterialSaleLine>(e =>
+        {
+            e.ToTable("MaterialSaleLines");
+            e.Property(l => l.MaterialName).HasMaxLength(Material.NameMaxLength).IsRequired();
+            e.Property(l => l.Unit).HasConversion<string>().HasMaxLength(16);
+            e.Property(l => l.Quantity).HasPrecision(12, 3);
+            e.Property(l => l.UnitPrice).HasPrecision(9, 2);
+            e.HasOne<Material>().WithMany().HasForeignKey(l => l.MaterialId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(l => l.Amount);
+        });
+
+        builder.Entity<Stocktaking>(e =>
+        {
+            // Fallback for the check in StocktakingService: the index holds only open stocktakings, all with the same key.
+            e.ToTable("Stocktakings");
+            e.HasIndex(s => s.CompletedAt).IsUnique().AreNullsDistinct(false).HasFilter("\"CompletedAt\" IS NULL");
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.StartedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.CompletedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.StocktakingId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StocktakingLine>(e =>
+        {
+            e.ToTable("StocktakingLines");
+            e.HasKey(l => new { l.StocktakingId, l.MaterialId });
+            // Not Cascade: a restore treats a row as part of the record it is deleted with, and a count belongs to its stocktaking.
+            e.HasOne(l => l.Material).WithMany().HasForeignKey(l => l.MaterialId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(l => l.Counted).HasPrecision(12, 3);
+            e.Property(l => l.StockAtCount).HasPrecision(12, 3);
+            e.Ignore(l => l.Difference);
+        });
+
+        builder.Entity<StockMovement>(e =>
+        {
+            e.ToTable("StockMovements");
+            e.Property(m => m.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(m => m.Quantity).HasPrecision(12, 3);
+            e.Property(m => m.StockAfter).HasPrecision(12, 3);
+            e.Property(m => m.Reason).HasMaxLength(StockMovement.ReasonMaxLength);
+            e.HasOne<Material>().WithMany().HasForeignKey(m => m.MaterialId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.ById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<MaterialSale>().WithMany().HasForeignKey(m => m.SaleId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Stocktaking>().WithMany().HasForeignKey(m => m.StocktakingId).OnDelete(DeleteBehavior.SetNull);
+        });
     }
 
     private static void ConfigureBackups(ModelBuilder builder)

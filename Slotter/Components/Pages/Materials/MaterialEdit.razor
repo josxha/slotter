@@ -1,0 +1,120 @@
+@page "/materials/new"
+@page "/materials/{Id:int}"
+@attribute [Authorize(Policy = Permissions.ManageMaterials)]
+@inject MaterialService Service
+@inject IOptions<AppOptions> App
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="materials" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Mat_NotFound"]</MudAlert>
+}
+else if (material is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="material.Name" Label="@L["Mat_Name"]" Required="true" MaxLength="Material.NameMaxLength"
+                              Error="@HasError(MaterialFields.Name)" ErrorText="@ErrorText(MaterialFields.Name)"/>
+                <MudTextField @bind-Value="material.Type" Label="@L["Mat_Type"]" HelperText="@L["Mat_TypeHelp"]" Required="true"
+                              MaxLength="Material.TypeMaxLength" Error="@HasError(MaterialFields.Type)" ErrorText="@ErrorText(MaterialFields.Type)"/>
+                <MudSelect T="MaterialUnit" @bind-Value="material.Unit" Label="@L["Mat_Unit"]" HelperText="@L["Mat_UnitHelp"]" Disabled="@(Id is not null)"
+                           ToStringFunc="@(u => MaterialText.UnitName(u, L))">
+                    @foreach (var unit in Enum.GetValues<MaterialUnit>())
+                    {
+                        <MudSelectItem T="MaterialUnit" Value="unit">@MaterialText.UnitName(unit, L)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudNumericField @bind-Value="material.Price" Label="@L["Mat_Price"]" Format="0.00" HideSpinButtons="true" InputMode="@(InputMode.@decimal)"
+                                 Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"
+                                 Error="@HasError(MaterialFields.Price)" ErrorText="@ErrorText(MaterialFields.Price)"/>
+                @if (Id is null)
+                {
+                    <MudNumericField @bind-Value="material.Stock" Label="@L["Mat_OpeningStock"]" Format="@MaterialText.QuantityFormat" HideSpinButtons="true"
+                                     InputMode="@(InputMode.@decimal)" Error="@HasError(MaterialFields.Quantity)" ErrorText="@ErrorText(MaterialFields.Quantity)"/>
+                }
+                <MudTextField @bind-Value="material.Description" Label="@L["Mat_Description"]" Lines="3" Sizing="InputSizing.Auto"
+                              MaxLength="Material.DescriptionMaxLength"
+                              Error="@HasError(MaterialFields.Description)" ErrorText="@ErrorText(MaterialFields.Description)"/>
+                <MudSwitch T="bool" @bind-Value="material.Offered" Label="@L["Mat_Offered"]" Color="Color.Primary"/>
+            </MudStack>
+        </MudPaper>
+
+        @if (ErrorText(MaterialFields.General) is { } general)
+        {
+            <MudAlert Severity="Severity.Error">@general</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="materials">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private Material? material;
+    private IReadOnlyList<MaterialProblem> problems = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Mat_New"] : L["Mat_EditTitle"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (material is not null && material.Id == (Id ?? 0))
+        {
+            return;
+        }
+
+        problems = [];
+        material = Id is { } id ? await Service.GetAsync((await AuthState).User, id) : new Material();
+        notFound = material is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        // A second click can arrive before the browser disables the button.
+        if (saving)
+        {
+            return;
+        }
+
+        saving = true;
+        // Fields reset their error on input; clearing it here shows the same error again.
+        problems = [];
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, material!);
+            problems = result.Problems;
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
+            Navigation.NavigateTo("materials");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => ErrorText(field) is not null;
+
+    private string? ErrorText(string field) => MaterialText.Problems(problems, field, L);
+}

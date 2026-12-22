@@ -226,7 +226,7 @@ public sealed class DataCleanupServiceTests : BookingTestBase
         Assert.True((await roles.AddMemberAsync(Admin, userCleanup, Jdoe.Id)).Succeeded);
         F.Time.SetLocal(Later);
 
-        Assert.Equal([DataCleanupSection.Bookings, DataCleanupSection.Events, DataCleanupSection.BlockedTimes],
+        Assert.Equal([DataCleanupSection.Bookings, DataCleanupSection.Events, DataCleanupSection.BlockedTimes, DataCleanupSection.MaterialSales],
             await _cleanup.PermittedSectionsAsync(P(Anna)));
         Assert.Equal(DataCleanupProblem.NotPermitted, (await _cleanup.PreviewAsync(P(Anna), Req(DataCleanupSection.Accounts))).Problem);
         Assert.Equal(DataCleanupProblem.NotPermitted, (await _cleanup.RunAsync(P(Anna), Req(DataCleanupSection.EventLog))).Problem);

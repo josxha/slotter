@@ -3534,7 +3534,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Daten aufräumen</value>
   </data>
   <data name="Permission_CleanUpData_Description" xml:space="preserve">
-    <value>Alte Buchungen, Veranstaltungen und Sperrungen löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
+    <value>Alte Buchungen, Veranstaltungen, Sperrungen und Materialverkäufe löschen oder anonymisieren. Konten erfordern zusätzlich „Benutzer verwalten“, das Ereignisprotokoll „Ereignisprotokoll ansehen“.</value>
   </data>
   <data name="Event_System_DataCleanedUp" xml:space="preserve">
     <value>{Section} vor dem {Cutoff} aufgeräumt ({Mode}): {Count} Datensätze.</value>
@@ -4679,5 +4679,554 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP-Verzeichnis nicht erreichbar</value>
+  </data>
+  <data name="Permission_ManageMaterials" xml:space="preserve">
+    <value>Materialien verwalten</value>
+  </data>
+  <data name="Permission_ManageMaterials_Description" xml:space="preserve">
+    <value>Materialien anlegen, ändern und löschen, Preise festlegen und Lieferungen einbuchen.</value>
+  </data>
+  <data name="Permission_SellMaterials" xml:space="preserve">
+    <value>Materialien verkaufen</value>
+  </data>
+  <data name="Permission_SellMaterials_Description" xml:space="preserve">
+    <value>Materialien verkaufen, interne Nutzung erfassen, Verkäufe stornieren und Mengen ausbuchen.</value>
+  </data>
+  <data name="Permission_TakeInventory" xml:space="preserve">
+    <value>Inventur durchführen</value>
+  </data>
+  <data name="Permission_TakeInventory_Description" xml:space="preserve">
+    <value>Materialien zählen und den Bestand korrigieren.</value>
+  </data>
+  <data name="PermissionCategory_Materials" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="Nav_Materials" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="Nav_SellMaterials" xml:space="preserve">
+    <value>Material verkaufen</value>
+  </data>
+  <data name="Nav_MaterialSales" xml:space="preserve">
+    <value>Materialverkäufe</value>
+  </data>
+  <data name="Nav_Stocktaking" xml:space="preserve">
+    <value>Inventur</value>
+  </data>
+  <data name="EventCategory_Materials" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="Event_Materials_Created" xml:space="preserve">
+    <value>{Actor} hat das Material {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Materials_Changed" xml:space="preserve">
+    <value>{Actor} hat das Material {Subject} geändert.</value>
+  </data>
+  <data name="Event_Materials_Deleted" xml:space="preserve">
+    <value>{Actor} hat das Material {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Materials_Delivered" xml:space="preserve">
+    <value>{Actor} hat eine Lieferung von {Subject} eingebucht: {Quantity}.</value>
+  </data>
+  <data name="Event_Materials_WrittenOff" xml:space="preserve">
+    <value>{Actor} hat {Quantity} von {Subject} ausgebucht: {BlockReason}.</value>
+  </data>
+  <data name="Event_Materials_Sold" xml:space="preserve">
+    <value>{Actor} hat {Subject} für {Total} verkauft.</value>
+  </data>
+  <data name="Event_Materials_UsedInternally" xml:space="preserve">
+    <value>{Actor} hat {Subject} für interne Nutzung entnommen.</value>
+  </data>
+  <data name="Event_Materials_SaleCancelled" xml:space="preserve">
+    <value>{Actor} hat den Verkauf oder die interne Nutzung von {Subject} storniert.</value>
+  </data>
+  <data name="Event_Materials_StocktakingStarted" xml:space="preserve">
+    <value>{Actor} hat die Inventur vom {Subject} begonnen.</value>
+  </data>
+  <data name="Event_Materials_StocktakingCompleted" xml:space="preserve">
+    <value>{Actor} hat die Inventur vom {Subject} abgeschlossen. Korrigierte Materialien: {Count}.</value>
+  </data>
+  <data name="Event_Materials_StocktakingDiscarded" xml:space="preserve">
+    <value>{Actor} hat die Inventur vom {Subject} verworfen.</value>
+  </data>
+  <data name="EventDetail_Quantity" xml:space="preserve">
+    <value>Menge</value>
+  </data>
+  <data name="EventDetail_Total" xml:space="preserve">
+    <value>Summe</value>
+  </data>
+  <data name="EventValue_MaterialSales" xml:space="preserve">
+    <value>Materialverkäufe</value>
+  </data>
+  <data name="Backups_Section_Materials" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="DataCleanup_Section_MaterialSales" xml:space="preserve">
+    <value>Materialverkäufe</value>
+  </data>
+  <data name="DataCleanup_Section_MaterialSales_Help" xml:space="preserve">
+    <value>Verkäufe und interne Nutzung von Materialien, auch stornierte, die vor dem Datum erfasst wurden. Anonymisieren behält sie und entfernt Nutzer und Zwecke; Löschen entfernt sie. Bestand und Bestandsverlauf bleiben.</value>
+  </data>
+  <data name="Mat_Title" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="Mat_New" xml:space="preserve">
+    <value>Neues Material</value>
+  </data>
+  <data name="Mat_MyPurchases" xml:space="preserve">
+    <value>Meine Käufe</value>
+  </data>
+  <data name="Mat_Empty" xml:space="preserve">
+    <value>Noch keine Materialien.</value>
+  </data>
+  <data name="Mat_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Mat_Type" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Mat_TypeHelp" xml:space="preserve">
+    <value>Fasst ähnliche Materialien zusammen, z. B. „Acrylglas“.</value>
+  </data>
+  <data name="Mat_Unit" xml:space="preserve">
+    <value>Einheit</value>
+  </data>
+  <data name="Mat_UnitHelp" xml:space="preserve">
+    <value>Kann nach dem Anlegen nicht geändert werden.</value>
+  </data>
+  <data name="Mat_Price" xml:space="preserve">
+    <value>Preis pro Einheit</value>
+  </data>
+  <data name="Mat_Stock" xml:space="preserve">
+    <value>Bestand</value>
+  </data>
+  <data name="Mat_OpeningStock" xml:space="preserve">
+    <value>Anfangsbestand</value>
+  </data>
+  <data name="Mat_Description" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="Mat_Offered" xml:space="preserve">
+    <value>Wird angeboten</value>
+  </data>
+  <data name="Mat_NotOffered" xml:space="preserve">
+    <value>Nicht angeboten</value>
+  </data>
+  <data name="Mat_OutOfStock" xml:space="preserve">
+    <value>Nicht vorrätig</value>
+  </data>
+  <data name="Mat_PricePerUnit" xml:space="preserve">
+    <value>{0} pro {1}</value>
+  </data>
+  <data name="Mat_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Mat_ShowStock" xml:space="preserve">
+    <value>Bestand und Verlauf</value>
+  </data>
+  <data name="Mat_EditTitle" xml:space="preserve">
+    <value>Material bearbeiten</value>
+  </data>
+  <data name="Mat_NotFound" xml:space="preserve">
+    <value>Das Material existiert nicht (mehr).</value>
+  </data>
+  <data name="Mat_DeleteTitle" xml:space="preserve">
+    <value>Material löschen</value>
+  </data>
+  <data name="Mat_DeleteConfirm" xml:space="preserve">
+    <value>„{0}“ löschen?</value>
+  </data>
+  <data name="Mat_Deleted" xml:space="preserve">
+    <value>„{0}“ gelöscht.</value>
+  </data>
+  <data name="Mat_StockTitle" xml:space="preserve">
+    <value>Bestand: {0}</value>
+  </data>
+  <data name="Mat_Quantity" xml:space="preserve">
+    <value>Menge</value>
+  </data>
+  <data name="Mat_Delivery" xml:space="preserve">
+    <value>Lieferung einbuchen</value>
+  </data>
+  <data name="Mat_DeliveryNote" xml:space="preserve">
+    <value>Notiz (optional)</value>
+  </data>
+  <data name="Mat_Delivered" xml:space="preserve">
+    <value>Lieferung eingebucht.</value>
+  </data>
+  <data name="Mat_WriteOff" xml:space="preserve">
+    <value>Ausbuchen</value>
+  </data>
+  <data name="Mat_WriteOffHelp" xml:space="preserve">
+    <value>Für Verlust, Bruch oder Verschnitt. Verkäufe und interne Nutzung unter „Material verkaufen“ erfassen.</value>
+  </data>
+  <data name="Mat_Reason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="Mat_WrittenOff" xml:space="preserve">
+    <value>Menge ausgebucht.</value>
+  </data>
+  <data name="Mat_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Mat_HistoryEmpty" xml:space="preserve">
+    <value>Noch keine Bestandsänderungen.</value>
+  </data>
+  <data name="Mat_Time" xml:space="preserve">
+    <value>Zeitpunkt</value>
+  </data>
+  <data name="Mat_Change" xml:space="preserve">
+    <value>Änderung</value>
+  </data>
+  <data name="Mat_Kind" xml:space="preserve">
+    <value>Vorgang</value>
+  </data>
+  <data name="Mat_StockAfter" xml:space="preserve">
+    <value>Bestand danach</value>
+  </data>
+  <data name="Mat_By" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="Mat_Note" xml:space="preserve">
+    <value>Grund oder Notiz</value>
+  </data>
+  <data name="StockMovement_Opening" xml:space="preserve">
+    <value>Anfangsbestand</value>
+  </data>
+  <data name="StockMovement_Delivery" xml:space="preserve">
+    <value>Lieferung</value>
+  </data>
+  <data name="StockMovement_Sale" xml:space="preserve">
+    <value>Verkauf</value>
+  </data>
+  <data name="StockMovement_InternalUse" xml:space="preserve">
+    <value>Interne Nutzung</value>
+  </data>
+  <data name="StockMovement_Cancellation" xml:space="preserve">
+    <value>Stornierung</value>
+  </data>
+  <data name="StockMovement_WriteOff" xml:space="preserve">
+    <value>Ausbuchung</value>
+  </data>
+  <data name="StockMovement_Stocktaking" xml:space="preserve">
+    <value>Inventur</value>
+  </data>
+  <data name="Sell_Title" xml:space="preserve">
+    <value>Material verkaufen</value>
+  </data>
+  <data name="Sell_Kind_Sale" xml:space="preserve">
+    <value>Verkauf</value>
+  </data>
+  <data name="Sell_Kind_InternalUse" xml:space="preserve">
+    <value>Interne Nutzung</value>
+  </data>
+  <data name="Sell_InternalHelp" xml:space="preserve">
+    <value>Entnahme ohne Bezahlung, z. B. für einen Workshop. Zählt nicht als Einnahme.</value>
+  </data>
+  <data name="Sell_Material" xml:space="preserve">
+    <value>Material</value>
+  </data>
+  <data name="Sell_Available" xml:space="preserve">
+    <value>{0}, {1} vorrätig</value>
+  </data>
+  <data name="Sell_AddRow" xml:space="preserve">
+    <value>Material hinzufügen</value>
+  </data>
+  <data name="Sell_RemoveRow" xml:space="preserve">
+    <value>Material entfernen</value>
+  </data>
+  <data name="Sell_NoMaterials" xml:space="preserve">
+    <value>Es werden keine Materialien angeboten.</value>
+  </data>
+  <data name="Sell_Buyer" xml:space="preserve">
+    <value>Käufer</value>
+  </data>
+  <data name="Sell_BuyerHelp" xml:space="preserve">
+    <value>Optional. Der Käufer sieht den Kauf unter „Meine Käufe“.</value>
+  </data>
+  <data name="Sell_Purpose" xml:space="preserve">
+    <value>Zweck</value>
+  </data>
+  <data name="Sell_PurposeHelp" xml:space="preserve">
+    <value>Optional, z. B. „Workshop“.</value>
+  </data>
+  <data name="Sell_Total" xml:space="preserve">
+    <value>Summe</value>
+  </data>
+  <data name="Sell_Value" xml:space="preserve">
+    <value>Materialwert: {0}</value>
+  </data>
+  <data name="Sell_RecordSale" xml:space="preserve">
+    <value>Verkauf erfassen</value>
+  </data>
+  <data name="Sell_RecordInternalUse" xml:space="preserve">
+    <value>Interne Nutzung erfassen</value>
+  </data>
+  <data name="Sell_SaleRecorded" xml:space="preserve">
+    <value>Verkauf über {0} erfasst.</value>
+  </data>
+  <data name="Sell_InternalUseRecorded" xml:space="preserve">
+    <value>Interne Nutzung erfasst.</value>
+  </data>
+  <data name="Sales_Title" xml:space="preserve">
+    <value>Materialverkäufe</value>
+  </data>
+  <data name="Sales_From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="Sales_To" xml:space="preserve">
+    <value>Bis</value>
+  </data>
+  <data name="Sales_KindAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Sales_ShowCancelled" xml:space="preserve">
+    <value>Stornierte anzeigen</value>
+  </data>
+  <data name="Sales_Revenue" xml:space="preserve">
+    <value>Einnahmen</value>
+  </data>
+  <data name="Sales_InternalValue" xml:space="preserve">
+    <value>Wert der internen Nutzung</value>
+  </data>
+  <data name="Sales_Materials" xml:space="preserve">
+    <value>Materialien</value>
+  </data>
+  <data name="Sales_BuyerOrPurpose" xml:space="preserve">
+    <value>Käufer oder Zweck</value>
+  </data>
+  <data name="Sales_SoldBy" xml:space="preserve">
+    <value>Erfasst von</value>
+  </data>
+  <data name="Sales_Cancelled" xml:space="preserve">
+    <value>Storniert</value>
+  </data>
+  <data name="Sales_CancelledBy" xml:space="preserve">
+    <value>Storniert am {0} von {1}</value>
+  </data>
+  <data name="Sales_Empty" xml:space="preserve">
+    <value>Keine Verkäufe in diesem Zeitraum.</value>
+  </data>
+  <data name="Sales_Cancel" xml:space="preserve">
+    <value>Stornieren</value>
+  </data>
+  <data name="Sales_CancelTitle" xml:space="preserve">
+    <value>Vorgang stornieren?</value>
+  </data>
+  <data name="Sales_CancelConfirm" xml:space="preserve">
+    <value>Die Mengen gehen zurück in den Bestand: {0}. Eine Rückzahlung erfolgt außerhalb von Slotter.</value>
+  </data>
+  <data name="Sales_CancelDone" xml:space="preserve">
+    <value>Storniert. Die Mengen sind wieder im Bestand.</value>
+  </data>
+  <data name="Purchases_Title" xml:space="preserve">
+    <value>Meine Käufe</value>
+  </data>
+  <data name="Purchases_Empty" xml:space="preserve">
+    <value>Noch keine Käufe.</value>
+  </data>
+  <data name="Stk_Title" xml:space="preserve">
+    <value>Inventur</value>
+  </data>
+  <data name="Stk_Help" xml:space="preserve">
+    <value>Materialien zählen und die Inventur abschließen, um den Bestand zu korrigieren. Verkäufe können währenddessen weiterlaufen.</value>
+  </data>
+  <data name="Stk_Start" xml:space="preserve">
+    <value>Inventur beginnen</value>
+  </data>
+  <data name="Stk_Empty" xml:space="preserve">
+    <value>Noch keine Inventur.</value>
+  </data>
+  <data name="Stk_Started" xml:space="preserve">
+    <value>Begonnen</value>
+  </data>
+  <data name="Stk_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Stk_Open" xml:space="preserve">
+    <value>Offen</value>
+  </data>
+  <data name="Stk_Completed" xml:space="preserve">
+    <value>Abgeschlossen</value>
+  </data>
+  <data name="Stk_CountedOf" xml:space="preserve">
+    <value>{0} von {1} gezählt</value>
+  </data>
+  <data name="Stk_Differences" xml:space="preserve">
+    <value>Abweichungen</value>
+  </data>
+  <data name="Stk_DetailTitle" xml:space="preserve">
+    <value>Inventur vom {0}</value>
+  </data>
+  <data name="Stk_NotFound" xml:space="preserve">
+    <value>Die Inventur existiert nicht (mehr).</value>
+  </data>
+  <data name="Stk_Counted" xml:space="preserve">
+    <value>Gezählt</value>
+  </data>
+  <data name="Stk_CountOf" xml:space="preserve">
+    <value>Gezählte Menge von {0}</value>
+  </data>
+  <data name="Stk_Difference" xml:space="preserve">
+    <value>Abweichung</value>
+  </data>
+  <data name="Stk_NotCounted" xml:space="preserve">
+    <value>Nicht gezählt</value>
+  </data>
+  <data name="Stk_Complete" xml:space="preserve">
+    <value>Inventur abschließen</value>
+  </data>
+  <data name="Stk_CompleteConfirm" xml:space="preserve">
+    <value>Bestand um die Abweichungen korrigieren? Nicht gezählte Materialien bleiben unverändert. Das lässt sich nicht rückgängig machen.</value>
+  </data>
+  <data name="Stk_CompleteDone" xml:space="preserve">
+    <value>Inventur abgeschlossen. Der Bestand ist korrigiert.</value>
+  </data>
+  <data name="Stk_Discard" xml:space="preserve">
+    <value>Inventur verwerfen</value>
+  </data>
+  <data name="Stk_DiscardConfirm" xml:space="preserve">
+    <value>Diese Inventur mit den gezählten Mengen löschen? Der Bestand bleibt unverändert.</value>
+  </data>
+  <data name="Stk_DiscardDone" xml:space="preserve">
+    <value>Inventur verworfen.</value>
+  </data>
+  <data name="MaterialUnit_Piece_One" xml:space="preserve">
+    <value>Stück</value>
+  </data>
+  <data name="MaterialUnit_Piece_Many" xml:space="preserve">
+    <value>Stück</value>
+  </data>
+  <data name="MaterialUnit_Sheet_One" xml:space="preserve">
+    <value>Platte</value>
+  </data>
+  <data name="MaterialUnit_Sheet_Many" xml:space="preserve">
+    <value>Platten</value>
+  </data>
+  <data name="MaterialUnit_Metre_One" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="MaterialUnit_Metre_Many" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="MaterialUnit_SquareMetre_One" xml:space="preserve">
+    <value>m²</value>
+  </data>
+  <data name="MaterialUnit_SquareMetre_Many" xml:space="preserve">
+    <value>m²</value>
+  </data>
+  <data name="MaterialUnit_Kilogram_One" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="MaterialUnit_Kilogram_Many" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="MaterialUnit_Gram_One" xml:space="preserve">
+    <value>g</value>
+  </data>
+  <data name="MaterialUnit_Gram_Many" xml:space="preserve">
+    <value>g</value>
+  </data>
+  <data name="MaterialUnit_Litre_One" xml:space="preserve">
+    <value>l</value>
+  </data>
+  <data name="MaterialUnit_Litre_Many" xml:space="preserve">
+    <value>l</value>
+  </data>
+  <data name="MaterialUnit_Millilitre_One" xml:space="preserve">
+    <value>ml</value>
+  </data>
+  <data name="MaterialUnit_Millilitre_Many" xml:space="preserve">
+    <value>ml</value>
+  </data>
+  <data name="Material_Problem_NotAllowed" xml:space="preserve">
+    <value>Dazu fehlt die Berechtigung.</value>
+  </data>
+  <data name="Material_Problem_NotFound" xml:space="preserve">
+    <value>Der Eintrag existiert nicht (mehr).</value>
+  </data>
+  <data name="Material_Problem_NameRequired" xml:space="preserve">
+    <value>Namen eingeben.</value>
+  </data>
+  <data name="Material_Problem_NameTooLong" xml:space="preserve">
+    <value>Der Name ist zu lang.</value>
+  </data>
+  <data name="Material_Problem_NameDuplicate" xml:space="preserve">
+    <value>Dieser Name wird bereits verwendet.</value>
+  </data>
+  <data name="Material_Problem_TypeRequired" xml:space="preserve">
+    <value>Art eingeben.</value>
+  </data>
+  <data name="Material_Problem_TypeTooLong" xml:space="preserve">
+    <value>Die Art ist zu lang.</value>
+  </data>
+  <data name="Material_Problem_DescriptionTooLong" xml:space="preserve">
+    <value>Die Beschreibung ist zu lang.</value>
+  </data>
+  <data name="Material_Problem_PriceInvalid" xml:space="preserve">
+    <value>Preis von 0 bis 99.999,99 mit höchstens 2 Nachkommastellen eingeben.</value>
+  </data>
+  <data name="Material_Problem_QuantityRequired" xml:space="preserve">
+    <value>Menge größer als 0 eingeben.</value>
+  </data>
+  <data name="Material_Problem_QuantityNotWhole" xml:space="preserve">
+    <value>Ganze Zahl eingeben.</value>
+  </data>
+  <data name="Material_Problem_QuantityTooPrecise" xml:space="preserve">
+    <value>Höchstens 3 Nachkommastellen eingeben.</value>
+  </data>
+  <data name="Material_Problem_QuantityTooLarge" xml:space="preserve">
+    <value>Die Menge ist zu groß.</value>
+  </data>
+  <data name="Material_Problem_NotEnoughStock" xml:space="preserve">
+    <value>Nur {0} vorrätig.</value>
+  </data>
+  <data name="Material_Problem_ReasonRequired" xml:space="preserve">
+    <value>Grund eingeben.</value>
+  </data>
+  <data name="Material_Problem_ReasonTooLong" xml:space="preserve">
+    <value>Der Text ist zu lang.</value>
+  </data>
+  <data name="Material_Problem_PurposeTooLong" xml:space="preserve">
+    <value>Der Zweck ist zu lang.</value>
+  </data>
+  <data name="Material_Problem_CannotBeDeleted" xml:space="preserve">
+    <value>Das Material wurde bereits verkauft, genutzt, ausgebucht oder gezählt und kann nicht mehr gelöscht werden. Stattdessen „Wird angeboten“ ausschalten.</value>
+  </data>
+  <data name="Material_Problem_NoMaterial" xml:space="preserve">
+    <value>Mindestens ein Material hinzufügen.</value>
+  </data>
+  <data name="Material_Problem_MaterialRequired" xml:space="preserve">
+    <value>Material auswählen.</value>
+  </data>
+  <data name="Material_Problem_MaterialTwice" xml:space="preserve">
+    <value>Dieses Material ist bereits in der Liste.</value>
+  </data>
+  <data name="Material_Problem_PriceChanged" xml:space="preserve">
+    <value>Der Preis hat sich geändert. Betrag prüfen und den Verkauf erneut erfassen.</value>
+  </data>
+  <data name="Material_Problem_NotOffered" xml:space="preserve">
+    <value>Dieses Material wird nicht angeboten.</value>
+  </data>
+  <data name="Material_Problem_BuyerNotFound" xml:space="preserve">
+    <value>Dieses Konto existiert nicht oder ist deaktiviert.</value>
+  </data>
+  <data name="Material_Problem_AlreadyCancelled" xml:space="preserve">
+    <value>Dieser Vorgang ist bereits storniert.</value>
+  </data>
+  <data name="Material_Problem_StocktakingOpen" xml:space="preserve">
+    <value>Es ist bereits eine Inventur offen.</value>
+  </data>
+  <data name="Material_Problem_StocktakingCompleted" xml:space="preserve">
+    <value>Diese Inventur ist bereits abgeschlossen.</value>
+  </data>
+  <data name="Material_Problem_NoMaterials" xml:space="preserve">
+    <value>Es gibt keine Materialien zum Zählen.</value>
+  </data>
+  <data name="Material_Problem_NothingCounted" xml:space="preserve">
+    <value>Mindestens ein Material zählen.</value>
+  </data>
+  <data name="Material_Problem_CountAgain" xml:space="preserve">
+    <value>{0} erneut zählen: Seit der Zählung wurde mehr entnommen, als da war.</value>
   </data>
 </root>

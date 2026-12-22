@@ -85,6 +85,7 @@ Modules in `Slotter/`:
 | Bookings | `Bookings/` | Booking, conflicts, prices, history, reminders, calendar layout |
 | Blocks | `BlockedTimes/` | Blocked instances and their conflicts (code name: blocked time) |
 | Events | `Events/` | Events, their bookings and blocks, registration |
+| Materials | `Materials/` | Materials, stock history, sales, internal use, stocktaking ([decision 051](decisions.md#051-material-stock-as-a-column-with-a-movement-log)) |
 | Announcements | `Announcements/` | Announcements on the home page |
 | Home | `Home/` | Home page agenda |
 | Data cleanup | `DataCleanup/` | Anonymize or delete old data |

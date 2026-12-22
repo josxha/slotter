@@ -10,7 +10,7 @@
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["Nav_Home"]</MudNavLink>
     @foreach (var entry in daily)
     {
-        <MudNavLink Href="@entry.Href" Icon="@entry.Icon">@L[entry.LabelKey]</MudNavLink>
+        <MudNavLink Href="@entry.Href" Match="entry.Match" Icon="@entry.Icon">@L[entry.LabelKey]</MudNavLink>
     }
 
     @foreach (var category in categories)
@@ -32,7 +32,8 @@
 
 @code {
     /// <param name="Permission">Required permission or policy; null means any signed-in user.</param>
-    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey);
+    /// <param name="Match">All for a page whose path is the prefix of another entry, so only one of them is highlighted.</param>
+    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey, NavLinkMatch Match = NavLinkMatch.Prefix);
 
     private sealed record Category(string Key, IReadOnlyList<Entry> Entries);
 
@@ -43,6 +44,8 @@
         new(null, "bookings", Icons.Material.Filled.EventNote, "Nav_Bookings"),
         new(null, "events", Icons.Material.Filled.Event, "Nav_Events"),
         new(Permissions.ManageBlockedTimes, "blocks", Icons.Material.Filled.Block, "Nav_BlockedTimes"),
+        new(null, "materials", Icons.Material.Filled.Layers, "Nav_Materials", NavLinkMatch.All),
+        new(Permissions.SellMaterials, "materials/sell", Icons.Material.Filled.PointOfSale, "Nav_SellMaterials"),
     ];
 
     /// <summary>Keys match <see cref="Permissions.Categories"/>, so headings and the role page use the same names.</summary>
@@ -54,6 +57,11 @@
             new(Permissions.ManageResources, "resource-groups", Icons.Material.Filled.Folder, "Nav_ResourceGroups"),
             new(Permissions.ManageResources, "resource-options", Icons.Material.Filled.Tune, "Nav_ResourceOptions"),
             new(Permissions.ManageOpeningHours, "opening-hours", Icons.Material.Filled.Schedule, "Nav_OpeningHours"),
+        ]),
+        new("Materials",
+        [
+            new(Permissions.SellMaterials, "materials/sales", Icons.Material.Filled.Receipt, "Nav_MaterialSales"),
+            new(Permissions.TakeInventory, "materials/stocktaking", Icons.Material.Filled.Checklist, "Nav_Stocktaking"),
         ]),
         new("UsersAndRoles",
         [

@@ -45,7 +45,16 @@ public sealed class NavMenuTests : IAsyncLifetime
         var (categories, daily) = await MenuAsync(Permissions.ManageBlockedTimes);
 
         Assert.Empty(categories);
-        Assert.Equal(["", "calendar", "bookings", "events", "blocks"], daily);
+        Assert.Equal(["", "calendar", "bookings", "events", "blocks", "materials"], daily);
+    }
+
+    [Fact]
+    public async Task Material_entries()
+    {
+        var (categories, daily) = await MenuAsync(Permissions.SellMaterials, Permissions.TakeInventory);
+
+        Assert.Equal(["", "calendar", "bookings", "events", "materials", "materials/sell"], daily);
+        Assert.Equal(["materials/sales", "materials/stocktaking"], Assert.Single(categories, c => c.Key == "Materials").Value);
     }
 
     [Fact]

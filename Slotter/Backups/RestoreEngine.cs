@@ -397,7 +397,12 @@ public sealed class RestoreEngine
         {
             var data = Remap(row, final: false);
             Row? match = null;
-            if (CandidateKey(table, row.Key, data) is { } candidate && unmatched.TryGetValue(candidate, out var byKey))
+            if (table.Definition.SingleWhenNull is { } single && data[single] is null)
+            {
+                match = unmatched.Values.FirstOrDefault(r => r.Data[single] is null);
+            }
+
+            if (match is null && CandidateKey(table, row.Key, data) is { } candidate && unmatched.TryGetValue(candidate, out var byKey))
             {
                 match = byKey;
             }

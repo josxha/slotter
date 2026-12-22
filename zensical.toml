@@ -27,6 +27,7 @@ nav = [
     "features/booking-calendar.md",
     "features/blocks.md",
     "features/events.md",
+    "features/materials.md",
     "features/announcements.md",
     "features/users.md",
     "features/event-log.md",

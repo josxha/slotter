@@ -130,6 +130,10 @@ builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.Registration
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
 builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Materials.MaterialSaleDeletionParticipant>();
+builder.Services.AddScoped<Slotter.Materials.MaterialService>();
+builder.Services.AddScoped<Slotter.Materials.MaterialSaleService>();
+builder.Services.AddScoped<Slotter.Materials.StocktakingService>();
 builder.Services.AddScoped<AccountActivity>();
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
 builder.Services.AddSingleton<Slotter.Backups.BackupModelProvider>();

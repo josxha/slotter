@@ -10,13 +10,18 @@ public enum BackupSection
     Events,
     Bookings,
     Announcements,
+    Materials,
     EventLog,
 }
 
 /// <param name="Name">Table name.</param>
 /// <param name="Filter">SQL condition on the table's rows (alias <c>t</c>) when a table is split between sections.</param>
 /// <param name="Secret">Left out of backups without secrets.</param>
-public sealed record BackupTable(string Name, string? Filter = null, bool Secret = false);
+/// <param name="SingleWhenNull">
+/// Column that is null in at most one row (unique index). A restore matches this row of the backup with the one of the system, whatever
+/// their ids are.
+/// </param>
+public sealed record BackupTable(string Name, string? Filter = null, bool Secret = false, string? SingleWhenNull = null);
 
 /// <summary>Which tables belong to which section and what each section depends on.</summary>
 public static class BackupCatalog
@@ -59,6 +64,10 @@ public static class BackupCatalog
             new("Payments", Filter: "t.\"BookingId\" IS NOT NULL"),
         ],
         [BackupSection.Announcements] = [new("Announcements"), new("AnnouncementRoles")],
+        [BackupSection.Materials] =
+        [
+            new("Materials"), new("MaterialSales"), new("MaterialSaleLines"), new("Stocktakings", SingleWhenNull: "CompletedAt"), new("StocktakingLines"), new("StockMovements"),
+        ],
         [BackupSection.EventLog] = [new("EventLogEntries")],
     };
 
@@ -71,6 +80,7 @@ public static class BackupCatalog
         [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Announcements] = [BackupSection.Roles],
+        [BackupSection.Materials] = [BackupSection.Users],
         [BackupSection.EventLog] = [],
     };
 
