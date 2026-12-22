@@ -89,6 +89,7 @@ else if (stocktaking is not null)
     private string? search;
     private bool loaded;
     private bool saving;
+    private int loads;
 
     private bool IsOpen => stocktaking?.CompletedAt is null;
 
@@ -98,9 +99,51 @@ else if (stocktaking is not null)
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
+    /// <summary>
+    /// Keeps the line objects: the table creates the fields of a new object anew, which would drop the focus and a half-typed number.
+    /// A line with a rejected count keeps that number while the stocktaking is open.
+    /// </summary>
     private async Task LoadAsync()
     {
-        stocktaking = await Service.GetAsync((await AuthState).User, Id);
+        var load = ++loads;
+        var current = await Service.GetAsync((await AuthState).User, Id);
+        if (load != loads)
+        {
+            // A load that started later has newer data.
+            return;
+        }
+
+        if (current is null || current.CompletedAt is not null || current.Id != stocktaking?.Id)
+        {
+            rowProblems.Clear();
+        }
+        else
+        {
+            var known = stocktaking.Lines.ToDictionary(l => l.MaterialId);
+            for (var i = 0; i < current.Lines.Count; i++)
+            {
+                var fresh = current.Lines[i];
+                if (!known.TryGetValue(fresh.MaterialId, out var line))
+                {
+                    continue;
+                }
+
+                line.Material = fresh.Material;
+                if (!rowProblems.ContainsKey(line.MaterialId))
+                {
+                    (line.Counted, line.StockAtCount) = (fresh.Counted, fresh.StockAtCount);
+                }
+
+                current.Lines[i] = line;
+            }
+
+            foreach (var deleted in rowProblems.Keys.Except(current.Lines.Select(l => l.MaterialId)).ToList())
+            {
+                rowProblems.Remove(deleted);
+            }
+        }
+
+        stocktaking = current;
         loaded = true;
     }
 
@@ -150,6 +193,12 @@ else if (stocktaking is not null)
 
     private async Task<bool> RunAsync(Func<System.Security.Claims.ClaimsPrincipal, Task<MaterialResult>> action, string done)
     {
+        // A second click can arrive before the browser disables the button.
+        if (saving)
+        {
+            return false;
+        }
+
         saving = true;
         try
         {

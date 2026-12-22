@@ -217,7 +217,8 @@ public sealed class MaterialSaleService(
             query = query.Where(s => s.SoldAt >= start);
         }
 
-        if (to is { } last)
+        // The last possible date has no next day; nothing is later anyway.
+        if (to is { } last && last < DateOnly.MaxValue)
         {
             var end = DataCleanup.DataCleanupRules.UtcStart(last.AddDays(1), clock.Zone);
             query = query.Where(s => s.SoldAt < end);

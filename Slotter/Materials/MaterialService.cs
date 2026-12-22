@@ -133,6 +133,8 @@ public sealed class MaterialService(IDbContextFactory<ApplicationDbContext> dbFa
                 return MaterialResult.Fail(MaterialProblemCode.CannotBeDeleted);
             }
 
+            // Only lines without a count are left; the material leaves the open stocktaking.
+            await db.StocktakingLines.Where(l => l.MaterialId == id).ExecuteDeleteAsync(ct);
             db.Materials.Remove(material);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

@@ -2355,7 +2355,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Slotter.Materials.Material", "Material")
                     .WithMany()
                     .HasForeignKey("MaterialId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.HasOne("Slotter.Materials.Stocktaking", null)

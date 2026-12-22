@@ -194,7 +194,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.ToTable("StocktakingLines");
             e.HasKey(l => new { l.StocktakingId, l.MaterialId });
-            e.HasOne(l => l.Material).WithMany().HasForeignKey(l => l.MaterialId).OnDelete(DeleteBehavior.Cascade);
+            // Not Cascade: a restore treats a row as part of the record it is deleted with, and a count belongs to its stocktaking.
+            e.HasOne(l => l.Material).WithMany().HasForeignKey(l => l.MaterialId).OnDelete(DeleteBehavior.Restrict);
             e.Property(l => l.Counted).HasPrecision(12, 3);
             e.Property(l => l.StockAtCount).HasPrecision(12, 3);
             e.Ignore(l => l.Difference);

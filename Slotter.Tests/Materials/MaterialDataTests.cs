@@ -90,4 +90,29 @@ public sealed class MaterialDataTests : MaterialTestBase
         Assert.Equal((Jdoe.Id, 17m), (sale.Buyer!.Id, sale.Sale.Total));
         Assert.Equal(1, Assert.Single((await Stocktakings.GetAllAsync(Admin))!).Differences);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Restore_brings_a_discarded_stocktaking_back_with_its_counts_and_keeps_newer_ones(bool preferBackup)
+    {
+        await InitShopAsync();
+        var glass = await MaterialAsync("Glass");
+        var discarded = Ok(await Stocktakings.StartAsync(Admin));
+        Ok(await Stocktakings.CountAsync(Admin, discarded, glass, 17));
+        var backups = Scope.ServiceProvider.GetRequiredService<BackupService>();
+        var backup = await backups.CreateAsync(Admin, [BackupSection.Materials], withoutSecrets: false);
+        Assert.True(backup.Succeeded, backup.Message);
+        Ok(await Stocktakings.DiscardAsync(Admin, discarded));
+        var newer = Ok(await Stocktakings.StartAsync(Admin));
+        Ok(await Stocktakings.CountAsync(Admin, newer, glass, 19));
+        Ok(await Stocktakings.CompleteAsync(Admin, newer));
+
+        var strategies = Enum.GetValues<BackupSection>().ToDictionary(s => s, s => new SectionStrategy(preferBackup && s == BackupSection.Materials, false));
+        var restored = await backups.RestoreAsync(Admin, backup.Value!.FileName, new RestoreRequest([BackupSection.Materials], strategies));
+        Assert.True(restored.Succeeded, restored.Message);
+
+        Assert.Equal(17m, Assert.Single((await Stocktakings.GetAsync(Admin, discarded))!.Lines).Counted);
+        Assert.Equal(19m, Assert.Single((await Stocktakings.GetAsync(Admin, newer))!.Lines).Counted);
+    }
 }

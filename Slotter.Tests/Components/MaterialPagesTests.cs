@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bunit;
 using Microsoft.EntityFrameworkCore;
+using MudBlazor;
 using Slotter.Authorization;
 using Slotter.Components.Pages.Materials;
 using Slotter.Data;
@@ -303,5 +304,67 @@ public sealed class MaterialPagesTests : PageTestContext
 
         var missing = RenderPage<StocktakingDetails>(p => p.Add(x => x.Id, id));
         missing.WaitForAssertion(() => Assert.Contains("The stocktaking does not exist (anymore).", missing.Markup));
+    }
+
+    /// <summary>Two clicks that both reach the server before the button is shown as disabled.</summary>
+    private static Task DoubleClickAsync(IRenderedComponent<Microsoft.AspNetCore.Components.IComponent> page, string text)
+    {
+        var click = page.FindComponents<MudButton>().Single(b => b.FindAll("button").Any(e => e.TextContent.Trim() == text)).Instance.OnClick;
+        return page.InvokeAsync(() => Task.WhenAll(click.InvokeAsync(new()), click.InvokeAsync(new())));
+    }
+
+    [Fact]
+    public async Task Double_click_saves_once()
+    {
+        var id = await MaterialAsync("Acrylic glass");
+        var sell = RenderPage<MaterialSell>();
+        sell.WaitForElement("[data-testid='sell-row']");
+        await ChooseMaterialAsync(sell, "Acrylic glass");
+        await sell.InvokeAsync(() => Field(sell, "Quantity").InputAsync(new() { Value = "2" }));
+        await DoubleClickAsync(sell, "Record sale");
+        Assert.Equal(1, await DbAsync(db => db.MaterialSales.CountAsync()));
+
+        var stock = RenderPage<MaterialStock>(p => p.Add(x => x.Id, id));
+        stock.WaitForElement("tbody tr");
+        await FillAsync(stock, "Quantity", "10", nth: 0);
+        await DoubleClickAsync(stock, "Record delivery");
+        Assert.Equal(28m, (await LoadAsync(id)).Stock);
+
+        var edit = RenderPage<MaterialEdit>();
+        edit.WaitForElement("form, input");
+        await FillAsync(edit, "Name", "Finnboard");
+        await FillAsync(edit, "Type", "Board");
+        await DoubleClickAsync(edit, "Save");
+        Assert.DoesNotContain("Not saved. Correct the marked errors.", Snackbars());
+        Assert.Equal(2, await DbAsync(db => db.Materials.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Counting_a_material_leaves_the_other_fields_alone()
+    {
+        await MaterialAsync("Acrylic glass");
+        await MaterialAsync("Finnboard", stock: 50);
+        var id = Ok(await WithAsync<StocktakingService, MaterialResult>(s => s.StartAsync(User)));
+        var page = RenderPage<StocktakingDetails>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("tbody input");
+        AngleSharp.Dom.IElement Input(string name) => page.Find($"input[aria-label='Counted quantity of {name}']");
+        Task Count(string name, string value) => page.InvokeAsync(() => Input(name).ChangeAsync(new() { Value = value }));
+
+        await Count("Acrylic glass", "18");
+        page.WaitForAssertion(() => Assert.Contains("1 of 2 counted", page.Markup));
+        await Count("Acrylic glass", "18.5");
+        page.WaitForAssertion(() => Assert.Contains("Enter a whole number.", Row(page, "Acrylic glass").TextContent));
+
+        // The field instances stay, so the focus and a half-typed number do too; the rejected number stays with its message.
+        var fields = page.FindComponents<MudNumericField<decimal?>>().Select(f => f.Instance).ToList();
+        await Count("Finnboard", "49");
+        page.WaitForAssertion(() => Assert.Contains("-1", Row(page, "Finnboard").QuerySelector("[data-testid='difference']")!.TextContent));
+        Assert.Equal(fields, page.FindComponents<MudNumericField<decimal?>>().Select(f => f.Instance));
+        Assert.Equal("18.5", Input("Acrylic glass").GetAttribute("value"));
+        Assert.Contains("Enter a whole number.", Row(page, "Acrylic glass").TextContent);
+
+        await Count("Acrylic glass", "18");
+        page.WaitForAssertion(() => Assert.DoesNotContain("Enter a whole number.", page.Markup));
+        Assert.Contains("2 of 2 counted", page.Markup);
     }
 }

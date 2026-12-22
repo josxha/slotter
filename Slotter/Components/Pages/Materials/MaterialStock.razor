@@ -131,6 +131,12 @@ else if (material is not null)
 
     private async Task SaveAsync(FormState form)
     {
+        // A second click can arrive before the browser disables the button.
+        if (saving)
+        {
+            return;
+        }
+
         saving = true;
         // Fields reset their error on input; clearing it here shows the same error again.
         form.Problems = [];

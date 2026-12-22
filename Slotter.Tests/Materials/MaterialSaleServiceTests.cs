@@ -108,6 +108,7 @@ public sealed class MaterialSaleServiceTests : MaterialTestBase
         Assert.Empty((await Sales.GetAllAsync(Admin, null, new DateOnly(2027, 1, 31)))!.Items);
         Assert.Single((await Sales.GetAllAsync(Admin, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 1)))!.Items);
         Assert.Empty((await Sales.GetAllAsync(Admin, new DateOnly(2027, 2, 2), null))!.Items);
+        Assert.Single((await Sales.GetAllAsync(Admin, DateOnly.MinValue, DateOnly.MaxValue))!.Items);
     }
 
     [Fact]

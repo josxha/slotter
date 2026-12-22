@@ -152,6 +152,12 @@ else
 
     private async Task RecordAsync()
     {
+        // A second click can arrive before the browser disables the button.
+        if (saving)
+        {
+            return;
+        }
+
         saving = true;
         // Fields reset their error on input; clearing it here shows the same error again.
         problems = [];
