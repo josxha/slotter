@@ -49,7 +49,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
-        Assert.Contains("Block saved.", Snackbars());
+        Assert.Contains("Block saved.", StatusMessages());
         var blocked = Assert.Single(await AllAsync());
         Assert.Null(blocked.End);
     }
@@ -107,7 +107,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Contains("Enter a reason.", page.Markup);
         Assert.Contains("Select at least one resource.", page.Markup);
         Assert.Empty(await AllAsync());
@@ -163,7 +163,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
         var id = Assert.Single(await AllAsync()).Id;
         page.WaitForAssertion(() => Assert.EndsWith($"/blocks/{id}", Navigation.Uri));
-        Assert.Contains("Block saved. 1 booking conflicts with it.", Snackbars());
+        Assert.Contains("Block saved. 1 booking conflicts with it.", StatusMessages());
         Assert.False(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
 
         page = Render(id);
@@ -174,7 +174,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await cancel;
 
         page.WaitForAssertion(() => Assert.DoesNotContain("Conflicting bookings", page.Markup));
-        Assert.Contains("Booking cancelled.", Snackbars());
+        Assert.Contains("Booking cancelled.", StatusMessages());
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
         Assert.Equal("Broken laser tube", Field(page, "Reason").GetAttribute("value"));
     }
@@ -192,7 +192,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Conflicting bookings", page.Markup));
-        Assert.Contains("Block saved. 2 bookings conflict with it.", Snackbars());
+        Assert.Contains("Block saved. 2 bookings conflict with it.", StatusMessages());
         Assert.Equal(2, page.FindAll("[data-testid^=cancel-]").Count);
     }
 
@@ -210,7 +210,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
         await AnswerDialogAsync("Cancel booking");
         await cancel;
 
-        page.WaitForAssertion(() => Assert.Contains("The booking no longer conflicts with this block.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("The booking no longer conflicts with this block.", StatusMessages()));
         Assert.DoesNotContain("Conflicting bookings", page.Markup);
         Assert.False(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
     }
@@ -237,7 +237,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
 
         await ClickAsync(page, "End now");
 
-        Assert.Contains("Block ended.", Snackbars());
+        Assert.Contains("Block ended.", StatusMessages());
         Assert.NotNull(Assert.Single(await AllAsync()).End);
     }
 

@@ -6,7 +6,6 @@
 <MudThemeProvider Theme="SlotterTheme.Theme"/>
 <MudPopoverProvider/>
 <MudDialogProvider/>
-<MudSnackbarProvider/>
 
 <MudLayout>
     <MudAppBar Elevation="1">
@@ -26,6 +25,8 @@
     <MudMainContent>
         <MaintenanceNotice/>
         <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+            @* Fallback for a page without its own area below the title; see StatusMessages.LayoutArea. *@
+            <StatusArea Name="@StatusMessages.LayoutArea"/>
             @Body
         </MudContainer>
     </MudMainContent>

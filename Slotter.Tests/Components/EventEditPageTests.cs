@@ -65,7 +65,7 @@ public sealed class EventEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("/events/", Navigation.Uri));
-        Assert.Contains("Event saved.", Snackbars());
+        Assert.Contains("Event saved.", StatusMessages());
         var saved = (await FindAsync("Laser introduction"))!;
         Assert.Equal(User.UserId(), saved.ResponsibleUserId);
         Assert.Equal(Monday.AddHours(13), saved.Start);
@@ -121,7 +121,7 @@ public sealed class EventEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Contains("Enter a name.", page.Markup);
     }
 
@@ -144,7 +144,7 @@ public sealed class EventEditPageTests : PageTestContext
         await ClickAsync(page, "Cancel all");
         await ClickAsync(page, "Confirm and save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved, 1 booking(s) cancelled.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved, 1 booking(s) cancelled.", StatusMessages()));
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == booking && b.CancelledAt != null)));
     }
 
@@ -183,7 +183,7 @@ public sealed class EventEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         var saved = (await FindAsync("Printing course"))!.Resources.OrderBy(r => r.Mode).ToList();
         Assert.Equal([(printer, EventResourceMode.Use, (int?)1), (printer, EventResourceMode.Block, (int?)1)],
             saved.Select(r => (r.ResourceId, r.Mode, r.Instances)));
@@ -204,7 +204,7 @@ public sealed class EventEditPageTests : PageTestContext
         await FillAsync(page, "Instances", "2");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         var used = Assert.Single((await FindAsync("Printing course"))!.Resources);
         Assert.Equal((printer, EventResourceMode.Use, (int?)2), (used.ResourceId, used.Mode, used.Instances));
     }
@@ -235,7 +235,7 @@ public sealed class EventEditPageTests : PageTestContext
         await page.InvokeAsync(() => page.FindAll("[data-testid='question'] button[aria-label='Delete']")[2].ClickAsync(new()));
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         var saved = (await FindAsync("Laser introduction"))!;
         Assert.True(saved.RegistrationEnabled);
         Assert.Equal(EventRegistrationAccess.Roles, saved.RegistrationAccess);
@@ -257,7 +257,7 @@ public sealed class EventEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Contains("Select at least one role.", page.Markup);
         Assert.Contains("Enter the question.", page.Markup);
         Assert.Null(await FindAsync("Laser introduction"));
@@ -276,7 +276,7 @@ public sealed class EventEditPageTests : PageTestContext
         await FillAsync(page, "End time", "17:00");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         Assert.Equal(_laser, Assert.Single((await FindAsync("Laser introduction 2"))!.Resources).ResourceId);
     }
 
@@ -293,7 +293,7 @@ public sealed class EventEditPageTests : PageTestContext
         await cancel;
 
         page.WaitForAssertion(() => Assert.Contains("This event is cancelled: Teacher ill", page.Markup));
-        Assert.Contains("Event cancelled.", Snackbars());
+        Assert.Contains("Event cancelled.", StatusMessages());
         Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Save");
     }
 
@@ -310,7 +310,7 @@ public sealed class EventEditPageTests : PageTestContext
         await delete;
 
         page.WaitForAssertion(() => Assert.EndsWith("/events?tab=manage", Navigation.Uri));
-        Assert.Contains("Event deleted.", Snackbars());
+        Assert.Contains("Event deleted.", StatusMessages());
         Assert.Null(await FindAsync("Laser introduction"));
     }
 

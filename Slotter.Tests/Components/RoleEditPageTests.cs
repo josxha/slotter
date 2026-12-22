@@ -50,7 +50,7 @@ public sealed class RoleEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/roles", Navigation.Uri));
-        Assert.Contains("Role \"Staff\" saved.", Snackbars());
+        Assert.Contains("Role \"Staff\" saved.", StatusMessages());
         Assert.Equal([Permissions.BookResources], (await FindAsync(id))!.Permissions);
     }
 

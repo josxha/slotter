@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inject BookingService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject IOptions<AppOptions> App
 @inject Slotter.Events.EventRegistrationService Registrations
 
@@ -42,6 +42,7 @@
         }
     }
 </MudStack>
+<StatusArea/>
 
 @if (details is null)
 {
@@ -128,6 +129,8 @@ else
         {
             <MudPaper Class="pa-4" Outlined="true" data-testid="feedback">
                 <MudText Typo="Typo.h6" Class="mb-2">@L["Booking_Feedback"]</MudText>
+                @* Results of saving feedback; at the top of the panel, so it stays when the form closes after saving. *@
+                <StatusArea Name="@StatusMessages.FormArea"/>
                 @if (b.CompletedAt is { } completedAt)
                 {
                     <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="completed-info">
@@ -249,11 +252,11 @@ else
         var result = await Service.CancelAsync((await AuthState).User, Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Booking_Cancelled"], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Booking_Cancelled"]));
         }
         else
         {
-            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))), Severity.Error);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Error(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p)))));
         }
 
         await LoadAsync();
@@ -273,7 +276,7 @@ else
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
         if (await dialog.Result is { Canceled: false })
         {
-            Snackbar.Add(L["Booking_Completed"], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Booking_Completed"]));
             await LoadAsync();
         }
     }
@@ -286,17 +289,15 @@ else
             var result = await Service.GiveFeedbackAsync((await AuthState).User, Id, userValues);
             if (result.Succeeded)
             {
-                Snackbar.Add(L["Booking_FeedbackSaved"], Severity.Success);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Success(L["Booking_FeedbackSaved"]));
                 await LoadAsync();
                 return;
             }
 
             feedbackErrors = result.Problems.Where(p => p.Field.Length > 0).GroupBy(p => p.Field)
                 .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
-            foreach (var problem in result.Problems.Where(p => p.Field.Length == 0))
-            {
-                Snackbar.Add(BookingProblemText.Format(L, problem), Severity.Error);
-            }
+            Status.Show(StatusMessages.FormArea,
+                result.Problems.Where(p => p.Field.Length == 0).Select(p => StatusMessage.Error(BookingProblemText.Format(L, p))));
         }
         finally
         {
@@ -307,10 +308,10 @@ else
     private async Task SetPaidAsync(bool paid)
     {
         var result = await Service.SetPaidAsync((await AuthState).User, Id, paid);
-        if (!result.Succeeded)
-        {
-            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))), Severity.Error);
-        }
+        // A mark without message still replaces older messages: it is a new action.
+        Status.Show(StatusMessages.PageArea, result.Succeeded
+            ? []
+            : [StatusMessage.Error(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))))]);
 
         await LoadAsync();
     }

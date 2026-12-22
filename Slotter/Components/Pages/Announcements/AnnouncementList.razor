@@ -2,7 +2,7 @@
 @inject AnnouncementService Service
 @inject LocalClock Clock
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["Ann_List_Title"]"/>
 
@@ -12,6 +12,7 @@
         @L["Ann_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 <MudText Class="mb-4">@L["Ann_List_Help"]</MudText>
 
 @if (items is null)
@@ -93,11 +94,11 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, a.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Ann_Deleted", a.Title], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Ann_Deleted", a.Title]));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(AnnouncementText.Issue(e, L), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(AnnouncementText.Issue(e, L))));
         }
 
         items = await Service.GetAllAsync();

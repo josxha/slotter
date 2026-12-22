@@ -1,12 +1,13 @@
 @page "/book"
 @attribute [Authorize(Policy = Permissions.BookResources)]
 @inject NavigationManager Navigation
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject IAuthorizationService Authorization
 
 <AppPageTitle Title="@L["Book_Title"]"/>
 
 <MudText Typo="Typo.h4" Class="mb-4">@L["Book_Title"]</MudText>
+<StatusArea/>
 
 <BookingWizard PreselectResourceId="Resource" PreselectStart="Parse(Start)" PreselectEnd="Parse(End)" OnSaved="Saved"/>
 
@@ -26,7 +27,7 @@
 
     private async Task Saved((int Id, bool ForOther) saved)
     {
-        Snackbar.Add(L["Book_Saved"], Severity.Success);
+        Status.ShowOnNextPage(StatusMessage.Success(L["Book_Saved"]));
         // "Book for others" does not open bookings of other users; without "View bookings" show the booking in the calendar.
         var visible = !saved.ForOther || (await Authorization.AuthorizeAsync((await AuthState).User, Permissions.ViewBookings)).Succeeded;
         Navigation.NavigateTo(visible ? $"bookings/{saved.Id}" : "calendar");

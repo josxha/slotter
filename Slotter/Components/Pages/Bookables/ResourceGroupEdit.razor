@@ -1,7 +1,7 @@
 @page "/resource-groups/new"
 @page "/resource-groups/{Id:int}"
 @inject ResourceGroupService Service
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 
 <AppPageTitle Title="@Title"/>
@@ -12,6 +12,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -51,6 +52,7 @@ else if (group is not null)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
             <MudButton Href="resource-groups">@L["Res_Form_Back"]</MudButton>
@@ -102,11 +104,11 @@ else if (group is not null)
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {
-                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
                 return;
             }
 
-            Snackbar.Add(L["Res_Form_Saved"], Severity.Success);
+            Status.ShowOnNextPage(StatusMessage.Success(L["Res_Form_Saved"]));
             Navigation.NavigateTo("resource-groups");
         }
         finally

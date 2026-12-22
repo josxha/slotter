@@ -73,12 +73,12 @@ public sealed class EventPageTests : PageTestContext
         var page = Render(id);
 
         await ClickAsync(page, "Register");
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         await FillAsync(page, "Material", "Wood");
         await ClickAsync(page, "Register");
 
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='registered']")));
-        Assert.Contains("You are registered.", Snackbars());
+        Assert.Contains("You are registered.", StatusMessages());
         Assert.Contains("Wood", page.Markup);
 
         var cancel = ClickAsync(page, "Cancel registration");
@@ -120,7 +120,7 @@ public sealed class EventPageTests : PageTestContext
         await remove;
 
         page.WaitForAssertion(() => Assert.Contains("No participants yet.", page.Markup));
-        Assert.Contains("Participant removed.", Snackbars());
+        Assert.Contains("Participant removed.", StatusMessages());
         var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
         await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
         page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));

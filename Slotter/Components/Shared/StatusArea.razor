@@ -1,0 +1,88 @@
+@implements IAsyncDisposable
+@inject StatusMessages Status
+@inject IJSRuntime JS
+
+@* Both live regions are always rendered, so screen readers announce messages put into them later (app-layout "Announced status
+   messages"). The alerts get no role of their own; the regions announce them. *@
+<div @ref="root" tabindex="-1" data-testid="status-area" data-area="@Name">
+    <div role="alert">
+        @foreach (var message in Shown.Where(m => m.Severity == Severity.Error))
+        {
+            @Alert(message)
+        }
+    </div>
+    <div role="status">
+        @foreach (var message in Shown.Where(m => m.Severity != Severity.Error))
+        {
+            @Alert(message)
+        }
+    </div>
+</div>
+
+@code {
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private int revealed;
+
+    /// <summary>The area: <see cref="StatusMessages.PageArea"/>, <see cref="StatusMessages.FormArea"/> or <see cref="StatusMessages.CalendarArea"/>.</summary>
+    [Parameter] public string Name { get; set; } = StatusMessages.PageArea;
+
+    private IReadOnlyList<StatusMessage> Shown => Status.For(Name);
+
+    private RenderFragment Alert(StatusMessage message) =>
+        @<MudAlert @key="message.Id" Severity="message.Severity" ShowCloseIcon="true" Class="mb-4"
+                   CloseIconClicked="() => DismissAsync(message)">@message.Text</MudAlert>;
+
+    protected override void OnInitialized()
+    {
+        Status.Changed += OnChanged;
+        Status.Register(Name);
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Errors and warnings scroll into view once per shown set; success keeps the scroll position.
+        var first = Shown.FirstOrDefault(m => m.Severity is Severity.Error or Severity.Warning);
+        if (first is null || first.Id == revealed)
+        {
+            return;
+        }
+
+        revealed = first.Id;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/StatusArea.razor.js");
+            await module.InvokeVoidAsync("reveal", root);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Scrolling is a convenience: the message is shown and announced without it.
+        }
+    }
+
+    private async Task DismissAsync(StatusMessage message)
+    {
+        Status.Dismiss(message);
+        // The focused close button disappears; keep the focus in the area instead of losing it to the page.
+        await root.FocusAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Status.Changed -= OnChanged;
+        Status.Unregister(Name);
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit is gone; the module went with it.
+            }
+        }
+    }
+}

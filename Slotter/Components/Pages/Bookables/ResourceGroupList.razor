@@ -1,7 +1,7 @@
 @page "/resource-groups"
 @inject ResourceGroupService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["ResGroup_List_Title"]"/>
 
@@ -11,6 +11,7 @@
         @L["ResGroup_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 <MudText Class="mb-4">@L["ResGroup_List_Help"]</MudText>
 
 @if (groups is null)
@@ -62,11 +63,11 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, group.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Res_Deleted", group.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", group.Name]));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ResourceText.Issue(e, L))));
         }
 
         groups = await Service.GetAllAsync();

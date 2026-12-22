@@ -2,7 +2,7 @@
 @page "/roles/{Id}"
 @inject RoleService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 
 <AppPageTitle Title="@Title"/>
@@ -13,6 +13,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -226,7 +227,7 @@ else if (loaded)
                 return;
             }
 
-            Snackbar.Add(L["Role_Form_Saved", RoleRules.NormalizeName(name)], Severity.Success);
+            Status.ShowOnNextPage(StatusMessage.Success(L["Role_Form_Saved", RoleRules.NormalizeName(name)]));
             if (Id is null)
             {
                 Navigation.NavigateTo($"roles/{result.Id}");
@@ -330,11 +331,11 @@ else if (loaded)
     {
         if (result.Succeeded)
         {
-            Snackbar.Add(success, Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(success));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L, result.Detail), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(RoleText.Issue(e, L, result.Detail))));
         }
     }
 }

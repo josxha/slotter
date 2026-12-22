@@ -5,7 +5,7 @@
 @inject EventActions Actions
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 
@@ -17,6 +17,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -175,6 +176,7 @@ else if (loaded)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         @if (conflicts is not null)
         {
             <BookingConflictPanel Conflicts="conflicts" Choices="choices" Help="@L["Event_Conflicts_Help"]" Saving="saving" OnConfirm="SaveAsync"
@@ -429,7 +431,7 @@ else if (loaded)
             if (problems.Count > 0)
             {
                 conflicts = null;
-                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
                 return;
             }
 
@@ -439,7 +441,7 @@ else if (loaded)
                 choices = result.Conflicts.ToDictionary(c => c.BookingId, c => choices.GetValueOrDefault(c.BookingId));
                 if (conflicts is not null)
                 {
-                    Snackbar.Add(L["Blocked_Conflicts_Changed"], Severity.Warning);
+                    Status.Show(StatusMessages.FormArea, StatusMessage.Warning(L["Blocked_Conflicts_Changed"]));
                 }
 
                 conflicts = result.Conflicts.ToList();
@@ -447,7 +449,7 @@ else if (loaded)
             }
 
             var cancelled = choices.Count(c => c.Value);
-            Snackbar.Add(cancelled > 0 ? L["Event_SavedCancelled", cancelled] : L["Event_Saved"], Severity.Success);
+            Status.ShowOnNextPage(StatusMessage.Success(cancelled > 0 ? L["Event_SavedCancelled", cancelled] : L["Event_Saved"]));
             Navigation.NavigateTo(ReturnLink.With($"events/{result.Id}", ReturnUrl));
         }
         finally
@@ -473,7 +475,7 @@ else if (loaded)
 
     private async Task DeleteAsync()
     {
-        if (await Actions.DeleteAsync((await AuthState).User, current!))
+        if (await Actions.DeleteAsync((await AuthState).User, current!, leavesPage: true))
         {
             Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "events?tab=manage"));
         }

@@ -177,6 +177,109 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(page).ToHaveURLAsync(new Regex("/resources/new$"));
     }
 
+    [When(@"^10 seconds pass$")]
+    public async Task TenSecondsPass() => await (await driver.PageAsync()).WaitForTimeoutAsync(10_000);
+
+    [Given(@"^a user saved the resource group ""([^""]+)""$")]
+    public async Task SavedGroup(string name)
+    {
+        await SavesGroup(name);
+        await GroupListShown();
+    }
+
+    [When(@"^the user dismisses the success message$")]
+    public async Task DismissesMessage()
+    {
+        var page = await driver.PageAsync();
+        await SlotterDriver.StatusMessages(page).GetByRole(AriaRole.Button).ClickAsync();
+    }
+
+    /// <summary>Opens the page through the app's router, as a link in the page does; a new page load would start without messages anyway.</summary>
+    [When(@"^the user opens `([^`]+)`$")]
+    public async Task UserOpens(string path)
+    {
+        var page = await driver.PageAsync();
+        await page.EvaluateAsync("path => Blazor.navigateTo(path)", path);
+        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(path) + "$"));
+    }
+
+    [Then(@"^no status message is shown$")]
+    public async Task NoStatusMessage() =>
+        await Expect(SlotterDriver.StatusMessages(await driver.PageAsync())).ToHaveCountAsync(0);
+
+    [Then(@"^the error message is announced at once$")]
+    public async Task ErrorAnnounced()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("Res_Form_HasErrors") })).ToHaveCountAsync(1);
+    }
+
+    [Then(@"^the focus stays on the save button$")]
+    public async Task FocusOnSave() =>
+        await Expect((await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") })).ToBeFocusedAsync();
+
+    [Then(@"^the success message is announced without interrupting$")]
+    public async Task SuccessAnnounced()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = driver.Text("Res_Form_Saved") })).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("Res_Form_Saved") })).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" belongs to ""([^""]+)""$")]
+    public async Task ResourceInGroup(string resource, string group)
+    {
+        var groupId = await driver.GroupAsync(group);
+        await driver.CreateResourceAsync(resource, configure: r => r.GroupId = groupId);
+    }
+
+    [Given(@"^the group ""([^""]+)"" without resources$")]
+    public async Task EmptyGroup(string group) => await driver.GroupAsync(group);
+
+    /// <summary>Deleting asks for confirmation first; both steps confirm, the first then fails because the group is in use.</summary>
+    [When(@"^the user deletes ""([^""]+)""(?: and confirms)?$")]
+    public async Task DeletesGroup(string group)
+    {
+        var page = await driver.PageAsync();
+        if (!Regex.IsMatch(page.Url, "/resource-groups$"))
+        {
+            page = await OpenAsAuthorizedAsync("/resource-groups");
+        }
+
+        await ListSteps.Row(page, group).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(SlotterDriver.StatusMessages(page)).Not.ToHaveCountAsync(0);
+    }
+
+    [Then(@"^only the success message is shown$")]
+    public async Task OnlySuccess()
+    {
+        var messages = SlotterDriver.StatusMessages(await driver.PageAsync());
+        await Expect(messages).ToHaveCountAsync(1);
+        await Expect(messages).ToHaveTextAsync(driver.Text("Res_Deleted", "Old machines"));
+    }
+
+    [Given(@"^a user scrolled to the end of the form at `/resources/new`$")]
+    public async Task ScrolledToEnd()
+    {
+        var page = await OpenAsAuthorizedAsync("/resources/new");
+        await page.Keyboard.PressAsync("End");
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ScrollIntoViewIfNeededAsync();
+    }
+
+    [When(@"^the user saves the resource without name$")]
+    public async Task SavesWithoutName() =>
+        await (await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ClickAsync();
+
+    [Then(@"^the error message is in view$")]
+    public async Task ErrorInView()
+    {
+        var message = SlotterDriver.StatusMessages(await driver.PageAsync()).Filter(new() { HasText = driver.Text("Res_Form_HasErrors") });
+        await Expect(message).ToBeInViewportAsync();
+    }
+
     [Given(@"^a schedule open Friday (\d\d:\d\d) until the end of the day$")]
     public async Task ScheduleUntilMidnight(string start)
     {

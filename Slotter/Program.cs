@@ -13,6 +13,7 @@ using Slotter.Bookings;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
+using Slotter.Components.Shared;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.EventLog;
@@ -38,6 +39,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddMudServices();
 builder.Services.AddMudTranslations();
+builder.Services.AddScoped<StatusMessages>();
 
 builder.Services.AddAppLocalization();
 builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);

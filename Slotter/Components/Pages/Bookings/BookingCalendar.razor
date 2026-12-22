@@ -7,7 +7,7 @@
 @using Slotter.Components.Pages.OpeningHours
 @inject BookingCalendarService Service
 @inject BookingService Bookings
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 @inject IJSRuntime JS
@@ -17,6 +17,7 @@
 <AppPageTitle Title="@L["Calendar_Title"]"/>
 
 <MudText Typo="Typo.h4" Class="mb-4">@L["Calendar_Title"]</MudText>
+<StatusArea/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-2">
     <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="@L["Calendar_Previous"]" title="@L["Calendar_Previous"]"
@@ -76,6 +77,7 @@ else
         <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@L["Calendar_Hint"]</MudText>
     }
 
+    <StatusArea Name="@StatusMessages.CalendarArea"/>
     <div @ref="root" data-testid="calendar">
         @{ focusKeys.Clear(); }
         @foreach (var day in days)
@@ -343,7 +345,7 @@ else
         var user = (await AuthState).User;
         if ((await Bookings.GetFreeResourcesAsync(user, [resourceId], start, end)).Count == 0)
         {
-            Snackbar.Add(L["Calendar_NotBookable", Time(start, end)], Severity.Warning);
+            Status.Show(StatusMessages.CalendarArea, StatusMessage.Warning(L["Calendar_NotBookable", Time(start, end)]));
             return;
         }
 
@@ -434,6 +436,8 @@ else
             ["group"] = groupIds.Count == 0 ? null : groupIds.Select(g => g.ToString(CultureInfo.InvariantCulture)).ToArray(),
             ["resource"] = resourceIds.Count == 0 ? null : resourceIds.Select(r => r.ToString(CultureInfo.InvariantCulture)).ToArray(),
         };
+        // Another day, view or filter: the hint about the previous selection no longer applies.
+        Status.Clear(StatusMessages.CalendarArea);
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(query), replace: true);
     }
 

@@ -2,7 +2,7 @@
 @inject ResourceService Service
 @inject Slotter.Events.EventService Events
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject IOptions<AppOptions> App
 
 <AppPageTitle Title="@L["Res_List_Title"]"/>
@@ -13,6 +13,7 @@
         @L["Res_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 
 @if (resources is null)
 {
@@ -100,11 +101,11 @@ else
         var result = await Events.DeleteResourceAsync((await AuthState).User, resource.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Res_Deleted", resource.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", resource.Name]));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ResourceText.Issue(e, L))));
         }
 
         resources = await Service.GetAllAsync();

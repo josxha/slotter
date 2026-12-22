@@ -4,7 +4,7 @@
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 
@@ -16,6 +16,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -84,6 +85,7 @@ else if (loaded)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
             @if (current is { IsRunning: true })
@@ -238,25 +240,28 @@ else if (loaded)
             problems = result.Problems.ToList();
             if (problems.Count > 0)
             {
-                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
                 return;
             }
 
             if (result.ConflictCount == 0)
             {
-                Snackbar.Add(L["Blocked_Saved"], Severity.Success);
+                Status.ShowOnNextPage(StatusMessage.Success(L["Blocked_Saved"]));
                 Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "blocks"));
                 return;
             }
 
-            // Bookings conflict: show the block's page with the list, so they can be cancelled one by one.
-            Snackbar.Add(result.ConflictCount == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.ConflictCount], Severity.Warning);
+            // Bookings conflict: show the block's page with the list, so they can be cancelled one by one. The warning stays at the
+            // buttons, next to the list.
+            var warning = StatusMessage.Warning(result.ConflictCount == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.ConflictCount]);
             if (Id == result.Id)
             {
+                Status.Show(StatusMessages.FormArea, warning);
                 await LoadAsync(result.Id!.Value);
             }
             else
             {
+                Status.ShowOnNextPage(StatusMessages.FormArea, warning);
                 Navigation.NavigateTo(ReturnLink.With($"blocks/{result.Id}", ReturnUrl));
             }
         }
@@ -281,11 +286,11 @@ else if (loaded)
         var result = await Service.CancelConflictingAsync(user, current!.Id, conflict.BookingId);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Booking_Cancelled"], Severity.Success);
+            Status.Show(StatusMessages.FormArea, StatusMessage.Success(L["Booking_Cancelled"]));
         }
         else
         {
-            Snackbar.Add(string.Join(" ", result.Problems.Select(p => BlockedTimeFormat.Problem(p, L))), Severity.Error);
+            Status.Show(StatusMessages.FormArea, StatusMessage.Error(string.Join(" ", result.Problems.Select(p => BlockedTimeFormat.Problem(p, L)))));
         }
 
         // Cancelling does not change the block: reload only the list, so unsaved form edits stay.
@@ -295,7 +300,7 @@ else if (loaded)
     private async Task EndNowAsync()
     {
         var result = await Service.EndNowAsync((await AuthState).User, current!.Id);
-        if (Report(result, L["Blocked_Ended"]))
+        if (Report(result, L["Blocked_Ended"], nextPage: false))
         {
             await LoadAsync(current.Id);
         }
@@ -306,17 +311,26 @@ else if (loaded)
         var confirmed = await DialogService.ShowMessageBoxAsync(L["Blocked_Delete_Title"],
             L["Blocked_Delete_Confirm", string.Join(", ", current!.Resources), BlockedTimeFormat.Period(current.Start, current.End, L)],
             yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
-        if (confirmed == true && Report(await Service.DeleteAsync((await AuthState).User, current.Id), L["Blocked_Deleted"]))
+        if (confirmed == true && Report(await Service.DeleteAsync((await AuthState).User, current.Id), L["Blocked_Deleted"], nextPage: true))
         {
             Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "blocks"));
         }
     }
 
-    private bool Report(BlockedTimeResult result, string success)
+    /// <summary>Shows <paramref name="success"/> at the buttons, or on the next page if the caller navigates; problems go to the fields.</summary>
+    private bool Report(BlockedTimeResult result, string success, bool nextPage)
     {
         if (result.Succeeded)
         {
-            Snackbar.Add(success, Severity.Success);
+            if (nextPage)
+            {
+                Status.ShowOnNextPage(StatusMessage.Success(success));
+            }
+            else
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Success(success));
+            }
+
             return true;
         }
 

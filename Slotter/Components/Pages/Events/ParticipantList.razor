@@ -1,7 +1,7 @@
 @inject EventRegistrationService Registrations
 @inject IOptions<AppOptions> App
 @inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject LocalClock Clock
 
 @* Participants of an event for users with "manage events": remove, paid and completed marks. *@
@@ -132,14 +132,12 @@
     {
         if (result.Succeeded)
         {
-            if (success is not null)
-            {
-                Snackbar.Add(success, Severity.Success);
-            }
+            // A mark without message still replaces older messages: it is a new action.
+            Status.Show(StatusMessages.PageArea, success is null ? [] : [StatusMessage.Success(success)]);
         }
         else
         {
-            Snackbar.Add(L[$"Registration_Problem_{result.Problems[0].Code}"], Severity.Error);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
         }
 
         await OnChanged.InvokeAsync();
