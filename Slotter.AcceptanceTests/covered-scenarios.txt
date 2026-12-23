@@ -76,13 +76,16 @@ app-layout: Day price of a resource
 app-layout: Default name
 app-layout: Errors keep the form
 app-layout: German unit
+app-layout: No documents configured
 app-layout: Opening hours until midnight
 app-layout: Resource list
 app-layout: Save a resource group
 app-layout: Sign-in page
 app-layout: Signed-in user
+app-layout: Signed-in user sees the legal documents
 app-layout: Switch on the registration page
 app-layout: Switch to German
+app-layout: Visitor sees the legal documents
 backup-management-ui: Cancelled restore
 backup-management-ui: Confirmed delete
 backup-management-ui: Conflict details
@@ -554,30 +557,50 @@ ldap-sign-in: Directory down
 ldap-sign-in: Directory without email
 ldap-sign-in: Disabled
 ldap-sign-in: Email used by another account
+ldap-sign-in: Existing directory user is not asked
 ldap-sign-in: First sign-in
 ldap-sign-in: Local account with the same name
 ldap-sign-in: Local administrator
 ldap-sign-in: Name changed in the directory
+ldap-sign-in: New directory user confirms
+ldap-sign-in: New directory user does not confirm
 ldap-sign-in: Not in the required group
 ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
+legal-documents: Fallback to the default file
+legal-documents: German file
+legal-documents: Links on the sign-in page
+legal-documents: No links without documents
+legal-documents: Nothing configured
+legal-documents: Privacy policy given as URL
+legal-documents: Privacy policy page
+legal-documents: Relative URL
+legal-documents: Script in a file
+legal-documents: Script link
+legal-documents: URL and file
 local-accounts: Address used as a user name
 local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
+local-accounts: Download with accepted terms
 local-accounts: German sign-in page
 local-accounts: Local password rejected
 local-accounts: Local sign-in still works
 local-accounts: Locked after wrong codes
 local-accounts: No fallback to local accounts
 local-accounts: No registration links
+local-accounts: No terms configured
 local-accounts: Nobody could sign in
 local-accounts: Only the directory form
 local-accounts: Password reset off
 local-accounts: Register
+local-accounts: Register and accept
 local-accounts: Register while turned off
 local-accounts: Register with a used email
+local-accounts: Register with both checkboxes
+local-accounts: Register without accepting
+local-accounts: Register without confirming the privacy policy
 local-accounts: Registration off with local sign-in
 local-accounts: Registration turned off
 local-accounts: Remembered browser
@@ -603,6 +626,8 @@ oidc-sign-in: Name changed at the provider
 oidc-sign-in: Name claim not released
 oidc-sign-in: Neither user name nor email
 oidc-sign-in: New user
+oidc-sign-in: New user confirms
+oidc-sign-in: New user does not confirm
 oidc-sign-in: OIDC disabled
 oidc-sign-in: OIDC enabled
 oidc-sign-in: Page that needs an account
@@ -610,6 +635,7 @@ oidc-sign-in: Password pages
 oidc-sign-in: Provider returns an error
 oidc-sign-in: Rejected sign-in
 oidc-sign-in: Returning user
+oidc-sign-in: Returning user is not asked
 oidc-sign-in: Successful sign-in
 oidc-sign-in: Two-factor authentication
 oidc-sign-in: Unverified email

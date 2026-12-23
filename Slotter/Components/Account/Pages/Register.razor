@@ -49,7 +49,7 @@
                                         Label="@definition.LabelFor(CultureInfo.CurrentUICulture)" Required="definition.Required"
                                         MaxLength="definition.MaxLength"/>
                 }
-                <LegalConfirmations Model="Input"/>
+                <LegalConfirmations AcceptTerms="() => Input.AcceptTerms" ConfirmPrivacyPolicy="() => Input.ConfirmPrivacyPolicy"/>
                 <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-3">
                     @L["Register_Submit"]
                 </MudStaticButton>

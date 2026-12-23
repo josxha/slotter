@@ -28,7 +28,7 @@
         <MudPaper Elevation="1" Class="pa-6">
             <EditForm EditContext="editContext" method="post" OnSubmit="Confirm" FormName="confirm-legal-documents">
                 <MudText Class="mb-3">@L["ConfirmLegal_Intro"]</MudText>
-                <LegalConfirmations Model="Input"/>
+                <LegalConfirmations AcceptTerms="() => Input.AcceptTerms" ConfirmPrivacyPolicy="() => Input.ConfirmPrivacyPolicy"/>
                 <MudStack Row="true" Spacing="2" Class="mt-3">
                     <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["ConfirmLegal_Submit"]</MudStaticButton>
                     <MudButton Href="account/login" Variant="Variant.Text">@L["ConfirmLegal_Cancel"]</MudButton>

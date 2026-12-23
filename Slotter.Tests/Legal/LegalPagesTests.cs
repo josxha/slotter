@@ -90,9 +90,19 @@ public sealed class LegalPagesTests : IAsyncLifetime
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Accept the terms of use to continue.", html);
-        Assert.Contains("Confirm that you have read the privacy policy to continue.", html);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "Accept the terms of use to continue."));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "Confirm that you have read the privacy policy to continue."));
         Assert.Null(await FindAsync("anna@example.org"));
+    }
+
+    /// <summary>The browser posts the checkboxes under the names of the page's form model.</summary>
+    [Fact]
+    public async Task Checkboxes_post_the_fields_of_the_form_model()
+    {
+        var html = await _client.GetStringAsync("/account/register");
+
+        Assert.Contains("data-mud-static-name=\"Input.AcceptTerms\"", html);
+        Assert.Contains("data-mud-static-name=\"Input.ConfirmPrivacyPolicy\"", html);
     }
 
     [Fact]

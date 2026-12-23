@@ -19,7 +19,7 @@
 
 ## 4. Acceptance tests
 
-- [ ] 4.1 Bind the new scenarios of `legal-documents`, `app-layout`, `local-accounts`, `ldap-sign-in` (fake directory) and `oidc-sign-in` (test provider) (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
+- [x] 4.1 Bind the new scenarios of `legal-documents`, `app-layout`, `local-accounts`, `ldap-sign-in` (fake directory) and `oidc-sign-in` (test provider) (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
 
 ## 5. Docs
 

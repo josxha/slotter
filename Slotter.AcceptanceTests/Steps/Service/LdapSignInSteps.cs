@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -259,6 +260,59 @@ public sealed class LdapSignInSteps(SlotterDriver driver) : IDisposable
         Directory(uid);
         Assert.Null(await AccountAsync(uid));
         await SignInAsync(uid, DirectoryPassword);
+    }
+
+    private const string ConfirmPage = "/account/confirm-legal-documents";
+
+    /// <summary>Signs in for the first time, is sent to the confirmation page and submits it with the checkbox ticked or not.</summary>
+    [When(@"^""(\w+)"" signs in through LDAP for the first time (and accepts the terms of use|and submits the page without accepting the terms of use)$")]
+    public async Task FirstTimeWithTerms(string uid, string action)
+    {
+        await FirstTime(uid);
+        Assert.False(_outcome!.SignedIn, "Signed in before the confirmation.");
+        Assert.Equal(ConfirmPage, new Uri(new Uri(driver.Server.BaseUrl), _outcome.Location).AbsolutePath);
+        _outcome = await _account.PostAsync(ConfirmPage, "confirm-legal-documents",
+            action.StartsWith("and accepts", StringComparison.Ordinal) ? new() { ["Input.AcceptTerms"] = "true" } : []);
+    }
+
+    [Then(@"^an LDAP account ""(\w+)"" exists with the time of acceptance and ""\1"" is signed in$")]
+    public async Task LdapAccountWithAcceptance(string uid)
+    {
+        ExpectSignedIn();
+        var account = (await AccountAsync(uid))!;
+        Assert.Equal(LoginMethod.Ldap, account.LoginMethod);
+        Assert.Equal(driver.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, account.TermsAcceptedAt);
+    }
+
+    [Then(@"^no account ""(\w+)"" exists and the checkbox shows an error$")]
+    public async Task NoAccountCheckboxError(string uid)
+    {
+        Assert.False(_outcome!.SignedIn, "The sign-in succeeded.");
+        Assert.True(_outcome.Shows(SlotterDriver.TextIn("en", "Legal_AcceptTerms_Required")), "The page shows no checkbox error.");
+        Assert.Null(await AccountAsync(uid));
+    }
+
+    /// <summary>An LDAP account that exists already: created at an earlier sign-in that accepted the configured terms of use.</summary>
+    [Given(@"^the LDAP account ""(\w+)""$")]
+    public async Task ExistingLdapAccount(string uid)
+    {
+        Directory(uid);
+        await driver.AdministratorAsync();
+        using var earlier = new AccountClient(driver);
+        var outcome = await earlier.SignInAsync(uid, DirectoryPassword);
+        if (!outcome.SignedIn)
+        {
+            outcome = await earlier.PostAsync(ConfirmPage, "confirm-legal-documents", new() { ["Input.AcceptTerms"] = "true" });
+        }
+
+        Assert.True(outcome.SignedIn, "The earlier sign-in failed.");
+    }
+
+    [Then(@"^""(\w+)"" is signed in without the confirmation page$")]
+    public void SignedInWithoutConfirmation(string uid)
+    {
+        ExpectSignedIn();
+        Assert.DoesNotContain(ConfirmPage, _outcome!.Location ?? "", StringComparison.Ordinal);
     }
 
     [Then(@"^an LDAP account ""(\w+)"" with the directory's name and email exists$")]

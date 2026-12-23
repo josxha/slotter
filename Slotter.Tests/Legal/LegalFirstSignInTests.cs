@@ -66,8 +66,8 @@ public sealed class LegalFirstOidcSignInTests : IAsyncLifetime
 
         Assert.Equal("/account/confirm-legal-documents", page.RequestMessage!.RequestUri!.AbsolutePath);
         var html = await page.Content.ReadAsStringAsync();
-        Assert.Contains("accept-terms", html);
-        Assert.Contains("confirm-privacy-policy", html);
+        Assert.Contains("data-mud-static-name=\"Input.AcceptTerms\"", html);
+        Assert.Contains("data-mud-static-name=\"Input.ConfirmPrivacyPolicy\"", html);
         Assert.Null(await AnnaAsync());
     }
 
