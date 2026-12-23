@@ -79,6 +79,8 @@ public static class EventTypes
         public const string BackupRestored = "BackupRestored";
         public const string RestoreFailed = "RestoreFailed";
         public const string BackupScheduleChanged = "BackupScheduleChanged";
+        public const string EmailTemplateChanged = "EmailTemplateChanged";
+        public const string EmailTemplateReset = "EmailTemplateReset";
     }
 
     public static class Announcements
@@ -147,6 +149,9 @@ public static class EventDetailKeys
     public const string Counts = "Counts";
     public const string Schedule = "Schedule";
     public const string Error = "Error";
+
+    /// <summary>UI culture code, e.g. <c>de</c>; shown through resx <c>EventValue_{Code}</c>.</summary>
+    public const string Language = "Language";
 }
 
 /// <summary>Values of <see cref="EventDetailKeys.Method"/>.</summary>

@@ -48,6 +48,9 @@ public static class Permissions
     /// <summary>Create, change and delete announcements. Guards <c>/announcements</c>; checked by the announcement service.</summary>
     public const string ManageAnnouncements = "ManageAnnouncements";
 
+    /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>
+    public const string ManageEmailTemplates = "ManageEmailTemplates";
+
     /// <summary>List, create, download and delete backups and set the backup schedule. Guards <c>/backups</c> (with <see cref="RestoreBackups"/>); checked by the backup service.</summary>
     public const string ManageBackups = "ManageBackups";
 
@@ -60,7 +63,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -75,7 +78,7 @@ public static class Permissions
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
         ("UsersAndRoles", [ManageUsers, ManageRoles]),
-        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups]),
+        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>

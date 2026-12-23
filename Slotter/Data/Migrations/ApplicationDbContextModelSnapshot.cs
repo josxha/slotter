@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220100656_EventResourceKeyWithMode";
+    public override string LastMigrationId => "20261223222444_AddEmailTemplates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -326,7 +326,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements",
+                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -1097,6 +1097,50 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("Slotter.Email.EmailTemplate", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ActionLabel")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("BodyHtml")
+                    .IsRequired()
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)");
+
+                b.Property<string>("Culture")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Type", "Culture")
+                    .IsUnique();
+
+                b.ToTable("EmailTemplates");
             });
 
         modelBuilder.Entity("Slotter.EventLog.EventLogEntry", b =>

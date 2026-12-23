@@ -2,15 +2,15 @@
 
 ## 1. Placeholder catalog and renamed keys
 
-- [ ] 1.1 Add `EmailPlaceholders` (type → placeholders with required flag, description key, example value) and rename sender value keys (`RecipientName`, `EventName`) and resx defaults (en, de); verify with `EmailPlaceholdersTests` (every default uses only catalog placeholders and contains required ones) and the existing sender tests
-- [ ] 1.2 Add resx keys for email type names, descriptions and placeholder descriptions (en, de); verify with the resx completeness test
+- [x] 1.1 Add `EmailPlaceholders` (type → placeholders with required flag, description key, example value) and rename sender value keys (`RecipientName`, `EventName`) and resx defaults (en, de); verify with `EmailPlaceholdersTests` (every default uses only catalog placeholders and contains required ones) and the existing sender tests
+- [x] 1.2 Add resx keys for email type names, descriptions and placeholder descriptions (en, de); verify with the resx completeness test
 
 ## 2. Storage and rendering
 
-- [ ] 2.1 Add `EmailTemplate` entity, unique index (Type, Culture), migration `AddEmailTemplates`; verify with `dotnet test Slotter.Tests` (full run: model change)
-- [ ] 2.2 Add `HtmlSanitizer` with the allowlist and `EmailTemplateService` (get, save with sanitizing and placeholder validation, reset, cache invalidation, events `EmailTemplateChanged`/`EmailTemplateReset`); verify with `EmailTemplateServiceTests` (script removed, `javascript:` link removed, unknown and missing required placeholder rejected, reset, events)
-- [ ] 2.3 Change `EmailTemplateRenderer` to use the customized template if present, render default bodies as HTML, insert encoded values and derive the plain-text part; verify with `EmailTemplateRendererTests` (customized used, other language default, markup in value shown as text, line breaks, link in plain text, custom action label)
-- [ ] 2.4 Add the backup section "email templates" and raise the format version; verify with the backup column snapshot test and a restore test in `RestoreEngineTests`
+- [x] 2.1 Add `EmailTemplate` entity, unique index (Type, Culture), migration `AddEmailTemplates`; verify with `dotnet test Slotter.Tests` (full run: model change)
+- [x] 2.2 Add `HtmlSanitizer` with the allowlist and `EmailTemplateService` (get, save with sanitizing and placeholder validation, reset, cache invalidation, events `EmailTemplateChanged`/`EmailTemplateReset`); verify with `EmailTemplateServiceTests` (script removed, `javascript:` link removed, unknown and missing required placeholder rejected, reset, events)
+- [x] 2.3 Change `EmailTemplateRenderer` to use the customized template if present, render default bodies as HTML, insert encoded values and derive the plain-text part; verify with `EmailTemplateRendererTests` (customized used, other language default, markup in value shown as text, line breaks, link in plain text, custom action label)
+- [x] 2.4 Add the backup section "email templates" and raise the format version; verify with the backup column snapshot test and a restore test in `BackupServiceTests`
 
 ## 3. Pages
 

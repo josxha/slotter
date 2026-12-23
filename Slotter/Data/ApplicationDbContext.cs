@@ -80,6 +80,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
+    public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
+
     /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
     public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
 
@@ -222,6 +224,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(a => a.Text).HasMaxLength(Slotter.Announcements.Announcement.TextMaxLength).IsRequired();
             e.Property(a => a.Audience).HasConversion<string>().HasMaxLength(16);
             e.HasMany(a => a.Roles).WithOne().HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Email.EmailTemplate>(e =>
+        {
+            e.ToTable("EmailTemplates");
+            e.Property(t => t.Type).HasMaxLength(Slotter.Email.EmailTemplate.TypeMaxLength).IsRequired();
+            e.Property(t => t.Culture).HasMaxLength(Slotter.Email.EmailTemplate.CultureMaxLength).IsRequired();
+            e.Property(t => t.Subject).HasMaxLength(Slotter.Email.EmailTemplate.SubjectMaxLength).IsRequired();
+            e.Property(t => t.BodyHtml).HasMaxLength(Slotter.Email.EmailTemplate.BodyMaxLength).IsRequired();
+            e.Property(t => t.ActionLabel).HasMaxLength(Slotter.Email.EmailTemplate.ActionLabelMaxLength).IsRequired();
+            e.HasIndex(t => new { t.Type, t.Culture }).IsUnique();
         });
 
         builder.Entity<Slotter.Announcements.AnnouncementRole>(e =>

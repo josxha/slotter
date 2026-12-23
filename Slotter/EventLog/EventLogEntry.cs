@@ -33,6 +33,7 @@ public static class SubjectTypes
     public const string BlockedTime = "BlockedTime";
     public const string Event = "Event";
     public const string Announcement = "Announcement";
+    public const string EmailTemplate = "EmailTemplate";
 }
 
 /// <summary>

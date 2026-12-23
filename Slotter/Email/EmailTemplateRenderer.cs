@@ -1,55 +1,50 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Localization;
 using Slotter.Resources;
 
 namespace Slotter.Email;
 
 /// <summary>
-/// Renders an email from resx keys <c>Email_{Type}_Subject</c>, <c>_Body</c> and <c>_Action</c> in the current UI culture.
-/// The body has paragraphs separated by blank lines and named placeholders such as <c>{UserName}</c>.
-/// Values are HTML-encoded in the HTML part; the action link is appended as a link (HTML) and as full URL (text).
+/// Renders an email in the current UI culture from the customized template of its type (<see cref="IEmailTemplateSource"/>)
+/// or the default from resx keys <c>Email_{Type}_Subject</c>, <c>_Body</c> and <c>_Action</c>. Placeholders such as
+/// <c>{RecipientName}</c> are replaced with HTML-encoded values in the body and raw values in the subject. The action link
+/// is appended as a link (HTML) and as full URL (text); the plain-text part is derived from the rendered body.
 /// </summary>
-public sealed partial class EmailTemplateRenderer(IStringLocalizer<AppStrings> localizer)
+public sealed class EmailTemplateRenderer(IStringLocalizer<AppStrings> localizer, IEmailTemplateSource? templates = null)
 {
     public const string ProductName = "Slotter";
 
     public EmailMessage Render(EmailRecipient to, string type, IReadOnlyDictionary<string, string> values, string actionUrl)
     {
-        var all = new Dictionary<string, string>(values) { ["ProductName"] = ProductName };
-        var subject = Fill(localizer[$"Email_{type}_Subject"], all, encode: false);
-        var paragraphs = localizer[$"Email_{type}_Body"].Value
-            .ReplaceLineEndings("\n")
-            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var action = localizer[$"Email_{type}_Action"].Value;
+        var custom = templates?.Find(type, EmailTemplateService.CultureKey(CultureInfo.CurrentUICulture));
+        var template = custom is null
+            ? EmailTemplateService.Default(localizer, type)
+            : new EmailTemplateContent(custom.Subject, custom.BodyHtml, custom.ActionLabel, Customized: true);
+        return Render(to, type, template, values, actionUrl);
+    }
 
-        var text = new StringBuilder();
+    /// <summary>Renders <paramref name="template"/> as given, e.g. for the preview of unsaved input.</summary>
+    public static EmailMessage Render(EmailRecipient to, string type, EmailTemplateContent template,
+        IReadOnlyDictionary<string, string> values, string actionUrl)
+    {
+        var all = new Dictionary<string, string>(values) { [EmailPlaceholders.ProductName] = ProductName };
+        var subject = EmailHtml.FillText(template.Subject, all);
+        var body = EmailHtml.FillHtml(template.BodyHtml, all);
+
+        var text = new StringBuilder(EmailHtml.ToText(body)).Append("\n\n");
+        text.Append(template.ActionLabel).Append(": ").Append(actionUrl).Append('\n');
+
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f1f1f;\">");
-        foreach (var paragraph in paragraphs)
-        {
-            text.Append(Fill(paragraph, all, encode: false)).Append("\n\n");
-            html.Append("<p>").Append(Fill(paragraph, all, encode: true).Replace("\n", "<br>")).Append("</p>");
-        }
-
-        text.Append(action).Append(": ").Append(actionUrl).Append('\n');
+        html.Append(body);
         html.Append("<p><a href=\"").Append(WebUtility.HtmlEncode(actionUrl))
             .Append("\" style=\"display:inline-block;padding:10px 18px;background:#1565c0;color:#ffffff;text-decoration:none;border-radius:4px;\">")
-            .Append(WebUtility.HtmlEncode(action)).Append("</a></p>");
+            .Append(WebUtility.HtmlEncode(template.ActionLabel)).Append("</a></p>");
         html.Append("<p style=\"color:#666666;font-size:13px;word-break:break-all;\">").Append(WebUtility.HtmlEncode(actionUrl)).Append("</p>");
         html.Append("</body></html>");
 
         return new EmailMessage(to, type, subject, html.ToString(), text.ToString());
     }
-
-    private static string Fill(string template, IReadOnlyDictionary<string, string> values, bool encode)
-    {
-        var source = encode ? WebUtility.HtmlEncode(template) : template;
-        return Placeholder().Replace(source, m =>
-            values.TryGetValue(m.Groups[1].Value, out var v) ? (encode ? WebUtility.HtmlEncode(v) : v) : m.Value);
-    }
-
-    [GeneratedRegex(@"\{(\w+)\}")]
-    private static partial Regex Placeholder();
 }

@@ -195,6 +195,28 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Email_templates_of_another_instance_are_restored_by_type_and_language()
+    {
+        await InitAsync();
+        var templates = Scope.ServiceProvider.GetRequiredService<Slotter.Email.EmailTemplateService>();
+        Assert.Empty(await templates.SaveAsync(Admin, Slotter.Email.EmailTypes.Invitation, "de",
+            new Slotter.Email.EmailTemplateInput("Willkommen", "<p>Hallo {RecipientName}</p>", "Passwort setzen")));
+        var backup = await CreateAsync(BackupSection.EmailTemplates);
+        await BecomeOtherInstanceAsync();
+        Assert.Empty(await templates.SaveAsync(Admin, Slotter.Email.EmailTypes.Invitation, "de",
+            new Slotter.Email.EmailTemplateInput("Anders", "<p>Anders</p>", "Anders")));
+
+        await RestoreAsync(backup, Request([BackupSection.EmailTemplates], preferBackup: true));
+        await RestoreAsync(backup, Request([BackupSection.EmailTemplates], preferBackup: true));
+
+        var restored = await templates.GetAsync(Slotter.Email.EmailTypes.Invitation, "de");
+        Assert.Equal(("Willkommen", "<p>Hallo {RecipientName}</p>", "Passwort setzen", true),
+            (restored.Subject, restored.BodyHtml, restored.ActionLabel, restored.Customized));
+        await using var db = await DbAsync();
+        Assert.Equal(1, await db.EmailTemplates.CountAsync());
+    }
+
+    [Fact]
     public async Task Delete_mode_replaces_a_section()
     {
         await InitAsync();

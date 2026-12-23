@@ -145,6 +145,8 @@ builder.Services.AddScoped<EventLogQueryService>();
 builder.Services.AddHostedService<EventLogRetentionService>();
 
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<EmailTemplateService>();
+builder.Services.AddScoped<IEmailTemplateSource>(sp => sp.GetRequiredService<EmailTemplateService>());
 builder.Services.AddScoped<EmailTemplateRenderer>();
 builder.Services.AddScoped<AccountEmailSender>();
 builder.Services.AddScoped<IEmailSender<ApplicationUser>>(sp => sp.GetRequiredService<AccountEmailSender>());
