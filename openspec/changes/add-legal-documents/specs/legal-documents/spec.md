@@ -12,7 +12,7 @@ Each document SHALL be optional. The legal notice SHALL be set by `Legal:LegalNo
 #### Scenario: Nothing configured
 - **GIVEN** no `Legal` setting is set
 - **WHEN** a visitor who is not signed in opens `/account/register`
-- **THEN** the page has no terms of use checkbox and no privacy notice
+- **THEN** the page has no terms of use checkbox and no privacy policy checkbox
 
 ### Requirement: Invalid legal document settings
 Startup SHALL fail with a message naming the setting when a URL is not an absolute `http` or `https` URL, when a document has both a URL and a file, when per-language files are set without `File`, when a configured file cannot be read, or when a culture is not a supported UI language.
