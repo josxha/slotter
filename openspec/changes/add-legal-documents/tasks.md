@@ -1,0 +1,31 @@
+## 1. Settings and rendering
+
+- [ ] 1.1 Add `LegalOptions` (section `Legal`) with `LegalNotice:Url` and `PrivacyPolicy`/`TermsOfUse` (`Url`, `File`, `Files:<culture>`), bind and validate on start (absolute http/https URL, not URL and file, `Files` only with `File`, readable files, supported cultures). Verify: `LegalOptionsTests` (each invalid case names the key; nothing set is valid).
+- [ ] 1.2 Add Markdig and a `LegalDocuments` service that renders each file once at startup with `DisableHtml()` and drops links other than http, https, mailto and relative, and exposes the configured links. Verify: `LegalDocumentsTests` (HTML escaped, `javascript:` link becomes text, culture fallback, links list).
+
+## 2. Pages and links
+
+- [ ] 2.1 Add static pages `/privacy-policy` and `/terms-of-use` (anonymous, tab titles, not-found when not a file). Verify: `LegalPagesTests` with `SlotterWebFactory` (content per culture, fallback, 404 for URL or unset).
+- [ ] 2.2 Add `LegalLinks` and show it in both render modes of `UserMenu.razor`, on `Login.razor` and on `Register.razor`. Verify: bUnit `UserMenuTests` (entries for visitor and signed-in user, none without settings); `LegalPagesTests` (sign-in page HTML has the links).
+- [ ] 2.3 Add resx keys (en, de) for menu entries, page titles, checkbox, notice and error. Verify: acceptance scenario on German pages; `ResourceTests` if present.
+
+## 3. Registration and personal data
+
+- [ ] 3.1 Add `ApplicationUser.TermsAcceptedAt` (`[PersonalData]`) and migration `AddTermsAcceptedAt`; check the backup writer and restore handle the column. Verify: full `dotnet test Slotter.Tests` (model change); `BackupTests` round trip.
+- [ ] 3.2 `Register.razor`: terms checkbox (required when terms are configured, error at the checkbox, no account or email without it), store the acceptance time; privacy notice with link. Verify: `RegistrationPrivacyTests`/new `RegistrationTermsTests` with `SlotterWebFactory`.
+- [ ] 3.3 Personal data download contains the acceptance time. Verify: test of the download JSON.
+
+## 4. Acceptance tests
+
+- [ ] 4.1 Bind the new scenarios of `legal-documents`, `app-layout` and `local-accounts` (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
+
+## 5. Docs
+
+- [ ] 5.1 Add section "Legal" to `docs/get-started/configuration.md` (keys, Docker mount example for the files). Verify: `zensical build --strict`.
+- [ ] 5.2 Add `docs/get-started/privacy.md` ("Privacy"): data inventory compiled from `ApplicationDbContext`, logs, cookies, emails and backups (category, purpose, place, retention and deletion, recipients), supported data subject rights, German specifics (DDG, TDDDG), not-legal-advice note; add to `zensical.toml` nav. Verify: docs build; every entity with user references or free text in `ApplicationDbContext` appears in the inventory.
+- [ ] 5.3 Mention the legal links and the terms checkbox on `docs/features/sign-in.md`; add decision "Legal documents as Markdown files" to `docs/development/decisions.md`; add the AGENTS.md rule that features storing personal data update `docs/get-started/privacy.md`. Verify: docs build.
+- [ ] 5.4 Screenshots of user menu, sign-in page, registration and a document page for the pull request. Verify: images in the PR description.
+
+## Workflow follow-up
+
+- After the person confirms the pull request: archive with `/openspec-archive-change`, update spec links in docs to `openspec/specs/`, mark the pull request ready.

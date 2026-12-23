@@ -1,0 +1,34 @@
+## Context
+
+The user menu (`UserMenu.razor`) renders in two modes: `MudMenu` on interactive pages and `StaticMenu` on static account pages. Sign-in and registration are static server-rendered pages. Configuration sections are bound to options classes in `Slotter/Configuration` and validated at startup (e.g. `AccountOptions`, email settings). Personal data download uses `[PersonalData]` properties of `ApplicationUser`. Backups export all tables as versioned NDJSON sections (decision 049). Slotter loads no external resources (fonts, scripts) and sets only cookies needed for sign-in, language, antiforgery and status messages.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Operators publish the three documents without patching Slotter.
+- Terms acceptance at local registration, with the time stored.
+- An operator-facing inventory of the personal data Slotter processes.
+
+**Non-Goals:**
+- Editing documents in the UI or storing them in the database.
+- Asking LDAP/OIDC users to accept terms, or asking again when terms change.
+- Consent management for specific purposes, cookie banners.
+- A footer or navigation entry.
+
+## Decisions
+
+- **Options class `LegalOptions`** (section `Legal`) with `LegalNotice.Url`, and `PrivacyPolicy`/`TermsOfUse` of type `LegalDocumentOptions { Url, File, Files }`. Validated at startup with `ValidateOnStart`, messages name the key. Mirrors `Label`/`Labels:<culture>` of user attributes.
+- **Markdown files instead of inline text**: legal texts are long and multi-line; environment variables and JSON strings handle that badly. Operators mount the files into the container (e.g. next to `/app/Data`). Files are read once at startup into memory; a change needs a restart, like other settings. Alternative: text in configuration; rejected for the reason above. Alternative: editing in the UI; out of scope.
+- **Markdig with `DisableHtml()`** renders Markdown; raw HTML is escaped. A post-processing step over the Markdig AST drops links whose scheme is not `http`, `https` or `mailto` (relative links stay) and keeps their text. Rendered once per file and culture at startup; output passed as `MarkupString`. Alternative: an HTML sanitizer over full Markdown with HTML; rejected, more surface and a second dependency. Recorded as a new decision in `docs/development/decisions.md`.
+- **Pages `/privacy-policy` and `/terms-of-use`** are static server-rendered, `[AllowAnonymous]`, so they work without JavaScript and for crawlers. Not configured as file → `NotFound` (router's not-found page).
+- **One component `LegalLinks`** lists the configured documents (label, href, external flag) from a `LegalDocuments` service; used in both render modes of `UserMenu` (after a divider, above the account entries) and on `Login.razor` and `Register.razor`. External URLs open in a new tab with `rel="noopener"`.
+- **`ApplicationUser.TermsAcceptedAt`** (`DateTime?`, UTC, `[PersonalData]`), set in `Register.razor` before `CreateAsync`. Migration `AddTermsAcceptedAt`. `[PersonalData]` puts it into the download. The backup format version increases if the backup writer needs it for the new column (check decision 049).
+- **Checkbox validation**: a `bool AcceptTerms` in the registration input model, checked in `RegisterUser` only when terms are configured; error added to the field's validation message store, so the message appears at the checkbox. No account, no email.
+- **Privacy docs page `docs/get-started/privacy.md`** (nav "Self-hosting"): configuration of the documents (one table in `configuration.md`, linked) and a data inventory compiled from the model (`ApplicationDbContext`), logs, cookies and emails: data category, purpose, legal basis hint (Art. 6 GDPR), storage place, retention and deletion tools (data cleanup, event log retention, account deletion, backups), recipients (SMTP server, LDAP/OIDC provider), data subject rights supported (access: download; erasure: delete account; rectification: profile). German specifics: legal notice (§ 5 DDG), cookies only strictly necessary (§ 25 (2) TDDDG, no consent banner needed), no external resources. States that it is not legal advice.
+
+## Risks / Trade-offs
+
+- [Legal notice behind a menu whose label does not say so may be a weak case for "easy to recognize"] → Links also on sign-in and registration pages; a navigation entry can follow if needed (issue alternatives).
+- [Operators must restart after editing a file] → Documented; matches all other settings.
+- [Data inventory goes out of date when features add personal data] → AGENTS.md rule: features that store personal data update `docs/get-started/privacy.md`.
+- [Markdig is a new dependency] → Widely used, BSD-2 licensed, no transitive dependencies.
