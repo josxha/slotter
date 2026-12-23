@@ -53,7 +53,7 @@ A privacy policy given as a file SHALL be shown at `/privacy-policy`, terms of u
 - **THEN** the not-found page is shown
 
 ### Requirement: Safe document content
-Document files SHALL be rendered as Markdown with headings, paragraphs, lists, emphasis, tables and links. HTML in a file SHALL be shown as text, not rendered. Links SHALL keep only `http`, `https` and `mailto` targets and relative paths; other targets SHALL be shown as plain text.
+Document files SHALL be rendered as Markdown with headings, paragraphs, lists, emphasis, tables and links. HTML in a file SHALL be shown as text, not rendered. Links SHALL keep only `http`, `https` and `mailto` targets and relative paths; other targets SHALL be shown as plain text. Images SHALL be shown as their alternative text.
 
 #### Scenario: Script in a file
 - **GIVEN** the privacy policy file contains `<script>alert(1)</script>`

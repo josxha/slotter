@@ -19,12 +19,21 @@ public sealed class PendingLdapSignIn(IDataProtectionProvider protection, TimePr
 
     private sealed record Payload(Entry Entry, DateTimeOffset Expires);
 
-    public void Store(HttpContext context, LdapUserInfo user, bool rememberMe)
+    /// <summary>Browsers drop cookies over about 4 KB silently; a larger entry is not stored.</summary>
+    public const int MaxCookieLength = 3800;
+
+    /// <summary>Stores the entry; false if the protected entry is longer than <see cref="MaxCookieLength"/>.</summary>
+    public bool Store(HttpContext context, LdapUserInfo user, bool rememberMe)
     {
         // The expiry is inside the protected payload, measured with the app's clock.
         var expires = clock.GetUtcNow() + Lifetime;
-        var payload = JsonSerializer.Serialize(new Payload(new Entry(user, rememberMe), expires));
-        context.Response.Cookies.Append(CookieName, _protector.Protect(payload), new CookieOptions
+        var value = _protector.Protect(JsonSerializer.Serialize(new Payload(new Entry(user, rememberMe), expires)));
+        if (value.Length > MaxCookieLength)
+        {
+            return false;
+        }
+
+        context.Response.Cookies.Append(CookieName, value, new CookieOptions
         {
             HttpOnly = true,
             IsEssential = true,
@@ -32,6 +41,7 @@ public sealed class PendingLdapSignIn(IDataProtectionProvider protection, TimePr
             Secure = context.Request.IsHttps,
             Path = context.Request.PathBase.Add("/account").Value,
         });
+        return true;
     }
 
     /// <summary>The pending entry, or null if there is none, it expired or it was tampered with.</summary>

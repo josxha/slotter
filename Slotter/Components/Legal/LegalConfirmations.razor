@@ -32,6 +32,6 @@
     {
         var link = Documents.Find(kind)!;
         var parts = L[key].Value.Split("{0}");
-        return @<span>@parts[0]<MudLink Href="@link.Href" Target="_blank" rel="noopener">@L[linkKey]</MudLink>@(parts.Length > 1 ? parts[1] : "")</span>;
+        return @<span>@parts[0]<MudLink Href="@link.Href" Target="_blank" rel="noopener noreferrer">@L[linkKey]</MudLink>@(parts.Length > 1 ? parts[1] : "")</span>;
     }
 }

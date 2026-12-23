@@ -7,7 +7,7 @@
     <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4" Class="@Class" data-testid="legal-links">
         @foreach (var link in Documents.Links)
         {
-            <MudLink Href="@link.Href" Target="@(link.External ? "_blank" : null)" rel="@(link.External ? "noopener" : null)" Typo="Typo.body2">
+            <MudLink Href="@link.Href" Target="@(link.External ? "_blank" : null)" rel="@(link.External ? "noopener noreferrer" : null)" Typo="Typo.body2">
                 @L[LegalText.Label(link.Kind)]
             </MudLink>
         }

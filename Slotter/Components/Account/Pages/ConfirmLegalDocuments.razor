@@ -8,6 +8,7 @@
 @using Slotter.Legal
 
 @inject SlotterSignInManager SignInManager
+@inject UserManager<ApplicationUser> UserManager
 @inject LdapUserSync LdapUserSync
 @inject OidcUserSync OidcUserSync
 @inject PendingLdapSignIn PendingLdap
@@ -31,9 +32,13 @@
                 <LegalConfirmations AcceptTerms="() => Input.AcceptTerms" ConfirmPrivacyPolicy="() => Input.ConfirmPrivacyPolicy"/>
                 <MudStack Row="true" Spacing="2" Class="mt-3">
                     <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["ConfirmLegal_Submit"]</MudStaticButton>
-                    <MudButton Href="account/login" Variant="Variant.Text">@L["ConfirmLegal_Cancel"]</MudButton>
+                    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Text" form="cancel-legal-documents">@L["ConfirmLegal_Cancel"]</MudStaticButton>
                 </MudStack>
             </EditForm>
+            @* Cancel is a form of its own: it ends the pending sign-in before leaving, so the OIDC-only sign-in page does not lead back here. *@
+            <form method="post" id="cancel-legal-documents" @formname="cancel-legal-documents" @onsubmit="Cancel">
+                <AntiforgeryToken/>
+            </form>
         </MudPaper>
     </MudItem>
 </MudGrid>
@@ -62,7 +67,7 @@
             oidc = info;
         }
 
-        if (ldap is null && oidc is null || !LegalDocuments.RequiresConfirmation)
+        if ((ldap is null && oidc is null) || !LegalDocuments.RequiresConfirmation)
         {
             // Nothing to confirm: expired, opened directly, or the documents were removed meanwhile; sign in again.
             RedirectToLogin(Login.ErrorLoadFailed);
@@ -88,9 +93,28 @@
         }
     }
 
+    /// <summary>Declines: ends the pending sign-in, creates nothing and goes to the home page.</summary>
+    private async Task Cancel()
+    {
+        PendingLdap.Clear(HttpContext);
+        if (oidc is not null)
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        RedirectManager.RedirectTo("");
+    }
+
     private async Task CreateLdapAccount(PendingLdapSignIn.Entry entry, LegalConfirmationTimes times)
     {
         PendingLdap.Clear(HttpContext);
+        if (await UserManager.FindByNameAsync(entry.User.UserName) is not null)
+        {
+            // The cookie is not single-use: an account created meanwhile (another tab) signs in only with the checks of the sign-in page.
+            RedirectToLogin(Login.ErrorLoadFailed);
+            return;
+        }
+
         var user = await LdapUserSync.CreateOrUpdateAsync(entry.User, times);
         if (user is null)
         {

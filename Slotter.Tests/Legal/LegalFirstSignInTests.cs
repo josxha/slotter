@@ -59,6 +59,19 @@ public sealed class LegalFirstOidcSignInTests : IAsyncLifetime
 
     private Task<ApplicationUser?> AnnaAsync() => _factory.WithUsersAsync(u => u.FindByLoginAsync(OidcOptions.Scheme, "s-anna"));
 
+    /// <summary>Declining must end the external sign-in, or the OIDC-only sign-in page would lead straight back to the confirmation.</summary>
+    [Fact]
+    public async Task Cancel_ends_the_external_sign_in()
+    {
+        await OidcSignInFactory.SignInWithProviderAsync(_client, "/bookings");
+
+        var response = await _client.PostFormAsync("/account/confirm-legal-documents", "cancel-legal-documents", []);
+
+        Assert.Equal("/", LegalSettings.Location(response).AbsolutePath);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("Identity.External=;"));
+        Assert.Null(await AnnaAsync());
+    }
+
     [Fact]
     public async Task New_user_sees_the_confirmation_page_and_no_account_exists()
     {
@@ -68,6 +81,7 @@ public sealed class LegalFirstOidcSignInTests : IAsyncLifetime
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains("data-mud-static-name=\"Input.AcceptTerms\"", html);
         Assert.Contains("data-mud-static-name=\"Input.ConfirmPrivacyPolicy\"", html);
+        Assert.Matches("<button[^>]*form=\"cancel-legal-documents\"", html);
         Assert.Null(await AnnaAsync());
     }
 
@@ -222,6 +236,53 @@ public sealed class LegalFirstLdapSignInTests : IAsyncLifetime
         var response = await SignInAsync(second);
 
         Assert.Equal("/bookings", LegalSettings.Location(response).AbsolutePath);
+    }
+
+    /// <summary>The pending cookie is not single-use: replayed after the account exists, it must not sign in without the sign-in checks.</summary>
+    [Fact]
+    public async Task Replayed_pending_sign_in_does_not_sign_in_an_existing_account()
+    {
+        var signIn = await SignInAsync(_client);
+        var pending = Assert.Single(signIn.Headers.GetValues("Set-Cookie"), c => c.StartsWith(PendingLdapSignIn.CookieName)).Split(';')[0];
+        await _client.PostFormAsync("/account/confirm-legal-documents", "confirm-legal-documents", LegalSettings.BothChecked);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var jdoe = (await users.FindByNameAsync("jdoe"))!;
+            jdoe.IsDeactivated = true;
+            await users.UpdateAsync(jdoe);
+        }
+
+        using var other = _factory.Client();
+        other.DefaultRequestHeaders.Add("Cookie", pending);
+        var response = await other.PostFormAsync("/account/confirm-legal-documents", "confirm-legal-documents", LegalSettings.BothChecked);
+
+        Assert.Equal("/account/login", LegalSettings.Location(response).AbsolutePath);
+        Assert.DoesNotContain(response.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [], c => c.StartsWith(".AspNetCore.Identity.Application="));
+    }
+
+    [Fact]
+    public async Task Cancel_ends_the_pending_sign_in()
+    {
+        await SignInAsync(_client);
+
+        var response = await _client.PostFormAsync("/account/confirm-legal-documents", "cancel-legal-documents", []);
+
+        Assert.Equal("/", LegalSettings.Location(response).AbsolutePath);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(PendingLdapSignIn.CookieName + "=;"));
+        Assert.Equal("/account/login", LegalSettings.Location(await _client.GetAsync("/account/confirm-legal-documents")).AbsolutePath);
+        Assert.Null(await JdoeAsync());
+    }
+
+    [Fact]
+    public async Task Directory_entry_too_large_for_the_cookie_is_rejected()
+    {
+        _factory.Directory.Add("big", "Ldap-123", new Dictionary<string, string?> { ["mail"] = "big@example.org", ["givenName"] = new string('x', 4000) });
+
+        var response = await _client.PostFormAsync("/account/login", "login", new() { ["Input.UserName"] = "big", ["Input.Password"] = "Ldap-123" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Sign-in at the provider could not be completed.", System.Net.WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
     }
 
     [Fact]

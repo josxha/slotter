@@ -204,7 +204,14 @@
         if (LegalDocuments.RequiresConfirmation && await UserManager.FindByNameAsync(info.UserName) is null)
         {
             // New account: created on the confirmation page after the legal checkboxes.
-            PendingLdap.Store(HttpContext, info, Input.RememberMe);
+            if (!PendingLdap.Store(HttpContext, info, Input.RememberMe))
+            {
+                Logger.LogError("Directory entry of {UserName} is too large to wait for the legal confirmation; reduce the mapped attributes.", info.UserName);
+                await SignInManager.RecordSignInFailedAsync(info.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
+                errorMessage = L["Login_Error_LoadFailed"];
+                return;
+            }
+
             RedirectManager.RedirectTo("account/confirm-legal-documents", new() { ["ReturnUrl"] = ReturnUrl });
             return;
         }

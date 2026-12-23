@@ -24,7 +24,7 @@
 
     private static string? Target(LegalLink link) => link.External ? "_blank" : null;
 
-    private static string? Rel(LegalLink link) => link.External ? "noopener" : null;
+    private static string? Rel(LegalLink link) => link.External ? "noopener noreferrer" : null;
 
     private static string Icon(LegalDocumentKind kind) => kind switch
     {
