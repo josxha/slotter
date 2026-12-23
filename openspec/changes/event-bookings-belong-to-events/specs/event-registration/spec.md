@@ -8,6 +8,7 @@ A signed-in user SHALL view an event if they hold "Manage events", are responsib
 - **WHEN** "jdoe" opens the event
 - **THEN** "not found" is shown
 
+
 #### Scenario: Responsible user
 - **GIVEN** "assistant" is responsible for "Staff meeting", which has registration off, and does not hold "Manage events"
 - **WHEN** "assistant" opens the event

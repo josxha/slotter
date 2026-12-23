@@ -19,7 +19,7 @@ For signed-in users the home page SHALL list, grouped by day from today for 28 d
 - **THEN** "Laser introduction" is not listed
 
 ### Requirement: Events in the agenda
-Open events without free places SHALL be listed as fully booked. A scheduled event the user is responsible for SHALL be listed once, as that event and marked as the user's responsibility, also without used resources, with registration off or restricted to roles, and also when the user is registered for it. Bookings that belong to an event SHALL NOT be listed.
+Open events without free places SHALL be listed as fully booked. A scheduled event the user is responsible for SHALL be listed once, as that event and marked as the user's responsibility, also without used resources, with registration off or restricted to roles, and also when the user is registered for it.
 
 #### Scenario: Running or full event
 - **GIVEN** "Running workshop" has started and "Full workshop" next week has no free places, "jdoe" is registered for neither
@@ -36,3 +36,4 @@ Open events without free places SHALL be listed as fully booked. A scheduled eve
 - **GIVEN** "assistant" is responsible for "Staff meeting", which has registration off and uses no resources
 - **WHEN** "assistant" opens `/`
 - **THEN** "Staff meeting" is listed as an event "assistant" is responsible for
+
