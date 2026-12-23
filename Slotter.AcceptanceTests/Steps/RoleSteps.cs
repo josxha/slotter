@@ -34,6 +34,13 @@ public sealed class RoleSteps(SlotterDriver driver)
     public Task UserNotAdministrator(string permissions) =>
         driver.CreateUserAsync(AccountSteps.DefaultUser, Patterns.Quoted(permissions).Select(SlotterDriver.Permission).ToList());
 
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"" and a user holds ""Manage roles"" but not ""\2"" and is not a member of `Administrator`$")]
+    public async Task DeviceRoleNotHeld(string resource, string role)
+    {
+        await RestrictedToRole(resource, role);
+        await driver.CreateUserAsync(AccountSteps.DefaultUser, [Permissions.ManageRoles]);
+    }
+
     /// <summary>The administrator who arranges the data is the only member, and the one acting.</summary>
     [Given(@"^`Administrator` has one member$")]
     public Task AdministratorHasOneMember() => driver.ActAsAdministratorAsync();
@@ -320,6 +327,16 @@ public sealed class RoleSteps(SlotterDriver driver)
         await Expect(page.GetByLabel(driver.Text("Role_Members_Add"))).ToHaveCountAsync(0);
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Role_Members_Remove") })).ToHaveCountAsync(0);
         await Expect(page.GetByText(driver.Text("Role_Members_AdministratorsOnly"))).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the members are listed without add and remove actions and a hint states that only members of the role can change them$")]
+    public async Task DeviceMembersReadOnly()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByText(driver.Text("Role_Members_RoleNotHeld"))).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("role-members")).ToBeVisibleAsync();
+        await Expect(page.GetByLabel(driver.Text("Role_Members_Add"))).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Role_Members_Remove") })).ToHaveCountAsync(0);
     }
 
     [Then(@"^the rejection message is shown and the member remains$")]

@@ -1107,6 +1107,9 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Nur Administratoren können die Mitglieder dieser Rolle ändern.</value>
   </data>
+  <data name="Role_Members_RoleNotHeld" xml:space="preserve">
+    <value>Nur Mitglieder dieser Rolle können ihre Mitglieder ändern, weil Geräte sie nutzen.</value>
+  </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Ereignisprotokoll</value>
   </data>
@@ -1846,6 +1849,9 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>Sie können nur Rollen ändern, deren Berechtigungen Sie selbst haben.</value>
   </data>
+  <data name="Role_Err_RoleNotHeld" xml:space="preserve">
+    <value>Geräte nutzen diese Rolle: Nur ihre Mitglieder können ändern, wer sie hat.</value>
+  </data>
   <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
     <value>Berechtigungen der kopierten Rolle, die Sie nicht haben, wurden nicht übernommen.</value>
   </data>
@@ -1991,7 +1997,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Rollen</value>
   </data>
   <data name="User_Form_RolesHint" xml:space="preserve">
-    <value>Rollen mit Berechtigungen, die Sie nicht haben, können nicht geändert werden.</value>
+    <value>Rollen mit Berechtigungen, die Sie nicht haben, und Rollen von Geräten, die Sie selbst nicht haben, können nicht geändert werden.</value>
   </data>
   <data name="User_Form_Save" xml:space="preserve">
     <value>Speichern</value>
@@ -3140,7 +3146,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Wer sich anmelden darf</value>
   </data>
   <data name="Event_Field_CompletionRole" xml:space="preserve">
-    <value>Rolle nach Abschluss</value>
+    <value>Rollen nach Abschluss</value>
   </data>
   <data name="Event_Field_Questions" xml:space="preserve">
     <value>Fragen bei der Anmeldung</value>
@@ -3169,8 +3175,11 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
     <value>Die Administratorrolle kann nicht nach Abschluss vergeben werden.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>Du kannst nur eine Rolle wählen, deren Rechte du selbst hast.</value>
+  <data name="Event_Problem_CompletionRoleNotHeld" xml:space="preserve">
+    <value>Du kannst nur Rollen wählen, die du selbst hast.</value>
+  </data>
+  <data name="Event_Problem_CompletionRoleNotHeldByResponsible" xml:space="preserve">
+    <value>Die verantwortliche Person muss jede Rolle nach Abschluss haben.</value>
   </data>
   <data name="Event_Problem_TooManyQuestions" xml:space="preserve">
     <value>Höchstens {0} Fragen sind erlaubt.</value>
@@ -3459,7 +3468,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Nur Inhaber ausgewählter Rollen können sich anmelden</value>
   </data>
   <data name="Event_CompletionRoleHelp" xml:space="preserve">
-    <value>Teilnehmende erhalten diese Rolle, wenn du sie als abgeschlossen markierst. Nur Rollen, deren Rechte du hast.</value>
+    <value>Teilnehmende erhalten diese Rollen, wenn du sie als abgeschlossen markierst. Nur Rollen, die du hast; die verantwortliche Person muss sie ebenfalls haben.</value>
   </data>
   <data name="Event_Question_Label" xml:space="preserve">
     <value>Frage</value>
@@ -3526,9 +3535,6 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Book_SendReminder_Help" xml:space="preserve">
     <value>E-Mail {0} vor Beginn.</value>
-  </data>
-  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>Der Abschluss vergibt die Rolle dieser Veranstaltung, aber du hast nicht alle ihre Rechte.</value>
   </data>
   <data name="Permission_CleanUpData" xml:space="preserve">
     <value>Daten aufräumen</value>

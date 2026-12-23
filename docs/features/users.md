@@ -32,4 +32,4 @@ Users can delete their own account on their profile page. Inactive accounts can 
 
 ## Rules
 
-[User management spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-management-ui/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).
+[User management spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/user-management/spec.md), [user management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/user-management-ui/spec.md), [user attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/user-attributes/spec.md).

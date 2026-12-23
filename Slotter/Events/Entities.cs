@@ -73,8 +73,8 @@ public class Event
     /// <summary>Roles whose holders may register if <see cref="RegistrationAccess"/> is <see cref="EventRegistrationAccess.Roles"/>.</summary>
     public List<EventRegistrationRole> RegistrationRoles { get; set; } = [];
 
-    /// <summary>Role a participant gets when marked completed; null = none. Set null when the role is deleted.</summary>
-    public string? CompletionRoleId { get; set; }
+    /// <summary>Roles a participant gets when marked completed. Removed when the role is deleted.</summary>
+    public List<EventCompletionRole> CompletionRoles { get; set; } = [];
 
     public List<EventQuestion> Questions { get; set; } = [];
 }
@@ -86,6 +86,13 @@ public enum EventRegistrationAccess
 }
 
 public class EventRegistrationRole
+{
+    public int EventId { get; set; }
+
+    public string RoleId { get; set; } = "";
+}
+
+public class EventCompletionRole
 {
     public int EventId { get; set; }
 

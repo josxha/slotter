@@ -33,7 +33,8 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null,
 /// Manages roles, their permissions and members. Every method requires <see cref="Permissions.ManageRoles"/>
 /// for the acting user; changes are recorded in the event log. A role can only be created, changed, deleted or have its
 /// members changed by a user who holds all of its permissions (<see cref="RoleRules.CanPassOn"/>); for
-/// <see cref="Roles.Administrator"/> that means administrators only.
+/// <see cref="Roles.Administrator"/> that means administrators only. Members of a device role (used by a resource or option value)
+/// are changed only by its members or administrators.
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -289,7 +290,7 @@ public sealed class RoleService(
 
     /// <summary>
     /// Names of resources (booking access, role schedule), option values ("Option: Value") and events that have not ended (registration
-    /// access, completion role) that use the role.
+    /// access, completion roles) that use the role.
     /// </summary>
     private async Task<List<string>> UsagesAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
     {
@@ -306,7 +307,7 @@ public sealed class RoleService(
             .ToListAsync(ct);
         var now = clock.Now;
         var eventList = await db.Events
-            .Where(e => e.End > now && (e.CompletionRoleId == roleId || e.RegistrationRoles.Any(r => r.RoleId == roleId)))
+            .Where(e => e.End > now && (e.CompletionRoles.Any(r => r.RoleId == roleId) || e.RegistrationRoles.Any(r => r.RoleId == roleId)))
             .OrderBy(e => e.Start)
             .Select(e => e.Name)
             .ToListAsync(ct);
@@ -421,13 +422,36 @@ public sealed class RoleService(
             : new HashSet<string>();
 
     /// <summary>
-    /// True if the acting user may add or remove members of the role: they hold all of its permissions.
+    /// True if the acting user may add or remove members of the role: they hold all of its permissions and, for a device role, the
+    /// role itself or <see cref="Roles.Administrator"/>.
     /// </summary>
-    public async Task<bool> CanChangeMembersAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default)
+    public async Task<bool> CanChangeMembersAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default) =>
+        await MemberChangeIssueAsync(actor, roleId, ct) is null;
+
+    /// <summary>
+    /// Why the acting user may not add or remove members of the role (<see cref="RoleIssueCodes"/>), or null if they may.
+    /// </summary>
+    public async Task<string?> MemberChangeIssueAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, ct);
-        return role is not null && await CheckPassOnAsync(actor, db, role, ct) is null;
+        return role is null ? RoleIssueCodes.RoleNotFound : await CheckPassOnAsync(actor, db, role, ct);
+    }
+
+    /// <summary>Ids of the roles whose members the acting user may change (see <see cref="MemberChangeIssueAsync"/>).</summary>
+    public async Task<IReadOnlySet<string>> ChangeableRoleIdsAsync(ClaimsPrincipal actor, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var result = new HashSet<string>();
+        foreach (var role in await db.Roles.AsNoTracking().ToListAsync(ct))
+        {
+            if (await CheckPassOnAsync(actor, db, role, ct) is null)
+            {
+                result.Add(role.Id);
+            }
+        }
+
+        return result;
     }
 
     private async Task<string?> CheckPassOnAsync(ClaimsPrincipal actor, ApplicationDbContext db, IdentityRole role, CancellationToken ct)
@@ -437,10 +461,26 @@ public sealed class RoleService(
             return await IsAdministratorAsync(actor, ct) ? null : RoleIssueCodes.AdministratorsOnly;
         }
 
-        return RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), await RolePermissionsAsync(db, role, ct))
-            ? null
-            : RoleIssueCodes.MissingPermissions;
+        if (!RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), await RolePermissionsAsync(db, role, ct)))
+        {
+            return RoleIssueCodes.MissingPermissions;
+        }
+
+        // Roles without permissions can still grant devices; equal permissions through other roles do not count for them.
+        if (await IsDeviceRoleAsync(db, role.Id, ct) && !await IsAdministratorAsync(actor, ct)
+            && !(actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } actorId
+                && await db.UserRoles.AnyAsync(ur => ur.RoleId == role.Id && ur.UserId == actorId, ct)))
+        {
+            return RoleIssueCodes.RoleNotHeld;
+        }
+
+        return null;
     }
+
+    /// <summary>The role grants booking access or a role schedule of a resource, or an option value is restricted to it.</summary>
+    private static async Task<bool> IsDeviceRoleAsync(ApplicationDbContext db, string roleId, CancellationToken ct) =>
+        await db.Resources.AnyAsync(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId), ct)
+        || await db.ResourceOptionValueRoles.AnyAsync(x => x.RoleId == roleId, ct);
 
     private static async Task<IReadOnlyList<string>> RolePermissionsAsync(ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
         RoleRules.IsBuiltIn(role.NormalizedName)

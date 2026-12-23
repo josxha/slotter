@@ -563,12 +563,65 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         });
     }
 
+    // --- Members of device roles ---
+
+    private async Task DeviceRoleAsync(string resource, string role, params string[] members)
+    {
+        await driver.CreateRoleAsync(role, [], members);
+        await driver.CreateResourceAsync(resource, accessRoles: [role]);
+    }
+
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"", ""\2"" holds no permission and ""(\w+)"" holds ""Manage roles"" and ""\2""$")]
+    public async Task DeviceRoleHeld(string resource, string role, string userName)
+    {
+        await UserAsync(userName, Permissions.ManageRoles);
+        await DeviceRoleAsync(resource, role, userName);
+    }
+
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"", ""\2"" holds no permission and ""(\w+)"" holds ""Manage roles"" but not ""\2""$")]
+    public async Task DeviceRoleNotHeld(string resource, string role, string userName)
+    {
+        // Another role without permissions: equal permissions must not count.
+        await UserAsync(userName, Permissions.ManageRoles);
+        await driver.CreateRoleAsync("Laser", [], userName);
+        await DeviceRoleAsync(resource, role);
+    }
+
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"" and has no members$")]
+    public Task DeviceRoleWithoutMembers(string resource, string role) => DeviceRoleAsync(resource, role);
+
+    [When(@"^""(\w+)"" adds ""(\w+)"" to ""(\w+)""$")]
+    public async Task AddsToDeviceRole(string actor, string userName, string role)
+    {
+        await UserAsync(userName);
+        await RolesAsync(s => s.AddMemberAsync(driver.Principal(actor), driver.RoleId(role), driver.User(userName).Id));
+    }
+
+    [When(@"^""(\w+)"" adds themselves to ""(\w+)""$")]
+    public Task AddsSelfToDeviceRole(string actor, string role) => AddsToDeviceRole(actor, actor, role);
+
+    [When(@"^a member of `Administrator` adds ""(\w+)"" to ""(\w+)""$")]
+    public async Task AdministratorAddsToRole(string userName, string role)
+    {
+        await UserAsync(userName);
+        var admin = await driver.AdministratorAsync();
+        await RolesAsync(s => s.AddMemberAsync(admin, driver.RoleId(role), driver.User(userName).Id));
+    }
+
+    [Then(@"^the change is rejected with a message that the user does not hold the role$")]
+    public async Task RoleNotHeld()
+    {
+        Assert.Equal(RoleIssueCodes.RoleNotHeld, Assert.Single(_results.Single().Errors));
+        Assert.False(await HoldsAsync("jdoe", driver.RoleId("Plotter")));
+    }
+
     private async Task CompletionEventAsync(string name, string role, int day)
     {
-        var roleId = await driver.CreateRoleAsync(role, []);
+        // The administrator saves the event and is responsible, so they hold the completion role.
+        var roleId = await driver.CreateRoleAsync(role, [], SlotterDriver.AdminName);
         await driver.CreateResourceAsync("Laser cutter");
         var input = new EventInput(name, null, driver.Day(day, 13), driver.Day(day, 14), null, null, await driver.AdminIdAsync(), [],
-            new EventRegistrationInput(true, CompletionRoleId: roleId));
+            new EventRegistrationInput(true, CompletionRoleIds: [roleId]));
         _event = await driver.CreateEventAsync(input);
     }
 
@@ -580,12 +633,12 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     [Given(@"^an event that ended yesterday had completion role ""(\w+)"" and no other use of ""\w+"" exists$")]
     public Task EndedCompletion(string role) => CompletionEventAsync("Laser cutter introduction", role, -1);
 
-    [Then(@"^the role no longer exists and the event shows no completion role$")]
+    [Then(@"^the role no longer exists and the event no longer has ""\w+"" as completion role$")]
     public async Task RoleGoneEventWithout()
     {
         Assert.True(_results.Single().Succeeded, string.Join(", ", _results.Single().Errors));
         var ev = await driver.WithAsync<EventService, EventSummary?>(async s => await s.GetAsync(await driver.AdministratorAsync(), _event!.Value));
-        Assert.Null(ev!.CompletionRoleId);
+        Assert.Empty(ev!.CompletionRoleIds);
     }
 
     // --- Return URL (browser) ---

@@ -74,7 +74,7 @@ else if (loaded)
             {
                 @if (!canEditMembers)
                 {
-                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L[builtIn ? "Role_Members_AdministratorsOnly" : "Role_Members_MissingPermissions"]</MudAlert>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L[$"Role_Members_{membersIssue}"]</MudAlert>
                 }
                 else
                 {
@@ -129,7 +129,8 @@ else if (loaded)
     private bool notFound;
     private bool builtIn;
     private bool busy;
-    private bool canEditMembers = true;
+    private string? membersIssue;
+    private bool canEditMembers => membersIssue is null;
     private bool canEditRole = true;
     private IReadOnlySet<string> held = new HashSet<string>();
     private string name = "";
@@ -189,7 +190,7 @@ else if (loaded)
         builtIn = role.IsBuiltIn;
         selected = role.Permissions.ToHashSet();
         canEditRole = !builtIn && RoleRules.CanPassOn(held, selected);
-        canEditMembers = await Service.CanChangeMembersAsync(user, Id!);
+        membersIssue = await Service.MemberChangeIssueAsync(user, Id!);
     }
 
     private void Toggle(string permission, bool on)

@@ -21,7 +21,7 @@ Registration closes when the event starts or is full. You can cancel your regist
 3. Optionally limit the places and set a fee per participant.
 4. Select the responsible user.
 5. Select the resources the event uses and those it blocks, with all or some of their instances. A resource can be both, e.g. one printer used and a second one kept free.
-6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and a role that participants get on completion.
+6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and roles that participants get on completion; you and the responsible user must hold these roles.
 7. Save.
 
 ![Registration settings of an event](../images/screenshots/event-registration.png){ .screenshot }
@@ -42,4 +42,4 @@ Participants get emails on registration, removal, cancellation and changes of th
 
 ## Rules
 
-[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md).
+[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/event-registration-ui/spec.md).

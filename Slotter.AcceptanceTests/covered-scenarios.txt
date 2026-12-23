@@ -1,5 +1,6 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
+access-control: Administrator adds a member to a device role
 access-control: Administrator adds an administrator
 access-control: Catalog lists permissions
 access-control: Concurrent first accounts
@@ -8,6 +9,8 @@ access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
 access-control: Delete the last administrator's account
+access-control: Device role held
+access-control: Device role not held
 access-control: Duplicate name rejected
 access-control: Empty name rejected
 access-control: Existing installation
@@ -495,8 +498,12 @@ event-registration: Participant did not pass the quiz
 event-registration: Participant of a past event deleted
 event-registration: Reminder the day before
 event-registration: Required checkbox
+event-registration: Responsible user without the role
 event-registration: Restricted without role
 event-registration: Role with more permissions than the organizer
+event-registration: Role without permissions the organizer does not hold
+event-registration: Several completion roles
+event-registration: Several completion roles granted
 events: Actor deleted
 events: All instances used and some blocked
 events: Assigned by someone else
@@ -810,6 +817,7 @@ role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
 role-management-ui: Role in use
+role-management-ui: Role not held
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role

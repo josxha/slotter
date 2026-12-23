@@ -42,8 +42,8 @@ public interface IBackupUpgrade
     /// <summary>The version this step upgrades from; the result has version <c>FromVersion + 1</c>.</summary>
     int FromVersion { get; }
 
-    /// <summary>Rewrites a record; returns null to drop it.</summary>
-    BackupRecord? Upgrade(BackupRecord record);
+    /// <summary>Rewrites a record into zero or more records of the next version.</summary>
+    IEnumerable<BackupRecord> Upgrade(BackupRecord record);
 }
 
 /// <summary>
@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new BackupUpgradeV1()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -151,23 +151,24 @@ public static class BackupFormat
                     continue;
                 }
 
-                BackupRecord? record;
+                IEnumerable<BackupRecord> records;
                 try
                 {
                     var node = JsonNode.Parse(line)!.AsObject();
-                    record = new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject());
+                    records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
                 }
                 catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException)
                 {
                     throw Damaged();
                 }
 
-                for (var version = manifest.FormatVersion; version < CurrentVersion && record is not null; version++)
+                for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
                 {
-                    record = Upgrades.Single(u => u.FromVersion == version).Upgrade(record);
+                    var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                    records = records.SelectMany(upgrade.Upgrade).ToList();
                 }
 
-                if (record is not null)
+                foreach (var record in records)
                 {
                     yield return (section.Name, record);
                 }

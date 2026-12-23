@@ -1107,6 +1107,9 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Only administrators can change the members of this role.</value>
   </data>
+  <data name="Role_Members_RoleNotHeld" xml:space="preserve">
+    <value>Only members of this role can change its members, because devices use it.</value>
+  </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Event log</value>
   </data>
@@ -1846,6 +1849,9 @@ If it was not you, you can ignore this email.</value>
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>You can only change roles whose permissions you hold yourself.</value>
   </data>
+  <data name="Role_Err_RoleNotHeld" xml:space="preserve">
+    <value>Devices use this role: only its members can change who holds it.</value>
+  </data>
   <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
     <value>Permissions of the original role that you do not hold were not copied.</value>
   </data>
@@ -1991,7 +1997,7 @@ If it was not you, you can ignore this email.</value>
     <value>Roles</value>
   </data>
   <data name="User_Form_RolesHint" xml:space="preserve">
-    <value>Roles with permissions you do not hold cannot be changed.</value>
+    <value>Roles with permissions you do not hold, and roles of devices you do not hold yourself, cannot be changed.</value>
   </data>
   <data name="User_Form_Save" xml:space="preserve">
     <value>Save</value>
@@ -3140,7 +3146,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Who may register</value>
   </data>
   <data name="Event_Field_CompletionRole" xml:space="preserve">
-    <value>Role on completion</value>
+    <value>Roles on completion</value>
   </data>
   <data name="Event_Field_Questions" xml:space="preserve">
     <value>Registration questions</value>
@@ -3169,8 +3175,11 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
     <value>The administrator role cannot be granted on completion.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>You can only select a role whose permissions you hold.</value>
+  <data name="Event_Problem_CompletionRoleNotHeld" xml:space="preserve">
+    <value>You can only select roles you hold.</value>
+  </data>
+  <data name="Event_Problem_CompletionRoleNotHeldByResponsible" xml:space="preserve">
+    <value>The responsible person must hold every role on completion.</value>
   </data>
   <data name="Event_Problem_TooManyQuestions" xml:space="preserve">
     <value>At most {0} questions are allowed.</value>
@@ -3459,7 +3468,7 @@ this is a reminder of an event you registered for.
     <value>Only holders of selected roles can register</value>
   </data>
   <data name="Event_CompletionRoleHelp" xml:space="preserve">
-    <value>Participants get this role when you mark them as completed. Only roles whose permissions you hold.</value>
+    <value>Participants get these roles when you mark them as completed. Only roles you hold; the responsible person must hold them too.</value>
   </data>
   <data name="Event_Question_Label" xml:space="preserve">
     <value>Question</value>
@@ -3526,9 +3535,6 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Book_SendReminder_Help" xml:space="preserve">
     <value>Email {0} before the start.</value>
-  </data>
-  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>Completing adds the role of this event, but you do not hold all of its permissions.</value>
   </data>
   <data name="Permission_CleanUpData" xml:space="preserve">
     <value>Clean up data</value>
