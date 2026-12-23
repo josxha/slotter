@@ -38,6 +38,7 @@ nav = [
     "get-started/configuration.md",
     "get-started/email.md",
     "get-started/backups.md",
+    "get-started/privacy.md",
   ] },
   { "Contributing" = [
     "development/index.md",

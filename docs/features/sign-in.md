@@ -24,10 +24,14 @@ If the organization account is the only way to sign in, **Log in** leads straigh
 
 An email address belongs to at most one account, across all sign-in methods.
 
+## Legal notice, privacy policy and terms of use
+
+Operators can publish a legal notice, a privacy policy and terms of use. They are linked in the account menu on every page and on the sign-in and registration pages. If terms of use or a privacy policy are set, a new account accepts the terms and confirms the privacy policy with checkboxes before it is created: when registering, and on the first sign-in with LDAP or an organization account. Existing accounts are not asked.
+
 ## First administrator
 
 On a new installation, the first account becomes administrator. Create it yourself before others can register.
 
 ## Rules
 
-[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md).
+[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md), [legal documents spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-legal-documents/specs/legal-documents/spec.md).
