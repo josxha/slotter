@@ -64,6 +64,17 @@
     private IJSObjectReference? module;
     private bool loaded;
     private bool selectionSaved;
+    private string? ownValue;
+
+    protected override void OnParametersSet()
+    {
+        // New content from outside (language switch, save, reset): a saved caret position belongs to the old content.
+        if (Value != ownValue)
+        {
+            selectionSaved = false;
+            ownValue = Value;
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -123,7 +134,7 @@
 
     private async Task OnValueChanged(string html)
     {
-        Value = html;
+        Value = ownValue = html;
         await ValueChanged.InvokeAsync(html);
     }
 

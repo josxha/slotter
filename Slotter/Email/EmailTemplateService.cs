@@ -117,11 +117,11 @@ public sealed class EmailTemplateService(
         var offered = EmailPlaceholders.For(type);
         foreach (var (field, text) in new[] { (EmailTemplateFields.Subject, normalized.Subject), (EmailTemplateFields.Body, normalized.BodyHtml) })
         {
-            issues.AddRange(EmailHtml.PlaceholdersIn(text).Where(p => offered.All(o => o.Name != p))
+            issues.AddRange(EmailHtml.PlaceholdersIn(text, html: field == EmailTemplateFields.Body).Where(p => offered.All(o => o.Name != p))
                 .Select(p => new EmailTemplateIssue(EmailTemplateIssueCode.UnknownPlaceholder, field, p)));
         }
 
-        var used = EmailHtml.PlaceholdersIn(normalized.Subject).Concat(EmailHtml.PlaceholdersIn(normalized.BodyHtml)).ToHashSet();
+        var used = EmailHtml.PlaceholdersIn(normalized.Subject, html: false).Concat(EmailHtml.PlaceholdersIn(normalized.BodyHtml)).ToHashSet();
         issues.AddRange(offered.Where(p => p.Required && !used.Contains(p.Name))
             .Select(p => new EmailTemplateIssue(EmailTemplateIssueCode.MissingPlaceholder, EmailTemplateFields.Body, p.Name)));
         return (normalized, issues);

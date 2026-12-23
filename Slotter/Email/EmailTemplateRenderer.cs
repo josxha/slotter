@@ -30,8 +30,9 @@ public sealed class EmailTemplateRenderer(IStringLocalizer<AppStrings> localizer
         IReadOnlyDictionary<string, string> values, string actionUrl)
     {
         var all = new Dictionary<string, string>(values) { [EmailPlaceholders.ProductName] = ProductName };
-        var subject = EmailHtml.FillText(template.Subject, all);
-        var body = EmailHtml.FillHtml(template.BodyHtml, all);
+        var subject = EmailHtml.FillSubject(template.Subject, all);
+        // Sanitized before filling, so no placeholder sits in a link target, and after, for templates restored from a backup.
+        var body = EmailHtml.Sanitize(EmailHtml.FillHtml(EmailHtml.Sanitize(template.BodyHtml), all));
 
         var text = new StringBuilder(EmailHtml.ToText(body)).Append("\n\n");
         text.Append(template.ActionLabel).Append(": ").Append(actionUrl).Append('\n');

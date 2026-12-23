@@ -54,7 +54,7 @@ Defaults are converted once to HTML: blank-line paragraphs → `<p>`, single lin
 
 ### Sanitizing
 
-`HtmlSanitizer` (mganss, MIT) with an allowlist: `p br h1 h2 h3 strong b em i u s strike ul ol li blockquote a`; attribute `href` only on `a`, schemes `http https mailto`. Applied on save and again before the preview is rendered as markup, so stored and previewed HTML are the same.
+`HtmlSanitizer` (mganss, MIT) with an allowlist: `p div br h1 h2 h3 h4 h5 h6 strong b em i u s strike ul ol li blockquote a` (`div` because the editor writes it for line blocks); attribute `href` only on `a`, only absolute URLs with the schemes `http https mailto`, so relative targets and placeholders in a target are removed. Applied on save, and in the renderer before and after the placeholders are filled, so templates restored from a backup are checked too and preview and email are the same. Placeholder values in the subject are collapsed to one line.
 
 ### Permission and events
 

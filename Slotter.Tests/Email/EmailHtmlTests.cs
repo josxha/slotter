@@ -34,6 +34,53 @@ public sealed class EmailHtmlTests
     public void Supported_link_targets_are_kept(string href) =>
         Assert.Contains($"href=\"{href}\"", EmailHtml.Sanitize($"<a href=\"{href}\">x</a>"));
 
+    [Theory]
+    [InlineData("{RecipientName}")]
+    [InlineData("/admin")]
+    [InlineData("#top")]
+    [InlineData("example.org")]
+    public void Relative_and_placeholder_link_targets_are_removed(string href) =>
+        Assert.Equal("<p>Click</p>", EmailHtml.Sanitize($"<p><a href=\"{href}\">Click</a></p>"));
+
+    [Fact]
+    public void A_value_never_becomes_a_link_target()
+    {
+        var template = new EmailTemplateContent("Hi", "<p><a href=\"{RecipientName}\">Profile</a></p>", "Open");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string> { ["RecipientName"] = "javascript:alert(1)" }, "https://example.org/b");
+
+        Assert.Contains("<p>Profile</p>", mail.HtmlBody);
+        Assert.DoesNotContain("javascript", mail.HtmlBody);
+    }
+
+    [Fact]
+    public void Stored_bodies_are_sanitized_again_when_rendered()
+    {
+        var template = new EmailTemplateContent("Hi", "<p>Hello</p><script>alert(1)</script><a href=\"javascript:x()\">x</a>", "Open");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string>(), "https://example.org/b");
+
+        Assert.DoesNotContain("script", mail.HtmlBody);
+        Assert.DoesNotContain("javascript", mail.HtmlBody);
+    }
+
+    [Fact]
+    public void Values_in_the_subject_stay_on_one_line()
+    {
+        Assert.Equal("Booked: Laser cutter Total: 12.00",
+            EmailHtml.FillSubject("Booked: {Details}", new Dictionary<string, string> { ["Details"] = "Laser cutter\nTotal: 12.00\n" }));
+    }
+
+    [Fact]
+    public void Headings_of_every_level_are_kept() =>
+        Assert.Equal("<h4>Title</h4><p>Text</p>", EmailHtml.Sanitize("<h4>Title</h4><p>Text</p>"));
+
+    [Fact]
+    public void Placeholders_in_a_plain_subject_are_not_decoded() =>
+        Assert.Empty(EmailHtml.PlaceholdersIn("&#123;Code&#125;", html: false));
+
     [Fact]
     public void Default_text_becomes_encoded_paragraphs()
     {

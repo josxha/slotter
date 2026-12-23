@@ -130,8 +130,31 @@ else
 
     private bool IsDirty => loaded is not null && (subject != loaded.Subject || body != loaded.BodyHtml || actionLabel != loaded.ActionLabel);
 
-    private EmailMessage Preview => EmailTemplateRenderer.Render(new EmailRecipient("example@example.org"), type!,
-        new EmailTemplateContent(subject, EmailHtml.Sanitize(body), actionLabel), Service.GetExamples(type!, culture), ExampleUrl);
+    private (string Culture, string Subject, string Body, string ActionLabel)? previewInput;
+    private EmailMessage? preview;
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> examples = [];
+
+    /// <summary>The preview of the current input; rendered again only when the input changed, not on every render.</summary>
+    private EmailMessage Preview
+    {
+        get
+        {
+            var input = (culture, subject, body, actionLabel);
+            if (preview is null || previewInput != input)
+            {
+                if (!examples.TryGetValue(culture, out var values))
+                {
+                    examples[culture] = values = Service.GetExamples(type!, culture);
+                }
+
+                preview = EmailTemplateRenderer.Render(new EmailRecipient("example@example.org"), type!,
+                    new EmailTemplateContent(subject, body, actionLabel), values, ExampleUrl);
+                previewInput = input;
+            }
+
+            return preview;
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
