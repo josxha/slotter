@@ -1,3 +1,8 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: Built-in administrator role`
+- TO: `### Requirement: Built-in roles`
+
 ## MODIFIED Requirements
 
 ### Requirement: Role assignment
@@ -18,10 +23,17 @@ A role SHALL be assigned to zero or more users. A user SHALL hold zero or more r
 - **WHEN** a signed-in user holds no other role
 - **THEN** the user has exactly "Book resources"
 
-## ADDED Requirements
 
-### Requirement: Built-in role for signed-in users
-A role `Signed-in users` SHALL always exist. Every signed-in user SHALL hold it, including accounts created later; visitors who are not signed in SHALL NOT. It SHALL have no permission until one is granted. Its permissions SHALL be changed like those of other roles. Its name SHALL NOT be changed, it SHALL NOT be deleted, and members SHALL NOT be added to or removed from it.
+### Requirement: Built-in roles
+The roles `Administrator` and `Signed-in users` SHALL always exist. Their names SHALL NOT be changed and they SHALL NOT be deleted. `Administrator` SHALL hold every permission of the catalog, including permissions added later; its permissions SHALL NOT be changed. Every signed-in user SHALL hold `Signed-in users`, visitors who are not signed in SHALL NOT; it SHALL start without permissions, its permissions SHALL be changed like those of other roles, and members SHALL NOT be added or removed.
+
+#### Scenario: New permission
+- **WHEN** a release adds a permission to the catalog
+- **THEN** members of `Administrator` have it without any change to the role
+
+#### Scenario: Delete rejected
+- **WHEN** someone tries to delete or rename `Administrator`
+- **THEN** the change is rejected
 
 #### Scenario: Book without an assigned role
 - **GIVEN** `Signed-in users` holds "Book resources"
@@ -50,6 +62,6 @@ A role `Signed-in users` SHALL always exist. Every signed-in user SHALL hold it,
 - **WHEN** a visitor who is not signed in opens `/bookings`
 - **THEN** the sign-in page is shown
 
-#### Scenario: Change rejected
+#### Scenario: Changes to the role for signed-in users rejected
 - **WHEN** someone tries to delete or rename `Signed-in users`, or to add or remove a member
 - **THEN** the change is rejected

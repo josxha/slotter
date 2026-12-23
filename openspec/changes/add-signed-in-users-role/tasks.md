@@ -2,9 +2,10 @@
 
 ## 1. Role and permissions
 
-- [ ] 1.1 Add `Roles.SignedInUsers`, `ApplicationDbContext.SignedInUsersRoleId`, seed data and migration `AddSignedInUsersRole` (renames a conflicting custom role); verify with a migration test on a database that has a role named `Signed-in users`
-- [ ] 1.2 Add `UserRoleQueries` (role ids of a user incl. the new role) and use it in `PermissionStore`; verify with `PermissionStoreTests` (no assigned role, union, administrator unchanged)
-- [ ] 1.3 `RoleRules`/`RoleService`: built-in for both roles, no rename, delete, copy, member add/remove for the new role, permission changes allowed with the pass-on rule; verify with `RoleServiceTests`
+- [ ] 1.1 Add `BuiltInRoles` (id, name, `HoldsAllPermissions`, `ImplicitMembers`) and replace every `NormalizedAdministrator` name check with it; verify with the existing administrator tests and a grep that finds `NormalizedAdministrator` only in `BuiltInRoles`
+- [ ] 1.2 Add `ApplicationDbContext.SignedInUsersRoleId`, seed data and migration `AddSignedInUsersRole` (renames a conflicting custom role); verify with a migration test on a database that has a role named `Signed-in users`
+- [ ] 1.3 Add `UserRoleQueries` (role ids of a user incl. the new role) and use it in `PermissionStore`; verify with `PermissionStoreTests` (no assigned role, union, administrator unchanged)
+- [ ] 1.4 `RoleRules`/`RoleService` use the flags of `BuiltInRoles`, no rename, delete, copy, member add/remove for the new role, permission changes allowed with the pass-on rule; verify with `RoleServiceTests`
 
 ## 2. Role holders in features
 

@@ -28,9 +28,17 @@ Deactivated accounts cannot sign in, so they need no exception.
 
 A `UserRoleQueries` extension on `ApplicationDbContext` returns a user's role ids (`UserRoles` plus `SignedInUsersRoleId`) as `IQueryable<string>`. All services that read `UserRoles` for one user switch to it. `PermissionStore` adds the role's claims to the union. Queries "all holders of role X" (announcement emails, role member count) treat `SignedInUsersRoleId` as "all accounts".
 
-### Built-in checks
+### One definition of built-in roles
 
-`RoleRules.IsBuiltIn` keeps meaning "name read-only, not deletable, not copyable" and becomes true for both roles. New `RoleRules.HasImplicitMembers` (signed-in role only) blocks member add/remove, the role selection in the user form and the completion role. Permission changes keep the existing pass-on rule (`CanPassOn`). Checks use the role id, not the name.
+`BuiltInRoles` lists both roles, each with its fixed id, name and two flags: `HoldsAllPermissions` (`Administrator`) and `ImplicitMembers` (`Signed-in users`). It replaces the name comparisons with `Roles.NormalizedAdministrator` (about 33 places, among them `PermissionStore`, `RoleService`, `RoleRules`, `AdministratorQueries`, `SlotterUserManager`, event, backup and cleanup services) with checks by id:
+
+- built in → name read-only, not deletable, not copyable, listed first;
+- `HoldsAllPermissions` → permissions read-only, every catalog permission, booking access and option values always allowed;
+- `ImplicitMembers` → no member add/remove, not in the user form role selection, not a completion role.
+
+Rules that only concern administrators (at least one active administrator, admin-only account changes) keep using the administrator id. Permission changes keep the existing pass-on rule (`CanPassOn`).
+
+Alternative: keep `Administrator` as is and add a second set of special cases for the new role. Rejected: doubles the name checks and lets the two roles drift.
 
 ### Name
 
@@ -38,6 +46,7 @@ Stored and shown as `Signed-in users`, not translated, like `Administrator`. The
 
 ## Risks / Trade-offs
 
+- [A name check of `Administrator` is missed while moving to `BuiltInRoles`] → grep for `NormalizedAdministrator` must find only `BuiltInRoles`; existing administrator tests stay unchanged and must pass.
 - [A service keeps reading `UserRoles` directly and misses the role] → grep for `UserRoles` in review; tests per affected service (resource access, option values, role schedules, registration access, announcements).
 - [An existing installation already has a custom role named `Signed-in users`] → the migration renames it to `Signed-in users (custom)` before seeding, so the unique index holds.
 - [Granting a management permission to everyone by mistake] → only users holding that permission can grant it; the role form shows the hint that every signed-in user holds the role.

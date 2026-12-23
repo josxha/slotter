@@ -14,7 +14,7 @@ Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, w
 - **THEN** `Signed-in users` is listed second with "all signed-in users" and "Book resources"
 
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator` the name and permissions SHALL be shown read-only. For `Signed-in users` the name SHALL be shown read-only.
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. The name of a built-in role (see access-control, "Built-in roles") SHALL be shown read-only, and for `Administrator` also its permissions.
 
 #### Scenario: Create a role
 - **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
@@ -71,7 +71,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** a hint states that every signed-in user holds the role and no member list, search or remove action is shown
 
 ### Requirement: Delete a role from the UI
-An authorized user SHALL delete a role other than `Administrator` and `Signed-in users` only after confirming a dialog that states the number of members who lose the role. `Administrator` and `Signed-in users` SHALL offer no delete action. A rejection because resources, role schedules, option values or events use the role (see access-control, "Delete a role") SHALL be shown with their names.
+An authorized user SHALL delete a role that is not built in only after confirming a dialog that states the number of members who lose the role. Built-in roles SHALL offer no delete action. A rejection because resources, role schedules, option values or events use the role (see access-control, "Delete a role") SHALL be shown with their names.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "Student assistant" (3 members) and confirms the dialog stating 3 members
@@ -91,7 +91,7 @@ An authorized user SHALL delete a role other than `Administrator` and `Signed-in
 - **THEN** `Administrator` and `Signed-in users` offer no delete action
 
 ### Requirement: Localized role pages
-All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The role names `Administrator` and `Signed-in users` SHALL be shown as stored, not translated.
+All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The names of built-in roles SHALL be shown as stored, not translated.
 
 #### Scenario: German UI
 - **GIVEN** the UI language is German
