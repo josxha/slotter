@@ -5,8 +5,8 @@
 
 ## 2. Services
 
-- [ ] 2.1 `EventService`: `CompletionRoleIds` in input and details; check only newly added roles; save the set; verify in `EventRegistrationServiceTests` ("Several completion roles", "Role with more permissions than the organizer").
-- [ ] 2.2 `EventRegistrationService`: grant every missing completion role, reject the mark if the actor lacks a permission of any of them; verify in `EventRegistrationServiceTests` ("Several completion roles granted", "One of several roles with permissions the organizer lacks").
+- [ ] 2.1 `EventService`: `CompletionRoleIds` in input and details; newly added roles must be held by actor and responsible user, all roles on a responsible change; role choices by membership; save the set; verify in `EventRegistrationServiceTests` ("Several completion roles", "Role without permissions the organizer does not hold", "Responsible user without the role").
+- [ ] 2.2 `EventRegistrationService`: grant every missing completion role, reject the mark if the actor does not hold any of them (`CompletionRoleNotHeld`, en/de); verify in `EventRegistrationServiceTests` ("Several completion roles granted", "One of several completion roles the organizer does not hold").
 - [ ] 2.3 `RoleService` role usage and `EventHistory` read the join table; verify in `RoleServiceTests` and history tests ("Role used by an ended event").
 
 ## 3. UI
@@ -15,7 +15,7 @@
 
 ## 4. Acceptance tests
 
-- [ ] 4.1 Update step bindings for reworded steps ("message at the completion roles", "completion roles and the questions are not shown", "no longer has … as completion role"); bind the three new scenarios; update `covered-scenarios.txt`.
+- [ ] 4.1 Update step bindings for reworded steps and changed givens (organizer holds the completion role) ("message at the completion roles", "completion roles and the questions are not shown", "no longer has … as completion role"); bind the new scenarios; update `covered-scenarios.txt`.
 
 ## 5. Docs
 
