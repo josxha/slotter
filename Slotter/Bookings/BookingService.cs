@@ -309,7 +309,7 @@ public sealed partial class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, loaded))
+            if (loaded is null || !MaySee(who, await UserOfAsync(db, loaded, ct)))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
@@ -352,7 +352,7 @@ public sealed partial class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, loaded))
+            if (loaded is null || !MaySee(who, await UserOfAsync(db, loaded, ct)))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
@@ -416,11 +416,11 @@ public sealed partial class BookingService(
 
     /// <summary>
     /// Brings the bookings of event <paramref name="eventId"/> in line with <paramref name="counts"/> (resource id to number of used
-    /// instances) in the caller's transaction: kept bookings get the interval and <paramref name="userId"/>, surplus bookings are
+    /// instances) in the caller's transaction: kept bookings get the interval and no user (event bookings are for no user), surplus bookings are
     /// cancelled, missing ones are added with price 0 and without reminder. Each change gets a history entry; nothing is recorded or
     /// emailed. Returns the active bookings; the caller saves and commits.
     /// </summary>
-    internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string? userId, string actorId,
+    internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string actorId,
         DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct)
     {
         var existing = await db.Bookings
@@ -443,7 +443,7 @@ public sealed partial class BookingService(
             }
 
             active.Add(booking);
-            if (booking.Start == start && booking.End == end && booking.UserId == userId)
+            if (booking.Start == start && booking.End == end && booking.UserId is null)
             {
                 continue;
             }
@@ -454,7 +454,7 @@ public sealed partial class BookingService(
                 booking.ScheduledAt = clock.Now;
             }
 
-            (booking.Start, booking.End, booking.UserId) = (start, end, userId);
+            (booking.Start, booking.End, booking.UserId) = (start, end, null);
             booking.ChangedAt = clock.UtcNow;
             booking.ChangedById = actorId;
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed,
@@ -470,7 +470,6 @@ public sealed partial class BookingService(
             {
                 added.Add(new Booking
                 {
-                    UserId = userId,
                     BookedById = actorId,
                     Start = start,
                     End = end,
@@ -586,7 +585,8 @@ public sealed partial class BookingService(
             .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == id, ct);
-        if (booking is null || !MaySee(who, booking))
+        var userOf = booking is null ? null : await UserOfAsync(db, booking, ct);
+        if (booking is null || !MaySee(who, userOf))
         {
             return null;
         }
@@ -614,7 +614,7 @@ public sealed partial class BookingService(
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
             link,
-            await CompletionAsync(db, who, booking, ct),
+            await CompletionAsync(db, who, booking, userOf, ct),
             booking.Total > 0
                 ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""))
                 : null,
@@ -923,7 +923,7 @@ public sealed partial class BookingService(
         var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
-        if (booking is null || !MaySee(who, booking))
+        if (booking is null || !MaySee(who, await UserOfAsync(db, booking, ct)))
         {
             return (null, new(BookingProblemCode.BookingNotFound));
         }
@@ -1186,9 +1186,20 @@ public sealed partial class BookingService(
             admin || await permissions.HasPermissionAsync(userId, Permissions.CompleteBookings, ct));
     }
 
-    /// <summary>The user the booking is for, holders of "view bookings" or "complete bookings" and administrators.</summary>
-    private static bool MaySee(BookingActor actor, Booking booking) =>
-        actor.MayViewAll || actor.MayComplete || booking.UserId == actor.UserId;
+    /// <summary>
+    /// The user the booking is for (see <see cref="UserOfAsync"/>), holders of "view bookings" or "complete bookings" and administrators.
+    /// </summary>
+    private static bool MaySee(BookingActor actor, string? userId) =>
+        actor.MayViewAll || actor.MayComplete || (userId is not null && userId == actor.UserId);
+
+    /// <summary>
+    /// The user the booking is for; for bookings of events, which are for no user, the event's responsible user, who opens them and gives
+    /// the feedback for the user.
+    /// </summary>
+    private static async Task<string?> UserOfAsync(ApplicationDbContext db, Booking booking, CancellationToken ct) =>
+        booking.EventId is { } eventId
+            ? await db.Events.Where(e => e.Id == eventId).Select(e => e.ResponsibleUserId).FirstOrDefaultAsync(ct)
+            : booking.UserId;
 
     private BookingChange Entry(int bookingId, string actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
         new() { BookingId = bookingId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields ?? [] };

@@ -38,8 +38,8 @@ Changing an event updates its bookings and blocks and informs the participants o
 
 ## Emails
 
-Participants get emails on registration, removal, cancellation and changes of the period, and a reminder before the start. The responsible user is informed about new registrations and cancellations.
+Participants get emails on registration, removal, cancellation and changes of the period, and a reminder before the start. The responsible user is informed about new registrations and cancellations, and sees the event on their home page.
 
 ## Rules
 
-[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md).
+[Events spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md).

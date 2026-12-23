@@ -6,7 +6,7 @@ The home page is the starting point for everyone.
 
 - Shortcuts to book a resource, open the booking calendar and see the events.
 - [Announcements](announcements.md) for you.
-- **Next 4 weeks**: your bookings, the events you are registered for and the events you may still register for, grouped by day. Each entry opens the booking or the event.
+- **Next 4 weeks**: your bookings, the events you are responsible for, the events you are registered for and the events you may still register for, grouped by day. Each entry opens the booking or the event.
 
 ## Not signed in
 
@@ -15,4 +15,4 @@ The home page is the starting point for everyone.
 
 ## Rules
 
-[Home page spec](https://github.com/josxha/slotter/blob/main/openspec/specs/home-page/spec.md).
+[Home page spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/home-page/spec.md).

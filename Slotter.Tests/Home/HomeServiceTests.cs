@@ -84,16 +84,31 @@ public sealed class HomeServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Responsible_user_sees_the_event_once_as_booking()
+    public async Task Responsible_user_sees_the_event_once_as_responsible()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
-        await CreateEventAsync("Laser introduction", At(Monday.AddDays(3), "16:00"), new EventRegistrationInput(true),
-            resources: new EventResourceInput(laser, EventResourceMode.Use, null));
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 2);
+        var intro = await CreateEventAsync("Laser introduction", At(Monday.AddDays(3), "16:00"), new EventRegistrationInput(true),
+            resources: new EventResourceInput(laser, EventResourceMode.Use, 2));
+        await CreateEventAsync("Staff meeting", At(Monday.AddDays(4), "16:00"), new EventRegistrationInput(false));
+        Assert.True((await _registrations.RegisterAsync(P(Assistant), intro, new Dictionary<string, string?>(), true)).Succeeded);
 
-        var item = Assert.Single((await _home.GetAgendaAsync(P(Assistant))).SelectMany(d => d.Items));
+        var items = (await _home.GetAgendaAsync(P(Assistant))).SelectMany(d => d.Items).ToList();
 
-        Assert.Equal(("Laser introduction", AgendaKind.Booking, "Laser cutter"), (item.Title, item.Kind, item.Detail));
+        Assert.Equal([("Laser introduction", AgendaKind.Responsible, $"events/{intro}", (int?)4), ("Staff meeting", AgendaKind.Responsible, items[1].Link, 5)],
+            items.Select(i => (i.Title, i.Kind, i.Link, i.FreePlaces)));
+    }
+
+    [Fact]
+    public async Task Cancelled_and_ended_events_of_the_responsible_user_are_not_listed()
+    {
+        await InitAsync();
+        await CreateEventAsync("Morning session", At(Monday, "10:00"), new EventRegistrationInput(false));
+        var cancelled = await CreateEventAsync("Cancelled session", At(Monday.AddDays(2), "10:00"), new EventRegistrationInput(false));
+        Assert.True((await _events.CancelAsync(Admin, cancelled, (await _events.GetAsync(Admin, cancelled))!.ChangedAt, "Ill")).Succeeded);
+        F.Time.SetLocal(At(Monday, "12:00"));
+
+        Assert.Empty(await _home.GetAgendaAsync(P(Assistant)));
     }
 
     [Fact]

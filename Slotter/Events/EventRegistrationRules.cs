@@ -43,11 +43,13 @@ public sealed record RegistrationEventState(
 
 /// <summary>The acting user as the registration rules see them.</summary>
 /// <param name="Registration">Status of the user's registration for the event; null if none.</param>
+/// <param name="IsResponsible">The user is the event's responsible user.</param>
 public sealed record RegistrationUserState(
     IReadOnlySet<string> RoleIds,
     bool IsAdministrator,
     bool CanManageEvents,
-    EventRegistrationStatus? Registration);
+    EventRegistrationStatus? Registration,
+    bool IsResponsible = false);
 
 /// <summary>Who may view, register, cancel and complete; free of EF Core and UI so it can be unit-tested.</summary>
 public static class EventRegistrationRules
@@ -57,11 +59,12 @@ public static class EventRegistrationRules
         user.IsAdministrator || ev.Access == EventRegistrationAccess.AllUsers || ev.AccessRoleIds.Overlaps(user.RoleIds);
 
     /// <summary>
-    /// Managers; users with a registration of any status; users who may register apart from places and start (scheduled, registration
+    /// Managers; the responsible user; users with a registration of any status; users who may register apart from places and start (scheduled, registration
     /// on, access).
     /// </summary>
     public static bool CanView(RegistrationEventState ev, RegistrationUserState user) =>
         user.CanManageEvents
+        || user.IsResponsible
         || user.Registration is not null
         || (ev.Status == EventStatus.Scheduled && ev.RegistrationEnabled && HasAccess(ev, user));
 

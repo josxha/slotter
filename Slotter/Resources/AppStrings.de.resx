@@ -3884,6 +3884,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Booking" xml:space="preserve">
     <value>Buchung</value>
   </data>
+  <data name="Home_Kind_Responsible" xml:space="preserve">
+    <value>Verantwortlich</value>
+  </data>
   <data name="Home_Kind_Registered" xml:space="preserve">
     <value>Angemeldet</value>
   </data>

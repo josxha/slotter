@@ -9,21 +9,23 @@ public sealed class HomeService(BookingService bookings, EventRegistrationServic
 {
     /// <summary>
     /// Bookings and events of <paramref name="user"/> in the next <see cref="HomeAgenda.Days"/> days, by day. Open events are those without own
-    /// registration that have not started. An event the user holds a booking for (as responsible) is listed only as that booking.
+    /// registration that have not started. An event the user is responsible for is listed once, as responsible.
     /// </summary>
     public async Task<List<AgendaDay>> GetAgendaAsync(ClaimsPrincipal user, CancellationToken ct = default)
     {
         var now = clock.Now;
         var today = DateOnly.FromDateTime(now);
-        var mine = await bookings.GetMineAsync(user, includeCancelled: false, HomeAgenda.Until(now), ct);
-        var booked = mine.Where(b => b.Event is not null).Select(b => b.Event!.Id).ToHashSet();
-        var items = mine
-            .Select(b => new AgendaItem(AgendaKind.Booking, b.Event?.Name ?? b.Resource, b.Start, b.End, $"bookings/{b.Id}",
-                b.Event is null ? null : b.Resource))
+        var until = HomeAgenda.Until(now);
+        var items = (await bookings.GetMineAsync(user, includeCancelled: false, until, ct))
+            .Select(b => new AgendaItem(AgendaKind.Booking, b.Resource, b.Start, b.End, $"bookings/{b.Id}"))
             .ToList();
+        var responsible = await events.GetResponsibleAsync(user, until, ct);
+        items.AddRange(responsible.Select(e => new AgendaItem(AgendaKind.Responsible, e.Name, e.Start, e.End, $"events/{e.Id}",
+            FreePlaces: e.FreePlaces)));
+        var listed = responsible.Select(e => e.Id).ToHashSet();
         var overview = await events.GetOverviewAsync(user, new EventOverviewFilter(today, today.AddDays(HomeAgenda.Days - 1)), ct);
         items.AddRange(overview
-            .Where(e => !booked.Contains(e.Id)
+            .Where(e => !listed.Contains(e.Id)
                         && (e.Registration == EventRegistrationStatus.Registered || (e.Registration is null && e.Start > now)))
             .Select(e => new AgendaItem(e.Registration is null ? AgendaKind.Open : AgendaKind.Registered, e.Name, e.Start, e.End, $"events/{e.Id}",
                 FreePlaces: e.Registration is null ? e.FreePlaces : null)));

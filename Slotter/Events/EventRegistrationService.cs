@@ -177,6 +177,30 @@ public sealed class EventRegistrationService(
     }
 
     /// <summary>
+    /// Scheduled events <paramref name="actor"/> is responsible for that have not ended and start before <paramref name="until"/>, by start;
+    /// <see cref="EventOverviewItem.Registration"/> is the user's own registration status.
+    /// </summary>
+    public async Task<List<EventOverviewItem>> GetResponsibleAsync(ClaimsPrincipal actor, DateTime until, CancellationToken ct = default)
+    {
+        if (UserIdOf(actor) is not { } userId)
+        {
+            return [];
+        }
+
+        var now = clock.Now;
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var list = await db.Events.AsNoTracking()
+            .Where(e => e.Status == EventStatus.Scheduled && e.ResponsibleUserId == userId && e.End > now && e.Start < until)
+            .OrderBy(e => e.Start).ThenBy(e => e.Id).ToListAsync(ct);
+        var ids = list.Select(e => e.Id).ToList();
+        var counts = await ActiveCountsAsync(db, ids, ct);
+        var own = await db.EventRegistrations.AsNoTracking().Where(r => r.UserId == userId && ids.Contains(r.EventId))
+            .ToDictionaryAsync(r => r.EventId, r => r.Status, ct);
+        return list.Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
+            EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), own.TryGetValue(e.Id, out var s) ? s : null)).ToList();
+    }
+
+    /// <summary>
     /// Scheduled events open to all signed-in users with registration on that start after now and before <paramref name="until"/>, by
     /// start; shown to visitors who are not signed in.
     /// </summary>
@@ -210,7 +234,7 @@ public sealed class EventRegistrationService(
         }
 
         var own = await db.EventRegistrations.AsNoTracking().FirstOrDefaultAsync(r => r.EventId == id && r.UserId == userId, ct);
-        var user = await UserStateAsync(db, userId, own?.Status, ct);
+        var user = await UserStateAsync(db, userId, own?.Status, ct) with { IsResponsible = ev.ResponsibleUserId == userId };
         var active = (await ActiveCountsAsync(db, [id], ct)).GetValueOrDefault(id);
         var state = State(ev, active);
         if (!EventRegistrationRules.CanView(state, user))
@@ -247,7 +271,8 @@ public sealed class EventRegistrationService(
         var list = await db.Events.AsNoTracking().Include(e => e.RegistrationRoles).Where(e => eventIds.Contains(e.Id)).ToListAsync(ct);
         var own = await db.EventRegistrations.AsNoTracking().Where(r => r.UserId == userId && eventIds.Contains(r.EventId))
             .ToDictionaryAsync(r => r.EventId, r => r.Status, ct);
-        return list.Where(e => EventRegistrationRules.CanView(State(e, 0), user with { Registration = own.TryGetValue(e.Id, out var s) ? s : null }))
+        return list.Where(e => EventRegistrationRules.CanView(State(e, 0),
+                user with { Registration = own.TryGetValue(e.Id, out var s) ? s : null, IsResponsible = e.ResponsibleUserId == userId }))
             .Select(e => e.Id).ToHashSet();
     }
 
@@ -277,7 +302,7 @@ public sealed class EventRegistrationService(
             }
 
             var existing = await db.EventRegistrations.FirstOrDefaultAsync(r => r.EventId == id && r.UserId == userId, ct);
-            var user = await UserStateAsync(db, userId, existing?.Status, ct);
+            var user = await UserStateAsync(db, userId, existing?.Status, ct) with { IsResponsible = loaded.ResponsibleUserId == userId };
             var state = State(loaded, (await ActiveCountsAsync(db, [id], ct)).GetValueOrDefault(id));
             if (!EventRegistrationRules.CanView(state, user))
             {

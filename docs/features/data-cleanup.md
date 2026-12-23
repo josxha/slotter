@@ -18,4 +18,4 @@ Each section has its own date; only records before that date are affected:
 
 ## Rules
 
-[Data cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup-ui/spec.md).
+[Data cleanup spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/data-cleanup/spec.md), [data cleanup UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/data-cleanup-ui/spec.md).
