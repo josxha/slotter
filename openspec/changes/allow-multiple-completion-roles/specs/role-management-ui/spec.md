@@ -26,7 +26,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
 
 #### Scenario: Role not held
-- **GIVEN** a user who holds "Manage roles" but not "Plotter" and is not a member of `Administrator`
+- **GIVEN** "Plotter" is restricted to role "Plotter" and a user holds "Manage roles" but not "Plotter" and is not a member of `Administrator`
 - **WHEN** the user opens "Plotter"
 - **THEN** the members are listed without add and remove actions and a hint states that only members of the role can change them
 

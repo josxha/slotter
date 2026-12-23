@@ -5,7 +5,8 @@ An event can grant only one role on completion. When an introduction qualifies p
 ## What Changes
 
 - An event with registration on has zero or more completion roles instead of at most one.
-- Only holders of a role pass it on. Holding the same permissions through other roles no longer counts, because roles without permissions still grant access to resources and role schedules. This applies to completion roles and to adding or removing role members on the role and user pages. Members of `Administrator` still manage the members of every role (otherwise nobody could add the first member of a new role); creating a role, changing its permissions and deleting it keep the permission rule.
+- Completion roles: only holders pass them on. Holding the same permissions through other roles does not count, because roles without permissions still grant access to resources and role schedules.
+- Role and user pages: the permission rule stays (no admin escalation, machine roles can be granted manually). In addition, members of roles used by resources (booking access, role schedule) or option values are changed only by holders of the role or members of `Administrator`.
 - Saving checks each newly added completion role: not `Administrator`, held by the acting user and by the event's responsible user. A new responsible user must hold all completion roles.
 - Marking a participant as completed adds every completion role they do not hold yet. The acting user does not need to hold these roles; they were checked when the event was saved.
 - Removing the completion mark keeps all roles (unchanged).
@@ -22,10 +23,10 @@ None.
 
 - `event-registration`: "Registration settings", "Completion role", "Event changes and registrations" and "Completion" change from one completion role to several; passing on requires holding the role.
 - `event-registration-ui`: "Registration settings in the event form" offers several completion roles, only roles the user holds.
-- `access-control`: "Delete a role" refers to completion roles; an ended event loses only the deleted role. "Administrator membership changed by administrators only": member changes require holding the role or `Administrator`.
-- `user-management`: "Role assignment on accounts" uses the membership rule.
-- `user-management-ui`: "Create form" offers only roles the user holds.
-- `role-management-ui`: "Manage members of a role" hides member actions for roles the user may not change.
+- `access-control`: "Delete a role" refers to completion roles; an ended event loses only the deleted role. New requirement "Members of device roles": member changes of roles used by resources or option values also require holding the role or `Administrator`.
+- `user-management`: "Role assignment on accounts" refers to the combined rule.
+- `user-management-ui`: "Create form" offers only roles whose members the user may change.
+- `role-management-ui`: "Manage members of a role" hides member actions for device roles the user does not hold.
 
 ## Impact
 

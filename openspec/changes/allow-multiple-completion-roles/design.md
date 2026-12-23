@@ -19,7 +19,8 @@
 - **Join table `EventCompletionRoles` (EventId, RoleId)**, mirroring `EventRegistrationRoles`: key on both columns, cascade on event and role delete. Cascade on role delete replaces `SetNull`: deleting a role allowed by `RoleService` (no upcoming event uses it) drops it from ended events. Alternative (array column of role ids) rejected: no foreign key, so deleted roles would remain.
 - **Migration** creates the table, copies non-null `CompletionRoleId` values with one `INSERT … SELECT` (`migrationBuilder.Sql`; EF has no data-copy operation), then drops the column. Down copies one role per event back.
 - **Input and read model:** `EventRegistrationInput.CompletionRoleIds` and `EventDetails.CompletionRoleIds` (lists) replace the single id. Duplicates and blanks are removed before validation.
-- **Membership instead of permissions:** passing on a role (completion roles, member changes in `RoleService` and the user form) checks `UserRoles` membership of the role, not `RoleRules.CanPassOn` on permissions. A shared `RoleRules.CanManageMembers(heldRoleIds, isAdministrator, roleId)` serves services and pages. Members of `Administrator` may change members of every role; they may not pass on a completion role they do not hold (Joscha). Creating roles, changing permissions and deleting keep `CanPassOn`. Rejection message for member changes: "you do not hold this role".
+- **Membership for completion roles:** passing on a completion role checks `UserRoles` membership, not `RoleRules.CanPassOn`. Administrators need membership too (Joscha).
+- **Member changes on role and user pages:** `RoleRules.CanPassOn` stays. Additionally, for roles used by a resource (`ResourceRoles`, role schedules) or an option value, the actor must hold the role or be a member of `Administrator`. One helper in `RoleService` (`CanChangeMembersAsync`) serves `RoleService`, `UserAdminService` and both pages. Rejection message: "you do not hold this role". Roles used only by events are not included (not asked for).
 - **Save check:** roles not in the stored set are checked against actor and responsible user (exists, not `Administrator`, both hold it). If the responsible user changes, all roles are checked against the new one. All problems use field `EventFields.CompletionRole`, so the form shows them at the selection. `CompletionRoleMissingPermissions` becomes `CompletionRoleNotHeld` (en/de messages for the actor and for the responsible user).
 - **Completion:** in the same transaction, add the event's completion roles the participant lacks; no check of the actor's roles or permissions. `RegistrationProblemCode.CompletionRoleMissingPermissions` and its resx entry are removed. One `MemberAdded` business event per added role, as today for one.
 - **History:** the `CompletionRole` field lists role names sorted, like registration roles.
@@ -30,7 +31,8 @@
 
 - [Upgrade interface change] → No upgrade steps exist yet; cover the step with a test restoring a v1 file with a completion role.
 - [Organizers with "Manage events" grant roles they do not hold when marking] → Intended: the roles were checked against creator and responsible user when saving.
-- [Existing role managers lose member actions for roles they do not hold] → Intended; administrators add them to the roles they manage.
+- [Role managers lose member actions for device roles they do not hold] → Intended; administrators add them to those roles.
+- [A role becomes a device role later] → The check reads current usage at the time of the change.
 - [Administrators hold no other roles by default, so they cannot pass on roles they are not members of] → Intended by the membership rule; they add themselves to the role first.
 
 ## Migration Plan
