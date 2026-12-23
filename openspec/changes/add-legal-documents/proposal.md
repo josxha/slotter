@@ -8,7 +8,8 @@ Operators who run Slotter publicly often must show a legal notice, a privacy pol
 - Documents given as a file get their own public pages `/privacy-policy` and `/terms-of-use`. Raw HTML is not rendered; links are limited to `http`, `https` and `mailto`.
 - The user menu lists the configured documents on every page, for visitors and signed-in users.
 - The sign-in and registration pages show the links on the page.
-- Registration of local accounts: with terms configured, an unchecked "I accept the terms of use" checkbox is required; with a privacy policy configured, an unchecked "I have read the privacy policy" checkbox is required. Both times are stored. LDAP and OIDC sign-in are unchanged.
+- Registration of local accounts: with terms configured, an unchecked "I accept the terms of use" checkbox is required; with a privacy policy configured, an unchecked "I have read the privacy policy" checkbox is required. Both times are stored.
+- First OIDC sign-in without an account: a confirmation page with the same checkboxes comes before the account is created. Linked OIDC accounts, LDAP and administrator-created accounts are not asked.
 - The personal data download includes both times.
 - New docs page for operators: which personal data Slotter processes, for what, where, how long, who receives it, and which tools support data subject rights; written against the GDPR and German law (DDG, TDDDG). States that it is not legal advice.
 
@@ -21,6 +22,7 @@ Operators who run Slotter publicly often must show a legal notice, a privacy pol
 ### Modified Capabilities
 
 - `app-layout`: "User menu" lists the configured legal documents.
+- `oidc-sign-in`: new requirement "Legal documents on first sign-in"; "Account creation on first sign-in" waits for it.
 - `local-accounts`: new requirements "Accept the terms of use at registration" and "Confirm the privacy policy at registration"; "Personal data" includes both times.
 
 ## Impact

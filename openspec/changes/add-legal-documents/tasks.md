@@ -13,11 +13,12 @@
 
 - [ ] 3.1 Add `ApplicationUser.TermsAcceptedAt` and `PrivacyPolicyConfirmedAt` (`[PersonalData]`) and migration `AddLegalConfirmations`; check the backup writer and restore handle the column. Verify: full `dotnet test Slotter.Tests` (model change); `BackupTests` round trip.
 - [ ] 3.2 `Register.razor`: terms and privacy policy checkboxes (each required when its document is configured, error at the checkbox, no account or email without it), store both times. Verify: `RegistrationPrivacyTests`/new `RegistrationTermsTests` with `SlotterWebFactory`.
-- [ ] 3.3 Personal data download contains both times. Verify: test of the download JSON.
+- [ ] 3.3 OIDC first sign-in: `ExternalLogin.razor` redirects unlinked subjects to `/account/confirm-legal-documents` when documents are configured; the page creates the account with both times after the checkboxes and signs in; shared `LegalConfirmations` component. Verify: `OidcSignInTests` (no account before confirming, account with times after, linked account not asked, expired external cookie → sign-in page).
+- [ ] 3.4 Personal data download contains both times. Verify: test of the download JSON.
 
 ## 4. Acceptance tests
 
-- [ ] 4.1 Bind the new scenarios of `legal-documents`, `app-layout` and `local-accounts` (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
+- [ ] 4.1 Bind the new scenarios of `legal-documents`, `app-layout`, `local-accounts` and `oidc-sign-in` (test provider) (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
 
 ## 5. Docs
 

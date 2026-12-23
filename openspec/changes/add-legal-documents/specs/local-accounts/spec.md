@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Accept the terms of use at registration
-When terms of use are configured (see legal-documents), registration SHALL show an unchecked checkbox "I accept the terms of use" with a link to them. Registration without the checkbox SHALL fail with a message at the checkbox and SHALL NOT create an account or send an email. Slotter SHALL store when the account accepted. Accounts created otherwise (administrators, LDAP, OIDC) SHALL have no acceptance time.
+When terms of use are configured (see legal-documents), registration SHALL show an unchecked checkbox "I accept the terms of use" with a link to them. Registration without the checkbox SHALL fail with a message at the checkbox and SHALL NOT create an account or send an email. Slotter SHALL store when the account accepted. Accounts created by administrators or through LDAP SHALL have no acceptance time; OIDC see oidc-sign-in.
 
 #### Scenario: Register without accepting
 - **GIVEN** terms of use are configured
@@ -19,7 +19,7 @@ When terms of use are configured (see legal-documents), registration SHALL show 
 - **THEN** an account "anna@example.org" exists without a time of acceptance or confirmation
 
 ### Requirement: Confirm the privacy policy at registration
-When a privacy policy is configured (see legal-documents), registration SHALL show an unchecked checkbox "I have read the privacy policy" with a link to it. Registration without the checkbox SHALL fail with a message at the checkbox and SHALL NOT create an account or send an email. Slotter SHALL store when the account confirmed. Accounts created otherwise (administrators, LDAP, OIDC) SHALL have no confirmation time.
+When a privacy policy is configured (see legal-documents), registration SHALL show an unchecked checkbox "I have read the privacy policy" with a link to it. Registration without the checkbox SHALL fail with a message at the checkbox and SHALL NOT create an account or send an email. Slotter SHALL store when the account confirmed. Accounts created by administrators or through LDAP SHALL have no confirmation time; OIDC see oidc-sign-in.
 
 #### Scenario: Register without confirming the privacy policy
 - **GIVEN** the setting `Legal:PrivacyPolicy:Url` is `https://example.org/privacy`
