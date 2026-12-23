@@ -28,7 +28,7 @@ Feedback fields (see booking-fields, "Field definitions") describe the state of 
 - **THEN** the booking shows "Condition" with "jdoe: Lens was dirty" and "desk: Lens cleaned"
 
 ### Requirement: Completing a booking
-From its end on, a booking that is not cancelled SHALL be completable once by holders of "Complete bookings", with their answers to the feedback fields for staff, both or either. Bookings of events SHALL be completable too; their user is the event's responsible user. The booking SHALL store the time and the acting user of the completion. Required fields SHALL be answered; otherwise completion SHALL be rejected with a message at the field.
+From its end on, a booking that is not cancelled SHALL be completable once by holders of "Complete bookings", with their answers to the feedback fields for staff, both or either. Bookings of events SHALL be completable too. The booking SHALL store the time and the acting user of the completion. Required fields SHALL be answered; otherwise completion SHALL be rejected with a message at the field.
 
 #### Scenario: Device returned with a defect
 - **GIVEN** "Camera" has the feedback fields "Complete" (checkbox, staff) and "Defects" (text, staff); "jdoe" had "Camera" until yesterday
@@ -46,7 +46,7 @@ From its end on, a booking that is not cancelled SHALL be completable once by ho
 - **THEN** the event's booking shows "Condition" with "assistant: Fine" and "desk: Checked"
 
 ### Requirement: Feedback by the booking's user
-From the end of the booking, the user the booking is for SHALL give the feedback marked for the user, both or either on the details page, until the booking is completed. Holders of "Complete bookings" SHALL see this feedback when completing.
+From the end of the booking, the user the booking is for, for bookings of events the event's responsible user, SHALL give the feedback marked for the user, both or either on the details page, until the booking is completed. Holders of "Complete bookings" SHALL see this feedback when completing.
 
 #### Scenario: Feedback by the user
 - **GIVEN** "Laser cutter" has the feedback field "Feedback" (text, user) and "jdoe" had a booking that ended an hour ago

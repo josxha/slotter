@@ -88,4 +88,20 @@ public sealed class BookingListPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
         Assert.Equal(new[] { _paid, _free, _unpaid }.Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order(), IdColumn(page).Order());
     }
+
+    [Fact]
+    public async Task Event_bookings_show_the_event_in_all_bookings_and_are_not_in_own_bookings()
+    {
+        var laser = await ResourceAsync("Engraver", r => r.Price = 0m);
+        var input = new Slotter.Events.EventInput("Laser course", null, Monday.AddDays(2).AddHours(13), Monday.AddDays(2).AddHours(15), null, null,
+            _ben.Id, [new Slotter.Events.EventResourceInput(laser, Slotter.Events.EventResourceMode.Use, null)]);
+        Assert.True((await WithAsync<Slotter.Events.EventService, Slotter.Events.EventResult>(s => s.SaveAsync(User, null, null, input, null))).Succeeded);
+
+        var all = RenderPage<AllBookingsList>();
+        all.WaitForAssertion(() => Assert.Equal("Event: Laser course", all.Find("[data-testid='booking-event']").TextContent.Trim()));
+
+        await ActAsAsync(_ben);
+        var mine = RenderPage<MyBookings>();
+        mine.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(mine).Count));
+    }
 }

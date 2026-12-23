@@ -47,12 +47,17 @@
         </MudTd>
         <MudTd DataLabel="@L["Booking_Field_Resource"]">
             @context.Resource
+        </MudTd>
+        <MudTd DataLabel="@L["Booking_For"]">
             @if (context.Event is { } ev)
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2">@L["Event_Label"]: @ev.Name</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="booking-event">@L["Event_Label"]: @ev.Name</MudChip>
+            }
+            else
+            {
+                @(context.User?.Display ?? L["Booking_DeletedUser"])
             }
         </MudTd>
-        <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
         <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>

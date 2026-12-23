@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223222444_AddEmailTemplates")]
+[Migration("20261223230406_AddEmailTemplates")]
 partial class AddEmailTemplates
 {
     /// <inheritdoc />

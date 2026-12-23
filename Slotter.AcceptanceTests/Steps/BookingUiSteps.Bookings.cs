@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Reqnroll;
@@ -188,15 +189,46 @@ public sealed partial class BookingUiSteps
             [new EventResourceInput(driver.Resource(resource), EventResourceMode.Use, null)]));
     }
 
-    [Then(@"^the booking of ""([^""]+)"" shows ""([^""]+)"" without ""Cancel""$")]
-    public async Task EventBookingShown(string resource, string label)
+    [Then(@"^no booking of ""([^""]+)"" is listed$")]
+    public async Task NoBookingListed(string resource)
     {
         var page = await driver.PageAsync();
-        var row = MyRows(page).Filter(new() { HasText = resource });
+        await Expect(page.GetByText(driver.Text("MyBookings_None"))).ToBeVisibleAsync();
+        await Expect(MyRows(page).Filter(new() { HasText = resource })).ToHaveCountAsync(0);
+    }
+
+    /// <summary>The event uses "Laser cutter" Monday 13:00–15:00 with responsible "assistant".</summary>
+    [Given(@"^""(\w+)"" holds ""View bookings"" and the event ""([^""]+)"" uses ""([^""]+)""$")]
+    public async Task ViewerAndEvent(string userName, string name, string resource)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.ViewBookings], act: false);
+        await ResponsibleForEvent("assistant", name, resource);
+    }
+
+    [Then(@"^the booking of ""([^""]+)"" shows ""([^""]+)"" and no user$")]
+    public async Task EventBookingInAll(string resource, string label)
+    {
+        var row = AllRows(await driver.PageAsync()).Filter(new() { HasText = resource });
         await Expect(row).ToHaveCountAsync(1);
-        await Expect(row.Locator(".mud-chip")).ToHaveTextAsync(label);
-        await Expect(row.GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
-        await row.GetByRole(AriaRole.Link).ClickAsync();
+        await Expect(row.GetByTestId("booking-event")).ToHaveTextAsync(label);
+        await Expect(row).Not.ToContainTextAsync("assistant");
+    }
+
+    [When(@"^""(\w+)"" opens the details page of the event's booking$")]
+    public async Task OpensEventBookingDetails(string userName)
+    {
+        await driver.SignInAsync(userName);
+        await using var db = await driver.DbAsync();
+        var id = await db.Bookings.Where(b => b.EventId != null).Select(b => b.Id).SingleAsync();
+        await driver.GotoAsync($"/bookings/{id}");
+    }
+
+    [Then(@"^the page shows ""([^""]+)"" without ""Cancel"" or ""Edit""$")]
+    public async Task EventBookingDetails(string label)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.Locator("tr").Filter(new() { Has = page.Locator("th", new() { HasTextString = driver.Text("Booking_For") }) }).First)
+            .ToContainTextAsync(label);
         await Expect(page.GetByTestId("event-booking")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToHaveCountAsync(0);
         await Expect(page.GetByText(driver.Text("Booking_Edit"), new() { Exact = true })).ToHaveCountAsync(0);
@@ -230,7 +262,7 @@ public sealed partial class BookingUiSteps
         await driver.SignInAsync(userName);
         var page = await driver.GotoAsync("/bookings");
         await page.GetByRole(AriaRole.Tab, new() { Name = driver.Text("MyBookings_All") }).ClickAsync();
-        await Expect(AllRows(page)).ToHaveCountAsync(2);
+        await Expect(AllRows(page).First).ToBeVisibleAsync();
     }
 
     [When(@"^""(\w+)"" searches ""([^""]+)"" in ""All bookings""$")]
