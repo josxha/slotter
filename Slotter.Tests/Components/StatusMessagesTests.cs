@@ -62,6 +62,23 @@ public sealed class StatusMessagesTests : IDisposable
     }
 
     [Fact]
+    public void Set_kept_for_the_next_page_shows_nowhere_before_the_navigation()
+    {
+        var status = Create();
+        status.Register(StatusMessages.PageArea);
+        status.ShowOnNextPage(StatusMessage.Success("Saved."));
+
+        Assert.Empty(status.For(StatusMessages.PageArea));
+        Assert.Empty(status.For(StatusMessages.LayoutArea));
+        var changes = 0;
+        status.Changed += () => changes++;
+
+        navigation.NavigateTo("/resources");
+        Assert.Single(status.For(StatusMessages.PageArea));
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void Navigation_clears_messages_of_the_current_page()
     {
         var status = Create();
@@ -124,6 +141,22 @@ public sealed class StatusMessagesTests : IDisposable
 
         Assert.Equal("B.", Assert.Single(status.Messages).Text);
         Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public void Dismissing_a_message_that_is_no_longer_shown_changes_nothing()
+    {
+        var status = Create();
+        status.Show(StatusMessages.PageArea, StatusMessage.Error("A."));
+        var old = status.Messages[0];
+        status.Show(StatusMessages.PageArea, StatusMessage.Error("B."));
+        var changes = 0;
+        status.Changed += () => changes++;
+
+        status.Dismiss(old);
+
+        Assert.Equal("B.", Assert.Single(status.Messages).Text);
+        Assert.Equal(0, changes);
     }
 
     [Fact]

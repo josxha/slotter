@@ -37,7 +37,7 @@ The status messages of an action SHALL replace those of the previous action on t
 - **GIVEN** "Prusa MK4" belongs to "3D printing"
 - **AND** the group "Old machines" without resources
 - **WHEN** the user deletes "3D printing"
-- **AND** the user deletes "Old machines" and confirms
+- **AND** the user deletes "Old machines"
 - **THEN** only the success message is shown
 
 ### Requirement: Status messages in view

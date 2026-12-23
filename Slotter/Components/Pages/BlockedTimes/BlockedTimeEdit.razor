@@ -251,8 +251,9 @@ else if (loaded)
                 return;
             }
 
-            // Bookings conflict: show the block's page with the list, so they can be cancelled one by one. The warning stays at the
-            // buttons, next to the list.
+            // Bookings conflict: show the block's page with the list, so they can be cancelled one by one. On the same page the
+            // warning stays at the buttons, next to the list. After the redirect it goes to the page area: the form area appears
+            // only once the block is loaded, so the warning would first show in the page area and then move.
             var warning = StatusMessage.Warning(result.ConflictCount == 1 ? L["Blocked_SavedConflict"] : L["Blocked_SavedConflicts", result.ConflictCount]);
             if (Id == result.Id)
             {
@@ -261,7 +262,7 @@ else if (loaded)
             }
             else
             {
-                Status.ShowOnNextPage(StatusMessages.FormArea, warning);
+                Status.ShowOnNextPage(warning);
                 Navigation.NavigateTo(ReturnLink.With($"blocks/{result.Id}", ReturnUrl));
             }
         }

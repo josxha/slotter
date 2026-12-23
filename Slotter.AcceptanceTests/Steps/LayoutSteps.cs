@@ -177,6 +177,10 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(page).ToHaveURLAsync(new Regex("/resources/new$"));
     }
 
+    /// <summary>
+    /// Waits in real time. Toasts hide through timers on the server (Interactive Server), which <c>page.Clock</c> does not reach,
+    /// so a fast-forwarded browser clock would let the scenario pass with toasts.
+    /// </summary>
     [When(@"^10 seconds pass$")]
     public async Task TenSecondsPass() => await (await driver.PageAsync()).WaitForTimeoutAsync(10_000);
 
@@ -236,8 +240,11 @@ public sealed class LayoutSteps(SlotterDriver driver)
     [Given(@"^the group ""([^""]+)"" without resources$")]
     public async Task EmptyGroup(string group) => await driver.GroupAsync(group);
 
-    /// <summary>Deleting asks for confirmation first; both steps confirm, the first then fails because the group is in use.</summary>
-    [When(@"^the user deletes ""([^""]+)""(?: and confirms)?$")]
+    /// <summary>
+    /// Deletes through the confirmation dialog. Waits until the messages of this delete are shown: every shown set is rendered as
+    /// new elements, so the messages of the previous delete leave the page first.
+    /// </summary>
+    [When(@"^the user deletes ""([^""]+)""$")]
     public async Task DeletesGroup(string group)
     {
         var page = await driver.PageAsync();
@@ -246,11 +253,18 @@ public sealed class LayoutSteps(SlotterDriver driver)
             page = await OpenAsAuthorizedAsync("/resource-groups");
         }
 
+        var messages = SlotterDriver.StatusMessages(page);
+        var previous = await messages.ElementHandlesAsync();
         await ListSteps.Row(page, group).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete"), Exact = true }).ClickAsync();
         await Expect(dialog).ToHaveCountAsync(0);
-        await Expect(SlotterDriver.StatusMessages(page)).Not.ToHaveCountAsync(0);
+        foreach (var message in previous)
+        {
+            await message.WaitForElementStateAsync(ElementState.Hidden);
+        }
+
+        await Expect(messages).Not.ToHaveCountAsync(0);
     }
 
     [Then(@"^only the success message is shown$")]

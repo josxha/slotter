@@ -606,6 +606,9 @@
   <data name="Status_ErrorPrefix" xml:space="preserve">
     <value>Fehler</value>
   </data>
+  <data name="Status_Messages" xml:space="preserve">
+    <value>Statusmeldungen</value>
+  </data>
   <data name="TwoFactor_AddAuthenticator" xml:space="preserve">
     <value>Authentifikator-App hinzufügen</value>
   </data>
@@ -3359,7 +3362,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Registration_Cancel_Confirm" xml:space="preserve">
     <value>Deine Anmeldung für „{0}“ stornieren? Dein Platz wird frei.</value>
   </data>
-  <data name="Registration_CancelledSnack" xml:space="preserve">
+  <data name="Registration_Cancelled" xml:space="preserve">
     <value>Anmeldung storniert.</value>
   </data>
   <data name="Registration_CancelledInfo" xml:space="preserve">

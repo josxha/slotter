@@ -274,7 +274,7 @@ else
         {
             var result = await Registrations.CancelOwnAsync((await AuthState).User, Id);
             Status.Show(StatusMessages.FormArea, result.Succeeded
-                ? StatusMessage.Success(L["Registration_CancelledSnack"])
+                ? StatusMessage.Success(L["Registration_Cancelled"])
                 : StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
             await ReloadAsync();
         }

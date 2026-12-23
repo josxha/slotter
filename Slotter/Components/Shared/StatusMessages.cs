@@ -63,9 +63,6 @@ public sealed class StatusMessages : IDisposable
     /// <summary>Shows the results of one action in the page area of the page the following navigation opens.</summary>
     public void ShowOnNextPage(params IEnumerable<StatusMessage> messages) => Set(PageArea, messages, keep: true);
 
-    /// <summary>Shows the results of one action in <paramref name="area"/> of the page the following navigation opens.</summary>
-    public void ShowOnNextPage(string area, params IEnumerable<StatusMessage> messages) => Set(area, messages, keep: true);
-
     /// <summary>Removes the messages if they target <paramref name="area"/>, e.g. when the calendar shows another day.</summary>
     public void Clear(string area)
     {
@@ -91,10 +88,12 @@ public sealed class StatusMessages : IDisposable
 
     /// <summary>
     /// Messages that <paramref name="area"/> shows: its own; for the page area those of an area that is not rendered; for the layout
-    /// area those that no rendered area shows.
+    /// area those that no rendered area shows. A set kept for the next page shows nowhere until that page opens, so the page being
+    /// left neither shows nor announces it.
     /// </summary>
     public IReadOnlyList<StatusMessage> For(string area) => area switch
     {
+        _ when keepOnNavigation => [],
         _ when area == Area => Messages,
         PageArea when !rendered.ContainsKey(Area) => Messages,
         LayoutArea when !rendered.ContainsKey(Area) && !rendered.ContainsKey(PageArea) => Messages,
@@ -143,7 +142,9 @@ public sealed class StatusMessages : IDisposable
         path = next;
         if (keepOnNavigation)
         {
+            // The router may render the new page before this handler runs; its areas render again to show the set.
             keepOnNavigation = false;
+            Changed?.Invoke();
             return;
         }
 

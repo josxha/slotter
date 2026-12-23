@@ -64,6 +64,14 @@ public sealed class StatusAreaTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Focus_target_after_a_dismiss_is_a_named_group()
+    {
+        var root = Render().Find("[data-testid='status-area']");
+
+        Assert.Equal(("group", "-1", "Status messages"), (root.GetAttribute("role"), root.GetAttribute("tabindex"), root.GetAttribute("aria-label")));
+    }
+
+    [Fact]
     public void Close_button_has_an_accessible_name()
     {
         var area = Render();
@@ -105,6 +113,17 @@ public sealed class StatusAreaTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Page_being_left_does_not_show_a_set_kept_for_the_next_page()
+    {
+        var area = Render();
+
+        Status.ShowOnNextPage(StatusMessage.Success("Saved."));
+
+        area.Render();
+        Assert.Empty(area.FindAll(".mud-alert"));
+    }
+
+    [Fact]
     public void Repeated_message_is_rendered_again()
     {
         var area = Render();
@@ -136,6 +155,21 @@ public sealed class StatusAreaTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Failed_scrolling_keeps_the_message_and_disposing_releases_the_script()
+    {
+        var module = context.JSInterop.SetupModule("./Components/Shared/StatusArea.razor.js");
+        module.SetupVoid("reveal", _ => true).SetException(new Microsoft.JSInterop.JSException("No layout."));
+        var area = Render();
+
+        Status.Show(StatusMessages.PageArea, StatusMessage.Error("Not saved."));
+        area.WaitForAssertion(() => Assert.Single(module.Invocations["reveal"]));
+        Assert.Single(area.FindAll(".mud-alert"));
+
+        await area.Instance.DisposeAsync();
+        Assert.Contains(context.JSInterop.Invocations, i => i.Identifier == "import");
+    }
+
+    [Fact]
     public void Every_page_renders_a_status_area()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -152,13 +186,17 @@ public sealed class StatusAreaTests : IAsyncDisposable
     }
 
     [Fact]
-    public void No_component_uses_toasts()
+    public void No_type_uses_toasts()
     {
-        var components = typeof(StatusArea).Assembly.GetTypes()
-            .Where(t => typeof(Microsoft.AspNetCore.Components.IComponent).IsAssignableFrom(t));
-        var withSnackbar = components.Where(t => t.GetProperties(System.Reflection.BindingFlags.Instance
-                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
-            .Any(p => p.PropertyType == typeof(MudBlazor.ISnackbar))).Select(t => t.Name);
+        // Components inject through properties, services through constructors (primary constructors become fields).
+        const System.Reflection.BindingFlags members = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+            | System.Reflection.BindingFlags.NonPublic;
+        var snackbar = typeof(MudBlazor.ISnackbar);
+        var withSnackbar = typeof(StatusArea).Assembly.GetTypes().Where(t =>
+                t.GetProperties(members).Any(p => p.PropertyType == snackbar)
+                || t.GetFields(members).Any(f => f.FieldType == snackbar)
+                || t.GetConstructors(members).Any(c => c.GetParameters().Any(p => p.ParameterType == snackbar)))
+            .Select(t => t.Name);
 
         Assert.Empty(withSnackbar);
     }

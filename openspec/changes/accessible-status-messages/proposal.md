@@ -19,12 +19,12 @@ None.
 
 ### Modified Capabilities
 
-- `app-layout`: new requirements "Status messages" and "Where status messages appear".
+- `app-layout`: new requirements "Status messages", "Announced status messages", "New action replaces messages" and "Status messages in view".
 
 ## Impact
 
-- New status message service and status area component; one area in `MainLayout.razor` above the page content, form areas in the edit pages, one area above the grid in `BookingCalendar.razor`. `MudSnackbarProvider` is removed.
+- New status message service and status area component: a page area below the title of every page, form areas in the edit pages, one area above the grid in `BookingCalendar.razor`, and an area in `MainLayout.razor` above the page content as fallback when a page renders none. `MudSnackbarProvider` is removed.
 - 71 `ISnackbar` calls in 25 pages move to the new service.
-- `Slotter.Tests`: `PageTestContext.Snackbars()` reads the new service; new tests for the service and component.
+- `Slotter.Tests`: `PageTestContext.Snackbars()` is replaced by `StatusMessages()`, which reads the new service; new tests for the service and component.
 - `Slotter.AcceptanceTests`: 4 steps that look for `.mud-snackbar` (`BlockedTimeSteps`, `BookingUiSteps`, `CalendarUiSteps`); bindings for the new scenarios; `covered-scenarios.txt`.
 - Docs: decision log entry; feature pages only if they mention notifications.

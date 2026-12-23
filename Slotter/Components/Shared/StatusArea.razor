@@ -3,8 +3,9 @@
 @inject IJSRuntime JS
 
 @* Both live regions are always rendered, so screen readers announce messages put into them later (app-layout "Announced status
-   messages"). The alerts get no role of their own; the regions announce them. *@
-<div @ref="root" tabindex="-1" data-testid="status-area" data-area="@Name">
+   messages"). The alerts get no role of their own; the regions announce them. The container is a named group (not a landmark,
+   pages have several areas), so screen readers say where the focus went after a dismiss. *@
+<div @ref="root" tabindex="-1" role="group" aria-label="@L["Status_Messages"]" data-testid="status-area" data-area="@Name">
     <div role="alert">
         @foreach (var message in Shown.Where(m => m.Severity == Severity.Error))
         {
