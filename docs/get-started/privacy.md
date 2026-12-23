@@ -8,7 +8,7 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 
 | Data | Content | Purpose | Kept until |
 |---|---|---|---|
-| Account | User name, email, first and last name, login method, password hash (local accounts), OIDC subject, two-factor key and recovery codes if set up, roles, deactivation, time of creation and last activity, failed sign-in counter, times the terms of use were accepted and the privacy policy was confirmed | Sign-in, permissions, contact | The account is deleted |
+| Account | User name, email, first and last name, login method, password hash (local accounts), OIDC subject, two-factor key and recovery codes if set up, roles, deactivation, time of creation and last activity, failed sign-in counter and lockout end, times the terms of use were accepted and the privacy policy was confirmed | Sign-in, permissions, contact | The account is deleted |
 | User attributes | Values of the attributes configured in `Users:Attributes`, e.g. a department; entered by users or administrators or copied from LDAP or OIDC | Defined by the operator | The account is deleted |
 | Bookings | Who booked, for whom, resource, period, price, note, booking attribute and booking field values, who cancelled, changed or completed it, reminder choice, UI language for emails, change history with acting users | Resource use, billing, completion | Data cleanup, or deletion of the account (upcoming bookings are deleted, past ones anonymized) |
 | Events | Responsible user, creator, description, cancellation reason and acting user, change history | Organizing events | Data cleanup |
@@ -32,10 +32,11 @@ Slotter sets only cookies it needs to work and loads no resources from other ser
 | `.AspNetCore.Identity.Application` | Signed-in session | Browser session, or 14 days with "Remember me" |
 | `.AspNetCore.Antiforgery.*` | Protects forms against cross-site requests | Browser session |
 | `.AspNetCore.Culture` | Chosen UI language | One year |
-| `Identity.External` | Sign-in through OIDC until the account is signed in | Browser session, removed after sign-in |
+| `.AspNetCore.Correlation.*`, `.AspNetCore.OpenIdConnect.Nonce.*` | Protect the sign-in at the OIDC provider | About 15 minutes, removed after sign-in |
+| `Identity.External` | Sign-in through OIDC until the account is signed in or created | 5 minutes, removed after sign-in |
 | `.Slotter.PendingSignIn` | First LDAP sign-in while the user confirms the legal documents | 5 minutes |
 | `Identity.StatusMessage` | Message shown after a redirect, e.g. "Profile updated" | Removed when shown |
-| `.AspNetCore.Identity.TwoFactorUserId`, `Identity.TwoFactorRememberMe` | Two-factor sign-in, if set up | Browser session; 14 days for "Remember this machine" |
+| `Identity.TwoFactorUserId`, `Identity.TwoFactorRememberMe` | Two-factor sign-in, if set up | 5 minutes; 14 days for "Remember this machine" |
 
 ## Recipients
 
@@ -52,10 +53,10 @@ External services that process data on your behalf usually need a data processin
 
 | Right | In Slotter |
 |---|---|
-| Access (Art. 15) | Users see their bookings, registrations and profile. **Profile → Personal data → Download** gives the account data, logins and attribute values as JSON. |
+| Access (Art. 15) | Users see their bookings, registrations and profile in Slotter. **Profile → Personal data → Download** gives the account fields, logins, attribute values and two-factor key as JSON; it does not contain bookings, registrations or roles, so answer a full access request from the database or with an export. |
 | Rectification (Art. 16) | Users change name, email and editable attributes on their profile; administrators in [user management](../features/users.md). Accounts from LDAP or OIDC are corrected at the source. |
 | Erasure (Art. 17) | Users delete their account under **Profile → Personal data**; administrators in user management. Each feature deletes or anonymizes the data of the account. [Data cleanup](../features/data-cleanup.md) removes old records in bulk. |
-| Data portability (Art. 20) | The JSON download above. |
+| Data portability (Art. 20) | The JSON download above, limited to account data. |
 
 ## Notes for Germany
 
@@ -64,4 +65,5 @@ These points are hints for German operators; check them for your installation.
 - Legal notice: publicly reachable services usually need one (§ 5 DDG). Configure its URL in `Legal:LegalNotice:Url`.
 - Cookies: Slotter only sets cookies that are strictly necessary for the service the user requested, which need no consent (§ 25 (2) no. 2 TDDDG). Inform users about them in the privacy policy.
 - Legal basis: account, bookings and registrations are typically needed to provide the service (Art. 6 (1) (b) GDPR) or, for employees and students, to perform their tasks; the event log and technical log serve security and traceability (Art. 6 (1) (f) GDPR). Public bodies may rely on their own laws.
+- Information duty (Art. 13 GDPR): accounts created by an administrator, and accounts that existed before the documents were configured, never see the checkboxes. Inform these users another way, e.g. in the invitation.
 - Retention: set `EventLog:RetentionDays`, run [data cleanup](../features/data-cleanup.md) regularly and choose a backup retention that matches your privacy policy.
