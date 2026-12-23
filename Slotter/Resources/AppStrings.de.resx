@@ -4894,4 +4894,202 @@ Gesamt: 12,00</value>
   <data name="Backups_Section_EmailTemplates" xml:space="preserve">
     <value>E-Mail-Vorlagen</value>
   </data>
+  <data name="EmailTemplates_Title" xml:space="preserve">
+    <value>E-Mail-Vorlagen</value>
+  </data>
+  <data name="EmailTemplates_Help" xml:space="preserve">
+    <value>Texte der E-Mails, die Slotter versendet. Jede E-Mail hat eine Vorlage pro Sprache. Eine angepasste Vorlage ersetzt den Standard.</value>
+  </data>
+  <data name="EmailTemplates_EmailDisabled" xml:space="preserve">
+    <value>Der E-Mail-Versand ist ausgeschaltet, es werden keine E-Mails gesendet. Vorlagen lassen sich trotzdem bearbeiten.</value>
+  </data>
+  <data name="EmailTemplates_Col_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="EmailTemplates_Col_SentWhen" xml:space="preserve">
+    <value>Wann gesendet</value>
+  </data>
+  <data name="EmailTemplates_Col_Languages" xml:space="preserve">
+    <value>Sprachen</value>
+  </data>
+  <data name="EmailTemplates_Default" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="EmailTemplates_Customized" xml:space="preserve">
+    <value>Angepasst</value>
+  </data>
+  <data name="EmailTemplates_LanguageState" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="EmailTemplates_Back" xml:space="preserve">
+    <value>Zurück zu den E-Mail-Vorlagen</value>
+  </data>
+  <data name="EmailTemplates_NotFound" xml:space="preserve">
+    <value>Diese E-Mail-Vorlage gibt es nicht.</value>
+  </data>
+  <data name="EmailTemplates_Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="EmailTemplates_Subject" xml:space="preserve">
+    <value>Betreff</value>
+  </data>
+  <data name="EmailTemplates_Body" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="EmailTemplates_ActionLabel" xml:space="preserve">
+    <value>Beschriftung der Schaltfläche</value>
+  </data>
+  <data name="EmailTemplates_ActionLabelHelp" xml:space="preserve">
+    <value>Die Schaltfläche mit dem Link wird unter dem Text eingefügt.</value>
+  </data>
+  <data name="EmailTemplates_Placeholders" xml:space="preserve">
+    <value>Platzhalter</value>
+  </data>
+  <data name="EmailTemplates_PlaceholdersHelp" xml:space="preserve">
+    <value>Ein Platzhalter wird an der Cursorposition in Betreff oder Text eingefügt und beim Versand ersetzt.</value>
+  </data>
+  <data name="EmailTemplates_Required" xml:space="preserve">
+    <value>erforderlich</value>
+  </data>
+  <data name="EmailTemplates_Preview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="EmailTemplates_PreviewHelp" xml:space="preserve">
+    <value>Mit Beispielwerten, einschließlich ungespeicherter Änderungen.</value>
+  </data>
+  <data name="EmailTemplates_PreviewFrame" xml:space="preserve">
+    <value>Vorschau der E-Mail</value>
+  </data>
+  <data name="EmailTemplates_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="EmailTemplates_Saved" xml:space="preserve">
+    <value>Vorlage gespeichert.</value>
+  </data>
+  <data name="EmailTemplates_HasErrors" xml:space="preserve">
+    <value>Nicht gespeichert. Markierte Fehler korrigieren.</value>
+  </data>
+  <data name="EmailTemplates_Reset" xml:space="preserve">
+    <value>Auf Standard zurücksetzen</value>
+  </data>
+  <data name="EmailTemplates_ResetTitle" xml:space="preserve">
+    <value>Vorlage zurücksetzen</value>
+  </data>
+  <data name="EmailTemplates_ResetConfirm" xml:space="preserve">
+    <value>Vorlage „{0}“ ({1}) auf den Standard zurücksetzen? Der angepasste Text geht verloren.</value>
+  </data>
+  <data name="EmailTemplates_ResetDone" xml:space="preserve">
+    <value>Vorlage auf den Standard zurückgesetzt.</value>
+  </data>
+  <data name="EmailTemplates_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="EmailTemplates_DiscardTitle" xml:space="preserve">
+    <value>Ungespeicherte Änderungen</value>
+  </data>
+  <data name="EmailTemplates_DiscardConfirm" xml:space="preserve">
+    <value>Sprache wechseln und Änderungen verwerfen?</value>
+  </data>
+  <data name="EmailTemplates_Discard" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="EmailTemplates_Issue_Required" xml:space="preserve">
+    <value>Bitte einen Wert eingeben.</value>
+  </data>
+  <data name="EmailTemplates_Issue_TooLong" xml:space="preserve">
+    <value>Der Text ist zu lang.</value>
+  </data>
+  <data name="EmailTemplates_Issue_UnknownPlaceholder" xml:space="preserve">
+    <value>{0} ist kein Platzhalter dieser E-Mail.</value>
+  </data>
+  <data name="EmailTemplates_Issue_MissingPlaceholder" xml:space="preserve">
+    <value>{0} ist erforderlich.</value>
+  </data>
+  <data name="EmailTemplates_Issue_NotAllowed" xml:space="preserve">
+    <value>Keine Berechtigung, E-Mail-Vorlagen zu ändern.</value>
+  </data>
+  <data name="EmailTemplates_Issue_UnknownType" xml:space="preserve">
+    <value>Unbekannte E-Mail-Vorlage oder Sprache.</value>
+  </data>
+  <data name="EmailTemplates_Language_en" xml:space="preserve">
+    <value>Englisch</value>
+  </data>
+  <data name="EmailTemplates_Language_de" xml:space="preserve">
+    <value>Deutsch</value>
+  </data>
+  <data name="EmailEditor_Undo" xml:space="preserve">
+    <value>Rückgängig</value>
+  </data>
+  <data name="EmailEditor_Redo" xml:space="preserve">
+    <value>Wiederholen</value>
+  </data>
+  <data name="EmailEditor_FormatBlock" xml:space="preserve">
+    <value>Textformat</value>
+  </data>
+  <data name="EmailEditor_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="EmailEditor_Heading1" xml:space="preserve">
+    <value>Überschrift 1</value>
+  </data>
+  <data name="EmailEditor_Heading2" xml:space="preserve">
+    <value>Überschrift 2</value>
+  </data>
+  <data name="EmailEditor_Heading3" xml:space="preserve">
+    <value>Überschrift 3</value>
+  </data>
+  <data name="EmailEditor_Heading4" xml:space="preserve">
+    <value>Überschrift 4</value>
+  </data>
+  <data name="EmailEditor_Heading5" xml:space="preserve">
+    <value>Überschrift 5</value>
+  </data>
+  <data name="EmailEditor_Heading6" xml:space="preserve">
+    <value>Überschrift 6</value>
+  </data>
+  <data name="EmailEditor_Bold" xml:space="preserve">
+    <value>Fett</value>
+  </data>
+  <data name="EmailEditor_Italic" xml:space="preserve">
+    <value>Kursiv</value>
+  </data>
+  <data name="EmailEditor_Underline" xml:space="preserve">
+    <value>Unterstrichen</value>
+  </data>
+  <data name="EmailEditor_StrikeThrough" xml:space="preserve">
+    <value>Durchgestrichen</value>
+  </data>
+  <data name="EmailEditor_UnorderedList" xml:space="preserve">
+    <value>Aufzählung</value>
+  </data>
+  <data name="EmailEditor_OrderedList" xml:space="preserve">
+    <value>Nummerierte Liste</value>
+  </data>
+  <data name="EmailEditor_Link" xml:space="preserve">
+    <value>Link einfügen</value>
+  </data>
+  <data name="EmailEditor_LinkText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="EmailEditor_LinkUrl" xml:space="preserve">
+    <value>Webadresse</value>
+  </data>
+  <data name="EmailEditor_OpenInNewWindow" xml:space="preserve">
+    <value>In neuem Fenster öffnen</value>
+  </data>
+  <data name="EmailEditor_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="EmailEditor_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="EmailEditor_Unlink" xml:space="preserve">
+    <value>Link entfernen</value>
+  </data>
+  <data name="EmailEditor_RemoveFormat" xml:space="preserve">
+    <value>Formatierung entfernen</value>
+  </data>
+  <data name="EmailEditor_Source" xml:space="preserve">
+    <value>HTML-Quelltext</value>
+  </data>
 </root>

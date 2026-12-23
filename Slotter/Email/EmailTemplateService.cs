@@ -76,6 +76,10 @@ public sealed class EmailTemplateService(
     public static EmailTemplateContent Default(IStringLocalizer localizer, string type) =>
         new(localizer[$"Email_{type}_Subject"], EmailHtml.FromText(localizer[$"Email_{type}_Body"]), localizer[$"Email_{type}_Action"]);
 
+    /// <summary>Example values of the placeholders of <paramref name="type"/> in <paramref name="culture"/>, for the preview.</summary>
+    public IReadOnlyDictionary<string, string> GetExamples(string type, string culture) =>
+        InCulture(culture, () => EmailPlaceholders.For(type).ToDictionary(p => p.Name, p => localizer[$"EmailPlaceholder_{p.Name}_Example"].Value));
+
     /// <summary>The customized template, else the default.</summary>
     public async Task<EmailTemplateContent> GetAsync(string type, string culture, CancellationToken ct = default)
     {

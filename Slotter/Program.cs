@@ -37,6 +37,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddMudServices();
+// Radzen is used only for the email template body editor; its link tool opens Radzen dialogs.
+Radzen.ServiceCollectionExtensions.AddRadzenComponents(builder.Services);
 builder.Services.AddMudTranslations();
 
 builder.Services.AddAppLocalization();
