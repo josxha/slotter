@@ -2,9 +2,12 @@
 
 A role bundles permissions. Users get permissions only through their roles. Roles are managed under **Users and roles → Roles** with the permission "Manage roles".
 
-## Administrator
+## Built-in roles
 
-The built-in role "Administrator" holds every permission and cannot be changed or deleted. Only administrators can add or remove its members, and the last active administrator cannot be removed.
+Two roles always exist. Their names cannot be changed and they cannot be deleted or copied.
+
+- **Administrator** holds every permission; its permissions cannot be changed. Only administrators can add or remove its members, and the last active administrator cannot be removed.
+- **Signed-in users** is held by everyone who is signed in, including accounts created later. It starts without permissions. Give it permissions to grant them to all users at once, for example "Book resources" so that new users can book right after their first sign-in. It has no member list.
 
 ## Create or edit a role
 
@@ -18,4 +21,4 @@ A role cannot be deleted while resources, option values or upcoming events depen
 
 ## Rules
 
-[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md); built-in roles: [access control changes](https://github.com/josxha/slotter/blob/main/openspec/changes/add-signed-in-users-role/specs/access-control/spec.md), [role management UI changes](https://github.com/josxha/slotter/blob/main/openspec/changes/add-signed-in-users-role/specs/role-management-ui/spec.md).

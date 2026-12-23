@@ -101,6 +101,23 @@ public sealed class RoleEditPageTests : PageTestContext
         Assert.Contains("Only administrators can change the members of this role.", page.Markup);
     }
 
+    [Fact]
+    public async Task Signed_in_users_role_changes_permissions_but_not_name_or_members()
+    {
+        var page = Render(BuiltInRoles.SignedInUsersId);
+
+        Assert.True(Field(page, "Name").HasAttribute("disabled"));
+        Assert.Contains("This role is built in. Its name cannot be changed.", page.Markup);
+        Assert.Contains("Every signed-in user holds this role. Members cannot be added or removed.", page.Markup);
+        Assert.Empty(page.FindAll("[data-testid=role-members]"));
+
+        await CheckAsync(page, "Book resources", true);
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/roles", Navigation.Uri));
+        Assert.Equal([Permissions.BookResources], (await FindAsync(BuiltInRoles.SignedInUsersId))!.Permissions);
+    }
+
     private Task<int> MemberCountAsync(string id) =>
         WithAsync<RoleService, int>(async s => (await s.MembersAsync(_root, id, null, 0)).Total);
 

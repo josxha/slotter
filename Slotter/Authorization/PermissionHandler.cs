@@ -8,7 +8,7 @@ namespace Slotter.Authorization;
 /// <summary>Met if the user holds <paramref name="Permission"/> or, if given, <paramref name="Alternative"/>.</summary>
 public sealed record PermissionRequirement(string Permission, string? Alternative = null) : IAuthorizationRequirement;
 
-/// <summary>Answers whether a user holds a permission, read from the database.</summary>
+/// <summary>Answers whether a user holds a permission, read from the database. Every user holds <see cref="BuiltInRoles.SignedInUsers"/>.</summary>
 public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory)
 {
     /// <summary>Whether the user holds <paramref name="permission"/> or a permission that grants it (see <see cref="Permissions.GrantedBy"/>).</summary>
@@ -16,27 +16,22 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
     {
         var granting = Permissions.GrantedBy(permission);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.UserRoles
-            .Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
-            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator
-                           || db.RoleClaims.Any(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType && granting.Contains(c.ClaimValue!)), ct);
+        var assigned = db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId);
+        return await assigned.AnyAsync(id => id == BuiltInRoles.AdministratorId, ct)
+               || await db.RoleClaims.AnyAsync(c => (c.RoleId == BuiltInRoles.SignedInUsersId || assigned.Contains(c.RoleId))
+                                                    && c.ClaimType == Permissions.ClaimType && granting.Contains(c.ClaimValue!), ct);
     }
 
     /// <summary>All permissions the user holds through roles; every catalog permission for administrators.</summary>
     public async Task<IReadOnlySet<string>> GetPermissionsAsync(string userId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var roles = await db.UserRoles
-            .Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => new { r.Id, r.NormalizedName })
-            .ToListAsync(ct);
-        if (roles.Any(r => r.NormalizedName == Roles.NormalizedAdministrator))
+        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        if (roleIds.Any(BuiltInRoles.HoldsAllPermissions))
         {
             return Permissions.All.ToHashSet();
         }
 
-        var roleIds = roles.Select(r => r.Id).ToList();
         var values = await db.RoleClaims
             .Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
             .Select(c => c.ClaimValue)
@@ -47,10 +42,7 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
     public async Task<bool> IsAdministratorAsync(string userId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.UserRoles
-            .Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r)
-            .AnyAsync(r => r.NormalizedName == Roles.NormalizedAdministrator, ct);
+        return await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == BuiltInRoles.AdministratorId, ct);
     }
 }
 

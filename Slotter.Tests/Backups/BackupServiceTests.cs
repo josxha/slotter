@@ -219,7 +219,7 @@ public sealed class BackupServiceTests : BookingTestBase
         var root = await F.CreateUserAsync("root");
         await using (var db = await DbAsync())
         {
-            var role = await db.Roles.SingleAsync(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator);
+            var role = await db.Roles.SingleAsync(r => r.Id == Slotter.Authorization.BuiltInRoles.AdministratorId);
             db.UserRoles.Add(new IdentityUserRole<string> { UserId = root.Id, RoleId = role.Id });
             await db.SaveChangesAsync();
         }

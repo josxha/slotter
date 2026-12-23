@@ -81,7 +81,7 @@ public enum EventProblemCode
     RoleNotFound,
 
     /// <summary>The completion role is the administrator role.</summary>
-    CompletionRoleAdministrator,
+    CompletionRoleBuiltIn,
 
     /// <summary>The acting user does not hold every permission of the completion role.</summary>
     CompletionRoleMissingPermissions,
@@ -608,8 +608,8 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Roles for the registration settings, sorted by name, without the administrator role; <see cref="EventRoleChoice.CanPassOn"/> marks
-    /// roles the actor may select as completion role. Empty without permission.
+    /// Roles for the registration settings, sorted by name, without roles holding all permissions; <see cref="EventRoleChoice.CanPassOn"/> marks
+    /// roles the actor may select as completion role (never a role with implicit members). Empty without permission.
     /// </summary>
     public async Task<List<EventRoleChoice>> GetRoleChoicesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
@@ -620,11 +620,11 @@ public sealed class EventService(
 
         var actorPermissions = await permissions.GetPermissionsAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var roles = await db.Roles.AsNoTracking().Where(r => r.NormalizedName != Roles.NormalizedAdministrator).ToListAsync(ct);
+        var roles = (await db.Roles.AsNoTracking().ToListAsync(ct)).Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).ToList();
         var claims = await db.RoleClaims.AsNoTracking().Where(c => c.ClaimType == Permissions.ClaimType)
             .Select(c => new { c.RoleId, c.ClaimValue }).ToListAsync(ct);
         return roles
-            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id,
+            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) &&
                 RoleRules.CanPassOn(actorPermissions, RoleRules.FilterPermissions(claims.Where(c => c.RoleId == r.Id).Select(c => c.ClaimValue)))))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -807,7 +807,7 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Problems of registration settings that need the database: completion role (exists, not administrator, actor holds its
+    /// Problems of registration settings that need the database: completion role (exists, not built in, actor holds its
     /// permissions when it is set or changed) and registered participants (places, registration off).
     /// </summary>
     private async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, ClaimsPrincipal actor, Event? stored,
@@ -822,9 +822,9 @@ public sealed class EventService(
             {
                 problems.Add(new(EventProblemCode.RoleNotFound, EventFields.CompletionRole));
             }
-            else if (RoleRules.IsBuiltIn(role.NormalizedName))
+            else if (BuiltInRoles.IsBuiltIn(role.Id))
             {
-                problems.Add(new(EventProblemCode.CompletionRoleAdministrator, EventFields.CompletionRole));
+                problems.Add(new(EventProblemCode.CompletionRoleBuiltIn, EventFields.CompletionRole));
             }
             else
             {

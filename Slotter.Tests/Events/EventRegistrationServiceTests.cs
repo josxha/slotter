@@ -192,6 +192,16 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Access_restricted_to_signed_in_users_role_admits_everyone_signed_in()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [BuiltInRoles.SignedInUsersId])));
+
+        Assert.NotNull(await _service.GetPageAsync(P(Jdoe), id));
+        await RegisterAsync(Jdoe, id);
+    }
+
+    [Fact]
     public async Task Answers_are_checked_and_stored_with_their_labels()
     {
         await InitAsync();
@@ -373,7 +383,8 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
             .Problems.Select(p => p.Code);
 
         Assert.Equal([EventProblemCode.CompletionRoleMissingPermissions], await ProblemsAsync(StaffRole));
-        Assert.Equal([EventProblemCode.CompletionRoleAdministrator], await ProblemsAsync(await F.AdministratorRoleIdAsync()));
+        Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(await F.AdministratorRoleIdAsync()));
+        Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(BuiltInRoles.SignedInUsersId));
         Assert.Equal([EventProblemCode.RoleNotFound], await ProblemsAsync("missing"));
         Assert.Empty(await ProblemsAsync(MemberRole));
     }

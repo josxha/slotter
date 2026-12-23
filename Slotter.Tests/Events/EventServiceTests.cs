@@ -304,6 +304,8 @@ public sealed class EventServiceTests : BookingTestBase
         var choices = await _service.GetRoleChoicesAsync(Admin);
         Assert.Contains(choices, c => c.Id == MemberRole);
         Assert.DoesNotContain(choices, c => c.Name == Roles.Administrator);
+        // Offered for registration access, but not as completion role.
+        Assert.Contains(choices, c => c.Id == BuiltInRoles.SignedInUsersId && !c.CanPassOn);
     }
 
     [Fact]

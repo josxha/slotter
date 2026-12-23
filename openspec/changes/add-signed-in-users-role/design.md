@@ -53,4 +53,4 @@ Stored and shown as `Signed-in users`, not translated, like `Administrator`. The
 
 ## Migration Plan
 
-EF Core migration `AddSignedInUsersRole`: rename a conflicting custom role (`UPDATE` on `NormalizedName`), then insert the seeded role. Rollback deletes the role and its claims and references.
+EF Core migration `AddSignedInUsersRole`: rename a conflicting custom role (`UPDATE` on `NormalizedName`), then insert the seeded role. Rollback deletes the role and its permissions; it fails while resources, option values, events or announcements still reference the role.
