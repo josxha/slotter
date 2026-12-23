@@ -49,6 +49,7 @@ Stored and shown as `Signed-in users`, not translated, like `Administrator`. The
 - [A name check of `Administrator` is missed while moving to `BuiltInRoles`] → grep for `NormalizedAdministrator` must find only `BuiltInRoles`; existing administrator tests stay unchanged and must pass.
 - [A service keeps reading `UserRoles` directly and misses the role] → grep for `UserRoles` in review; tests per affected service (resource access, option values, role schedules, registration access, announcements).
 - [An existing installation already has a custom role named `Signed-in users`] → the migration renames it to `Signed-in users (custom)` before seeding, so the unique index holds.
+- [A backup taken before this change is restored] → the restore renames a backup role with the name of a built-in role the same way, drops stored members of `Signed-in users` and never deletes a built-in role, also with "delete missing".
 - [Granting a management permission to everyone by mistake] → only users holding that permission can grant it; the role form shows the hint that every signed-in user holds the role.
 
 ## Migration Plan

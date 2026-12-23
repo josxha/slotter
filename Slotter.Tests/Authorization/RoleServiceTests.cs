@@ -424,5 +424,12 @@ public sealed class RoleServiceTests : IDisposable
         Assert.Equal([Permissions.BookResources, Permissions.ViewBookings], (await store.GetPermissionsAsync(jdoe.Id)).Order());
         Assert.Equal(Permissions.All.Order(), (await store.GetPermissionsAsync(_admin.Id)).Order());
         Assert.False(await store.IsAdministratorAsync(jdoe.Id));
+
+        // No account, no implicit role.
+        foreach (var nobody in new[] { "", "missing" })
+        {
+            Assert.False(await store.HasPermissionAsync(nobody, Permissions.BookResources));
+            Assert.Empty(await store.GetPermissionsAsync(nobody));
+        }
     }
 }

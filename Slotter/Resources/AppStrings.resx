@@ -2098,6 +2098,9 @@ If it was not you, you can ignore this email.</value>
   <data name="User_Err_OwnAccount" xml:space="preserve">
     <value>You cannot deactivate or delete your own account.</value>
   </data>
+  <data name="User_Err_ImplicitRole" xml:space="preserve">
+    <value>Every signed-in user holds the role "Signed-in users"; it cannot be assigned.</value>
+  </data>
   <data name="User_Err_MissingPermissions" xml:space="preserve">
     <value>This account or role has permissions you do not hold.</value>
   </data>

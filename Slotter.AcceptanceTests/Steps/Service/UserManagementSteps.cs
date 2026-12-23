@@ -444,7 +444,7 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
     [Then(@"^the role assignment is rejected$")]
     public async Task RoleAssignmentRejected()
     {
-        ExpectRejected(_assignedRole is null ? UserIssueCodes.RolesNotPermitted : UserIssueCodes.MissingPermissions);
+        ExpectRejected(_assignedRole is null ? UserIssueCodes.RolesNotPermitted : UserIssueCodes.ImplicitRole);
         await using var db = await driver.DbAsync();
         var roleId = _assignedRole ?? driver.RoleId("Student assistant");
         Assert.False(await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId));

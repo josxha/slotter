@@ -16,9 +16,11 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
     {
         var granting = Permissions.GrantedBy(permission);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        // Same membership as UserRoleQueries.RoleIdsOfAsync, as one query.
         var assigned = db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId);
+        var account = db.Users.Any(u => u.Id == userId);
         return await assigned.AnyAsync(id => id == BuiltInRoles.AdministratorId, ct)
-               || await db.RoleClaims.AnyAsync(c => (c.RoleId == BuiltInRoles.SignedInUsersId || assigned.Contains(c.RoleId))
+               || await db.RoleClaims.AnyAsync(c => ((c.RoleId == BuiltInRoles.SignedInUsersId && account) || assigned.Contains(c.RoleId))
                                                     && c.ClaimType == Permissions.ClaimType && granting.Contains(c.ClaimValue!), ct);
     }
 

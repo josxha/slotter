@@ -30,6 +30,8 @@ public class RoleRulesTests
         Assert.True(BuiltInRoles.HasImplicitMembers(BuiltInRoles.SignedInUsersId));
         Assert.False(BuiltInRoles.HasImplicitMembers(BuiltInRoles.AdministratorId));
         Assert.Equal([0, 1, 2], new[] { BuiltInRoles.AdministratorId, BuiltInRoles.SignedInUsersId, "custom" }.Select(BuiltInRoles.ListOrder));
+        var normalizer = new Microsoft.AspNetCore.Identity.UpperInvariantLookupNormalizer();
+        Assert.All(BuiltInRoles.All, r => Assert.Equal(normalizer.NormalizeName(r.Name), r.NormalizedName));
     }
 
     [Fact]

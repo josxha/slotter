@@ -31,10 +31,27 @@ public static class BuiltInRoles
     public static bool HasImplicitMembers(string? id) => Find(id)?.ImplicitMembers == true;
 
     /// <summary>Position in the role list: built-in roles first in <see cref="All"/> order, then the others.</summary>
-    public static int ListOrder(string? id) => Find(id) is { } role ? All.ToList().IndexOf(role) : All.Count;
+    public static int ListOrder(string? id)
+    {
+        for (var i = 0; i < All.Count; i++)
+        {
+            if (All[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return All.Count;
+    }
+
+    /// <summary>Appended to the name of a custom role that used the name of a built-in role before it existed (migration, restore).</summary>
+    public const string RenamedSuffix = " (custom)";
 }
 
-/// <summary>Names of the built-in roles, for Identity calls that take a role name (see <see cref="BuiltInRoles"/>).</summary>
+/// <summary>
+/// Names of the built-in roles, for Identity calls that take a role name (see <see cref="BuiltInRoles"/>).
+/// <see cref="SignedInUsers"/> has no stored members: <c>IsInRoleAsync</c> is always false for it; use <see cref="UserRoleQueries"/>.
+/// </summary>
 public static class Roles
 {
     public const string Administrator = "Administrator";

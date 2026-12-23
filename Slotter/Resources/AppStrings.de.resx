@@ -2098,6 +2098,9 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="User_Err_OwnAccount" xml:space="preserve">
     <value>Sie können Ihr eigenes Konto nicht deaktivieren oder löschen.</value>
   </data>
+  <data name="User_Err_ImplicitRole" xml:space="preserve">
+    <value>Jede angemeldete Person hat die Rolle „Signed-in users“; sie kann nicht zugewiesen werden.</value>
+  </data>
   <data name="User_Err_MissingPermissions" xml:space="preserve">
     <value>Dieses Konto oder diese Rolle hat Berechtigungen, die Sie nicht haben.</value>
   </data>

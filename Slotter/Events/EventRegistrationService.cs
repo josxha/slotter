@@ -449,8 +449,10 @@ public sealed class EventRegistrationService(
             },
             null, null, ct, async (db, registration, actorId) =>
             {
-                // Anonymized registrations (deleted account) have nobody to give the role to.
-                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || registration.UserId is not { } participantId
+                // Anonymized registrations (deleted account) have nobody to give the role to. Built-in roles are never granted on
+                // completion (saving rejects them); an older or restored event that names one adds nothing.
+                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || BuiltInRoles.IsBuiltIn(roleId)
+                    || registration.UserId is not { } participantId
                     || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == participantId, ct))
                 {
                     return null;
