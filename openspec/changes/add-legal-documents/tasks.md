@@ -26,7 +26,7 @@
 - [x] 5.1 Add section "Legal" to `docs/get-started/configuration.md` (keys, Docker mount example for the files). Verify: `zensical build --strict`.
 - [x] 5.2 Add `docs/get-started/privacy.md` ("Privacy"): data inventory compiled from `ApplicationDbContext`, logs, cookies, emails and backups (category, purpose, place, retention and deletion, recipients), supported data subject rights, German specifics (DDG, TDDDG), not-legal-advice note; add to `zensical.toml` nav. Verify: docs build; every entity with user references or free text in `ApplicationDbContext` appears in the inventory.
 - [x] 5.3 Mention the legal links and the registration checkboxes on `docs/features/sign-in.md`; add decision "Legal documents as Markdown files" to `docs/development/decisions.md`; add the AGENTS.md rule that features storing personal data update `docs/get-started/privacy.md`. Verify: docs build.
-- [ ] 5.4 Screenshots of user menu, sign-in page, registration and a document page for the pull request. Verify: images in the PR description.
+- [x] 5.4 Screenshots of user menu, sign-in page, registration and a document page for the pull request. Verify: images in the PR description.
 
 ## Workflow follow-up
 
