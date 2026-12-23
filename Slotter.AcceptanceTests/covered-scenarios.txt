@@ -284,9 +284,11 @@ booking-ui: Conflict shown before saving
 booking-ui: Day price in the details step
 booking-ui: Day steps for lending
 booking-ui: Deactivated users are not offered
+booking-ui: Details of an event booking
 booking-ui: Duration below the minimum
 booking-ui: Duration in days
 booking-ui: Duration steps
+booking-ui: Event booking in all bookings
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
 booking-ui: Filter not paid
@@ -372,6 +374,7 @@ bookings: Price with material
 bookings: Prices per hour and per day
 bookings: Resource already booked
 bookings: Resource deleted
+bookings: Responsible user opens an event booking
 bookings: Responsible user without access
 bookings: Running slot
 bookings: Second instance free
@@ -467,7 +470,9 @@ event-registration-ui: Full event
 event-registration-ui: German event page
 event-registration-ui: Mark completed
 event-registration-ui: No registration hides the settings
+event-registration-ui: Participant sees no bookings
 event-registration-ui: Register from the event page
+event-registration-ui: Responsible user opens the booking
 event-registration-ui: Restricted event hidden
 event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
@@ -498,6 +503,7 @@ event-registration: Participant did not pass the quiz
 event-registration: Participant of a past event deleted
 event-registration: Reminder the day before
 event-registration: Required checkbox
+event-registration: Responsible user
 event-registration: Responsible user without the role
 event-registration: Restricted without role
 event-registration: Role with more permissions than the organizer
@@ -550,6 +556,7 @@ home-page: German
 home-page: Outside the period
 home-page: Own items
 home-page: Responsible for an event
+home-page: Responsible for an event without registration
 home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor

@@ -568,6 +568,20 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
 
     // --- Emails ---
 
+    [Given(@"^""(\w+)"" is responsible for ""([^""]+)"", which has registration off, and does not hold ""Manage events""$")]
+    public async Task ResponsibleWithoutManage(string userName, string name)
+    {
+        var id = await UserAsync(userName, Permissions.BookResources);
+        await EventAsync(await InputAsync(name, registration: EventRegistrationInput.Off) with { ResponsibleUserId = id });
+    }
+
+    [Then(@"^the event is shown$")]
+    public void EventShown()
+    {
+        Assert.True(_opened);
+        Assert.NotNull(_page);
+    }
+
     [Given(@"^""(\w+)"" is responsible for ""([^""]+)""$")]
     public async Task Responsible(string userName, string name) => await EventAsync(await InputAsync(name));
 

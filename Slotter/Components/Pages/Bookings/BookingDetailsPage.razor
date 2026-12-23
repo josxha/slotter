@@ -79,7 +79,7 @@ else
                 <tbody>
                 <tr data-testid="booking-id"><th style="width:30%">@L["Booking_Field_Id"]</th><td>@b.Id</td></tr>
                 <tr><th>@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
-                <tr><th>@L["Booking_For"]</th><td>@(details.User?.Display ?? L["Booking_DeletedUser"])</td></tr>
+                <tr><th>@L["Booking_For"]</th><td>@(details.Event is { } forEvent ? $"{L["Event_Label"]}: {forEvent.Name}" : details.User?.Display ?? L["Booking_DeletedUser"])</td></tr>
                 <tr><th>@L["Booking_BookedBy"]</th><td>@(details.BookedBy?.Display ?? L["Booking_DeletedUser"]) · @Local(b.CreatedAt)</td></tr>
                 @if (b.ChangedAt is { } changed)
                 {

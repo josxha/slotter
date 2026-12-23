@@ -2947,6 +2947,9 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Field_Responsible" xml:space="preserve">
     <value>Responsible</value>
   </data>
+  <data name="Event_Field_Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
   <data name="Event_Field_Resources" xml:space="preserve">
     <value>Resources</value>
   </data>
@@ -3889,6 +3892,9 @@ this is a reminder of an event you registered for.
   </data>
   <data name="Home_Kind_Booking" xml:space="preserve">
     <value>Booking</value>
+  </data>
+  <data name="Home_Kind_Responsible" xml:space="preserve">
+    <value>Responsible</value>
   </data>
   <data name="Home_Kind_Registered" xml:space="preserve">
     <value>Registered</value>

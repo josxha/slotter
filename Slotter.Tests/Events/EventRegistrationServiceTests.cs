@@ -640,4 +640,19 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         Assert.Single(results, r => r.Succeeded);
         Assert.Equal([RegistrationProblemCode.NoPlacesLeft], results.Single(r => !r.Succeeded).Problems.Select(p => p.Code));
     }
+
+    [Fact]
+    public async Task Responsible_user_views_the_event_and_sees_own_events_in_the_period()
+    {
+        await InitAsync();
+        var staff = await CreateAsync(Input("Staff meeting", registration: EventRegistrationInput.Off, responsible: Jdoe.Id));
+        await CreateAsync(Input("Later", start: At(Monday.AddDays(30), "13:00"), registration: EventRegistrationInput.Off, responsible: Jdoe.Id));
+        await CreateAsync(Input("Other", registration: EventRegistrationInput.Off));
+
+        Assert.Equal("Staff meeting", (await _service.GetPageAsync(P(Jdoe), staff))!.Name);
+        Assert.Null(await _service.GetPageAsync(P(Anna), staff));
+        Assert.Equal([staff], await _service.ViewableAsync(Jdoe.Id, [staff]));
+        Assert.Equal(["Staff meeting"], (await _service.GetResponsibleAsync(P(Jdoe), Monday.AddDays(28))).Select(e => e.Name));
+        Assert.Empty(await _service.GetResponsibleAsync(new System.Security.Claims.ClaimsPrincipal(), Monday.AddDays(28)));
+    }
 }

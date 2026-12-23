@@ -38,7 +38,7 @@ Changing an event updates its bookings and blocks and informs the participants o
 
 ## Emails
 
-Participants get emails on registration, removal, cancellation and changes of the period, and a reminder before the start. The responsible user is informed about new registrations and cancellations.
+Participants get emails on registration, removal, cancellation and changes of the period, and a reminder before the start. The responsible user is informed about new registrations and cancellations, sees the event on their home page and opens its bookings from the event page.
 
 ## Rules
 

@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223225515_EventCompletionRoles")]
-partial class EventCompletionRoles
+[Migration("20261223222825_EventBookingsWithoutUser")]
+partial class EventBookingsWithoutUser
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1185,6 +1185,9 @@ partial class EventCompletionRoles
                 b.Property<DateTime>("ChangedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<string>("CompletionRoleId")
+                    .HasColumnType("text");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1233,6 +1236,8 @@ partial class EventCompletionRoles
 
                 b.HasIndex("CancelledById");
 
+                b.HasIndex("CompletionRoleId");
+
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("ResponsibleUserId");
@@ -1275,21 +1280,6 @@ partial class EventCompletionRoles
                 b.HasIndex("EventId");
 
                 b.ToTable("EventChanges");
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
-            {
-                b.Property<int>("EventId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("RoleId")
-                    .HasColumnType("text");
-
-                b.HasKey("EventId", "RoleId");
-
-                b.HasIndex("RoleId");
-
-                b.ToTable("EventCompletionRoles");
             });
 
         modelBuilder.Entity("Slotter.Events.EventQuestion", b =>
@@ -1940,6 +1930,11 @@ partial class EventCompletionRoles
                     .HasForeignKey("CancelledById")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("CompletionRoleId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CreatedById")
@@ -1961,21 +1956,6 @@ partial class EventCompletionRoles
                 b.HasOne("Slotter.Events.Event", null)
                     .WithMany()
                     .HasForeignKey("EventId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
-            {
-                b.HasOne("Slotter.Events.Event", null)
-                    .WithMany("CompletionRoles")
-                    .HasForeignKey("EventId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -2158,8 +2138,6 @@ partial class EventCompletionRoles
 
         modelBuilder.Entity("Slotter.Events.Event", b =>
             {
-                b.Navigation("CompletionRoles");
-
                 b.Navigation("Questions");
 
                 b.Navigation("RegistrationRoles");

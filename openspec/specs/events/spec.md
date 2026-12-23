@@ -43,7 +43,7 @@ Start and end of an event SHALL be any minute. They SHALL NOT be bound to the sl
 - **THEN** the event is saved with Monday 09:45–11:15
 
 ### Requirement: Responsible user
-The responsible user SHALL be an active account. It SHALL default to the creating user. Changing the responsible user SHALL move the event's bookings to the new responsible user.
+The responsible user SHALL be an active account. It SHALL default to the creating user. Changing the responsible user SHALL NOT change the event's bookings.
 
 #### Scenario: Deactivated account
 - **GIVEN** the account "ben" is deactivated
@@ -78,12 +78,12 @@ An event SHALL use resources (the event works with them) and block resources (th
 - **THEN** the booking is rejected with the conflict naming the event
 
 ### Requirement: Used resources are bookings
-For each used instance the system SHALL keep a booking of that resource for the responsible user, made by the acting user, with the event period (see bookings, "Bookings of events"). Used resources SHALL count as usage like other bookings. Saving SHALL be rejected if the responsible user may not book a used resource for the event period (see bookings, "Bookings of events").
+For each used instance the system SHALL keep a booking of that resource for the event, without a user, made by the acting user, with the event period (see bookings, "Bookings of events"). Used resources SHALL count as usage like other bookings. Saving SHALL be rejected if the responsible user may not book a used resource for the event period (see bookings, "Bookings of events").
 
 #### Scenario: Two of four printers used
 - **GIVEN** "Prusa MK4" with 4 instances
 - **WHEN** an event using 2 instances Monday 14:00–17:00 with responsible "assistant" is saved
-- **THEN** two bookings of "Prusa MK4" for "assistant" Monday 14:00–17:00 exist, each showing the event
+- **THEN** two bookings of "Prusa MK4" Monday 14:00–17:00 exist, each showing the event and no user
 
 ### Requirement: Blocked resources are blocks
 For each blocked resource the system SHALL keep a block with the event period, the blocked instances and the event name as reason (see blocks, "Blocks of events"). Blocked resources SHALL NOT count as usage.
@@ -184,7 +184,7 @@ The system SHALL record "event created", "event changed", "event cancelled" and 
 - **THEN** the event log contains "event changed" listing "Responsible" without the user names
 
 ### Requirement: Events of deleted resources and accounts
-Deleting a resource SHALL remove it from all events, recorded as "event changed"; the events SHALL remain. Deleting an account SHALL keep events it is responsible for or created, and their bookings, regardless of "delete owned data"; they SHALL show "deleted user". The event history SHALL show "deleted user" for that account as responsible user and keep no name of it.
+Deleting a resource SHALL remove it from all events, recorded as "event changed"; the events SHALL remain. Deleting an account SHALL keep events it is responsible for or created, and their bookings, regardless of "delete owned data"; the events SHALL show "deleted user". The event history SHALL show "deleted user" for that account as responsible user and keep no name of it.
 
 #### Scenario: Resource deleted
 - **GIVEN** an event for "Old printer" and "Laser cutter"

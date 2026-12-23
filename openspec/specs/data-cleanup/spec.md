@@ -79,7 +79,7 @@ The events section SHALL affect events whose period ended before the cutoff, sch
 #### Scenario: Anonymize event bookings
 - **GIVEN** an event that ended two years ago uses "Laser cutter" with responsible "assistant"
 - **WHEN** events before one year ago are anonymized
-- **THEN** the event's booking of "Laser cutter" remains and shows "deleted user"
+- **THEN** the event's booking of "Laser cutter" remains without booking user and history
 
 ### Requirement: Event log entries
 The event log section SHALL delete event log entries that occurred before the cutoff. Automatic retention (see event-log) SHALL stay in effect.

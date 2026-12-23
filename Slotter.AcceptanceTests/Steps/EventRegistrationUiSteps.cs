@@ -249,6 +249,52 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         _searchedParticipants = true;
     }
 
+    /// <summary>The event runs tomorrow 14:00–16:00, registration open to all signed-in users.</summary>
+    private async Task EventUsingAsync(string responsible, string name, string resource)
+    {
+        await driver.CreateUserAsync(responsible, [Permissions.BookResources], act: false);
+        var resourceId = await driver.CreateResourceAsync(resource);
+        var start = At("14:00", 1);
+        _eventId = await driver.CreateEventAsync(new EventInput(name, null, start, start.AddHours(2), null, null, driver.User(responsible).Id,
+            [new EventResourceInput(resourceId, EventResourceMode.Use, null)], new EventRegistrationInput(true)));
+    }
+
+    [Given(@"^""(\w+)"" is responsible for the event ""([^""]+)"" that uses ""([^""]+)"" and does not hold ""View bookings""$")]
+    public Task ResponsibleForEvent(string userName, string name, string resource) => EventUsingAsync(userName, name, resource);
+
+    [Given(@"^""(\w+)"" is registered for the event ""([^""]+)"" that uses ""([^""]+)""$")]
+    public async Task RegisteredForEventUsing(string userName, string name, string resource)
+    {
+        await EventUsingAsync("assistant", name, resource);
+        await UserAsync(userName);
+        await driver.RegisterAsync(userName, _eventId!.Value);
+    }
+
+    [When(@"^""(\w+)"" selects ""([^""]+)"" under ""Bookings"" on the event page$")]
+    public async Task SelectsBooking(string userName, string resource)
+    {
+        var page = await OpenAsync(userName, $"/events/{_eventId}");
+        await page.GetByTestId("event-bookings").GetByRole(AriaRole.Link, new() { Name = resource }).ClickAsync();
+    }
+
+    [Then(@"^the details page of the event's booking is shown$")]
+    public async Task EventBookingDetailsShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("event-booking")).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/bookings/\d+$"));
+    }
+
+    [When(@"^""(\w+)"" opens the event page$")]
+    public async Task OpensTheEventPage(string userName)
+    {
+        var page = await OpenAsync(userName, $"/events/{_eventId}");
+        await Expect(page.GetByTestId("registration")).ToBeVisibleAsync();
+    }
+
+    [Then(@"^no list ""Bookings"" is shown$")]
+    public async Task NoBookingsList() => await Expect((await driver.PageAsync()).GetByTestId("event-bookings")).ToHaveCountAsync(0);
+
     private DateTime At(string time, int offset = 0) => driver.Day(offset, 0) + TimeSpan.Parse(time);
 
     private ILocator CompletedBox(IPage page, string userName) =>
