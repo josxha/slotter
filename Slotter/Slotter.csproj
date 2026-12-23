@@ -19,6 +19,7 @@
         <PackageReference Include="EFCoreSecondLevelCacheInterceptor.MemoryCache" Version="5.6.4" />
         <PackageReference Include="Extensions.MudBlazor.StaticInput" Version="4.2.0" />
         <PackageReference Include="MailKit" Version="5.1.1" />
+        <PackageReference Include="Markdig" Version="1.8.0" />
         <!-- GHSA-jhxf-6qff-p2jg: Microsoft.IdentityModel.Tokens (via OpenID Connect) brings 10.0.2; remove once it depends on >= 11.0.1. -->
         <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />

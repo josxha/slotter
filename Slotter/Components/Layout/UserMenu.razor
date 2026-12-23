@@ -6,7 +6,7 @@
 @inject SignInModes Modes
 
 @* Account menu at the right of the app bar. Interactive pages use a MudMenu; static SSR pages (account pages) the same
-   entries in a StaticMenu. Sign-out is a form post, as Identity requires. *@
+   entries in a StaticMenu. Sign-out is a form post, as Identity requires. The configured legal documents follow the account entries. *@
 <AuthorizeView Context="auth">
     <Authorized>
         @if (RendererInfo.IsInteractive)
@@ -17,6 +17,7 @@
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
                     @LogoutForm
+                    <LegalMenuItems/>
                 </ChildContent>
             </MudMenu>
         }
@@ -28,6 +29,7 @@
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
                     <StaticMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</StaticMenuItem>
                     @LogoutForm
+                    <LegalMenuItems Static="true"/>
                 </ChildContent>
             </StaticMenu>
         }
@@ -43,6 +45,7 @@
                     {
                         <MudMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</MudMenuItem>
                     }
+                    <LegalMenuItems/>
                 </ChildContent>
             </MudMenu>
         }
@@ -56,6 +59,7 @@
                     {
                         <StaticMenuItem Href="account/register" Icon="@Icons.Material.Filled.PersonAdd">@L["Nav_Register"]</StaticMenuItem>
                     }
+                    <LegalMenuItems Static="true"/>
                 </ChildContent>
             </StaticMenu>
         }

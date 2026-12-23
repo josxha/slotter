@@ -10,7 +10,8 @@ namespace Slotter.Authentication;
 /// </summary>
 public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, ApplicationDbContext db, ILogger<LdapUserSync> logger)
 {
-    public async Task<ApplicationUser?> CreateOrUpdateAsync(LdapUserInfo info)
+    /// <param name="confirmation">Applied to a new account: when it accepted the terms and confirmed the privacy policy.</param>
+    public async Task<ApplicationUser?> CreateOrUpdateAsync(LdapUserInfo info, LegalConfirmationTimes? confirmation = null)
     {
         var user = await userManager.FindByNameAsync(info.UserName);
         var isNew = user is null;
@@ -41,6 +42,10 @@ public sealed class LdapUserSync(UserManager<ApplicationUser> userManager, Appli
         }
 
         user.EmailConfirmed = true; // the directory is trusted for this address
+        if (isNew && confirmation is not null)
+        {
+            confirmation.ApplyTo(user);
+        }
 
         var result = isNew ? await userManager.CreateAsync(user) : await userManager.UpdateAsync(user);
         if (!result.Succeeded)

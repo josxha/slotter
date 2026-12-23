@@ -28,13 +28,14 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
 {
     /// <param name="subject">Provider key of the external login (<c>ExternalLoginInfo.ProviderKey</c>, the <c>sub</c> claim).</param>
     /// <param name="principal">Claims of the external sign-in.</param>
-    public async Task<OidcSyncResult> CreateOrUpdateAsync(string subject, ClaimsPrincipal principal)
+    /// <param name="confirmation">Applied to a new account: when it accepted the terms and confirmed the privacy policy.</param>
+    public async Task<OidcSyncResult> CreateOrUpdateAsync(string subject, ClaimsPrincipal principal, LegalConfirmationTimes? confirmation = null)
     {
         var profile = OidcClaimMapper.Map(principal, options.Value.ClaimMapping);
         var user = await userManager.FindByLoginAsync(OidcOptions.Scheme, subject);
         if (user is null)
         {
-            return await CreateAsync(subject, profile);
+            return await CreateAsync(subject, profile, confirmation);
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -47,7 +48,14 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
         return OidcSyncResult.Linked(user);
     }
 
-    private async Task<OidcSyncResult> CreateAsync(string subject, OidcProfile profile)
+    /// <summary>
+    /// For a subject without account: why an account could not be created (as <see cref="OidcSyncResult.Rejected"/>), or null if it
+    /// can. Lets the sign-in reject before asking for the legal confirmation.
+    /// </summary>
+    public async Task<OidcSyncResult?> CheckNewAsync(string subject, ClaimsPrincipal principal) =>
+        await CheckAsync(subject, OidcClaimMapper.Map(principal, options.Value.ClaimMapping));
+
+    private async Task<OidcSyncResult?> CheckAsync(string subject, OidcProfile profile)
     {
         if (profile.UserName is null)
         {
@@ -61,6 +69,16 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
             return OidcSyncResult.Rejected(SignInFailureReasons.AccountConflict, profile.UserName);
         }
 
+        return null;
+    }
+
+    private async Task<OidcSyncResult> CreateAsync(string subject, OidcProfile profile, LegalConfirmationTimes? confirmation)
+    {
+        if (await CheckAsync(subject, profile) is { } rejected)
+        {
+            return rejected;
+        }
+
         var user = new ApplicationUser
         {
             UserName = profile.UserName,
@@ -70,6 +88,7 @@ public sealed class OidcUserSync(SlotterUserManager userManager, ApplicationDbCo
             LastName = profile.LastName,
             LoginMethod = LoginMethod.Oidc,
         };
+        confirmation?.ApplyTo(user);
 
         var created = await userManager.CreateWithLoginAsync(user, new UserLoginInfo(OidcOptions.Scheme, subject, options.Value.DisplayName));
         if (!created.Succeeded)

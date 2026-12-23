@@ -93,6 +93,7 @@ builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddSingleton<SignInModes>();
 builder.Services.AddScoped<LdapUserSync>();
+builder.Services.AddSingleton<PendingLdapSignIn>();
 builder.Services.AddScoped<OidcUserSync>();
 builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
 builder.Services.AddSingleton<IUserAttributeSource, OidcAttributeSource>();

@@ -1,0 +1,148 @@
+@page "/account/confirm-legal-documents"
+
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using Slotter.Authentication
+@using Slotter.Data
+@using Slotter.EventLog
+@using Slotter.Legal
+
+@inject SlotterSignInManager SignInManager
+@inject LdapUserSync LdapUserSync
+@inject OidcUserSync OidcUserSync
+@inject PendingLdapSignIn PendingLdap
+@inject LegalDocuments LegalDocuments
+@inject TimeProvider Clock
+@inject IdentityRedirectManager RedirectManager
+@inject NavigationManager NavigationManager
+@inject ILogger<ConfirmLegalDocuments> Logger
+
+@* First sign-in through LDAP or OIDC while legal documents are configured: the account is created only after the checkboxes.
+   LDAP keeps the verified entry in PendingLdapSignIn, OIDC the claims in Identity's external cookie. *@
+
+<AppPageTitle Title="@L["ConfirmLegal_Title"]"/>
+
+<MudText Typo="Typo.h4" GutterBottom="true">@L["ConfirmLegal_Title"]</MudText>
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="1" Class="pa-6">
+            <EditForm EditContext="editContext" method="post" OnSubmit="Confirm" FormName="confirm-legal-documents">
+                <MudText Class="mb-3">@L["ConfirmLegal_Intro"]</MudText>
+                <LegalConfirmations Model="Input"/>
+                <MudStack Row="true" Spacing="2" Class="mt-3">
+                    <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["ConfirmLegal_Submit"]</MudStaticButton>
+                    <MudButton Href="account/login" Variant="Variant.Text">@L["ConfirmLegal_Cancel"]</MudButton>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+<LegalPageLinks Class="mt-6"/>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+    private PendingLdapSignIn.Entry? ldap;
+    private ExternalLoginInfo? oidc;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        editContext = new EditContext(Input);
+        messages = new ValidationMessageStore(editContext);
+        ldap = PendingLdap.Read(HttpContext);
+        if (ldap is null && await SignInManager.GetExternalLoginInfoAsync() is { LoginProvider: OidcOptions.Scheme } info)
+        {
+            oidc = info;
+        }
+
+        if (ldap is null && oidc is null || !LegalDocuments.RequiresConfirmation)
+        {
+            // Nothing to confirm: expired, opened directly, or the documents were removed meanwhile; sign in again.
+            RedirectToLogin(Login.ErrorLoadFailed);
+        }
+    }
+
+    private async Task Confirm()
+    {
+        if (!LegalConfirmation.Validate(LegalDocuments, Input, messages, L))
+        {
+            editContext.NotifyValidationStateChanged();
+            return;
+        }
+
+        var times = LegalConfirmation.Times(LegalDocuments, Clock.GetUtcNow().UtcDateTime);
+        if (ldap is not null)
+        {
+            await CreateLdapAccount(ldap, times);
+        }
+        else
+        {
+            await CreateOidcAccount(oidc!, times);
+        }
+    }
+
+    private async Task CreateLdapAccount(PendingLdapSignIn.Entry entry, LegalConfirmationTimes times)
+    {
+        PendingLdap.Clear(HttpContext);
+        var user = await LdapUserSync.CreateOrUpdateAsync(entry.User, times);
+        if (user is null)
+        {
+            await SignInManager.RecordSignInFailedAsync(entry.User.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
+            RedirectToLogin(SignInFailureReasons.NotAllowed);
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, entry.RememberMe, SlotterSignInManager.LdapAuthenticationMethod);
+        Logger.LogInformation("User {UserName} logged in via LDAP after the legal confirmation.", user.UserName);
+        await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, user);
+    }
+
+    private async Task CreateOidcAccount(ExternalLoginInfo info, LegalConfirmationTimes times)
+    {
+        var sync = await OidcUserSync.CreateOrUpdateAsync(info.ProviderKey, info.Principal, times);
+        if (sync.User is null)
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            await SignInManager.RecordSignInFailedAsync(sync.UserName, SignInMethods.Oidc, sync.FailureReason!);
+            RedirectToLogin(sync.FailureReason!);
+            return;
+        }
+
+        var result = await SignInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        if (!result.Succeeded)
+        {
+            await SignInManager.RecordSignInFailedAsync(sync.User.UserName, SignInMethods.Oidc, SignInFailureReasons.NotAllowed);
+            RedirectToLogin(SignInFailureReasons.NotAllowed);
+            return;
+        }
+
+        Logger.LogInformation("User {UserName} logged in via OIDC after the legal confirmation.", sync.User.UserName);
+        await RedirectManager.RedirectAfterSignInAsync(ReturnUrl, sync.User);
+    }
+
+    private void RedirectToLogin(string error)
+    {
+        var query = new Dictionary<string, object?> { [Login.ErrorParameter] = error };
+        if (!string.IsNullOrEmpty(ReturnUrl))
+        {
+            query["ReturnUrl"] = ReturnUrl;
+        }
+
+        RedirectManager.RedirectTo("account/login", query);
+    }
+
+    private sealed class InputModel : Slotter.Components.Legal.ILegalConfirmationInput
+    {
+        public bool AcceptTerms { get; set; }
+
+        public bool ConfirmPrivacyPolicy { get; set; }
+    }
+}

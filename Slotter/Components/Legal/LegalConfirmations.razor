@@ -1,0 +1,30 @@
+@using Slotter.Legal
+@inject LegalDocuments Documents
+
+@* Checkboxes for the configured terms of use and privacy policy in a static form that creates an account. *@
+@if (Documents.HasTermsOfUse)
+{
+    <MudStaticCheckBox @bind-Value="Model.AcceptTerms" For="() => Model.AcceptTerms" Color="Color.Primary" data-testid="accept-terms">
+        @Label("Legal_AcceptTerms", LegalDocumentKind.TermsOfUse, "Legal_TermsOfUse_Inline")
+    </MudStaticCheckBox>
+    <ValidationMessage For="() => Model.AcceptTerms" class="mud-error-text mud-typography-caption d-block ms-3"/>
+}
+@if (Documents.HasPrivacyPolicy)
+{
+    <MudStaticCheckBox @bind-Value="Model.ConfirmPrivacyPolicy" For="() => Model.ConfirmPrivacyPolicy" Color="Color.Primary" data-testid="confirm-privacy-policy">
+        @Label("Legal_ConfirmPrivacyPolicy", LegalDocumentKind.PrivacyPolicy, "Legal_PrivacyPolicy_Inline")
+    </MudStaticCheckBox>
+    <ValidationMessage For="() => Model.ConfirmPrivacyPolicy" class="mud-error-text mud-typography-caption d-block ms-3"/>
+}
+
+@code {
+    [Parameter, EditorRequired] public ILegalConfirmationInput Model { get; set; } = default!;
+
+    /// <summary>The sentence of <paramref name="key"/> with its <c>{0}</c> replaced by a link to the document.</summary>
+    private RenderFragment Label(string key, LegalDocumentKind kind, string linkKey)
+    {
+        var link = Documents.Find(kind)!;
+        var parts = L[key].Value.Split("{0}");
+        return @<span>@parts[0]<MudLink Href="@link.Href" Target="_blank" rel="noopener">@L[linkKey]</MudLink>@(parts.Length > 1 ? parts[1] : "")</span>;
+    }
+}

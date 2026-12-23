@@ -1,21 +1,21 @@
 ## 1. Settings and rendering
 
-- [ ] 1.1 Add `LegalOptions` (section `Legal`) with `LegalNotice:Url` and `PrivacyPolicy`/`TermsOfUse` (`Url`, `File`, `Files:<culture>`), bind and validate on start (absolute http/https URL, not URL and file, `Files` only with `File`, readable files, supported cultures). Verify: `LegalOptionsTests` (each invalid case names the key; nothing set is valid).
-- [ ] 1.2 Add Markdig and a `LegalDocuments` service that renders each file once at startup with `DisableHtml()` and drops links other than http, https, mailto and relative, and exposes the configured links. Verify: `LegalDocumentsTests` (HTML escaped, `javascript:` link becomes text, culture fallback, links list).
+- [x] 1.1 Add `LegalOptions` (section `Legal`) with `LegalNotice:Url` and `PrivacyPolicy`/`TermsOfUse` (`Url`, `File`, `Files:<culture>`), bind and validate on start (absolute http/https URL, not URL and file, `Files` only with `File`, readable files, supported cultures). Verify: `LegalOptionsTests` (each invalid case names the key; nothing set is valid).
+- [x] 1.2 Add Markdig and a `LegalDocuments` service that renders each file once at startup with `DisableHtml()` and drops links other than http, https, mailto and relative, and exposes the configured links. Verify: `LegalDocumentsTests` (HTML escaped, `javascript:` link becomes text, culture fallback, links list).
 
 ## 2. Pages and links
 
-- [ ] 2.1 Add static pages `/privacy-policy` and `/terms-of-use` (anonymous, tab titles, not-found when not a file). Verify: `LegalPagesTests` with `SlotterWebFactory` (content per culture, fallback, 404 for URL or unset).
-- [ ] 2.2 Add `LegalLinks` and show it in both render modes of `UserMenu.razor`, on `Login.razor` and on `Register.razor`. Verify: bUnit `UserMenuTests` (entries for visitor and signed-in user, none without settings); `LegalPagesTests` (sign-in page HTML has the links).
-- [ ] 2.3 Add resx keys (en, de) for menu entries, page titles, both checkboxes and their errors. Verify: acceptance scenario on German pages; `ResourceTests` if present.
+- [x] 2.1 Add static pages `/privacy-policy` and `/terms-of-use` (anonymous, tab titles, not-found when not a file). Verify: `LegalPagesTests` with `SlotterWebFactory` (content per culture, fallback, 404 for URL or unset).
+- [x] 2.2 Add `LegalLinks` and show it in both render modes of `UserMenu.razor`, on `Login.razor` and on `Register.razor`. Verify: bUnit `UserMenuTests` (entries for visitor and signed-in user, none without settings); `LegalPagesTests` (sign-in page HTML has the links).
+- [x] 2.3 Add resx keys (en, de) for menu entries, page titles, both checkboxes and their errors. Verify: acceptance scenario on German pages; `ResourceTests` if present.
 
 ## 3. Registration and personal data
 
-- [ ] 3.1 Add `ApplicationUser.TermsAcceptedAt` and `PrivacyPolicyConfirmedAt` (`[PersonalData]`) and migration `AddLegalConfirmations`; check the backup writer and restore handle the column. Verify: full `dotnet test Slotter.Tests` (model change); `BackupTests` round trip.
-- [ ] 3.2 `Register.razor`: terms and privacy policy checkboxes (each required when its document is configured, error at the checkbox, no account or email without it), store both times. Verify: `RegistrationPrivacyTests`/new `RegistrationTermsTests` with `SlotterWebFactory`.
-- [ ] 3.3 OIDC first sign-in: `ExternalLogin.razor` redirects unlinked subjects to `/account/confirm-legal-documents` when documents are configured; the page creates the account with both times after the checkboxes and signs in; shared `LegalConfirmations` component. Verify: `OidcSignInTests` (no account before confirming, account with times after, linked account not asked, expired external cookie → sign-in page).
-- [ ] 3.4 LDAP first sign-in: pending sign-in cookie instead of creating the account when documents are configured; the confirmation page looks the entry up again, creates the account with both times and signs in. Verify: `LdapSignInTests` with the fake directory (no account before confirming, account with times after, existing account not asked, expired cookie → sign-in page, tampered cookie rejected).
-- [ ] 3.5 Personal data download contains both times. Verify: test of the download JSON.
+- [x] 3.1 Add `ApplicationUser.TermsAcceptedAt` and `PrivacyPolicyConfirmedAt` (`[PersonalData]`) and migration `AddLegalConfirmations`; check the backup writer and restore handle the column. Verify: full `dotnet test Slotter.Tests` (model change); `BackupTests` round trip.
+- [x] 3.2 `Register.razor`: terms and privacy policy checkboxes (each required when its document is configured, error at the checkbox, no account or email without it), store both times. Verify: `RegistrationPrivacyTests`/new `RegistrationTermsTests` with `SlotterWebFactory`.
+- [x] 3.3 OIDC first sign-in: `ExternalLogin.razor` redirects unlinked subjects to `/account/confirm-legal-documents` when documents are configured; the page creates the account with both times after the checkboxes and signs in; shared `LegalConfirmations` component. Verify: `OidcSignInTests` (no account before confirming, account with times after, linked account not asked, expired external cookie → sign-in page).
+- [x] 3.4 LDAP first sign-in: pending sign-in cookie instead of creating the account when documents are configured; the confirmation page looks the entry up again, creates the account with both times and signs in. Verify: `LdapSignInTests` with the fake directory (no account before confirming, account with times after, existing account not asked, expired cookie → sign-in page, tampered cookie rejected).
+- [x] 3.5 Personal data download contains both times. Verify: test of the download JSON.
 
 ## 4. Acceptance tests
 

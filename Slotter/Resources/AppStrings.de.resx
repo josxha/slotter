@@ -4680,4 +4680,43 @@ Sichtbar: {Visible}</value>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP-Verzeichnis nicht erreichbar</value>
   </data>
+  <data name="Legal_LegalNotice" xml:space="preserve">
+    <value>Impressum</value>
+  </data>
+  <data name="Legal_PrivacyPolicy" xml:space="preserve">
+    <value>Datenschutzerklärung</value>
+  </data>
+  <data name="Legal_TermsOfUse" xml:space="preserve">
+    <value>Nutzungsbedingungen</value>
+  </data>
+  <data name="Legal_PrivacyPolicy_Inline" xml:space="preserve">
+    <value>Datenschutzerklärung</value>
+  </data>
+  <data name="Legal_TermsOfUse_Inline" xml:space="preserve">
+    <value>Nutzungsbedingungen</value>
+  </data>
+  <data name="Legal_AcceptTerms" xml:space="preserve">
+    <value>Ich akzeptiere die {0}</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy" xml:space="preserve">
+    <value>Ich habe die {0} gelesen</value>
+  </data>
+  <data name="Legal_AcceptTerms_Required" xml:space="preserve">
+    <value>Akzeptieren Sie die Nutzungsbedingungen, um fortzufahren.</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy_Required" xml:space="preserve">
+    <value>Bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben, um fortzufahren.</value>
+  </data>
+  <data name="ConfirmLegal_Title" xml:space="preserve">
+    <value>Konto anlegen</value>
+  </data>
+  <data name="ConfirmLegal_Intro" xml:space="preserve">
+    <value>Ihr Konto wird angelegt, sobald Sie bestätigen.</value>
+  </data>
+  <data name="ConfirmLegal_Submit" xml:space="preserve">
+    <value>Konto anlegen</value>
+  </data>
+  <data name="ConfirmLegal_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
 </root>

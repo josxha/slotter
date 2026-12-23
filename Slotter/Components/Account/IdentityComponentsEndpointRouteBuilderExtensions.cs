@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text.Json;
@@ -68,7 +69,12 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
                 .Where(prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
             foreach (var p in personalDataProps)
             {
-                personalData.Add(p.Name, p.GetValue(user)?.ToString() ?? "null");
+                personalData.Add(p.Name, p.GetValue(user) switch
+                {
+                    null => "null",
+                    DateTime time => time.ToString("O", CultureInfo.InvariantCulture), // UTC, culture-independent
+                    var value => value.ToString() ?? "null",
+                });
             }
 
             var logins = await userManager.GetLoginsAsync(user);

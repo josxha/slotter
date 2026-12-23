@@ -68,7 +68,9 @@
     "PasswordHash",
     "PhoneNumber",
     "PhoneNumberConfirmed",
+    "PrivacyPolicyConfirmedAt",
     "SecurityStamp",
+    "TermsAcceptedAt",
     "TwoFactorEnabled",
     "UserName"
   ],

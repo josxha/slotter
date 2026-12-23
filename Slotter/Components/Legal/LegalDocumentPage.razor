@@ -1,0 +1,28 @@
+@using System.Globalization
+@using Slotter.Legal
+@inject LegalDocuments Documents
+@inject NavigationManager NavigationManager
+
+@* Body of /privacy-policy and /terms-of-use. The HTML was rendered from the operator's Markdown file with HTML escaped and unsafe links removed (LegalMarkdown). *@
+@if (html is not null)
+{
+    <AppPageTitle Title="@L[LegalText.Label(Kind)]"/>
+    <MudPaper Elevation="1" Class="pa-6 legal-document" data-testid="legal-document">
+        @((MarkupString)html)
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public LegalDocumentKind Kind { get; set; }
+
+    private string? html;
+
+    protected override void OnInitialized()
+    {
+        html = Documents.Html(Kind, CultureInfo.CurrentUICulture);
+        if (html is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

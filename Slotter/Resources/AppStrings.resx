@@ -4680,4 +4680,43 @@ Visible: {Visible}</value>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP directory unreachable</value>
   </data>
+  <data name="Legal_LegalNotice" xml:space="preserve">
+    <value>Legal notice</value>
+  </data>
+  <data name="Legal_PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Legal_TermsOfUse" xml:space="preserve">
+    <value>Terms of use</value>
+  </data>
+  <data name="Legal_PrivacyPolicy_Inline" xml:space="preserve">
+    <value>privacy policy</value>
+  </data>
+  <data name="Legal_TermsOfUse_Inline" xml:space="preserve">
+    <value>terms of use</value>
+  </data>
+  <data name="Legal_AcceptTerms" xml:space="preserve">
+    <value>I accept the {0}</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy" xml:space="preserve">
+    <value>I have read the {0}</value>
+  </data>
+  <data name="Legal_AcceptTerms_Required" xml:space="preserve">
+    <value>Accept the terms of use to continue.</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy_Required" xml:space="preserve">
+    <value>Confirm that you have read the privacy policy to continue.</value>
+  </data>
+  <data name="ConfirmLegal_Title" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="ConfirmLegal_Intro" xml:space="preserve">
+    <value>Your account will be created when you confirm.</value>
+  </data>
+  <data name="ConfirmLegal_Submit" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="ConfirmLegal_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

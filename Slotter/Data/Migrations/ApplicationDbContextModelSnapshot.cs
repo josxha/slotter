@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220100656_EventResourceKeyWithMode";
+    public override string LastMigrationId => "20261223223819_AddLegalConfirmations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1076,8 +1076,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
 
+                b.Property<DateTime?>("PrivacyPolicyConfirmedAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
+
+                b.Property<DateTime?>("TermsAcceptedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean");
