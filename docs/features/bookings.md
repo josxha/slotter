@@ -57,7 +57,7 @@ The user the booking is for receives emails on booking, change and cancellation,
 
 ## Bookings of events
 
-[Events](events.md) book the resources they use for their responsible user. These bookings are marked with the event name and change only through the event.
+[Events](events.md) book the resources they use. These bookings belong to the event, not to a user: they show the event name instead of a user, do not appear in anyone's own bookings and change only through the event.
 
 ## Rules
 

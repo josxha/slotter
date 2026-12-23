@@ -305,8 +305,8 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         await SaveAsync("admin", null, await InputAsync(service.At(start), service.At(end), responsible,
             resources: [Use(driver.Resource("Prusa MK4"), instances)]));
 
-    [Then(@"^two bookings of ""([^""]+)"" for ""(\w+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) exist, each showing the event$")]
-    public async Task TwoBookings(string resource, string userName, string start, string end)
+    [Then(@"^two bookings of ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) exist, each showing the event and no user$")]
+    public async Task TwoBookings(string resource, string start, string end)
     {
         ExpectSaved();
         await using var db = await driver.DbAsync();
@@ -314,7 +314,7 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         Assert.Equal(2, bookings.Count);
         Assert.All(bookings, b =>
         {
-            Assert.Equal((driver.User(userName).Id, service.At(start), service.At(end), _event), (b.UserId, b.Start, b.End, b.EventId));
+            Assert.Equal(((string?)null, service.At(start), service.At(end), _event), (b.UserId, b.Start, b.End, b.EventId));
             Assert.Equal(driver.Resource(resource), b.ResourceId);
         });
     }

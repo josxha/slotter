@@ -22,6 +22,7 @@ public sealed class HomeSteps(SlotterDriver driver)
 {
     private const string Laser = "Laser cutter";
     private DateTime _bookingStart;
+    private int _event;
 
     [When(@"^a visitor who is not signed in selects ""Register for an event""$")]
     public async Task VisitorSelectsRegister()
@@ -145,23 +146,42 @@ public sealed class HomeSteps(SlotterDriver driver)
         await Expect(Item(page, running)).ToHaveCountAsync(0);
     }
 
-    /// <summary>Tomorrow 13:00–15:00, with registration on, so the event would also be listed as open if the booking did not replace it.</summary>
-    [Given(@"^""(\w+)"" is responsible for ""([^""]+)"", which uses ""([^""]+)""$")]
-    public async Task Responsible(string userName, string name, string resource)
+    /// <summary>Tomorrow 13:00–15:00, with registration on, so the event would also be listed as open if it were not listed as responsible.</summary>
+    [Given(@"^""(\w+)"" is responsible for ""([^""]+)"", which uses (\d+) instances of ""([^""]+)""$")]
+    public async Task Responsible(string userName, string name, int instances, string resource)
     {
         await UserAsync(userName);
-        await ResourceAsync(resource);
-        await driver.CreateEventAsync(new EventInput(name, null, At("13:00", 1), At("15:00", 1), null, null, driver.User(userName).Id,
-            [new EventResourceInput(driver.Resource(resource), EventResourceMode.Use, null)], new EventRegistrationInput(true)));
+        await ResourceAsync(resource, instances);
+        _event = await driver.CreateEventAsync(new EventInput(name, null, At("13:00", 1), At("15:00", 1), null, null, driver.User(userName).Id,
+            [new EventResourceInput(driver.Resource(resource), EventResourceMode.Use, instances)], new EventRegistrationInput(true)));
     }
 
-    [Then(@"^""([^""]+)"" is listed once, as a booking of ""([^""]+)""$")]
-    public async Task ListedOnceAsBooking(string name, string resource)
+    /// <summary>Tomorrow 13:00–15:00.</summary>
+    [Given(@"^""(\w+)"" is responsible for ""([^""]+)"", which has registration off and uses no resources$")]
+    public async Task ResponsibleWithoutRegistration(string userName, string name)
     {
-        var item = Item((await driver.PageAsync()), name);
+        await UserAsync(userName);
+        _event = await driver.CreateEventAsync(new EventInput(name, null, At("13:00", 1), At("15:00", 1), null, null, driver.User(userName).Id, [],
+            EventRegistrationInput.Off));
+    }
+
+    [Then(@"^""([^""]+)"" is listed(?: once,)? as an event ""\w+"" is responsible for$")]
+    public async Task ListedAsResponsible(string name)
+    {
+        var item = Item(await driver.PageAsync(), name);
         await Expect(item).ToHaveCountAsync(1);
-        await Expect(item).ToHaveAttributeAsync("data-kind", nameof(AgendaKind.Booking));
-        await Expect(item).ToContainTextAsync(resource);
+        await Expect(item).ToHaveAttributeAsync("data-kind", nameof(AgendaKind.Responsible));
+        await Expect(item.GetByRole(AriaRole.Link)).ToHaveAttributeAsync("href", $"events/{_event}");
+        await Expect(item).ToContainTextAsync(driver.Text("Home_Kind_Responsible"));
+    }
+
+    [Then(@"^no booking of ""([^""]+)"" is listed$")]
+    public async Task NoBookingListed(string resource)
+    {
+        var page = await driver.PageAsync();
+        await Expect(Items(page).First).ToBeVisibleAsync();
+        await Expect(Items(page).Filter(new() { HasText = resource })).ToHaveCountAsync(0);
+        await Expect(page.Locator($"[data-testid='agenda-item'][data-kind='{nameof(AgendaKind.Booking)}']")).ToHaveCountAsync(0);
     }
 
     [Given(@"^""(\w+)"" booked ""([^""]+)"" for ""(\w+)"" tomorrow$")]
@@ -217,7 +237,7 @@ public sealed class HomeSteps(SlotterDriver driver)
         }
     }
 
-    private async Task ResourceAsync(string name)
+    private async Task ResourceAsync(string name, int instances = 1)
     {
         if (driver.ResourceNames.Contains(name))
         {
@@ -231,7 +251,7 @@ public sealed class HomeSteps(SlotterDriver driver)
         }
 
         var scheduleId = await driver.CreateScheduleAsync(schedule);
-        await driver.CreateResourceAsync(name, configure: r => r.DefaultScheduleId = scheduleId);
+        await driver.CreateResourceAsync(name, configure: r => (r.DefaultScheduleId, r.Instances) = (scheduleId, instances));
     }
 
     /// <summary>Event without resources, open for registration by all signed-in users unless <paramref name="registration"/> says otherwise.</summary>

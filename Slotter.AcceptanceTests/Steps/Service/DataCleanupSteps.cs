@@ -323,14 +323,16 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         await OldEventAsync(resources: [new EventResourceInput(id, EventResourceMode.Use, null)]);
     }
 
-    [Then(@"^the event's booking of ""([^""]+)"" remains and shows ""deleted user""$")]
+    [Then(@"^the event's booking of ""([^""]+)"" remains without booking user and history$")]
     public async Task EventBookingAnonymized(string resource)
     {
         Assert.True(_result!.Succeeded);
         await using var db = await driver.DbAsync();
         var booking = await db.Bookings.SingleAsync(b => b.EventId == _event);
         Assert.Equal(resource, booking.ResourceName);
-        Assert.Null((await BookingAsync(booking.Id)).User);
+        var details = await BookingAsync(booking.Id);
+        Assert.Equal(((BookingPerson?)null, (BookingPerson?)null), (details.User, details.BookedBy));
+        Assert.Empty(details.History);
         Assert.True(await UserExistsAsync("assistant"));
     }
 
