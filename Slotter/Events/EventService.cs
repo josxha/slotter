@@ -191,8 +191,8 @@ public sealed record EventRoleChoice(string Id, string Name, bool CanPassOn);
 public sealed record EventHistoryEntry(int Id, DateTime At, BookingPerson? Actor, EventChangeKind Kind, IReadOnlyList<EventFieldChange> Fields);
 
 /// <summary>
-/// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the
-/// responsible user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
+/// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the event
+/// without a user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
 /// database write lock (<see cref="Slotter.Data.WriteLock"/>), so availability, conflicts and the save see the same data.
 /// </summary>
 public sealed class EventService(
@@ -431,7 +431,7 @@ public sealed class EventService(
             SyncBlockedTimes(db, entity, ownBlockedTimes, actorId);
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
-            await bookings.SyncEventBookingsAsync(db, entity.Id, responsibleId, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
+            await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
             if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
             {
                 moved = await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct);
@@ -534,7 +534,7 @@ public sealed class EventService(
             entity.CancelledById = actorId;
             entity.ChangedAt = clock.UtcNow;
             db.BlockedTimes.RemoveRange(await db.BlockedTimes.Where(b => b.EventId == id).ToListAsync(ct));
-            await bookings.SyncEventBookingsAsync(db, id, entity.ResponsibleUserId, actorId, entity.Start, entity.End,
+            await bookings.SyncEventBookingsAsync(db, id, actorId, entity.Start, entity.End,
                 new Dictionary<int, int>(), ct);
             db.EventChanges.Add(HistoryEntry(id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(text)));
             participants = await registrations.CancelAllAsync(db, id, actorId, text, ct);

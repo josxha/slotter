@@ -8,6 +8,9 @@ public enum AgendaKind
     /// <summary>A booking of the user.</summary>
     Booking,
 
+    /// <summary>An event the user is responsible for.</summary>
+    Responsible,
+
     /// <summary>An event the user is registered for.</summary>
     Registered,
 
@@ -15,9 +18,8 @@ public enum AgendaKind
     Open,
 }
 
-/// <param name="Detail">Resources of a booking, or null.</param>
 /// <param name="FreePlaces">Free places of an event; null if unlimited or a booking.</param>
-public sealed record AgendaItem(AgendaKind Kind, string Title, DateTime Start, DateTime End, string Link, string? Detail = null, int? FreePlaces = null);
+public sealed record AgendaItem(AgendaKind Kind, string Title, DateTime Start, DateTime End, string Link, int? FreePlaces = null);
 
 public sealed record AgendaDay(DateOnly Date, IReadOnlyList<AgendaItem> Items);
 

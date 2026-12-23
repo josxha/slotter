@@ -61,7 +61,7 @@ public sealed partial class BookingService
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, loaded))
+            if (loaded is null || !await MaySeeAsync(db, who, loaded, ct))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
@@ -108,12 +108,13 @@ public sealed partial class BookingService
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var booking = await LoadAsync(db, id, ct);
-        if (booking is null || !MaySee(who, booking))
+        var userOf = booking is null ? null : await UserOfAsync(db, booking, ct);
+        if (booking is null || !MaySee(who, userOf))
         {
             return BookingResult.Fail(BookingProblemCode.BookingNotFound);
         }
 
-        if (BookingPolicy.FeedbackProblem(who, booking.UserId, booking.IsCancelled, booking.IsCompleted, booking.End, clock.Now) is { } problem)
+        if (BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, clock.Now) is { } problem)
         {
             return BookingResult.Fail(problem);
         }
@@ -147,8 +148,9 @@ public sealed partial class BookingService
             ? BookingFieldRules.For(resource, BookingFieldPhase.Feedback)
             : [];
 
-    /// <summary>What <paramref name="who"/> can do after the end of <paramref name="booking"/>.</summary>
-    private async Task<BookingCompletion> CompletionAsync(ApplicationDbContext db, BookingActor who, Booking booking, CancellationToken ct)
+    /// <summary>What <paramref name="who"/> can do after the end of <paramref name="booking"/> for <paramref name="userOf"/>.</summary>
+    private async Task<BookingCompletion> CompletionAsync(ApplicationDbContext db, BookingActor who, Booking booking, string? userOf,
+        CancellationToken ct)
     {
         var feedback = await FeedbackFieldsAsync(booking, ct);
         var now = clock.Now;
@@ -158,7 +160,7 @@ public sealed partial class BookingService
             people.GetValueOrDefault(booking.CompletedById ?? ""),
             BookingPolicy.CompleteProblem(who, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
             userFields.Count > 0
-            && BookingPolicy.FeedbackProblem(who, booking.UserId, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
+            && BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
             BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.Staff),
             userFields,
             people);

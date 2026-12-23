@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223225410_AddSignedInUsersRole")]
+[Migration("20261223230409_AddSignedInUsersRole")]
 partial class AddSignedInUsersRole
 {
     /// <inheritdoc />

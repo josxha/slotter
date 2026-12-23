@@ -283,4 +283,40 @@ public sealed class DatabaseMigrationTests : IDisposable
         using var scope = _services.CreateScope();
         Assert.False(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.HasPendingModelChanges());
     }
+
+    [Fact]
+    public async Task Event_bookings_without_user_clears_the_user_of_event_bookings_only()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_EventBookingsWithoutUser")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled",
+                    "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+                VALUES ('1', 'ben', 'BEN', true, false, false, true, 0, 'Local', now(), false);
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "BufferAfterMinutes", "BufferBeforeMinutes", "Price", "SlotMinutes", "PriceUnit")
+                VALUES (1, 'Laser cutter', 'LASER CUTTER', true, 1, 'WithinOpeningHours', 2, 0, 0, 0, 30, 'Hour');
+                INSERT INTO "Events" ("Id", "Name", "Start", "End", "ResponsibleUserId", "CreatedAt", "ChangedAt", "Status",
+                    "RegistrationEnabled", "RegistrationAccess")
+                VALUES (1, 'Intro', '2027-01-04 13:00', '2027-01-04 14:00', '1', now(), now(), 'Scheduled', false, 'AllUsers');
+                INSERT INTO "Bookings" ("Id", "UserId", "EventId", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder",
+                    "ResourceId", "ResourceName", "PricePerHour", "PricePerDay")
+                VALUES (1, '1', 1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), false, 1, 'Laser cutter', 0, 0),
+                       (2, '1', NULL, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), false, 1, 'Laser cutter', 0, 0);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal([(1, (string?)null), (2, "1")],
+                (await db.Bookings.AsNoTracking().OrderBy(b => b.Id).Select(b => new { b.Id, b.UserId }).ToListAsync()).Select(b => (b.Id, b.UserId)));
+        }
+    }
 }

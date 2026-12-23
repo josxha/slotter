@@ -76,7 +76,7 @@ public sealed class EventServiceTests : BookingTestBase
         var id = await CreateAsync(Input("Laser cutter introduction", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser), Block(printer, 2)));
 
         var booking = Assert.Single(await EventBookingsAsync(id));
-        Assert.Equal((Id(Assistant), At(Monday, "12:45"), At(Monday, "14:15"), 0m, false, laser),
+        Assert.Equal(((string?)null, At(Monday, "12:45"), At(Monday, "14:15"), 0m, false, laser),
             (booking.UserId, booking.Start, booking.End, booking.Total, booking.SendReminder, booking.ResourceId));
         var blocked = Assert.Single(await EventBlockedTimesAsync(id));
         Assert.Equal((printer, (int?)2, "Laser cutter introduction", At(Monday, "12:45"), (DateTime?)At(Monday, "14:15")),
@@ -441,7 +441,7 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Change_moves_bookings_and_blocked_times()
+    public async Task Change_moves_bookings_and_blocked_times_and_keeps_them_without_user()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
@@ -457,7 +457,7 @@ public sealed class EventServiceTests : BookingTestBase
 
         Assert.True(result.Succeeded);
         var booking = Assert.Single(await EventBookingsAsync(id));
-        Assert.Equal((bookingId, Jdoe.Id, At(Tuesday, "12:45"), At(Tuesday, "14:15")), (booking.Id, booking.UserId, booking.Start, booking.End));
+        Assert.Equal((bookingId, (string?)null, At(Tuesday, "12:45"), At(Tuesday, "14:15")), (booking.Id, booking.UserId, booking.Start, booking.End));
         Assert.Equal(BookingChangeKind.Changed, (await Bookings.GetAsync(Admin, bookingId))!.History[0].Kind);
         Assert.Equal(At(Tuesday, "12:45"), Assert.Single(await EventBlockedTimesAsync(id)).Start);
         Assert.Equal((EmailTypes.EventAssigned, "jdoe@example.org"), (Assert.Single(F.Emails.Sent).Type, F.Emails.Sent[0].To.Address));
@@ -507,6 +507,30 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Responsible_user_opens_event_bookings_others_get_not_found()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with { ResponsibleUserId = Jdoe.Id });
+        var bookingId = Assert.Single(await EventBookingsAsync(id)).Id;
+
+        var details = await Bookings.GetAsync(P(Jdoe), bookingId);
+
+        Assert.Equal(((BookingPerson?)null, "Intro"), (details!.User, details.Event!.Name));
+        Assert.Null(await Bookings.GetAsync(P(Anna), bookingId));
+        Assert.Empty(await Bookings.GetMineAsync(P(Jdoe), false));
+        Assert.Equal([bookingId], (await Bookings.GetEventBookingsAsync(P(Jdoe), id)).Select(b => b.Id));
+        Assert.Equal([bookingId], (await Bookings.GetEventBookingsAsync(Admin, id)).Select(b => b.Id));
+        Assert.Empty(await Bookings.GetEventBookingsAsync(P(Anna), id));
+
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with { ResponsibleUserId = Anna.Id })).Succeeded);
+
+        Assert.Null(await Bookings.GetAsync(P(Jdoe), bookingId));
+        Assert.NotNull(await Bookings.GetAsync(P(Anna), bookingId));
+        Assert.Empty(await Bookings.GetEventBookingsAsync(P(Jdoe), id));
+    }
+
+    [Fact]
     public async Task Event_bookings_and_blocked_times_change_only_through_the_event()
     {
         await InitAsync();
@@ -520,7 +544,8 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(BookingProblemCode.BelongsToEvent, Assert.Single((await Bookings.CancelAsync(Admin, bookingId)).Problems).Code);
         var details = (await Bookings.GetAsync(Admin, bookingId))!;
         Assert.Equal((false, "Intro"), (details.CanChange, details.Event!.Name));
-        Assert.Equal("Intro", Assert.Single(await Bookings.GetMineAsync(P(Assistant), false)).Event!.Name);
+        Assert.Empty(await Bookings.GetMineAsync(P(Assistant), false));
+        Assert.Equal("Intro", (await Bookings.GetAsync(P(Assistant), bookingId))!.Event!.Name);
 
         var blocked = Scope.ServiceProvider.GetRequiredService<BlockedTimeService>();
         Assert.Null(await blocked.GetAsync(Admin, blockedId));

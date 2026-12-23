@@ -41,6 +41,7 @@ public sealed class EventRegistrationRulesTests
         Assert.False(EventRegistrationRules.CanView(Event(enabled: false), User()));
         Assert.False(EventRegistrationRules.CanView(Event(EventStatus.Cancelled), User()));
         Assert.True(EventRegistrationRules.CanView(Event(EventStatus.Cancelled), User(EventRegistrationStatus.Cancelled)));
+        Assert.True(EventRegistrationRules.CanView(Event(enabled: false), User() with { IsResponsible = true }));
     }
 
     [Fact]
