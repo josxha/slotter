@@ -431,56 +431,85 @@ public sealed class RoleService(
     /// <summary>
     /// Why the acting user may not add or remove members of the role (<see cref="RoleIssueCodes"/>), or null if they may.
     /// </summary>
-    public async Task<string?> MemberChangeIssueAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default)
+    public async Task<string?> MemberChangeIssueAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default) =>
+        (await MemberChangeIssuesAsync(actor, [roleId], ct))[roleId];
+
+    /// <summary>
+    /// For each role id, why the acting user may not add or remove its members (<see cref="RoleIssueCodes"/>), or null if they may.
+    /// Loads the acting user's permissions, roles and the device roles once.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string?>> MemberChangeIssuesAsync(ClaimsPrincipal actor, IReadOnlyCollection<string> roleIds,
+        CancellationToken ct = default)
     {
+        if (!await IsPermittedAsync(actor, ct))
+        {
+            return roleIds.Distinct().ToDictionary(id => id, _ => (string?)RoleIssueCodes.NotPermitted);
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, ct);
-        return role is null ? RoleIssueCodes.RoleNotFound : await CheckPassOnAsync(actor, db, role, ct);
+        var roles = await db.Roles.AsNoTracking().Where(r => roleIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
+        var context = await PassOnContextAsync(actor, db, roles.Keys, ct);
+        return roleIds.Distinct().ToDictionary(id => id,
+            id => roles.TryGetValue(id, out var role) ? CheckPassOn(context, role) : RoleIssueCodes.RoleNotFound);
     }
 
     /// <summary>Ids of the roles whose members the acting user may change (see <see cref="MemberChangeIssueAsync"/>).</summary>
     public async Task<IReadOnlySet<string>> ChangeableRoleIdsAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var result = new HashSet<string>();
-        foreach (var role in await db.Roles.AsNoTracking().ToListAsync(ct))
-        {
-            if (await CheckPassOnAsync(actor, db, role, ct) is null)
-            {
-                result.Add(role.Id);
-            }
-        }
-
-        return result;
+        var ids = await db.Roles.Select(r => r.Id).ToListAsync(ct);
+        var issues = await MemberChangeIssuesAsync(actor, ids, ct);
+        return issues.Where(i => i.Value is null).Select(i => i.Key).ToHashSet();
     }
 
-    private async Task<string?> CheckPassOnAsync(ClaimsPrincipal actor, ApplicationDbContext db, IdentityRole role, CancellationToken ct)
+    /// <summary>What the pass-on rule needs to know about the acting user and the checked roles.</summary>
+    private sealed record PassOnContext(
+        bool IsAdministrator,
+        IReadOnlySet<string> ActorPermissions,
+        IReadOnlySet<string> HeldRoleIds,
+        IReadOnlySet<string> DeviceRoleIds,
+        ILookup<string, string> RolePermissions);
+
+    private async Task<PassOnContext> PassOnContextAsync(ClaimsPrincipal actor, ApplicationDbContext db, IReadOnlyCollection<string> roleIds,
+        CancellationToken ct)
+    {
+        var actorId = actor.FindFirstValue(ClaimTypes.NameIdentifier);
+        var held = actorId is null
+            ? []
+            : await db.UserRoles.Where(ur => ur.UserId == actorId && roleIds.Contains(ur.RoleId)).Select(ur => ur.RoleId).ToListAsync(ct);
+        var device = await db.Resources.SelectMany(r => r.Roles).Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(ct);
+        device.AddRange(await db.Resources.SelectMany(r => r.RoleSchedules).Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId)
+            .ToListAsync(ct));
+        device.AddRange(await db.ResourceOptionValueRoles.Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(ct));
+        var claims = await db.RoleClaims.Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
+            .Select(c => new { c.RoleId, c.ClaimValue }).ToListAsync(ct);
+        return new PassOnContext(await IsAdministratorAsync(actor, ct), await ActorPermissionsAsync(actor, ct), held.ToHashSet(),
+            device.ToHashSet(), claims.ToLookup(c => c.RoleId, c => c.ClaimValue ?? ""));
+    }
+
+    private async Task<string?> CheckPassOnAsync(ClaimsPrincipal actor, ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
+        CheckPassOn(await PassOnContextAsync(actor, db, [role.Id], ct), role);
+
+    private static string? CheckPassOn(PassOnContext context, IdentityRole role)
     {
         if (RoleRules.IsBuiltIn(role.NormalizedName))
         {
-            return await IsAdministratorAsync(actor, ct) ? null : RoleIssueCodes.AdministratorsOnly;
+            return context.IsAdministrator ? null : RoleIssueCodes.AdministratorsOnly;
         }
 
-        if (!RoleRules.CanPassOn(await ActorPermissionsAsync(actor, ct), await RolePermissionsAsync(db, role, ct)))
+        if (!RoleRules.CanPassOn(context.ActorPermissions, RoleRules.FilterPermissions(context.RolePermissions[role.Id])))
         {
             return RoleIssueCodes.MissingPermissions;
         }
 
         // Roles without permissions can still grant devices; equal permissions through other roles do not count for them.
-        if (await IsDeviceRoleAsync(db, role.Id, ct) && !await IsAdministratorAsync(actor, ct)
-            && !(actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } actorId
-                && await db.UserRoles.AnyAsync(ur => ur.RoleId == role.Id && ur.UserId == actorId, ct)))
+        if (context.DeviceRoleIds.Contains(role.Id) && !context.IsAdministrator && !context.HeldRoleIds.Contains(role.Id))
         {
             return RoleIssueCodes.RoleNotHeld;
         }
 
         return null;
     }
-
-    /// <summary>The role grants booking access or a role schedule of a resource, or an option value is restricted to it.</summary>
-    private static async Task<bool> IsDeviceRoleAsync(ApplicationDbContext db, string roleId, CancellationToken ct) =>
-        await db.Resources.AnyAsync(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId), ct)
-        || await db.ResourceOptionValueRoles.AnyAsync(x => x.RoleId == roleId, ct);
 
     private static async Task<IReadOnlyList<string>> RolePermissionsAsync(ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
         RoleRules.IsBuiltIn(role.NormalizedName)

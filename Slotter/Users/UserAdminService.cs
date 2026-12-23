@@ -662,15 +662,13 @@ public sealed class UserAdminService(
             return new UserIssue(UserIssueCodes.RolesNotPermitted);
         }
 
-        foreach (var roleId in changed)
+        var issues = await roleService.MemberChangeIssuesAsync(actor, changed, ct);
+        return changed.Select(id => issues[id]).FirstOrDefault(i => i is not null) switch
         {
-            if (!await roleService.CanChangeMembersAsync(actor, roleId, ct))
-            {
-                return new UserIssue(UserIssueCodes.MissingPermissions);
-            }
-        }
-
-        return null;
+            null => null,
+            RoleIssueCodes.MissingPermissions => new UserIssue(UserIssueCodes.MissingPermissions),
+            var issue => new UserIssue(UserIssueCodes.Identity, Message: $"Role_Err_{issue}"),
+        };
     }
 
     private async Task<List<UserIssue>> ApplyRolesAsync(ClaimsPrincipal actor, string userId, IReadOnlyCollection<string> target,

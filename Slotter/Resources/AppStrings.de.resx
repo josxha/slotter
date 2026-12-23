@@ -1107,6 +1107,12 @@
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Nur Administratoren können die Mitglieder dieser Rolle ändern.</value>
   </data>
+  <data name="Role_Members_RoleNotFound" xml:space="preserve">
+    <value>Rolle nicht gefunden.</value>
+  </data>
+  <data name="Role_Members_NotPermitted" xml:space="preserve">
+    <value>Sie dürfen keine Rollen verwalten.</value>
+  </data>
   <data name="Role_Members_RoleNotHeld" xml:space="preserve">
     <value>Nur Mitglieder dieser Rolle können ihre Mitglieder ändern, weil Geräte sie nutzen.</value>
   </data>

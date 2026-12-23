@@ -336,6 +336,8 @@ else if (loaded)
         else if (Copy is { } copyId && await Service.GetAsync(user, copyId) is { } source)
         {
             Fill(source);
+            // The copier passes on the completion roles anew, so roles they do not hold would only make saving fail.
+            completionRoles = completionRoles.Where(id => roles.Any(r => r.Id == id && r.CanPassOn)).ToList();
         }
         else
         {

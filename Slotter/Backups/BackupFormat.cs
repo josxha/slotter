@@ -156,16 +156,15 @@ public static class BackupFormat
                 {
                     var node = JsonNode.Parse(line)!.AsObject();
                     records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
+                    for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
+                    {
+                        var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                        records = records.SelectMany(upgrade.Upgrade).ToList();
+                    }
                 }
-                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException)
+                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException or FormatException)
                 {
                     throw Damaged();
-                }
-
-                for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
-                {
-                    var upgrade = Upgrades.Single(u => u.FromVersion == version);
-                    records = records.SelectMany(upgrade.Upgrade).ToList();
                 }
 
                 foreach (var record in records)

@@ -57,7 +57,22 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     /// <summary>Changes rows of <paramref name="table"/> in the backup file and updates the section checksums, so the file stays valid.</summary>
-    private async Task RewriteRowsAsync(BackupInfo backup, string table, Action<JsonObject> change)
+    private Task RewriteRowsAsync(BackupInfo backup, string table, Action<JsonObject> change) =>
+        RewriteAsync(backup, node =>
+        {
+            if (node["table"]!.GetValue<string>() == table)
+            {
+                change(node["row"]!.AsObject());
+            }
+
+            return true;
+        });
+
+    /// <summary>
+    /// Changes or drops records of the backup file (<paramref name="keep"/> returns false to drop one), changes the manifest and updates the
+    /// section checksums, so the file stays valid.
+    /// </summary>
+    private async Task RewriteAsync(BackupInfo backup, Func<JsonObject, bool> keep, Func<string, string>? changeManifest = null)
     {
         var path = Path.Combine(_backups.Directory, backup.FileName);
         var entries = new Dictionary<string, string>();
@@ -74,22 +89,25 @@ public sealed class BackupServiceTests : BookingTestBase
         var manifest = entries[BackupFormat.ManifestEntry];
         foreach (var name in entries.Keys.Where(n => n != BackupFormat.ManifestEntry).ToList())
         {
-            var lines = entries[name].Split('\n').Select(line =>
+            var lines = new List<string>();
+            foreach (var line in entries[name].Split('\n'))
             {
-                if (line.Length == 0 || JsonNode.Parse(line) is not JsonObject node || node["table"]!.GetValue<string>() != table)
+                if (line.Length == 0 || JsonNode.Parse(line) is not JsonObject node)
                 {
-                    return line;
+                    lines.Add(line);
                 }
+                else if (keep(node))
+                {
+                    lines.Add(node.ToJsonString());
+                }
+            }
 
-                change(node["row"]!.AsObject());
-                return node.ToJsonString();
-            });
             var text = string.Join('\n', lines);
             manifest = manifest.Replace(Hash(entries[name]), Hash(text));
             entries[name] = text;
         }
 
-        entries[BackupFormat.ManifestEntry] = manifest;
+        entries[BackupFormat.ManifestEntry] = changeManifest is null ? manifest : changeManifest(manifest);
         await using (var target = await ZipArchive.CreateAsync(File.Create(path), ZipArchiveMode.Create, false, null))
         {
             foreach (var (name, text) in entries)
@@ -97,6 +115,51 @@ public sealed class BackupServiceTests : BookingTestBase
                 await using var writer = new StreamWriter(await target.CreateEntry(name).OpenAsync(), new UTF8Encoding(false));
                 await writer.WriteAsync(text);
             }
+        }
+    }
+
+    [Fact]
+    public async Task Format_1_backup_restores_the_completion_role_of_an_event()
+    {
+        await InitAsync();
+        await using (var db = await DbAsync())
+        {
+            db.Roles.Add(new IdentityRole("Laser") { Id = "laser", NormalizedName = "LASER" });
+            var ev = new Slotter.Events.Event { Name = "Introduction", Start = At(Monday, "13:00"), End = At(Monday, "15:00"), CreatedAt = Monday, ChangedAt = Monday };
+            ev.CompletionRoles.Add(new Slotter.Events.EventCompletionRole { RoleId = "laser" });
+            db.Events.Add(ev);
+            await db.SaveChangesAsync();
+        }
+
+        var backup = await CreateAsync(BackupSection.Events);
+        // Turn the file into format 1: the role is a column of the event, and there is no EventCompletionRoles table.
+        await RewriteAsync(backup, node =>
+        {
+            var table = node["table"]!.GetValue<string>();
+            if (table == "Events")
+            {
+                node["row"]!["CompletionRoleId"] = "laser";
+            }
+
+            return table != "EventCompletionRoles";
+        }, manifest =>
+        {
+            var node = JsonNode.Parse(manifest)!;
+            node["formatVersion"] = 1;
+            return node.ToJsonString();
+        });
+        await using (var db = await DbAsync())
+        {
+            await db.Events.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Events]));
+
+        await using (var db = await DbAsync())
+        {
+            var ev = await db.Events.Include(e => e.CompletionRoles).SingleAsync();
+            Assert.Equal("Introduction", ev.Name);
+            Assert.Equal(["laser"], ev.CompletionRoles.Select(r => r.RoleId));
         }
     }
 

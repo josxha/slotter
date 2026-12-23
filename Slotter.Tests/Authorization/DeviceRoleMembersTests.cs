@@ -1,6 +1,8 @@
 using Slotter.Authorization;
 using Slotter.Bookables;
+using Microsoft.Extensions.DependencyInjection;
 using Slotter.Tests.Bookings;
+using Slotter.Users;
 
 namespace Slotter.Tests.Authorization;
 
@@ -12,7 +14,7 @@ public sealed class DeviceRoleMembersTests : BookingTestBase
 
     private async Task<System.Security.Claims.ClaimsPrincipal> RoleManagerAsync()
     {
-        var managers = await RoleAsync("Role managers", Permissions.ManageRoles);
+        var managers = await RoleAsync("Role managers", Permissions.ManageRoles, Permissions.ManageUsers);
         Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, managers, Ben.Id)).Succeeded);
         return P(Ben);
     }
@@ -36,6 +38,11 @@ public sealed class DeviceRoleMembersTests : BookingTestBase
         Assert.Contains(plain, changeable);
         Assert.False(await F.IsInRoleAsync(Jdoe, "Laser"));
 
+        // The user form names the reason instead of missing permissions.
+        var created = await Scope.ServiceProvider.GetRequiredService<UserAdminService>()
+            .CreateAsync(ben, new UserInput { UserName = "new", Email = "new@example.org", RoleIds = [laser] }, "Secret-123");
+        Assert.Equal([new UserIssue(UserIssueCodes.Identity, Message: "Role_Err_RoleNotHeld")], created.Issues);
+
         // Administrators manage every role; members pass on and remove their role.
         Assert.True((await roles.AddMemberAsync(Admin, laser, Ben.Id)).Succeeded);
         Assert.True((await roles.AddMemberAsync(ben, laser, Jdoe.Id)).Succeeded);
@@ -55,7 +62,7 @@ public sealed class DeviceRoleMembersTests : BookingTestBase
         Assert.Equal([RoleIssueCodes.RoleNotHeld], (await roles.RemoveMemberAsync(ben, resin, Jdoe.Id)).Errors);
 
         // A device role with permissions the actor lacks is rejected for the permissions first.
-        var staffDevice = await RoleAsync("Staff device", Permissions.ManageUsers);
+        var staffDevice = await RoleAsync("Staff device", Permissions.ManageBackups);
         await CreateResourceAsync("Staff printer", r => { r.BookableByAll = false; r.Roles.Add(new ResourceRole { RoleId = staffDevice, Kind = ResourceRoleKind.Access }); });
         Assert.Equal([RoleIssueCodes.MissingPermissions], (await roles.AddMemberAsync(ben, staffDevice, Jdoe.Id)).Errors);
     }
