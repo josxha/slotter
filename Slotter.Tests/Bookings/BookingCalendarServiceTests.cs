@@ -264,15 +264,14 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Equal((CalendarEntryKind.Blocked, "Laser cutter introduction", (int?)null), (blocked.Kind, blocked.EventName, blocked.EventId));
         Assert.Equal((CalendarEntryKind.Event, "k0", "k0"), (used.Kind, used.Key, blocked.Key)); // same event, no id
 
-        // The responsible user without "Manage events" opens the own booking.
+        // The responsible user without "Manage events" opens the event; the booking is not theirs.
         (used, _) = await EntriesAsync(Ben);
-        Assert.Equal((CalendarEntryKind.Event, "Laser cutter introduction", (int?)null), (used.Kind, used.EventName, used.EventId));
-        var bookingId = used.BookingId;
-        Assert.NotNull(bookingId);
+        Assert.Equal((CalendarEntryKind.Event, "Laser cutter introduction", (int?)eventId, (int?)null), (used.Kind, used.EventName, used.EventId, used.BookingId));
 
         // "View bookings" without "Manage events": the event name, no user name, the booking opens.
         (used, blocked) = await EntriesAsync(Assistant);
-        Assert.Equal(((string?)null, bookingId, (int?)null, (int?)null), (used.UserName, used.BookingId, used.EventId, blocked.EventId));
+        Assert.NotNull(used.BookingId);
+        Assert.Equal(((string?)null, (int?)null, (int?)null), (used.UserName, used.EventId, blocked.EventId));
 
         // "Manage events" (organizer and administrator): both entries link to the event.
         foreach (var viewer in new[] { Anna, AdminUser })

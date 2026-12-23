@@ -79,10 +79,6 @@ else
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Resource"]">
                     @context.Resource
-                    @if (context.Event is { } ev)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2">@L["Event_Label"]: @ev.Name</MudChip>
-                    }
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
                 <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>

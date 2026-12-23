@@ -866,7 +866,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         _booking = await driver.BookAsync("anna", "Laser cutter", service.At("13:00", 1), service.At("14:00", 1));
     }
 
-    [When(@"^""(\w+)"" opens (?:the booking of ""\w+""|that booking)$")]
+    [When(@"^""(\w+)"" opens (?:the booking of ""\w+""|that booking|the event's booking)$")]
     public async Task Opens(string userName)
     {
         _shown = await driver.WithAsync<BookingService, BookingDetails?>(s => s.GetAsync(driver.Principal(userName), _booking!.Value));
@@ -1026,6 +1026,10 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     [Given(@"^the event ""Laser cutter introduction"" uses ""([^""]+)"" with responsible ""(\w+)""$")]
     public Task EventUses(string resource, string responsible) => EventAsync(resource, responsible, "09:45", "11:15");
 
+    /// <summary>The responsible user holds "Book resources" and "Book for others".</summary>
+    [Given(@"^""(\w+)"" is responsible for the event ""Laser cutter introduction"" that uses ""([^""]+)"" and does not hold ""View bookings""$")]
+    public Task ResponsibleWithoutView(string responsible, string resource) => EventAsync(resource, responsible, "09:45", "11:15");
+
     [When(@"^""(\w+)"" tries to cancel the booking from the booking pages$")]
     public async Task CancelEventBooking(string userName) => await CancelAsync(userName, _booking!.Value);
 
@@ -1101,12 +1105,12 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await ResourceAsync(resource, r => r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId("Staff"), ScheduleId = scheduleId }]);
     }
 
-    [Then(@"^the booking for ""(\w+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) is saved$")]
-    public async Task EventBookingSaved(string userName, string start, string end)
+    [Then(@"^the event's booking Monday (\d\d:\d\d)–(\d\d:\d\d) is saved$")]
+    public async Task EventBookingSaved(string start, string end)
     {
         Assert.True(_event!.Succeeded, string.Join(", ", service.Texts(_event.Problems)));
         var booking = (await FindAsync(await EventBookingAsync()))!;
-        Assert.Equal(driver.User(userName).Id, booking.UserId);
+        Assert.Null(booking.UserId);
         Assert.Equal(service.At(start), booking.Start);
         Assert.Equal(service.At(end), booking.End);
     }
