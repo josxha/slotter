@@ -517,6 +517,15 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(((BookingPerson?)null, "Intro"), (details!.User, details.Event!.Name));
         Assert.Null(await Bookings.GetAsync(P(Anna), bookingId));
         Assert.Empty(await Bookings.GetMineAsync(P(Jdoe), false));
+        Assert.Equal([bookingId], (await Bookings.GetEventBookingsAsync(P(Jdoe), id)).Select(b => b.Id));
+        Assert.Equal([bookingId], (await Bookings.GetEventBookingsAsync(Admin, id)).Select(b => b.Id));
+        Assert.Empty(await Bookings.GetEventBookingsAsync(P(Anna), id));
+
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)) with { ResponsibleUserId = Anna.Id })).Succeeded);
+
+        Assert.Null(await Bookings.GetAsync(P(Jdoe), bookingId));
+        Assert.NotNull(await Bookings.GetAsync(P(Anna), bookingId));
+        Assert.Empty(await Bookings.GetEventBookingsAsync(P(Jdoe), id));
     }
 
     [Fact]

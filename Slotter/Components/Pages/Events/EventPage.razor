@@ -3,6 +3,7 @@
 @using System.Globalization
 @inject EventRegistrationService Registrations
 @inject EventService Service
+@inject Slotter.Bookings.BookingService Bookings
 @inject EventActions Actions
 @inject IOptions<AppOptions> App
 @inject IOptionsMonitor<BookingsOptions> BookingOptions
@@ -88,6 +89,20 @@ else
                     <tr>
                         <th>@L["Event_Field_Resources"]</th>
                         <td>@EventFormat.Resources(summary.Resources, L)</td>
+                    </tr>
+                }
+                @if (eventBookings.Count > 0)
+                {
+                    <tr data-testid="event-bookings">
+                        <th>@L["Event_Field_Bookings"]</th>
+                        <td>
+                            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                                @foreach (var booking in eventBookings)
+                                {
+                                    <MudLink Href="@($"bookings/{booking.Id}")">@booking.Resource</MudLink>
+                                }
+                            </MudStack>
+                        </td>
                     </tr>
                 }
                 </tbody>
@@ -208,10 +223,13 @@ else
         await ReloadAsync();
     }
 
+    private List<Slotter.Bookings.BookingSummary> eventBookings = [];
+
     private async Task ReloadAsync()
     {
         var user = (await AuthState).User;
         info = await Registrations.GetPageAsync(user, Id);
+        eventBookings = info is null ? [] : await Bookings.GetEventBookingsAsync(user, Id);
         if (info is { CanManage: true })
         {
             summary = await Service.GetAsync(user, Id);

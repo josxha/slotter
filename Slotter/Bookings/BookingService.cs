@@ -309,7 +309,7 @@ public sealed partial class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, await UserOfAsync(db, loaded, ct)))
+            if (loaded is null || !await MaySeeAsync(db, who, loaded, ct))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
@@ -352,7 +352,7 @@ public sealed partial class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, await UserOfAsync(db, loaded, ct)))
+            if (loaded is null || !await MaySeeAsync(db, who, loaded, ct))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
@@ -645,6 +645,21 @@ public sealed partial class BookingService(
         return await SummariesAsync(db, query.OrderBy(b => b.Start).ThenBy(b => b.Id), ct);
     }
 
+    /// <summary>Active bookings of event <paramref name="eventId"/> that <paramref name="actor"/> may open, by resource.</summary>
+    public async Task<List<BookingSummary>> GetEventBookingsAsync(ClaimsPrincipal actor, int eventId, CancellationToken ct = default)
+    {
+        var who = await ActorAsync(UserId(actor), ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (!who.MayViewAll && !who.MayComplete
+            && !await db.Events.AnyAsync(e => e.Id == eventId && e.ResponsibleUserId == who.UserId, ct))
+        {
+            return [];
+        }
+
+        var query = db.Bookings.AsNoTracking().Where(b => b.EventId == eventId && b.CancelledAt == null);
+        return await SummariesAsync(db, query.OrderBy(b => b.ResourceName).ThenBy(b => b.Id), ct);
+    }
+
     /// <summary>
     /// A page of all bookings matching <paramref name="filter"/>, by start; null unless <paramref name="actor"/> holds "view bookings"
     /// or is an administrator. Period: bookings that end after the start of <see cref="BookingFilter.From"/> and start before the end
@@ -923,7 +938,7 @@ public sealed partial class BookingService(
         var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
-        if (booking is null || !MaySee(who, await UserOfAsync(db, booking, ct)))
+        if (booking is null || !await MaySeeAsync(db, who, booking, ct))
         {
             return (null, new(BookingProblemCode.BookingNotFound));
         }
@@ -1191,6 +1206,10 @@ public sealed partial class BookingService(
     /// </summary>
     private static bool MaySee(BookingActor actor, string? userId) =>
         actor.MayViewAll || actor.MayComplete || (userId is not null && userId == actor.UserId);
+
+    /// <summary><see cref="MaySee"/>; looks up the user the booking is for only when the permissions do not decide.</summary>
+    private static async Task<bool> MaySeeAsync(ApplicationDbContext db, BookingActor actor, Booking booking, CancellationToken ct) =>
+        actor.MayViewAll || actor.MayComplete || MaySee(actor, await UserOfAsync(db, booking, ct));
 
     /// <summary>
     /// The user the booking is for; for bookings of events, which are for no user, the event's responsible user, who opens them and gives

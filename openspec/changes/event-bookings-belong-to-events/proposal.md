@@ -8,7 +8,7 @@ Bookings of an event are stored as bookings of its responsible user. They show u
 - "My bookings" no longer lists bookings of events.
 - Changing the responsible user no longer changes the event's bookings.
 - The home page agenda lists each scheduled event the user is responsible for once, as that event, linking to the event page and marked as their responsibility. This also covers events without used resources, with registration off or restricted to roles, and events the user is also registered for.
-- The responsible user may view the event page and open the event's bookings.
+- The responsible user may view the event page and open the event's bookings. The event page links the event's bookings for users who may open them.
 - Access, self-booking and opening hours are still checked for the responsible user when the event is saved. The responsible user still gives the user feedback on event bookings.
 - Existing event bookings lose their user (data migration).
 
@@ -26,6 +26,7 @@ _None._
 - `booking-completion`: the responsible user gives the user feedback on event bookings.
 - `data-cleanup`: anonymized event bookings keep no booking user (scenario reworded).
 - `event-registration`: the responsible user may view the event.
+- `event-registration-ui`: the event page links the event's bookings for users who may open them.
 - `home-page`: the agenda lists events the user is responsible for instead of their bookings.
 
 ## Impact

@@ -61,7 +61,7 @@ public sealed partial class BookingService
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var loaded = await LoadAsync(db, id, ct);
-            if (loaded is null || !MaySee(who, await UserOfAsync(db, loaded, ct)))
+            if (loaded is null || !await MaySeeAsync(db, who, loaded, ct))
             {
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }

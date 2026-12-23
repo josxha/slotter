@@ -19,8 +19,7 @@ public partial class EventBookingsWithoutUser : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
-            UPDATE "Bookings" b SET "UserId" = e."ResponsibleUserId" FROM "Events" e WHERE b."EventId" = e."Id";
-            """);
+        // Not reversible: the event's responsible user is not the former user of bookings anonymized by data cleanup or of cancelled
+        // bookings of an earlier responsible user.
     }
 }

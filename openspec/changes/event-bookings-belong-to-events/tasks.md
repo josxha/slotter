@@ -11,10 +11,14 @@
 - [x] 2.2 Add `EventRegistrationService.GetResponsibleAsync`; verify with `EventRegistrationServiceTests` (scheduled only, not ended, before the end of the period).
 - [x] 2.3 Add `AgendaKind.Responsible` and list responsible events once in `HomeService.GetAgendaAsync`, show it on `Home.razor` with resx `Home_Kind_Responsible` (en, de); verify with `HomeServiceTests` and the home-page acceptance scenarios.
 
-## 3. Acceptance tests and docs
+## 3. Review follow-up
 
-- [x] 3.1 Update step bindings of the changed scenarios in `covered-scenarios.txt`, bind the new ones (home-page, bookings, booking-ui, event-registration) and list them; verify by running these scenarios locally.
-- [x] 3.2 Update `docs/features/home.md`, `bookings.md` and `events.md`; verify the docs build in strict mode.
+- [x] 3.1 List the event's bookings on the event page for users who may open them (`BookingService.GetEventBookingsAsync`, resx `Event_Field_Bookings`); verify with `EventServiceTests` and the event-registration-ui acceptance scenarios.
+
+## 4. Acceptance tests and docs
+
+- [x] 4.1 Update step bindings of the changed scenarios in `covered-scenarios.txt`, bind the new ones (home-page, bookings, booking-ui, event-registration) and list them; verify by running these scenarios locally.
+- [x] 4.2 Update `docs/features/home.md`, `bookings.md` and `events.md`; verify the docs build in strict mode.
 
 ## Workflow follow-up
 

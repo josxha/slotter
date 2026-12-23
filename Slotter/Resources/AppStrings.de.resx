@@ -2941,6 +2941,9 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Field_Responsible" xml:space="preserve">
     <value>Verantwortlich</value>
   </data>
+  <data name="Event_Field_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
   <data name="Event_Field_Resources" xml:space="preserve">
     <value>Ressourcen</value>
   </data>

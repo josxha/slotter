@@ -467,7 +467,9 @@ event-registration-ui: Full event
 event-registration-ui: German event page
 event-registration-ui: Mark completed
 event-registration-ui: No registration hides the settings
+event-registration-ui: Participant sees no bookings
 event-registration-ui: Register from the event page
+event-registration-ui: Responsible user opens the booking
 event-registration-ui: Restricted event hidden
 event-registration-ui: Restricted registration
 event-registration-ui: Search a participant

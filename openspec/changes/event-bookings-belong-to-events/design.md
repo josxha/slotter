@@ -19,6 +19,8 @@
 - **Responsible user rights on event bookings** are derived from the event: the open rule and the user feedback rule check `booking.Event.ResponsibleUserId == actor` for event bookings. The completion feedback "by the user" stores the responsible user as the acting user, as today.
 - **Responsible events in the agenda** come from a new `EventRegistrationService.GetResponsibleAsync(user, until)`: scheduled events with `ResponsibleUserId` = user that have not ended and start before `until`. A new `AgendaKind.Responsible`, ordered between `Booking` and `Registered`, shows the label "Responsible" / "Verantwortlich", not highlighted, with free places when the event has places. Overview entries for the same event are dropped.
 - **View rule:** `RegistrationUserState` gets `IsResponsible` (per event, like `Registration`); `CanView` allows it. Single-event checks set it; the overview keeps it false.
+- **Bookings on the event page:** `BookingService.GetEventBookingsAsync` returns the event's active bookings the actor may open (same rule as the details page); the event page lists them under "Bookings" when there are any. This is the responsible user's way to the details page, since their calendar entry opens the event.
+- **Free places in the agenda:** shown for responsible events only with registration on.
 - **Account deletion:** `BookingDeletionParticipant` no longer sees event bookings (no user); events keep their bookings as before.
 
 ## Risks / Trade-offs
@@ -28,4 +30,4 @@
 
 ## Migration Plan
 
-- Migration runs at start. Rollback is not supported (no downgrade); the previous user can be restored from `Events.ResponsibleUserId` if needed.
+- Migration runs at start. Rollback is not supported (no downgrade); `Down` does nothing. Restoring users from `Events.ResponsibleUserId` would be wrong for bookings anonymized by data cleanup and for cancelled bookings of an earlier responsible user.

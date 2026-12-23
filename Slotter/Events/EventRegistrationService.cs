@@ -178,7 +178,7 @@ public sealed class EventRegistrationService(
 
     /// <summary>
     /// Scheduled events <paramref name="actor"/> is responsible for that have not ended and start before <paramref name="until"/>, by start;
-    /// <see cref="EventOverviewItem.Registration"/> is the user's own registration status.
+    /// <see cref="EventOverviewItem.Registration"/> is the user's own registration status; free places only with registration on.
     /// </summary>
     public async Task<List<EventOverviewItem>> GetResponsibleAsync(ClaimsPrincipal actor, DateTime until, CancellationToken ct = default)
     {
@@ -197,7 +197,8 @@ public sealed class EventRegistrationService(
         var own = await db.EventRegistrations.AsNoTracking().Where(r => r.UserId == userId && ids.Contains(r.EventId))
             .ToDictionaryAsync(r => r.EventId, r => r.Status, ct);
         return list.Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
-            EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), own.TryGetValue(e.Id, out var s) ? s : null)).ToList();
+            e.RegistrationEnabled ? EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)) : null,
+            own.TryGetValue(e.Id, out var s) ? s : null)).ToList();
     }
 
     /// <summary>

@@ -95,7 +95,7 @@ public sealed class HomeServiceTests : BookingTestBase
 
         var items = (await _home.GetAgendaAsync(P(Assistant))).SelectMany(d => d.Items).ToList();
 
-        Assert.Equal([("Laser introduction", AgendaKind.Responsible, $"events/{intro}", (int?)4), ("Staff meeting", AgendaKind.Responsible, items[1].Link, 5)],
+        Assert.Equal([("Laser introduction", AgendaKind.Responsible, $"events/{intro}", (int?)4), ("Staff meeting", AgendaKind.Responsible, items[1].Link, null)],
             items.Select(i => (i.Title, i.Kind, i.Link, i.FreePlaces)));
     }
 

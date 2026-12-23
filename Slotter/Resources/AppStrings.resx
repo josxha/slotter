@@ -2941,6 +2941,9 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Field_Responsible" xml:space="preserve">
     <value>Responsible</value>
   </data>
+  <data name="Event_Field_Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
   <data name="Event_Field_Resources" xml:space="preserve">
     <value>Resources</value>
   </data>
