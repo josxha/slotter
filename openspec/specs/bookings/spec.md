@@ -165,7 +165,7 @@ The system SHALL record "booking changed" with the acting user and the changed f
 - **THEN** the event log contains "booking cancelled" naming "jdoe" and "Laser cutter"
 
 ### Requirement: View bookings permission
-The system SHALL define the permission "View bookings". Holders and holders of `Administrator` SHALL list all bookings and open every booking. Other users SHALL open only bookings that are for them; for other bookings, also bookings they made for others, they SHALL get "not found". "Book for others" SHALL NOT grant viewing.
+The system SHALL define the permission "View bookings". Holders and holders of `Administrator` SHALL list all bookings and open every booking. Other users SHALL open only bookings that are for them and the bookings of events they are responsible for; for other bookings, also bookings they made for others, they SHALL get "not found". "Book for others" SHALL NOT grant viewing.
 
 #### Scenario: Staff without view permission
 - **GIVEN** "assistant" holds "Book for others" but not "View bookings", and "anna" booked for herself
@@ -182,6 +182,11 @@ The system SHALL define the permission "View bookings". Holders and holders of `
 - **WHEN** "desk" opens the booking of "anna"
 - **THEN** the details are shown
 
+#### Scenario: Responsible user opens an event booking
+- **GIVEN** "assistant" is responsible for the event "Laser cutter introduction" that uses "Laser cutter" and does not hold "View bookings"
+- **WHEN** "assistant" opens the event's booking
+- **THEN** the details are shown
+
 ### Requirement: Booking history
 Each booking SHALL keep a history entry when it is created, changed or cancelled. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (interval, resource with options, note, attributes, reminder). Entries SHALL NOT be edited; they SHALL be deleted only with the booking or when it is anonymized. A deleted acting user's entries SHALL remain without user.
 
@@ -196,7 +201,7 @@ Each booking SHALL keep a history entry when it is created, changed or cancelled
 - **THEN** the booking and its history no longer exist
 
 ### Requirement: Bookings of events
-A booking of an event SHALL contain one resource, the event period and a link to the event. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL contain one resource, the event period and a link to the event, and SHALL be for no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"
@@ -221,7 +226,7 @@ A booking of an event SHALL contain one resource, the event period and a link to
 #### Scenario: Odd times inside opening hours
 - **GIVEN** "Laser cutter" has 30-minute slots and "assistant" holds a role schedule open Monday 07:00–22:00
 - **WHEN** an event using "Laser cutter" Monday 09:45–11:15 with responsible "assistant" is saved
-- **THEN** the booking for "assistant" Monday 09:45–11:15 is saved
+- **THEN** the event's booking Monday 09:45–11:15 is saved
 
 ### Requirement: Buffers between bookings
 For the instance limit (see "Instances limit concurrent bookings"), a booking SHALL count from its start minus the part of the buffer before that exceeds the buffer after, until its end plus the buffer after. Two consecutive bookings on one instance SHALL so be at least the larger buffer apart. A violation SHALL name the resource and the conflicting booking with its buffer.

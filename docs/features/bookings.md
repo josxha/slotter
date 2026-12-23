@@ -61,4 +61,4 @@ The user the booking is for receives emails on booking, change and cancellation,
 
 ## Rules
 
-[Bookings spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/bookings/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/booking-ui/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
+[Bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).

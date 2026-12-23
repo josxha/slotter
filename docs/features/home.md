@@ -15,4 +15,4 @@ The home page is the starting point for everyone.
 
 ## Rules
 
-[Home page spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/home-page/spec.md).
+[Home page spec](https://github.com/josxha/slotter/blob/main/openspec/specs/home-page/spec.md).

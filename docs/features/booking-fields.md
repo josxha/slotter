@@ -27,4 +27,4 @@ To find bookings to complete, combine "Complete bookings" with "View bookings".
 
 ## Rules
 
-[Booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/changes/event-bookings-belong-to-events/specs/booking-completion/spec.md).
+[Booking fields spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-fields/spec.md), [booking completion spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-completion/spec.md).

@@ -137,12 +137,17 @@ For registrations with a fee above 0, a user with "Manage events" SHALL mark the
 - **THEN** the participant list shows "jdoe" as paid
 
 ### Requirement: Viewing an event
-A signed-in user SHALL view an event if they hold "Manage events", are or were registered for it, or may register for it apart from places and start. Everyone who may view the event SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".
+A signed-in user SHALL view an event if they hold "Manage events", are responsible for it, are or were registered for it, or may register for it apart from places and start. Everyone who may view the event SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".
 
 #### Scenario: Not allowed to register
 - **GIVEN** "Advanced 3D printing" is restricted to "3D printing basics" and "jdoe" neither holds it nor is registered
 - **WHEN** "jdoe" opens the event
 - **THEN** "not found" is shown
+
+#### Scenario: Responsible user
+- **GIVEN** "assistant" is responsible for "Staff meeting", which has registration off, and does not hold "Manage events"
+- **WHEN** "assistant" opens the event
+- **THEN** the event is shown
 
 ### Requirement: Registration emails
 The participant SHALL get an email when registering (name, period, description, fee, answers, link to the event page), when removed (with reason), when the event is cancelled (with reason) and when its period changes (old and new period). The responsible user SHALL get an email when someone registers or cancels their own registration (name of the participant, free places). A failed delivery SHALL NOT undo the operation.
