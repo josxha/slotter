@@ -23,7 +23,7 @@
 ## 4. Documentation
 
 - [x] 4.1 Add `docs/features/email-templates.md` with screenshots, update `docs/features/index.md`, `docs/index.md`, README feature list, the permission list and backup sections in the docs; verify with `zensical build --strict`
-- [x] 4.2 Add decision 051 (HTML editor and template storage) to `docs/development/decisions.md`, linking this design
+- [x] 4.2 Add decision 052 (HTML editor and template storage) to `docs/development/decisions.md`, linking this design
 
 ## Workflow follow-up
 

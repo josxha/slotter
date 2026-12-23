@@ -365,7 +365,7 @@ Format:
 - Decision: Conflicts are not stored. `BlockedTimeService.GetConflictsAsync` computes them from the stored blocked time with the instance check of 026 (all blocked times and bookings, at every moment of the blocked time). `SaveAsync` saves without choices and returns the number of conflicts. `CancelConflictingAsync` checks the conflict and cancels one booking in one transaction. Events keep the keep-or-cancel dialog. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-19-save-blocks-without-conflict-choice/design.md).
 - Consequences: The block page runs the conflict query per resource on every load. Nobody is reminded of conflicts outside the block's page.
 
-## 051 – Email templates edited with Radzen's HTML editor, stored as sanitized HTML
+## 052 – Email templates edited with Radzen's HTML editor, stored as sanitized HTML
 - Date: 2026-12-23
 - Status: Accepted
 - Context: Operators edit subject, body and button label of every email per language in the web interface, with placeholders for the values of each email (issue #57). MudBlazor has no rich text editor.

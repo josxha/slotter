@@ -63,7 +63,7 @@ public static partial class EmailHtml
 
     /// <summary>
     /// Placeholder names used in <paramref name="template"/>, in order of appearance. <paramref name="html"/> decodes entities first;
-    /// a plain-text subject is taken as it is, as <see cref="FillText"/> does.
+    /// a plain-text subject is taken as it is, as <see cref="FillSubject"/> does.
     /// </summary>
     public static IEnumerable<string> PlaceholdersIn(string template, bool html = true) =>
         Placeholder().Matches(html ? WebUtility.HtmlDecode(template ?? "") : template ?? "").Select(m => m.Groups[1].Value).Distinct();
@@ -74,11 +74,10 @@ public static partial class EmailHtml
             ? WebUtility.HtmlEncode(v).ReplaceLineEndings("\n").Replace("\n", "<br>", StringComparison.Ordinal)
             : m.Value);
 
-    /// <summary>Replaces known placeholders in plain text with the raw values; unknown ones stay.</summary>
-    public static string FillText(string text, IReadOnlyDictionary<string, string> values) =>
-        Placeholder().Replace(text, m => values.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value);
-
-    /// <summary>Like <see cref="FillText"/> for a one-line subject: line breaks and other white space in values become one space.</summary>
+    /// <summary>
+    /// Replaces known placeholders in a plain-text subject with the raw values, white space collapsed to one space so the subject stays on
+    /// one line; unknown ones stay.
+    /// </summary>
     public static string FillSubject(string subject, IReadOnlyDictionary<string, string> values) =>
         Placeholder().Replace(subject, m => values.TryGetValue(m.Groups[1].Value, out var v) ? WhiteSpace().Replace(v, " ").Trim() : m.Value);
 

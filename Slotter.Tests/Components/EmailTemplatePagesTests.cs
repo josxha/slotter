@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.EntityFrameworkCore;
 using Radzen.Blazor;
 using Slotter.Authorization;
@@ -198,5 +199,33 @@ public sealed class EmailTemplatePagesTests : PageTestContext
         await AnswerDialogAsync("Discard changes");
         await select;
         page.WaitForAssertion(() => Assert.Equal("Erinnerung: Buchung {Interval}", Field(page, "Subject").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task Placeholder_goes_into_the_subject_when_it_was_focused_last()
+    {
+        Context.JSInterop.SetupModule("./Components/Shared/EmailBodyEditor.razor.js")
+            .Setup<string>("insertAtCaret", _ => true).SetResult("Reminder: booking {Interval} {RecipientName}");
+        var page = RenderEdit("booking-reminder");
+
+        await page.InvokeAsync(() => Field(page, "Subject").Closest("[data-testid='email-subject']")!.ParentElement!.FocusInAsync(new FocusEventArgs()));
+        await page.InvokeAsync(() => page.Find("[data-testid='placeholder-RecipientName']").ClickAsync(new MouseEventArgs()));
+
+        page.WaitForAssertion(() => Assert.Equal("Reminder: booking {Interval} {RecipientName}", Field(page, "Subject").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task Placeholder_goes_into_the_body_at_the_saved_caret()
+    {
+        // Radzen reads the toolbar state from the browser after each command.
+        Context.JSInterop.Setup<RadzenHtmlEditorCommandState>(_ => true).SetResult(new RadzenHtmlEditorCommandState());
+        var page = RenderEdit("booking-reminder");
+        var body = page.Find("[data-testid='email-body']");
+        await page.InvokeAsync(() => body.FocusInAsync(new FocusEventArgs()));
+        await page.InvokeAsync(() => page.Find("[data-testid='email-body']").FocusOutAsync(new FocusEventArgs()));
+
+        await page.InvokeAsync(() => page.Find("[data-testid='placeholder-Interval']").ClickAsync(new MouseEventArgs()));
+
+        Assert.Contains(Context.JSInterop.Invocations, i => i.Arguments.Any(a => a as string == "{Interval}"));
     }
 }
