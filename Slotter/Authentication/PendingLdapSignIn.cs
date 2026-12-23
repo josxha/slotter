@@ -5,7 +5,7 @@ namespace Slotter.Authentication;
 
 /// <summary>
 /// A directory sign-in that waits for the legal confirmation before its account is created. The verified directory entry and
-/// "remember me" are kept in an encrypted cookie for <see cref="Lifetime"/>; the password is not kept. See decision 051.
+/// "remember me" are kept in an encrypted cookie for <see cref="Lifetime"/>; the password is not kept. See decision 052.
 /// </summary>
 public sealed class PendingLdapSignIn(IDataProtectionProvider protection, TimeProvider clock)
 {

@@ -365,7 +365,7 @@ Format:
 - Decision: Conflicts are not stored. `BlockedTimeService.GetConflictsAsync` computes them from the stored blocked time with the instance check of 026 (all blocked times and bookings, at every moment of the blocked time). `SaveAsync` saves without choices and returns the number of conflicts. `CancelConflictingAsync` checks the conflict and cancels one booking in one transaction. Events keep the keep-or-cancel dialog. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-19-save-blocks-without-conflict-choice/design.md).
 - Consequences: The block page runs the conflict query per resource on every load. Nobody is reminded of conflicts outside the block's page.
 
-## 051 – Legal documents as Markdown files
+## 052 – Legal documents as Markdown files
 - Date: 2026-12-23
 - Status: Accepted
 - Context: Operators need an optional legal notice, privacy policy and terms of use, per UI language, shown without signing in (issue #147). Privacy policy and terms are long texts that change rarely.

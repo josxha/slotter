@@ -6,7 +6,7 @@ namespace Slotter.Legal;
 
 /// <summary>
 /// Renders legal documents from Markdown. HTML in the source is escaped, images are replaced by their text (no external
-/// resources), and links keep only http, https, mailto and relative targets; other links become plain text. See decision 051.
+/// resources), and links keep only http, https, mailto and relative targets; other links become plain text. See decision 052.
 /// </summary>
 public static partial class LegalMarkdown
 {
