@@ -4852,7 +4852,7 @@ Visible: {Visible}</value>
     <value>User name of the account</value>
   </data>
   <data name="EmailPlaceholder_UserName_Example" xml:space="preserve">
-    <value>jdoe</value>
+    <value>jane.doe</value>
   </data>
   <data name="EmailPlaceholder_Code" xml:space="preserve">
     <value>Code to reset the password</value>
