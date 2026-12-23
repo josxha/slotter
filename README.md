@@ -26,6 +26,7 @@ Documentation: https://josxha.github.io/slotter/
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy and cancel with reason. Users register themselves, optionally restricted to roles and with questions; organizers mark payments and completion, which can grant a role.
 - Home page with your bookings and events of the next 4 weeks and quick actions; visitors see upcoming open events.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
+- Email templates: adapt subject, text and button label of every email per language, with placeholders and a preview.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Data cleanup: delete or anonymize old accounts, bookings, events, blocks and event log entries before a date; deleted accounts leave anonymized usage data.
 - Backups: one-time and scheduled backups of selected sections, encrypted download, and restore of all or some sections with a preview of conflicts.

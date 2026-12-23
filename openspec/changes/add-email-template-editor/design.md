@@ -32,7 +32,7 @@ Requirements: free for an MIT project and its contributors and CI, works with .N
 | TinyMCE, CKEditor 5 | GPL or commercial | Merge tags are premium plugins | GPL conflicts with MIT distribution. |
 | Syncfusion Rich Text Editor | Commercial / community license | Mail merge built in | License terms exclude many users of an open source project. |
 
-Radzen is used only for the editor. Its theme stylesheet `material-base.css` (the variant without global typography; only `body{margin:0}` is global) and `Radzen.Blazor.js` are loaded only on the edit page through `HeadContent`, so other pages keep MudBlazor styles alone. The toolbar shows only tools for the allowed formatting (spec: Body formatting) plus undo/redo and source view; image, table, color and font tools are hidden.
+Radzen is used only for the editor. Its theme stylesheet `material-base.css` (the variant without global typography; only `body{margin:0}` is global) is loaded only on the edit page through `HeadContent`, and `Radzen.Blazor.js` by the editor's collocated JavaScript module when the editor first renders, so other pages keep MudBlazor styles alone. The toolbar shows only tools for the allowed formatting (spec: Body formatting) plus undo/redo and source view; image, table, color and font tools are hidden.
 
 ### Placeholders as plain text tokens
 
@@ -46,7 +46,7 @@ Placeholders stay `{Name}` text in subject and body HTML. The placeholder list i
 
 Table `EmailTemplates` (`Type`, `Culture`, `Subject`, `BodyHtml`, `ActionLabel`, `UpdatedAt`), unique index on (`Type`, `Culture`). Only customized templates are stored; a missing row means default, so new Slotter versions update defaults of uncustomized templates. The backup section "email templates" lists this table; restore matches rows by the unique index (decision 049); the column snapshot test raises the backup format version.
 
-`IEmailTemplateStore` loads a template by type and culture with a short in-memory cache invalidated on save and reset, so senders do not query the database per email.
+`IEmailTemplateSource` loads the customized template by type and culture with one indexed query per email. No cache: emails are rare compared to page views, and a cache would need invalidation across several instances.
 
 ### Rendering
 

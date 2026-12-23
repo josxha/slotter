@@ -23,6 +23,7 @@ More pages:
 - [Home page](home.md): your next bookings and events.
 - [Accounts and sign-in](sign-in.md): local accounts, LDAP and organization accounts.
 - [Users](users.md): manage accounts.
+- [Email templates](email-templates.md): adapt the emails Slotter sends.
 - [Event log](event-log.md): who changed what.
 - [Data cleanup](data-cleanup.md): remove old personal data.
 - [Backups](backups.md): save and restore data.
@@ -41,6 +42,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | [Users](users.md) | Manage users |
 | [Roles](roles.md) | Manage roles |
 | [Announcements](announcements.md) | Manage announcements |
+| [Email templates](email-templates.md) | Manage email templates |
 | [Event log](event-log.md) | View event log |
 | [Data cleanup](data-cleanup.md) | Clean up data |
 | [Backups](backups.md) | Manage backups or Restore backups |
