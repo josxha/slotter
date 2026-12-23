@@ -30,6 +30,7 @@ public sealed class LegalMarkdownTests
     [InlineData("[Contact](<java&#9;script:alert(1)>)")]
     [InlineData("[Contact](data:text/html,x)")]
     [InlineData("[Contact](JAVASCRIPT:alert(1))")]
+    [InlineData("[Contact]()")]
     [InlineData("[Contact][x]\n\n[x]: vbscript:msgbox")]
     public void Unsafe_links_become_text(string source)
     {
@@ -60,5 +61,24 @@ public sealed class LegalMarkdownTests
     public void Bare_urls_link()
     {
         Assert.Contains("href=\"https://example.org\"", LegalMarkdown.ToHtml("See https://example.org"));
+    }
+
+    [Fact]
+    public void Unsafe_angle_bracket_autolinks_become_text()
+    {
+        var html = LegalMarkdown.ToHtml("<javascript:alert(1)> and <https://example.org>");
+
+        Assert.DoesNotContain("href=\"javascript", html);
+        Assert.Contains("javascript:alert(1)", html);
+        Assert.Contains("href=\"https://example.org\"", html);
+    }
+
+    [Fact]
+    public void Unsafe_link_without_text_disappears()
+    {
+        var html = LegalMarkdown.ToHtml("Before [](javascript:alert(1)) after");
+
+        Assert.DoesNotContain("<a", html);
+        Assert.Contains("Before", html);
     }
 }

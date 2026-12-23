@@ -169,4 +169,15 @@ public sealed class BackupFormatTests
         Assert.Equal([BackupSection.Bookings], required[BackupSection.Users]);
         Assert.False(required.ContainsKey(BackupSection.Bookings));
     }
+
+    /// <summary>Version 1 rows have no acceptance columns; they restore as null, so the rows pass unchanged.</summary>
+    [Fact]
+    public void Version_1_rows_pass_the_legal_confirmations_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddLegalConfirmationsUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(1, upgrade.FromVersion);
+        Assert.Same(record, upgrade.Upgrade(record));
+    }
 }

@@ -59,6 +59,34 @@ public sealed class LegalFirstOidcSignInTests : IAsyncLifetime
 
     private Task<ApplicationUser?> AnnaAsync() => _factory.WithUsersAsync(u => u.FindByLoginAsync(OidcOptions.Scheme, "s-anna"));
 
+    [Fact]
+    public async Task Conflicting_account_is_rejected_before_the_confirmation_page()
+    {
+        await _factory.CreateUserAsync("anna");
+
+        var page = await OidcSignInFactory.SignInWithProviderAsync(_client, "/bookings");
+
+        Assert.Equal("/account/login", page.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Contains("error=AccountConflict", page.RequestMessage.RequestUri.Query);
+        Assert.Null(await AnnaAsync());
+    }
+
+    [Fact]
+    public async Task Account_created_meanwhile_rejects_the_confirmation()
+    {
+        await OidcSignInFactory.SignInWithProviderAsync(_client, "/bookings");
+        await _factory.CreateUserAsync("anna");
+
+        var response = await _client.PostFormAsync("/account/confirm-legal-documents?ReturnUrl=%2Fbookings", "confirm-legal-documents", LegalSettings.BothChecked);
+
+        var location = LegalSettings.Location(response);
+        Assert.Equal("/account/login", location.AbsolutePath);
+        Assert.Contains("error=AccountConflict", location.Query);
+        Assert.Contains("ReturnUrl=%2Fbookings", location.Query);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("Identity.External=;"));
+        Assert.Null(await AnnaAsync());
+    }
+
     /// <summary>Declining must end the external sign-in, or the OIDC-only sign-in page would lead straight back to the confirmation.</summary>
     [Fact]
     public async Task Cancel_ends_the_external_sign_in()
