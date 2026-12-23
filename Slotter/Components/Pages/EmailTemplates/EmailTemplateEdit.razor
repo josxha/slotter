@@ -19,6 +19,11 @@
 {
     <MudAlert Severity="Severity.Error">@L["EmailTemplates_NotFound"]</MudAlert>
 }
+else if (loaded is null)
+{
+    @* Input before the template is loaded would be overwritten. *@
+    <MudProgressLinear Indeterminate="true"/>
+}
 else
 {
     <MudText Class="mb-4">@L[$"EmailType_{type}_Description"]</MudText>
@@ -164,6 +169,7 @@ else
         }
 
         type = EmailPlaceholders.TypeOfSlug(Slug);
+        loaded = null;
         culture = EmailTemplateService.CultureKey(System.Globalization.CultureInfo.CurrentUICulture);
         if (type is not null)
         {
