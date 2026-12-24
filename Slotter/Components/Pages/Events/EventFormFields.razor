@@ -1,4 +1,5 @@
 @* Fields of the event form and the event template form; the page renders the period between description and places. *@
+@implements IHandleEvent
 
 <MudPaper Class="pa-4" Outlined="true">
     <MudStack Spacing="3">
@@ -149,6 +150,26 @@
 
     /// <summary>Start and end, or the duration of a template.</summary>
     [Parameter] public RenderFragment? Period { get; set; }
+
+    /// <summary>Called after every change in these fields, so the page renders together with them.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>
+    /// Renders the page after each event in these fields instead of these fields alone. Fields of the page (the period) and of this
+    /// component then always render in one batch; separate renders lost values in the browser now and then.
+    /// </summary>
+    async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg)
+    {
+        await item.InvokeAsync(arg);
+        if (Changed.HasDelegate)
+        {
+            await Changed.InvokeAsync();
+        }
+        else
+        {
+            StateHasChanged();
+        }
+    }
 
     /// <summary>One choice in the form for registration on or off and the access.</summary>
     private enum RegistrationChoice { None, AllUsers, Roles }

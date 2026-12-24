@@ -23,7 +23,7 @@ else if (loaded)
 {
     <MudStack Spacing="4">
         <EventFormFields Model="model" Problems="problems" Resources="resources" Groups="groups" Roles="roles" SearchUsers="SearchUsersAsync"
-                         ResponsibleRequired="false" ResponsibleHelp="@L["EventTemplate_ResponsibleHelp"]">
+                         ResponsibleRequired="false" ResponsibleHelp="@L["EventTemplate_ResponsibleHelp"]" Changed="StateHasChanged">
             <Period>
                 <div style="max-width: 20rem" data-testid="duration">
                     <DurationField @bind-Minutes="duration" Label="@L["EventTemplate_Field_Duration"]" HelperText="@L["EventTemplate_DurationHelp"]"

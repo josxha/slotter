@@ -41,7 +41,7 @@ else if (loaded)
         }
 
         <EventFormFields Model="model" Locked="Locked" Problems="problems" Resources="resources" Groups="groups" Roles="roles"
-                         SearchUsers="SearchUsersAsync" ResponsibleHelp="@L["Event_ResponsibleHelp"]">
+                         SearchUsers="SearchUsersAsync" ResponsibleHelp="@L["Event_ResponsibleHelp"]" Changed="StateHasChanged">
             <Period>
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
                     <MudDatePicker @bind-Date="StartDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
