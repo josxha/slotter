@@ -46,7 +46,7 @@ public static class Permissions
     /// <summary>Create, change, cancel and delete events. Guards the event pages; checked by the event service.</summary>
     public const string ManageEvents = "ManageEvents";
 
-    /// <summary>Create, change, copy and delete event templates. Guards <c>/event-templates</c>; checked by the event template service.</summary>
+    /// <summary>Create, change, copy and delete event templates. Guards <c>/events/templates</c>; checked by the event template service.</summary>
     public const string ManageEventTemplates = "ManageEventTemplates";
 
     /// <summary>Preview and run data cleanups. Guards <c>/data-cleanup</c>; checked by the data cleanup service.</summary>

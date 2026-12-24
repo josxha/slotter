@@ -31,7 +31,7 @@
         <MudButton Href="@($"events/new?copy={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">@L["Common_Copy"]</MudButton>
         @if (canManageTemplates)
         {
-            <MudButton Href="@($"event-templates/new?event={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.BookmarkAdd"
+            <MudButton Href="@($"events/templates/new?event={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.BookmarkAdd"
                        data-testid="save-as-template">
                 @L["EventTemplate_SaveAsTemplate"]
             </MudButton>

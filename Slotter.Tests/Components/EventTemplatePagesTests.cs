@@ -81,7 +81,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/event-templates", Navigation.Uri));
+        page.WaitForAssertion(() => Assert.EndsWith("/events/templates", Navigation.Uri));
         Assert.Contains("Event template saved.", Snackbars());
         var saved = (await FindAsync("Laser cutter introduction"))!;
         Assert.Equal((120, (string?)null, _laser), (saved.DurationMinutes, saved.ResponsibleUserId, Assert.Single(saved.Resources).ResourceId));
@@ -126,7 +126,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
     public async Task Copy_fills_the_form_with_a_copy_name()
     {
         var id = await TemplateAsync("Laser cutter introduction");
-        Navigation.NavigateTo($"event-templates/new?copy={id}");
+        Navigation.NavigateTo($"events/templates/new?copy={id}");
         var page = RenderForm();
 
         Assert.Equal("Laser cutter introduction (copy)", Field(page, "Name").GetAttribute("value"));
@@ -160,9 +160,9 @@ public sealed class EventTemplatePagesTests : PageTestContext
             User.UserId(), [new EventResourceInput(_laser, EventResourceMode.Use, null)], new EventRegistrationInput(true, Questions: [question]));
         var eventId = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(User, null, null, input, null))).Id!.Value;
         var eventPage = RenderPage<EventPage>(p => p.Add(x => x.Id, eventId));
-        eventPage.WaitForAssertion(() => Assert.Single(eventPage.FindAll($"a[href='event-templates/new?event={eventId}']")));
+        eventPage.WaitForAssertion(() => Assert.Single(eventPage.FindAll($"a[href='events/templates/new?event={eventId}']")));
 
-        Navigation.NavigateTo($"event-templates/new?event={eventId}");
+        Navigation.NavigateTo($"events/templates/new?event={eventId}");
         var page = RenderForm();
         await ClickAsync(page, "Save");
 

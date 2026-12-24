@@ -79,6 +79,14 @@
     @if (canManage)
     {
         <MudTabPanel Text="@L["Event_Tab_Manage"]" data-testid="tab-manage">
+            @if (canManageTemplates)
+            {
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+                    <MudButton Href="events/templates" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.EventRepeat" data-testid="event-templates">
+                        @L["Event_Templates"]
+                    </MudButton>
+                </MudStack>
+            }
             <EventManageList/>
         </MudTabPanel>
     }
@@ -95,6 +103,7 @@
     private DateTime? to;
     private string? search;
     private bool canManage;
+    private bool canManageTemplates;
     private List<EventTemplateSummary> templates = [];
     private int tab;
 
@@ -102,6 +111,7 @@
     {
         var user = (await AuthState).User;
         canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
+        canManageTemplates = canManage && (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
         tab = canManage && Tab == "manage" ? 1 : 0;
         templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
         await LoadAsync();

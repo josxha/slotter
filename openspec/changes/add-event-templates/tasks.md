@@ -14,7 +14,7 @@
 
 ## 3. UI
 
-- [x] 3.1 Pages `/event-templates`, `/event-templates/new`, `/event-templates/{id}/edit` (list, search, form, copy, delete) and nav entry; verify bUnit tests `EventTemplatePagesTests`
+- [x] 3.1 Pages `/events/templates`, `/events/templates/new`, `/events/templates/{id}/edit` (list, search, form, copy, delete) and the link from the view "Manage" of `/events`; verify bUnit tests `EventTemplatePagesTests`
 - [x] 3.2 "Save as template" on the event page; "New event" menu with templates; event form filled from `?template=` (end from duration, default responsible); verify bUnit tests in `EventTemplatePagesTests`, including the completion role and resource rejections of "Create an event from a template"
 - [x] 3.3 All new strings in `AppStrings.resx` and `AppStrings.de.resx`; verify the German page scenario
 

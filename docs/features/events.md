@@ -30,7 +30,7 @@ Saving fails if a used resource is not available, e.g. because of a block or ano
 
 ## Event templates
 
-Recurring events, such as a weekly introduction, can start from a template. A template holds the values of an event with a duration instead of start and end; the responsible user is optional. Templates are managed under **Event templates** with the permission "Manage event templates", which can also save an existing event as template.
+Recurring events, such as a weekly introduction, can start from a template. A template holds the values of an event with a duration instead of start and end; the responsible user is optional. Templates are managed with the permission "Manage event templates": open **Events**, then **Event templates** in the **Manage** view. This permission can also save an existing event as template.
 
 Everyone who manages events sees all templates: select **New event** and pick a template, then choose the start. The end follows from the duration, and you are the responsible user unless the template names one. All values can be changed before saving. The event is checked like any new event: you and the responsible user must hold its completion roles, and the responsible user must be allowed to book the resources it uses. Later changes to a template do not change existing events.
 

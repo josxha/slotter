@@ -571,6 +571,7 @@ event-template-management-ui: Choose a template
 event-template-management-ui: Copy a template
 event-template-management-ui: German page
 event-template-management-ui: List templates
+event-template-management-ui: Open the templates from the events
 event-template-management-ui: Save a template
 event-template-management-ui: Template from an event
 event-template-management-ui: Without permission

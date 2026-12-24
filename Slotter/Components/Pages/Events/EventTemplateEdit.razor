@@ -1,5 +1,5 @@
-@page "/event-templates/new"
-@page "/event-templates/{Id:int}/edit"
+@page "/events/templates/new"
+@page "/events/templates/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.ManageEventTemplates)]
 @inject EventTemplateService Service
 @inject EventService Events
@@ -11,7 +11,7 @@
 <AppPageTitle Title="@Title"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudIconButton Href="event-templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudIconButton Href="events/templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
     <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
 </MudStack>
 
@@ -42,11 +42,11 @@ else if (loaded)
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">@L["Res_Form_Save"]</MudButton>
             @if (Id is { } id)
             {
-                <MudButton Href="@($"event-templates/new?copy={id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">
+                <MudButton Href="@($"events/templates/new?copy={id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">
                     @L["Common_Copy"]
                 </MudButton>
             }
-            <MudButton Href="event-templates">@L["Res_Form_Back"]</MudButton>
+            <MudButton Href="events/templates">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
 }
@@ -128,7 +128,7 @@ else if (loaded)
             }
 
             Snackbar.Add(L["EventTemplate_Saved"], Severity.Success);
-            Navigation.NavigateTo("event-templates");
+            Navigation.NavigateTo("events/templates");
         }
         finally
         {

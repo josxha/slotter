@@ -33,7 +33,7 @@ Resource deletion, role deletion and the user deletion participant remove the re
 Template tables join the events section. Format version 5 so older Slotter versions reject backups with templates; the upgrade from version 4 passes rows unchanged, old backups contain no templates.
 
 ### Permission and navigation
-`Permissions.ManageEventTemplates` in category "Resources", resx `Permission_ManageEventTemplates(_Description)`, nav entry under "Resources". The role migration grants nothing automatically: no existing role is changed, administrators hold all permissions.
+`Permissions.ManageEventTemplates` in category "Resources", resx `Permission_ManageEventTemplates(_Description)`, no nav entry: the templates belong to events, so the view "Manage" of `/events` links to `/events/templates`. Pages reached from their parent page need no nav entry (`AGENTS.md`). The role migration grants nothing automatically: no existing role is changed, administrators hold all permissions.
 
 ## Risks / Trade-offs
 

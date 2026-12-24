@@ -5182,7 +5182,7 @@ Total: 12.00</value>
   <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
     <value>Enter a duration between 1 minute and 365 days.</value>
   </data>
-  <data name="Nav_EventTemplates" xml:space="preserve">
+  <data name="Event_Templates" xml:space="preserve">
     <value>Event templates</value>
   </data>
   <data name="EventTemplate_List_Title" xml:space="preserve">

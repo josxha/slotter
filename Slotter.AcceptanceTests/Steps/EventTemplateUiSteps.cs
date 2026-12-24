@@ -52,10 +52,26 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     {
         await page.GetByTestId("save").ClickAsync();
         await Expect(page.GetByText(driver.Text("EventTemplate_Saved"), new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/event-templates$"));
+        await Expect(page).ToHaveURLAsync(new Regex("/events/templates$"));
     }
 
     private ILocator NameField(IPage page) => page.GetByLabel(driver.Text("Event_Field_Name"), new() { Exact = true });
+
+    [When(@"^the user opens the view ""Manage"" of the events and chooses ""Event templates""$")]
+    public async Task OpenFromEvents()
+    {
+        await driver.ActAsync();
+        var page = await driver.GotoAsync("/events?tab=manage");
+        await page.GetByTestId("event-templates").ClickAsync();
+    }
+
+    [Then(@"^the event template list is shown$")]
+    public async Task ListShown()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/events/templates$"));
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = driver.Text("EventTemplate_List_Title") })).ToBeVisibleAsync();
+    }
 
     [Given(@"^templates ""([^""]+)"" and ""([^""]+)""$")]
     public async Task Templates(string first, string second)
@@ -79,7 +95,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     {
         await driver.CreateResourceAsync(Laser);
         await driver.ActAsync();
-        var page = await driver.GotoAsync("/event-templates/new");
+        var page = await driver.GotoAsync("/events/templates/new");
         await SlotterDriver.FillAsync(NameField(page), name);
         var duration = page.GetByTestId("duration");
         await SlotterDriver.FillAsync(duration.GetByLabel(driver.Text("EventTemplate_Field_Duration"), new() { Exact = true }), minutes.ToString());
@@ -93,7 +109,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     [Then(@"^the template list shows ""([^""]+)"" with duration (\d+) minutes$")]
     public async Task ListShows(string name, int minutes)
     {
-        var page = await driver.GotoAsync("/event-templates");
+        var page = await driver.GotoAsync("/events/templates");
         var row = Rows(page).Filter(new() { HasText = name });
         await Expect(row).ToHaveCountAsync(1);
         await Expect(row).ToContainTextAsync(Duration(minutes));
@@ -103,7 +119,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     public async Task CopyAndSave(string name)
     {
         await driver.ActAsync();
-        var page = await driver.GotoAsync("/event-templates");
+        var page = await driver.GotoAsync("/events/templates");
         await Rows(page).First.GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy") }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("copy=\\d+"));
         await Expect(NameField(page)).Not.ToHaveValueAsync("");
@@ -114,7 +130,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     [Then(@"^both templates exist$")]
     public async Task BothExist()
     {
-        var page = await driver.GotoAsync("/event-templates");
+        var page = await driver.GotoAsync("/events/templates");
         await Expect(Rows(page)).ToHaveCountAsync(2);
     }
 
@@ -133,7 +149,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
         await driver.ActAsync();
         var page = await driver.GotoAsync($"/events/{_eventId}");
         await page.GetByTestId("save-as-template").ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/event-templates/new\\?event=\\d+"));
+        await Expect(page).ToHaveURLAsync(new Regex("/events/templates/new\\?event=\\d+"));
         await Expect(NameField(page)).Not.ToHaveValueAsync("");
         await SaveAsync(page);
     }
