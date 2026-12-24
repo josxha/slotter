@@ -4,33 +4,43 @@
 
 <MudPaper Class="mb-2" Outlined="true" data-testid="option-value">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="pa-2">
-        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Color="@(Open ? Color.Default : Color.Secondary)"
-                 title="@L["ResOpt_Form_Drag"]" Class="@(Open ? "invisible" : "cursor-grab")"/>
+        @if (Open)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="invisible"/>
+        }
+        else
+        {
+            @* Only the handle starts a drag, so touch scrolling and taps on the row's buttons do not move the value. *@
+            <MudDragHandle T="OptionValueRow">
+                <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Color="Color.Secondary"
+                         title="@L["ResOpt_Form_Drag"]" Class="cursor-grab"/>
+            </MudDragHandle>
+        }
         <MudButton Variant="Variant.Text" Class="option-value-toggle flex-grow-1 justify-start text-left"
                    OnClick="OnToggle" aria-expanded="@(Open ? "true" : "false")"
                    EndIcon="@(Open ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)">
             <MudStack Spacing="0" Class="flex-grow-1 break-words">
-                <MudText Typo="Typo.subtitle1" data-testid="value-name">
-                    @(string.IsNullOrWhiteSpace(Row.Value.Name) ? L["ResOpt_Form_NewValue"] : Row.Value.Name)
+                <MudText Typo="Typo.subtitle1" HtmlTag="span" data-testid="value-name">
+                    @Name
                 </MudText>
                 @if (!Open)
                 {
-                    <MudText Typo="Typo.caption" data-testid="value-summary">@Summary</MudText>
+                    <MudText Typo="Typo.caption" HtmlTag="span" data-testid="value-summary">@Summary</MudText>
                 }
             </MudStack>
         </MudButton>
-        @if (Errors.Any(e => e.Field.StartsWith(ResourceFields.Value(Index), StringComparison.Ordinal)))
+        @if (HasErrors)
         {
             <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Small" title="@L["ResOpt_Form_ValueHasErrors"]"
                      aria-label="@L["ResOpt_Form_ValueHasErrors"]" data-testid="value-error"/>
         }
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" aria-label="@L["Event_Question_Up"]"
-                       Disabled="Index == 0" OnClick="() => OnMove.InvokeAsync(-1)"/>
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" aria-label="@L["Event_Question_Down"]"
-                       Disabled="Index == Count - 1" OnClick="() => OnMove.InvokeAsync(1)"/>
-        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" aria-label="@L["ResOpt_Form_Duplicate"]"
+        <MudIconButton @ref="upButton" Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small"
+                       aria-label="@L["ResOpt_Form_MoveUp", Name]" Disabled="Index == 0" OnClick="() => MoveAsync(-1)"/>
+        <MudIconButton @ref="downButton" Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small"
+                       aria-label="@L["ResOpt_Form_MoveDown", Name]" Disabled="Index == Count - 1" OnClick="() => MoveAsync(1)"/>
+        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" aria-label="@L["ResOpt_Form_Duplicate", Name]"
                        OnClick="OnDuplicate"/>
-        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["ResOpt_Form_Delete", Name]"
                        OnClick="OnRemove"/>
     </MudStack>
     @if (Open)
@@ -114,6 +124,9 @@
     /// <summary>Errors of the last save; value errors are keyed by <see cref="Index"/>.</summary>
     [Parameter] public IReadOnlyList<ResourceIssue> Errors { get; set; } = [];
 
+    /// <summary>The last save rejected this value; marks it while closed.</summary>
+    [Parameter] public bool HasErrors { get; set; }
+
     [Parameter] public EventCallback OnToggle { get; set; }
 
     /// <summary>Move by -1 (up) or 1 (down).</summary>
@@ -122,6 +135,34 @@
     [Parameter] public EventCallback OnDuplicate { get; set; }
 
     [Parameter] public EventCallback OnRemove { get; set; }
+
+    private MudIconButton? upButton;
+    private MudIconButton? downButton;
+    private bool focusAfterMove;
+
+    private string Name => string.IsNullOrWhiteSpace(Row.Value.Name) ? L["ResOpt_Form_NewValue"] : Row.Value.Name;
+
+    private async Task MoveAsync(int delta)
+    {
+        focusAfterMove = true;
+        await OnMove.InvokeAsync(delta);
+    }
+
+    /// <summary>A move to the first or last place disables the pressed button; focus moves to the other one so it is not lost.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusAfterMove)
+        {
+            return;
+        }
+
+        focusAfterMove = false;
+        var target = Index == 0 ? downButton : Index == Count - 1 ? upButton : null;
+        if (target is not null && Count > 1)
+        {
+            await target.FocusAsync();
+        }
+    }
 
     private string Summary => ResourceText.ValueSummary(Row, Roles.Where(r => Row.RoleIds.Contains(r.Id)).Select(r => r.Name), App.Value.Currency, L);
 

@@ -106,7 +106,7 @@ public sealed partial class ResourceSteps
     public async Task Duplicate(string value, string name)
     {
         var page = await OpenOptionAsync(driver.Subject!);
-        await Panel(page, value).GetByRole(AriaRole.Button, new() { Name = driver.Text("ResOpt_Form_Duplicate"), Exact = true }).ClickAsync();
+        await Panel(page, value).GetByRole(AriaRole.Button, new() { Name = driver.Text("ResOpt_Form_Duplicate", value), Exact = true }).ClickAsync();
         var copy = OpenPanel(page).GetByLabel(driver.Text("ResOpt_Form_ValueName"), new() { Exact = true });
         await Expect(copy).ToHaveValueAsync(driver.Text("Common_CopyName", value));
         await SlotterDriver.FillAsync(copy, name);
@@ -117,7 +117,7 @@ public sealed partial class ResourceSteps
     public async Task MoveUp(string value)
     {
         var page = await OpenOptionAsync(driver.Subject!);
-        await Panel(page, value).GetByRole(AriaRole.Button, new() { Name = driver.Text("Event_Question_Up"), Exact = true }).ClickAsync();
+        await Panel(page, value).GetByRole(AriaRole.Button, new() { Name = driver.Text("ResOpt_Form_MoveUp", value), Exact = true }).ClickAsync();
         await Expect(page.GetByTestId("value-name").First).ToHaveTextAsync(value);
         await SaveOptionAsync(page);
     }

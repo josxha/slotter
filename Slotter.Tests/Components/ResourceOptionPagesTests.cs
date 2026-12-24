@@ -71,7 +71,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
 
         await ClickAsync(page, "Add value");
         await FillAsync(page, "Value", "Matt");
-        await page.InvokeAsync(() => page.FindAll("button[aria-label='Delete']")[0].ClickAsync(new()));
+        await page.InvokeAsync(() => page.FindAll("button[aria-label='Delete Gloss']")[0].ClickAsync(new()));
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
@@ -353,7 +353,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         var page = RenderPage<ResourceOptionEdit>(p => p.Add(x => x.Id, id));
         page.WaitForElement("input");
 
-        await ClickInValueAsync(page, 0, "Duplicate");
+        await ClickInValueAsync(page, 0, "Duplicate Resin");
         Assert.Equal(["Resin", "Resin (copy)", "PLA"], Names(page));
         Assert.Equal("Resin (copy)", Field(page, "Value").GetAttribute("value"));
         await FillAsync(page, "Value", "Resin (tough)");
@@ -377,9 +377,9 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         var page = RenderPage<ResourceOptionEdit>(p => p.Add(x => x.Id, id));
         page.WaitForElement("input");
 
-        await ClickInValueAsync(page, 2, "Move up");
+        await ClickInValueAsync(page, 2, "Move Resin up");
         Assert.Equal(["PLA", "Resin", "PETG"], Names(page));
-        await ClickInValueAsync(page, 0, "Move down");
+        await ClickInValueAsync(page, 0, "Move PLA down");
         Assert.Equal(["Resin", "PLA", "PETG"], Names(page));
         var drop = page.FindComponent<MudBlazor.MudDropContainer<OptionValueRow>>();
         var petg = drop.Instance.Items.Single(r => r.Value.Name == "PETG");
@@ -408,6 +408,13 @@ public sealed class ResourceOptionPagesTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
         Assert.Equal("acrylic", Field(page, "Value").GetAttribute("value"));
+        Assert.Single(page.FindAll("[data-testid='value-error']"));
+        Assert.Contains("exists twice", page.Find(".mud-alert").TextContent);
+
+        // A tap on a value ends as a drop at its own place; it changes nothing and keeps the errors.
+        var drop = page.FindComponent<MudBlazor.MudDropContainer<OptionValueRow>>();
+        var acrylic = drop.Instance.Items.Single(r => r.Value.Name == "Acrylic");
+        await page.InvokeAsync(() => drop.Instance.ItemDropped.InvokeAsync(new MudBlazor.MudItemDropInfo<OptionValueRow>(acrylic, "values", 0)));
         Assert.Single(page.FindAll("[data-testid='value-error']"));
         Assert.Contains("exists twice", page.Find(".mud-alert").TextContent);
     }

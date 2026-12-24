@@ -5174,7 +5174,7 @@ Gesamt: 12,00</value>
     <value>Nur für ausgewählte Rollen</value>
   </data>
   <data name="ResOpt_Form_Duplicate" xml:space="preserve">
-    <value>Duplizieren</value>
+    <value>{0} duplizieren</value>
   </data>
   <data name="ResOpt_Form_NewValue" xml:space="preserve">
     <value>Neue Ausprägung</value>
@@ -5199,5 +5199,14 @@ Gesamt: 12,00</value>
   </data>
   <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
     <value>{0} ist nur im Text erlaubt.</value>
+  </data>
+  <data name="ResOpt_Form_Delete" xml:space="preserve">
+    <value>{0} löschen</value>
+  </data>
+  <data name="ResOpt_Form_MoveUp" xml:space="preserve">
+    <value>{0} nach oben</value>
+  </data>
+  <data name="ResOpt_Form_MoveDown" xml:space="preserve">
+    <value>{0} nach unten</value>
   </data>
 </root>

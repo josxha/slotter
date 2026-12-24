@@ -44,9 +44,9 @@ else if (option is not null)
                     <MudDropZone T="OptionValueRow" Identifier="values" AllowReorder="true"/>
                 </ChildContent>
                 <ItemRenderer>
-                    @{ var index = valueRows.Rows.ToList().IndexOf(context); }
+                    @{ var index = valueRows.IndexOf(context); }
                     <OptionValuePanel Row="context" Index="index" Count="valueRows.Rows.Count" Open="valueRows.IsOpen(context)" Roles="roles"
-                                      Errors="errors" OnToggle="() => ToggleValue(context)" OnMove="delta => MoveValue(index, index + delta)"
+                                      Errors="errors" HasErrors="RowHasErrors(index)" OnToggle="() => ToggleValue(context)" OnMove="delta => MoveValue(index, index + delta)"
                                       OnDuplicate="() => DuplicateValue(index)" OnRemove="() => RemoveValue(index)"/>
                 </ItemRenderer>
             </MudDropContainer>
@@ -163,7 +163,17 @@ else if (option is not null)
 
     private void MoveValue(int index, int to) => Changed(() => valueRows.Move(index, to));
 
-    private void ValueDropped(MudItemDropInfo<OptionValueRow> drop) => Changed(() => valueRows.Move(drop.Item!, drop.IndexInZone));
+    /// <summary>A drop at the item's own place changes nothing and keeps the errors of the last save.</summary>
+    private void ValueDropped(MudItemDropInfo<OptionValueRow> drop)
+    {
+        if (valueRows.IndexOf(drop.Item!) == drop.IndexInZone)
+        {
+            dropContainer?.Refresh();
+            return;
+        }
+
+        Changed(() => valueRows.Move(drop.Item!, drop.IndexInZone));
+    }
 
     private void RemoveValue(int index) => Changed(() => valueRows.Remove(index));
 

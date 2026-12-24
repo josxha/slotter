@@ -106,6 +106,8 @@ public sealed class OptionValueRows
 
     public bool IsOpen(OptionValueRow row) => ReferenceEquals(Open, row);
 
+    public int IndexOf(OptionValueRow row) => _rows.IndexOf(row);
+
     /// <summary>Opens <paramref name="row"/> and closes the open one; an open row closes.</summary>
     public void Toggle(OptionValueRow row) => Open = IsOpen(row) ? null : row;
 

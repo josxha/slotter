@@ -26,7 +26,7 @@ None.
 ## Impact
 
 - `Slotter/Components/Pages/Bookables/ResourceOptionEdit.razor` and a summary helper in `ResourceText`.
-- `ResourceOptionValue.Position` with an EF Core migration (initialised from the id per option); `ResourceOptionService`, `ResourceService` and the booking form order by it.
+- `ResourceOptionValue.Position` with an EF Core migration (default 0; values are read by position, then id, so existing values keep their order without a data step); `ResourceOptionService`, `ResourceService` and the booking form order by it.
 - Backup format version 5 with an upgrade step for `ResourceOptionValues.Position`.
 - Resource strings (en, de).
 - bUnit tests in `Slotter.Tests/Components/ResourceOptionPagesTests.cs`; acceptance step bindings for the new resource-management-ui scenarios.
