@@ -33,6 +33,12 @@ public sealed class FieldModel
         Label = q.Label, Type = q.Type, Required = q.Required, MaxLength = q.MaxLength, Choices = string.Join("\n", q.Choices), Url = q.Url,
     };
 
+    public static FieldModel From(EventQuestionInput q) => new()
+    {
+        Label = q.Label, Type = q.Type, Required = q.Required, MaxLength = q.MaxLength ?? BookingAttributeDefinition.DefaultMaxLength,
+        Choices = string.Join("\n", q.Choices ?? []), Url = q.Url,
+    };
+
     public EventQuestionInput ToInput() => new(Label, Type, Required, MaxLength, ChoiceList(), Url);
 
     public static FieldModel From(BookingField f) => new()

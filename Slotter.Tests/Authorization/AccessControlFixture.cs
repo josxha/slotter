@@ -121,6 +121,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.BlockedTimes.BlockedTimeService>();
         services.AddScoped<Slotter.Events.EventEmailSender>();
         services.AddScoped<Slotter.Events.EventService>();
+        services.AddScoped<Slotter.Events.EventTemplateService>();
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();

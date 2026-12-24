@@ -87,7 +87,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     [
         "Manage opening hours", "Manage roles", "Manage role members", "View event log", "Manage users", "Manage resources", "Book resources", "Book for others",
         "Book without access", "View bookings", "Complete bookings", "Manage blocks", "Manage events", "Clean up data", "Manage announcements",
-        "Ignore buffer times", "Ignore minimum duration", "Manage backups", "Restore backups", "Manage email templates",
+        "Ignore buffer times", "Ignore minimum duration", "Manage backups", "Restore backups", "Manage email templates", "Manage event templates",
     ];
 
     private IReadOnlyList<string>? _offered;

@@ -45,8 +45,9 @@ public sealed partial class ResourceSteps
         await driver.OptionAsync(name);
     }
 
+    /// <summary>The form of the option <paramref name="name"/> if a step arranged one, otherwise of the resource.</summary>
     [When(@"^the user opens the form of ""([^""]+)""$")]
-    public async Task OpenForm(string name) => _form = await OpenEditAsync(name);
+    public async Task OpenForm(string name) => _form = driver.Option(name) is not null ? await OpenOptionAsync(name) : await OpenEditAsync(name);
 
     [When(@"^the user enters the " + Duration + @" (\d+) (minutes?|hours?|days?) for ""([^""]+)"" and saves$")]
     public async Task EnterDuration(string field, string value, string unit, string name)
@@ -167,10 +168,19 @@ public sealed partial class ResourceSteps
         await Expect(page.Locator(".new-option").Last.Locator(".mud-alert")).ToHaveTextAsync(driver.Text("Res_Err_NameDuplicate", name));
     }
 
-    /// <summary>The form of the resource shows the arranged price and no assigned option.</summary>
+    /// <summary>
+    /// A resource: its form shows the arranged price and no assigned option. Otherwise a value of the option the scenario edited (see
+    /// <see cref="ValueUnchangedAsync"/>).
+    /// </summary>
     [Then(@"^""([^""]+)"" is unchanged$")]
     public async Task Unchanged(string name)
     {
+        if (!driver.ResourceNames.Contains(name))
+        {
+            await ValueUnchangedAsync(name);
+            return;
+        }
+
         var page = await OpenEditAsync(name);
         await Expect(page.GetByLabel(driver.Text("Res_Form_Price"))).ToHaveValueAsync(_values[name][1]);
         await Expect(page.GetByText(driver.Text("Res_Form_NoOptions"), new() { Exact = true })).ToBeVisibleAsync();

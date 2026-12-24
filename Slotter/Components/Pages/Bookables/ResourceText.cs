@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Localization;
 using Slotter.Bookables;
+using Slotter.Configuration;
 using Slotter.Resources;
 using Slotter.Time;
 
@@ -47,5 +48,42 @@ public static class ResourceText
         {
             yield return EndRule(rule, l);
         }
+    }
+
+    /// <summary>
+    /// One-line summary of what a value in the option form overrides, e.g. "+€2.00 / hour · slot length 1 day · only Staff",
+    /// or "As the resource". <paramref name="roleNames"/> are the names of the selected roles.
+    /// </summary>
+    public static string ValueSummary(OptionValueRow row, IEnumerable<string> roleNames, string currency, IStringLocalizer<AppStrings> l)
+    {
+        var value = row.ToValue();
+        var parts = new List<string>();
+        if (row.OverridesPrice)
+        {
+            var price = PriceFormat.Format(value.Price, value.PriceUnit, currency, l);
+            parts.Add(value.PriceMode == Slotter.Bookables.PriceMode.Replaces ? l["ResOpt_Summary_Replaces", price] : value.Price >= 0 ? $"+{price}" : price);
+        }
+
+        if (value.SlotMinutes is { } slot)
+        {
+            parts.Add(l["ResOpt_Rules_Slot", Duration(slot, l)]);
+        }
+
+        if (value.MinDurationMinutes is { } min)
+        {
+            parts.Add(l["ResOpt_Rules_Min", Duration(min, l)]);
+        }
+
+        if (value.EndRule is { } rule)
+        {
+            parts.Add(EndRule(rule, l));
+        }
+
+        if (row.RestrictedToRoles)
+        {
+            parts.Add(l["ResOpt_RestrictedTo", string.Join(", ", roleNames)]);
+        }
+
+        return parts.Count == 0 ? l["ResOpt_Summary_None"] : string.Join(" · ", parts);
     }
 }

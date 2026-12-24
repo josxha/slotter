@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224110700_AddLegalConfirmations";
+    public override string LastMigrationId => "20261224165058_AddEventTemplates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -592,6 +592,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)");
 
                 b.Property<int>("OptionId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Position")
                     .HasColumnType("integer");
 
                 b.Property<decimal>("Price")
@@ -1507,6 +1510,151 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("EventResources");
             });
 
+        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<int>("DurationMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("Fee")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int?>("Places")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RegistrationAccess")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<bool>("RegistrationEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("ResponsibleUserId")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ResponsibleUserId");
+
+                b.ToTable("EventTemplates");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>
+            {
+                b.Property<int>("TemplateId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("TemplateId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("EventTemplateCompletionRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateQuestion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Choices")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Label")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("MaxLength")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("Required")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("TemplateId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TemplateId", "Position");
+
+                b.ToTable("EventTemplateQuestions");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateRegistrationRole", b =>
+            {
+                b.Property<int>("TemplateId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("TemplateId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("EventTemplateRegistrationRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateResource", b =>
+            {
+                b.Property<int>("TemplateId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Mode")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("Instances")
+                    .HasColumnType("integer");
+
+                b.HasKey("TemplateId", "ResourceId", "Mode");
+
+                b.HasIndex("ResourceId");
+
+                b.ToTable("EventTemplateResources");
+            });
+
         modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2106,6 +2254,70 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Resource");
             });
 
+        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ResponsibleUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Events.EventTemplate", null)
+                    .WithMany("CompletionRoles")
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateQuestion", b =>
+            {
+                b.HasOne("Slotter.Events.EventTemplate", null)
+                    .WithMany("Questions")
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateRegistrationRole", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Events.EventTemplate", null)
+                    .WithMany("RegistrationRoles")
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplateResource", b =>
+            {
+                b.HasOne("Slotter.Bookables.Resource", "Resource")
+                    .WithMany()
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Events.EventTemplate", null)
+                    .WithMany("Resources")
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Resource");
+            });
+
         modelBuilder.Entity("Slotter.OpeningHours.ExceptionTimeWindow", b =>
             {
                 b.HasOne("Slotter.OpeningHours.OpeningHoursException", null)
@@ -2216,6 +2428,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Slotter.Events.Event", b =>
+            {
+                b.Navigation("CompletionRoles");
+
+                b.Navigation("Questions");
+
+                b.Navigation("RegistrationRoles");
+
+                b.Navigation("Resources");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
             {
                 b.Navigation("CompletionRoles");
 

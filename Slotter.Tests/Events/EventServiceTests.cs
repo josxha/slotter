@@ -130,8 +130,8 @@ public sealed class EventServiceTests : BookingTestBase
             Monday.AddHours(1), null, 12.5m, null, [Use(1), Use(1), Block(1), Use(2, 0)]);
 
         Assert.Equal(
-            [EventProblemCode.NameTooLong, EventProblemCode.DescriptionTooLong, EventProblemCode.ResponsibleRequired,
-                EventProblemCode.ResourceTwice, EventProblemCode.InstancesOutOfRange],
+            [EventProblemCode.NameTooLong, EventProblemCode.DescriptionTooLong, EventProblemCode.ResourceTwice,
+                EventProblemCode.InstancesOutOfRange, EventProblemCode.ResponsibleRequired],
             EventService.Validate(input).Select(p => p.Code));
     }
 

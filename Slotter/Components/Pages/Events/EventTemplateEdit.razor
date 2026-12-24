@@ -1,0 +1,138 @@
+@page "/events/templates/new"
+@page "/events/templates/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.ManageEventTemplates)]
+@inject EventTemplateService Service
+@inject EventService Events
+@inject ResourceService Resources
+@inject ResourceGroupService Groups
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="events/templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["EventTemplate_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudStack Spacing="4">
+        <EventFormFields Model="model" Problems="problems" Resources="resources" Groups="groups" Roles="roles" SearchUsers="SearchUsersAsync"
+                         ResponsibleRequired="false" ResponsibleHelp="@L["EventTemplate_ResponsibleHelp"]" Changed="StateHasChanged">
+            <Period>
+                <div style="max-width: 20rem" data-testid="duration">
+                    <DurationField @bind-Minutes="duration" Label="@L["EventTemplate_Field_Duration"]" HelperText="@L["EventTemplate_DurationHelp"]"
+                                   Error="@problems.Any(p => p.Field == EventFields.Duration)"
+                                   ErrorText="@string.Join(" ", problems.Where(p => p.Field == EventFields.Duration).Select(p => EventProblemText.Format(L, p)))"/>
+                </div>
+            </Period>
+        </EventFormFields>
+
+        @foreach (var problem in problems.Where(p => p.Field == EventFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@EventProblemText.Format(L, problem)</MudAlert>
+        }
+
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">@L["Res_Form_Save"]</MudButton>
+            @if (Id is { } id)
+            {
+                <MudButton Href="@($"events/templates/new?copy={id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">
+                    @L["Common_Copy"]
+                </MudButton>
+            }
+            <MudButton Href="events/templates">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    /// <summary>Template whose values prefill a new template.</summary>
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    /// <summary>Event whose values and duration prefill a new template.</summary>
+    [SupplyParameterFromQuery(Name = "event")] public int? Event { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ResourceSummary> resources = [];
+    private List<ResourceGroupSummary> groups = [];
+    private List<EventRoleChoice> roles = [];
+    private EventFormModel model = new();
+    private int? duration = 60;
+    private List<EventProblem> problems = [];
+    private (int? Id, int? Copy, int? Event)? loadedFor;
+    private bool loaded;
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["EventTemplate_Form_TitleNew"] : L["EventTemplate_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == (Id, Copy, Event))
+        {
+            return;
+        }
+
+        loadedFor = (Id, Copy, Event);
+        (loaded, notFound, problems, model, duration) = (false, false, [], new EventFormModel(), 60);
+        var user = (await AuthState).User;
+        resources = await Resources.GetAllAsync();
+        groups = await Groups.GetAllAsync();
+        roles = await Events.GetRoleChoicesAsync(user);
+        if ((Id ?? Copy) is { } templateId)
+        {
+            var template = await Service.GetAsync(user, templateId);
+            notFound = Id is not null && template is null;
+            if (template is not null)
+            {
+                (model, duration) = (EventFormModel.From(template), template.DurationMinutes);
+                if (Id is null)
+                {
+                    model.Name = CopyName.Of(template.Name, L["Common_CopyName"], Slotter.Events.Event.NameMaxLength);
+                }
+            }
+        }
+        else if (Event is { } eventId && await Events.GetAsync(user, eventId) is { } ev)
+        {
+            (model, duration) = (EventFormModel.From(ev), (int)(ev.End - ev.Start).TotalMinutes);
+        }
+
+        loaded = true;
+    }
+
+    private async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Events.SearchUsersAsync((await AuthState).User, term, ct);
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var input = new EventTemplateInput(model.Name, model.Description, duration ?? 0, model.Places, model.Fee, model.Responsible?.Id,
+                model.ResourceInputs(), model.RegistrationInput());
+            var result = await Service.SaveAsync((await AuthState).User, Id, input);
+            problems = result.Problems.ToList();
+            if (problems.Count > 0)
+            {
+                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(L["EventTemplate_Saved"], Severity.Success);
+            Navigation.NavigateTo("events/templates");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

@@ -1,0 +1,176 @@
+@* One value in the option form: header with name, summary when closed and row actions; the inputs when open. Renders itself on
+   input changes, because the drop zone of the form does not re-render its items with the form. *@
+@inject IOptions<AppOptions> App
+
+<MudPaper Class="mb-2" Outlined="true" data-testid="option-value">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="pa-2">
+        @if (Open)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="invisible"/>
+        }
+        else
+        {
+            @* Only the handle starts a drag, so touch scrolling and taps on the row's buttons do not move the value. *@
+            <MudDragHandle T="OptionValueRow">
+                <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Color="Color.Secondary"
+                         title="@L["ResOpt_Form_Drag"]" Class="cursor-grab"/>
+            </MudDragHandle>
+        }
+        <MudButton Variant="Variant.Text" Class="option-value-toggle flex-grow-1 justify-start text-left"
+                   OnClick="OnToggle" aria-expanded="@(Open ? "true" : "false")"
+                   EndIcon="@(Open ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)">
+            <MudStack Spacing="0" Class="flex-grow-1 break-words">
+                <MudText Typo="Typo.subtitle1" HtmlTag="span" data-testid="value-name">
+                    @Name
+                </MudText>
+                @if (!Open)
+                {
+                    <MudText Typo="Typo.caption" HtmlTag="span" data-testid="value-summary">@Summary</MudText>
+                }
+            </MudStack>
+        </MudButton>
+        @if (HasErrors)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Small" title="@L["ResOpt_Form_ValueHasErrors"]"
+                     aria-label="@L["ResOpt_Form_ValueHasErrors"]" data-testid="value-error"/>
+        }
+        <MudIconButton @ref="upButton" Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small"
+                       aria-label="@L["ResOpt_Form_MoveUp", Name]" Disabled="Index == 0" OnClick="() => MoveAsync(-1)"/>
+        <MudIconButton @ref="downButton" Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small"
+                       aria-label="@L["ResOpt_Form_MoveDown", Name]" Disabled="Index == Count - 1" OnClick="() => MoveAsync(1)"/>
+        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" aria-label="@L["ResOpt_Form_Duplicate", Name]"
+                       OnClick="OnDuplicate"/>
+        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["ResOpt_Form_Delete", Name]"
+                       OnClick="OnRemove"/>
+    </MudStack>
+    @if (Open)
+    {
+        <MudStack Spacing="2" Class="px-4 pb-4">
+            <MudTextField @bind-Value="Row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
+            <MudSwitch T="bool" @bind-Value="Row.OverridesPrice" Label="@L["ResOpt_Form_OverridesPrice"]" Color="Color.Primary"/>
+            @if (Row.OverridesPrice)
+            {
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <PriceField @bind-Amount="Row.Value.Price" @bind-Unit="Row.Value.PriceUnit" Label="@L["Res_Form_Price"]"
+                                    HelperText="@(Row.Value.PriceMode == PriceMode.Adds ? L["ResOpt_Form_DiscountHelp"].Value : null)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="PriceMode" @bind-Value="Row.Value.PriceMode" Label="@L["Res_Form_PriceMode"]">
+                            @foreach (var mode in Enum.GetValues<PriceMode>())
+                            {
+                                <MudSelectItem T="PriceMode" Value="mode">@ResourceText.PriceMode(mode, L)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            }
+            <MudSwitch T="bool" @bind-Value="Row.RestrictedToRoles" Label="@L["ResOpt_Form_OnlyRoles"]" Color="Color.Primary"/>
+            @if (Row.RestrictedToRoles)
+            {
+                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="Row.RoleIds"
+                           MultiSelectionTextFunc="@(_ => RoleNames())">
+                    @foreach (var role in Roles)
+                    {
+                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <MudSwitch T="bool" @bind-Value="Row.OverridesSlot" Label="@L["ResOpt_Form_OverridesSlot"]" Color="Color.Primary"/>
+            @if (Row.OverridesSlot)
+            {
+                <DurationField @bind-Minutes="Row.Value.SlotMinutes" Label="@L["ResOpt_Form_SlotMinutes"]"
+                               HelperText="@L["ResOpt_Form_SlotMinutesHelp"]"
+                               Error="@HasError(ResourceFields.ValueSlot(Index))" ErrorText="@ErrorText(ResourceFields.ValueSlot(Index))"/>
+            }
+            <MudSwitch T="bool" @bind-Value="Row.OverridesMinDuration" Label="@L["ResOpt_Form_OverridesMinDuration"]" Color="Color.Primary"/>
+            @if (Row.OverridesMinDuration)
+            {
+                <DurationField @bind-Minutes="Row.Value.MinDurationMinutes" Label="@L["ResOpt_Form_MinDuration"]"
+                               HelperText="@L["ResOpt_Form_MinDurationHelp"]"
+                               Error="@HasError(ResourceFields.ValueMinDuration(Index))"
+                               ErrorText="@ErrorText(ResourceFields.ValueMinDuration(Index))"/>
+            }
+            <MudSwitch T="bool" @bind-Value="Row.OverridesEndRule" Label="@L["ResOpt_Form_OverridesEndRule"]" Color="Color.Primary"/>
+            @if (Row.OverridesEndRule)
+            {
+                <MudSelect T="EndRule?" @bind-Value="Row.Value.EndRule" Label="@L["ResOpt_Form_EndRule"]"
+                           ToStringFunc="@(r => r is { } rule ? ResourceText.EndRule(rule, L) : "")">
+                    @foreach (var rule in Enum.GetValues<EndRule>())
+                    {
+                        <MudSelectItem T="EndRule?" Value="rule">@ResourceText.EndRule(rule, L)</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            @foreach (var message in Messages(ResourceFields.Value(Index)))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+            }
+        </MudStack>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public OptionValueRow Row { get; set; } = null!;
+
+    [Parameter] public int Index { get; set; }
+
+    [Parameter] public int Count { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public IReadOnlyList<NamedItem<string>> Roles { get; set; } = [];
+
+    /// <summary>Errors of the last save; value errors are keyed by <see cref="Index"/>.</summary>
+    [Parameter] public IReadOnlyList<ResourceIssue> Errors { get; set; } = [];
+
+    /// <summary>The last save rejected this value; marks it while closed.</summary>
+    [Parameter] public bool HasErrors { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    /// <summary>Move by -1 (up) or 1 (down).</summary>
+    [Parameter] public EventCallback<int> OnMove { get; set; }
+
+    [Parameter] public EventCallback OnDuplicate { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    private MudIconButton? upButton;
+    private MudIconButton? downButton;
+    private bool focusAfterMove;
+
+    private string Name => string.IsNullOrWhiteSpace(Row.Value.Name) ? L["ResOpt_Form_NewValue"] : Row.Value.Name;
+
+    private async Task MoveAsync(int delta)
+    {
+        focusAfterMove = true;
+        await OnMove.InvokeAsync(delta);
+    }
+
+    /// <summary>A move to the first or last place disables the pressed button; focus moves to the other one so it is not lost.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusAfterMove)
+        {
+            return;
+        }
+
+        focusAfterMove = false;
+        var target = Index == 0 ? downButton : Index == Count - 1 ? upButton : null;
+        if (target is not null && Count > 1)
+        {
+            await target.FocusAsync();
+        }
+    }
+
+    private string Summary => ResourceText.ValueSummary(Row, Roles.Where(r => Row.RoleIds.Contains(r.Id)).Select(r => r.Name), App.Value.Currency, L);
+
+    private string RoleNames() => string.Join(", ", Roles.Where(r => Row.RoleIds.Contains(r.Id)).Select(r => r.Name));
+
+    private bool HasError(string field) => Errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => Errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
+}

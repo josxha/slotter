@@ -12,6 +12,7 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 | User attributes | Values of the attributes configured in `Users:Attributes`, e.g. a department; entered by users or administrators or copied from LDAP or OIDC | Defined by the operator | The account is deleted |
 | Bookings | Who booked, for whom, resource, period, price, note, booking attribute and booking field values, who cancelled, changed or completed it, reminder choice, UI language for emails, change history with acting users | Resource use, billing, completion | Data cleanup, or deletion of the account (upcoming bookings are deleted, past ones anonymized) |
 | Events | Responsible user, creator, description, cancellation reason and acting user, change history | Organizing events | Data cleanup |
+| Event templates | Responsible user (optional) | Creating recurring events | Changing the template, or deletion of the account |
 | Event registrations | Participant, answers to the event's questions, status, fee, cancellation reason, completion and acting users, UI language for emails | Participation, billing, completion | Data cleanup, or deletion of the account |
 | Payments | Status, time, acting user, provider of a booking or registration | Billing | Kept with their booking or registration; acting users are removed on anonymization |
 | Blocks | Reason, creator | Planning resource availability | Data cleanup |

@@ -91,7 +91,7 @@ public sealed class ResourceService(
             resource.Options = resource.Options.OrderBy(a => a.Option?.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
             {
-                option.Values.Sort((a, b) => a.Id.CompareTo(b.Id));
+                option.Values.Sort(ResourceOptionValue.Compare);
             }
         }
 
