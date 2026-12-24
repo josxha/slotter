@@ -34,6 +34,7 @@
 - [A "Manage events" holder can mark their own registration completed and so get a completion role, also on events of others] → Accepted (decided in review): holders of "Manage events" are trusted.
 - [Role managers lose member actions for device roles they do not hold] → Intended; administrators add them to those roles.
 - [A role becomes a device role later] → The check reads current usage at the time of the change.
+- [Holders of "Manage resources" attach or detach any role on resources and option values, so they can give themselves device access] → Intended (decided in review): whoever manages devices decides who may use them.
 - [Administrators hold no other roles by default, so they cannot pass on roles they are not members of] → Intended by the membership rule; they add themselves to the role first.
 
 ## Migration Plan
