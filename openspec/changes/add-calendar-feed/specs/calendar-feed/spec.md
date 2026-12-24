@@ -75,8 +75,8 @@ A link that was reset or turned off, a link of a deactivated or deleted account 
 The setting `CalendarFeeds:Enabled` (default `true`) SHALL control the feature. With `false`, every subscription link SHALL answer "not found" and users SHALL NOT be able to create links. Existing links SHALL be kept and SHALL work again when the setting is `true`.
 
 #### Scenario: Turned off
-- **GIVEN** "jdoe" created a subscription link
-- **AND** the setting `CalendarFeeds:Enabled` is `false`
+- **GIVEN** the setting `CalendarFeeds:Enabled` is `false`
+- **AND** "jdoe" has a subscription link from before
 - **WHEN** the link is requested
 - **THEN** "not found" is returned
 

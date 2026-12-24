@@ -10,6 +10,7 @@ using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Calendar;
 using Slotter.Branding;
 using Slotter.Components;
 using Slotter.Configuration;
@@ -130,6 +131,7 @@ builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
 builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
+builder.Services.AddScoped<CalendarFeedService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
@@ -210,6 +212,7 @@ app.MapAdditionalIdentityEndpoints();
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
 app.MapBrandingEndpoints();
+app.MapCalendarFeedEndpoints();
 _ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();

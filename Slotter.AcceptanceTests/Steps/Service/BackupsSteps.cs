@@ -255,8 +255,29 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
     [Given(@"^a backup of users created without passwords and sign-in links$")]
     public async Task BackupWithoutPasswords()
     {
-        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        if (!driver.HasUser("jdoe"))
+        {
+            await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        }
+
         await data.CreateAsync([BackupSection.Users], withoutSecrets: true);
+    }
+
+    [Given(@"^""(\w+)"" has a subscription link$")]
+    public async Task HasSubscriptionLink(string userName)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        using var scope = driver.Server.Services.CreateScope();
+        Assert.NotNull(await scope.ServiceProvider.GetRequiredService<Slotter.Calendar.CalendarFeedService>().CreateAsync(driver.User(userName).Id));
+    }
+
+    [Then(@"^""(\w+)"" exists and has no subscription link$")]
+    public async Task ExistsWithoutSubscriptionLink(string userName)
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.UserName == userName);
+        Assert.Null(user.CalendarFeedToken);
     }
 
     [When(@"^it is restored into an instance without ""(\w+)""$")]

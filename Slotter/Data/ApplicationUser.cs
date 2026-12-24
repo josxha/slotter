@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 
 namespace Slotter.Data;
@@ -32,5 +33,11 @@ public class ApplicationUser : IdentityUser
     public DateTime? PrivacyPolicyConfirmedAt { get; set; }
 
     /// <summary>Profile comes from an external directory or provider and is overwritten on sign-in; no local password.</summary>
+    /// <summary>Secret token of the calendar subscription link (<c>/calendar/{token}.ics</c>); null without a link.</summary>
+    [MaxLength(CalendarFeedTokenMaxLength)]
+    public string? CalendarFeedToken { get; set; }
+
+    public const int CalendarFeedTokenMaxLength = 64;
+
     public bool HasExternalProfile => LoginMethod != LoginMethod.Password;
 }

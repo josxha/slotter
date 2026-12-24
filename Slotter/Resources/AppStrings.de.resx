@@ -5290,4 +5290,61 @@ Gesamt: 12,00</value>
   <data name="ResOpt_Form_MoveDown" xml:space="preserve">
     <value>{0} nach unten</value>
   </data>
+  <data name="CalendarSubscription_Title" xml:space="preserve">
+    <value>Kalenderabo</value>
+  </data>
+  <data name="CalendarSubscription_Intro" xml:space="preserve">
+    <value>Abonniere deine Buchungen und Veranstaltungen in einer Kalender-App. Die App ruft den Link regelmäßig ab und zeigt Änderungen und Stornierungen.</value>
+  </data>
+  <data name="CalendarSubscription_Create" xml:space="preserve">
+    <value>Link erstellen</value>
+  </data>
+  <data name="CalendarSubscription_Link" xml:space="preserve">
+    <value>Abo-Link</value>
+  </data>
+  <data name="CalendarSubscription_KeepPrivate" xml:space="preserve">
+    <value>Wer diesen Link hat, sieht deine Buchungen und Veranstaltungen. Gib ihn nicht weiter; setze ihn zurück, wenn andere ihn bekommen haben.</value>
+  </data>
+  <data name="CalendarSubscription_Copy" xml:space="preserve">
+    <value>Link kopieren</value>
+  </data>
+  <data name="CalendarSubscription_Open" xml:space="preserve">
+    <value>In Kalender-App öffnen</value>
+  </data>
+  <data name="CalendarSubscription_Reset" xml:space="preserve">
+    <value>Link zurücksetzen</value>
+  </data>
+  <data name="CalendarSubscription_TurnOff" xml:space="preserve">
+    <value>Abschalten</value>
+  </data>
+  <data name="CalendarSubscription_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="CalendarSubscription_ResetConfirm" xml:space="preserve">
+    <value>Link zurücksetzen? Der alte Link funktioniert dann nicht mehr; Kalender-Apps, die ihn nutzen, bekommen keine Aktualisierungen mehr.</value>
+  </data>
+  <data name="CalendarSubscription_TurnOffConfirm" xml:space="preserve">
+    <value>Kalenderabo abschalten? Der Link funktioniert dann nicht mehr.</value>
+  </data>
+  <data name="CalendarSubscription_Created" xml:space="preserve">
+    <value>Abo-Link erstellt.</value>
+  </data>
+  <data name="CalendarSubscription_ResetDone" xml:space="preserve">
+    <value>Neuer Abo-Link erstellt. Der alte Link funktioniert nicht mehr.</value>
+  </data>
+  <data name="CalendarSubscription_TurnedOff" xml:space="preserve">
+    <value>Kalenderabo abgeschaltet.</value>
+  </data>
+  <data name="ManageNav_CalendarSubscription" xml:space="preserve">
+    <value>Kalenderabo</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedCreated" xml:space="preserve">
+    <value>{Actor} hat einen Kalenderabo-Link erstellt.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedReset" xml:space="preserve">
+    <value>{Actor} hat den Kalenderabo-Link zurückgesetzt.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
+    <value>{Actor} hat das Kalenderabo abgeschaltet.</value>
+  </data>
 </root>

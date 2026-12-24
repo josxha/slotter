@@ -1,0 +1,116 @@
+@page "/account/manage/calendar"
+
+@using Microsoft.Extensions.Options
+@using Slotter.Authorization
+@using Slotter.Calendar
+@using Slotter.Configuration
+
+@inject CalendarFeedService Feeds
+@inject IOptions<AppOptions> App
+@inject IdentityRedirectManager RedirectManager
+
+<AppPageTitle Title="@L["CalendarSubscription_Title"]"/>
+
+<StatusMessage/>
+<MudText Typo="Typo.h5" GutterBottom="true">@L["CalendarSubscription_Title"]</MudText>
+<MudText Class="mb-4">@L["CalendarSubscription_Intro"]</MudText>
+
+@if (token is null)
+{
+    <form @formname="calendar-create" @onsubmit="CreateAsync" method="post">
+        <AntiforgeryToken/>
+        <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Primary">@L["CalendarSubscription_Create"]</MudStaticButton>
+    </form>
+}
+else
+{
+    <MudTextField T="string" Value="@link" Label="@L["CalendarSubscription_Link"]" ReadOnly="true" Variant="Variant.Outlined"
+                  InputId="calendar-link" Class="mb-2"/>
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">@L["CalendarSubscription_KeepPrivate"]</MudAlert>
+
+    @if (Confirm == ResetAction)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3">@L["CalendarSubscription_ResetConfirm"]</MudAlert>
+        <form @formname="calendar-reset" @onsubmit="ResetAsync" method="post">
+            <AntiforgeryToken/>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Error">@L["CalendarSubscription_Reset"]</MudStaticButton>
+                <MudButton Href="account/manage/calendar" Variant="Variant.Text">@L["CalendarSubscription_Cancel"]</MudButton>
+            </MudStack>
+        </form>
+    }
+    else if (Confirm == TurnOffAction)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3">@L["CalendarSubscription_TurnOffConfirm"]</MudAlert>
+        <form @formname="calendar-turn-off" @onsubmit="TurnOffAsync" method="post">
+            <AntiforgeryToken/>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudStaticButton FormAction="FormAction.Submit" Variant="Variant.Filled" Color="Color.Error">@L["CalendarSubscription_TurnOff"]</MudStaticButton>
+                <MudButton Href="account/manage/calendar" Variant="Variant.Text">@L["CalendarSubscription_Cancel"]</MudButton>
+            </MudStack>
+        </form>
+    }
+    else
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap">
+            @* Static page without a circuit, and MudButton renders no own onclick there: the click bubbles to a plain handler. *@
+            <span onclick="navigator.clipboard.writeText(document.getElementById('calendar-link').value)">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ContentCopy"
+                           data-testid="copy-calendar-link">@L["CalendarSubscription_Copy"]</MudButton>
+            </span>
+            <MudButton Href="@webcal" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CalendarMonth">@L["CalendarSubscription_Open"]</MudButton>
+            <MudButton Href="@($"account/manage/calendar?confirm={ResetAction}")" Variant="Variant.Outlined">@L["CalendarSubscription_Reset"]</MudButton>
+            <MudButton Href="@($"account/manage/calendar?confirm={TurnOffAction}")" Variant="Variant.Outlined" Color="Color.Error">@L["CalendarSubscription_TurnOff"]</MudButton>
+        </MudStack>
+    }
+}
+
+@code {
+    private const string ResetAction = "reset";
+    private const string TurnOffAction = "turn-off";
+
+    private string? token;
+    private string? link;
+    private string? webcal;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery] private string? Confirm { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        token = await Feeds.GetTokenAsync(HttpContext.User.UserId());
+        SetLink();
+    }
+
+    private async Task CreateAsync()
+    {
+        await Feeds.CreateAsync(HttpContext.User.UserId());
+        RedirectManager.RedirectToWithStatus("account/manage/calendar", L["CalendarSubscription_Created"], HttpContext);
+    }
+
+    private async Task ResetAsync()
+    {
+        await Feeds.ResetAsync(HttpContext.User.UserId());
+        RedirectManager.RedirectToWithStatus("account/manage/calendar", L["CalendarSubscription_ResetDone"], HttpContext);
+    }
+
+    private async Task TurnOffAsync()
+    {
+        await Feeds.TurnOffAsync(HttpContext.User.UserId());
+        RedirectManager.RedirectToWithStatus("account/manage/calendar", L["CalendarSubscription_TurnedOff"], HttpContext);
+    }
+
+    private void SetLink()
+    {
+        if (token is null)
+        {
+            return;
+        }
+
+        link = new Uri(CalendarFeedEndpoints.BaseUri(HttpContext, App.Value), $"calendar/{token}.ics").AbsoluteUri;
+        var uri = new Uri(link);
+        webcal = $"webcal://{uri.Authority}{uri.PathAndQuery}";
+    }
+
+}
