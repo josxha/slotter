@@ -57,6 +57,26 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         Assert.Equal((EventTypes.Resources.EventTemplateCreated, "Laser cutter introduction", "admin"), (entry.Type, entry.SubjectName, entry.ActorName));
     }
 
+    [Fact]
+    public async Task New_event_takes_the_values_and_ends_after_the_duration()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var question = new EventQuestionInput("I passed the online quiz", BookingAttributeType.Checkbox, true);
+        var id = await CreateAsync(new EventTemplateInput("Laser cutter introduction", "Bring shoes", 90, 5, 10m, null,
+            [new(laser, EventResourceMode.Use, 1)], new EventRegistrationInput(true, Questions: [question])));
+        var template = (await _service.GetAsync(Admin, id))!;
+        var start = new DateTime(2030, 1, 17, 9, 45, 0);
+
+        var input = template.NewEvent(start, Assistant.Id);
+
+        Assert.Equal(("Laser cutter introduction", "Bring shoes", start.AddMinutes(90), (int?)5, (decimal?)10m, Assistant.Id),
+            (input.Name, input.Description, input.End, input.Places, input.Fee, input.ResponsibleUserId));
+        Assert.Equal(new EventResourceInput(laser, EventResourceMode.Use, 1), Assert.Single(input.Resources));
+        Assert.Equal("I passed the online quiz", Assert.Single(input.Registration!.Questions!).Label);
+        Assert.Equal(Assistant.Id, (template with { Responsible = new BookingPerson(Assistant.Id, "assistant", null) }).NewEvent(start, Ben.Id).ResponsibleUserId);
+    }
+
     [Theory]
     [InlineData("", 90, EventProblemCode.NameRequired, EventFields.Name)]
     [InlineData("x", 0, EventProblemCode.DurationOutOfRange, EventFields.Duration)]

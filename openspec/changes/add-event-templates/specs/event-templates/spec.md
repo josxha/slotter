@@ -16,11 +16,11 @@ The permission catalog SHALL contain "Manage event templates". Only its holders 
 An event template SHALL have the data of an event (see events, "Event data", "Used and blocked resources"; event-registration, "Registration settings", "Registration questions") with the same limits, except start and end: a duration instead (1 minute to 365 days) and an optional responsible user. Template names SHALL NOT be unique.
 
 #### Scenario: Save an introduction template
-- **WHEN** an authorized user saves the template "Laser cutter introduction" with duration 1:30, 5 places, using "Laser cutter", registration for all signed-in users and the required checkbox question "I passed the online quiz"
+- **WHEN** an authorized user saves the template "Laser cutter introduction" with duration 90 minutes, 5 places, using "Laser cutter", registration for all signed-in users and the required checkbox question "I passed the online quiz"
 - **THEN** the template exists with these values
 
 #### Scenario: Missing duration
-- **WHEN** a template is saved with duration 0:00
+- **WHEN** a template is saved with duration 0 minutes
 - **THEN** the save is rejected with a message at the duration
 
 ### Requirement: Template checks
@@ -35,7 +35,7 @@ Saving a template SHALL check its fields like an event (see events, event-regist
 An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, the creating user SHALL be responsible. The user SHALL change any value before saving. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
 
 #### Scenario: Next introduction
-- **GIVEN** the template "Laser cutter introduction" with duration 1:30 using "Laser cutter" and no responsible user
+- **GIVEN** the template "Laser cutter introduction" with duration 90 minutes using "Laser cutter" and no responsible user
 - **WHEN** "assistant" creates an event from it starting Thursday 09:45
 - **THEN** a scheduled event "Laser cutter introduction" Thursday 09:45–11:15 using "Laser cutter" with responsible "assistant" exists
 

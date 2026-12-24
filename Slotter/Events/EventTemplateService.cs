@@ -40,6 +40,16 @@ public sealed record EventTemplateSummary(
     public IReadOnlyList<string> CompletionRoleIds { get; init; } = [];
 
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
+
+    /// <summary>
+    /// Values of a new event from this template starting at <paramref name="start"/>: end after the duration, responsible user of the
+    /// template or else <paramref name="creatorId"/>. The caller may change any value; <see cref="EventService"/> checks them like any new event.
+    /// </summary>
+    public EventInput NewEvent(DateTime start, string creatorId) =>
+        new(Name, Description, start, start.AddMinutes(DurationMinutes), Places, Fee, Responsible?.Id ?? creatorId,
+            Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
+            new EventRegistrationInput(RegistrationEnabled, RegistrationAccess, RegistrationRoleIds, CompletionRoleIds,
+                Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()));
 }
 
 /// <summary>

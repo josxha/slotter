@@ -21,11 +21,11 @@ Holders of "Manage event templates" SHALL see the entry "Event templates" under 
 - **THEN** "Laser cutter introduction" is listed first
 
 ### Requirement: Event template form
-`/event-templates/new` and `/event-templates/{id}/edit` SHALL offer the fields of the event form (see event-management-ui, "Event form"; event-registration-ui, "Registration settings in the event form") with a duration in hours and minutes instead of start and end, and an optional responsible user. Validation messages SHALL appear at the fields.
+`/event-templates/new` and `/event-templates/{id}/edit` SHALL offer the fields of the event form (see event-management-ui, "Event form"; event-registration-ui, "Registration settings in the event form") with a duration instead of start and end, and an optional responsible user. Validation messages SHALL appear at the fields.
 
 #### Scenario: Save a template
-- **WHEN** the user enters "Laser cutter introduction" and duration 1:30 and saves
-- **THEN** the template list shows "Laser cutter introduction" with duration 1:30
+- **WHEN** the user enters "Laser cutter introduction" and duration 90 minutes and saves
+- **THEN** the template list shows "Laser cutter introduction" with duration 90 minutes
 
 ### Requirement: Copy an event template
 The template list SHALL offer "copy". It SHALL open `/event-templates/new` filled with all values of the template. Nothing SHALL be saved until the user saves the form.
@@ -41,13 +41,13 @@ For holders of "Manage event templates" the event page SHALL offer "Save as temp
 #### Scenario: Template from an event
 - **GIVEN** an event "Laser cutter introduction" Monday 09:45–11:15 with the question "I passed the online quiz"
 - **WHEN** the user chooses "Save as template" and saves
-- **THEN** a template "Laser cutter introduction" with duration 1:30 and the same question exists
+- **THEN** a template "Laser cutter introduction" with duration 90 minutes and the same question exists
 
 ### Requirement: New event from a template
-If templates exist, "New event" SHALL offer to start empty or from a template, listing the templates by name. Choosing a template SHALL open the event form filled from it (see event-templates, "Create an event from a template") with an empty start.
+If templates exist, "New event" SHALL offer to start empty or from a template, listing the templates by name. Choosing a template SHALL open the event form filled from it (see event-templates, "Create an event from a template"), with the start an empty new event gets and the end after the template's duration.
 
 #### Scenario: Choose a template
-- **GIVEN** the template "Laser cutter introduction" with duration 1:30
+- **GIVEN** the template "Laser cutter introduction" with duration 90 minutes
 - **WHEN** the user chooses "New event", selects "Laser cutter introduction" and sets the start to Thursday 09:45
 - **THEN** the form shows the end Thursday 11:15
 

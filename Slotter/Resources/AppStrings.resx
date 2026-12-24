@@ -5185,4 +5185,58 @@ Total: 12.00</value>
   <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
     <value>Enter a duration between 1 minute and 365 days.</value>
   </data>
+  <data name="Nav_EventTemplates" xml:space="preserve">
+    <value>Event templates</value>
+  </data>
+  <data name="EventTemplate_List_Title" xml:space="preserve">
+    <value>Event templates</value>
+  </data>
+  <data name="EventTemplate_List_New" xml:space="preserve">
+    <value>New template</value>
+  </data>
+  <data name="EventTemplate_List_Help" xml:space="preserve">
+    <value>Templates hold the data of recurring events. Organizers create events from them under Events and can change every value.</value>
+  </data>
+  <data name="EventTemplate_List_Empty" xml:space="preserve">
+    <value>No event templates yet.</value>
+  </data>
+  <data name="EventTemplate_Field_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="EventTemplate_DurationHelp" xml:space="preserve">
+    <value>The end of a new event is its start plus this duration.</value>
+  </data>
+  <data name="EventTemplate_ResponsibleHelp" xml:space="preserve">
+    <value>Empty: the user who creates the event.</value>
+  </data>
+  <data name="EventTemplate_Registration_None" xml:space="preserve">
+    <value>No registration</value>
+  </data>
+  <data name="EventTemplate_Registration_AllUsers" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="EventTemplate_Registration_Roles" xml:space="preserve">
+    <value>Holders of selected roles</value>
+  </data>
+  <data name="EventTemplate_Delete_Title" xml:space="preserve">
+    <value>Delete event template</value>
+  </data>
+  <data name="EventTemplate_Form_TitleNew" xml:space="preserve">
+    <value>New event template</value>
+  </data>
+  <data name="EventTemplate_Form_TitleEdit" xml:space="preserve">
+    <value>Edit event template</value>
+  </data>
+  <data name="EventTemplate_Saved" xml:space="preserve">
+    <value>Event template saved.</value>
+  </data>
+  <data name="EventTemplate_SaveAsTemplate" xml:space="preserve">
+    <value>Save as template</value>
+  </data>
+  <data name="Event_New_Empty" xml:space="preserve">
+    <value>Empty event</value>
+  </data>
+  <data name="Event_New_FromTemplate" xml:space="preserve">
+    <value>From template</value>
+  </data>
 </root>

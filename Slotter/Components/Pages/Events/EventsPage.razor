@@ -3,14 +3,28 @@
 @inject EventRegistrationService Registrations
 @inject IOptions<AppOptions> App
 @inject IAuthorizationService Authorization
+@inject EventTemplateService Templates
 
 <AppPageTitle Title="@L["Event_List_Title"]"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Event_List_Title"]</MudText>
-    @if (canManage)
+    @if (canManage && templates.Count > 0)
     {
-        <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        <MudMenu Label="@L["Event_List_New"]" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                 EndIcon="@Icons.Material.Filled.ArrowDropDown" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" data-testid="new-event">
+            <MudMenuItem Href="events/new">@L["Event_New_Empty"]</MudMenuItem>
+            <MudDivider/>
+            <MudListSubheader>@L["Event_New_FromTemplate"]</MudListSubheader>
+            @foreach (var template in templates)
+            {
+                <MudMenuItem Href="@($"events/new?template={template.Id}")">@template.Name</MudMenuItem>
+            }
+        </MudMenu>
+    }
+    else if (canManage)
+    {
+        <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-event">
             @L["Event_List_New"]
         </MudButton>
     }
@@ -81,6 +95,7 @@
     private DateTime? to;
     private string? search;
     private bool canManage;
+    private List<EventTemplateSummary> templates = [];
     private int tab;
 
     protected override async Task OnInitializedAsync()
@@ -88,6 +103,7 @@
         var user = (await AuthState).User;
         canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
         tab = canManage && Tab == "manage" ? 1 : 0;
+        templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
         await LoadAsync();
     }
 
