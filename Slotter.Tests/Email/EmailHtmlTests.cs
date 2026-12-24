@@ -55,6 +55,47 @@ public sealed class EmailHtmlTests
     }
 
     [Fact]
+    public void Product_name_and_logo_come_from_the_branding()
+    {
+        var template = new EmailTemplateContent("{ProductName}: hello", "<p>{Logo}</p><p>Welcome to {ProductName}</p>", "Open");
+        var branding = new EmailBranding("Lab <booking>", "#7B1FA2", "https://example.org/branding/logo?v=abc");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string>(), "https://example.org/b", branding);
+
+        Assert.Equal("Lab <booking>: hello", mail.Subject);
+        Assert.Contains("<img src=\"https://example.org/branding/logo?v=abc\" alt=\"Lab &lt;booking&gt;\"", mail.HtmlBody);
+        Assert.Contains("Welcome to Lab &lt;booking&gt;", mail.HtmlBody);
+        Assert.Contains("background:#7B1FA2;", mail.HtmlBody);
+        Assert.StartsWith("Lab <booking>\n\nWelcome to Lab <booking>", mail.TextBody);
+    }
+
+    [Fact]
+    public void Without_branding_the_Slotter_defaults_are_used()
+    {
+        var template = new EmailTemplateContent("{ProductName}", "<p>{Logo}</p>", "Open");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string>(), "https://example.org/b");
+
+        Assert.Equal("Slotter", mail.Subject);
+        Assert.Contains("<img src=\"images/logo.png\"", mail.HtmlBody);
+        Assert.Contains("background:#1C6DD0;", mail.HtmlBody);
+    }
+
+    [Fact]
+    public void A_value_never_becomes_the_logo()
+    {
+        var template = new EmailTemplateContent("Hi", "<p>{RecipientName}</p>", "Open");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string> { ["RecipientName"] = "{Logo}" }, "https://example.org/b");
+
+        Assert.Contains("<p>{Logo}</p>", mail.HtmlBody);
+        Assert.DoesNotContain("<img", mail.HtmlBody);
+    }
+
+    [Fact]
     public void Stored_bodies_are_sanitized_again_when_rendered()
     {
         var template = new EmailTemplateContent("Hi", "<p>Hello</p><script>alert(1)</script><a href=\"javascript:x()\">x</a>", "Open");

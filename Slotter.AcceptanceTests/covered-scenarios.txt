@@ -80,13 +80,24 @@ app-layout: Anonymous visitor
 app-layout: Anonymous visitor without registration
 app-layout: Booking until midnight
 app-layout: Booking with prices per hour and per day
+app-layout: Colour with low contrast
 app-layout: Create a role
 app-layout: Day price of a resource
+app-layout: Default logo
 app-layout: Default name
 app-layout: Errors keep the form
 app-layout: German unit
+app-layout: Home page heading
+app-layout: Invalid colour format
+app-layout: Logo without tab icon
+app-layout: Missing logo file
 app-layout: No documents configured
+app-layout: No product name on management pages
 app-layout: Opening hours until midnight
+app-layout: Own logo
+app-layout: Own primary colour
+app-layout: Own tab icon
+app-layout: Primary colour in emails
 app-layout: Resource list
 app-layout: Save a resource group
 app-layout: Sign-in page
@@ -94,6 +105,7 @@ app-layout: Signed-in user
 app-layout: Signed-in user sees the legal documents
 app-layout: Switch on the registration page
 app-layout: Switch to German
+app-layout: Unsupported icon type
 app-layout: Visitor sees the legal documents
 backup-management-ui: Cancelled restore
 backup-management-ui: Confirmed delete
@@ -432,6 +444,7 @@ email-delivery: Message accepted
 email-delivery: Missing host
 email-delivery: No authentication
 email-delivery: STARTTLS not offered
+email-delivery: Sender name from the instance name
 email-delivery: Server unreachable
 email-delivery: Undefined security value
 email-templates-ui: Customized marked
@@ -448,7 +461,10 @@ email-templates: Custom label
 email-templates: Customized template used
 email-templates: Details placeholder
 email-templates: Event name
+email-templates: Instance name
 email-templates: Link in plain text
+email-templates: Logo in the body
+email-templates: Logo in the subject
 email-templates: Name with markup
 email-templates: Other language keeps the default
 email-templates: Recipient name
@@ -630,6 +646,7 @@ local-accounts: Change password
 local-accounts: Download
 local-accounts: Download with accepted terms
 local-accounts: German sign-in page
+local-accounts: Issuer is the instance name
 local-accounts: Local password rejected
 local-accounts: Local sign-in still works
 local-accounts: Locked after wrong codes

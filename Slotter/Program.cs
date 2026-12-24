@@ -10,6 +10,7 @@ using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Branding;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
@@ -204,6 +205,7 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
+app.MapBrandingEndpoints();
 
 await app.RunAsync();
 public partial class Program;

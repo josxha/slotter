@@ -51,6 +51,22 @@ public sealed class SmtpEmailServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Sender_name_defaults_to_the_instance_name()
+    {
+        await using var server = new SmtpTestServer();
+        using var scope = _f.Services.CreateScope();
+        var options = Options(server.Port);
+        options.FromName = "";
+        var service = new SmtpEmailService(new StaticOptionsMonitor(options),
+            scope.ServiceProvider.GetRequiredService<IEventRecorder>(), NullLogger<SmtpEmailService>.Instance,
+            Microsoft.Extensions.Options.Options.Create(new Slotter.Configuration.AppOptions { Name = "Lab booking" }));
+
+        Assert.True(await service.SendAsync(Message()));
+
+        Assert.Equal("Lab booking", Assert.Single(server.Messages).From.Mailboxes.Single().Name);
+    }
+
+    [Fact]
     public async Task Rejected_recipient_returns_false_and_records_event()
     {
         await using var server = new SmtpTestServer(rejectRecipients: true);
