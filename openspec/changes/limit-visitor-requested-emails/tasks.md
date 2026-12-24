@@ -7,7 +7,8 @@
 - [x] 2.1 `Register.razor` `ReportUsedEmailAsync`: send the attempt email only if `TryReserve(RegistrationAttempt, owner.Id)`; keep hashing and redirect; the new-account confirmation email stays unlimited. Verify with the register page tests: second attempt within the hour sends nothing and shows the confirmation page; owner matched by user name and by email share the limit.
 - [x] 2.2 `ResendEmailConfirmation.razor`: send only if `TryReserve(ConfirmationResend, user.Id)`; same message either way. Verify with its page tests: second request within the hour sends nothing; a request right after registration sends.
 - [x] 2.3 `ForgotPassword.razor`: send only if `TryReserve(PasswordReset, user.Id)`; same redirect either way. Verify with its page tests: second request within the hour sends nothing, a request 60 minutes later sends.
-- [x] 2.4 Log suppressed sends with `ILogger` (kind, user ID). Verify by code review.
+- [x] 2.4 Send the emails of the three pages through `BackgroundEmailQueue` (bounded channel, hosted service, request culture, new scope) so the response time does not depend on whether an email is sent; acceptance tests read `Emails.Sent` after the queue is idle. Verify with `BackgroundEmailQueueTests` and the account-emails and local-accounts scenarios.
+- [x] 2.5 Log suppressed sends with `ILogger` (kind, user ID). Verify by code review.
 
 ## 3. Acceptance tests
 
