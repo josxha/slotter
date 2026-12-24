@@ -182,8 +182,7 @@ public sealed class DataCleanupService(
     private IQueryable<ApplicationUser> InactiveAccounts(ApplicationDbContext db, DataCleanupRequest request, string? actorId)
     {
         var cutoff = DataCleanupRules.UtcStart(request.Cutoff, clock.Zone);
-        var administrators = db.UserRoles.Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.NormalizedName })
-            .Where(x => x.NormalizedName == Roles.NormalizedAdministrator).Select(x => x.UserId);
+        var administrators = db.UserRoles.Where(ur => ur.RoleId == BuiltInRoles.AdministratorId).Select(ur => ur.UserId);
         return db.Users.Where(u => (u.LastActivityAt ?? u.CreatedAt) < cutoff && u.Id != actorId && !administrators.Contains(u.Id));
     }
 

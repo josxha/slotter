@@ -26,7 +26,7 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task Applies_all_migrations_to_new_database_and_seeds_the_administrator_role()
+    public async Task Applies_all_migrations_to_new_database_and_seeds_the_built_in_roles()
     {
         await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
 
@@ -34,8 +34,8 @@ public sealed class DatabaseMigrationTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.NotEmpty(await db.Database.GetAppliedMigrationsAsync());
-        var role = await db.Roles.SingleAsync();
-        Assert.Equal((ApplicationDbContext.AdministratorRoleId, Roles.Administrator), (role.Id, role.Name));
+        var roles = await db.Roles.OrderBy(r => r.Name).Select(r => new { r.Id, r.Name, r.NormalizedName }).ToListAsync();
+        Assert.Equal(BuiltInRoles.All.Select(r => new { r.Id, Name = (string?)r.Name, NormalizedName = (string?)r.NormalizedName }), roles);
     }
 
     [Fact]
@@ -135,6 +135,29 @@ public sealed class DatabaseMigrationTests : IDisposable
             // History and attributes of the deleted booking go with it; those of the kept booking stay.
             Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
             Assert.Empty(await db.BookingAttributeValues.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Signed_in_users_role_renames_a_custom_role_with_the_same_name()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_AddSignedInUsersRole")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('custom', 'signed-in users', 'SIGNED-IN USERS');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var names = (await db.Roles.AsNoTracking().Select(r => r.Id + ":" + r.Name).ToListAsync()).Order(StringComparer.Ordinal);
+            Assert.Equal([$"{BuiltInRoles.SignedInUsersId}:Signed-in users", $"{BuiltInRoles.AdministratorId}:Administrator", "custom:Signed-in users (custom)"], names);
         }
     }
 

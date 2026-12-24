@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223223819_AddLegalConfirmations")]
-partial class AddLegalConfirmations
+[Migration("20261223230409_AddSignedInUsersRole")]
+partial class AddSignedInUsersRole
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -57,6 +57,13 @@ partial class AddLegalConfirmations
                         ConcurrencyStamp = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c",
                         Name = "Administrator",
                         NormalizedName = "ADMINISTRATOR"
+                    },
+                    new
+                    {
+                        Id = "5f0c9e1d-7a2b-4c3e-8d6f-1b9a0e2c4d7f",
+                        ConcurrencyStamp = "5f0c9e1d-7a2b-4c3e-8d6f-1b9a0e2c4d7f",
+                        Name = "Signed-in users",
+                        NormalizedName = "SIGNED-IN USERS"
                     });
             });
 
@@ -1074,14 +1081,8 @@ partial class AddLegalConfirmations
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
 
-                b.Property<DateTime?>("PrivacyPolicyConfirmedAt")
-                    .HasColumnType("timestamp without time zone");
-
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
-
-                b.Property<DateTime?>("TermsAcceptedAt")
-                    .HasColumnType("timestamp without time zone");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean");

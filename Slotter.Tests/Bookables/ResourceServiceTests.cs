@@ -348,6 +348,33 @@ public sealed class ResourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Signed_in_users_role_grants_self_booking_and_access_to_every_user()
+    {
+        await InitAsync();
+        var laser = await CreateRoleAsync("Laser");
+        var printer = await SaveAsync(New("Printer"));
+        var cutter = await SaveAsync(New("Laser cutter", laser));
+        var desk = await SaveAsync(New("Desk", BuiltInRoles.SignedInUsersId));
+        var material = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new() { RoleId = BuiltInRoles.SignedInUsersId }] });
+        var withOption = New("Resin printer");
+        withOption.Options.Add(new ResourceOptionAssignment { OptionId = material });
+        var resinPrinter = await SaveAsync(withOption);
+        int[] resin = [(await _service.GetAsync(resinPrinter))!.Options.Single().Option!.Values.Single().Id];
+        var anna = await _f.CreateUserAsync("anna");
+        var start = Monday.AddHours(13);
+        var end = start.AddHours(1);
+        Assert.Equal([BookingViolation.SelfBookingNotAllowed], Codes(await _service.CheckBookingAsync(anna.Id, anna.Id, printer, start, end, [])));
+
+        Assert.True((await _roles.SaveAsync(Admin, BuiltInRoles.SignedInUsersId, Roles.SignedInUsers, [Permissions.BookResources])).Succeeded);
+
+        Assert.Empty((await _service.CheckBookingAsync(anna.Id, anna.Id, printer, start, end, []))!);
+        Assert.Empty((await _service.CheckBookingAsync(anna.Id, anna.Id, desk, start, end, []))!);
+        Assert.Empty((await _service.CheckBookingAsync(anna.Id, anna.Id, resinPrinter, start, end, resin))!);
+        Assert.Equal([BookingViolation.NoAccess], Codes(await _service.CheckBookingAsync(anna.Id, anna.Id, cutter, start, end, [])));
+    }
+
+    [Fact]
     public async Task Check_booking_uses_role_schedule_with_parent_chain()
     {
         await InitAsync();

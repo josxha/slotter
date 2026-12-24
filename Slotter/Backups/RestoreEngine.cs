@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Slotter.Authorization;
 using Slotter.Data;
 
 namespace Slotter.Backups;
@@ -105,7 +106,7 @@ public sealed class RestoreEngine
                 backupRoots.Count(r => r.Final == RowStatus.New),
                 backupRoots.Count(r => r.Final == RowStatus.Identical),
                 conflicts.Count,
-                roots.SelectMany(t => t.System).Count(r => r.Match is null),
+                roots.SelectMany(t => t.System).Count(r => r.Match is null && !IsBuiltInRole(r)),
                 conflicts,
                 _cascaded.GetValueOrDefault(section) ?? new Dictionary<BackupSection, int>());
         }).ToList();
@@ -120,7 +121,7 @@ public sealed class RestoreEngine
         foreach (var (table, _, system) in Enumerable.Reverse(_tables))
         {
             var strategy = Strategy(table.Section);
-            foreach (var row in system.Where(r => r.Match is null))
+            foreach (var row in system.Where(r => r.Match is null && !IsBuiltInRole(r)))
             {
                 var delete = table.IsRoot
                     ? strategy.DeleteMissing
@@ -291,6 +292,11 @@ public sealed class RestoreEngine
                     continue;
                 }
 
+                if (!AdjustBuiltInRoles(table.Name, data))
+                {
+                    continue;
+                }
+
                 var row = new Row(table, data, KeyOf(data, table.PrimaryKey)
                                                ?? throw new BackupFormatException(BackupProblem.Damaged, "The backup file is damaged."));
                 row.Root = table.IsRoot ? null : ParentOf(table, data, _backupIndex)?.Let(p => p.Root ?? p);
@@ -338,6 +344,32 @@ public sealed class RestoreEngine
             }
         }
     }
+
+    /// <summary>
+    /// Keeps the built-in roles intact for backups taken before a built-in role existed: a backup role with the name of a
+    /// built-in role is renamed like the migration does, and stored members of a role with implicit members are dropped.
+    /// Returns false for a row that is not restored.
+    /// </summary>
+    private static bool AdjustBuiltInRoles(string table, JsonObject data)
+    {
+        if (table == "AspNetUserRoles")
+        {
+            return !(Text(data["RoleId"]) is { } roleId && BuiltInRoles.HasImplicitMembers(roleId));
+        }
+
+        if (table == "AspNetRoles" && Text(data["Id"]) is { } id && !BuiltInRoles.IsBuiltIn(id)
+            && BuiltInRoles.All.FirstOrDefault(r => r.NormalizedName == Text(data["NormalizedName"])) is { } builtIn)
+        {
+            data["Name"] = builtIn.Name + BuiltInRoles.RenamedSuffix;
+            data["NormalizedName"] = (builtIn.Name + BuiltInRoles.RenamedSuffix).ToUpperInvariant();
+        }
+
+        return true;
+    }
+
+    /// <summary>System rows of built-in roles are never deleted, even if a backup lacks them.</summary>
+    private static bool IsBuiltInRole(Row row) =>
+        row.Table.Name == "AspNetRoles" && Text(row.Data["Id"]) is { } id && BuiltInRoles.IsBuiltIn(id);
 
     /// <summary>Orders rows of a table that refers to itself so that a referenced row is inserted before the rows that refer to it.</summary>
     private static List<Row> ParentsFirst(List<Row> rows, BackupForeignKey self)

@@ -1,9 +1,12 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
 access-control: Administrator adds an administrator
+access-control: Book without an assigned role
 access-control: Catalog lists permissions
+access-control: Changes to the role for signed-in users rejected
 access-control: Concurrent first accounts
 access-control: Create a role
+access-control: Default without permission
 access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
@@ -15,7 +18,9 @@ access-control: First account
 access-control: First account through OIDC
 access-control: Grant a permission not held
 access-control: Missing permission
+access-control: New account through OIDC
 access-control: New permission
+access-control: No assigned role
 access-control: No roles
 access-control: Only deactivated administrators would remain
 access-control: Page of the app
@@ -24,6 +29,7 @@ access-control: Pass on own permissions
 access-control: Permission removed while signed in
 access-control: Remove last administrator
 access-control: Remove one of two administrators
+access-control: Restricted resource stays restricted
 access-control: Return URL outside the app
 access-control: Role granted while signed in
 access-control: Role manager adds themselves to Administrator
@@ -34,6 +40,7 @@ access-control: Role used by an upcoming event
 access-control: Scheme differs behind a proxy
 access-control: Second account
 access-control: Union of permissions
+access-control: Visitor not signed in
 account-emails: Account without password
 account-emails: Confirmation link works
 account-emails: Externally managed account
@@ -505,6 +512,7 @@ event-registration: Reminder the day before
 event-registration: Required checkbox
 event-registration: Responsible user
 event-registration: Restricted without role
+event-registration: Role for signed-in users as completion role
 event-registration: Role with more permissions than the organizer
 events: Actor deleted
 events: All instances used and some blocked
@@ -833,15 +841,19 @@ role-management-ui: Create a role
 role-management-ui: Duplicate name
 role-management-ui: Entries without opening a group
 role-management-ui: German UI
+role-management-ui: Grant a permission to all signed-in users
 role-management-ui: Last administrator
 role-management-ui: List roles
 role-management-ui: Many members
+role-management-ui: Members of the role for signed-in users
+role-management-ui: No delete for built-in roles
 role-management-ui: No management permission
 role-management-ui: Non-administrator opens Administrator
 role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
+role-management-ui: Role for signed-in users
 role-management-ui: Role in use
 role-management-ui: Search a member
 role-management-ui: Search excludes members
@@ -894,6 +906,7 @@ user-management: Participant fails
 user-management: Password reset is not asked
 user-management: Reactivate
 user-management: Remembered session
+user-management: Role for signed-in users not assignable
 user-management: Send set-password email
 user-management: Sending fails
 user-management: Set password

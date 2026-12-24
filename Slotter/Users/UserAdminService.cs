@@ -103,6 +103,9 @@ public static class UserIssueCodes
     public const string OwnAccount = "OwnAccount";
     public const string MissingPermissions = "MissingPermissions";
     public const string RolesNotPermitted = "RolesNotPermitted";
+
+    /// <summary>A role with implicit members (<see cref="BuiltInRoles.SignedInUsers"/>) cannot be assigned.</summary>
+    public const string ImplicitRole = "ImplicitRole";
     public const string LastAdministrator = "LastAdministrator";
     public const string DeletionFailed = "DeletionFailed";
     public const string AttributeRequired = "AttributeRequired";
@@ -596,7 +599,7 @@ public sealed class UserAdminService(
             }), ct);
 
     /// <summary>True if the acting user holds every permission of the account, so account actions grant nothing new.
-    /// Accounts of administrators are only managed by administrators, like membership in <see cref="Roles.Administrator"/>.</summary>
+    /// Accounts of administrators are only managed by administrators, like membership in <see cref="BuiltInRoles.Administrator"/>.</summary>
     public async Task<bool> CanManageAccountAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
     {
         if (await permissionStore.IsAdministratorAsync(userId, ct))
@@ -666,6 +669,11 @@ public sealed class UserAdminService(
         if (!await CanAssignRolesAsync(actor, ct))
         {
             return new UserIssue(UserIssueCodes.RolesNotPermitted);
+        }
+
+        if (changed.Any(BuiltInRoles.HasImplicitMembers))
+        {
+            return new UserIssue(UserIssueCodes.ImplicitRole);
         }
 
         foreach (var roleId in changed)

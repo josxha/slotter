@@ -95,14 +95,15 @@ public sealed class SlotterUserManager(
             return result;
         }
 
-        var added = await AddToRoleAsync(user, Roles.Administrator);
+        // AddToRoleAsync takes a name; the built-in name is fixed (BuiltInRoles).
+        var added = await AddToRoleAsync(user, BuiltInRoles.Administrator.Name);
         if (added.Succeeded)
         {
-            Logger.LogInformation("First account {UserName} got role {Role}.", user.UserName, Roles.Administrator);
+            Logger.LogInformation("First account {UserName} got role {Role}.", user.UserName, BuiltInRoles.Administrator.Name);
         }
         else
         {
-            Logger.LogError("Adding role {Role} to first account {UserName} failed: {Errors}", Roles.Administrator, user.UserName,
+            Logger.LogError("Adding role {Role} to first account {UserName} failed: {Errors}", BuiltInRoles.Administrator.Name, user.UserName,
                 string.Join("; ", added.Errors.Select(e => e.Description)));
         }
 
@@ -133,23 +134,26 @@ public sealed class SlotterUserManager(
         }
     }
 
+    private Task<bool> IsAdministratorAsync(ApplicationUser user) =>
+        db.UserRoles.AnyAsync(ur => ur.UserId == user.Id && ur.RoleId == BuiltInRoles.AdministratorId, CancellationToken);
+
     private const string UserNameIndex = "UserNameIndex";
     private const string EmailIndex = "EmailIndex";
 
     /// <summary>
-    /// Rejects deleting the last active member of <see cref="Roles.Administrator"/>. Inside a caller-owned transaction the check runs
+    /// Rejects deleting the last active member of <see cref="BuiltInRoles.Administrator"/>. Inside a caller-owned transaction the check runs
     /// in that transaction and nothing is recorded; the caller rolls back on failure and records <c>AccountDeleted</c> after commit.
     /// </summary>
     public override async Task<IdentityResult> DeleteAsync(ApplicationUser user)
     {
         if (db.Database.CurrentTransaction is not null)
         {
-            var wasAdministrator = await IsInRoleAsync(user, Roles.Administrator);
+            var wasAdministrator = await IsAdministratorAsync(user);
             var deleted = await base.DeleteAsync(user);
             return deleted.Succeeded && wasAdministrator && !await db.AnyActiveAdministratorAsync(CancellationToken) ? LastAdministratorError() : deleted;
         }
 
-        if (!await IsInRoleAsync(user, Roles.Administrator))
+        if (!await IsAdministratorAsync(user))
         {
             var deleted = await base.DeleteAsync(user);
             if (deleted.Succeeded)
