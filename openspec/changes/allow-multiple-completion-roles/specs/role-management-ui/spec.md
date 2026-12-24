@@ -1,7 +1,40 @@
 ## MODIFIED Requirements
 
+### Requirement: Role list
+Users with "Manage roles" or "Manage role members" SHALL see `/roles` listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
+
+#### Scenario: List roles
+- **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
+- **WHEN** an authorized user opens `/roles`
+- **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "Manage opening hours"
+
+#### Scenario: Member manager opens a role
+- **GIVEN** a user who holds "Manage role members" but not "Manage roles"
+- **WHEN** the user opens `/roles` and the role "Student assistant"
+- **THEN** no "New role", copy or delete actions are offered, name and permissions cannot be changed, and members can be added
+
+### Requirement: Create and edit a role
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator`, and for users without "Manage roles", the name and permissions SHALL be shown read-only.
+
+#### Scenario: Create a role
+- **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
+- **THEN** the role is saved and a success message is shown
+
+#### Scenario: Permissions by category
+- **WHEN** the user opens the role form
+- **THEN** "Book for others" is listed under "Bookings" and "Manage opening hours" under "Resources"
+
+#### Scenario: Duplicate name
+- **WHEN** the user saves a role with the name of an existing role
+- **THEN** an error is shown at the name field and the entered values remain
+
+#### Scenario: Administrator read-only
+- **WHEN** the user opens `Administrator`
+- **THEN** name and permissions cannot be changed and all permissions are selected
+
+
 ### Requirement: Manage members of a role
-The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role. Users who may not change the members of the role (see access-control) SHALL see the members without add and remove actions and a hint.
+The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role. Users without "Manage role members" or who may not change the members of the role (see access-control) SHALL see the members without add and remove actions and a hint.
 
 #### Scenario: Add a member by full name
 - **GIVEN** user "jdoe" with name "Jane Doe"
@@ -25,10 +58,10 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **WHEN** the user opens `Administrator`
 - **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
 
-#### Scenario: Role not held
-- **GIVEN** "Plotter" is restricted to role "Plotter" and a user holds "Manage roles" but not "Plotter" and is not a member of `Administrator`
-- **WHEN** the user opens the role "Plotter"
-- **THEN** the members are listed without add and remove actions and a hint states that only members of the role can change them
+#### Scenario: Without member permission
+- **GIVEN** a user who holds "Manage roles" but not "Manage role members"
+- **WHEN** the user opens the role "Student assistant"
+- **THEN** the members are listed without add and remove actions and a hint states that "Manage role members" is needed
 
 #### Scenario: Last administrator
 - **GIVEN** `Administrator` has one member
