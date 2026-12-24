@@ -5,7 +5,7 @@ namespace Slotter.Authorization;
 /// <summary>Permission names. Each permission is an authorization policy of the same name.</summary>
 /// <remarks>
 /// UI name and description come from resx keys <c>Permission_{Name}</c> and <c>Permission_{Name}_Description</c>.
-/// Members of <see cref="Roles.Administrator"/> hold every permission.
+/// Members of <see cref="BuiltInRoles.Administrator"/> hold every permission.
 /// </remarks>
 public static class Permissions
 {

@@ -1087,7 +1087,7 @@
     <value>Rolle nicht gefunden.</value>
   </data>
   <data name="Role_Err_BuiltInRole" xml:space="preserve">
-    <value>Die Rolle Administrator kann nicht geändert oder gelöscht werden.</value>
+    <value>Vordefinierte Rollen können nicht umbenannt oder gelöscht werden, und die Berechtigungen von Administrator sind nicht änderbar.</value>
   </data>
   <data name="Role_Err_LastAdministrator" xml:space="preserve">
     <value>Mindestens ein Administrator ist erforderlich.</value>
@@ -2097,6 +2097,9 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   </data>
   <data name="User_Err_OwnAccount" xml:space="preserve">
     <value>Sie können Ihr eigenes Konto nicht deaktivieren oder löschen.</value>
+  </data>
+  <data name="User_Err_ImplicitRole" xml:space="preserve">
+    <value>Jede angemeldete Person hat die Rolle „Signed-in users“; sie kann nicht zugewiesen werden.</value>
   </data>
   <data name="User_Err_MissingPermissions" xml:space="preserve">
     <value>Dieses Konto oder diese Rolle hat Berechtigungen, die Sie nicht haben.</value>
@@ -3169,8 +3172,8 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_RoleNotFound" xml:space="preserve">
     <value>Die Rolle existiert nicht mehr.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
-    <value>Die Administratorrolle kann nicht nach Abschluss vergeben werden.</value>
+  <data name="Event_Problem_CompletionRoleBuiltIn" xml:space="preserve">
+    <value>Vordefinierte Rollen können nicht nach Abschluss vergeben werden.</value>
   </data>
   <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
     <value>Du kannst nur eine Rolle wählen, deren Rechte du selbst hast.</value>
@@ -4685,5 +4688,17 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP-Verzeichnis nicht erreichbar</value>
+  </data>
+  <data name="Role_Form_BuiltInNameHint" xml:space="preserve">
+    <value>Diese Rolle ist vordefiniert. Ihr Name ist nicht änderbar.</value>
+  </data>
+  <data name="Role_Members_Implicit" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
+  </data>
+  <data name="Role_AllSignedInUsers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="Role_Err_ImplicitMembers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
   </data>
 </root>

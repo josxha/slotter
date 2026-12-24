@@ -449,8 +449,10 @@ public sealed class EventRegistrationService(
             },
             null, null, ct, async (db, registration, actorId) =>
             {
-                // Anonymized registrations (deleted account) have nobody to give the role to.
-                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || registration.UserId is not { } participantId
+                // Anonymized registrations (deleted account) have nobody to give the role to. Built-in roles are never granted on
+                // completion (saving rejects them); an older or restored event that names one adds nothing.
+                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || BuiltInRoles.IsBuiltIn(roleId)
+                    || registration.UserId is not { } participantId
                     || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == participantId, ct))
                 {
                     return null;
@@ -638,11 +640,10 @@ public sealed class EventRegistrationService(
     private async Task<RegistrationUserState> UserStateAsync(ApplicationDbContext db, string userId, EventRegistrationStatus? registration,
         CancellationToken ct)
     {
-        var roles = await db.UserRoles.Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { r.Id, r.NormalizedName }).ToListAsync(ct);
-        var isAdmin = roles.Any(r => r.NormalizedName == Roles.NormalizedAdministrator);
+        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        var isAdmin = roleIds.Any(BuiltInRoles.HoldsAllPermissions);
         var canManage = isAdmin || await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
-        return new RegistrationUserState(roles.Select(r => r.Id).ToHashSet(), isAdmin, canManage, registration);
+        return new RegistrationUserState(roleIds, isAdmin, canManage, registration);
     }
 
     private static RegistrationEventState State(Event ev, int active) =>

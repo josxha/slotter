@@ -87,7 +87,7 @@ else if (loaded)
                 @if (roles is not null)
                 {
                     <MudText Typo="Typo.h6" Class="mt-2">@L["User_Form_Roles"]</MudText>
-                    @foreach (var role in roles)
+                    @foreach (var role in roles.Where(r => !r.ImplicitMembers))
                     {
                         <MudCheckBox T="bool" Value="@selectedRoles.Contains(role.Id)" ValueChanged="(bool on) => ToggleRole(role.Id, on)"
                                      Disabled="@(!RoleRules.CanPassOn(held, role.Permissions))" Color="Color.Primary" Label="@role.Name" Dense="true"/>

@@ -152,7 +152,9 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
                 ExpectSaveRejected(EventProblemCode.AccessRolesRequired, EventFields.RegistrationAccess);
                 break;
             case "completion role":
-                ExpectSaveRejected(EventProblemCode.CompletionRoleMissingPermissions, EventFields.CompletionRole);
+                Assert.False(_save!.Succeeded, "The event was saved.");
+                Assert.Contains(_save.Problems, p => p.Code is EventProblemCode.CompletionRoleMissingPermissions or EventProblemCode.CompletionRoleBuiltIn
+                                                     && p.Field == EventFields.CompletionRole);
                 break;
             default:
                 ExpectSaveRejected(EventProblemCode.PlacesBelowRegistrations, EventFields.Places);
@@ -170,6 +172,10 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     [When(@"^""(\w+)"" saves an event with completion role ""(\w+)""$")]
     public async Task SavesWithCompletion(string actor, string role) =>
         await SaveAsync(actor, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleId: driver.RoleId(role))));
+
+    [When(@"^an authorized user saves an event with completion role `Signed-in users`$")]
+    public async Task SavesWithSignedInUsers() =>
+        await SaveAsync(null, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleId: BuiltInRoles.SignedInUsersId)));
 
     // --- Questions ---
 

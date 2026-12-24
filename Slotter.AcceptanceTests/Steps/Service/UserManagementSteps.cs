@@ -421,6 +421,17 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
     [Given(@"^""(\w+)"" holds ""Manage users"" but not ""Manage roles""$")]
     public async Task HiwiWithoutRoles(string userName) => await UserWithAsync(userName, Permissions.ManageUsers, Permissions.ManageOpeningHours);
 
+    [When(@"^the administrator creates ""(\w+)"" with role `Signed-in users`$")]
+    public async Task CreatesWithSignedInUsers(string userName)
+    {
+        _assignedRole = BuiltInRoles.SignedInUsersId;
+        var input = Input(userName);
+        input.RoleIds = [BuiltInRoles.SignedInUsersId];
+        await CreateAsync(await driver.AdministratorAsync(), input, SlotterDriver.Password);
+    }
+
+    private string? _assignedRole;
+
     [When(@"^""(\w+)"" creates an account with role ""([^""]+)""$")]
     public async Task HiwiCreatesWithRole(string userName, string role)
     {
@@ -433,9 +444,9 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
     [Then(@"^the role assignment is rejected$")]
     public async Task RoleAssignmentRejected()
     {
-        ExpectRejected(UserIssueCodes.RolesNotPermitted);
+        ExpectRejected(_assignedRole is null ? UserIssueCodes.RolesNotPermitted : UserIssueCodes.ImplicitRole);
         await using var db = await driver.DbAsync();
-        var roleId = driver.RoleId("Student assistant");
+        var roleId = _assignedRole ?? driver.RoleId("Student assistant");
         Assert.False(await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId));
     }
 

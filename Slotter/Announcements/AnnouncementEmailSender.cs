@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 using Slotter.Bookings;
@@ -41,7 +42,7 @@ public sealed class AnnouncementEmailSender(
         if (announcement.Audience == AnnouncementAudience.Roles)
         {
             var roleIds = announcement.Roles.Select(r => r.RoleId).ToList();
-            users = users.Where(u => db.UserRoles.Any(r => r.UserId == u.Id && roleIds.Contains(r.RoleId)));
+            users = users.HoldingAnyOf(db, roleIds);
         }
 
         if (activeDays is { } days)
