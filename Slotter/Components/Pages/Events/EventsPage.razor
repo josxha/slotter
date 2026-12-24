@@ -10,13 +10,14 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Event_List_Title"]</MudText>
-    @if (canManage && templates.Count > 0)
+    @* "New event" waits for the templates, so a click during loading does not skip the template choice. *@
+    @if (templatesLoaded && canManage && templates.Count > 0)
     {
         <MudButton OnClick="ChooseNewEventAsync" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-event">
             @L["Event_List_New"]
         </MudButton>
     }
-    else if (canManage)
+    else if (templatesLoaded && canManage)
     {
         <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-event">
             @L["Event_List_New"]
@@ -103,6 +104,7 @@
     private bool canManage;
     private bool canManageTemplates;
     private List<EventTemplateSummary> templates = [];
+    private bool templatesLoaded;
     private int tab;
 
     protected override async Task OnInitializedAsync()
@@ -112,6 +114,7 @@
         canManageTemplates = canManage && (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
         tab = canManage && Tab == "manage" ? 1 : 0;
         templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
+        templatesLoaded = true;
         await LoadAsync();
     }
 
