@@ -21,4 +21,4 @@ A role cannot be deleted while resources, option values or upcoming events depen
 
 ## Rules
 
-[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md); built-in roles: [access control changes](https://github.com/josxha/slotter/blob/main/openspec/changes/add-signed-in-users-role/specs/access-control/spec.md), [role management UI changes](https://github.com/josxha/slotter/blob/main/openspec/changes/add-signed-in-users-role/specs/role-management-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
