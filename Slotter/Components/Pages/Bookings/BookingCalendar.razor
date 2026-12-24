@@ -294,14 +294,22 @@ else
         if (firstRender && ViewParameter is null)
         {
             // Without a view in the URL: the view stored on this device, at first week on wide and day on narrow screens.
-            try
+            resolvedWeek = false;
+            if (await ModuleAsync() is { } script)
             {
-                resolvedWeek = await (await ModuleAsync()).InvokeAsync<string>("preferredView", WideScreenPx) == "week";
-            }
-            catch (JSException ex)
-            {
-                Logger.LogWarning(ex, "Reading the stored calendar view failed");
-                resolvedWeek = false;
+                try
+                {
+                    resolvedWeek = await script.InvokeAsync<string>("preferredView", WideScreenPx) == "week";
+                }
+                catch (Exception ex) when (IsScriptFailure(ex))
+                {
+                    if (ex is JSDisconnectedException)
+                    {
+                        return;
+                    }
+
+                    LogScriptFailure(ex, "Reading the stored calendar view failed");
+                }
             }
 
             Navigate(Shown, resolvedWeek.Value, SelectedGroups, SelectedResources);
@@ -311,15 +319,38 @@ else
         var shown = days is not null && days.Any(d => !d.IsEmpty);
         if (!attached && shown)
         {
+            // Set before the call, so that a render during the call does not attach a second time.
             attached = true;
             self ??= DotNetObjectReference.Create(this);
-            await (await ModuleAsync()).InvokeVoidAsync("attach", handle, root, self);
+            if (await ModuleAsync() is not { } script)
+            {
+                attached = false;
+                return;
+            }
+
+            try
+            {
+                await script.InvokeVoidAsync("attach", handle, root, self);
+            }
+            catch (Exception ex) when (IsScriptFailure(ex))
+            {
+                // Attach again on the next render; the script removes listeners of an earlier attach first.
+                attached = false;
+                LogScriptFailure(ex, "Attaching the booking calendar script failed");
+            }
         }
         else if (attached && !shown)
         {
             // The grid element is gone; remove its listeners and attach again when it is rendered.
             attached = false;
-            await module!.InvokeVoidAsync("detach", handle);
+            try
+            {
+                await module!.InvokeVoidAsync("detach", handle);
+            }
+            catch (Exception ex) when (IsScriptFailure(ex))
+            {
+                LogScriptFailure(ex, "Detaching the booking calendar script failed");
+            }
         }
     }
 
@@ -392,18 +423,68 @@ else
     {
         resolvedWeek = week;
         Navigate(Shown, week, SelectedGroups, SelectedResources);
+        if (await ModuleAsync() is not { } script)
+        {
+            return;
+        }
+
         try
         {
-            await (await ModuleAsync()).InvokeVoidAsync("storeView", week ? "week" : "day");
+            await script.InvokeVoidAsync("storeView", week ? "week" : "day");
         }
-        catch (JSException ex)
+        catch (Exception ex) when (IsScriptFailure(ex))
         {
-            Logger.LogWarning(ex, "Storing the calendar view failed");
+            LogScriptFailure(ex, "Storing the calendar view failed");
         }
     }
 
-    private async Task<IJSObjectReference> ModuleAsync() =>
-        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
+    /// <summary>The calendar script, imported on first use; null if the import failed, so that the next call tries again.</summary>
+    private async Task<IJSObjectReference?> ModuleAsync()
+    {
+        if (module is null)
+        {
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
+            }
+            catch (Exception ex) when (IsScriptFailure(ex))
+            {
+                LogScriptFailure(ex, "Loading the booking calendar script failed");
+            }
+        }
+
+        return module;
+    }
+
+    /// <summary>
+    /// A failed call of the calendar script: a script error, a closed circuit or a call past the interop timeout. Such a failure is
+    /// logged instead of ending the circuit.
+    /// </summary>
+    private static bool IsScriptFailure(Exception ex) => ex is JSException or JSDisconnectedException or OperationCanceledException;
+
+    private bool scriptFailureLogged;
+
+    /// <summary>
+    /// Logs the first script failure as a warning and later ones at debug level, because a failed import or attach is tried again
+    /// on every render (at least once a minute through the refresh). A closed circuit is not logged.
+    /// </summary>
+    private void LogScriptFailure(Exception ex, string message)
+    {
+        if (ex is JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (scriptFailureLogged)
+        {
+            Logger.LogDebug(ex, message);
+        }
+        else
+        {
+            scriptFailureLogged = true;
+            Logger.LogWarning(ex, message);
+        }
+    }
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? [], SelectedResources);
 
@@ -593,11 +674,19 @@ else
             try
             {
                 await module.InvokeVoidAsync("dispose", handle);
+            }
+            catch (Exception ex) when (IsScriptFailure(ex))
+            {
+                LogScriptFailure(ex, "Disposing the booking calendar script failed");
+            }
+
+            try
+            {
                 await module.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {
-                // Circuit gone; nothing to clean up in the browser.
+                // Circuit gone; nothing to release in the browser.
             }
         }
 

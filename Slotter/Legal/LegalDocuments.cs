@@ -63,10 +63,6 @@ public sealed class LegalDocuments
         return byCulture.TryGetValue(culture.TwoLetterISOLanguageName, out var html) ? html : byCulture[""];
     }
 
-    /// <summary>Absolute path of a configured file: relative paths are relative to the content root (without host: the working directory).</summary>
-    public static string Resolve(IHostEnvironment? environment, string path) =>
-        Path.IsPathRooted(path) ? path : Path.Combine(environment?.ContentRootPath ?? Directory.GetCurrentDirectory(), path);
-
     private void Add(LegalDocumentKind kind, LegalDocumentOptions document, string path, List<LegalLink> links, IHostEnvironment environment)
     {
         if (document.Url.Length > 0)
@@ -86,5 +82,5 @@ public sealed class LegalDocuments
         }
     }
 
-    private static string Render(IHostEnvironment environment, string file) => LegalMarkdown.ToHtml(File.ReadAllText(Resolve(environment, file)));
+    private static string Render(IHostEnvironment environment, string file) => LegalMarkdown.ToHtml(File.ReadAllText(Configuration.ContentPaths.Resolve(environment, file)));
 }

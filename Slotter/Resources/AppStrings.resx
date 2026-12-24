@@ -238,7 +238,7 @@
     <value>Generate two-factor authentication (2FA) recovery codes</value>
   </data>
   <data name="Home_Heading" xml:space="preserve">
-    <value>Welcome to Slotter</value>
+    <value>Welcome to {0}</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
     <value>Book resources, see free times and register for events.</value>
@@ -4573,7 +4573,7 @@ Visible: {Visible}</value>
     <value>The backup file is damaged.</value>
   </data>
   <data name="Backups_Err_NewerFormat" xml:space="preserve">
-    <value>The backup has format version {0}; this Slotter supports version {1} or older. Update Slotter first.</value>
+    <value>The backup has format version {0}; this version supports format version {1} or older. Update first.</value>
   </data>
   <data name="Backups_Err_WrongPassword" xml:space="preserve">
     <value>Wrong password or damaged file.</value>
@@ -4741,7 +4741,7 @@ Visible: {Visible}</value>
     <value>Manage email templates</value>
   </data>
   <data name="Permission_ManageEmailTemplates_Description" xml:space="preserve">
-    <value>Change and reset the texts of the emails Slotter sends.</value>
+    <value>Change and reset the texts of the emails sent by this system.</value>
   </data>
   <data name="Nav_EmailTemplates" xml:space="preserve">
     <value>Email templates</value>
@@ -4894,10 +4894,7 @@ Visible: {Visible}</value>
     <value>Jane Doe</value>
   </data>
   <data name="EmailPlaceholder_ProductName" xml:space="preserve">
-    <value>Name of the application</value>
-  </data>
-  <data name="EmailPlaceholder_ProductName_Example" xml:space="preserve">
-    <value>Slotter</value>
+    <value>Name of this instance</value>
   </data>
   <data name="EmailPlaceholder_UserName" xml:space="preserve">
     <value>User name of the account</value>
@@ -4955,7 +4952,7 @@ Total: 12.00</value>
     <value>Email templates</value>
   </data>
   <data name="EmailTemplates_Help" xml:space="preserve">
-    <value>Texts of the emails Slotter sends. Each email has a template per language. A customized template replaces the default.</value>
+    <value>Texts of the emails sent by this system. Each email has a template per language. A customized template replaces the default.</value>
   </data>
   <data name="EmailTemplates_EmailDisabled" xml:space="preserve">
     <value>Email delivery is disabled, so no emails are sent. Templates can still be edited.</value>
@@ -5193,5 +5190,14 @@ Total: 12.00</value>
   </data>
   <data name="ResOpt_Summary_Replaces" xml:space="preserve">
     <value>{0} instead of the resource price</value>
+  </data>
+  <data name="EmailPlaceholder_Logo" xml:space="preserve">
+    <value>Logo (only in the body)</value>
+  </data>
+  <data name="Layout_LogoAltCustom" xml:space="preserve">
+    <value>{0} logo</value>
+  </data>
+  <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
+    <value>{0} can only be used in the body.</value>
   </data>
 </root>

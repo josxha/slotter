@@ -120,3 +120,6 @@ h1:focus {
     justify-content: space-between;
     text-align: left;
 }
+
+/* Operator logos (App:Logo) can be wide; MudImage has no max-width parameter. Keeps room for the name and the menus. */
+.app-logo { max-width: min(200px, 35vw); object-fit: contain; }

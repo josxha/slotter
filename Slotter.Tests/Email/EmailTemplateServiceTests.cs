@@ -65,6 +65,18 @@ public sealed class EmailTemplateServiceTests : BookingTestBase
     }
 
     [Fact]
+    public void Logo_is_allowed_only_in_the_body()
+    {
+        var (_, issues) = EmailTemplateService.Validate(EmailTypes.BookingReminder, new EmailTemplateInput("{Logo} Reminder", "<p>{Logo}</p>", "Open"));
+
+        Assert.Equal([new EmailTemplateIssue(EmailTemplateIssueCode.BodyOnlyPlaceholder, EmailTemplateFields.Subject, "Logo")], issues);
+    }
+
+    [Fact]
+    public void Examples_leave_out_branding_placeholders() =>
+        Assert.DoesNotContain(EmailPlaceholders.ProductName, EmailPlaceholders.For(EmailTypes.Invitation).Where(p => !EmailPlaceholders.IsBranding(p.Name)).Select(p => p.Name));
+
+    [Fact]
     public async Task Unknown_and_missing_required_placeholders_prevent_saving()
     {
         await InitAsync();

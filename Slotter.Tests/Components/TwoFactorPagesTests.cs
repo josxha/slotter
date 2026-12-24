@@ -58,6 +58,15 @@ public sealed partial class TwoFactorPagesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Authenticator_key_names_the_instance_as_issuer()
+    {
+        var page = await _client.GetStringAsync("/account/manage/enable-authenticator");
+
+        Assert.Contains("data-url=\"otpauth://totp/Slotter:", page);
+        Assert.Contains("&amp;issuer=Slotter&amp;", page);
+    }
+
+    [Fact]
     public async Task Valid_code_turns_two_factor_on_and_shows_recovery_codes()
     {
         var (_, page) = await EnableAsync();
