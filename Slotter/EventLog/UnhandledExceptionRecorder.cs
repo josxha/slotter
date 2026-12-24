@@ -29,7 +29,7 @@ public sealed class UnhandledExceptionRecorder(RequestDelegate next)
             EventActor.From(context.User),
             Details: new Dictionary<string, string>
             {
-                [EventDetailKeys.Path] = context.Request.Path.Value ?? "",
+                [EventDetailKeys.Path] = Slotter.Calendar.CalendarFeedEndpoints.HideToken(context.Request.Path.Value ?? ""),
                 [EventDetailKeys.ExceptionType] = exception.GetType().FullName ?? exception.GetType().Name,
             },
             // Same value as the error page shows.

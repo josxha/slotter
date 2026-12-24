@@ -72,6 +72,10 @@ public static class ConfigurationExtensions
                 "Accounts:AllowLocalSignIn can only be false when Oidc:Enabled or Ldap:Enabled is true; otherwise nobody can sign in.")
             .ValidateOnStart();
 
+        services.AddOptions<Slotter.Calendar.CalendarFeedOptions>()
+            .Bind(configuration.GetSection(Slotter.Calendar.CalendarFeedOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddOptions<Slotter.Legal.LegalOptions>()
             .Bind(configuration.GetSection(Slotter.Legal.LegalOptions.SectionName))
             .ValidateOnStart();

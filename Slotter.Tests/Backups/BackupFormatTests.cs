@@ -239,4 +239,15 @@ public sealed class BackupFormatTests
         Assert.Equal(5, upgrade.FromVersion);
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
+
+    /// <summary>Version 6 rows have no subscription token; they pass unchanged and restore without a link.</summary>
+    [Fact]
+    public void Version_6_rows_pass_the_calendar_feed_token_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddCalendarFeedTokenUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(6, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
 }
