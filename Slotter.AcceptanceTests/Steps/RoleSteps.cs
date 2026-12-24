@@ -225,6 +225,75 @@ public sealed class RoleSteps(SlotterDriver driver)
     [When(@"^the user chooses ""copy"" on ""([^""]+)""$")]
     public Task CopyOn(string role) => CopyAsync(role);
 
+    // --- Built-in role `Signed-in users` ---
+
+    private const string SignedInUsers = "Signed-in users";
+
+    [When(@"^the user opens `Signed-in users`, checks ""([^""]+)"" and saves$")]
+    public async Task GrantToSignedInUsers(string permission)
+    {
+        _role = SignedInUsers;
+        var page = await OpenSignedInUsersAsync();
+        await page.GetByRole(AriaRole.Checkbox, new() { NameRegex = Patterns.IgnoreCase(permission) }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+    }
+
+    [When(@"^the user opens `Signed-in users`$")]
+    public async Task OpenSignedInUsers()
+    {
+        _role = SignedInUsers;
+        await OpenSignedInUsersAsync();
+    }
+
+    private async Task<IPage> OpenSignedInUsersAsync()
+    {
+        var page = await OpenListAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = SignedInUsers, Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/roles/.+"));
+        return page;
+    }
+
+    [Then(@"^the role is saved, a success message is shown and the name cannot be changed$")]
+    public async Task SignedInUsersSaved()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByText(driver.Text("Role_Form_Saved", SignedInUsers))).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/roles$"));
+        await page.GetByRole(AriaRole.Link, new() { Name = SignedInUsers, Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/roles/.+"));
+        await Expect(NameField(page)).Not.ToBeEditableAsync();
+    }
+
+    [Then(@"^`Signed-in users` is listed second with ""all signed-in users"" and ""([^""]+)""$")]
+    public async Task SignedInUsersSecond(string permission)
+    {
+        var rows = (await driver.PageAsync()).GetByRole(AriaRole.Row);
+        await Expect(rows.Nth(2)).ToContainTextAsync(new Regex(
+            $"{SignedInUsers}.*{Regex.Escape(driver.Text("Role_AllSignedInUsers"))}.*{Regex.Escape(permission)}", RegexOptions.Singleline | RegexOptions.IgnoreCase));
+    }
+
+    [Then(@"^a hint states that every signed-in user holds the role and no member list, search or remove action is shown$")]
+    public async Task ImplicitMembersHint()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByText(driver.Text("Role_Members_Implicit"))).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("role-members")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("role-member-search")).ToHaveCountAsync(0);
+        await Expect(page.GetByLabel(driver.Text("Role_Members_Add"))).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Role_Members_Remove") })).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^`Administrator` and `Signed-in users` offer no delete action$")]
+    public async Task NoDeleteForBuiltIn()
+    {
+        var page = await driver.PageAsync();
+        foreach (var role in new[] { Administrator, SignedInUsers })
+        {
+            await Expect(ListRow(page, role)).ToBeVisibleAsync();
+            await Expect(ListRow(page, role).GetByRole(AriaRole.Button, new() { Name = driver.Text("Role_Delete") })).ToHaveCountAsync(0);
+        }
+    }
+
     [Then(@"^the role is saved and a success message is shown$")]
     public async Task RoleSaved()
     {

@@ -10,6 +10,7 @@ using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authentication;
 using Slotter.Authorization;
+using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.Events;
 using Slotter.Users;
@@ -77,7 +78,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         });
     }
 
-    private static string AdministratorId => ApplicationDbContext.AdministratorRoleId;
+    private static string AdministratorId => BuiltInRoles.AdministratorId;
 
     // --- Catalog and roles ---
 
@@ -168,8 +169,8 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     [Then(@"^the user has both permissions$")]
     public void BothPermissions() => Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles], _permissions!.Order());
 
-    [When(@"^a signed-in user holds no role$")]
-    public async Task NoRole()
+    [When(@"^a signed-in user holds no other role$")]
+    public async Task NoOtherRole()
     {
         await UserAsync("anna");
         _permissions = await PermissionsOfAsync("anna");
@@ -177,6 +178,9 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
 
     [Then(@"^the user has no permission$")]
     public void NoPermission() => Assert.Empty(_permissions!);
+
+    [Then(@"^the user has exactly ""([^""]+)""$")]
+    public void Exactly(string permission) => Assert.Equal([SlotterDriver.Permission(permission)], _permissions!);
 
     // --- Immediate effect (browser) ---
 
@@ -240,8 +244,77 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         await SaveRoleAsync(admin, AdministratorId, "Admins", [.. Permissions.All]);
     }
 
+    [When(@"^someone tries to delete or rename `Signed-in users`, or to add or remove a member$")]
+    public async Task ChangeSignedInUsers()
+    {
+        var admin = await driver.AdministratorAsync();
+        var anna = await UserAsync("anna");
+        await RolesAsync(s => s.DeleteAsync(admin, BuiltInRoles.SignedInUsersId));
+        await SaveRoleAsync(admin, BuiltInRoles.SignedInUsersId, "Everyone");
+        await RolesAsync(s => s.AddMemberAsync(admin, BuiltInRoles.SignedInUsersId, anna));
+        await RolesAsync(s => s.RemoveMemberAsync(admin, BuiltInRoles.SignedInUsersId, anna));
+    }
+
     [Then(@"^the change is rejected$")]
-    public void Rejected() => ExpectRejected(RoleIssueCodes.BuiltInRole);
+    public void Rejected()
+    {
+        ExpectRejected();
+        Assert.All(_results, r => Assert.True(r.Errors.Any(e => e is RoleIssueCodes.BuiltInRole or RoleIssueCodes.ImplicitMembers), string.Join(", ", r.Errors)));
+    }
+
+    // --- Role for signed-in users ---
+
+    private BookingResult? _booking;
+
+    [Given(@"^""([^""]+)"" is bookable by all signed-in users$")]
+    public Task BookableByAll(string resource) => driver.CreateResourceAsync(resource);
+
+    [Given(@"^""(\w+)"" registered a local account and holds no other role$")]
+    public async Task RegisteredWithoutRole(string userName) => await UserAsync(userName);
+
+    [When(@"^""(\w+)"" books ""([^""]+)"" for herself$")]
+    public Task BooksForHerself(string userName, string resource) => BookAsync(userName, resource);
+
+    [When(@"^""(\w+)"", who does not hold ""\w+"", books ""([^""]+)"" for herself$")]
+    public async Task BooksWithoutRole(string userName, string resource)
+    {
+        await UserAsync(userName);
+        await BookAsync(userName, resource);
+    }
+
+    private async Task BookAsync(string userName, string resource)
+    {
+        var request = new BookingRequest(driver.User(userName).Id, driver.Day(0, 13), driver.Day(0, 14), driver.Resource(resource), []);
+        _booking = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
+    }
+
+    [Then(@"^the booking is saved$")]
+    public void BookingSaved() => Assert.True(_booking!.Succeeded, string.Join(", ", _booking.Problems.Select(p => p.Code)));
+
+    [Then(@"^the booking is rejected$")]
+    public void BookingRejected() => Assert.False(_booking!.Succeeded, "The booking was saved.");
+
+    [When(@"^""(\w+)"" signs in through OIDC for the first time and another account exists$")]
+    public async Task OidcWithOtherAccount(string userName)
+    {
+        await driver.AdministratorAsync();
+        await OidcFirst(userName);
+        await driver.AddExistingUserAsync(userName);
+    }
+
+    [Then(@"^""(\w+)"" has ""([^""]+)""$")]
+    public async Task Has(string userName, string permission) => Assert.Contains(SlotterDriver.Permission(permission), await PermissionsOfAsync(userName));
+
+    [When(@"^a new installation is set up or an existing one is updated$")]
+    public Task Installed() => driver.AdministratorAsync();
+
+    [Then(@"^`Signed-in users` exists and holds no permission$")]
+    public async Task SignedInUsersEmpty()
+    {
+        await using var db = await driver.DbAsync();
+        Assert.Equal(Roles.SignedInUsers, await db.Roles.Where(r => r.Id == BuiltInRoles.SignedInUsersId).Select(r => r.Name).SingleAsync());
+        Assert.False(await db.RoleClaims.AnyAsync(c => c.RoleId == BuiltInRoles.SignedInUsersId));
+    }
 
     // --- At least one administrator ---
 

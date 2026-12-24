@@ -40,10 +40,11 @@ public sealed class AnnouncementServiceTests : BookingTestBase
         await SaveAsync("Closed on Friday", AnnouncementAudience.Everyone);
         await SaveAsync("New resin", AnnouncementAudience.SignedIn);
         await SaveAsync("Staff meeting", AnnouncementAudience.Roles, StaffRole);
+        await SaveAsync("Welcome", AnnouncementAudience.Roles, Slotter.Authorization.BuiltInRoles.SignedInUsersId);
 
         Assert.Equal(["Closed on Friday"], await ShownAsync(Visitor));
-        Assert.Equal(["Closed on Friday", "New resin"], (await ShownAsync(P(Jdoe))).Order());
-        Assert.Equal(["Closed on Friday", "New resin", "Staff meeting"], (await ShownAsync(P(Assistant))).Order());
+        Assert.Equal(["Closed on Friday", "New resin", "Welcome"], (await ShownAsync(P(Jdoe))).Order());
+        Assert.Equal(["Closed on Friday", "New resin", "Staff meeting", "Welcome"], (await ShownAsync(P(Assistant))).Order());
         var shown = (await _service.GetShownAsync(P(Assistant))).First(a => a.Title == "Staff meeting");
         Assert.Equal(("Line 1\nLine 2", new DateOnly(2027, 3, 10), true), (shown.Text, shown.Since, shown.IsNew));
     }

@@ -206,7 +206,7 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
         await InactiveAsync(userName);
         var admin = await driver.AdministratorAsync();
         Assert.True((await driver.WithAsync<RoleService, RoleResult>(s =>
-            s.AddMemberAsync(admin, ApplicationDbContext.AdministratorRoleId, driver.User(userName).Id))).Succeeded);
+            s.AddMemberAsync(admin, BuiltInRoles.AdministratorId, driver.User(userName).Id))).Succeeded);
         await InactiveAsync("ben");
     }
 

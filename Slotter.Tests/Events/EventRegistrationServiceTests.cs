@@ -200,6 +200,16 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Access_restricted_to_signed_in_users_role_admits_everyone_signed_in()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [BuiltInRoles.SignedInUsersId])));
+
+        Assert.NotNull(await _service.GetPageAsync(P(Jdoe), id));
+        await RegisterAsync(Jdoe, id);
+    }
+
+    [Fact]
     public async Task Answers_are_checked_and_stored_with_their_labels()
     {
         await InitAsync();
@@ -376,7 +386,8 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         // Equal permissions through other roles do not count: "Laser" has none, Ben is no member.
         Assert.Equal([EventProblemCode.CompletionRoleNotHeld], await ProblemsAsync(laser));
         Assert.Equal([EventProblemCode.CompletionRoleNotHeld], await ProblemsAsync(StaffRole));
-        Assert.Equal([EventProblemCode.CompletionRoleAdministrator], await ProblemsAsync(await F.AdministratorRoleIdAsync()));
+        Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(await F.AdministratorRoleIdAsync()));
+        Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(BuiltInRoles.SignedInUsersId));
         Assert.Equal([EventProblemCode.RoleNotFound], await ProblemsAsync(laser, "missing"));
         await AddMembersAsync(laser, Ben);
         Assert.Empty(await ProblemsAsync(laser, " ", laser));

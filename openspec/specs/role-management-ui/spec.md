@@ -7,7 +7,7 @@ Defines the pages to manage roles, their permissions and members, and how naviga
 ## Requirements
 
 ### Requirement: Role list
-Users with "Manage roles" or "Manage role members" SHALL see the navigation entry "Roles" and `/roles` listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
+Users with "Manage roles" or "Manage role members" SHALL see the navigation entry "Roles" and `/roles` listing all roles sorted by name, with `Administrator` first and `Signed-in users` second, showing name, number of members and the names of the role's permissions. For `Signed-in users` the list SHALL show "all signed-in users" instead of a number of members.
 
 #### Scenario: List roles
 - **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
@@ -19,8 +19,13 @@ Users with "Manage roles" or "Manage role members" SHALL see the navigation entr
 - **WHEN** the user opens `/roles` and the role "Student assistant"
 - **THEN** no "New role", copy or delete actions are offered, name and permissions cannot be changed, and members can be added
 
+#### Scenario: Role for signed-in users
+- **GIVEN** `Signed-in users` holds "Book resources"
+- **WHEN** an authorized user opens `/roles`
+- **THEN** `Signed-in users` is listed second with "all signed-in users" and "Book resources"
+
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. For `Administrator`, and for users without "Manage roles", the name and permissions SHALL be shown read-only.
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. The name of a built-in role (access-control, "Built-in roles") SHALL be read-only, for `Administrator` also its permissions, and for users without "Manage roles" name and permissions.
 
 #### Scenario: Create a role
 - **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
@@ -38,8 +43,12 @@ An authorized user SHALL create and edit a role in one form: name and a choice o
 - **WHEN** the user opens `Administrator`
 - **THEN** name and permissions cannot be changed and all permissions are selected
 
+#### Scenario: Grant a permission to all signed-in users
+- **WHEN** the user opens `Signed-in users`, checks "Book resources" and saves
+- **THEN** the role is saved, a success message is shown and the name cannot be changed
+
 ### Requirement: Manage members of a role
-The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role. Users without "Manage role members" or who may not change the members of the role (see access-control) SHALL see the members without add and remove actions and a hint.
+The role form SHALL list the role's members (user name, full name, email) and allow adding users found by searching user name, first name, last name and email, first and last name together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog naming user and role. Users who may not change the members (see access-control) SHALL see them without actions and a hint. For `Signed-in users` a hint that every signed-in user holds the role SHALL replace the list.
 
 #### Scenario: Add a member by full name
 - **GIVEN** user "jdoe" with name "Jane Doe"
@@ -73,8 +82,12 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **WHEN** the user tries to remove that member
 - **THEN** the rejection message is shown and the member remains
 
+#### Scenario: Members of the role for signed-in users
+- **WHEN** the user opens `Signed-in users`
+- **THEN** a hint states that every signed-in user holds the role and no member list, search or remove action is shown
+
 ### Requirement: Delete a role from the UI
-An authorized user SHALL delete a role other than `Administrator` only after confirming a dialog that states the number of members who lose the role. `Administrator` SHALL offer no delete action. A rejection because resources, role schedules, option values or events use the role (see access-control, "Delete a role") SHALL be shown with their names.
+An authorized user SHALL delete a role that is not built in only after confirming a dialog that states the number of members who lose the role. Built-in roles SHALL offer no delete action. A rejection because resources, role schedules, option values or events use the role (see access-control, "Delete a role") SHALL be shown with their names.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "Student assistant" (3 members) and confirms the dialog stating 3 members
@@ -89,8 +102,12 @@ An authorized user SHALL delete a role other than `Administrator` only after con
 - **WHEN** the user deletes "Laser" and confirms
 - **THEN** an error names "Laser cutter" and "Laser" still exists
 
+#### Scenario: No delete for built-in roles
+- **WHEN** an authorized user opens `/roles`
+- **THEN** `Administrator` and `Signed-in users` offer no delete action
+
 ### Requirement: Localized role pages
-All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The role name `Administrator` SHALL be shown as stored, not translated.
+All texts of the role pages, including permission names, descriptions and validation messages, SHALL be available in English and German following the active UI culture. The names of built-in roles SHALL be shown as stored, not translated.
 
 #### Scenario: German UI
 - **GIVEN** the UI language is German

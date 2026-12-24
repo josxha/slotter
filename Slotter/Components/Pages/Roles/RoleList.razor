@@ -36,7 +36,7 @@ else
                     <MudChip T="string" Size="Size.Small" Class="ml-2">@L["Role_BuiltIn"]</MudChip>
                 }
             </MudTd>
-            <MudTd DataLabel="@L["Role_Col_Members"]">@context.MemberCount</MudTd>
+            <MudTd DataLabel="@L["Role_Col_Members"]">@(context.ImplicitMembers ? L["Role_AllSignedInUsers"] : context.MemberCount)</MudTd>
             <MudTd DataLabel="@L["Role_Col_Permissions"]">@RoleText.PermissionSummary(context, L)</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
                 @if (manageRoles && !context.IsBuiltIn)

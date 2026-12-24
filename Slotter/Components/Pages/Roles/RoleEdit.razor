@@ -23,9 +23,13 @@ else if (loaded)
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                @if (builtIn)
+                @if (allPermissions)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_BuiltInHint"]</MudAlert>
+                }
+                else if (builtIn && canEditRole)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_BuiltInNameHint"]</MudAlert>
                 }
                 else if (copyLeftOut)
                 {
@@ -40,7 +44,7 @@ else if (loaded)
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_MissingPermissionsHint"]</MudAlert>
                 }
                 <MudTextField @bind-Value="name" Label="@L["Role_Form_Name"]" Required="true" MaxLength="RoleRules.NameMaxLength"
-                              Disabled="!canEditRole" Error="@(nameError is not null)" ErrorText="@nameError"/>
+                              Disabled="@(!canEditRole || builtIn)" Error="@(nameError is not null)" ErrorText="@nameError"/>
                 <MudText Typo="Typo.h6" Class="mt-2">@L["Role_Form_Permissions"]</MudText>
                 @foreach (var (category, permissions) in Permissions.Categories)
                 {
@@ -48,7 +52,7 @@ else if (loaded)
                     @foreach (var permission in permissions)
                     {
                         <div>
-                            <MudCheckBox T="bool" Value="@(builtIn || selected.Contains(permission))" Disabled="@(!canEditRole || !held.Contains(permission))" Color="Color.Primary"
+                            <MudCheckBox T="bool" Value="@(allPermissions || selected.Contains(permission))" Disabled="@(!canEditRole || !held.Contains(permission))" Color="Color.Primary"
                                          ValueChanged="(bool on) => Toggle(permission, on)" Label="@RoleText.PermissionName(permission, L)"/>
                             <MudText Typo="Typo.caption" Class="d-block ml-10">@RoleText.PermissionDescription(permission, L)</MudText>
                         </div>
@@ -73,6 +77,10 @@ else if (loaded)
             @if (Id is null)
             {
                 <MudText>@L["Role_Members_SaveFirst"]</MudText>
+            }
+            else if (implicitMembers)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Members_Implicit"]</MudAlert>
             }
             else
             {
@@ -132,6 +140,8 @@ else if (loaded)
     private bool loaded;
     private bool notFound;
     private bool builtIn;
+    private bool allPermissions;
+    private bool implicitMembers;
     private bool busy;
     private string? membersIssue;
     private bool canEditMembers => membersIssue is null;
@@ -172,7 +182,7 @@ else if (loaded)
         if (Id is null)
         {
             name = savedName = "";
-            builtIn = false;
+            builtIn = allPermissions = implicitMembers = false;
             canEditRole = manageRoles;
             selected = [];
             if (Copy is not null && await Service.GetAsync((await AuthState).User, Copy) is { IsBuiltIn: false } source)
@@ -203,8 +213,10 @@ else if (loaded)
 
         name = savedName = role.Name;
         builtIn = role.IsBuiltIn;
+        allPermissions = role.HoldsAllPermissions;
+        implicitMembers = role.ImplicitMembers;
         selected = role.Permissions.ToHashSet();
-        canEditRole = manageRoles && !builtIn && RoleRules.CanPassOn(held, selected);
+        canEditRole = manageRoles && !allPermissions && RoleRules.CanPassOn(held, selected);
         membersIssue = await Service.MemberChangeIssueAsync(user, Id!);
     }
 

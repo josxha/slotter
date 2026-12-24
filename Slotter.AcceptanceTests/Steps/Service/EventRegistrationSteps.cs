@@ -177,7 +177,7 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
             case "completion roles":
                 Assert.False(_save!.Succeeded, "The event was saved.");
                 Assert.Contains(_save.Problems, p => p.Code is EventProblemCode.CompletionRoleNotHeld or EventProblemCode.CompletionRoleNotHeldByResponsible
-                    && p.Field == EventFields.CompletionRole);
+                    or EventProblemCode.CompletionRoleBuiltIn && p.Field == EventFields.CompletionRole);
                 break;
             default:
                 ExpectSaveRejected(EventProblemCode.PlacesBelowRegistrations, EventFields.Places);
@@ -215,6 +215,10 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     public async Task SavesWithResponsible(string actor, string responsible, string role) =>
         await SaveAsync(actor, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleIds: [driver.RoleId(role)]))
             with { ResponsibleUserId = driver.User(responsible).Id });
+
+    [When(@"^an authorized user saves an event with completion role `Signed-in users`$")]
+    public async Task SavesWithSignedInUsers() =>
+        await SaveAsync(null, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleIds: [BuiltInRoles.SignedInUsersId])));
 
     // --- Questions ---
 

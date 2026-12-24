@@ -449,14 +449,16 @@ public sealed class EventRegistrationService(
             },
             null, null, ct, async (db, registration, _) =>
             {
-                // Anonymized registrations (deleted account) have nobody to give the roles to.
+                // Anonymized registrations (deleted account) have nobody to give the roles to. Built-in roles are never granted on
+                // completion (saving rejects them); an older or restored event that names one adds nothing.
                 if (!completed || registration.UserId is not { } participantId)
                 {
                     return null;
                 }
 
+                var builtIn = BuiltInRoles.All.Select(r => r.Id).ToList();
                 var missing = await db.EventCompletionRoles
-                    .Where(c => c.EventId == registration.EventId
+                    .Where(c => c.EventId == registration.EventId && !builtIn.Contains(c.RoleId)
                         && !db.UserRoles.Any(ur => ur.RoleId == c.RoleId && ur.UserId == participantId))
                     .Join(db.Roles, c => c.RoleId, r => r.Id, (c, r) => new { r.Id, r.Name })
                     .ToListAsync(ct);
@@ -641,11 +643,10 @@ public sealed class EventRegistrationService(
     private async Task<RegistrationUserState> UserStateAsync(ApplicationDbContext db, string userId, EventRegistrationStatus? registration,
         CancellationToken ct)
     {
-        var roles = await db.UserRoles.Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { r.Id, r.NormalizedName }).ToListAsync(ct);
-        var isAdmin = roles.Any(r => r.NormalizedName == Roles.NormalizedAdministrator);
+        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        var isAdmin = roleIds.Any(BuiltInRoles.HoldsAllPermissions);
         var canManage = isAdmin || await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
-        return new RegistrationUserState(roles.Select(r => r.Id).ToHashSet(), isAdmin, canManage, registration);
+        return new RegistrationUserState(roleIds, isAdmin, canManage, registration);
     }
 
     private static RegistrationEventState State(Event ev, int active) =>

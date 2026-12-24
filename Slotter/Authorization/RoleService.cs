@@ -7,11 +7,14 @@ using Slotter.EventLog;
 
 namespace Slotter.Authorization;
 
-public sealed record RoleSummary(string Id, string Name, bool IsBuiltIn, int MemberCount, IReadOnlyList<string> Permissions);
+/// <summary>A role in the list. <see cref="MemberCount"/> is 0 for a role with <see cref="ImplicitMembers"/>.</summary>
+public sealed record RoleSummary(string Id, string Name, bool IsBuiltIn, int MemberCount, IReadOnlyList<string> Permissions,
+    bool HoldsAllPermissions = false, bool ImplicitMembers = false);
 
 public sealed record RoleMember(string UserId, string UserName, string? FullName, string? Email);
 
-public sealed record RoleDetails(string Id, string Name, bool IsBuiltIn, IReadOnlyList<string> Permissions);
+public sealed record RoleDetails(string Id, string Name, bool IsBuiltIn, IReadOnlyList<string> Permissions,
+    bool HoldsAllPermissions = false, bool ImplicitMembers = false);
 
 /// <summary>One page of the members of a role and the number of all matching members.</summary>
 public sealed record RoleMemberPage(IReadOnlyList<RoleMember> Items, int Total);
@@ -34,7 +37,7 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null,
 /// <see cref="Permissions.ManageRoles"/> or <see cref="Permissions.ManageRoleMembers"/>, creating, changing and deleting roles
 /// <see cref="Permissions.ManageRoles"/>, changing members <see cref="Permissions.ManageRoleMembers"/>. A role can only be created,
 /// changed, deleted or have its members changed by a user who holds all of its permissions (<see cref="RoleRules.CanPassOn"/>); for
-/// <see cref="Roles.Administrator"/> that means administrators only.
+/// <see cref="BuiltInRoles.Administrator"/> that means administrators only. Built-in roles are handled by their flags (<see cref="BuiltInRole"/>).
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -49,7 +52,7 @@ public sealed class RoleService(
     /// <summary>Members per page on the role form.</summary>
     public const int MemberPageSize = 25;
 
-    /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
+    /// <summary>All roles, built-in roles first (<see cref="BuiltInRoles.All"/>), then by name.</summary>
     public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
         if (!await MayReadAsync(actor, ct))
@@ -63,16 +66,16 @@ public sealed class RoleService(
             {
                 r.Id,
                 r.Name,
-                r.NormalizedName,
                 Members = db.UserRoles.Count(ur => ur.RoleId == r.Id),
                 Permissions = db.RoleClaims.Where(c => c.RoleId == r.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToList(),
             })
             .ToListAsync(ct);
 
         return roles
-            .Select(r => new RoleSummary(r.Id, r.Name ?? "", RoleRules.IsBuiltIn(r.NormalizedName), r.Members,
-                RoleRules.IsBuiltIn(r.NormalizedName) ? Permissions.All : RoleRules.FilterPermissions(r.Permissions)))
-            .OrderByDescending(r => r.IsBuiltIn)
+            .Select(r => new RoleSummary(r.Id, r.Name ?? "", BuiltInRoles.IsBuiltIn(r.Id), r.Members,
+                BuiltInRoles.HoldsAllPermissions(r.Id) ? Permissions.All : RoleRules.FilterPermissions(r.Permissions),
+                BuiltInRoles.HoldsAllPermissions(r.Id), BuiltInRoles.HasImplicitMembers(r.Id)))
+            .OrderBy(r => BuiltInRoles.ListOrder(r.Id))
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
@@ -92,12 +95,8 @@ public sealed class RoleService(
             return null;
         }
 
-        var builtIn = RoleRules.IsBuiltIn(role.NormalizedName);
-        var permissions = builtIn
-            ? Permissions.All
-            : RoleRules.FilterPermissions(await db.RoleClaims
-                .Where(c => c.RoleId == id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
-        return new RoleDetails(role.Id, role.Name ?? "", builtIn, permissions);
+        return new RoleDetails(role.Id, role.Name ?? "", BuiltInRoles.IsBuiltIn(id), await RolePermissionsAsync(db, role, ct),
+            BuiltInRoles.HoldsAllPermissions(id), BuiltInRoles.HasImplicitMembers(id));
     }
 
     /// <summary>
@@ -106,7 +105,7 @@ public sealed class RoleService(
     /// </summary>
     public async Task<RoleMemberPage> MembersAsync(ClaimsPrincipal actor, string roleId, string? term, int page, CancellationToken ct = default)
     {
-        if (!await MayReadAsync(actor, ct))
+        if (BuiltInRoles.HasImplicitMembers(roleId) || !await MayReadAsync(actor, ct))
         {
             return new RoleMemberPage([], 0);
         }
@@ -157,7 +156,8 @@ public sealed class RoleService(
                 return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
             }
 
-            if (RoleRules.IsBuiltIn(role.NormalizedName))
+            // Built-in roles keep their name; only a role without all permissions may change its permissions.
+            if (BuiltInRoles.Find(id) is { } builtIn && (builtIn.HoldsAllPermissions || name != builtIn.Name))
             {
                 return RoleResult.Fail(RoleIssueCodes.BuiltInRole);
             }
@@ -227,7 +227,7 @@ public sealed class RoleService(
     }
 
     /// <summary>
-    /// Deletes a role and its assignments. <see cref="Roles.Administrator"/> cannot be deleted,
+    /// Deletes a role and its assignments. Built-in roles cannot be deleted,
     /// nor a role a resource uses for booking access, self-booking or a role schedule.
     /// </summary>
     public async Task<RoleResult> DeleteAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
@@ -244,7 +244,7 @@ public sealed class RoleService(
             return RoleResult.Fail(RoleIssueCodes.RoleNotFound);
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName))
+        if (BuiltInRoles.IsBuiltIn(role.Id))
         {
             return RoleResult.Fail(RoleIssueCodes.BuiltInRole);
         }
@@ -320,7 +320,8 @@ public sealed class RoleService(
     /// </summary>
     public async Task<List<RoleMember>> SearchUsersAsync(ClaimsPrincipal actor, string roleId, string? term, CancellationToken ct = default)
     {
-        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || BuiltInRoles.HasImplicitMembers(roleId)
+            || !await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
         {
             return [];
         }
@@ -373,7 +374,7 @@ public sealed class RoleService(
         return RoleResult.Ok();
     }
 
-    /// <summary>Removes a member. Rejects removing the last member of <see cref="Roles.Administrator"/>.</summary>
+    /// <summary>Removes a member. Rejects removing the last active member of <see cref="BuiltInRoles.Administrator"/>.</summary>
     public async Task<RoleResult> RemoveMemberAsync(ClaimsPrincipal actor, string roleId, string userId, CancellationToken ct = default)
     {
         if (!await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
@@ -403,7 +404,7 @@ public sealed class RoleService(
             return RoleResult.Ok();
         }
 
-        if (RoleRules.IsBuiltIn(role.NormalizedName) && !await db.AnyActiveAdministratorAsync(ct))
+        if (role.Id == BuiltInRoles.AdministratorId && !await db.AnyActiveAdministratorAsync(ct))
         {
             await tx.RollbackAsync(ct);
             return RoleResult.Fail(RoleIssueCodes.LastAdministrator);
@@ -475,7 +476,12 @@ public sealed class RoleService(
 
     private static string? CheckPassOn(PassOnContext context, IdentityRole role)
     {
-        if (RoleRules.IsBuiltIn(role.NormalizedName))
+        if (BuiltInRoles.HasImplicitMembers(role.Id))
+        {
+            return RoleIssueCodes.ImplicitMembers;
+        }
+
+        if (BuiltInRoles.HoldsAllPermissions(role.Id))
         {
             return context.IsAdministrator ? null : RoleIssueCodes.AdministratorsOnly;
         }
@@ -489,7 +495,7 @@ public sealed class RoleService(
     }
 
     private static async Task<IReadOnlyList<string>> RolePermissionsAsync(ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
-        RoleRules.IsBuiltIn(role.NormalizedName)
+        BuiltInRoles.HoldsAllPermissions(role.Id)
             ? Permissions.All
             : RoleRules.FilterPermissions(await db.RoleClaims
                 .Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
@@ -503,7 +509,7 @@ public sealed class RoleService(
     private async Task<bool> HoldsAsync(ClaimsPrincipal actor, string permission, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId && await permissionStore.HasPermissionAsync(userId, permission, ct);
 
-    /// <summary>True if the acting user is a member of <see cref="Roles.Administrator"/>.</summary>
+    /// <summary>True if the acting user is a member of <see cref="BuiltInRoles.Administrator"/>.</summary>
     public async Task<bool> IsAdministratorAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId && await permissionStore.IsAdministratorAsync(userId, ct);
 

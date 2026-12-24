@@ -20,10 +20,18 @@ public class RoleRulesTests
     }
 
     [Fact]
-    public void Administrator_is_built_in()
+    public void Built_in_roles_and_their_flags()
     {
-        Assert.True(RoleRules.IsBuiltIn("ADMINISTRATOR"));
-        Assert.False(RoleRules.IsBuiltIn("STUDENT ASSISTANT"));
+        Assert.True(BuiltInRoles.IsBuiltIn(BuiltInRoles.AdministratorId));
+        Assert.True(BuiltInRoles.IsBuiltIn(BuiltInRoles.SignedInUsersId));
+        Assert.False(BuiltInRoles.IsBuiltIn("custom"));
+        Assert.True(BuiltInRoles.HoldsAllPermissions(BuiltInRoles.AdministratorId));
+        Assert.False(BuiltInRoles.HoldsAllPermissions(BuiltInRoles.SignedInUsersId));
+        Assert.True(BuiltInRoles.HasImplicitMembers(BuiltInRoles.SignedInUsersId));
+        Assert.False(BuiltInRoles.HasImplicitMembers(BuiltInRoles.AdministratorId));
+        Assert.Equal([0, 1, 2], new[] { BuiltInRoles.AdministratorId, BuiltInRoles.SignedInUsersId, "custom" }.Select(BuiltInRoles.ListOrder));
+        var normalizer = new Microsoft.AspNetCore.Identity.UpperInvariantLookupNormalizer();
+        Assert.All(BuiltInRoles.All, r => Assert.Equal(normalizer.NormalizeName(r.Name), r.NormalizedName));
     }
 
     [Fact]

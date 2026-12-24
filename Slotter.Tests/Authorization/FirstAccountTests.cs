@@ -13,12 +13,12 @@ public sealed class FirstAccountTests : IDisposable
     public void Dispose() => _f.Dispose();
 
     [Fact]
-    public async Task Migrated_database_contains_administrator_role()
+    public async Task Migrated_database_contains_the_built_in_roles()
     {
         using var scope = _f.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var role = await db.Roles.SingleAsync();
-        Assert.Equal(("Administrator", "ADMINISTRATOR"), (role.Name, role.NormalizedName));
+        var roles = await db.Roles.OrderBy(r => r.NormalizedName).Select(r => r.Name + "/" + r.NormalizedName).ToListAsync();
+        Assert.Equal(["Administrator/ADMINISTRATOR", "Signed-in users/SIGNED-IN USERS"], roles);
     }
 
     [Fact]

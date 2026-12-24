@@ -107,6 +107,7 @@ public sealed class UserEditPageTests : PageTestContext
         await WithAsync<RoleManager<IdentityRole>, IdentityResult>(roles => roles.CreateAsync(new IdentityRole("Staff")));
         var page = await EditAsync("ben");
         await FillAsync(page, "First name", "Benjamin");
+        Assert.DoesNotContain(page.FindAll("label.mud-checkbox"), l => l.TextContent.Contains("Signed-in users"));
         var staff = page.FindAll("label.mud-checkbox").Single(l => l.TextContent.Contains("Staff")).QuerySelector("input")!;
         await page.InvokeAsync(() => staff.ChangeAsync(new() { Value = true }));
 

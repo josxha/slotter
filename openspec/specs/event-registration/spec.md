@@ -22,7 +22,7 @@ An event SHALL have registration on or off (default off). With registration on i
 - **THEN** the event has the completion roles "Workshop basics" and "Laser"
 
 ### Requirement: Completion role
-No completion role SHALL be `Administrator`. Each completion role SHALL be held by the user who adds it and by the event's responsible user; holding the same permissions through other roles SHALL NOT count. Otherwise the save SHALL be rejected with a message at the completion roles. Completion roles the event already has SHALL be checked again only against a new responsible user.
+No completion role SHALL be `Administrator` or `Signed-in users`. Each completion role SHALL be held by the user who adds it and by the event's responsible user; holding the same permissions through other roles SHALL NOT count. Otherwise the save SHALL be rejected with a message at the completion roles. Completion roles the event already has SHALL be checked again only against a new responsible user.
 
 #### Scenario: Role with more permissions than the organizer
 - **GIVEN** role "Staff" holds "Manage users" and "assistant" does not
@@ -37,6 +37,10 @@ No completion role SHALL be `Administrator`. Each completion role SHALL be held 
 #### Scenario: Responsible user without the role
 - **GIVEN** "assistant" holds "Laser" and "ben" does not
 - **WHEN** "assistant" saves an event with responsible user "ben" and completion role "Laser"
+- **THEN** the save is rejected with a message at the completion roles
+
+#### Scenario: Role for signed-in users as completion role
+- **WHEN** an authorized user saves an event with completion role `Signed-in users`
 - **THEN** the save is rejected with a message at the completion roles
 
 ### Requirement: Registration questions
