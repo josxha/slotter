@@ -56,7 +56,7 @@ public sealed class EventLogSteps(SlotterDriver driver, ServiceSteps service) : 
     [When(@"^user ""(\w+)"" adds user ""(\w+)"" to role ""(\w+)""$")]
     public async Task AddsToRole(string actor, string userName, string role)
     {
-        await UserAsync(actor, Permissions.ManageRoles, Permissions.ManageUsers);
+        await UserAsync(actor, Permissions.ManageRoleMembers, Permissions.ManageUsers);
         await UserAsync(userName);
         var roleId = await driver.CreateRoleAsync(role, []);
         Assert.True((await driver.WithAsync<RoleService, RoleResult>(s => s.AddMemberAsync(driver.Principal(actor), roleId, driver.User(userName).Id))).Succeeded);
