@@ -13,7 +13,7 @@
 - [x] 2.1 Add page `/statistics` with period, scope, filters, table, charts, export button and URL state; resx (en, de); verify with bUnit `StatisticsPageTests`
 - [x] 2.2 Add navigation entry under "Resources"; verify with `NavMenuTests`
 - [x] 2.3 Bind usage-statistics-ui scenarios with browser steps and list them in `covered-scenarios.txt`; verify by running those scenarios
-- [ ] 2.4 Take screenshots for the pull request (1×, demo data) and commit them to `pr-screenshots`
+- [x] 2.4 Take screenshots for the pull request (1×, demo data) and commit them to `pr-screenshots`
 
 ## 3. Documentation
 
