@@ -7,6 +7,8 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject Slotter.Branding.BrandingAssets Branding
+@inject NavigationManager Navigation
 
 <AppPageTitle Title="@PageTitle"/>
 
@@ -153,7 +155,7 @@ else
                 }
 
                 preview = EmailTemplateRenderer.Render(new EmailRecipient("example@example.org"), type!,
-                    new EmailTemplateContent(subject, body, actionLabel), values, ExampleUrl);
+                    new EmailTemplateContent(subject, body, actionLabel), values, ExampleUrl, Branding.ForEmail(new Uri(Navigation.BaseUri)));
                 previewInput = input;
             }
 

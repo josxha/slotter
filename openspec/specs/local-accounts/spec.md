@@ -236,3 +236,11 @@ When a privacy policy is configured (see legal-documents), registration SHALL sh
 - **AND** the setting `Legal:PrivacyPolicy:Url` is `https://example.org/privacy`
 - **WHEN** a visitor registers "anna@example.org" with a valid password, accepts the terms of use and confirms the privacy policy
 - **THEN** an account "anna@example.org" exists with the times of acceptance and confirmation
+
+### Requirement: Authenticator app entry
+The key offered when turning on two-factor authentication SHALL name the instance name (`App:Name`) as issuer and the account's email as account, so the authenticator app lists the entry under the instance name.
+
+#### Scenario: Issuer is the instance name
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** local user "jdoe" opens `/account/manage/enable-authenticator`
+- **THEN** the offered key names "Lab booking" as issuer

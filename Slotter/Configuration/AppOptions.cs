@@ -17,6 +17,15 @@ public sealed class AppOptions
     /// <summary>ISO 4217 code of the one currency all prices are in (e.g. <c>EUR</c>, <c>CHF</c>). No conversion.</summary>
     public string Currency { get; set; } = "EUR";
 
+    /// <summary>Image file (PNG, JPEG, WebP, SVG) shown in the page header instead of the Slotter logo. Relative to the content root.</summary>
+    public string Logo { get; set; } = "";
+
+    /// <summary>Image file (PNG, ICO, SVG) used as browser tab icon instead of the Slotter icon. Relative to the content root.</summary>
+    public string Favicon { get; set; } = "";
+
+    /// <summary>Accent colour <c>#RRGGBB</c> replacing Slotter's blue; contrast to white at least 4.5:1. Empty: Slotter's blue.</summary>
+    public string PrimaryColor { get; set; } = "";
+
     /// <summary>The public URL with a trailing slash; throws if <see cref="PublicUrl"/> is not an absolute URL.</summary>
     public Uri PublicBaseUri() => new(PublicUrl.EndsWith('/') ? PublicUrl : PublicUrl + "/", UriKind.Absolute);
 

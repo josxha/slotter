@@ -10,6 +10,7 @@ using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Branding;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
@@ -207,6 +208,8 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
+app.MapBrandingEndpoints();
+_ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();
 public partial class Program;

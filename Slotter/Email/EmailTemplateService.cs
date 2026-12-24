@@ -28,6 +28,7 @@ public enum EmailTemplateIssueCode
     TooLong,
     UnknownPlaceholder,
     MissingPlaceholder,
+    BodyOnlyPlaceholder,
 }
 
 /// <summary>A validation error; <paramref name="Placeholder"/> names the placeholder for placeholder errors.</summary>
@@ -78,7 +79,7 @@ public sealed class EmailTemplateService(
 
     /// <summary>Example values of the placeholders of <paramref name="type"/> in <paramref name="culture"/>, for the preview.</summary>
     public IReadOnlyDictionary<string, string> GetExamples(string type, string culture) =>
-        InCulture(culture, () => EmailPlaceholders.For(type).ToDictionary(p => p.Name, p => localizer[$"EmailPlaceholder_{p.Name}_Example"].Value));
+        InCulture(culture, () => EmailPlaceholders.For(type).Where(p => !EmailPlaceholders.IsBranding(p.Name)).ToDictionary(p => p.Name, p => localizer[$"EmailPlaceholder_{p.Name}_Example"].Value));
 
     /// <summary>The customized template, else the default.</summary>
     public async Task<EmailTemplateContent> GetAsync(string type, string culture, CancellationToken ct = default)
@@ -120,6 +121,9 @@ public sealed class EmailTemplateService(
             issues.AddRange(EmailHtml.PlaceholdersIn(text, html: field == EmailTemplateFields.Body).Where(p => offered.All(o => o.Name != p))
                 .Select(p => new EmailTemplateIssue(EmailTemplateIssueCode.UnknownPlaceholder, field, p)));
         }
+
+        issues.AddRange(EmailHtml.PlaceholdersIn(normalized.Subject, html: false).Where(p => offered.Any(o => o.Name == p && o.BodyOnly))
+            .Select(p => new EmailTemplateIssue(EmailTemplateIssueCode.BodyOnlyPlaceholder, EmailTemplateFields.Subject, p)));
 
         var used = EmailHtml.PlaceholdersIn(normalized.Subject, html: false).Concat(EmailHtml.PlaceholdersIn(normalized.BodyHtml)).ToHashSet();
         issues.AddRange(offered.Where(p => p.Required && !used.Contains(p.Name))

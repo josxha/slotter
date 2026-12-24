@@ -7,12 +7,18 @@ Sends email over SMTP for all Slotter features, configured by the operator, and 
 ## Requirements
 
 ### Requirement: SMTP configuration
-The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` "Slotter", `TimeoutSeconds` 30.
+The system SHALL read email settings from configuration section `Email`: `Enabled`, `Host`, `Port`, `Security`, `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. The system SHALL authenticate only when `UserName` is set. Defaults: `Enabled` false, `Port` 587, `Security` `StartTls`, `FromName` the instance name (`App:Name`), `TimeoutSeconds` 30.
 
 #### Scenario: No authentication
 - **GIVEN** `Email:UserName` is empty
 - **WHEN** an email is sent
 - **THEN** the system does not authenticate
+
+#### Scenario: Sender name from the instance name
+- **GIVEN** `App:Name` is "Lab booking"
+- **AND** `Email:FromName` is not set
+- **WHEN** an email is sent
+- **THEN** the sender name is "Lab booking"
 
 ### Requirement: Connection security
 `Email:Security` SHALL accept `None` (plain SMTP), `StartTls` (upgrade with STARTTLS, fail if the server does not offer it) and `Ssl` (TLS from connect, implicit TLS).

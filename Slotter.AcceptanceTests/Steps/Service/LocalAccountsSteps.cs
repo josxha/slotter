@@ -107,6 +107,24 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
 
     // --- Sign-in ---
 
+    // --- Authenticator app ---
+
+    [When(@"^local user ""(\w+)"" opens `(/account/manage/enable-authenticator)`$")]
+    public async Task OpensAuthenticatorPage(string userName, string path)
+    {
+        await SignedInAsync(userName);
+        _page = await _account.GetStringAsync(path);
+    }
+
+    /// <summary>The key is offered as <c>otpauth://totp/{issuer}:{email}?…&amp;issuer={issuer}</c> for the QR code.</summary>
+    [Then(@"^the offered key names ""([^""]+)"" as issuer$")]
+    public void OfferedKeyIssuer(string issuer)
+    {
+        var encoded = Uri.EscapeDataString(issuer);
+        Assert.Contains($"data-url=\"otpauth://totp/{encoded}:", _page);
+        Assert.Contains($"&amp;issuer={encoded}&amp;", _page);
+    }
+
     [Given(@"^the local account ""(\w+)"" with email ""([^""]+)""$")]
     public Task LocalAccount(string userName, string email) => UserAsync(userName);
 

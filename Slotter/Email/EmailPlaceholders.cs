@@ -1,8 +1,10 @@
 namespace Slotter.Email;
 
 /// <summary>A placeholder <c>{Name}</c> of an email template. Description and example value come from resx
-/// <c>EmailPlaceholder_{Name}</c> and <c>EmailPlaceholder_{Name}_Example</c>.</summary>
-public sealed record EmailPlaceholder(string Name, bool Required = false)
+/// <c>EmailPlaceholder_{Name}</c> and <c>EmailPlaceholder_{Name}_Example</c>; <see cref="EmailPlaceholders.ProductName"/> and
+/// <see cref="EmailPlaceholders.Logo"/> are filled by the renderer from the branding settings.
+/// <paramref name="BodyOnly"/> placeholders are not allowed in the subject.</summary>
+public sealed record EmailPlaceholder(string Name, bool Required = false, bool BodyOnly = false)
 {
     public string Token => $"{{{Name}}}";
 }
@@ -12,6 +14,7 @@ public static class EmailPlaceholders
 {
     public const string RecipientName = "RecipientName";
     public const string ProductName = "ProductName";
+    public const string Logo = "Logo";
     public const string UserName = "UserName";
     public const string Code = "Code";
     public const string Interval = "Interval";
@@ -46,8 +49,11 @@ public static class EmailPlaceholders
             _ when GroupOf(type) == "Events" => [new(EventName), new(Interval), new(Details)],
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown email type."),
         };
-        return [new(RecipientName), new(ProductName), .. own];
+        return [new(RecipientName), new(ProductName), new(Logo, BodyOnly: true), .. own];
     }
+
+    /// <summary>Placeholders whose values come from the branding settings, not from the email or its examples.</summary>
+    public static bool IsBranding(string name) => name is ProductName or Logo;
 
     public static string? GroupOf(string type) => Groups.FirstOrDefault(g => g.Types.Contains(type)).Key;
 

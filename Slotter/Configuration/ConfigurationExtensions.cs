@@ -62,6 +62,8 @@ public static class ConfigurationExtensions
             .Validate(o => CurrencyFormat.IsKnown(o.Currency), "App:Currency must be a known ISO 4217 currency code, e.g. EUR.")
             .Validate(o => !string.IsNullOrWhiteSpace(o.Name), "App:Name must not be empty.")
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AppOptions>, AppOptionsValidator>(); // logo, tab icon and primary colour, naming each key
+        services.AddSingleton<Slotter.Branding.BrandingAssets>();
 
         services.AddOptions<AccountOptions>()
             .Bind(configuration.GetSection(AccountOptions.SectionName))

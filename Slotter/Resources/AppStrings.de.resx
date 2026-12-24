@@ -238,7 +238,7 @@
     <value>Wiederherstellungscodes für die Zwei-Faktor-Authentifizierung (2FA) erstellen</value>
   </data>
   <data name="Home_Heading" xml:space="preserve">
-    <value>Willkommen bei Slotter</value>
+    <value>Willkommen bei {0}</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
     <value>Ressourcen buchen, freie Zeiten sehen und dich für Veranstaltungen anmelden.</value>
@@ -4576,7 +4576,7 @@ Sichtbar: {Visible}</value>
     <value>Die Sicherungsdatei ist beschädigt.</value>
   </data>
   <data name="Backups_Err_NewerFormat" xml:space="preserve">
-    <value>Die Sicherung hat Formatversion {0}; dieses Slotter unterstützt Version {1} oder älter. Aktualisiere Slotter zuerst.</value>
+    <value>Die Sicherung hat Formatversion {0}; diese Version unterstützt Formatversion {1} oder älter. Aktualisiere zuerst.</value>
   </data>
   <data name="Backups_Err_WrongPassword" xml:space="preserve">
     <value>Falsches Passwort oder beschädigte Datei.</value>
@@ -4747,7 +4747,7 @@ Sichtbar: {Visible}</value>
     <value>E-Mail-Vorlagen verwalten</value>
   </data>
   <data name="Permission_ManageEmailTemplates_Description" xml:space="preserve">
-    <value>Texte der E-Mails ändern und zurücksetzen, die Slotter versendet.</value>
+    <value>Texte der E-Mails ändern und zurücksetzen, die dieses System versendet.</value>
   </data>
   <data name="Nav_EmailTemplates" xml:space="preserve">
     <value>E-Mail-Vorlagen</value>
@@ -4900,10 +4900,7 @@ Sichtbar: {Visible}</value>
     <value>Erika Mustermann</value>
   </data>
   <data name="EmailPlaceholder_ProductName" xml:space="preserve">
-    <value>Name der Anwendung</value>
-  </data>
-  <data name="EmailPlaceholder_ProductName_Example" xml:space="preserve">
-    <value>Slotter</value>
+    <value>Name dieser Instanz</value>
   </data>
   <data name="EmailPlaceholder_UserName" xml:space="preserve">
     <value>Benutzername des Kontos</value>
@@ -4961,7 +4958,7 @@ Gesamt: 12,00</value>
     <value>E-Mail-Vorlagen</value>
   </data>
   <data name="EmailTemplates_Help" xml:space="preserve">
-    <value>Texte der E-Mails, die Slotter versendet. Jede E-Mail hat eine Vorlage pro Sprache. Eine angepasste Vorlage ersetzt den Standard.</value>
+    <value>Texte der E-Mails, die dieses System versendet. Jede E-Mail hat eine Vorlage pro Sprache. Eine angepasste Vorlage ersetzt den Standard.</value>
   </data>
   <data name="EmailTemplates_EmailDisabled" xml:space="preserve">
     <value>Der E-Mail-Versand ist ausgeschaltet, es werden keine E-Mails gesendet. Vorlagen lassen sich trotzdem bearbeiten.</value>
@@ -5166,5 +5163,14 @@ Gesamt: 12,00</value>
   </data>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
+  </data>
+  <data name="EmailPlaceholder_Logo" xml:space="preserve">
+    <value>Logo (nur im Text)</value>
+  </data>
+  <data name="Layout_LogoAltCustom" xml:space="preserve">
+    <value>Logo von {0}</value>
+  </data>
+  <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
+    <value>{0} ist nur im Text erlaubt.</value>
   </data>
 </root>
