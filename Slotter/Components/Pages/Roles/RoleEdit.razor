@@ -162,6 +162,13 @@ else if (loaded)
         held = await Service.ActorPermissionsAsync((await AuthState).User);
         manageRoles = await Service.CanManageRolesAsync((await AuthState).User);
         copyLeftOut = false;
+        if (Id is null && !manageRoles)
+        {
+            // Creating and copying roles needs "Manage roles"; holders of "Manage role members" only reach the page by URL.
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+            return;
+        }
+
         if (Id is null)
         {
             name = savedName = "";

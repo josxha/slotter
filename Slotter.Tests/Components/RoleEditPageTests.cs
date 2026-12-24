@@ -121,6 +121,19 @@ public sealed class RoleEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Member_manager_cannot_open_the_new_role_form()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        await SignInAsync("members-only", Permissions.ManageRoleMembers, Permissions.BookResources);
+
+        Navigation.NavigateTo($"roles/new?copy={id}");
+
+        var page = RenderPage<RoleEdit>(p => p.Add(x => x.Id, (string?)null));
+
+        page.WaitForAssertion(() => Assert.EndsWith("/account/access-denied", Navigation.Uri));
+    }
+
+    [Fact]
     public async Task Role_manager_without_member_permission_sees_members_only()
     {
         var id = await RoleAsync("Staff", Permissions.BookResources);

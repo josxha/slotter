@@ -961,7 +961,7 @@
     <value>Rollen verwalten</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Rollen anlegen, bearbeiten und löschen und Berechtigungen zuweisen. Inhaber können sich jede Berechtigung geben. Mitglieder verwaltet „Mitglieder von Rollen verwalten“.</value>
+    <value>Rollen anlegen, bearbeiten und löschen und Berechtigungen zuweisen. Nur eigene Berechtigungen können zugewiesen werden. Mitglieder verwaltet „Mitglieder von Rollen verwalten“.</value>
   </data>
   <data name="Permission_ManageRoleMembers" xml:space="preserve">
     <value>Mitglieder von Rollen verwalten</value>
@@ -2006,7 +2006,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Rollen</value>
   </data>
   <data name="User_Form_RolesHint" xml:space="preserve">
-    <value>Rollen mit Berechtigungen, die Sie nicht haben, und Rollen von Geräten, die Sie selbst nicht haben, können nicht geändert werden.</value>
+    <value>Rollen mit Berechtigungen, die Sie nicht haben, können nicht geändert werden.</value>
   </data>
   <data name="User_Form_Save" xml:space="preserve">
     <value>Speichern</value>
@@ -2117,7 +2117,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Dieses Konto oder diese Rolle hat Berechtigungen, die Sie nicht haben.</value>
   </data>
   <data name="User_Err_RolesNotPermitted" xml:space="preserve">
-    <value>Zum Ändern von Rollen ist die Berechtigung „Rollen verwalten“ nötig.</value>
+    <value>Zum Ändern von Rollen ist die Berechtigung „Mitglieder von Rollen verwalten“ nötig.</value>
   </data>
   <data name="User_Err_LastAdministrator" xml:space="preserve">
     <value>Der letzte aktive Administrator kann nicht deaktiviert oder gelöscht werden.</value>

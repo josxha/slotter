@@ -961,7 +961,7 @@
     <value>Manage roles</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Create, edit and delete roles and assign permissions. Holders can grant themselves any permission. Members are managed with "Manage role members".</value>
+    <value>Create, edit and delete roles and assign permissions. Only permissions you hold can be assigned. Members are managed with "Manage role members".</value>
   </data>
   <data name="Permission_ManageRoleMembers" xml:space="preserve">
     <value>Manage role members</value>
@@ -2006,7 +2006,7 @@ If it was not you, you can ignore this email.</value>
     <value>Roles</value>
   </data>
   <data name="User_Form_RolesHint" xml:space="preserve">
-    <value>Roles with permissions you do not hold, and roles of devices you do not hold yourself, cannot be changed.</value>
+    <value>Roles with permissions you do not hold cannot be changed.</value>
   </data>
   <data name="User_Form_Save" xml:space="preserve">
     <value>Save</value>
@@ -2117,7 +2117,7 @@ If it was not you, you can ignore this email.</value>
     <value>This account or role has permissions you do not hold.</value>
   </data>
   <data name="User_Err_RolesNotPermitted" xml:space="preserve">
-    <value>Changing roles requires the permission to manage roles.</value>
+    <value>Changing roles requires the permission "Manage role members".</value>
   </data>
   <data name="User_Err_LastAdministrator" xml:space="preserve">
     <value>The last active administrator cannot be deactivated or deleted.</value>

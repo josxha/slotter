@@ -47,7 +47,7 @@ public sealed class RoleMemberPermissionTests : BookingTestBase
         Assert.Equal([RoleIssueCodes.NotPermitted], (await roles.DeleteAsync(ben, plotter)).Errors);
         Assert.NotEmpty(await roles.GetAllAsync(ben));
 
-        // The user form names the reason.
+        // The user form assigns the device role.
         var created = await Scope.ServiceProvider.GetRequiredService<UserAdminService>()
             .CreateAsync(ben, new UserInput { UserName = "new", Email = "new@example.org", RoleIds = [plotter] }, "Secret-123");
         Assert.True(created.Succeeded);

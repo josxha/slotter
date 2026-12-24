@@ -20,6 +20,9 @@ public sealed class PageAccessTests : IDisposable
             builder.AddPolicy(permission, p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, permission));
         }
 
+        // Policies of several permissions: any of them, as PermissionRequirement does in the app.
+        builder.AddPolicy(Permissions.ManageOrRestoreBackups,
+            p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.ManageBackups, Permissions.RestoreBackups));
         builder.AddPolicy(Permissions.ManageRolesOrMembers,
             p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.ManageRoles, Permissions.ManageRoleMembers));
 

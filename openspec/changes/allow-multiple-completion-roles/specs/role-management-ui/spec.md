@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Role list
-Users with "Manage roles" or "Manage role members" SHALL see `/roles` listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
+Users with "Manage roles" or "Manage role members" SHALL see the navigation entry "Roles" and `/roles` listing all roles sorted by name, with `Administrator` first, showing name, number of members and the names of the role's permissions.
 
 #### Scenario: List roles
 - **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
@@ -67,3 +67,26 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **GIVEN** `Administrator` has one member
 - **WHEN** the user tries to remove that member
 - **THEN** the rejection message is shown and the member remains
+
+### Requirement: Navigation categories
+The navigation SHALL show all entries on the top level, without submenus. Entries for daily work SHALL come first without a heading. Management entries SHALL follow under the headings "Resources" (resources, resource groups, options, opening hours), "Users and roles" (users, roles) and "System" (announcements, event log, data cleanup). Each entry SHALL be shown only to users who may open its page; a heading SHALL be hidden when none of its entries is shown.
+
+#### Scenario: Permission-filtered menu
+- **GIVEN** a user who holds only "Manage opening hours"
+- **WHEN** the user opens `/`
+- **THEN** the opening hours entry is shown and the roles entry is not
+
+#### Scenario: No management permission
+- **GIVEN** a user who holds no permission
+- **WHEN** the user opens `/`
+- **THEN** no category heading is shown
+
+#### Scenario: Entries without opening a group
+- **GIVEN** a user who holds "Manage roles"
+- **WHEN** the user opens `/`
+- **THEN** the "Roles" entry is shown under the heading "Users and roles"
+
+#### Scenario: Roles entry for member managers
+- **GIVEN** a user who holds only "Manage role members"
+- **WHEN** the user opens `/`
+- **THEN** the "Roles" entry is shown under the heading "Users and roles"

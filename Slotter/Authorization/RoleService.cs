@@ -421,10 +421,6 @@ public sealed class RoleService(
             ? await permissionStore.GetPermissionsAsync(userId, ct)
             : new HashSet<string>();
 
-    /// <summary>True if the acting user may add or remove members of the role: they hold "Manage role members" and all of its permissions.</summary>
-    public async Task<bool> CanChangeMembersAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default) =>
-        await MemberChangeIssueAsync(actor, roleId, ct) is null;
-
     /// <summary>
     /// Why the acting user may not add or remove members of the role (<see cref="RoleIssueCodes"/>), or null if they may.
     /// </summary>

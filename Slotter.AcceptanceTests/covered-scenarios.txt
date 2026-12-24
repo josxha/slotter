@@ -824,6 +824,7 @@ role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
 role-management-ui: Role in use
+role-management-ui: Roles entry for member managers
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
