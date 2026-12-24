@@ -6,7 +6,7 @@
 
 ## 2. Feed
 
-- [ ] 2.1 `ICalendarWriter`: calendar header, `VEVENT` fields, escaping, UTF-8-aware folding at 75 octets, CRLF; verified by `ICalendarWriterTests` (escaping, folding with multi-byte characters, UTC times).
+- [ ] 2.1 Add package `Ical.Net` (latest stable 5.2.x) and `CalendarFeedWriter` mapping items to calendar entries with the header properties from design.md; verified by `CalendarFeedWriterTests` (parses the output back with Ical.Net: fields, UTC times, special characters in names).
 - [ ] 2.2 Extract the agenda's own-item filters from `HomeService` into a shared query helper used by home page and feed; verified by existing `HomeServiceTests`.
 - [ ] 2.3 `CalendarFeedService`: create, reset, turn off (with event log entries and resx templates en/de), get link, get feed items (own bookings, registered or responsible events once, 30-day period, cancelled left out, deactivated account → null, option off → null); verified by `CalendarFeedServiceTests`.
 - [ ] 2.4 Endpoint `GET /calendar/{token}.ics` (anonymous, 404 without body, headers from design.md, absolute links and UID host from `App:PublicUrl`); verified by `CalendarFeedEndpointTests` with `SlotterWebFactory`.
@@ -24,7 +24,7 @@
 
 - [ ] 5.1 Feature page `docs/features/calendar-subscription.md` with screenshot; README feature list, `docs/index.md` card, `docs/features/index.md` table.
 - [ ] 5.2 `docs/get-started/configuration.md`: table for `CalendarFeeds`; `docs/get-started/privacy.md`: subscription token and feed content.
-- [ ] 5.3 Decision log entry (own iCalendar writer, plain-text token); `zensical build --strict` passes.
+- [ ] 5.3 Decision log entry (Ical.Net for the feed, plain-text token); `zensical build --strict` passes.
 
 ## Workflow follow-up
 
