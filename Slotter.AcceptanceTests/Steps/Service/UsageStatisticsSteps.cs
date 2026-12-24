@@ -163,6 +163,9 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
     [Then(@"^the request is rejected because the from date is after the to date$")]
     public void InvalidPeriod() => Assert.Equal(StatisticsProblem.InvalidPeriod, _result!.Problem);
 
+    [Then(@"^the request is rejected because the period is longer than 10 years$")]
+    public void PeriodTooLong() => Assert.Equal(StatisticsProblem.PeriodTooLong, _result!.Problem);
+
     // --- Measures ---
 
     [Then(@"^""([^""]+)"" has (\d+) bookings?$")]

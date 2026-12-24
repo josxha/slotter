@@ -89,7 +89,7 @@
 
 @if (periodProblem is not null)
 {
-    <MudAlert Severity="Severity.Error" data-testid="statistics-invalid-period">@L["Statistics_InvalidPeriod"]</MudAlert>
+    <MudAlert Severity="Severity.Error" data-testid="statistics-invalid-period">@(periodProblem == StatisticsProblem.PeriodTooLong ? L["Statistics_PeriodTooLong"] : L["Statistics_InvalidPeriod"])</MudAlert>
 }
 else if (stats is not null)
 {
@@ -203,7 +203,7 @@ else if (stats is not null)
 
         var user = (await AuthState!).User;
         var result = await Service.GetAsync(user, Query(), CultureInfo.CurrentUICulture);
-        periodProblem = result.Problem == StatisticsProblem.InvalidPeriod ? result.Problem : null;
+        periodProblem = result.Problem is StatisticsProblem.InvalidPeriod or StatisticsProblem.PeriodTooLong ? result.Problem : null;
         stats = result.Value;
         if (stats is not null)
         {

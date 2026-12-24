@@ -17,6 +17,9 @@ public enum StatisticsProblem
     /// <summary>The from date is after the to date.</summary>
     InvalidPeriod,
 
+    /// <summary>The period is longer than <see cref="UsageStatisticsService.MaxDays"/> days.</summary>
+    PeriodTooLong,
+
 }
 
 public sealed record StatisticsResult(UsageStatistics? Value, StatisticsProblem? Problem = null)
@@ -49,6 +52,9 @@ public sealed class UsageStatisticsService(
     IOptionsMonitor<BookingsOptions> bookingOptions,
     IOptions<UserAttributeOptions> userAttributes)
 {
+    /// <summary>Longest period in days (10 years).</summary>
+    public const int MaxDays = 3653;
+
     /// <summary>Periods must end before this year.</summary>
     private const int LastYear = 9999;
 
@@ -117,6 +123,11 @@ public sealed class UsageStatisticsService(
         if (from > to || to.Year >= LastYear)
         {
             return (StatisticsProblem.InvalidPeriod, null);
+        }
+
+        if (to.DayNumber - from.DayNumber + 1 > MaxDays)
+        {
+            return (StatisticsProblem.PeriodTooLong, null);
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);

@@ -5419,4 +5419,7 @@ Total: 12.00</value>
   <data name="Statistics_NotPaid" xml:space="preserve">
     <value>Not paid</value>
   </data>
+  <data name="Statistics_PeriodTooLong" xml:space="preserve">
+    <value>The period must not be longer than 10 years</value>
+  </data>
 </root>

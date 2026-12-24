@@ -116,6 +116,17 @@ public sealed class StatisticsPageTests : PageTestContext
     }
 
     [Fact]
+    public void Too_long_period_shows_a_message()
+    {
+        Navigation.NavigateTo("statistics?from=2010-01-01&to=2027-01-01");
+
+        var page = RenderPage<StatisticsPage>();
+
+        page.WaitForAssertion(() => Assert.Equal("The period must not be longer than 10 years",
+            page.Find("[data-testid='statistics-invalid-period']").TextContent.Trim()));
+    }
+
+    [Fact]
     public void No_bookings_message_instead_of_charts()
     {
         var page = RenderPage<StatisticsPage>();

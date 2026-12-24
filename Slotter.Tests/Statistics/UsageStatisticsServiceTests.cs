@@ -68,6 +68,9 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         Assert.Equal((new DateOnly(2026, 11, 25), new DateOnly(2026, 12, 24)), (stats.From, stats.To));
         Assert.Equal(StatisticsProblem.InvalidPeriod, invalid.Problem);
         Assert.Equal(StatisticsProblem.InvalidPeriod, (await _statistics.GetAsync(Admin, new StatisticsQuery(null, DateOnly.MaxValue), En)).Problem);
+        Assert.Equal(StatisticsProblem.PeriodTooLong,
+            (await _statistics.GetAsync(Admin, new StatisticsQuery(new DateOnly(2016, 12, 23), new DateOnly(2026, 12, 24)), En)).Problem);
+        Assert.True((await _statistics.GetAsync(Admin, new StatisticsQuery(new DateOnly(2016, 12, 24), new DateOnly(2026, 12, 24)), En)).Succeeded);
     }
 
     [Fact]

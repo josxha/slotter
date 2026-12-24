@@ -971,6 +971,7 @@ usage-statistics: Filter by department
 usage-statistics: Group sum
 usage-statistics: Hours and revenue
 usage-statistics: Invalid period
+usage-statistics: Period too long
 usage-statistics: Resource without booking access
 usage-statistics: Unused resource
 usage-statistics: User attribute

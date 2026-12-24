@@ -38,7 +38,7 @@ Statistics SHALL count bookings that are not cancelled and whose start lies in t
 - **THEN** "Laser cutter" has 0 bookings
 
 ### Requirement: Period
-The period SHALL be given as from and to date, both inclusive, in the installation's local time zone. The from date SHALL NOT be after the to date. Without input the period SHALL be the 30 days that end today.
+The period SHALL be given as from and to date, both inclusive, in the installation's local time zone. The from date SHALL NOT be after the to date. The period SHALL NOT be longer than 10 years (3653 days). Without input the period SHALL be the 30 days that end today.
 
 #### Scenario: Default period
 - **GIVEN** today is 2026-12-24
@@ -48,6 +48,10 @@ The period SHALL be given as from and to date, both inclusive, in the installati
 #### Scenario: Invalid period
 - **WHEN** statistics are requested from 2026-12-10 to 2026-12-01
 - **THEN** the request is rejected because the from date is after the to date
+
+#### Scenario: Period too long
+- **WHEN** statistics are requested from 2010-01-01 to 2026-12-24
+- **THEN** the request is rejected because the period is longer than 10 years
 
 ### Requirement: Measures per resource
 For each resource the statistics SHALL give the number of counted bookings, the booked hours (sum of durations) and the revenue (sum of booking totals at the prices stored with the booking). Revenue SHALL NOT depend on the payment status. Resources without counted bookings SHALL appear with zeros.
