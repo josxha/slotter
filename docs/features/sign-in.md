@@ -26,7 +26,7 @@ An email address belongs to at most one account, across all sign-in methods.
 
 ## Legal notice, privacy policy and terms of use
 
-Operators can publish a legal notice, a privacy policy and terms of use. They are linked in the account menu on every page and on the sign-in and registration pages. If terms of use or a privacy policy are set, a new account accepts the terms and confirms the privacy policy with checkboxes before it is created: when registering, and on the first sign-in with LDAP or an organization account. Existing accounts are not asked.
+Operators can publish a legal notice, a privacy policy and terms of use. They are linked in the account menu on every page and on the sign-in and registration pages. If terms of use or a privacy policy are set, a new account accepts the terms and confirms the privacy policy with checkboxes before it is created: when registering, when setting the password from an invitation, and on the first sign-in with LDAP or an organization account. Existing accounts are not asked.
 
 ## First administrator
 

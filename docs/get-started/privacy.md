@@ -65,5 +65,5 @@ These points are hints for German operators; check them for your installation.
 - Legal notice: publicly reachable services usually need one (§ 5 DDG). Configure its URL in `Legal:LegalNotice:Url`.
 - Cookies: Slotter only sets cookies that are strictly necessary for the service the user requested, which need no consent (§ 25 (2) no. 2 TDDDG). Inform users about them in the privacy policy.
 - Legal basis: account, bookings and registrations are typically needed to provide the service (Art. 6 (1) (b) GDPR) or, for employees and students, to perform their tasks; the event log and technical log serve security and traceability (Art. 6 (1) (f) GDPR). Public bodies may rely on their own laws.
-- Information duty (Art. 13 GDPR): accounts created by an administrator, and accounts that existed before the documents were configured, never see the checkboxes. Inform these users another way, e.g. in the invitation.
+- Information duty (Art. 13 GDPR): accounts that an administrator creates with a password, and accounts that existed before the documents were configured, never see the checkboxes. Inform these users another way. Invited users confirm when they set their password.
 - Retention: set `EventLog:RetentionDays`, run [data cleanup](../features/data-cleanup.md) regularly and choose a backup retention that matches your privacy policy.

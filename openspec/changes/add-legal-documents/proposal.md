@@ -9,7 +9,8 @@ Operators who run Slotter publicly often must show a legal notice, a privacy pol
 - The user menu lists the configured documents on every page, for visitors and signed-in users.
 - The sign-in and registration pages show the links on the page.
 - Registration of local accounts: with terms configured, an unchecked "I accept the terms of use" checkbox is required; with a privacy policy configured, an unchecked "I have read the privacy policy" checkbox is required. Both times are stored.
-- First LDAP or OIDC sign-in without an account: a confirmation page with the same checkboxes comes before the account is created. Existing accounts and administrator-created accounts are not asked.
+- First LDAP or OIDC sign-in without an account: a confirmation page with the same checkboxes comes before the account is created. Existing accounts are not asked.
+- Invitation by an administrator: setting the first password through the invitation link requires the same checkboxes. Accounts an administrator creates with a password, and password resets, are not asked.
 - The personal data download includes both times.
 - New docs page for operators: which personal data Slotter processes, for what, where, how long, who receives it, and which tools support data subject rights; written against the GDPR and German law (DDG, TDDDG). States that it is not legal advice.
 
@@ -24,6 +25,7 @@ Operators who run Slotter publicly often must show a legal notice, a privacy pol
 - `app-layout`: "User menu" lists the configured legal documents.
 - `ldap-sign-in`: new requirement "Legal documents on first sign-in"; "Account from the directory" waits for it.
 - `oidc-sign-in`: new requirement "Legal documents on first sign-in"; "Account creation on first sign-in" waits for it.
+- `user-management`: new requirement "Legal documents when accepting an invitation".
 - `local-accounts`: new requirements "Accept the terms of use at registration" and "Confirm the privacy policy at registration"; "Personal data" includes both times.
 
 ## Impact

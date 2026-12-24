@@ -17,9 +17,12 @@
 - [x] 3.4 LDAP first sign-in: pending sign-in cookie instead of creating the account when documents are configured; the cookie holds the verified entry; the confirmation page creates the account with both times and signs in. Verify: `LdapSignInTests` with the fake directory (no account before confirming, account with times after, existing account not asked, account created meanwhile → sign-in page, cancel ends the pending sign-in, expired cookie → sign-in page, tampered cookie rejected).
 - [x] 3.5 Personal data download contains both times. Verify: test of the download JSON.
 
+- [x] 3.6 Invitation: `UserAdminService` adds `invitation=true` to the link of accounts without password; `ResetPassword.razor` shows and requires the checkboxes for accounts without password and a valid token, stores both times. Verify: tests with `SlotterWebFactory` (no password without checkbox, times after, reset of an existing password not asked).
+
 ## 4. Acceptance tests
 
 - [x] 4.1 Bind the new scenarios of `legal-documents`, `app-layout`, `local-accounts`, `ldap-sign-in` (fake directory) and `oidc-sign-in` (test provider) (file settings through a temporary file) and list them in `covered-scenarios.txt`. Verify: run only these scenarios locally.
+- [x] 4.2 Bind the `user-management` invitation scenarios. Verify: run them locally.
 
 ## 5. Docs
 

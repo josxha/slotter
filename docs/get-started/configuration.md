@@ -21,7 +21,7 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 
 ## Legal
 
-Optional legal notice, privacy policy and terms of use. Each configured document appears in the user menu and on the sign-in and registration pages. With terms of use or a privacy policy configured, new accounts accept or confirm them before they are created: at registration and at the first LDAP or OIDC sign-in. The time of acceptance is stored with the account. What Slotter stores about users, for your privacy policy: [Privacy](privacy.md). Rules: [legal-documents](https://github.com/josxha/slotter/blob/main/openspec/changes/add-legal-documents/specs/legal-documents/spec.md).
+Optional legal notice, privacy policy and terms of use. Each configured document appears in the user menu and on the sign-in and registration pages. With terms of use or a privacy policy configured, new accounts accept or confirm them before they are created: at registration, when setting the password from an invitation, and at the first LDAP or OIDC sign-in. The time of acceptance is stored with the account. What Slotter stores about users, for your privacy policy: [Privacy](privacy.md). Rules: [legal-documents](https://github.com/josxha/slotter/blob/main/openspec/changes/add-legal-documents/specs/legal-documents/spec.md).
 
 | Key | Default | Meaning |
 |---|---|---|

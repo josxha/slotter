@@ -229,16 +229,63 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
     [Given(@"^""(\w+)"" was created with invitation$")]
     public Task CreatedWithInvitation(string userName) => CreatesWithInvitation(userName);
 
-    [When(@"^""(\w+)"" opens the invitation link and enters a valid password$")]
-    public async Task OpensInvitation(string userName)
+    /// <summary>Opens the set-password link of the email and fills a valid password; the caller submits.</summary>
+    private async Task<IPage> FillInvitationAsync(string userName)
     {
         var link = new Uri(Link(Assert.Single(driver.Server.Emails.Sent)));
         var page = await driver.GotoAsync(link.PathAndQuery);
         await page.Locator("input[name='Input.Email']").FillAsync($"{userName}@example.com");
         await page.Locator("input[name='Input.Password']").FillAsync(NewPassword);
         await page.Locator("input[name='Input.ConfirmPassword']").FillAsync(NewPassword);
+        return page;
+    }
+
+    private static async Task SubmitInvitationAsync(IPage page)
+    {
         await page.Locator("form button[type='submit']").ClickAsync();
         await Expect(page).Not.ToHaveURLAsync(new Regex("/account/reset-password(\\?|$)"));
+    }
+
+    [When(@"^""(\w+)"" opens the invitation link and enters a valid password$")]
+    public async Task OpensInvitation(string userName) => await SubmitInvitationAsync(await FillInvitationAsync(userName));
+
+    [When(@"^""(\w+)"" opens the invitation link, enters a valid password and accepts the terms of use$")]
+    public async Task OpensInvitationAndAccepts(string userName)
+    {
+        var page = await FillInvitationAsync(userName);
+        await page.GetByTestId("accept-terms").CheckAsync();
+        await SubmitInvitationAsync(page);
+    }
+
+    [When(@"^""(\w+)"" opens the invitation link and enters a valid password without accepting the terms of use$")]
+    public async Task OpensInvitationWithoutAccepting(string userName)
+    {
+        var page = await FillInvitationAsync(userName);
+        await page.Locator("form button[type='submit']").ClickAsync();
+        await Expect(page.GetByText(SlotterDriver.TextIn("en", "Legal_AcceptTerms_Required"))).ToBeVisibleAsync();
+    }
+
+    [Then(@"^""(\w+)"" has no password and the checkbox shows an error$")]
+    public async Task NoPasswordCheckboxError(string userName)
+    {
+        Assert.Null((await FindAsync(userName))!.PasswordHash);
+        await Expect((await driver.PageAsync()).GetByText(SlotterDriver.TextIn("en", "Legal_AcceptTerms_Required"))).ToBeVisibleAsync();
+    }
+
+    [Then(@"^""(\w+)"" can sign in with that password and the time of acceptance is stored$")]
+    public async Task CanSignInAndAccepted(string userName)
+    {
+        Assert.True(await CanSignInAsync(userName, NewPassword));
+        Assert.Equal(driver.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, (await FindAsync(userName))!.TermsAcceptedAt);
+    }
+
+    [Then(@"^the set-password page shows no terms of use checkbox$")]
+    public async Task NoCheckboxOnSetPassword()
+    {
+        Assert.True(Last.Succeeded);
+        var page = await driver.GotoAsync(new Uri(Link(Assert.Single(driver.Server.Emails.Sent))).PathAndQuery);
+        await Expect(page.Locator("input[name='Input.Password']")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("accept-terms")).ToHaveCountAsync(0);
     }
 
     [Then(@"^""(\w+)"" can sign in with that password$")]

@@ -885,10 +885,13 @@ user-management: Edit own account
 user-management: Email of an administrator
 user-management: Existing local account deleted
 user-management: Full permissions without Administrator
+user-management: Invitation with accepted terms
+user-management: Invitation without accepting
 user-management: LDAP account
 user-management: Missing permission
 user-management: Own account deleted
 user-management: Participant fails
+user-management: Password reset is not asked
 user-management: Reactivate
 user-management: Remembered session
 user-management: Send set-password email

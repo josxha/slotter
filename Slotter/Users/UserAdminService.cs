@@ -644,6 +644,12 @@ public sealed class UserAdminService(
     {
         var token = await users.GeneratePasswordResetTokenAsync(user);
         var link = "account/reset-password?code=" + WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        if (!await users.HasPasswordAsync(user))
+        {
+            // First password: the page asks for the legal documents (legal-documents).
+            link += "&invitation=true";
+        }
+
         return await services.GetRequiredService<IAccountEmailSender>().SendInvitationAsync(user, user.Email!, link, ct);
     }
 
