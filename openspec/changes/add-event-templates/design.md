@@ -26,6 +26,10 @@ Extract the period-free field checks of `EventService` (name, description, place
 `/events/new?template={id}` fills the event form from the template like `?copy=` does from an event: end = start + duration, empty responsible user = current user. `EventService.SaveAsync` gets no template parameter, so completion roles, responsible user and resource use are checked as for every new event.
 Alternative: a server-side "create from template" operation. Rejected: no rule differs from a normal create.
 
+### Choosing a template
+
+"New event" opens a dialog with one card for an empty event and one card per template (name, duration, resources) and a search field. A dropdown menu does not show details and becomes long with many templates. Each card is a link to `events/new` or `events/new?template=<id>`.
+
 ### Deletions
 Resource deletion, role deletion and the user deletion participant remove the references from template child tables (`ON DELETE CASCADE` for resources and roles, `SET NULL` for the responsible user). No event log entry per template.
 

@@ -5231,10 +5231,7 @@ Total: 12.00</value>
     <value>Save as template</value>
   </data>
   <data name="Event_New_Empty" xml:space="preserve">
-    <value>Empty event</value>
-  </data>
-  <data name="Event_New_FromTemplate" xml:space="preserve">
-    <value>From template</value>
+    <value>Start empty</value>
   </data>
   <data name="EventTemplate_NotFound" xml:space="preserve">
     <value>Event template not found.</value>
@@ -5247,5 +5244,14 @@ Total: 12.00</value>
   </data>
   <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
     <value>{0} can only be used in the body.</value>
+  </data>
+  <data name="Event_New_Empty_Help" xml:space="preserve">
+    <value>Fill in all fields yourself.</value>
+  </data>
+  <data name="EventTemplate_Search" xml:space="preserve">
+    <value>Search templates</value>
+  </data>
+  <data name="EventTemplate_NoMatch" xml:space="preserve">
+    <value>No template matches the search.</value>
   </data>
 </root>

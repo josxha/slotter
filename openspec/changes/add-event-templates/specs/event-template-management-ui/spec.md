@@ -50,7 +50,7 @@ For holders of "Manage event templates" the event page SHALL offer "Save as temp
 - **THEN** a template "Laser cutter introduction" with duration 90 minutes and the same question exists
 
 ### Requirement: New event from a template
-If templates exist, "New event" SHALL offer to start empty or from a template, listing the templates by name. Choosing a template SHALL open the event form filled from it (see event-templates, "Create an event from a template"), with the start an empty new event gets and the end after the template's duration.
+If templates exist, "New event" SHALL offer to start empty or from a template. The choice SHALL show each template's name, duration and resources and SHALL be searchable by name and resource. Choosing a template SHALL open the event form filled from it (see event-templates, "Create an event from a template"), with the start an empty new event gets and the end after the template's duration.
 
 #### Scenario: Choose a template
 - **GIVEN** the template "Laser cutter introduction" with duration 90 minutes

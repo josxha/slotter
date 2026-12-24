@@ -293,10 +293,30 @@ public sealed class EventTemplatePagesTests : PageTestContext
 
         var page = RenderPage<EventsPage>();
         page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")));
-        await page.InvokeAsync(() => page.Find("[data-testid='new-event'] button").ClickAsync(new()));
+        await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
 
-        var popovers = Popovers!;
-        popovers.WaitForAssertion(() => Assert.Single(popovers.FindAll($"a[href='events/new?template={id}']")));
-        Assert.Single(popovers.FindAll("a[href='events/new']"));
+        var dialogs = Dialogs!;
+        dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindAll($"a[href='events/new?template={id}']")));
+        Assert.Single(dialogs.FindAll("a[href='events/new']"));
+        Assert.Contains("90 minutes", dialogs.Find("[data-testid='new-event-template']").TextContent);
+    }
+
+    [Fact]
+    public async Task New_event_dialog_searches_the_templates()
+    {
+        await TemplateAsync("Laser cutter introduction");
+        await TemplateAsync("Soldering course");
+
+        var page = RenderPage<EventsPage>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")));
+        await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
+
+        var dialogs = Dialogs!;
+        dialogs.WaitForAssertion(() => Assert.Equal(2, dialogs.FindAll("[data-testid='new-event-template']").Count));
+        await dialogs.InvokeAsync(() => dialogs.Find("input[data-testid='template-search']").InputAsync(new() { Value = "solder" }));
+        dialogs.WaitForAssertion(() => Assert.Contains("Soldering course", Assert.Single(dialogs.FindAll("[data-testid='new-event-template']")).TextContent));
+        await dialogs.InvokeAsync(() => dialogs.Find("input[data-testid='template-search']").InputAsync(new() { Value = "xyz" }));
+        dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindAll("[data-testid='no-template-match']")));
+        Assert.Single(dialogs.FindAll("a[href='events/new']"));
     }
 }

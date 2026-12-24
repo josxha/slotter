@@ -5231,10 +5231,7 @@ Gesamt: 12,00</value>
     <value>Als Vorlage speichern</value>
   </data>
   <data name="Event_New_Empty" xml:space="preserve">
-    <value>Leere Veranstaltung</value>
-  </data>
-  <data name="Event_New_FromTemplate" xml:space="preserve">
-    <value>Aus Vorlage</value>
+    <value>Leer starten</value>
   </data>
   <data name="EventTemplate_NotFound" xml:space="preserve">
     <value>Veranstaltungsvorlage nicht gefunden.</value>
@@ -5247,5 +5244,14 @@ Gesamt: 12,00</value>
   </data>
   <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
     <value>{0} ist nur im Text erlaubt.</value>
+  </data>
+  <data name="Event_New_Empty_Help" xml:space="preserve">
+    <value>Alle Felder selbst ausfüllen.</value>
+  </data>
+  <data name="EventTemplate_Search" xml:space="preserve">
+    <value>Vorlagen durchsuchen</value>
+  </data>
+  <data name="EventTemplate_NoMatch" xml:space="preserve">
+    <value>Keine Vorlage passt zur Suche.</value>
   </data>
 </root>

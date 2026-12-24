@@ -167,8 +167,8 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     {
         await driver.ActAsync();
         var page = await driver.GotoAsync("/events");
-        await page.GetByTestId("new-event").GetByRole(AriaRole.Button).ClickAsync();
-        await page.GetByRole(AriaRole.Menuitem, new() { Name = name, Exact = true }).ClickAsync();
+        await page.GetByTestId("new-event").ClickAsync();
+        await page.GetByTestId("new-event-template").Filter(new() { HasText = name }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/events/new\\?template=\\d+"));
         await Expect(NameField(page)).ToHaveValueAsync(name);
         await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", WeekDay(day, time));
