@@ -78,7 +78,7 @@ public sealed class AnnouncementEmailSender(
             var to = EmailRecipient.For(user, user.Email!);
             var values = new Dictionary<string, string>
             {
-                ["UserName"] = to.DisplayName ?? user.UserName ?? user.Email!,
+                ["RecipientName"] = to.DisplayName ?? user.UserName ?? user.Email!,
                 ["Title"] = announcement.Title,
                 ["Text"] = announcement.Text,
                 ["Visible"] = AnnouncementText.Visible(announcement, localizer),

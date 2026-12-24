@@ -72,6 +72,27 @@ h1:focus {
     }
 }
 
+/* Email template editor (Radzen): MudBlazor's reset removes block margins; show paragraphs, headings, lists and quotes as an email client does. */
+.email-body-editor .rz-html-editor-content :is(p, h1, h2, h3, ul, ol, blockquote) {
+    margin: 0 0 0.75em;
+}
+
+.email-body-editor .rz-html-editor-content :is(ul, ol) {
+    padding-left: 1.5em;
+}
+
+.email-body-editor .rz-html-editor-content blockquote {
+    padding-left: 1em;
+    border-left: 3px solid var(--mud-palette-lines-default);
+}
+
+/* Email preview: MudBlazor has no component for an iframe; fill the width like the email client would. */
+.email-preview {
+    width: 100%;
+    min-height: 360px;
+    border: 0;
+}
+
 /* Legal documents are HTML rendered from the operator's Markdown files; MudBlazor components cannot style raw HTML. */
 .legal-document { max-width: 860px; line-height: 1.6; }
 .legal-document > :first-child { margin-top: 0; }

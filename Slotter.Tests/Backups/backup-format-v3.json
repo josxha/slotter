@@ -168,6 +168,15 @@
     "Start",
     "UserId"
   ],
+  "EmailTemplates": [
+    "ActionLabel",
+    "BodyHtml",
+    "Culture",
+    "Id",
+    "Subject",
+    "Type",
+    "UpdatedAt"
+  ],
   "EventChanges": [
     "ActorId",
     "At",

@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddLegalConfirmationsUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new AddLegalConfirmationsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -218,10 +218,18 @@ public static class BackupFormat
     private static BackupFormatException Damaged() => new(BackupProblem.Damaged, "The backup file is damaged.");
 }
 
-/// <summary>Version 2 adds <c>AspNetUsers.TermsAcceptedAt</c> and <c>PrivacyPolicyConfirmedAt</c>; rows of version 1 restore them as null.</summary>
-public sealed class AddLegalConfirmationsUpgrade : IBackupUpgrade
+/// <summary>Version 2 adds the section <see cref="BackupSection.EmailTemplates"/>; records of version 1 are unchanged.</summary>
+public sealed class AddEmailTemplatesUpgrade : IBackupUpgrade
 {
     public int FromVersion => 1;
+
+    public BackupRecord? Upgrade(BackupRecord record) => record;
+}
+
+/// <summary>Version 3 adds <c>AspNetUsers.TermsAcceptedAt</c> and <c>PrivacyPolicyConfirmedAt</c>; rows of version 2 restore them as null.</summary>
+public sealed class AddLegalConfirmationsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 2;
 
     public BackupRecord? Upgrade(BackupRecord record) => record;
 }

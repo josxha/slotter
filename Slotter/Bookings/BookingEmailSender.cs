@@ -41,7 +41,7 @@ public sealed class BookingEmailSender(
             var to = EmailRecipient.For(recipient, recipient.Email);
             var values = new Dictionary<string, string>
             {
-                ["UserName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
+                ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
                 ["Details"] = Details(type, booking, actedBy, blockedTime),
             };
