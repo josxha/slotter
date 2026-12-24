@@ -30,7 +30,8 @@ var builder = WebApplication.CreateBuilder(Slotter.Backups.BackupCommands.IsComm
 builder.Services.AddSerilog((services, configuration) => configuration
     .ReadFrom.Configuration(builder.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext()
+    .Enrich.With<CalendarFeedTokenEnricher>());
 
 // Add services to the container.
 builder.Services.AddAppSettings(builder.Configuration);

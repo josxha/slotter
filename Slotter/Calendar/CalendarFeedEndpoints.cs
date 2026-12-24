@@ -9,9 +9,16 @@ public static class CalendarFeedEndpoints
 {
     public const string ContentType = "text/calendar; charset=utf-8";
 
+    private const string Prefix = "/calendar/";
+
+    /// <summary>The path with the token of a subscription link replaced, for logs and the event log.</summary>
+    public static string HideToken(string path) =>
+        path.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) && path.Length > Prefix.Length ? Prefix + "{token}" : path;
+
     public static IEndpointRouteBuilder MapCalendarFeedEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/calendar/{file}", ServeAsync).AllowAnonymous();
+        // HEAD lets clients check a link.
+        endpoints.MapMethods(Prefix + "{file}", [HttpMethods.Get, HttpMethods.Head], ServeAsync).AllowAnonymous();
         return endpoints;
     }
 
@@ -29,12 +36,18 @@ public static class CalendarFeedEndpoints
             return Results.NotFound();
         }
 
-        var baseUri = BaseUri(context, app.Value);
-        var body = CalendarFeedWriter.Write($"{app.Value.Name} – {feed.UserName}", feeds.Entries(feed, baseUri), time.GetUtcNow().UtcDateTime);
         var headers = context.Response.Headers;
         headers.CacheControl = "no-cache";
         headers["Referrer-Policy"] = "no-referrer";
         headers.XContentTypeOptions = "nosniff";
+        if (HttpMethods.IsHead(context.Request.Method))
+        {
+            context.Response.ContentType = ContentType;
+            return Results.Ok();
+        }
+
+        var body = CalendarFeedWriter.Write($"{app.Value.Name} – {feed.UserName}", feeds.Entries(feed, BaseUri(context, app.Value)),
+            time.GetUtcNow().UtcDateTime);
         return Results.Text(body, ContentType);
     }
 

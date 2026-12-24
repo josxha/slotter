@@ -79,12 +79,9 @@ public static class CalendarFeedWriter
     {
         var current = new StringBuilder();
         var octets = 0;
-        var enumerator = StringInfo.GetTextElementEnumerator(line);
-        while (enumerator.MoveNext())
+        foreach (var unit in Units(line))
         {
-            // Whole text elements keep surrogate pairs and combining sequences together.
-            var element = enumerator.GetTextElement();
-            var size = Encoding.UTF8.GetByteCount(element);
+            var size = Encoding.UTF8.GetByteCount(unit);
             if (octets + size > MaxLineOctets && current.Length > 0)
             {
                 yield return current.ToString();
@@ -92,11 +89,34 @@ public static class CalendarFeedWriter
                 octets = 1;
             }
 
-            current.Append(element);
+            current.Append(unit);
             octets += size;
         }
 
         yield return current.ToString();
+    }
+
+    /// <summary>
+    /// Whole text elements, so combining sequences stay together; an element too long for one continuation line is split into
+    /// code points, which keeps surrogate pairs together.
+    /// </summary>
+    private static IEnumerable<string> Units(string line)
+    {
+        var enumerator = StringInfo.GetTextElementEnumerator(line);
+        while (enumerator.MoveNext())
+        {
+            var element = enumerator.GetTextElement();
+            if (Encoding.UTF8.GetByteCount(element) < MaxLineOctets)
+            {
+                yield return element;
+                continue;
+            }
+
+            foreach (var rune in element.EnumerateRunes())
+            {
+                yield return rune.ToString();
+            }
+        }
     }
 
     private static void Line(StringBuilder output, string line)
@@ -107,5 +127,7 @@ public static class CalendarFeedWriter
         }
     }
 
-    private static string Time(DateTime utc) => utc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+    private static string Time(DateTime utc) => utc.Kind == DateTimeKind.Utc
+        ? utc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)
+        : throw new ArgumentException($"Calendar feed times must be UTC, got {utc.Kind}.", nameof(utc));
 }

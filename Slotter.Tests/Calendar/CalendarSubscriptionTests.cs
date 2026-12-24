@@ -149,6 +149,44 @@ public sealed class CalendarSubscriptionTests : IAsyncLifetime
         Assert.Equal("Slotter – jdoe", calendar.Properties["X-WR-CALNAME"]!.Value);
     }
 
+    [Fact]
+    public async Task Head_request_answers_without_content()
+    {
+        var token = await CreateAsync();
+        using var visitor = _factory.Client();
+
+        var found = await visitor.SendAsync(new HttpRequestMessage(HttpMethod.Head, $"/calendar/{token}.ics"));
+        var missing = await visitor.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/calendar/unknown.ics"));
+
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        Assert.Equal("text/calendar", found.Content.Headers.ContentType!.MediaType);
+        Assert.Empty(await found.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/calendar/abc.ics", "/calendar/{token}")]
+    [InlineData("/Calendar/abc", "/calendar/{token}")]
+    [InlineData("/calendar/", "/calendar/")]
+    [InlineData("/calendar", "/calendar")]
+    [InlineData("/bookings/7", "/bookings/7")]
+    public void Token_is_hidden_in_paths(string path, string expected) => Assert.Equal(expected, CalendarFeedEndpoints.HideToken(path));
+
+    [Fact]
+    public void Log_enricher_hides_the_token_in_the_request_path()
+    {
+        var logEvent = new Serilog.Events.LogEvent(DateTimeOffset.UtcNow, Serilog.Events.LogEventLevel.Error, null,
+            new Serilog.Events.MessageTemplate("x", []), [new Serilog.Events.LogEventProperty("RequestPath", new Serilog.Events.ScalarValue("/calendar/secret.ics"))]);
+        var other = new Serilog.Events.LogEvent(DateTimeOffset.UtcNow, Serilog.Events.LogEventLevel.Error, null,
+            new Serilog.Events.MessageTemplate("x", []), [new Serilog.Events.LogEventProperty("RequestPath", new Serilog.Events.ScalarValue("/bookings/7"))]);
+
+        new CalendarFeedTokenEnricher().Enrich(logEvent, null!);
+        new CalendarFeedTokenEnricher().Enrich(other, null!);
+
+        Assert.Equal("\"/calendar/{token}\"", logEvent.Properties["RequestPath"].ToString());
+        Assert.Equal("\"/bookings/7\"", other.Properties["RequestPath"].ToString());
+    }
+
     [Theory]
     [InlineData("/calendar/unknown.ics")]
     [InlineData("/calendar/unknown")]

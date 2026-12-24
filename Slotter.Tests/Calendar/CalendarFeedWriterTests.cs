@@ -100,6 +100,53 @@ public sealed class CalendarFeedWriterTests
         Assert.All(parts, p => Assert.DoesNotContain('\uFFFD', Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(p))));
     }
 
+    [Theory]
+    [InlineData(75, 1)]
+    [InlineData(76, 2)]
+    public void Lines_up_to_75_octets_stay_whole(int octets, int lines)
+    {
+        var line = "SUMMARY:" + new string('x', octets - 8);
+
+        var parts = CalendarFeedWriter.Fold(line).ToList();
+
+        Assert.Equal(lines, parts.Count);
+        Assert.Equal(line, parts[0] + string.Concat(parts.Skip(1).Select(p => p[1..])));
+    }
+
+    [Fact]
+    public void Text_element_longer_than_a_line_is_split_between_code_points()
+    {
+        // One grapheme: a letter with 40 combining marks (82 octets).
+        var line = "SUMMARY:a" + string.Concat(Enumerable.Repeat("́", 40));
+
+        var parts = CalendarFeedWriter.Fold(line).ToList();
+
+        Assert.True(parts.Count > 1);
+        Assert.All(parts, p => Assert.InRange(Encoding.UTF8.GetByteCount(p), 1, CalendarFeedWriter.MaxLineOctets));
+        Assert.Equal(line, parts[0] + string.Concat(parts.Skip(1).Select(p => p[1..])));
+    }
+
+    [Fact]
+    public void Folding_inside_an_escape_sequence_parses_back()
+    {
+        // "SUMMARY:" is 8 octets, so the backslash of "\," is octet 75 and the comma starts the next line.
+        var summary = new string('x', 66) + ",end; a\\b";
+
+        var text = CalendarFeedWriter.Write("Slotter", [Entry(summary: summary)], Now);
+
+        Assert.Contains("SUMMARY:" + new string('x', 66) + "\\\r\n ,end", text);
+        Assert.Equal(summary, Assert.Single(Parse(text).Events).Summary);
+    }
+
+    [Fact]
+    public void Times_that_are_not_utc_are_rejected()
+    {
+        var local = Entry() with { StartUtc = new DateTime(2030, 1, 15, 9, 0, 0, DateTimeKind.Local) };
+
+        Assert.Throws<ArgumentException>(() => CalendarFeedWriter.Write("Slotter", [local], Now));
+        Assert.Throws<ArgumentException>(() => CalendarFeedWriter.Write("Slotter", [Entry()], DateTime.SpecifyKind(Now, DateTimeKind.Unspecified)));
+    }
+
     [Fact]
     public void Short_lines_are_not_folded() =>
         Assert.Equal(["VERSION:2.0"], CalendarFeedWriter.Fold("VERSION:2.0"));
