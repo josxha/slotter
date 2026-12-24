@@ -1,6 +1,6 @@
 ## Purpose
 
-Templates for recurring events: their data, who manages them, how events are created from them and which fields a template fixes.
+Templates for recurring events: their data, who manages them and how events are created from them.
 
 ## ADDED Requirements
 
@@ -13,7 +13,7 @@ The permission catalog SHALL contain "Manage event templates". Only its holders 
 - **THEN** the event is saved
 
 ### Requirement: Event template data
-An event template SHALL have the data of an event (see events, "Event data", "Used and blocked resources"; event-registration, "Registration settings", "Registration questions") with the same limits, except start and end: a duration instead (1 minute to 365 days) and an optional responsible user. It SHALL also have "fixed fields", on or off (default off). Template names SHALL NOT be unique.
+An event template SHALL have the data of an event (see events, "Event data", "Used and blocked resources"; event-registration, "Registration settings", "Registration questions") with the same limits, except start and end: a duration instead (1 minute to 365 days) and an optional responsible user. Template names SHALL NOT be unique.
 
 #### Scenario: Save an introduction template
 - **WHEN** an authorized user saves the template "Laser cutter introduction" with duration 1:30, 5 places, using "Laser cutter", registration for all signed-in users and the required checkbox question "I passed the online quiz"
@@ -32,35 +32,32 @@ Saving a template SHALL check its fields like an event (see events, event-regist
 - **THEN** the save is rejected with a message at the completion roles
 
 ### Requirement: Create an event from a template
-An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, the creating user SHALL be responsible. The event SHALL be checked and saved like any new event. Later changes of the template SHALL NOT change existing events.
+An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, the creating user SHALL be responsible. The user SHALL change any value before saving. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
 
 #### Scenario: Next introduction
 - **GIVEN** the template "Laser cutter introduction" with duration 1:30 using "Laser cutter" and no responsible user
 - **WHEN** "assistant" creates an event from it starting Thursday 09:45
 - **THEN** a scheduled event "Laser cutter introduction" Thursday 09:45–11:15 using "Laser cutter" with responsible "assistant" exists
 
+#### Scenario: Change values from the template
+- **GIVEN** the template "Laser cutter introduction" with 5 places
+- **WHEN** a user who holds only "Manage events" creates an event from it starting Thursday 09:45 with 8 places
+- **THEN** the event is saved with 8 places
+
+#### Scenario: Completion role the organizer does not hold
+- **GIVEN** the template "Laser cutter introduction" with completion role "Laser" and "assistant" does not hold "Laser"
+- **WHEN** "assistant" creates an event from it starting Thursday 09:45
+- **THEN** the save is rejected with a message at the completion roles
+
+#### Scenario: Responsible user may not use a machine
+- **GIVEN** the template "Laser cutter introduction" using "Laser cutter" and "ben" may not book "Laser cutter"
+- **WHEN** an authorized user creates an event from it with responsible "ben"
+- **THEN** the save is rejected naming "Laser cutter"
+
 #### Scenario: Template changed later
 - **GIVEN** an event created from the template "Laser cutter introduction" with 5 places
 - **WHEN** an authorized user changes the template to 8 places
 - **THEN** the event still has 5 places
-
-### Requirement: Fixed fields
-An event created from a template with fixed fields SHALL keep the template's values in all fields except start and end; the end SHALL follow the start by the template's duration. The event SHALL remember that its fields are fixed. Holders of "Manage event templates" SHALL change every field of such an event, which keeps it fixed for others.
-
-#### Scenario: Only the start is taken
-- **GIVEN** the template "Laser cutter introduction" with fixed fields, duration 1:30 and 5 places
-- **WHEN** a user who holds only "Manage events" creates an event from it starting Thursday 09:45 with 8 places
-- **THEN** the save is rejected with "These fields are fixed by the template: Places"
-
-#### Scenario: Move a fixed event
-- **GIVEN** an event from a template with fixed fields Thursday 09:45–11:15
-- **WHEN** a user who holds only "Manage events" moves its start to Friday 10:00
-- **THEN** the event is Friday 10:00–11:30
-
-#### Scenario: Template manager changes a fixed event
-- **GIVEN** an event from a template with fixed fields and 5 places
-- **WHEN** a user who holds "Manage events" and "Manage event templates" changes it to 8 places
-- **THEN** the change is saved
 
 ### Requirement: Templates of deleted resources, roles and accounts
 Deleting a resource SHALL remove it from all templates. Deleting a role SHALL remove it from the registration access and completion roles of all templates. Deleting an account SHALL remove it as responsible user from all templates. Templates SHALL NOT block these deletions.
@@ -71,7 +68,7 @@ Deleting a resource SHALL remove it from all templates. Deleting a role SHALL re
 - **THEN** the template remains without completion role
 
 ### Requirement: Delete an event template
-An authorized user SHALL delete a template after confirmation. Events created from it SHALL remain unchanged, fixed fields included.
+An authorized user SHALL delete a template after confirmation. Events created from it SHALL remain unchanged.
 
 #### Scenario: Delete a used template
 - **GIVEN** an event created from the template "Laser cutter introduction"

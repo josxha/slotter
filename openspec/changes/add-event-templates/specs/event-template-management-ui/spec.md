@@ -13,19 +13,19 @@ Holders of "Manage event templates" SHALL see the entry "Event templates" under 
 - **THEN** the access denied page is shown
 
 ### Requirement: Event template list
-`/event-templates` SHALL list all templates sorted by name with name, duration, used and blocked resources, places, registration and whether fields are fixed. It SHALL offer "New template", and per template edit, copy and delete with confirmation. A search field SHALL filter by name and resources, case-insensitive.
+`/event-templates` SHALL list all templates sorted by name with name, duration, used and blocked resources, places and registration. It SHALL offer "New template", and per template edit, copy and delete with confirmation. A search field SHALL filter by name and resources, case-insensitive.
 
 #### Scenario: List templates
-- **GIVEN** templates "Resin workshop" and "Laser cutter introduction" with fixed fields
+- **GIVEN** templates "Resin workshop" and "Laser cutter introduction"
 - **WHEN** an authorized user opens `/event-templates`
-- **THEN** "Laser cutter introduction" is listed first and shown with fixed fields
+- **THEN** "Laser cutter introduction" is listed first
 
 ### Requirement: Event template form
-`/event-templates/new` and `/event-templates/{id}/edit` SHALL offer the fields of the event form (see event-management-ui, "Event form"; event-registration-ui, "Registration settings in the event form") with a duration in hours and minutes instead of start and end, an optional responsible user and "Fixed fields". Validation messages SHALL appear at the fields.
+`/event-templates/new` and `/event-templates/{id}/edit` SHALL offer the fields of the event form (see event-management-ui, "Event form"; event-registration-ui, "Registration settings in the event form") with a duration in hours and minutes instead of start and end, and an optional responsible user. Validation messages SHALL appear at the fields.
 
-#### Scenario: Fix the fields
-- **WHEN** the user enters "Laser cutter introduction", duration 1:30, turns on "Fixed fields" and saves
-- **THEN** the template list shows "Laser cutter introduction" with fixed fields
+#### Scenario: Save a template
+- **WHEN** the user enters "Laser cutter introduction" and duration 1:30 and saves
+- **THEN** the template list shows "Laser cutter introduction" with duration 1:30
 
 ### Requirement: Copy an event template
 The template list SHALL offer "copy". It SHALL open `/event-templates/new` filled with all values of the template. Nothing SHALL be saved until the user saves the form.
@@ -36,7 +36,7 @@ The template list SHALL offer "copy". It SHALL open `/event-templates/new` fille
 - **THEN** both templates exist
 
 ### Requirement: Save an event as template
-For holders of "Manage event templates" the event page SHALL offer "Save as template". It SHALL open `/event-templates/new` filled with the event's values and its duration, without registrations and with "Fixed fields" off. Nothing SHALL be saved until the user saves the form.
+For holders of "Manage event templates" the event page SHALL offer "Save as template". It SHALL open `/event-templates/new` filled with the event's values and its duration, without registrations. Nothing SHALL be saved until the user saves the form.
 
 #### Scenario: Template from an event
 - **GIVEN** an event "Laser cutter introduction" Monday 09:45–11:15 with the question "I passed the online quiz"
@@ -50,14 +50,6 @@ If templates exist, "New event" SHALL offer to start empty or from a template, l
 - **GIVEN** the template "Laser cutter introduction" with duration 1:30
 - **WHEN** the user chooses "New event", selects "Laser cutter introduction" and sets the start to Thursday 09:45
 - **THEN** the form shows the end Thursday 11:15
-
-### Requirement: Fixed fields in the event form
-For an event with fixed fields, the event form SHALL show all fields except the start read-only to users without "Manage event templates", with the note "Fields are fixed by the template". The end SHALL follow the start.
-
-#### Scenario: Fixed form
-- **GIVEN** a user who holds only "Manage events"
-- **WHEN** the user opens the form of an event with fixed fields
-- **THEN** only start date and start time can be changed
 
 ### Requirement: Localized event template pages
 All texts of the event template pages SHALL be available in English and German.
