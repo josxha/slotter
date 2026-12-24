@@ -41,10 +41,19 @@ The option form SHALL show the inputs of one value at a time. Every other value 
 - **AND** "pla" is open with the message that the value name is used twice
 
 ### Requirement: Duplicate an option value
-Each value in the option form SHALL offer "duplicate". It SHALL add a value with the same price, price unit, price mode, access and booking rules and the name followed by "(copy)", and open it. Nothing SHALL be saved until the user saves the form.
+Each value in the option form SHALL offer "duplicate". It SHALL add a value directly after it with the same price, price unit, price mode, access and booking rules and the name followed by "(copy)", and open it. Nothing SHALL be saved until the user saves the form.
 
 #### Scenario: Duplicate a value
 - **GIVEN** the option "Material" with the value "Resin" with price 2.00 per hour restricted to the role "Resin trained"
 - **WHEN** the user duplicates "Resin", renames the copy to "Resin (tough)" and saves
 - **THEN** "Material" has the value "Resin (tough)" with price 2.00 per hour restricted to the role "Resin trained"
+- **AND** "Resin (tough)" comes directly after "Resin"
 - **AND** "Resin" is unchanged
+
+### Requirement: Reorder values in the option form
+The option form SHALL let the user move each value one position up or down, and by dragging it to another position. The new order SHALL be saved with the form (see resource-options, "Order of option values").
+
+#### Scenario: Move a value up
+- **GIVEN** the option "Material" with the values "PLA" and "Resin"
+- **WHEN** the user moves "Resin" up and saves
+- **THEN** the values of "Material" are in the order "Resin", "PLA"

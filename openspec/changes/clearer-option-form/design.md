@@ -2,13 +2,13 @@
 
 ## Context
 
-`ResourceOptionEdit.razor` renders each value as a grid of all inputs. Values are stored ordered by id; a new value is saved after the existing ones. The stored model already expresses "not overridden": price 0 with mode "adds", null booking rules, `UsableByAll = true`.
+`ResourceOptionEdit.razor` renders each value as a grid of all inputs. Values have no stored order; services sort them by id. The stored model already expresses "not overridden": price 0 with mode "adds", null booking rules, `UsableByAll = true`.
 
 ## Goals / Non-Goals
 
-**Goals:** form-only change, no migration, no service change.
+**Goals:** overrides without new columns; one new column for the order.
 
-**Non-Goals:** reordering values; changing the option list beyond what it shows today.
+**Non-Goals:** changing what the option list shows beyond the order.
 
 ## Decisions
 
@@ -17,7 +17,11 @@
 - **Components:** `MudSwitch` per override; `MudExpansionPanels` with `MultiExpansion="false"` for the values. The panel header shows the name (or a placeholder for an empty name), the summary when closed, an error icon when the row has errors, and the duplicate and delete buttons.
   - The expanded row is tracked by the component (index), not by MudBlazor's internal state, so "open the new value" and "open the first value with an error" are set from code.
 - **Summary text:** a helper `ResourceText.ValueSummary(value, overrides, roles, L, currency)` joins the price with unit and mode (e.g. "+€2.00 / hour", "€5.00 / day (replaces)"), slot length, minimum duration, end rule and role names with " · "; "As the resource" if nothing is overridden. Reuses the price and duration formatting of the option list.
-- **Duplicate:** copies the row's value and flags and the role ids, name via `CopyName.Of(name, L["Common_CopyName"], ResourceOptionValue.NameMaxLength)`. The copy is appended at the end, because values are stored and loaded by id; inserting below the source would move it after saving.
+- **Order:** new column `ResourceOptionValue.Position` (int, default 0). Saving writes 0..n-1 from the form order. All reads order by `(Position, Id)`: `ResourceOptionService` (form and list), `ResourceService` (booking options), `CopyAsNew` keeps positions. Existing rows all get 0, so `(Position, Id)` keeps their creation order without a data step in the migration.
+  - Alternative: fill positions in the migration. Rejected: needs hand-written SQL; the tie-break by id gives the same order.
+- **Reorder UI:** `MudDropContainer` for dragging the panels plus up/down icon buttons in each panel header, so reordering also works by keyboard and on touch screens.
+- **Backups:** `ResourceOptionValues` gains a column, so `BackupFormat.CurrentVersion` becomes 5 with an upgrade step that sets `Position` to 0 for version-4 rows. The column snapshot test enforces this. PR 176 (event templates) also plans format 5 and a migration: whichever merges second moves its migration and format version after the other.
+- **Duplicate:** copies the row's value and flags and the role ids, name via `CopyName.Of(name, L["Common_CopyName"], ResourceOptionValue.NameMaxLength)`, inserted directly after the source.
 - **Errors:** after a rejected save, open the lowest index with an issue whose field starts with `ResourceFields.Value(i)`.
 
 ## Risks / Trade-offs
