@@ -116,6 +116,7 @@ backups: Damaged file
 backups: Deleted resource restored
 backups: Directory not writable
 backups: Download recorded
+backups: Email templates section
 backups: Invalid interval
 backups: Keep the last backups
 backups: Newer format
@@ -428,6 +429,29 @@ email-delivery: No authentication
 email-delivery: STARTTLS not offered
 email-delivery: Server unreachable
 email-delivery: Undefined security value
+email-templates-ui: Customized marked
+email-templates-ui: Default prefilled
+email-templates-ui: Disabled
+email-templates-ui: German
+email-templates-ui: Insert placeholder
+email-templates-ui: Preview with example values
+email-templates-ui: Reset offered
+email-templates-ui: Save
+email-templates-ui: Without permission
+email-templates: Change recorded
+email-templates: Custom label
+email-templates: Customized template used
+email-templates: Details placeholder
+email-templates: Event name
+email-templates: Link in plain text
+email-templates: Name with markup
+email-templates: Other language keeps the default
+email-templates: Recipient name
+email-templates: Reset
+email-templates: Reset code required
+email-templates: Script removed
+email-templates: Unknown placeholder
+email-templates: Unsafe link target removed
 event-log-ui: Administrator
 event-log-ui: Entry hidden
 event-log-ui: Expand entry

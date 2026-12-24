@@ -10,6 +10,7 @@ public enum BackupSection
     Events,
     Bookings,
     Announcements,
+    EmailTemplates,
     EventLog,
 }
 
@@ -59,6 +60,7 @@ public static class BackupCatalog
             new("Payments", Filter: "t.\"BookingId\" IS NOT NULL"),
         ],
         [BackupSection.Announcements] = [new("Announcements"), new("AnnouncementRoles")],
+        [BackupSection.EmailTemplates] = [new("EmailTemplates")],
         [BackupSection.EventLog] = [new("EventLogEntries")],
     };
 
@@ -71,6 +73,7 @@ public static class BackupCatalog
         [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Announcements] = [BackupSection.Roles],
+        [BackupSection.EmailTemplates] = [],
         [BackupSection.EventLog] = [],
     };
 

@@ -66,8 +66,8 @@ public sealed class EventEmailSender(
 
         var values = new Dictionary<string, string>
         {
-            ["UserName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
-            ["Name"] = ev.Name,
+            ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
+            ["EventName"] = ev.Name,
             ["Interval"] = period,
             ["Details"] = string.Join("\n", lines),
         };

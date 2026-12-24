@@ -18,6 +18,7 @@
         <PackageReference Include="EFCoreSecondLevelCacheInterceptor" Version="5.6.4" />
         <PackageReference Include="EFCoreSecondLevelCacheInterceptor.MemoryCache" Version="5.6.4" />
         <PackageReference Include="Extensions.MudBlazor.StaticInput" Version="4.2.0" />
+        <PackageReference Include="HtmlSanitizer" Version="11.0.103" />
         <PackageReference Include="MailKit" Version="5.1.1" />
         <!-- GHSA-jhxf-6qff-p2jg: Microsoft.IdentityModel.Tokens (via OpenID Connect) brings 10.0.2; remove once it depends on >= 11.0.1. -->
         <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
@@ -32,6 +33,7 @@
         <PackageReference Include="MudBlazor" Version="9.16.0" />
         <PackageReference Include="MudBlazor.Translations" Version="3.7.0" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+        <PackageReference Include="Radzen.Blazor" Version="13.8.2" />
         <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
         <PackageReference Include="System.DirectoryServices.Protocols" Version="11.0.1" />
     </ItemGroup>

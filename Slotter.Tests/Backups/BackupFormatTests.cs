@@ -169,4 +169,14 @@ public sealed class BackupFormatTests
         Assert.Equal([BackupSection.Bookings], required[BackupSection.Users]);
         Assert.False(required.ContainsKey(BackupSection.Bookings));
     }
+
+    [Fact]
+    public void Records_of_version_1_are_unchanged_in_version_2()
+    {
+        var record = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+        var upgrade = Assert.Single(BackupFormat.Upgrades);
+
+        Assert.Equal(1, upgrade.FromVersion);
+        Assert.Same(record, upgrade.Upgrade(record));
+    }
 }

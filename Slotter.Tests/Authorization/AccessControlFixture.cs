@@ -111,6 +111,8 @@ public sealed class AccessControlFixture : IDisposable
         services.AddSingleton<IOptionsMonitor<AppOptions>>(new StaticOptionsMonitor<AppOptions>(App));
         services.AddSingleton<IOptions<AppOptions>>(Options.Create(App));
         services.AddSingleton<IEmailService>(Emails);
+        services.AddScoped<EmailTemplateService>();
+        services.AddScoped<IEmailTemplateSource>(sp => sp.GetRequiredService<EmailTemplateService>());
         services.AddScoped<EmailTemplateRenderer>();
         services.AddSingleton<LocalClock>();
         services.AddScoped<BookingService>();
