@@ -18,9 +18,9 @@
 ## 4. Acceptance tests
 
 - [x] 4.1 Update step bindings for reworded steps and changed givens (organizer holds the completion role) ("message at the completion roles", "completion roles and the questions are not shown", "no longer has … as completion role"); bind the new scenarios; update `covered-scenarios.txt`.
+- [ ] 4.2 Bind the new and changed access-control and role-management-ui scenarios; remove the device-role bindings.
 
 ## 5. Docs
 
 - [x] 5.1 `docs/features/events.md`: an event can grant several roles on completion.
 - [ ] 5.2 `docs/features/roles.md` and `users.md`: the two permissions; AGENTS.md: split unclear permissions.
-- [ ] 4.2 Bind the new and changed access-control and role-management-ui scenarios; remove the device-role bindings.
