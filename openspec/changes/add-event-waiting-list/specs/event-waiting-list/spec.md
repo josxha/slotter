@@ -105,6 +105,14 @@ The user SHALL get an email when joining (name, period, position, link to the ev
 - **WHEN** a participant cancels their registration with English UI
 - **THEN** the email to "jdoe" is German
 
+### Requirement: Waiting users and moved events
+When the period of an event changes, each user on its waiting list SHALL get an email with the old and new period, like registered participants (see event-registration, "Registration emails").
+
+#### Scenario: Event moved
+- **GIVEN** "jdoe" is on the waiting list of an event Monday 09:45–11:15
+- **WHEN** the event is moved to Tuesday 09:45–11:15
+- **THEN** "jdoe" receives an email with both periods
+
 ### Requirement: Event log entries for waiting lists
 The system SHALL record "waiting list joined" and "waiting list left" (left, removed with acting user and reason, or ended with reason) with the user, the event name and the period. A promotion SHALL be recorded as "registration created" marked as from the waiting list.
 

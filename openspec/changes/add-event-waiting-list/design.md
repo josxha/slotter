@@ -25,7 +25,7 @@
 - **Counts:** "registered participants" and free places count only `Registered`, so existing queries need a status filter check; waiting counts are added to `EventPageInfo`, `EventOverviewItem` and the manage list item.
 - **Emails:** new `EmailTypes` `WaitingListJoined`, `WaitingListPromoted`, `WaitingListEnded`, `WaitingListRemoved`, each with resx subject, body and action (en, de) and a default template. Joined, promoted and ended use the stored culture; removed uses the request culture. Cancelling an event sends `WaitingListEnded` with the event's reason. Promotion sends the responsible user the existing registration notice.
 - **Event log:** new types `WaitingListJoined` and `WaitingListLeft` (detail: left, removed, ended; actor and reason). Promotion records `RegistrationCreated` with a `FromWaitingList` detail flag rendered by its template.
-- **Event moved:** waiting users are not notified; they get the new period when promoted.
+- **Event moved:** waiting users get the existing period-changed email (`EmailTypes.EventMoved`) in the request culture, sent with the participants' emails (Joscha).
 - **Backups:** status values are text, columns unchanged; the snapshot test stays green. Restoring an older backup is unaffected. Restoring a newer backup on an older Slotter is not supported anyway.
 
 ## Risks / Trade-offs

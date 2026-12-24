@@ -6,6 +6,7 @@ A full event rejects registrations with "no places left". A place freed by a can
 
 - A user who may register for a full event joins its waiting list instead, answering the same questions. The list is ordered by time of joining; the user sees their position and can leave it.
 - When a place becomes free before the start (own cancellation, removal, more places, no limit, deleted account), the first waiting users get the free places automatically and receive an email. Places are still never exceeded.
+- When an event is moved, waiting users get the same email with old and new period as participants.
 - Waiting-list entries end when the event starts, registration is turned off or the event is cancelled; the users receive an email. Deleting an event deletes them.
 - Holders of "Manage events" see the waiting list next to the participant list and remove entries with an optional reason.
 - Everyone who may view a full event sees how many users are waiting. The events overview and "Events" on `/bookings` show own waiting-list entries with position.

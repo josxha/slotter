@@ -15,7 +15,7 @@
 
 ## 3. Emails and event log
 
-- [ ] 3.1 Email types `WaitingListJoined`, `WaitingListPromoted`, `WaitingListEnded`, `WaitingListRemoved` with resx en/de, default templates and culture rules; responsible notice on promotion (verified by `RegistrationEmailSenderTests`)
+- [ ] 3.1 Email types `WaitingListJoined`, `WaitingListPromoted`, `WaitingListEnded`, `WaitingListRemoved` with resx en/de, default templates and culture rules; responsible notice on promotion; period-changed email to waiting users (verified by `RegistrationEmailSenderTests`)
 - [ ] 3.2 Event types `WaitingListJoined`, `WaitingListLeft` and `FromWaitingList` detail of `RegistrationCreated` with resx templates en/de (verified by `EventRegistrationServiceTests` and the event log scenarios)
 
 ## 4. UI
