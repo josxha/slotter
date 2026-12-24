@@ -242,43 +242,6 @@
     "Mode",
     "ResourceId"
   ],
-  "EventTemplateCompletionRoles": [
-    "RoleId",
-    "TemplateId"
-  ],
-  "EventTemplateQuestions": [
-    "Choices",
-    "Id",
-    "Label",
-    "MaxLength",
-    "Position",
-    "Required",
-    "TemplateId",
-    "Type",
-    "Url"
-  ],
-  "EventTemplateRegistrationRoles": [
-    "RoleId",
-    "TemplateId"
-  ],
-  "EventTemplateResources": [
-    "Instances",
-    "Mode",
-    "ResourceId",
-    "TemplateId"
-  ],
-  "EventTemplates": [
-    "ChangedAt",
-    "Description",
-    "DurationMinutes",
-    "Fee",
-    "Id",
-    "Name",
-    "Places",
-    "RegistrationAccess",
-    "RegistrationEnabled",
-    "ResponsibleUserId"
-  ],
   "Events": [
     "CancellationReason",
     "CancelledAt",
@@ -359,6 +322,7 @@
     "Name",
     "NormalizedName",
     "OptionId",
+    "Position",
     "Price",
     "PriceMode",
     "PriceUnit",

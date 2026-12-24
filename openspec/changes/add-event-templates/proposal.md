@@ -25,7 +25,7 @@ Recurring events such as introductions are created again and again with the same
 
 ## Impact
 
-- Data model: new tables for templates with their resources, roles and questions. EF Core migration; backup format version 5.
+- Data model: new tables for templates with their resources, roles and questions. EF Core migration; backup format version 6.
 - `Permissions` (new permission, category "Resources"), `EventsPage` (link to the templates), new `EventTemplateService`, `EventService` (shared field checks), `RoleService`/resource and user deletion, `EventEdit.razor`, new template pages, resx (en, de), event log types.
 - Unit tests, acceptance step bindings, `covered-scenarios.txt`.
 - Docs: `docs/features/events.md`, `docs/get-started/privacy.md` (responsible user in templates), README/feature table only if templates are listed as a feature of their own (no: part of events).

@@ -805,22 +805,31 @@ resource-management-ui: Create an option while editing
 resource-management-ui: Day price shown in the form
 resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
+resource-management-ui: Duplicate a value
 resource-management-ui: Edit a resource
 resource-management-ui: Enter a day price
+resource-management-ui: Error in a closed value
+resource-management-ui: Existing overrides are on
 resource-management-ui: Filter by group
 resource-management-ui: German UI
 resource-management-ui: Leave without saving
 resource-management-ui: List resources
+resource-management-ui: Move a value up
 resource-management-ui: New resource
+resource-management-ui: New value without overrides
 resource-management-ui: No match
+resource-management-ui: Open another value
 resource-management-ui: Option name already used
+resource-management-ui: Override the price
 resource-management-ui: Second machine of the same kind
 resource-management-ui: Shown in days
 resource-management-ui: Shown in minutes
 resource-management-ui: Slot length in hours
 resource-management-ui: Sort and search
 resource-management-ui: Sort by price with different units
+resource-management-ui: Summary of a closed value
 resource-management-ui: Too long
+resource-management-ui: Turn an override off
 resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
@@ -838,6 +847,7 @@ resource-options: Negative price
 resource-options: Option assigned twice
 resource-options: Option in use
 resource-options: Option without values
+resource-options: Order when booking
 resource-options: Restricted value
 resource-options: Reuse an option
 resource-options: Similar material list
@@ -845,6 +855,7 @@ resource-options: Two replacing options
 resource-options: Unrestricted value
 resource-options: Value minimum not a multiple
 resource-options: Value with a day price
+resource-options: Values in the saved order
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all

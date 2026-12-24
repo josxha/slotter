@@ -1843,9 +1843,6 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="ResOpt_Form_ValueName" xml:space="preserve">
     <value>Ausprägung</value>
   </data>
-  <data name="ResOpt_Form_UsableByAll" xml:space="preserve">
-    <value>Alle mit Zugang zur Ressource</value>
-  </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
     <value>{0} auswählen.</value>
   </data>
@@ -4651,19 +4648,16 @@ Sichtbar: {Visible}</value>
     <value>Zeitraster</value>
   </data>
   <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
-    <value>Leer: wie die Ressource. Schritt der Dauer bei Buchungen mit dieser Ausprägung.</value>
+    <value>Schritt der Dauer bei Buchungen mit dieser Ausprägung.</value>
   </data>
   <data name="ResOpt_Form_MinDuration" xml:space="preserve">
     <value>Mindestdauer</value>
   </data>
   <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
-    <value>Leer: ein Zeitraster-Schritt oder wie die Ressource.</value>
+    <value>Leer: ein Zeitraster-Schritt.</value>
   </data>
   <data name="ResOpt_Form_EndRule" xml:space="preserve">
     <value>Buchungsende</value>
-  </data>
-  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
-    <value>Wie die Ressource</value>
   </data>
   <data name="ResOpt_Rules_Slot" xml:space="preserve">
     <value>Zeitraster {0}</value>
@@ -5236,6 +5230,39 @@ Gesamt: 12,00</value>
   <data name="EventTemplate_NotFound" xml:space="preserve">
     <value>Veranstaltungsvorlage nicht gefunden.</value>
   </data>
+  <data name="ResOpt_Form_OverridesPrice" xml:space="preserve">
+    <value>Überschreibt Preis</value>
+  </data>
+  <data name="ResOpt_Form_OverridesSlot" xml:space="preserve">
+    <value>Überschreibt Zeitraster</value>
+  </data>
+  <data name="ResOpt_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Überschreibt Mindestdauer</value>
+  </data>
+  <data name="ResOpt_Form_OverridesEndRule" xml:space="preserve">
+    <value>Überschreibt Buchungsende</value>
+  </data>
+  <data name="ResOpt_Form_OnlyRoles" xml:space="preserve">
+    <value>Nur für ausgewählte Rollen</value>
+  </data>
+  <data name="ResOpt_Form_Duplicate" xml:space="preserve">
+    <value>{0} duplizieren</value>
+  </data>
+  <data name="ResOpt_Form_NewValue" xml:space="preserve">
+    <value>Neue Ausprägung</value>
+  </data>
+  <data name="ResOpt_Form_ValueHasErrors" xml:space="preserve">
+    <value>Enthält Fehler</value>
+  </data>
+  <data name="ResOpt_Form_Drag" xml:space="preserve">
+    <value>Ziehen zum Verschieben</value>
+  </data>
+  <data name="ResOpt_Summary_None" xml:space="preserve">
+    <value>Wie die Ressource</value>
+  </data>
+  <data name="ResOpt_Summary_Replaces" xml:space="preserve">
+    <value>{0} statt Ressourcenpreis</value>
+  </data>
   <data name="EmailPlaceholder_Logo" xml:space="preserve">
     <value>Logo (nur im Text)</value>
   </data>
@@ -5253,5 +5280,14 @@ Gesamt: 12,00</value>
   </data>
   <data name="EventTemplate_NoMatch" xml:space="preserve">
     <value>Keine Vorlage passt zur Suche.</value>
+  </data>
+  <data name="ResOpt_Form_Delete" xml:space="preserve">
+    <value>{0} löschen</value>
+  </data>
+  <data name="ResOpt_Form_MoveUp" xml:space="preserve">
+    <value>{0} nach oben</value>
+  </data>
+  <data name="ResOpt_Form_MoveDown" xml:space="preserve">
+    <value>{0} nach unten</value>
   </data>
 </root>

@@ -1,6 +1,6 @@
 ## Context
 
-Events are saved through `EventService.SaveAsync(actor, id, changedAt, EventInput)`, which validates fields, completion roles, availability and conflicts in one transaction. The form `EventEdit.razor` already fills itself from another event (`?copy=`). Completion roles, registration roles and questions are child tables of `Events`. Backups export tables per section (`BackupTableModel`), format version 4.
+Events are saved through `EventService.SaveAsync(actor, id, changedAt, EventInput)`, which validates fields, completion roles, availability and conflicts in one transaction. The form `EventEdit.razor` already fills itself from another event (`?copy=`). Completion roles, registration roles and questions are child tables of `Events`. Backups export tables per section (`BackupTableModel`), format version 5.
 
 ## Goals / Non-Goals
 
@@ -34,7 +34,7 @@ Alternative: a server-side "create from template" operation. Rejected: no rule d
 Resource deletion, role deletion and the user deletion participant remove the references from template child tables (`ON DELETE CASCADE` for resources and roles, `SET NULL` for the responsible user). No event log entry per template.
 
 ### Backups
-Template tables join the events section. Format version 5 so older Slotter versions reject backups with templates; the upgrade from version 4 passes rows unchanged, old backups contain no templates.
+Template tables join the events section. Format version 6 so older Slotter versions reject backups with templates; the upgrade from version 5 passes rows unchanged, old backups contain no templates.
 
 ### Permission and navigation
 `Permissions.ManageEventTemplates` in category "Resources", resx `Permission_ManageEventTemplates(_Description)`, no nav entry: the templates belong to events, so the view "Manage" of `/events` links to `/events/templates`. Pages reached from their parent page need no nav entry (`AGENTS.md`). The role migration grants nothing automatically: no existing role is changed, administrators hold all permissions.

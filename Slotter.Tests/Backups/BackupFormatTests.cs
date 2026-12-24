@@ -214,14 +214,29 @@ public sealed class BackupFormatTests
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
 
-    /// <summary>Version 4 has no template tables; its rows pass unchanged and restore without templates.</summary>
     [Fact]
-    public void Version_4_rows_pass_the_event_templates_upgrade_unchanged()
+    public void Version_4_option_values_get_position_0()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddOptionValuePositionUpgrade);
+        var value = new BackupRecord("ResourceOptionValues", new JsonObject { ["Id"] = 7, ["Name"] = "PLA" });
+        var other = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(4, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(value));
+        Assert.Equal(0, upgraded.Row["Position"]!.GetValue<int>());
+        Assert.Equal("PLA", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.Null(value.Row["Position"]);
+        Assert.Same(other, Assert.Single(upgrade.Upgrade(other)));
+    }
+
+    /// <summary>Version 5 has no template tables; its rows pass unchanged and restore without templates.</summary>
+    [Fact]
+    public void Version_5_rows_pass_the_event_templates_upgrade_unchanged()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddEventTemplatesUpgrade);
         var record = new BackupRecord("Events", new JsonObject { ["Id"] = 1 });
 
-        Assert.Equal(4, upgrade.FromVersion);
+        Assert.Equal(5, upgrade.FromVersion);
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
 }

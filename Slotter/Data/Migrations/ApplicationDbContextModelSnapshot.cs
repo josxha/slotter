@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224135833_AddEventTemplates";
+    public override string LastMigrationId => "20261224165058_AddEventTemplates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -592,6 +592,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)");
 
                 b.Property<int>("OptionId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Position")
                     .HasColumnType("integer");
 
                 b.Property<decimal>("Price")

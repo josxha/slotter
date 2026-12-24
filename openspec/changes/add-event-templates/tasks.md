@@ -20,7 +20,7 @@
 
 ## 4. Backups
 
-- [x] 4.1 Add template tables to the events section, format version 5; verify the acceptance scenario "Event templates in the events section" (round trip) and `BackupFormatTests` (version 4 rows pass)
+- [x] 4.1 Add template tables to the events section, format version 6; verify the acceptance scenario "Event templates in the events section" (round trip) and `BackupFormatTests` (version 5 rows pass)
 
 ## 5. Acceptance tests and docs
 

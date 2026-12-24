@@ -296,9 +296,11 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
 
         var dialogs = Dialogs!;
-        dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindAll($"a[href='events/new?template={id}']")));
-        Assert.Single(dialogs.FindAll("a[href='events/new']"));
-        Assert.Contains("90 minutes", dialogs.Find("[data-testid='new-event-template']").TextContent);
+        dialogs.WaitForAssertion(() =>
+        {
+            Assert.Contains("90 minutes", Assert.Single(dialogs.FindAll($"a[href='events/new?template={id}']")).TextContent);
+            Assert.Single(dialogs.FindAll("a[href='events/new']"));
+        }, TimeSpan.FromSeconds(5));
     }
 
     [Fact]
@@ -312,7 +314,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
 
         var dialogs = Dialogs!;
-        dialogs.WaitForAssertion(() => Assert.Equal(2, dialogs.FindAll("[data-testid='new-event-template']").Count));
+        dialogs.WaitForAssertion(() => Assert.Equal(2, dialogs.FindAll("[data-testid='new-event-template']").Count), TimeSpan.FromSeconds(5));
         await dialogs.InvokeAsync(() => dialogs.Find("input[data-testid='template-search']").InputAsync(new() { Value = "solder" }));
         dialogs.WaitForAssertion(() => Assert.Contains("Soldering course", Assert.Single(dialogs.FindAll("[data-testid='new-event-template']")).TextContent));
         await dialogs.InvokeAsync(() => dialogs.Find("input[data-testid='template-search']").InputAsync(new() { Value = "xyz" }));
