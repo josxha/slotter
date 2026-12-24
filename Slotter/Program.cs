@@ -135,6 +135,9 @@ builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDe
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
+builder.Services.AddSingleton<Slotter.Email.AnonymousEmailLimiter>();
+builder.Services.AddSingleton<Slotter.Email.BackgroundEmailQueue>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Email.BackgroundEmailQueue>());
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
 builder.Services.AddSingleton<Slotter.Backups.BackupModelProvider>();
 builder.Services.AddScoped<Slotter.Backups.BackupService>();

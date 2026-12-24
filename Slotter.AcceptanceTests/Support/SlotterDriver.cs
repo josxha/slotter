@@ -427,6 +427,9 @@ public sealed class SlotterDriver
     /// <summary>The local time <paramref name="offset"/> days from the app's today at <paramref name="hour"/>:<paramref name="minute"/>.</summary>
     public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
 
+    /// <summary>The local time <paramref name="minutes"/> before the clock's fixed now (today 09:00).</summary>
+    public DateTime MinutesAgo(int minutes) => Day(0, 9).AddMinutes(-minutes);
+
     /// <summary>The interval as the app shows it in the UI language.</summary>
     public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
 

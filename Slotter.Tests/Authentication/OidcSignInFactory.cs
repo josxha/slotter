@@ -48,6 +48,9 @@ public sealed class OidcSignInFactory(bool withProvider = true, IReadOnlyDiction
     public TestProvider Provider { get; } = new();
     public List<EmailMessage> Emails { get; } = [];
 
+    /// <summary>Waits until the emails that account pages send after the response are sent.</summary>
+    public Task EmailsSentAsync() => Services.GetRequiredService<BackgroundEmailQueue>().WhenIdleAsync();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
