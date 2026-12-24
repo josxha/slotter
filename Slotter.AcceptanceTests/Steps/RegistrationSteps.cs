@@ -73,7 +73,7 @@ public sealed class RegistrationSteps(SlotterDriver driver)
     [Given(@"^a visitor registered ""([^""]+)"" (\d+) minutes? ago$")]
     public async Task VisitorRegisteredAgo(string email, int minutes)
     {
-        await driver.Server.AtAsync(driver.Server.Today.AddHours(9).AddMinutes(-minutes), async () =>
+        await driver.Server.AtAsync(driver.MinutesAgo(minutes), async () =>
         {
             using var client = new AccountClient(driver);
             await client.PostAsync("/account/register", "register", new()

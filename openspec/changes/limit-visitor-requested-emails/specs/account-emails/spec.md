@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Limit emails requested without sign-in
-Each account SHALL get at most one email per hour of each of these kinds: registration attempt (see local-accounts, "Registration with a used email"), confirmation email requested at `/account/resend-email-confirmation`, and password reset. The hour SHALL start when the last email of that kind was sent. Further requests within the hour SHALL show the same page and message and SHALL NOT send an email. The confirmation email sent at registration SHALL NOT count.
+Each account SHALL get at most one email per hour of each of these kinds: registration attempt (see local-accounts, "Registration with a used email"), confirmation email requested at `/account/resend-email-confirmation`, and password reset. The hour SHALL start with the last email of that kind that was sent, also if delivery failed. Further requests within the hour SHALL show the same page and message and SHALL NOT send an email. The confirmation email sent at registration SHALL NOT count.
 
 #### Scenario: Repeated registration with a used email
 - **GIVEN** an account with email "ben@example.org"

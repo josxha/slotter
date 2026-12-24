@@ -154,14 +154,15 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
         if (!driver.HasUser(userName))
         {
             await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
-            await driver.UpdateUserAsync(userName, u => u.Email = email);
         }
+
+        await driver.UpdateUserAsync(userName, u => u.Email = email);
     }
 
     /// <summary>Runs <paramref name="request"/> with the clock moved back, then forgets the emails it sent.</summary>
     private async Task AgoAsync(int minutes, Func<Task> request)
     {
-        await driver.Server.AtAsync(driver.Server.Today.AddHours(9).AddMinutes(-minutes), request);
+        await driver.Server.AtAsync(driver.MinutesAgo(minutes), request);
         Assert.NotEmpty(driver.Server.Emails.Sent);
         driver.Server.Emails.Sent.Clear();
     }
@@ -171,7 +172,7 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
     {
         await AccountAsync(email);
         _pages["result"] = await RequestResetAsync(email);
-        _pages["page"] = "reset";
+        ExpectResetConfirmation();
     }
 
     [Given(@"^""([^""]+)"" requested a password reset (\d+) minutes? ago$")]
@@ -186,7 +187,11 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
         Assert.StartsWith(PublicUrl + "account/reset-password?code=", Link(Sent(email, EmailTypes.PasswordReset)));
 
     [When(@"^""(nobody@[^""]+)"" requests a password reset$")]
-    public async Task UnknownRequestsReset(string email) => _pages["result"] = await RequestResetAsync(email);
+    public async Task UnknownRequestsReset(string email)
+    {
+        _pages["result"] = await RequestResetAsync(email);
+        ExpectResetConfirmation();
+    }
 
     [When(@"^the address of an OIDC account requests a password reset$")]
     public async Task OidcRequestsReset()
@@ -194,26 +199,26 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
         await driver.CreateUserAsync("olga", [Permissions.BookResources], act: false);
         await driver.UpdateUserAsync("olga", u => u.LoginMethod = LoginMethod.Oidc);
         _pages["result"] = await RequestResetAsync("olga@example.org");
+        ExpectResetConfirmation();
     }
 
+    /// <summary>Checks the answer page that the When step stored: the reset confirmation page or the resend message.</summary>
     [Then(@"^no email is sent and the page shows the same confirmation message$")]
-    public void NoResetEmail()
+    public void NoEmailSameMessage()
     {
         Assert.Empty(driver.Server.Emails.Sent);
-        if (_pages.GetValueOrDefault("page") == "resend")
-        {
-            Assert.Contains(SlotterDriver.TextIn("en", "Common_VerificationEmailSent"), _pages["result"]);
-        }
-        else
-        {
-            Assert.EndsWith("account/forgot-password-confirmation", _pages["result"]);
-        }
+        _sameAnswer!();
     }
+
+    private Action? _sameAnswer;
+
+    private void ExpectResetConfirmation() => _sameAnswer = () => Assert.EndsWith("account/forgot-password-confirmation", _pages["result"]);
 
     // --- Confirmation requested again ---
 
-    private async Task<string?> RequestConfirmationAsync(string email)
+    private async Task<string> RequestConfirmationAsync(string email)
     {
+        // The first account becomes administrator; create it before the visitor's account (as RegisterAsync does).
         await driver.AdministratorAsync();
         driver.Server.Emails.Sent.Clear();
         var outcome = await _visitor.PostAsync("/account/resend-email-confirmation", "resend-email-confirmation", new() { ["Input.Email"] = email });
@@ -234,8 +239,8 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
     [When(@"^""([^""]+)"" requests a new confirmation email$")]
     public async Task RequestsConfirmation(string email)
     {
-        _pages["result"] = await RequestConfirmationAsync(email);
-        _pages["page"] = "resend";
+        var page = await RequestConfirmationAsync(email);
+        _sameAnswer = () => Assert.Contains(SlotterDriver.TextIn("en", "Common_VerificationEmailSent"), page);
     }
 
     // --- Invitation ---

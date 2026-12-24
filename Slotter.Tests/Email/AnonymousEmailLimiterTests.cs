@@ -58,19 +58,27 @@ public sealed class AnonymousEmailLimiterTests
     }
 
     [Fact]
-    public void Expired_entries_are_pruned_without_losing_current_ones()
+    public void Expired_entries_are_pruned_at_most_once_per_window()
     {
         Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "kept"));
         _time.Advance(TimeSpan.FromMinutes(59));
-        for (var i = 0; i < 1001; i++)
+        for (var i = 0; i < AnonymousEmailLimiter.PruneThreshold; i++)
         {
             Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, $"old{i}"));
         }
 
         _time.Advance(TimeSpan.FromMinutes(1));
-        Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "new"));
-
-        Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "kept"));
+        Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "new1"));
+        Assert.Equal(AnonymousEmailLimiter.PruneThreshold + 1, _limiter.Count);
         Assert.False(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "old0"));
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "new2"));
+        Assert.Equal(AnonymousEmailLimiter.PruneThreshold + 2, _limiter.Count);
+
+        _time.Advance(TimeSpan.FromMinutes(59));
+        Assert.True(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "new3"));
+        Assert.Equal(2, _limiter.Count);
+        Assert.False(_limiter.TryReserve(AnonymousEmailKind.PasswordReset, "new2"));
     }
 }

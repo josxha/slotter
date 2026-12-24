@@ -27,7 +27,7 @@ Three anonymous pages send account emails:
 
 ## Risks / Trade-offs
 
-- [Response time differs when no email is sent] → A suppressed send only happens for an account that got an email of that kind within the hour, so the address is known to be in use only to someone who could already probe it with the first request. The existing password hash keeps the CPU part of registration equal. Accepted.
+- [Response time differs when no email is sent] → Emails are sent inline, so a suppressed send answers faster. Registering an address twice tells whether it had an account: an existing account gets the notice first and the second request is fast; a new address creates the account first and the second request sends the notice. Password reset and resend already differ in time between known and unknown addresses. Fix for all three: send these emails in the background (open, see the pull request).
 - [A legitimate user who lost a reset or resend email waits up to an hour] → The page text stays the same; one hour matches the issue's proposal.
 - [Several app instances each keep their own limit] → Each instance allows one email per hour. Documented in the decision; switch to a database store if multi-instance hosting is added.
 - [Restart resets the limit] → At most one extra email per account and kind per restart.
