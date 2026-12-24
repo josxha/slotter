@@ -520,20 +520,25 @@ event-management-ui: Resource in both selections
 event-management-ui: Show a resource change
 event-management-ui: Show cancelled
 event-management-ui: Sort by name
+event-management-ui: Waiting users in the list
 event-management-ui: Without permission
 event-registration-ui: Add a quiz question
 event-registration-ui: Full event
 event-registration-ui: German event page
+event-registration-ui: Join the waiting list from the event page
 event-registration-ui: Mark completed
 event-registration-ui: No registration hides the settings
+event-registration-ui: Own waiting-list entry
 event-registration-ui: Participant sees no bookings
 event-registration-ui: Register from the event page
+event-registration-ui: Remove from the waiting list
 event-registration-ui: Responsible user opens the booking
 event-registration-ui: Restricted event hidden
 event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration
+event-registration-ui: Waiting-list entry in my bookings
 event-registration: Already started
 event-registration: Before the start
 event-registration: Cancel and register again
@@ -543,6 +548,7 @@ event-registration: Event cancelled
 event-registration: Event moved
 event-registration: Fee changed later
 event-registration: Fewer places than participants
+event-registration: Former waiting user
 event-registration: German participant
 event-registration: Introduction completed
 event-registration: Introduction for a trained group
@@ -587,6 +593,25 @@ event-templates: Responsible user may not use a machine
 event-templates: Role deleted
 event-templates: Save an introduction template
 event-templates: Template changed later
+event-waiting-list: Cancellation and registration at the same moment
+event-waiting-list: Confirmation of joining
+event-waiting-list: Deactivated user skipped
+event-waiting-list: Event cancelled
+event-waiting-list: Event moved
+event-waiting-list: Event starts
+event-waiting-list: Fee kept from joining
+event-waiting-list: Join a full event
+event-waiting-list: Leave and the next moves up
+event-waiting-list: Length of the waiting list
+event-waiting-list: Log a promotion
+event-waiting-list: More places
+event-waiting-list: Participant cancels
+event-waiting-list: Place left
+event-waiting-list: Promotion in the language of the entry
+event-waiting-list: Questions on the waiting list
+event-waiting-list: Removed by staff
+event-waiting-list: Second on the list
+event-waiting-list: Waiting user deleted
 events: Actor deleted
 events: All instances used and some blocked
 events: Assigned by someone else

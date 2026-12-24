@@ -15,7 +15,7 @@ Slotter describes what can be booked, when, and by whom, with a few concepts. Th
 | [Booking fields and feedback](booking-fields.md) | Questions asked when booking or as feedback afterwards; staff complete the booking. | "Camera" asks for the purpose; on return staff tick the parts that came back. |
 | [Booking calendar](booking-calendar.md) | A day or week of all resources, with free times to book. | Jane sees that one of two printers is free from 13:00 and drags 13:00–15:00. |
 | [Blocks](blocks.md) | Periods in which resources cannot be booked. | "Table saw" blocked for maintenance on Wednesday morning. |
-| [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them. | "Laser cutter introduction" with 5 places; participants get the role "Laser cutter" on completion. |
+| [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them or join a waiting list. | "Laser cutter introduction" with 5 places; participants get the role "Laser cutter" on completion. |
 | [Announcements](announcements.md) | Short notes on the home page. | "Resin sold out" for members until Friday. |
 
 More pages:
