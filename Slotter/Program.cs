@@ -122,6 +122,7 @@ builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<EventEmailSender>();
 builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<EventTemplateService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();

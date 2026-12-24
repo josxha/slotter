@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddEventTemplatesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -230,6 +230,14 @@ public sealed class AddEmailTemplatesUpgrade : IBackupUpgrade
 public sealed class AddLegalConfirmationsUpgrade : IBackupUpgrade
 {
     public int FromVersion => 3;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 5 adds the event template tables to <see cref="BackupSection.Events"/>; records of version 4 are unchanged.</summary>
+public sealed class AddEventTemplatesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 4;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

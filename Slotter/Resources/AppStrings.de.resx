@@ -5167,4 +5167,22 @@ Gesamt: 12,00</value>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
   </data>
+  <data name="Permission_ManageEventTemplates" xml:space="preserve">
+    <value>Veranstaltungsvorlagen verwalten</value>
+  </data>
+  <data name="Permission_ManageEventTemplates_Description" xml:space="preserve">
+    <value>Vorlagen für wiederkehrende Veranstaltungen anlegen, ändern, kopieren und löschen.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateCreated" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateChanged" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} geändert: {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventTemplateDeleted" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
+    <value>Gib eine Dauer zwischen 1 Minute und 365 Tagen an.</value>
+  </data>
 </root>

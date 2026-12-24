@@ -5167,4 +5167,22 @@ Total: 12.00</value>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Every signed-in user holds this role. Members cannot be added or removed.</value>
   </data>
+  <data name="Permission_ManageEventTemplates" xml:space="preserve">
+    <value>Manage event templates</value>
+  </data>
+  <data name="Permission_ManageEventTemplates_Description" xml:space="preserve">
+    <value>Create, change, copy and delete templates for recurring events.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateCreated" xml:space="preserve">
+    <value>{Actor} created the event template {Subject}.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateChanged" xml:space="preserve">
+    <value>{Actor} changed the event template {Subject}: {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventTemplateDeleted" xml:space="preserve">
+    <value>{Actor} deleted the event template {Subject}.</value>
+  </data>
+  <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
+    <value>Enter a duration between 1 minute and 365 days.</value>
+  </data>
 </root>
