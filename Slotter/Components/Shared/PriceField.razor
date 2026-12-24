@@ -6,7 +6,7 @@
 
 <UnitField TUnit="PriceUnit" Units="units" Unit="Unit" UnitChanged="UnitChanged" UnitName="UnitName" UnitWidth="8.5rem"
            UnitAttributes="unitAttributes" Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" Class="price-field">
-    <MudInput T="decimal" InputId="@context" Value="Amount" ValueChanged="AmountChanged" Format="N2" Underline="false"
+    <MudInput T="decimal" InputId="@context" Value="Amount" ValueChanged="AmountChanged" Converter="DecimalConverter.Money" Underline="false"
               Error="Error" Class="flex-grow-1" InputMode="@(InputMode.@decimal)" aria-describedby="@($"{context}-helper")"
               Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"/>
 </UnitField>

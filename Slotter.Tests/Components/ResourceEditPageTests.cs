@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
@@ -168,6 +169,23 @@ public sealed class ResourceEditPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
         var saved = await LoadAsync("Sewing machine");
         Assert.Equal((20m, PriceUnit.Day), (saved.Price, saved.PriceUnit));
+    }
+
+    [Theory]
+    [InlineData("12.5")]
+    [InlineData("12,5")]
+    public async Task German_price_takes_point_or_comma_and_shows_a_comma(string input)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+        var page = Render(_existing);
+
+        await FillAsync(page, "Preis", input);
+        await FillAsync(page, "Name", "Laser cutter 2");
+        await ClickAsync(page, "Speichern");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        Assert.Equal(12.5m, (await LoadAsync("Laser cutter 2")).Price);
+        Assert.Equal("12,50", Field(Render(_existing), "Preis").GetAttribute("value"));
     }
 
     [Fact]

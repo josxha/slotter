@@ -385,3 +385,10 @@ Format:
 - Context: Visitors can trigger the registration attempt notice, a new confirmation email and the password reset email for any account without signing in. Without a limit a script can flood one inbox through the instance's SMTP account (issue #120).
 - Decision: `AnonymousEmailLimiter` (singleton) allows one email per account, kind and hour, counted from the last email; the slot is reserved before sending, also if the send fails. The pages answer the same whether or not an email was sent; they hand all their emails (also the registration confirmation) to `BackgroundEmailQueue`, a bounded channel read by a hosted service, so the response time does not depend on a send either. State of the limiter is a dictionary in memory keyed by kind and user ID, pruned of expired entries; the clock is `TimeProvider`. Rules: [account-emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/account-emails/spec.md). Alternatives: a column or table per account (survives restarts and works across several app instances, but needs a migration and a write per request), a per-client rate limiter (the client address depends on each instance's reverse proxy setup and does not protect one inbox against distributed requests).
 - Consequences: A restart allows one more email per account and kind and loses queued emails. Several app instances would each allow one email per hour; a database store is needed if Slotter is ever hosted that way.
+
+## 055 – Decimal inputs accept point and comma
+- Date: 2026-12-24
+- Status: Accepted
+- Context: MudBlazor parses decimal inputs with the component culture and allows group separators: in German "1.50" became 150, while `MudNumericField` without a format parsed invariantly, so "1,5" became 15.
+- Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator.
+- Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50").
