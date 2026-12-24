@@ -232,7 +232,25 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Records sent emails. Like the real service, sends nothing while email is disabled; <see cref="Succeed"/> = false simulates a failure.</summary>
     public sealed class FakeEmailService(EmailOptions options) : IEmailService
     {
-        public List<EmailMessage> Sent { get; } = [];
+        private readonly List<EmailMessage> _sent = [];
+
+        /// <summary>Sent emails; reading waits for <see cref="Pending"/> first.</summary>
+        public List<EmailMessage> Sent
+        {
+            get
+            {
+                if (Pending?.Invoke() is { } pending && !pending.Wait(TimeSpan.FromSeconds(30)))
+                {
+                    throw new TimeoutException("Queued emails were not sent within 30 s.");
+                }
+
+                return _sent;
+            }
+        }
+
+        /// <summary>Emails the app sends after a response, e.g. <c>BackgroundEmailQueue.WhenIdleAsync</c>.</summary>
+        public Func<Task>? Pending { get; set; }
+
         public bool Succeed { get; set; } = true;
 
         /// <summary>Calls of <see cref="SendAsync"/>, failed ones included.</summary>
@@ -254,9 +272,9 @@ public sealed class AccessControlFixture : IDisposable
                 await onSend(message);
             }
 
-            lock (Sent)
+            lock (_sent)
             {
-                Sent.Add(message);
+                _sent.Add(message);
             }
 
             return true;

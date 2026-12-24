@@ -5,11 +5,14 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using Slotter.Data
+@using Slotter.Email
 
 @inject UserManager<ApplicationUser> UserManager
-@inject IEmailSender<ApplicationUser> EmailSender
+@inject BackgroundEmailQueue EmailQueue
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject AnonymousEmailLimiter EmailLimiter
+@inject ILogger<ResendEmailConfirmation> Logger
 
 <AppPageTitle Title="@L["ResendEmailConfirmation_Title"]"/>
 
@@ -50,13 +53,23 @@
             return;
         }
 
+        if (!EmailLimiter.TryReserve(AnonymousEmailKind.ConfirmationResend, user.Id))
+        {
+            // Same answer as for a sent email, see the hourly limit in AnonymousEmailLimiter.
+            Logger.LogInformation("ConfirmationResend email to account {UserId} suppressed by the hourly limit.", user.Id);
+            message = L["Common_VerificationEmailSent"];
+            return;
+        }
+
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
         var callbackUrl = NavigationManager.GetUriWithQueryParameters(
             NavigationManager.ToAbsoluteUri("account/confirm-email").AbsoluteUri,
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
-        await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
+        // Sent after the response, so the response time does not tell whether the address has an account.
+        var email = Input.Email;
+        EmailQueue.Enqueue(sp => sp.GetRequiredService<IEmailSender<ApplicationUser>>().SendConfirmationLinkAsync(user, email, callbackUrl));
 
         message = L["Common_VerificationEmailSent"];
     }

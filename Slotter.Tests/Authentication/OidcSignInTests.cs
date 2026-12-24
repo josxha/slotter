@@ -223,10 +223,12 @@ public sealed class OidcSignInTests : IDisposable
         var client = _app.Client();
 
         var oidc = await OidcSignInFactory.PostFormAsync(client, "/account/forgot-password", "forgot-password", new() { ["Input.Email"] = "anna@example.org" });
+        await _app.EmailsSentAsync();
         Assert.Empty(_app.Emails);
         var local = await OidcSignInFactory.PostFormAsync(client, "/account/forgot-password", "forgot-password", new() { ["Input.Email"] = "ben@example.org" });
 
         Assert.Equal(oidc.Headers.Location, local.Headers.Location);
+        await _app.EmailsSentAsync();
         var mail = Assert.Single(_app.Emails);
         Assert.Equal(("ben@example.org", EmailTypes.PasswordReset), (mail.To.Address, mail.Type));
     }

@@ -14,6 +14,7 @@ An instance offers up to three ways to sign in. The sign-in page shows only thos
 
 - Register and confirm your email address with the link sent to it. Operators can turn registration or local sign-in off, e.g. when everyone signs in through the organization.
 - **Forgot your password?** sends a link to set a new one.
+- Emails that anyone can request without signing in (password reset, a new confirmation link, a notice that someone tried to register with your address) reach an account at most once per hour each, so nobody can flood your inbox through Slotter.
 - On **Profile** in the account menu you change your name, email address and password and set up two-factor authentication.
 
 ## Directory and organization accounts
@@ -34,4 +35,4 @@ On a new installation, the first account becomes administrator. Create it yourse
 
 ## Rules
 
-[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md), [legal documents spec](https://github.com/josxha/slotter/blob/main/openspec/specs/legal-documents/spec.md).
+[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md), [legal documents spec](https://github.com/josxha/slotter/blob/main/openspec/specs/legal-documents/spec.md), [limit of account emails](https://github.com/josxha/slotter/blob/main/openspec/specs/account-emails/spec.md).
