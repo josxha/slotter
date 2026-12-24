@@ -213,4 +213,19 @@ public sealed class BackupFormatTests
         Assert.Equal(3, upgrade.FromVersion);
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
+
+    [Fact]
+    public void Version_4_option_values_get_position_0()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddOptionValuePositionUpgrade);
+        var value = new BackupRecord("ResourceOptionValues", new JsonObject { ["Id"] = 7, ["Name"] = "PLA" });
+        var other = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(4, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(value));
+        Assert.Equal(0, upgraded.Row["Position"]!.GetValue<int>());
+        Assert.Equal("PLA", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.Null(value.Row["Position"]);
+        Assert.Same(other, Assert.Single(upgrade.Upgrade(other)));
+    }
 }
