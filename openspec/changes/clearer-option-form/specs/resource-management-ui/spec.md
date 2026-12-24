@@ -1,14 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Overrides in the option form
-For each value the option form SHALL offer "Overrides price", "Overrides slot length", "Overrides minimum duration", "Overrides end rule" and "Only for selected roles", each off by default. The inputs of an attribute SHALL be shown only while it is on. Saving with it off SHALL store the default of resource-options: price 0 added to the resource price per hour, no booking rule, usable by all. An existing value SHALL open with each attribute on that differs from that default.
+For each value the option form SHALL offer "Overrides price", "Overrides slot length", "Overrides minimum duration", "Overrides end of booking" and "Only for selected roles", each off by default. The inputs of an attribute SHALL be shown only while it is on. Saving with it off SHALL store the default of resource-options: price 0 added to the resource price per hour, no booking rule, usable by all. An existing value SHALL open with each attribute on that differs from that default.
 
 #### Scenario: New value without overrides
 - **WHEN** an authorized user opens `/resource-options/new`
 - **THEN** the value shows no price, slot length, minimum duration, end rule or role input
 
 #### Scenario: Override the price
-- **WHEN** the user turns on "Overrides price" for the value "Resin", enters 2.00 per hour, adds to resource price, and saves
+- **GIVEN** the option "Material" with the values "PLA" and "Resin"
+- **WHEN** the user turns on "Overrides price" for "Resin", enters 2.00 per hour and saves
 - **THEN** the value "Resin" has the price 2.00 per hour adding to the resource price
 
 #### Scenario: Turn an override off

@@ -1843,9 +1843,6 @@ If it was not you, you can ignore this email.</value>
   <data name="ResOpt_Form_ValueName" xml:space="preserve">
     <value>Value</value>
   </data>
-  <data name="ResOpt_Form_UsableByAll" xml:space="preserve">
-    <value>Everyone with access to the resource</value>
-  </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
     <value>Select {0}.</value>
   </data>
@@ -4651,19 +4648,16 @@ Visible: {Visible}</value>
     <value>Slot length</value>
   </data>
   <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
-    <value>Empty: as the resource. Duration step of bookings with this value.</value>
+    <value>Duration step of bookings with this value.</value>
   </data>
   <data name="ResOpt_Form_MinDuration" xml:space="preserve">
     <value>Minimum duration</value>
   </data>
   <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
-    <value>Empty: one slot, or as the resource.</value>
+    <value>Empty: one slot.</value>
   </data>
   <data name="ResOpt_Form_EndRule" xml:space="preserve">
     <value>End of booking</value>
-  </data>
-  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
-    <value>As the resource</value>
   </data>
   <data name="ResOpt_Rules_Slot" xml:space="preserve">
     <value>slot length {0}</value>
@@ -5166,5 +5160,38 @@ Total: 12.00</value>
   </data>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Every signed-in user holds this role. Members cannot be added or removed.</value>
+  </data>
+  <data name="ResOpt_Form_OverridesPrice" xml:space="preserve">
+    <value>Overrides price</value>
+  </data>
+  <data name="ResOpt_Form_OverridesSlot" xml:space="preserve">
+    <value>Overrides slot length</value>
+  </data>
+  <data name="ResOpt_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Overrides minimum duration</value>
+  </data>
+  <data name="ResOpt_Form_OverridesEndRule" xml:space="preserve">
+    <value>Overrides end of booking</value>
+  </data>
+  <data name="ResOpt_Form_OnlyRoles" xml:space="preserve">
+    <value>Only for selected roles</value>
+  </data>
+  <data name="ResOpt_Form_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="ResOpt_Form_NewValue" xml:space="preserve">
+    <value>New value</value>
+  </data>
+  <data name="ResOpt_Form_ValueHasErrors" xml:space="preserve">
+    <value>Contains errors</value>
+  </data>
+  <data name="ResOpt_Form_Drag" xml:space="preserve">
+    <value>Drag to move</value>
+  </data>
+  <data name="ResOpt_Summary_None" xml:space="preserve">
+    <value>As the resource</value>
+  </data>
+  <data name="ResOpt_Summary_Replaces" xml:space="preserve">
+    <value>{0} instead of the resource price</value>
   </data>
 </root>

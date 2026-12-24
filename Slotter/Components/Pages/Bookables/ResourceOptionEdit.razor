@@ -38,77 +38,18 @@ else if (option is not null)
                 <MudText Typo="Typo.h6" Class="flex-grow-1">@L["ResOpt_Form_Values"]</MudText>
                 <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddValue">@L["ResOpt_Form_AddValue"]</MudButton>
             </MudStack>
-            @for (var i = 0; i < rows.Count; i++)
-            {
-                var index = i;
-                var row = rows[i];
-                <MudPaper Class="pa-2 mb-2" Elevation="0" Outlined="true">
-                    <MudGrid Spacing="2">
-                        <MudItem xs="12" sm="4">
-                            <MudTextField @bind-Value="row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <PriceField @bind-Amount="row.Value.Price" @bind-Unit="row.Value.PriceUnit" Label="@L["Res_Form_Price"]"
-                                        HelperText="@(row.Value.PriceMode == PriceMode.Adds ? L["ResOpt_Form_DiscountHelp"].Value : null)"/>
-                        </MudItem>
-                        <MudItem xs="10" sm="3">
-                            <MudSelect T="PriceMode" @bind-Value="row.Value.PriceMode" Label="@L["Res_Form_PriceMode"]">
-                                @foreach (var mode in Enum.GetValues<PriceMode>())
-                                {
-                                    <MudSelectItem T="PriceMode" Value="mode">@ResourceText.PriceMode(mode, L)</MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-                        <MudItem xs="2" sm="1" Class="d-flex align-center">
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
-                                           OnClick="() => RemoveValue(index)"/>
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <MudRadioGroup T="bool" @bind-Value="row.Value.UsableByAll">
-                                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["ResOpt_Form_UsableByAll"]</MudRadio>
-                                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_AccessRoles"]</MudRadio>
-                            </MudRadioGroup>
-                        </MudItem>
-                        @if (!row.Value.UsableByAll)
-                        {
-                            <MudItem xs="12" sm="8">
-                                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="row.RoleIds"
-                                           MultiSelectionTextFunc="@(_ => RoleNames(row.RoleIds))">
-                                    @foreach (var role in roles)
-                                    {
-                                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                                    }
-                                </MudSelect>
-                            </MudItem>
-                        }
-                        <MudItem xs="12" sm="4">
-                            <DurationField @bind-Minutes="row.Value.SlotMinutes" Label="@L["ResOpt_Form_SlotMinutes"]" Clearable="true"
-                                           HelperText="@L["ResOpt_Form_SlotMinutesHelp"]"
-                                           Error="@HasError(ResourceFields.ValueSlot(index))" ErrorText="@ErrorText(ResourceFields.ValueSlot(index))"/>
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <DurationField @bind-Minutes="row.Value.MinDurationMinutes" Label="@L["ResOpt_Form_MinDuration"]" Clearable="true"
-                                           HelperText="@L["ResOpt_Form_MinDurationHelp"]"
-                                           Error="@HasError(ResourceFields.ValueMinDuration(index))"
-                                           ErrorText="@ErrorText(ResourceFields.ValueMinDuration(index))"/>
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <MudSelect T="EndRule?" @bind-Value="row.Value.EndRule" Label="@L["ResOpt_Form_EndRule"]"
-                                       ToStringFunc="@(r => r is { } rule ? ResourceText.EndRule(rule, L) : L["ResOpt_Form_EndRuleAsResource"].Value)">
-                                <MudSelectItem T="EndRule?" Value="null">@L["ResOpt_Form_EndRuleAsResource"]</MudSelectItem>
-                                @foreach (var rule in Enum.GetValues<EndRule>())
-                                {
-                                    <MudSelectItem T="EndRule?" Value="rule">@ResourceText.EndRule(rule, L)</MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-                    </MudGrid>
-                    @foreach (var message in Messages(ResourceFields.Value(index)))
-                    {
-                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
-                    }
-                </MudPaper>
-            }
+            <MudDropContainer @ref="dropContainer" T="OptionValueRow" Items="valueRows.Rows" ItemsSelector="@((_, _) => true)"
+                              ItemDropped="ValueDropped" ItemDisabled="valueRows.IsOpen" DisabledClass="">
+                <ChildContent>
+                    <MudDropZone T="OptionValueRow" Identifier="values" AllowReorder="true"/>
+                </ChildContent>
+                <ItemRenderer>
+                    @{ var index = valueRows.Rows.ToList().IndexOf(context); }
+                    <OptionValuePanel Row="context" Index="index" Count="valueRows.Rows.Count" Open="valueRows.IsOpen(context)" Roles="roles"
+                                      Errors="errors" OnToggle="() => ToggleValue(context)" OnMove="delta => MoveValue(index, index + delta)"
+                                      OnDuplicate="() => DuplicateValue(index)" OnRemove="() => RemoveValue(index)"/>
+                </ItemRenderer>
+            </MudDropContainer>
             @foreach (var message in Messages(ResourceFields.Values))
             {
                 <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
@@ -134,16 +75,9 @@ else if (option is not null)
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    /// <summary>A value with its role selection; the select needs its own collection per row.</summary>
-    private sealed class ValueRow(ResourceOptionValue value)
-    {
-        public ResourceOptionValue Value { get; } = value;
-
-        public IReadOnlyCollection<string> RoleIds { get; set; } = value.Roles.Select(r => r.RoleId).ToList();
-    }
-
     private ResourceOption? option;
-    private List<ValueRow> rows = [];
+    private OptionValueRows valueRows = new([]);
+    private MudDropContainer<OptionValueRow>? dropContainer;
     private List<NamedItem<string>> roles = [];
     private List<ResourceIssue> errors = [];
     private bool notFound;
@@ -173,7 +107,7 @@ else if (option is not null)
             option = new ResourceOption { Values = [new ResourceOptionValue()] };
         }
 
-        rows = option?.Values.Select(v => new ValueRow(v)).ToList() ?? [];
+        valueRows = new OptionValueRows(option?.Values ?? []);
         errors = [];
     }
 
@@ -182,16 +116,18 @@ else if (option is not null)
         saving = true;
         try
         {
-            foreach (var row in rows)
-            {
-                row.Value.Roles = row.RoleIds.Select(id => new ResourceOptionValueRole { RoleId = id }).ToList();
-            }
-
-            option!.Values = rows.Select(r => r.Value).ToList();
+            option!.Values = valueRows.ToValues();
             var result = await Service.SaveAsync((await AuthState).User, option);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {
+                if (Enumerable.Range(0, valueRows.Rows.Count).FirstOrDefault(RowHasErrors, -1) is >= 0 and var first)
+                {
+                    valueRows.OpenAt(first);
+                }
+
+                dropContainer?.Refresh();
+
                 Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
                 return;
             }
@@ -205,9 +141,6 @@ else if (option is not null)
         }
     }
 
-    private string RoleNames(IEnumerable<string> ids) =>
-        string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
-
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 
     private string? ErrorText(string field) => string.Join(" ", Messages(field));
@@ -215,11 +148,33 @@ else if (option is not null)
     private IEnumerable<string> Messages(string field) =>
         errors.Where(e => e.Field == field).Select(e => ResourceText.Issue(e, L));
 
-    private void AddValue() => rows.Add(new ValueRow(new ResourceOptionValue()));
+    private bool RowHasErrors(int index) => errors.Any(e => e.Field.StartsWith(ResourceFields.Value(index), StringComparison.Ordinal));
 
-    private void RemoveValue(int index)
+    private void ToggleValue(OptionValueRow row)
     {
-        rows.RemoveAt(index);
+        valueRows.Toggle(row);
+        dropContainer?.Refresh();
+    }
+
+    private void AddValue() => Changed(valueRows.Add);
+
+    private void DuplicateValue(int index) =>
+        Changed(() => valueRows.Duplicate(index, CopyName.Of(valueRows.Rows[index].Value.Name, L["Common_CopyName"], ResourceOptionValue.NameMaxLength)));
+
+    private void MoveValue(int index, int to) => Changed(() => valueRows.Move(index, to));
+
+    private void ValueDropped(MudItemDropInfo<OptionValueRow> drop) => Changed(() => valueRows.Move(drop.Item!, drop.IndexInZone));
+
+    private void RemoveValue(int index) => Changed(() => valueRows.Remove(index));
+
+    /// <summary>
+    /// Applies a change to the rows. Value errors refer to row positions, so they are cleared; the drop zone renders its own copy of
+    /// the order and is refreshed.
+    /// </summary>
+    private void Changed(Action change)
+    {
+        change();
         errors = errors.Where(e => !e.Field.StartsWith(ResourceFields.ValuePrefix, StringComparison.Ordinal)).ToList();
+        dropContainer?.Refresh();
     }
 }

@@ -324,6 +324,9 @@ public sealed class SlotterDriver
             new ResourceOptionValue { Name = "Standard", Price = 0m, PriceMode = PriceMode.Adds },
             new ResourceOptionValue { Name = "Premium", Price = 2m, PriceMode = PriceMode.Adds });
 
+    /// <summary>Id of option <paramref name="name"/> if a step created it, otherwise null.</summary>
+    public int? Option(string name) => _options.TryGetValue(name, out var id) ? id : null;
+
     /// <summary>Resource option <paramref name="name"/> with <paramref name="values"/>, created on first use.</summary>
     public async Task<int> OptionAsync(string name, params ResourceOptionValue[] values)
     {

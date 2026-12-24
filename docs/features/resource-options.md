@@ -6,11 +6,13 @@ An option is a choice made when booking, e.g. "Material" with the values "PLA" a
 
 ## Values
 
-Each value of an option can have:
+By default a value changes nothing compared to the resource. Each value can override:
 
-- **A price** per hour or per day that is added to the resource price (negative for a discount) or replaces it.
-- **Access**: everyone who may book the resource, or only holders of selected roles.
-- **Booking rules** that differ from the resource: slot length, minimum duration and end of booking. Example: a sewing machine with the values "On site" (by the hour) and "Lending" (by the day, returned at a later opening).
+- **The price** per hour or per day, added to the resource price (negative for a discount) or replacing it.
+- **Access**: only holders of selected roles instead of everyone who may book the resource.
+- **Booking rules**: slot length, minimum duration and end of booking. Example: a sewing machine with the values "On site" (by the hour) and "Lending" (by the day, returned at a later opening).
+
+The form shows one value at a time; the others show a one-line summary of what they override. A value can be duplicated to create a similar one, and values can be moved. Bookings offer the values in this order.
 
 ![Booking a sewing machine for lending by the day](../images/screenshots/book-by-day.png){ .screenshot }
 

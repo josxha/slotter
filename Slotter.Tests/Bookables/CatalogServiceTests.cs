@@ -241,4 +241,41 @@ public sealed class CatalogServiceTests : IDisposable
         var result = await _options.SaveAsync(Admin, option);
         Assert.Equal((ResourceIssueCodes.OptionBookingRulesConflict, "Sewing machine"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
     }
+
+    [Fact]
+    public async Task Option_values_are_kept_in_the_saved_order()
+    {
+        await InitAsync();
+        var id = await CreateOptionAsync("Material",
+            new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "PETG" }, new ResourceOptionValue { Name = "Resin" });
+        var option = (await _options.GetAsync(id))!;
+        option.Values = [option.Values[2], option.Values[0], option.Values[1]];
+        Assert.True((await _options.SaveAsync(Admin, option)).Succeeded);
+
+        Assert.Equal(["Resin", "PLA", "PETG"], (await _options.GetAsync(id))!.Values.Select(v => v.Name));
+        Assert.Equal(["Resin", "PLA", "PETG"], (await _options.GetAllAsync()).Single().Values.Select(v => v.Name));
+        var resource = (await _resources.GetAsync(await CreateResourceAsync("Prusa MK4", null, id)))!;
+        Assert.Equal(["Resin", "PLA", "PETG"], resource.Options.Single().Option!.Values.Select(v => v.Name));
+        Assert.Equal(["Resin", "PLA", "PETG"], (await _options.GetAsync(id))!.CopyAsNew("Copy").Values.OrderBy(v => v.Position).Select(v => v.Name));
+    }
+
+    /// <summary>Values stored before positions existed all have position 0 and keep their creation order.</summary>
+    [Fact]
+    public async Task Option_values_with_equal_positions_keep_their_creation_order()
+    {
+        await InitAsync();
+        var id = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "Resin" });
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            foreach (var value in db.ResourceOptionValues)
+            {
+                value.Position = 0;
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(["PLA", "Resin"], (await _options.GetAsync(id))!.Values.Select(v => v.Name));
+    }
 }
