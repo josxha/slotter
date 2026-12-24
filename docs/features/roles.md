@@ -18,4 +18,4 @@ A role cannot be deleted while resources, option values or upcoming events depen
 
 ## Rules
 
-[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/allow-multiple-completion-roles/specs/role-management-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).

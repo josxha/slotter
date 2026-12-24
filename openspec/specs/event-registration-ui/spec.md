@@ -41,7 +41,7 @@ The participant list SHALL show per registration the participant's name and emai
 - **THEN** the list shows "jdoe" as completed
 
 ### Requirement: Registration settings in the event form
-The event form SHALL offer one choice "Registration": "No registration required", "All signed-in users can register" or "Only holders of selected roles can register". The role selection SHALL be shown only for the third option. For the second and third option the form SHALL offer the completion role (only roles the user may pass on) and questions that can be added, removed and reordered; for the first option these SHALL be hidden.
+The event form SHALL offer one choice "Registration": "No registration required", "All signed-in users can register" or "Only holders of selected roles can register". The role selection SHALL be shown only for the third option. For the second and third option the form SHALL offer the completion roles (several can be selected; only roles the user holds) and questions that can be added, removed and reordered; for the first option these SHALL be hidden.
 
 #### Scenario: Add a quiz question
 - **WHEN** the user selects "All signed-in users can register"
@@ -50,7 +50,7 @@ The event form SHALL offer one choice "Registration": "No registration required"
 
 #### Scenario: No registration hides the settings
 - **WHEN** the user selects "No registration required"
-- **THEN** the completion role and the questions are not shown
+- **THEN** the completion roles and the questions are not shown
 
 #### Scenario: Restricted registration
 - **WHEN** the user selects "Only holders of selected roles can register"
