@@ -25,6 +25,7 @@ More pages:
 - [Accounts and sign-in](sign-in.md): local accounts, LDAP and organization accounts, legal notice, privacy policy and terms of use.
 - [Users](users.md): manage accounts.
 - [Email templates](email-templates.md): adapt the emails Slotter sends.
+- [Statistics](statistics.md): usage of resources, with filters and CSV export.
 - [Event log](event-log.md): who changed what.
 - [Data cleanup](data-cleanup.md): remove old personal data.
 - [Backups](backups.md): save and restore data.
@@ -39,6 +40,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | [Events](events.md) | None to register; "Manage events" to create and manage; "Manage event templates" for templates |
 | [Blocks](blocks.md) | Manage blocks |
 | [Resources](resources.md), [Resource groups](resource-groups.md), [Options](resource-options.md) | Manage resources |
+| [Statistics](statistics.md) | View statistics |
 | [Opening hours](opening-hours.md) | Manage opening hours |
 | [Users](users.md) | Manage users |
 | [Roles](roles.md) | Manage roles |

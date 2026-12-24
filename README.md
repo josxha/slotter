@@ -28,6 +28,7 @@ Documentation: https://josxha.github.io/slotter/
 - Calendar subscription: a personal link that shows your bookings and events in a calendar app and follows their changes.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Email templates: adapt subject, text and button label of every email per language, with placeholders and a preview.
+- Usage statistics: bookings, booked hours and revenue per resource and group, over time and by options, booking fields or user attributes, with filters and CSV export.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Data cleanup: delete or anonymize old accounts, bookings, events, blocks and event log entries before a date; deleted accounts leave anonymized usage data.
 - Backups: one-time and scheduled backups of selected sections, encrypted download, and restore of all or some sections with a preview of conflicts.

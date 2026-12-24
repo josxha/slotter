@@ -143,6 +143,7 @@ builder.Services.AddSingleton<Slotter.Email.AnonymousEmailLimiter>();
 builder.Services.AddSingleton<Slotter.Email.BackgroundEmailQueue>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Email.BackgroundEmailQueue>());
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
+builder.Services.AddScoped<Slotter.Statistics.UsageStatisticsService>();
 builder.Services.AddSingleton<Slotter.Backups.BackupModelProvider>();
 builder.Services.AddScoped<Slotter.Backups.BackupService>();
 builder.Services.AddSingleton<Slotter.Backups.MaintenanceMonitor>();
@@ -214,6 +215,7 @@ app.MapAdditionalIdentityEndpoints();
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
 app.MapBrandingEndpoints();
+app.MapStatisticsEndpoints();
 app.MapCalendarFeedEndpoints();
 _ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 

@@ -406,3 +406,10 @@ Format:
 - Context: Users subscribe to their bookings and events in calendar apps through a secret link (issue #184). The feed needs a small part of RFC 5545: events with UTC times, text escaping and line folding.
 - Decision: `CalendarFeedWriter` writes the feed (about 100 lines). Times are written in UTC, so no time zone definitions are needed. The token is 32 random bytes, Base64url, stored in plain text in `AspNetUsers.CalendarFeedToken` (unique index), so the page can show the link again; backups without secrets leave it out (format version 7). Tests parse the output with Ical.Net, which is a test dependency only. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-calendar-feed/design.md). Alternatives: Ical.Net at runtime (pulls in NodaTime for one output format), a hashed token (the link could only be shown once).
 - Consequences: The writer has to follow RFC 5545 changes itself. Anyone with database access can read the links.
+
+## 058 – Usage statistics aggregated in memory
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.
+- Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
+- Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.
