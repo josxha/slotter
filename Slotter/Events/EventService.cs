@@ -431,11 +431,6 @@ public sealed class EventService(
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
             await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
-            if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
-            {
-                moved = await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct);
-            }
-
             var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct));
             if (historyBefore is null)
             {
@@ -451,6 +446,12 @@ public sealed class EventService(
                 // More or no places fill free places from the waiting list; registration off ends it.
                 closed = entity.RegistrationEnabled ? [] : await registrations.EndWaitingListAsync(db, entity.Id, ct);
                 promoted = await registrations.PromoteAsync(db, entity.Id, ct);
+            }
+
+            // After promotion, so promoted users get only the promotion email and ended entries none about the move.
+            if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
+            {
+                moved = (await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct)).Except(promoted).ToList();
             }
 
             await db.SaveChangesAsync(ct);

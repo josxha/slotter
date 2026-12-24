@@ -1,3 +1,6 @@
+using System.Globalization;
+using Slotter.Localization;
+
 namespace Slotter.Events;
 
 /// <summary>
@@ -10,6 +13,8 @@ public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimePr
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Notices to responsible users have no request culture here; use the app's default instead of the server's.
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(LocalizationExtensions.DefaultCulture);
         using var timer = new PeriodicTimer(Interval, time);
         do
         {

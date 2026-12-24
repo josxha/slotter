@@ -60,9 +60,9 @@
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Success" Class="ml-2">@L["Event_Registered"]</MudChip>
                         }
-                        else if (context.Registration == EventRegistrationStatus.Waiting)
+                        else if (context.Registration == EventRegistrationStatus.Waiting && context.Position is { } position)
                         {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2" data-testid="waiting-chip">@L["WaitingList_Position", context.Position ?? 0]</MudChip>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2" data-testid="waiting-chip">@L["WaitingList_Position", position]</MudChip>
                         }
                     </MudTd>
                     <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>

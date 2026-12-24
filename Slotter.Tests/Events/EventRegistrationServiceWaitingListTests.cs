@@ -351,6 +351,71 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.Equal((EventRegistrationStatus.Registered, (string?)null), (row.Status, row.UserId));
     }
 
+    [Fact]
+    public async Task Place_freed_by_a_deleted_account_goes_to_the_waiting_list_before_a_new_registration()
+    {
+        await InitAsync();
+        var id = await FullAsync();
+        await JoinAsync(Jdoe, id);
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Anna.Id, false)).Succeeded);
+
+        var result = await _service.RegisterAsync(P(Ben), id, NoAnswers, true);
+
+        Assert.Equal(RegistrationProblemCode.NoPlacesLeft, Assert.Single(result.Problems).Code);
+        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
+        Assert.Contains(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted && m.To.Address == "jdoe@example.org");
+    }
+
+    [Fact]
+    public async Task Promoted_users_of_a_moved_event_get_only_the_promotion_email()
+    {
+        await InitAsync();
+        var id = await FullAsync();
+        await JoinAsync(Jdoe, id);
+        F.Emails.Sent.Clear();
+
+        Assert.True((await ChangeAsync(id, Input(places: 2) with { Start = At(Tuesday, "14:00"), End = At(Tuesday, "16:00") })).Succeeded);
+
+        Assert.Equal(["anna@example.org"], F.Emails.Sent.Where(m => m.Type == EmailTypes.EventMoved).Select(m => m.To.Address));
+        Assert.Single(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted && m.To.Address == "jdoe@example.org");
+    }
+
+    [Fact]
+    public async Task Entries_with_payments_are_anonymized_and_cannot_be_marked_paid()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(places: 2, fee: 10));
+        await RegisterAsync(Anna, id);
+        await RegisterAsync(Jdoe, id);
+        var jdoe = (await _service.GetPageAsync(Admin, id))!.Participants.Single(p => p.User?.UserName == "jdoe").RegistrationId;
+        Assert.True((await _service.SetPaidAsync(Admin, jdoe, true)).Succeeded);
+        Assert.True((await _service.CancelOwnAsync(P(Jdoe), id)).Succeeded);
+        await RegisterAsync(Ben, id);
+        await JoinAsync(Jdoe, id);
+
+        Assert.Equal(RegistrationProblemCode.NotFound, Assert.Single((await _service.SetPaidAsync(Admin, jdoe, false)).Problems).Code);
+
+        await using var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await RegistrationAnonymizer.AnonymizeAsync(db, db.EventRegistrations.Where(r => r.Id == jdoe), default);
+        await tx.CommitAsync();
+
+        var row = await db.EventRegistrations.AsNoTracking().SingleAsync(r => r.Id == jdoe);
+        Assert.Equal((EventRegistrationStatus.WaitingEnded, (string?)null), (row.Status, row.UserId));
+        Assert.True(await db.Payments.AnyAsync(p => p.EventRegistrationId == jdoe));
+    }
+
+    [Fact]
+    public async Task Nothing_to_do_returns_without_changes()
+    {
+        await InitAsync();
+        var id = await FullAsync();
+        await JoinAsync(Jdoe, id);
+
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Equal(1, await PositionAsync(Jdoe, id));
+    }
+
     /// <summary>A cancellation and a registration at the same moment, each with its own connection, never exceed the places.</summary>
     [Fact]
     public async Task Concurrent_cancellation_and_registration_keep_the_places()

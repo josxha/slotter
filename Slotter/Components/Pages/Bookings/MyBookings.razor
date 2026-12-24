@@ -114,9 +114,9 @@ else
                                 <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
                             }
                         }
-                        else if (context.Status == Slotter.Events.EventRegistrationStatus.Waiting)
+                        else if (context.Status == Slotter.Events.EventRegistrationStatus.Waiting && context.Position is { } position)
                         {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="waiting-chip">@L["WaitingList_Position", context.Position ?? 0]</MudChip>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="waiting-chip">@L["WaitingList_Position", position]</MudChip>
                         }
                         else if (context.Status == Slotter.Events.EventRegistrationStatus.WaitingEnded)
                         {

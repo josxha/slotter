@@ -21,8 +21,10 @@ public static class RegistrationAnonymizer
     /// </summary>
     public static async Task<int> AnonymizeAsync(ApplicationDbContext db, IQueryable<EventRegistration> registrations, CancellationToken ct)
     {
+        // Entries with payments of an earlier registration in the same row are anonymized instead, so the payments stay.
         var deleted = await registrations
-            .Where(r => r.Status == EventRegistrationStatus.Waiting || r.Status == EventRegistrationStatus.WaitingEnded)
+            .Where(r => (r.Status == EventRegistrationStatus.Waiting || r.Status == EventRegistrationStatus.WaitingEnded)
+                        && !db.Payments.Any(p => p.EventRegistrationId == r.Id))
             .ExecuteDeleteAsync(ct);
         var ids = await WithPersonalData(db, registrations).Select(r => r.Id).ToListAsync(ct);
         if (ids.Count == 0)
@@ -39,6 +41,10 @@ public static class RegistrationAnonymizer
             r.CompletedById = null;
             r.CancellationReason = null;
             r.Answers = [];
+            if (r.Status == EventRegistrationStatus.Waiting)
+            {
+                r.Status = EventRegistrationStatus.WaitingEnded;
+            }
         }
 
         await db.SaveChangesAsync(ct);
