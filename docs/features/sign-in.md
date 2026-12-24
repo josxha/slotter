@@ -34,4 +34,4 @@ On a new installation, the first account becomes administrator. Create it yourse
 
 ## Rules
 
-[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md), [legal documents spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-legal-documents/specs/legal-documents/spec.md).
+[Local accounts spec](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md), [LDAP sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/ldap-sign-in/spec.md), [OIDC sign-in spec](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md), [legal documents spec](https://github.com/josxha/slotter/blob/main/openspec/specs/legal-documents/spec.md).
