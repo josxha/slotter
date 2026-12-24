@@ -11,6 +11,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 @inject LocalClock Clock
+@inject IAuthorizationService Authorization
 
 <AppPageTitle Title="@(info?.Name ?? L["Event_List_Title"])"/>
 
@@ -28,6 +29,13 @@
             </MudButton>
         }
         <MudButton Href="@($"events/new?copy={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy">@L["Common_Copy"]</MudButton>
+        @if (canManageTemplates)
+        {
+            <MudButton Href="@($"events/templates/new?event={Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.BookmarkAdd"
+                       data-testid="save-as-template">
+                @L["EventTemplate_SaveAsTemplate"]
+            </MudButton>
+        }
         @if (summary.IsChangeable)
         {
             <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy" OnClick="CancelEventAsync">
@@ -209,6 +217,7 @@ else
     private bool sendReminder = true;
     private bool loaded;
     private bool busy;
+    private bool canManageTemplates;
     private int? loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -234,6 +243,7 @@ else
         {
             summary = await Service.GetAsync(user, Id);
             history = await Service.GetHistoryAsync(user, Id);
+            canManageTemplates = (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
         }
         else
         {

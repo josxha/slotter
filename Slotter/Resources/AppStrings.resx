@@ -1843,9 +1843,6 @@ If it was not you, you can ignore this email.</value>
   <data name="ResOpt_Form_ValueName" xml:space="preserve">
     <value>Value</value>
   </data>
-  <data name="ResOpt_Form_UsableByAll" xml:space="preserve">
-    <value>Everyone with access to the resource</value>
-  </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
     <value>Select {0}.</value>
   </data>
@@ -4651,19 +4648,16 @@ Visible: {Visible}</value>
     <value>Slot length</value>
   </data>
   <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
-    <value>Empty: as the resource. Duration step of bookings with this value.</value>
+    <value>Duration step of bookings with this value.</value>
   </data>
   <data name="ResOpt_Form_MinDuration" xml:space="preserve">
     <value>Minimum duration</value>
   </data>
   <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
-    <value>Empty: one slot, or as the resource.</value>
+    <value>Empty: one slot.</value>
   </data>
   <data name="ResOpt_Form_EndRule" xml:space="preserve">
     <value>End of booking</value>
-  </data>
-  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
-    <value>As the resource</value>
   </data>
   <data name="ResOpt_Rules_Slot" xml:space="preserve">
     <value>slot length {0}</value>
@@ -5164,6 +5158,111 @@ Total: 12.00</value>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Every signed-in user holds this role. Members cannot be added or removed.</value>
   </data>
+  <data name="Permission_ManageEventTemplates" xml:space="preserve">
+    <value>Manage event templates</value>
+  </data>
+  <data name="Permission_ManageEventTemplates_Description" xml:space="preserve">
+    <value>Create, change, copy and delete templates for recurring events.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateCreated" xml:space="preserve">
+    <value>{Actor} created the event template {Subject}.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateChanged" xml:space="preserve">
+    <value>{Actor} changed the event template {Subject}: {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventTemplateDeleted" xml:space="preserve">
+    <value>{Actor} deleted the event template {Subject}.</value>
+  </data>
+  <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
+    <value>Enter a duration between 1 minute and 365 days.</value>
+  </data>
+  <data name="Event_Templates" xml:space="preserve">
+    <value>Event templates</value>
+  </data>
+  <data name="EventTemplate_List_Title" xml:space="preserve">
+    <value>Event templates</value>
+  </data>
+  <data name="EventTemplate_List_New" xml:space="preserve">
+    <value>New template</value>
+  </data>
+  <data name="EventTemplate_List_Help" xml:space="preserve">
+    <value>Templates hold the data of recurring events. Organizers create events from them under Events and can change every value.</value>
+  </data>
+  <data name="EventTemplate_List_Empty" xml:space="preserve">
+    <value>No event templates yet.</value>
+  </data>
+  <data name="EventTemplate_Field_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="EventTemplate_DurationHelp" xml:space="preserve">
+    <value>The end of a new event is its start plus this duration.</value>
+  </data>
+  <data name="EventTemplate_ResponsibleHelp" xml:space="preserve">
+    <value>Empty: the user who creates the event.</value>
+  </data>
+  <data name="EventTemplate_Registration_None" xml:space="preserve">
+    <value>No registration</value>
+  </data>
+  <data name="EventTemplate_Registration_AllUsers" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="EventTemplate_Registration_Roles" xml:space="preserve">
+    <value>Holders of selected roles</value>
+  </data>
+  <data name="EventTemplate_Delete_Title" xml:space="preserve">
+    <value>Delete event template</value>
+  </data>
+  <data name="EventTemplate_Form_TitleNew" xml:space="preserve">
+    <value>New event template</value>
+  </data>
+  <data name="EventTemplate_Form_TitleEdit" xml:space="preserve">
+    <value>Edit event template</value>
+  </data>
+  <data name="EventTemplate_Saved" xml:space="preserve">
+    <value>Event template saved.</value>
+  </data>
+  <data name="EventTemplate_SaveAsTemplate" xml:space="preserve">
+    <value>Save as template</value>
+  </data>
+  <data name="Event_New_Empty" xml:space="preserve">
+    <value>Start empty</value>
+  </data>
+  <data name="EventTemplate_NotFound" xml:space="preserve">
+    <value>Event template not found.</value>
+  </data>
+  <data name="ResOpt_Form_OverridesPrice" xml:space="preserve">
+    <value>Overrides price</value>
+  </data>
+  <data name="ResOpt_Form_OverridesSlot" xml:space="preserve">
+    <value>Overrides slot length</value>
+  </data>
+  <data name="ResOpt_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Overrides minimum duration</value>
+  </data>
+  <data name="ResOpt_Form_OverridesEndRule" xml:space="preserve">
+    <value>Overrides end of booking</value>
+  </data>
+  <data name="ResOpt_Form_OnlyRoles" xml:space="preserve">
+    <value>Only for selected roles</value>
+  </data>
+  <data name="ResOpt_Form_Duplicate" xml:space="preserve">
+    <value>Duplicate {0}</value>
+  </data>
+  <data name="ResOpt_Form_NewValue" xml:space="preserve">
+    <value>New value</value>
+  </data>
+  <data name="ResOpt_Form_ValueHasErrors" xml:space="preserve">
+    <value>Contains errors</value>
+  </data>
+  <data name="ResOpt_Form_Drag" xml:space="preserve">
+    <value>Drag to move</value>
+  </data>
+  <data name="ResOpt_Summary_None" xml:space="preserve">
+    <value>As the resource</value>
+  </data>
+  <data name="ResOpt_Summary_Replaces" xml:space="preserve">
+    <value>{0} instead of the resource price</value>
+  </data>
   <data name="EmailPlaceholder_Logo" xml:space="preserve">
     <value>Logo (only in the body)</value>
   </data>
@@ -5172,5 +5271,23 @@ Total: 12.00</value>
   </data>
   <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
     <value>{0} can only be used in the body.</value>
+  </data>
+  <data name="Event_New_Empty_Help" xml:space="preserve">
+    <value>Fill in all fields yourself.</value>
+  </data>
+  <data name="EventTemplate_Search" xml:space="preserve">
+    <value>Search templates</value>
+  </data>
+  <data name="EventTemplate_NoMatch" xml:space="preserve">
+    <value>No template matches the search.</value>
+  </data>
+  <data name="ResOpt_Form_Delete" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="ResOpt_Form_MoveUp" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="ResOpt_Form_MoveDown" xml:space="preserve">
+    <value>Move {0} down</value>
   </data>
 </root>

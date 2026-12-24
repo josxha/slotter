@@ -18,7 +18,7 @@ public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<Re
 /// </summary>
 public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events)
 {
-    /// <summary>All options sorted by name, with values (in creation order) and the number of resources using them.</summary>
+    /// <summary>All options sorted by name, with values (in their order) and the number of resources using them.</summary>
     public async Task<List<ResourceOptionSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -36,7 +36,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .Select(o => new ResourceOptionSummary(
                 o.Id,
                 o.Name,
-                o.Values.OrderBy(v => v.Id)
+                o.Values.OrderBy(v => v.Position).ThenBy(v => v.Id)
                     .Select(v => new ResourceOptionValueSummary(v.Name, v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
                         v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
                         v.SlotMinutes, v.MinDurationMinutes, v.EndRule))
@@ -45,7 +45,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .ToList();
     }
 
-    /// <summary>One option with values (in creation order) and value roles, or null.</summary>
+    /// <summary>One option with values (in their order) and value roles, or null.</summary>
     public async Task<ResourceOption?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -53,7 +53,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .Include(o => o.Values).ThenInclude(v => v.Roles)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id, ct);
-        option?.Values.Sort((a, b) => a.Id.CompareTo(b.Id));
+        option?.Values.Sort(ResourceOptionValue.Compare);
         return option;
     }
 
@@ -234,7 +234,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         // Values keep their id when edited, so later bookings can reference them.
         var keep = from.Values.Where(v => v.Id != 0).Select(v => v.Id).ToHashSet();
         to.Values.RemoveAll(v => !keep.Contains(v.Id));
-        foreach (var v in from.Values)
+        foreach (var (v, position) in from.Values.Select((v, i) => (v, i)))
         {
             var target = v.Id == 0 ? null : to.Values.FirstOrDefault(x => x.Id == v.Id);
             if (target is null)
@@ -245,6 +245,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
 
             target.Name = v.Name;
             target.NormalizedName = v.NormalizedName;
+            target.Position = position;
             target.Price = v.Price;
             target.PriceUnit = v.PriceUnit;
             target.PriceMode = v.PriceMode;

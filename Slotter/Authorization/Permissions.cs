@@ -46,6 +46,9 @@ public static class Permissions
     /// <summary>Create, change, cancel and delete events. Guards the event pages; checked by the event service.</summary>
     public const string ManageEvents = "ManageEvents";
 
+    /// <summary>Create, change, copy and delete event templates. Guards <c>/events/templates</c>; checked by the event template service.</summary>
+    public const string ManageEventTemplates = "ManageEventTemplates";
+
     /// <summary>Preview and run data cleanups. Guards <c>/data-cleanup</c>; checked by the data cleanup service.</summary>
     public const string CleanUpData = "CleanUpData";
 
@@ -70,7 +73,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -83,7 +86,7 @@ public static class Permissions
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
-        ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
+        ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
