@@ -52,7 +52,7 @@ public sealed class EmailPlaceholdersTests : IDisposable
         var keys = EmailPlaceholders.Groups.Select(g => $"EmailGroup_{g.Key}")
             .Concat(EmailPlaceholders.AllTypes.SelectMany(t => new[] { $"EmailType_{t}", $"EmailType_{t}_Description" }))
             .Concat(EmailPlaceholders.AllTypes.SelectMany(EmailPlaceholders.For).Select(p => p.Name).Distinct()
-                .SelectMany(p => new[] { $"EmailPlaceholder_{p}", $"EmailPlaceholder_{p}_Example" }));
+                .SelectMany(p => EmailPlaceholders.IsBranding(p) ? [$"EmailPlaceholder_{p}"] : new[] { $"EmailPlaceholder_{p}", $"EmailPlaceholder_{p}_Example" }));
         Assert.All(keys, k => Assert.False(l[k].ResourceNotFound, k));
     }
 
@@ -61,12 +61,13 @@ public sealed class EmailPlaceholdersTests : IDisposable
     {
         string[] Names(string type) => EmailPlaceholders.For(type).Select(p => p.Name).ToArray();
 
-        Assert.Equal(["RecipientName", "ProductName", "UserName"], Names(EmailTypes.Invitation));
-        Assert.Equal(["RecipientName", "ProductName", "UserName", "Code"], Names(EmailTypes.PasswordResetCode));
+        Assert.Equal(["RecipientName", "ProductName", "Logo", "UserName"], Names(EmailTypes.Invitation));
+        Assert.Equal(["RecipientName", "ProductName", "Logo", "UserName", "Code"], Names(EmailTypes.PasswordResetCode));
         Assert.True(EmailPlaceholders.For(EmailTypes.PasswordResetCode).Single(p => p.Name == "Code").Required);
-        Assert.Equal(["RecipientName", "ProductName", "Interval", "Details"], Names(EmailTypes.BookingReminder));
-        Assert.Equal(["RecipientName", "ProductName", "EventName", "Interval", "Details"], Names(EmailTypes.EventRegistrationRemoved));
-        Assert.Equal(["RecipientName", "ProductName", "Title", "Text", "Visible"], Names(EmailTypes.Announcement));
+        Assert.Equal(["RecipientName", "ProductName", "Logo", "Interval", "Details"], Names(EmailTypes.BookingReminder));
+        Assert.Equal(["RecipientName", "ProductName", "Logo", "EventName", "Interval", "Details"], Names(EmailTypes.EventRegistrationRemoved));
+        Assert.Equal(["RecipientName", "ProductName", "Logo", "Title", "Text", "Visible"], Names(EmailTypes.Announcement));
+        Assert.True(EmailPlaceholders.For(EmailTypes.Invitation).Single(p => p.Name == "Logo").BodyOnly);
         Assert.Throws<ArgumentOutOfRangeException>(() => EmailPlaceholders.For("Nope"));
     }
 

@@ -92,6 +92,15 @@ public sealed class EmailDeliverySteps(SlotterDriver driver, ServiceSteps servic
     [When(@"^an email is sent$")]
     public Task EmailSent() => SendAsync();
 
+    /// <summary><c>appsettings.json</c> leaves it empty, so the instance name is used.</summary>
+    [Given(@"^`Email:FromName` is not set$")]
+    public void FromNameNotSet()
+    {
+    }
+
+    [Then(@"^the sender name is ""([^""]+)""$")]
+    public void SenderName(string name) => Assert.Equal(name, Assert.Single(_smtp!.Messages).From.Mailboxes.Single().Name);
+
     [Then(@"^the system does not authenticate$")]
     public void NotAuthenticated()
     {

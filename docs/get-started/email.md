@@ -13,7 +13,7 @@ Slotter sends email over SMTP ([decision 018](../development/decisions.md#018-em
 | `UserName` | | Authenticate only if set. |
 | `Password` | | Set through environment variable `Email__Password` in containers. |
 | `FromAddress` | | Sender address. Required when enabled. |
-| `FromName` | `Slotter` | Sender display name. |
+| `FromName` | | Sender display name. Empty: the instance name `App:Name`. |
 | `TimeoutSeconds` | `30` | Limit for one message (1–300). |
 
 Links in emails use the instance URL `App:PublicUrl` (e.g. `https://slotter.example.org/`), never the request host. It is required when email is enabled.

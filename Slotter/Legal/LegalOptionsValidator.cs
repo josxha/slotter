@@ -56,7 +56,7 @@ public sealed class LegalOptionsValidator(IServiceProvider services) : IValidate
         }
     }
 
-    private bool CanRead(string path) => System.IO.File.Exists(LegalDocuments.Resolve(services.GetService<IHostEnvironment>(), path));
+    private bool CanRead(string path) => System.IO.File.Exists(Configuration.ContentPaths.Resolve(services.GetService<IHostEnvironment>(), path));
 
     internal static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);

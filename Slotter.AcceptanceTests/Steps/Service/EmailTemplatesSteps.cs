@@ -184,6 +184,38 @@ public sealed class EmailTemplatesSteps(SlotterDriver driver, ServiceSteps servi
     public async Task SavesWithBody(string name, string body) =>
         _issues = await templates.SaveAsync(EmailTemplateSteps.TypeOf(name), "en", body: $"<p>{body}</p>");
 
+    [When(@"^a user saves the ""([^""]+)"" template with subject ""([^""]+)""$")]
+    public async Task SavesWithSubject(string name, string subject) =>
+        _issues = await templates.SaveAsync(EmailTemplateSteps.TypeOf(name), "en", subject: subject);
+
+    // --- Branding ---
+
+    [Given(@"^the (English|German) ""([^""]+)"" body starts with `\{Logo\}`$")]
+    public Task BodyStartsWithLogo(string language, string name) =>
+        templates.CustomizeAsync(EmailTemplateSteps.TypeOf(name), EmailTemplateSteps.CultureOf(language), body: "<p>{Logo}</p><p>Hello {RecipientName}</p>");
+
+    [When(@"^an administrator invites ""([^""]+)""$")]
+    public async Task AdministratorInvites(string email)
+    {
+        var admin = await driver.AdministratorAsync();
+        var userName = email.Split('@')[0];
+        var result = await driver.WithAsync<Slotter.Users.UserAdminService, Slotter.Users.UserResult>(s => s.CreateAsync(admin,
+            new Slotter.Users.UserInput { UserName = userName, Email = email, FirstName = "Anna", LastName = "Example" }, password: null));
+        Assert.True(result.Succeeded, string.Join(", ", result.Issues.Select(i => i.Code)));
+    }
+
+    [Then(@"^the invitation email shows the configured logo at the start of the body$")]
+    public void InvitationStartsWithLogo()
+    {
+        var mail = Assert.Single(driver.Server.Emails.Sent, m => m.Type == EmailTypes.Invitation);
+        var body = mail.HtmlBody[(mail.HtmlBody.IndexOf("<body", StringComparison.Ordinal))..];
+        Assert.Matches(@"^<body[^>]*><p><img src=""https://slotter\.example\.org/branding/logo\?v=[0-9a-f]{8}""", body);
+    }
+
+    [Then(@"^the confirmation email to ""([^""]+)"" has the subject ""([^""]+)""$")]
+    public void ConfirmationSubject(string email, string subject) =>
+        Assert.Equal(subject, Assert.Single(driver.Server.Emails.Sent, m => m.To.Address == email && m.Type == EmailTypes.ConfirmEmail).Subject);
+
     [Then(@"^nothing is saved and the error names `\{(\w+)\}`$")]
     public async Task NothingSaved(string placeholder)
     {

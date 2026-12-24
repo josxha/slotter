@@ -61,6 +61,9 @@ public sealed class SlotterDriver
         _settings[key] = value;
     }
 
+    /// <summary>The settings steps configured so far, e.g. for a startup check outside the shared server.</summary>
+    public IReadOnlyDictionary<string, string> Settings => _settings;
+
     /// <summary>Whether a step turned off sign-in with passwords stored in Slotter (<c>Accounts:AllowLocalSignIn</c>).</summary>
     public bool LocalSignInOff => _settings.GetValueOrDefault("Accounts:AllowLocalSignIn") == "false";
 

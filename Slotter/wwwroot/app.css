@@ -107,3 +107,6 @@ h1:focus {
 .legal-document a { color: var(--mud-palette-primary); text-decoration: underline; }
 .legal-document table { border-collapse: collapse; display: block; overflow-x: auto; }
 .legal-document th, .legal-document td { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
+
+/* Operator logos (App:Logo) can be wide; MudImage has no max-width parameter. Keeps room for the name and the menus. */
+.app-logo { max-width: min(200px, 35vw); object-fit: contain; }
