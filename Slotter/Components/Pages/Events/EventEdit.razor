@@ -2,6 +2,7 @@
 @page "/events/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.ManageEvents)]
 @inject EventService Service
+@inject EventTemplateService Templates
 @inject EventActions Actions
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
@@ -25,6 +26,11 @@
 else if (loaded)
 {
     <MudStack Spacing="4">
+        @if (templateNotFound)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="template-not-found">@L["EventTemplate_NotFound"]</MudAlert>
+        }
+
         @if (current is { Status: EventStatus.Cancelled })
         {
             <MudAlert Severity="Severity.Warning" data-testid="read-only">@L["Event_ReadOnly_Cancelled", current.CancellationReason ?? ""]</MudAlert>
@@ -34,14 +40,9 @@ else if (loaded)
             <MudAlert Severity="Severity.Info" data-testid="read-only">@L["Event_Problem_Ended"]</MudAlert>
         }
 
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudStack Spacing="3">
-                <MudTextField @bind-Value="name" Label="@L["Event_Field_Name"]" Required="true" MaxLength="Event.NameMaxLength" Disabled="Locked"
-                              Error="@HasError(EventFields.Name)" ErrorText="@ErrorText(EventFields.Name)" data-testid="name"/>
-                <MudTextField @bind-Value="description" Label="@L["Event_Field_Description"]" Lines="3" MaxLines="12" Sizing="InputSizing.Auto"
-                              MaxLength="Event.DescriptionMaxLength" Disabled="Locked"
-                              Error="@HasError(EventFields.Description)" ErrorText="@ErrorText(EventFields.Description)"/>
-
+        <EventFormFields Model="model" Locked="Locked" Problems="problems" Resources="resources" Groups="groups" Roles="roles"
+                         SearchUsers="SearchUsersAsync" ResponsibleHelp="@L["Event_ResponsibleHelp"]" Changed="StateHasChanged">
+            <Period>
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
                     <MudDatePicker @bind-Date="StartDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
                                    Error="@HasError(EventFields.Start)" ErrorText="@ErrorText(EventFields.Start)" data-testid="start-date"/>
@@ -52,123 +53,8 @@ else if (loaded)
                     <MudTimePicker @bind-Time="EndTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="end-time"/>
                 </MudStack>
-
-                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudNumericField T="int?" @bind-Value="places" Label="@L["Event_Field_Places"]" Min="1" Max="Event.MaxPlaces" Clearable="true"
-                                     HelperText="@L["Event_PlacesHelp"]" Disabled="Locked" Style="max-width: 14rem"
-                                     Error="@HasError(EventFields.Places)" ErrorText="@ErrorText(EventFields.Places)"/>
-                    <MudNumericField T="decimal?" @bind-Value="fee" Label="@L["Event_Field_Fee"]" Min="0" Converter="DecimalConverter.Money" Clearable="true"
-                                     HelperText="@L["Event_FeeHelp"]" Disabled="Locked" Style="max-width: 14rem"
-                                     Error="@HasError(EventFields.Fee)" ErrorText="@ErrorText(EventFields.Fee)"/>
-                </MudStack>
-
-                <MudAutocomplete T="BookingPerson" @bind-Value="responsible" Label="@L["Event_Field_Responsible"]" HelperText="@L["Event_ResponsibleHelp"]"
-                                 SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
-                                 DebounceInterval="300" Disabled="Locked" Required="true" data-testid="responsible"
-                                 Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
-            </MudStack>
-        </MudPaper>
-
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudStack Spacing="3">
-                <MudText Typo="Typo.h6">@L["Event_Field_Resources"]</MudText>
-                @foreach (var mode in new[] { EventResourceMode.Use, EventResourceMode.Block })
-                {
-                    var m = mode;
-                    <div>
-                        <MudSelect T="int" SelectedValues="Selected(m)" SelectedValuesChanged="v => SetSelected(m, v)" MultiSelection="true"
-                                   Label="@L[$"Event_Mode_{m}"]" HelperText="@L[$"Event_Mode_{m}_Help"]" ToStringFunc="ResourceName" Disabled="Locked"
-                                   data-testid="@($"resources-{m.ToString().ToLowerInvariant()}")">
-                            @foreach (var resource in resources)
-                            {
-                                <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                        @if (groups.Count > 0 && !Locked)
-                        {
-                            <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
-                                <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
-                                @foreach (var group in groups)
-                                {
-                                    var g = group;
-                                    <MudChip T="int" Text="@g.Name" Variant="Variant.Outlined" OnClick="() => SelectGroup(m, g.Id)"/>
-                                }
-                            </MudStack>
-                        }
-                        @* Instances of the resources of this selection, directly below it. *@
-                        @foreach (var resource in resources.Where(r => r.Instances > 1 && Selected(m).Contains(r.Id)))
-                        {
-                            var r = resource;
-                            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mt-2"
-                                      data-testid="@($"instances-{m.ToString().ToLowerInvariant()}")">
-                                <MudText Style="min-width: 12rem">@r.Name</MudText>
-                                <MudSwitch T="bool" Value="!instances.ContainsKey((m, r.Id))" ValueChanged="all => SetAll(m, r.Id, all)" Color="Color.Primary"
-                                           Label="@L["Event_AllInstances", r.Instances]" Disabled="Locked"/>
-                                @if (instances.TryGetValue((m, r.Id), out var n))
-                                {
-                                    <MudNumericField T="int" Value="n" ValueChanged="v => instances[(m, r.Id)] = v" Label="@L["Event_Field_Instances"]" Min="1"
-                                                     Max="Math.Min(r.Instances, Event.MaxInstances)" Disabled="Locked" Style="max-width: 10rem"/>
-                                }
-                            </MudStack>
-                        }
-                    </div>
-                }
-                @foreach (var message in Messages(EventFields.Resources))
-                {
-                    <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
-                }
-            </MudStack>
-        </MudPaper>
-
-        <MudPaper Class="pa-4" Outlined="true" data-testid="registration-settings">
-            <MudStack Spacing="3">
-                <MudText Typo="Typo.subtitle1">@L["Event_Field_Registration"]</MudText>
-                <MudRadioGroup T="RegistrationChoice" @bind-Value="Registration" Disabled="Locked" data-testid="registration-choice">
-                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.None" Color="Color.Primary">@L["Event_Registration_None"]</MudRadio>
-                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.AllUsers" Color="Color.Primary">@L["Event_Registration_AllUsers"]</MudRadio>
-                    <MudRadio T="RegistrationChoice" Value="RegistrationChoice.Roles" Color="Color.Primary" data-testid="access-roles">
-                        @L["Event_Registration_Roles"]
-                    </MudRadio>
-                </MudRadioGroup>
-                @foreach (var message in Messages(EventFields.Registration))
-                {
-                    <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
-                }
-                @if (registrationEnabled)
-                {
-                    <MudText Typo="Typo.body2">@L["Event_RegistrationHelp"]</MudText>
-                    @if (access == EventRegistrationAccess.Roles)
-                    {
-                        <MudSelect T="string" @bind-SelectedValues="accessRoles" MultiSelection="true" Label="@L["Event_Field_RegistrationAccess"]"
-                                   ToStringFunc="RoleName" Disabled="Locked" data-testid="access-role-select"
-                                   Error="@HasError(EventFields.RegistrationAccess)" ErrorText="@ErrorText(EventFields.RegistrationAccess)">
-                            @foreach (var role in roles)
-                            {
-                                <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                    }
-                    <MudSelect T="string" @bind-SelectedValues="completionRoles" MultiSelection="true" Label="@L["Event_Field_CompletionRole"]"
-                               HelperText="@L["Event_CompletionRoleHelp"]" ToStringFunc="RoleName" Disabled="Locked" data-testid="completion-role"
-                               Error="@HasError(EventFields.CompletionRole)" ErrorText="@ErrorText(EventFields.CompletionRole)">
-                        @foreach (var role in roles.Where(r => r.CanPassOn || completionRoles.Contains(r.Id)))
-                        {
-                            <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                        }
-                    </MudSelect>
-
-                    <MudText Typo="Typo.subtitle1">@L["Event_Field_Questions"]</MudText>
-                    @foreach (var message in Messages(EventFields.Questions))
-                    {
-                        <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
-                    }
-                    <FieldListEditor Fields="questions" Disabled="Locked" MaxCount="EventQuestion.MaxCount" MaxLabelLength="EventQuestion.LabelMaxLength"
-                                     MaxTextLength="EventQuestion.MaxTextLength" MaxUrlLength="EventQuestion.UrlMaxLength" TestId="question"
-                                     Error="i => HasError(EventFields.Question(i)) ? ErrorText(EventFields.Question(i)) : null"
-                                     LabelText="@L["Event_Question_Label"]" AddText="@L["Event_Question_Add"]" UrlHelp="@L["Event_Question_UrlHelp"]"/>
-                }
-            </MudStack>
-        </MudPaper>
+            </Period>
+        </EventFormFields>
 
         @foreach (var message in Messages(EventFields.General))
         {
@@ -220,6 +106,9 @@ else if (loaded)
     /// <summary>Event whose values prefill a new event.</summary>
     [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
 
+    /// <summary>Event template whose values prefill a new event.</summary>
+    [SupplyParameterFromQuery(Name = "template")] public int? Template { get; set; }
+
     [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
@@ -228,50 +117,20 @@ else if (loaded)
     private List<ResourceGroupSummary> groups = [];
     private EventSummary? current;
     private List<EventRoleChoice> roles = [];
-    private bool registrationEnabled;
-    private EventRegistrationAccess access;
-    private IReadOnlyCollection<string> accessRoles = [];
-    private IReadOnlyCollection<string> completionRoles = [];
-    private List<FieldModel> questions = [];
-    private string? name;
-    private string? description;
+    private EventFormModel model = new();
     private DateTime? startDate;
     private TimeSpan? startTime;
     private DateTime? endDate;
     private TimeSpan? endTime;
 
-    private int? places;
-    private decimal? fee;
-    private BookingPerson? responsible;
-    private HashSet<int> uses = [];
-    private HashSet<int> blocks = [];
-
-    /// <summary>Instances per selection and resource; missing = all.</summary>
-    private Dictionary<(EventResourceMode Mode, int ResourceId), int> instances = [];
     private List<EventProblem> problems = [];
     private List<BlockedTimeConflict>? conflicts;
     private Dictionary<int, bool> choices = [];
-    private (int? Id, int? Copy)? loadedFor;
+    private (int? Id, int? Copy, int? Template)? loadedFor;
     private bool loaded;
     private bool notFound;
+    private bool templateNotFound;
     private bool saving;
-
-    /// <summary>One choice in the form for <see cref="registrationEnabled"/> and <see cref="access"/>.</summary>
-    private enum RegistrationChoice { None, AllUsers, Roles }
-
-    private RegistrationChoice Registration
-    {
-        get => !registrationEnabled ? RegistrationChoice.None
-            : access == EventRegistrationAccess.Roles ? RegistrationChoice.Roles : RegistrationChoice.AllUsers;
-        set
-        {
-            registrationEnabled = value != RegistrationChoice.None;
-            if (registrationEnabled)
-            {
-                access = value == RegistrationChoice.Roles ? EventRegistrationAccess.Roles : EventRegistrationAccess.AllUsers;
-            }
-        }
-    }
 
     // Start and end pickers keep the duration (EventDuration).
     private DateTime? StartDate { get => startDate; set => SetStart(value, startTime); }
@@ -313,13 +172,13 @@ else if (loaded)
 
     protected override async Task OnParametersSetAsync()
     {
-        if (loadedFor == (Id, Copy))
+        if (loadedFor == (Id, Copy, Template))
         {
             return;
         }
 
-        loadedFor = (Id, Copy);
-        (loaded, notFound, current, problems, conflicts, choices) = (false, false, null, [], null, []);
+        loadedFor = (Id, Copy, Template);
+        (loaded, notFound, templateNotFound, current, problems, conflicts, choices) = (false, false, false, null, [], null, []);
         var user = (await AuthState).User;
         resources = await Resources.GetAllAsync();
         groups = await Groups.GetAllAsync();
@@ -337,17 +196,31 @@ else if (loaded)
         {
             Fill(source);
             // The copier passes on the completion roles anew, so roles they do not hold would only make saving fail.
-            completionRoles = completionRoles.Where(id => roles.Any(r => r.Id == id && r.CanPassOn)).ToList();
+            model.CompletionRoles = model.CompletionRoles.Where(id => roles.Any(r => r.Id == id && r.CanPassOn)).ToList();
         }
         else
         {
             var now = Clock.Now;
             var start = now.Date.AddHours(now.Hour + 1);
+            var end = start.AddHours(1);
+            var creator = await Service.GetPersonAsync(user, user.UserId());
+            model = new EventFormModel();
+            if (Template is { } templateId)
+            {
+                var template = await Templates.GetAsync(user, templateId);
+                templateNotFound = template is null;
+                if (template is not null)
+                {
+                    // A template's completion roles stay, so saving tells the user if they or the responsible user do not hold one.
+                    var input = template.NewEvent(start, user.UserId());
+                    model = EventFormModel.From(input, template.Responsible ?? creator);
+                    end = input.End;
+                }
+            }
+
+            model.Responsible ??= creator;
             (startDate, startTime) = (start.Date, start.TimeOfDay);
-            (endDate, endTime) = (start.AddHours(1).Date, start.AddHours(1).TimeOfDay);
-            (name, description, places, fee, uses, blocks, instances) = (null, null, null, null, [], [], []);
-            (registrationEnabled, access, accessRoles, completionRoles, questions) = (false, EventRegistrationAccess.AllUsers, [], [], []);
-            responsible = await Service.GetPersonAsync(user, user.UserId());
+            (endDate, endTime) = (end.Date, end.TimeOfDay);
         }
 
         loaded = true;
@@ -355,70 +228,23 @@ else if (loaded)
 
     private void Fill(EventSummary ev)
     {
-        (name, description, places, fee, responsible) = (ev.Name, ev.Description, ev.Places, ev.Fee, ev.Responsible);
+        model = EventFormModel.From(ev);
         (startDate, startTime) = (ev.Start.Date, ev.Start.TimeOfDay);
         (endDate, endTime) = (ev.End.Date, ev.End.TimeOfDay);
-        uses = ev.Resources.Where(r => r.Mode == EventResourceMode.Use).Select(r => r.ResourceId).ToHashSet();
-        blocks = ev.Resources.Where(r => r.Mode == EventResourceMode.Block).Select(r => r.ResourceId).ToHashSet();
-        instances = ev.Resources.Where(r => r.Instances is not null).ToDictionary(r => (r.Mode, r.ResourceId), r => r.Instances!.Value);
-        (registrationEnabled, access, accessRoles, completionRoles) =
-            (ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds.ToList(), ev.CompletionRoleIds.ToList());
-        questions = ev.Questions.Select(FieldModel.From).ToList();
     }
 
     private string BackHref => Id is { } id ? ReturnLink.With($"events/{id}", ReturnUrl) : "events?tab=manage";
 
-    private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-
-    private HashSet<int> Selected(EventResourceMode mode) => mode == EventResourceMode.Use ? uses : blocks;
-
-    private void SetSelected(EventResourceMode mode, IEnumerable<int> values)
-    {
-        var set = values.ToHashSet();
-        if (mode == EventResourceMode.Use)
-        {
-            uses = set;
-        }
-        else
-        {
-            blocks = set;
-        }
-    }
-
-    private void SelectGroup(EventResourceMode mode, int groupId) =>
-        SetSelected(mode, Selected(mode).Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)));
-
-    private void SetAll(EventResourceMode mode, int resourceId, bool all)
-    {
-        if (all)
-        {
-            instances.Remove((mode, resourceId));
-        }
-        else
-        {
-            instances[(mode, resourceId)] = 1;
-        }
-    }
-
-    private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-
-    private Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
-        SelectedFirstSearch.SearchAsync(responsible, term, BookingPerson.Describe,
-            async (t, c) => await Service.SearchUsersAsync((await AuthState).User, t, c), ct);
+    private async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Service.SearchUsersAsync((await AuthState).User, term, ct);
 
     private EventInput Input()
     {
         var day = Clock.Now.Date;
         var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
         var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
-        var list = uses.Select(id => new EventResourceInput(id, EventResourceMode.Use, Instances(EventResourceMode.Use, id)))
-            .Concat(blocks.Select(id => new EventResourceInput(id, EventResourceMode.Block, Instances(EventResourceMode.Block, id))))
-            .ToList();
-        var registration = new EventRegistrationInput(registrationEnabled, access, accessRoles.ToList(), completionRoles.ToList(),
-            questions.Select(q => q.ToInput()).ToList());
-        return new EventInput(name, description, start, end, places, fee, responsible?.Id, list, registration);
-
-        int? Instances(EventResourceMode mode, int id) => instances.TryGetValue((mode, id), out var n) ? n : null;
+        return new EventInput(model.Name, model.Description, start, end, model.Places, model.Fee, model.Responsible?.Id, model.ResourceInputs(),
+            model.RegistrationInput());
     }
 
     private async Task SaveAsync()

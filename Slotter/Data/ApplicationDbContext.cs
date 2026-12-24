@@ -78,6 +78,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
 
+    public DbSet<EventTemplate> EventTemplates => Set<EventTemplate>();
+
+    public DbSet<EventTemplateResource> EventTemplateResources => Set<EventTemplateResource>();
+
+    public DbSet<EventTemplateRegistrationRole> EventTemplateRegistrationRoles => Set<EventTemplateRegistrationRole>();
+
+    public DbSet<EventTemplateCompletionRole> EventTemplateCompletionRoles => Set<EventTemplateCompletionRole>();
+
+    public DbSet<EventTemplateQuestion> EventTemplateQuestions => Set<EventTemplateQuestion>();
+
     public DbSet<Slotter.Announcements.Announcement> Announcements => Set<Slotter.Announcements.Announcement>();
 
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
@@ -123,6 +133,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureBookings(builder);
         ConfigureBlockedTimes(builder);
         ConfigureEvents(builder);
+        ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
         ConfigureBackups(builder);
     }
@@ -161,6 +172,57 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.ToTable("BackupRuns");
             e.HasKey(r => r.ScheduledFor);
+        });
+    }
+
+    /// <summary>Templates never block deletions: resources and roles leave them, a deleted responsible user becomes empty.</summary>
+    private static void ConfigureEventTemplates(ModelBuilder builder)
+    {
+        builder.Entity<EventTemplate>(e =>
+        {
+            e.ToTable("EventTemplates");
+            e.Property(v => v.Name).HasMaxLength(Event.NameMaxLength).IsRequired();
+            e.Property(v => v.Description).HasMaxLength(Event.DescriptionMaxLength);
+            e.Property(v => v.Fee).HasPrecision(9, 2);
+            e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.ResponsibleUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.Resources).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.TemplateId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateResource>(e =>
+        {
+            e.ToTable("EventTemplateResources");
+            e.HasKey(r => new { r.TemplateId, r.ResourceId, r.Mode });
+            e.Property(r => r.Mode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.ResourceId);
+        });
+
+        builder.Entity<EventTemplateRegistrationRole>(e =>
+        {
+            e.ToTable("EventTemplateRegistrationRoles");
+            e.HasKey(r => new { r.TemplateId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateCompletionRole>(e =>
+        {
+            e.ToTable("EventTemplateCompletionRoles");
+            e.HasKey(r => new { r.TemplateId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateQuestion>(e =>
+        {
+            e.ToTable("EventTemplateQuestions");
+            e.Property(q => q.Label).HasMaxLength(EventQuestion.LabelMaxLength).IsRequired();
+            e.Property(q => q.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(q => q.Url).HasMaxLength(EventQuestion.UrlMaxLength);
+            e.Property(q => q.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
+            e.HasIndex(q => new { q.TemplateId, q.Position });
         });
     }
 

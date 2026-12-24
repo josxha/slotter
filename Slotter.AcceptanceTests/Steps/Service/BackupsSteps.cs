@@ -174,6 +174,47 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
             (restored.Subject, restored.BodyHtml, restored.ActionLabel));
     }
 
+    private Events.EventTemplateSummary? _template;
+
+    [Given(@"^the template ""([^""]+)""$")]
+    public async Task EventTemplate(string name)
+    {
+        var laser = await driver.CreateResourceAsync("Laser cutter");
+        var admin = await driver.AdministratorAsync();
+        var input = new Events.EventTemplateInput(name, "Safety first", 90, 5, 12.5m, null,
+            [new Events.EventResourceInput(laser, Events.EventResourceMode.Use, null)],
+            new Events.EventRegistrationInput(true, Questions: [new Events.EventQuestionInput("I passed the online quiz", Bookings.BookingAttributeType.Checkbox, true)]));
+        var result = await driver.WithAsync<Events.EventTemplateService, Events.EventResult>(s => s.SaveAsync(admin, null, input));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _template = await driver.WithAsync<Events.EventTemplateService, Events.EventTemplateSummary?>(s => s.GetAsync(admin, result.Id!.Value));
+    }
+
+    [When(@"^a backup of the section events is restored on another system$")]
+    public async Task EventsToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Events]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.EventTemplates.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Events]);
+    }
+
+    [Then(@"^the template ""([^""]+)"" exists there with the same values$")]
+    public async Task EventTemplateRestored(string name)
+    {
+        Assert.Null(_problem);
+        var admin = await driver.AdministratorAsync();
+        var restored = Assert.Single((await driver.WithAsync<Events.EventTemplateService, List<Events.EventTemplateSummary>?>(s => s.GetAllAsync(admin)))!);
+        Assert.Equal(name, restored.Name);
+        Assert.Equal((_template!.Description, _template.DurationMinutes, _template.Places, _template.Fee, _template.RegistrationEnabled),
+            (restored.Description, restored.DurationMinutes, restored.Places, restored.Fee, restored.RegistrationEnabled));
+        Assert.Equal(_template.Resources.Select(r => (r.ResourceId, r.Mode)), restored.Resources.Select(r => (r.ResourceId, r.Mode)));
+        Assert.Equal(_template.Questions.Select(q => (q.Label, q.Type, q.Required)), restored.Questions.Select(q => (q.Label, q.Type, q.Required)));
+    }
+
     // --- Event log ---
 
     [Given(@"^a backup with event log entries (\d+) and (\d+) days old and retention of 90 days$")]

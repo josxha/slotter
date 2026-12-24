@@ -386,4 +386,49 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
         var shown = _list!.SelectMany(o => o.Values).Single(v => v.Name == value);
         Assert.Equal(count * unit switch { "day" => 1440, "hour" => 60, _ => 1 }, shown.SlotMinutes);
     }
+
+    // --- Order of option values ---
+
+    private List<string>? _offered;
+
+    [Given(@"^the option ""([^""]+)"" with the values(?: in the order)? ((?:""[^""]+""(?:, | and )?)+)$")]
+    public async Task OptionWithOrderedValues(string name, string values) =>
+        await driver.OptionAsync(name, [.. Names(values).Select(n => Value(n))]);
+
+    [When(@"^an authorized user moves ""([^""]+)"" to the first position and saves$")]
+    public async Task MoveFirst(string value)
+    {
+        var option = await LoadAsync("Material");
+        var moved = option.Values.Single(v => v.Name == value);
+        option.Values = [moved, .. option.Values.Where(v => v != moved)];
+        await SaveAsync(option);
+    }
+
+    [Then(@"^the values of ""([^""]+)"" are in the order ((?:""[^""]+""(?:, )?)+)$")]
+    public async Task ValuesInOrder(string option, string order)
+    {
+        catalog.ExpectSaved();
+        Assert.Equal(Names(order), (await LoadAsync(option)).Values.Select(v => v.Name));
+    }
+
+    [Given(@"^""([^""]+)"" uses the option ""([^""]+)""$")]
+    public async Task UsesOption(string resource, string option)
+    {
+        var id = await driver.OptionAsync(option);
+        await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = id }]);
+    }
+
+    /// <summary>The values the booking form offers come from the resource as <see cref="ResourceService"/> loads it.</summary>
+    [When(@"^""([^""]+)"" chooses the value of ""([^""]+)"" when booking ""([^""]+)""$")]
+    public async Task ChoosesValue(string _, string option, string resource)
+    {
+        var loaded = await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource)));
+        _offered = loaded!.Options.Single(a => a.Option!.Name == option).Option!.Values.Select(v => v.Name).ToList();
+    }
+
+    [Then(@"^the values are offered in the order ((?:""[^""]+""(?:, )?)+)$")]
+    public void OfferedInOrder(string order) => Assert.Equal(Names(order), _offered);
+
+    private static List<string> Names(string quoted) =>
+        System.Text.RegularExpressions.Regex.Matches(quoted, @"""([^""]+)""").Select(m => m.Groups[1].Value).ToList();
 }
