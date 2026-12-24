@@ -15,7 +15,7 @@
             <MudNumericField T="int?" @bind-Value="Model.Places" Label="@L["Event_Field_Places"]" Min="1" Max="Event.MaxPlaces" Clearable="true"
                              HelperText="@L["Event_PlacesHelp"]" Disabled="Locked" Style="max-width: 14rem"
                              Error="@HasError(EventFields.Places)" ErrorText="@ErrorText(EventFields.Places)"/>
-            <MudNumericField T="decimal?" @bind-Value="Model.Fee" Label="@L["Event_Field_Fee"]" Min="0" Format="0.00" Clearable="true"
+            <MudNumericField T="decimal?" @bind-Value="Model.Fee" Label="@L["Event_Field_Fee"]" Min="0" Converter="DecimalConverter.Money" Clearable="true"
                              HelperText="@L["Event_FeeHelp"]" Disabled="Locked" Style="max-width: 14rem"
                              Error="@HasError(EventFields.Fee)" ErrorText="@ErrorText(EventFields.Fee)"/>
         </MudStack>

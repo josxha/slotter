@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,17 @@ public sealed class EventEditPageTests : PageTestContext
     {
         var input = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains(label)).QuerySelector("input")!;
         return page.InvokeAsync(() => input.ChangeAsync(new() { Value = on }));
+    }
+
+    [Fact]
+    public async Task German_fee_takes_a_point_and_shows_a_comma()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+        var page = Render();
+
+        await FillAsync(page, "Gebühr pro Person", "7.5");
+
+        page.WaitForAssertion(() => Assert.Equal("7,50", Field(page, "Gebühr pro Person").GetAttribute("value")));
     }
 
     [Fact]

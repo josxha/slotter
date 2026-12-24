@@ -392,3 +392,10 @@ Format:
 - Context: Operators want their own logo, tab icon and accent colour and no visible "Slotter" (issue #60), without a database change.
 - Decision: `App:Logo` and `App:Favicon` are file paths, read into memory at startup (at most 1 MB) and served at `/branding/logo` and `/branding/favicon` with the content hash in the query and an immutable cache header; SVG gets a sandbox Content-Security-Policy. `App:PrimaryColor` replaces only the primary colour of the theme and the email button; startup fails below a contrast of 4.5:1 to white. `{ProductName}` returns `App:Name` and keeps its name, so stored templates need no migration; `{Logo}` is filled after sanitizing with an image by absolute URL. A unit test fails when a UI text contains "Slotter". Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-branding-settings/design.md). Alternatives: URLs to images on other hosts (browsers would load them from there), upload in the UI (storage, permission, backup section), images attached to emails (multipart/related, larger mails).
 - Consequences: Changing an image needs a restart. Mail programs that block remote images show the instance name instead of the logo.
+
+## 056 – Decimal inputs accept point and comma
+- Date: 2026-12-24
+- Status: Accepted
+- Context: MudBlazor parses decimal inputs with the component culture and allows group separators: in German "1.50" became 150, while `MudNumericField` without a format parsed invariantly, so "1,5" became 15.
+- Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator. Prices take at most 2 decimals. The culture's group separator followed by exactly 3 digits ("1.000" in German, "1,000" in English) is rejected, as it may mean a thousand.
+- Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50"). A duration of "1,000" hours in English or "1.000" in German needs to be typed without the decimals.
