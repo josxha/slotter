@@ -7,10 +7,10 @@
 
 ## 2. Template service
 
-- [x] 2.1 Extract period-free event field checks into a shared validator; verify existing `EventServiceTests` stay green
+- [x] 2.1 Extract period-free event field checks into `EventService.ValidateFields`; verify existing `EventServiceTests` stay green
 - [x] 2.2 Add `EventTemplateService` (list, get, save, copy source, from event, delete) with permission and completion role checks; verify `EventTemplateServiceTests` for "Event template data", "Template checks", "Delete an event template"
 - [x] 2.3 Record "event template created/changed/deleted" through `IEventRecorder` with resx templates; verify in `EventTemplateServiceTests`
-- [x] 2.4 Remove templates' references on resource, role and account deletion (`IUserDeletionParticipant`); verify tests for "Templates of deleted resources, roles and accounts"
+- [x] 2.4 Remove templates' references on resource, role and account deletion (database foreign keys: cascade for resources and roles, set null for accounts); verify tests for "Templates of deleted resources, roles and accounts"
 
 ## 3. UI
 

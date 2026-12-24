@@ -38,6 +38,31 @@ public sealed class EventFormModel
         From(ev.Name, ev.Description, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
 
+    /// <summary>
+    /// The values of a new event, e.g. from <see cref="EventTemplateSummary.NewEvent"/>; <paramref name="responsible"/> is the person of
+    /// <see cref="EventInput.ResponsibleUserId"/>.
+    /// </summary>
+    public static EventFormModel From(EventInput input, BookingPerson? responsible)
+    {
+        var registration = input.Registration ?? EventRegistrationInput.Off;
+        return new()
+        {
+            Name = input.Name,
+            Description = input.Description,
+            Places = input.Places,
+            Fee = input.Fee,
+            Responsible = responsible,
+            Uses = input.Resources.Where(r => r.Mode == EventResourceMode.Use).Select(r => r.ResourceId).ToHashSet(),
+            Blocks = input.Resources.Where(r => r.Mode == EventResourceMode.Block).Select(r => r.ResourceId).ToHashSet(),
+            Instances = input.Resources.Where(r => r.Instances is not null).ToDictionary(r => (r.Mode, r.ResourceId), r => r.Instances!.Value),
+            RegistrationEnabled = registration.Enabled,
+            Access = registration.Access,
+            AccessRoles = (registration.RoleIds ?? []).ToList(),
+            CompletionRoles = (registration.CompletionRoleIds ?? []).ToList(),
+            Questions = (registration.Questions ?? []).Select(FieldModel.From).ToList(),
+        };
+    }
+
     public static EventFormModel From(EventTemplateSummary t) =>
         From(t.Name, t.Description, t.Places, t.Fee, t.Responsible, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
             t.RegistrationRoleIds, t.CompletionRoleIds, t.Questions);

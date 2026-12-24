@@ -24,7 +24,7 @@ An event template SHALL have the data of an event (see events, "Event data", "Us
 - **THEN** the save is rejected with a message at the duration
 
 ### Requirement: Template checks
-Saving a template SHALL check its fields like an event (see events, event-registration), except checks that need a period: availability of resources, conflicting bookings and the start. Completion roles SHALL be held by the user who saves the template; the responsible user, if set, SHALL be an active account that holds them.
+Saving a template SHALL check its fields like an event (see events, event-registration), except the booking rules of used resources, availability of resources, conflicting bookings and the start; these are checked when an event is created. Completion roles added by a save SHALL be held by the user who saves the template; the responsible user, if set, SHALL be an active account that holds all of them.
 
 #### Scenario: Completion role the template manager does not hold
 - **GIVEN** "assistant" holds "Manage event templates" but not the role "Laser"
@@ -32,7 +32,7 @@ Saving a template SHALL check its fields like an event (see events, event-regist
 - **THEN** the save is rejected with a message at the completion roles
 
 ### Requirement: Create an event from a template
-An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, the creating user SHALL be responsible. The user SHALL change any value before saving. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
+An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, or if that account is deactivated, the creating user SHALL be responsible. The user SHALL change any value before saving. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
 
 #### Scenario: Next introduction
 - **GIVEN** the template "Laser cutter introduction" with duration 90 minutes using "Laser cutter" and no responsible user

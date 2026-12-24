@@ -20,7 +20,7 @@ Events are saved through `EventService.SaveAsync(actor, id, changedAt, EventInpu
 Alternative: an `Events` row with status "template". Rejected: every event query, the calendar, bookings and blocks would have to exclude it, and templates have no period.
 
 ### Shared field validation
-Extract the period-free checks of `EventService` (name, description, places, fee, resources and instances, registration settings, questions, completion roles) into a validator used by `EventService` and `EventTemplateService`. Template saving skips start, availability and conflicts.
+Extract the period-free field checks of `EventService` (name, description, places, fee, resources and instances, registration settings, questions) into `EventService.ValidateFields` and the completion role checks into `CompletionRoleProblemsAsync`, used by `EventService` and `EventTemplateService`. Template saving skips start, booking rules of used resources, availability and conflicts. Changing a template checks only added completion roles against the saver, like an event.
 
 ### Events from templates are prefilled forms
 `/events/new?template={id}` fills the event form from the template like `?copy=` does from an event: end = start + duration, empty responsible user = current user. `EventService.SaveAsync` gets no template parameter, so completion roles, responsible user and resource use are checked as for every new event.
@@ -30,7 +30,7 @@ Alternative: a server-side "create from template" operation. Rejected: no rule d
 Resource deletion, role deletion and the user deletion participant remove the references from template child tables (`ON DELETE CASCADE` for resources and roles, `SET NULL` for the responsible user). No event log entry per template.
 
 ### Backups
-Template tables join the events section. Format version 5 so older Slotter versions reject backups with templates; no upgrade step, old backups contain no templates.
+Template tables join the events section. Format version 5 so older Slotter versions reject backups with templates; the upgrade from version 4 passes rows unchanged, old backups contain no templates.
 
 ### Permission and navigation
 `Permissions.ManageEventTemplates` in category "Resources", resx `Permission_ManageEventTemplates(_Description)`, nav entry under "Resources". The role migration grants nothing automatically: no existing role is changed, administrators hold all permissions.

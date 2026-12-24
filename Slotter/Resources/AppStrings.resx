@@ -5239,4 +5239,7 @@ Total: 12.00</value>
   <data name="Event_New_FromTemplate" xml:space="preserve">
     <value>From template</value>
   </data>
+  <data name="EventTemplate_NotFound" xml:space="preserve">
+    <value>Event template not found.</value>
+  </data>
 </root>

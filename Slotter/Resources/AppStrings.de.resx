@@ -5239,4 +5239,7 @@ Gesamt: 12,00</value>
   <data name="Event_New_FromTemplate" xml:space="preserve">
     <value>Aus Vorlage</value>
   </data>
+  <data name="EventTemplate_NotFound" xml:space="preserve">
+    <value>Veranstaltungsvorlage nicht gefunden.</value>
+  </data>
 </root>

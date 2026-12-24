@@ -128,6 +128,41 @@ public sealed class EventTemplateServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Change_checks_only_added_completion_roles_against_the_saver()
+    {
+        await InitAsync();
+        var templates = await CreateRoleAsync("Template managers", Permissions.ManageEventTemplates);
+        await AddMemberAsync(templates, Assistant);
+        var laser = await CreateRoleAsync("Laser");
+        var printer = await CreateRoleAsync("Printer");
+        await AddMemberAsync(laser, AdminUser);
+        var id = await CreateAsync(Input() with { Registration = new EventRegistrationInput(true, CompletionRoleIds: [laser]) });
+
+        Assert.True((await _service.SaveAsync(P(Assistant), id, Input("Laser refresher") with
+        {
+            Registration = new EventRegistrationInput(true, CompletionRoleIds: [laser]),
+        })).Succeeded);
+        var added = await _service.SaveAsync(P(Assistant), id, Input() with { Registration = new EventRegistrationInput(true, CompletionRoleIds: [laser, printer]) });
+        Assert.Equal(EventProblemCode.CompletionRoleNotHeld, Assert.Single(added.Problems).Code);
+    }
+
+    [Fact]
+    public async Task Deactivated_responsible_user_counts_as_none()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input() with { ResponsibleUserId = Ben.Id });
+        await using (var db = await DbAsync())
+        {
+            await db.Users.Where(u => u.Id == Ben.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsDeactivated, true));
+        }
+
+        var template = (await _service.GetAsync(Admin, id))!;
+
+        Assert.Null(template.Responsible);
+        Assert.Equal(Assistant.Id, template.NewEvent(new DateTime(2030, 1, 17, 9, 45, 0), Assistant.Id).ResponsibleUserId);
+    }
+
+    [Fact]
     public async Task Change_logs_the_changed_fields()
     {
         await InitAsync();

@@ -54,7 +54,7 @@ public sealed record EventTemplateSummary(
 
 /// <summary>
 /// Manages event templates. Reading needs "Manage events" or "Manage event templates", saving and deleting "Manage event templates".
-/// Fields are checked like those of an event (<see cref="EventService.Validate"/>) except the period; events created from a template
+/// Fields are checked like those of an event (<see cref="EventService.ValidateFields"/>) without period; events created from a template
 /// are saved through <see cref="EventService"/> like any new event.
 /// </summary>
 public sealed class EventTemplateService(
@@ -63,9 +63,6 @@ public sealed class EventTemplateService(
     LocalClock clock,
     IEventRecorder events)
 {
-    /// <summary>Start of the period the template's fields are checked with; any date works, only the duration counts.</summary>
-    private static readonly DateTime CheckStart = new(2000, 1, 3, 0, 0, 0, DateTimeKind.Unspecified);
-
     /// <summary>All templates by name; null without permission.</summary>
     public async Task<List<EventTemplateSummary>?> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
@@ -151,8 +148,10 @@ public sealed class EventTemplateService(
                 entity = new EventTemplate();
             }
 
-            // Every completion role is checked against the saver: a template has no stored event whose roles were checked before.
-            problems.AddRange(await EventService.RegistrationProblemsAsync(db, actorId, responsibleId, null, registration, input.Places, ct));
+            // Like an event: only added completion roles must be held by the saver; all of them by a new responsible user.
+            problems.AddRange(await EventService.CompletionRoleProblemsAsync(db, actorId, responsibleId,
+                id is null ? [] : entity.CompletionRoles.Select(r => r.RoleId).ToHashSet(), id is not null && entity.ResponsibleUserId != responsibleId,
+                registration, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -229,13 +228,10 @@ public sealed class EventTemplateService(
         return new EventResult([], [], id);
     }
 
-    /// <summary>Field problems that need no database: those of an event with a period of the duration, the responsible user optional.</summary>
+    /// <summary>Field problems that need no database: those of an event without period and responsible user, and the duration.</summary>
     public static List<EventProblem> Validate(EventTemplateInput input)
     {
-        var duration = Math.Clamp(input.DurationMinutes, 0, EventTemplate.MaxDurationMinutes);
-        var asEvent = new EventInput(input.Name, input.Description, CheckStart, CheckStart.AddMinutes(duration), input.Places, input.Fee,
-            "template", input.Resources, input.Registration);
-        var problems = EventService.Validate(asEvent).Where(p => p.Code != EventProblemCode.EndBeforeStart).ToList();
+        var problems = EventService.ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);
         if (input.DurationMinutes is < 1 or > EventTemplate.MaxDurationMinutes)
         {
             problems.Add(new EventProblem(EventProblemCode.DurationOutOfRange, EventFields.Duration));
@@ -280,13 +276,16 @@ public sealed class EventTemplateService(
         }
     }
 
+    /// <summary>Start of the period a template gets for comparing; any date works, only the duration counts.</summary>
+    private static readonly DateTime CompareStart = new(2000, 1, 3, 0, 0, 0, DateTimeKind.Unspecified);
+
     /// <summary>The template as an unsaved event, so its fields compare like those of an event (<see cref="EventHistory"/>).</summary>
     private static Event AsEvent(EventTemplate t) => new()
     {
         Name = t.Name,
         Description = t.Description,
-        Start = CheckStart,
-        End = CheckStart.AddMinutes(t.DurationMinutes),
+        Start = CompareStart,
+        End = CompareStart.AddMinutes(t.DurationMinutes),
         Places = t.Places,
         Fee = t.Fee,
         Resources = t.Resources.Select(r => new EventResource { ResourceId = r.ResourceId, Resource = r.Resource, Mode = r.Mode, Instances = r.Instances })
@@ -326,7 +325,8 @@ public sealed class EventTemplateService(
         var list = await query.Include(t => t.Resources).ThenInclude(r => r.Resource)
             .Include(t => t.RegistrationRoles).Include(t => t.CompletionRoles).Include(t => t.Questions).AsSplitQuery().ToListAsync(ct);
         var ids = list.Select(t => t.ResponsibleUserId).OfType<string>().Distinct().ToList();
-        var people = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+        // A deactivated responsible user counts as none, so forms fill in the creating user instead.
+        var people = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && !u.IsDeactivated)
             .ToDictionaryAsync(u => u.Id, u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), ct);
         return list.Select(t => new EventTemplateSummary(t.Id, t.Name, t.Description, t.DurationMinutes, t.Places, t.Fee,
                 t.ResponsibleUserId is { } r ? people.GetValueOrDefault(r) : null,

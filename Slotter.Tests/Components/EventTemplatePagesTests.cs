@@ -119,7 +119,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
     {
         var page = RenderPage<EventTemplateEdit>(p => p.Add(x => x.Id, 999));
 
-        page.WaitForAssertion(() => Assert.Contains("Event not found.", page.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Event template not found.", page.Markup));
     }
 
     [Fact]
@@ -220,6 +220,18 @@ public sealed class EventTemplatePagesTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
         Assert.Empty(await DbAsync(db => db.Events.ToListAsync()));
+    }
+
+    [Fact]
+    public async Task New_event_from_an_unknown_template_starts_empty_with_a_hint()
+    {
+        Navigation.NavigateTo("events/new?template=999");
+        var page = RenderPage<EventEdit>();
+        page.WaitForElement("input");
+
+        Assert.Contains("Event template not found.", page.Find("[data-testid='template-not-found']").TextContent);
+        Assert.Equal("", Field(page, "Name").GetAttribute("value") ?? "");
+        Assert.Equal("admin", Field(page, "Responsible").GetAttribute("value"));
     }
 
     [Fact]

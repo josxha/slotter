@@ -26,6 +26,11 @@
 else if (loaded)
 {
     <MudStack Spacing="4">
+        @if (templateNotFound)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="template-not-found">@L["EventTemplate_NotFound"]</MudAlert>
+        }
+
         @if (current is { Status: EventStatus.Cancelled })
         {
             <MudAlert Severity="Severity.Warning" data-testid="read-only">@L["Event_ReadOnly_Cancelled", current.CancellationReason ?? ""]</MudAlert>
@@ -124,6 +129,7 @@ else if (loaded)
     private (int? Id, int? Copy, int? Template)? loadedFor;
     private bool loaded;
     private bool notFound;
+    private bool templateNotFound;
     private bool saving;
 
     // Start and end pickers keep the duration (EventDuration).
@@ -172,7 +178,7 @@ else if (loaded)
         }
 
         loadedFor = (Id, Copy, Template);
-        (loaded, notFound, current, problems, conflicts, choices) = (false, false, null, [], null, []);
+        (loaded, notFound, templateNotFound, current, problems, conflicts, choices) = (false, false, false, null, [], null, []);
         var user = (await AuthState).User;
         resources = await Resources.GetAllAsync();
         groups = await Groups.GetAllAsync();
@@ -196,13 +202,25 @@ else if (loaded)
         {
             var now = Clock.Now;
             var start = now.Date.AddHours(now.Hour + 1);
-            var template = Template is { } templateId ? await Templates.GetAsync(user, templateId) : null;
-            var end = start.AddMinutes(template?.DurationMinutes ?? 60);
+            var end = start.AddHours(1);
+            var creator = await Service.GetPersonAsync(user, user.UserId());
+            model = new EventFormModel();
+            if (Template is { } templateId)
+            {
+                var template = await Templates.GetAsync(user, templateId);
+                templateNotFound = template is null;
+                if (template is not null)
+                {
+                    // A template's completion roles stay, so saving tells the user if they or the responsible user do not hold one.
+                    var input = template.NewEvent(start, user.UserId());
+                    model = EventFormModel.From(input, template.Responsible ?? creator);
+                    end = input.End;
+                }
+            }
+
+            model.Responsible ??= creator;
             (startDate, startTime) = (start.Date, start.TimeOfDay);
             (endDate, endTime) = (end.Date, end.TimeOfDay);
-            // A template's completion roles stay, so saving tells the user if they or the responsible user do not hold one.
-            model = template is null ? new EventFormModel() : EventFormModel.From(template);
-            model.Responsible ??= await Service.GetPersonAsync(user, user.UserId());
         }
 
         loaded = true;

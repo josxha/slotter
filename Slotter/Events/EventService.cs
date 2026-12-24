@@ -704,35 +704,10 @@ public sealed class EventService(
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
     public static List<EventProblem> Validate(EventInput input)
     {
-        var problems = new List<EventProblem>();
-        var name = input.Name?.Trim() ?? "";
-        if (name.Length == 0)
-        {
-            problems.Add(new(EventProblemCode.NameRequired, EventFields.Name));
-        }
-        else if (name.Length > Event.NameMaxLength)
-        {
-            problems.Add(new(EventProblemCode.NameTooLong, EventFields.Name));
-        }
-
-        if ((input.Description?.Trim().Length ?? 0) > Event.DescriptionMaxLength)
-        {
-            problems.Add(new(EventProblemCode.DescriptionTooLong, EventFields.Description));
-        }
-
+        var problems = ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);
         if (input.End <= input.Start)
         {
             problems.Add(new(EventProblemCode.EndBeforeStart, EventFields.End));
-        }
-
-        if (input.Places is < 1 or > Event.MaxPlaces)
-        {
-            problems.Add(new(EventProblemCode.PlacesOutOfRange, EventFields.Places));
-        }
-
-        if (input.Fee is { } fee && (fee < 0 || fee != decimal.Round(fee, 2) || fee > 9_999_999.99m))
-        {
-            problems.Add(new(EventProblemCode.FeeInvalid, EventFields.Fee));
         }
 
         if (string.IsNullOrEmpty(input.ResponsibleUserId))
@@ -740,17 +715,52 @@ public sealed class EventService(
             problems.Add(new(EventProblemCode.ResponsibleRequired, EventFields.Responsible));
         }
 
-        if (input.Resources.Select(r => (r.ResourceId, r.Mode)).Distinct().Count() != input.Resources.Count)
+        return problems;
+    }
+
+    /// <summary>
+    /// Field problems that need neither the database nor a period nor a responsible user; shared by events and event templates.
+    /// </summary>
+    public static List<EventProblem> ValidateFields(string? name, string? description, int? places, decimal? fee,
+        IReadOnlyList<EventResourceInput> resources, EventRegistrationInput? registration)
+    {
+        var problems = new List<EventProblem>();
+        var trimmed = name?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            problems.Add(new(EventProblemCode.NameRequired, EventFields.Name));
+        }
+        else if (trimmed.Length > Event.NameMaxLength)
+        {
+            problems.Add(new(EventProblemCode.NameTooLong, EventFields.Name));
+        }
+
+        if ((description?.Trim().Length ?? 0) > Event.DescriptionMaxLength)
+        {
+            problems.Add(new(EventProblemCode.DescriptionTooLong, EventFields.Description));
+        }
+
+        if (places is < 1 or > Event.MaxPlaces)
+        {
+            problems.Add(new(EventProblemCode.PlacesOutOfRange, EventFields.Places));
+        }
+
+        if (fee is { } f && (f < 0 || f != decimal.Round(f, 2) || f > 9_999_999.99m))
+        {
+            problems.Add(new(EventProblemCode.FeeInvalid, EventFields.Fee));
+        }
+
+        if (resources.Select(r => (r.ResourceId, r.Mode)).Distinct().Count() != resources.Count)
         {
             problems.Add(new(EventProblemCode.ResourceTwice, EventFields.Resources));
         }
 
-        if (input.Resources.Any(r => r.Instances is < 1 or > Event.MaxInstances))
+        if (resources.Any(r => r.Instances is < 1 or > Event.MaxInstances))
         {
             problems.Add(new(EventProblemCode.InstancesOutOfRange, EventFields.Resources));
         }
 
-        problems.AddRange(ValidateRegistration(input.Registration ?? EventRegistrationInput.Off));
+        problems.AddRange(ValidateRegistration(registration ?? EventRegistrationInput.Off));
         return problems;
     }
 
@@ -829,9 +839,33 @@ public sealed class EventService(
     internal static async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, string actorId, string? responsibleId,
         Event? stored, EventRegistrationInput registration, int? places, CancellationToken ct)
     {
+        var problems = await CompletionRoleProblemsAsync(db, actorId, responsibleId,
+            stored?.CompletionRoles.Select(r => r.RoleId).ToHashSet() ?? [], stored is not null && stored.ResponsibleUserId != responsibleId,
+            registration, ct);
+        if (stored is not null)
+        {
+            var registered = await db.EventRegistrations.CountAsync(r => r.EventId == stored.Id && r.Status == EventRegistrationStatus.Registered, ct);
+            if (registered > 0 && !registration.Enabled)
+            {
+                problems.Add(new(EventProblemCode.RegistrationsExist, EventFields.Registration));
+            }
+            else if (places is { } p && registered > p)
+            {
+                problems.Add(new(EventProblemCode.PlacesBelowRegistrations, EventFields.Places));
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>
+    /// Completion role problems: roles exist and are not built in; <paramref name="storedRoles"/> that stay need no check unless the
+    /// responsible user changed; added roles are held by the actor; checked roles by the responsible user (null skips that).
+    /// </summary>
+    internal static async Task<List<EventProblem>> CompletionRoleProblemsAsync(ApplicationDbContext db, string actorId, string? responsibleId,
+        IReadOnlySet<string> storedRoles, bool responsibleChanged, EventRegistrationInput registration, CancellationToken ct)
+    {
         var problems = new List<EventProblem>();
-        var storedRoles = stored?.CompletionRoles.Select(r => r.RoleId).ToHashSet() ?? [];
-        var responsibleChanged = stored is not null && stored.ResponsibleUserId != responsibleId;
         var check = CompletionRoleIds(registration).Where(r => responsibleChanged || !storedRoles.Contains(r)).ToList();
         if (check.Count > 0)
         {
@@ -852,19 +886,6 @@ public sealed class EventService(
             else if (responsibleId is not null && !await HoldsAllAsync(db, responsibleId, check, ct))
             {
                 problems.Add(new(EventProblemCode.CompletionRoleNotHeldByResponsible, EventFields.CompletionRole));
-            }
-        }
-
-        if (stored is not null)
-        {
-            var registered = await db.EventRegistrations.CountAsync(r => r.EventId == stored.Id && r.Status == EventRegistrationStatus.Registered, ct);
-            if (registered > 0 && !registration.Enabled)
-            {
-                problems.Add(new(EventProblemCode.RegistrationsExist, EventFields.Registration));
-            }
-            else if (places is { } p && registered > p)
-            {
-                problems.Add(new(EventProblemCode.PlacesBelowRegistrations, EventFields.Places));
             }
         }
 
