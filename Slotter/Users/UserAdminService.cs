@@ -612,7 +612,7 @@ public sealed class UserAdminService(
 
     /// <summary>True if the acting user may assign roles in the user form.</summary>
     public async Task<bool> CanAssignRolesAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
-        ActorId(actor) is { } actorId && await permissionStore.HasPermissionAsync(actorId, Permissions.ManageRoles, ct);
+        ActorId(actor) is { } actorId && await permissionStore.HasPermissionAsync(actorId, Permissions.ManageRoleMembers, ct);
 
     private async Task<UserResult> WithManagedAccountAsync(ClaimsPrincipal actor, string id, bool requireLocal, CancellationToken ct,
         Func<IServiceProvider, UserManager<ApplicationUser>, ApplicationUser, Task<UserResult>> action)
@@ -650,7 +650,7 @@ public sealed class UserAdminService(
         return await services.GetRequiredService<IAccountEmailSender>().SendInvitationAsync(user, user.Email!, link, ct);
     }
 
-    /// <summary>Rejects role changes without <see cref="Permissions.ManageRoles"/> or on roles the actor cannot pass on.</summary>
+    /// <summary>Rejects role changes without <see cref="Permissions.ManageRoleMembers"/> or on roles the actor cannot pass on.</summary>
     private async Task<UserIssue?> CheckRoleChangesAsync(ClaimsPrincipal actor, IReadOnlyCollection<string> target, IReadOnlyCollection<string> current,
         CancellationToken ct)
     {
@@ -670,15 +670,13 @@ public sealed class UserAdminService(
             return new UserIssue(UserIssueCodes.ImplicitRole);
         }
 
-        foreach (var roleId in changed)
+        var issues = await roleService.MemberChangeIssuesAsync(actor, changed, ct);
+        return changed.Select(id => issues[id]).FirstOrDefault(i => i is not null) switch
         {
-            if (!await roleService.CanChangeMembersAsync(actor, roleId, ct))
-            {
-                return new UserIssue(UserIssueCodes.MissingPermissions);
-            }
-        }
-
-        return null;
+            null => null,
+            RoleIssueCodes.MissingPermissions => new UserIssue(UserIssueCodes.MissingPermissions),
+            var issue => new UserIssue(UserIssueCodes.Identity, Message: $"Role_Err_{issue}"),
+        };
     }
 
     private async Task<List<UserIssue>> ApplyRolesAsync(ClaimsPrincipal actor, string userId, IReadOnlyCollection<string> target,

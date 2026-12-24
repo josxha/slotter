@@ -17,6 +17,8 @@ access-control: Existing installation
 access-control: First account
 access-control: First account through OIDC
 access-control: Grant a permission not held
+access-control: Grant device access
+access-control: Members without member permission
 access-control: Missing permission
 access-control: New account through OIDC
 access-control: New permission
@@ -532,9 +534,13 @@ event-registration: Participant of a past event deleted
 event-registration: Reminder the day before
 event-registration: Required checkbox
 event-registration: Responsible user
+event-registration: Responsible user without the role
 event-registration: Restricted without role
 event-registration: Role for signed-in users as completion role
 event-registration: Role with more permissions than the organizer
+event-registration: Role without permissions the organizer does not hold
+event-registration: Several completion roles
+event-registration: Several completion roles granted
 events: Actor deleted
 events: All instances used and some blocked
 events: Assigned by someone else
@@ -843,6 +849,7 @@ role-management-ui: Grant a permission to all signed-in users
 role-management-ui: Last administrator
 role-management-ui: List roles
 role-management-ui: Many members
+role-management-ui: Member manager opens a role
 role-management-ui: Members of the role for signed-in users
 role-management-ui: No delete for built-in roles
 role-management-ui: No management permission
@@ -853,9 +860,11 @@ role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
 role-management-ui: Role for signed-in users
 role-management-ui: Role in use
+role-management-ui: Roles entry for member managers
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+role-management-ui: Without member permission
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number

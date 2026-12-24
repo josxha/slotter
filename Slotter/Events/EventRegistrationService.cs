@@ -430,12 +430,12 @@ public sealed class EventRegistrationService(
         });
 
     /// <summary>
-    /// Sets or removes the completion mark after the start ("manage events"). Setting it adds the event's completion role unless the
-    /// participant holds it; removing it keeps the role.
+    /// Sets or removes the completion mark after the start ("manage events"). Setting it adds the event's completion roles the
+    /// participant lacks; the actor needs no membership in them (checked when the event was saved). Removing it keeps the roles.
     /// </summary>
     public async Task<RegistrationResult> SetCompletedAsync(ClaimsPrincipal actor, int registrationId, bool completed, CancellationToken ct = default)
     {
-        string? addedRole = null;
+        List<string> addedRoles = [];
         var result = await ManageAsync(actor, registrationId, completed ? EventTypes.Resources.ParticipantCompleted : null,
             (registration, actorId) =>
             {
@@ -447,36 +447,39 @@ public sealed class EventRegistrationService(
                 (registration.CompletedAt, registration.CompletedById) = completed ? ((DateTime?)clock.UtcNow, (string?)actorId) : (null, null);
                 return null;
             },
-            null, null, ct, async (db, registration, actorId) =>
+            null, null, ct, async (db, registration, _) =>
             {
-                // Anonymized registrations (deleted account) have nobody to give the role to. Built-in roles are never granted on
+                // Anonymized registrations (deleted account) have nobody to give the roles to. Built-in roles are never granted on
                 // completion (saving rejects them); an older or restored event that names one adds nothing.
-                if (!completed || registration.Event!.CompletionRoleId is not { } roleId || BuiltInRoles.IsBuiltIn(roleId)
-                    || registration.UserId is not { } participantId
-                    || await db.UserRoles.AnyAsync(ur => ur.RoleId == roleId && ur.UserId == participantId, ct))
+                if (!completed || registration.UserId is not { } participantId)
                 {
                     return null;
                 }
 
-                // Adding the role is adding a member: the actor must hold every current permission of the role, as in RoleService.
-                var rolePermissions = RoleRules.FilterPermissions(await db.RoleClaims
-                    .Where(c => c.RoleId == roleId && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
-                if (!RoleRules.CanPassOn(await permissions.GetPermissionsAsync(actorId, ct), rolePermissions))
+                var builtIn = BuiltInRoles.All.Select(r => r.Id).ToList();
+                var missing = await db.EventCompletionRoles
+                    .Where(c => c.EventId == registration.EventId && !builtIn.Contains(c.RoleId)
+                        && !db.UserRoles.Any(ur => ur.RoleId == c.RoleId && ur.UserId == participantId))
+                    .Join(db.Roles, c => c.RoleId, r => r.Id, (c, r) => new { r.Id, r.Name })
+                    .ToListAsync(ct);
+                foreach (var role in missing.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
                 {
-                    return RegistrationProblemCode.CompletionRoleMissingPermissions;
+                    db.UserRoles.Add(new IdentityUserRole<string> { RoleId = role.Id, UserId = participantId });
+                    addedRoles.Add(role.Name ?? role.Id);
                 }
 
-                db.UserRoles.Add(new IdentityUserRole<string> { RoleId = roleId, UserId = participantId });
-                addedRole = await db.Roles.Where(r => r.Id == roleId).Select(r => r.Name).FirstOrDefaultAsync(ct) ?? roleId;
                 return null;
             });
-        if (result.Succeeded && addedRole is not null)
+        if (result.Succeeded && addedRoles.Count > 0)
         {
             await using var db = await dbFactory.CreateDbContextAsync(ct);
             var registration = await db.EventRegistrations.AsNoTracking().FirstAsync(r => r.Id == registrationId, ct);
             var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == registration.UserId, ct);
-            await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Roles, EventTypes.Roles.MemberAdded,
-                EventActor.From(actor), EventSubject.User(user), new Dictionary<string, string> { [EventDetailKeys.Role] = addedRole }), ct);
+            foreach (var role in addedRoles)
+            {
+                await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Roles, EventTypes.Roles.MemberAdded,
+                    EventActor.From(actor), EventSubject.User(user), new Dictionary<string, string> { [EventDetailKeys.Role] = role }), ct);
+            }
         }
 
         return result;

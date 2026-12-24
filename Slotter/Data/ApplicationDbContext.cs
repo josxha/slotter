@@ -72,6 +72,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<EventRegistrationRole> EventRegistrationRoles => Set<EventRegistrationRole>();
 
+    public DbSet<EventCompletionRole> EventCompletionRoles => Set<EventCompletionRole>();
+
     public DbSet<EventQuestion> EventQuestions => Set<EventQuestion>();
 
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
@@ -202,7 +204,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Event>(e =>
         {
             e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
-            e.HasOne<IdentityRole>().WithMany().HasForeignKey(v => v.CompletionRoleId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.EventId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -210,6 +212,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<EventRegistrationRole>(e =>
         {
             e.ToTable("EventRegistrationRoles");
+            e.HasKey(r => new { r.EventId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Deleting a role used by an event that has not ended is rejected (RoleService); ended events lose it.
+        builder.Entity<EventCompletionRole>(e =>
+        {
+            e.ToTable("EventCompletionRoles");
             e.HasKey(r => new { r.EventId, r.RoleId });
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
         });

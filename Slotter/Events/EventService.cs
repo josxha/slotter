@@ -26,7 +26,7 @@ public sealed record EventRegistrationInput(
     bool Enabled,
     EventRegistrationAccess Access = EventRegistrationAccess.AllUsers,
     IReadOnlyList<string>? RoleIds = null,
-    string? CompletionRoleId = null,
+    IReadOnlyList<string>? CompletionRoleIds = null,
     IReadOnlyList<EventQuestionInput>? Questions = null)
 {
     public static readonly EventRegistrationInput Off = new(false);
@@ -80,11 +80,14 @@ public enum EventProblemCode
     AccessRolesRequired,
     RoleNotFound,
 
-    /// <summary>The completion role is the administrator role.</summary>
+    /// <summary>A completion role is a built-in role.</summary>
     CompletionRoleBuiltIn,
 
-    /// <summary>The acting user does not hold every permission of the completion role.</summary>
-    CompletionRoleMissingPermissions,
+    /// <summary>The acting user is not a member of a completion role they add.</summary>
+    CompletionRoleNotHeld,
+
+    /// <summary>The responsible user is not a member of a completion role.</summary>
+    CompletionRoleNotHeldByResponsible,
     TooManyQuestions,
     QuestionLabelRequired,
     QuestionLabelTooLong,
@@ -173,7 +176,7 @@ public sealed record EventSummary(
 
     public IReadOnlyList<string> RegistrationRoleIds { get; init; } = [];
 
-    public string? CompletionRoleId { get; init; }
+    public IReadOnlyList<string> CompletionRoleIds { get; init; } = [];
 
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
 
@@ -361,6 +364,7 @@ public sealed class EventService(
                 }
 
                 await db.Entry(loaded).Collection(e => e.RegistrationRoles).LoadAsync(ct);
+                await db.Entry(loaded).Collection(e => e.CompletionRoles).LoadAsync(ct);
                 await db.Entry(loaded).Collection(e => e.Questions).LoadAsync(ct);
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
@@ -378,7 +382,7 @@ public sealed class EventService(
                 problems.Add(new EventProblem(EventProblemCode.StartInPast, EventFields.Start));
             }
 
-            problems.AddRange(await RegistrationProblemsAsync(db, actor, id is null ? null : entity, registration, input.Places, ct));
+            problems.AddRange(await RegistrationProblemsAsync(db, actorId, responsibleId, id is null ? null : entity, registration, input.Places, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -608,8 +612,8 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Roles for the registration settings, sorted by name, without roles holding all permissions; <see cref="EventRoleChoice.CanPassOn"/> marks
-    /// roles the actor may select as completion role (never a role with implicit members). Empty without permission.
+    /// Roles for the registration settings, sorted by name, without roles holding all permissions; <see cref="EventRoleChoice.CanPassOn"/>
+    /// marks roles the actor is a member of and thus may select as completion role (never a role with implicit members). Empty without permission.
     /// </summary>
     public async Task<List<EventRoleChoice>> GetRoleChoicesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
@@ -618,14 +622,12 @@ public sealed class EventService(
             return [];
         }
 
-        var actorPermissions = await permissions.GetPermissionsAsync(UserId(actor), ct);
+        var actorId = UserId(actor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = (await db.Roles.AsNoTracking().ToListAsync(ct)).Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).ToList();
-        var claims = await db.RoleClaims.AsNoTracking().Where(c => c.ClaimType == Permissions.ClaimType)
-            .Select(c => new { c.RoleId, c.ClaimValue }).ToListAsync(ct);
+        var held = (await db.UserRoles.Where(ur => ur.UserId == actorId).Select(ur => ur.RoleId).ToListAsync(ct)).ToHashSet();
         return roles
-            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) &&
-                RoleRules.CanPassOn(actorPermissions, RoleRules.FilterPermissions(claims.Where(c => c.RoleId == r.Id).Select(c => c.ClaimValue)))))
+            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) && held.Contains(r.Id)))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
@@ -807,33 +809,36 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Problems of registration settings that need the database: completion role (exists, not built in, actor holds its
-    /// permissions when it is set or changed) and registered participants (places, registration off).
+    /// Problems of registration settings that need the database: completion roles (exist, not built in, held by the actor and
+    /// the responsible user; only added roles, all roles when the responsible user changes) and registered participants
+    /// (places, registration off).
     /// </summary>
-    private async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, ClaimsPrincipal actor, Event? stored,
-        EventRegistrationInput registration, int? places, CancellationToken ct)
+    private static async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, string actorId, string? responsibleId,
+        Event? stored, EventRegistrationInput registration, int? places, CancellationToken ct)
     {
         var problems = new List<EventProblem>();
-        var completionRoleId = registration.Enabled ? BookingAttributeRules.Clean(registration.CompletionRoleId) : null;
-        if (completionRoleId is not null && completionRoleId != stored?.CompletionRoleId)
+        var storedRoles = stored?.CompletionRoles.Select(r => r.RoleId).ToHashSet() ?? [];
+        var responsibleChanged = stored is not null && stored.ResponsibleUserId != responsibleId;
+        var check = CompletionRoleIds(registration).Where(r => responsibleChanged || !storedRoles.Contains(r)).ToList();
+        if (check.Count > 0)
         {
-            var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == completionRoleId, ct);
-            if (role is null)
+            var roles = await db.Roles.AsNoTracking().Where(r => check.Contains(r.Id)).ToListAsync(ct);
+            var added = check.Where(r => !storedRoles.Contains(r)).ToHashSet();
+            if (roles.Count < check.Count)
             {
                 problems.Add(new(EventProblemCode.RoleNotFound, EventFields.CompletionRole));
             }
-            else if (BuiltInRoles.IsBuiltIn(role.Id))
+            else if (roles.Any(r => BuiltInRoles.IsBuiltIn(r.Id)))
             {
                 problems.Add(new(EventProblemCode.CompletionRoleBuiltIn, EventFields.CompletionRole));
             }
-            else
+            else if (!await HoldsAllAsync(db, actorId, added, ct))
             {
-                var rolePermissions = RoleRules.FilterPermissions(await db.RoleClaims
-                    .Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
-                if (!RoleRules.CanPassOn(await permissions.GetPermissionsAsync(UserId(actor), ct), rolePermissions))
-                {
-                    problems.Add(new(EventProblemCode.CompletionRoleMissingPermissions, EventFields.CompletionRole));
-                }
+                problems.Add(new(EventProblemCode.CompletionRoleNotHeld, EventFields.CompletionRole));
+            }
+            else if (!await HoldsAllAsync(db, responsibleId, check, ct))
+            {
+                problems.Add(new(EventProblemCode.CompletionRoleNotHeldByResponsible, EventFields.CompletionRole));
             }
         }
 
@@ -853,6 +858,16 @@ public sealed class EventService(
         return problems;
     }
 
+    /// <summary>Whether <paramref name="userId"/> is a member of every role in <paramref name="roleIds"/>; permissions do not count.</summary>
+    private static async Task<bool> HoldsAllAsync(ApplicationDbContext db, string? userId, ICollection<string> roleIds, CancellationToken ct) =>
+        roleIds.Count == 0
+        || (userId is not null && await db.UserRoles.CountAsync(ur => ur.UserId == userId && roleIds.Contains(ur.RoleId), ct) == roleIds.Count);
+
+    private static List<string> CompletionRoleIds(EventRegistrationInput registration) =>
+        registration.Enabled
+            ? (registration.CompletionRoleIds ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.Ordinal).ToList()
+            : [];
+
     private static List<string> AccessRoleIds(EventRegistrationInput registration) =>
         registration is { Enabled: true, Access: EventRegistrationAccess.Roles }
             ? (registration.RoleIds ?? []).Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.Ordinal).ToList()
@@ -861,12 +876,18 @@ public sealed class EventService(
     private static List<string> CleanChoices(IReadOnlyList<string>? choices) =>
         (choices ?? []).Select(c => c.Trim()).Where(c => c.Length > 0).ToList();
 
-    /// <summary>Copies the settings to <paramref name="ev"/>; with registration off, access, roles, completion role and questions are cleared.</summary>
+    /// <summary>Copies the settings to <paramref name="ev"/>; with registration off, access, roles, completion roles and questions are cleared.</summary>
     private static void ApplyRegistration(Event ev, EventRegistrationInput registration, List<string> accessRoleIds)
     {
         ev.RegistrationEnabled = registration.Enabled;
         ev.RegistrationAccess = registration.Enabled ? registration.Access : EventRegistrationAccess.AllUsers;
-        ev.CompletionRoleId = registration.Enabled ? BookingAttributeRules.Clean(registration.CompletionRoleId) : null;
+        var completionRoleIds = CompletionRoleIds(registration);
+        ev.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
+        foreach (var roleId in completionRoleIds.Where(id => ev.CompletionRoles.All(r => r.RoleId != id)))
+        {
+            ev.CompletionRoles.Add(new EventCompletionRole { RoleId = roleId });
+        }
+
         ev.RegistrationRoles.RemoveAll(r => !accessRoleIds.Contains(r.RoleId));
         foreach (var roleId in accessRoleIds.Where(id => ev.RegistrationRoles.All(r => r.RoleId != id)))
         {
@@ -1032,7 +1053,7 @@ public sealed class EventService(
     private async Task<List<EventSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Event> query, CancellationToken ct)
     {
         var list = await query.Include(e => e.Resources).ThenInclude(r => r.Resource)
-            .Include(e => e.RegistrationRoles).Include(e => e.Questions).AsSplitQuery().ToListAsync(ct);
+            .Include(e => e.RegistrationRoles).Include(e => e.CompletionRoles).Include(e => e.Questions).AsSplitQuery().ToListAsync(ct);
         var ids = list.Select(e => e.Id).ToList();
         var registered = await db.EventRegistrations
             .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Registered)
@@ -1049,7 +1070,7 @@ public sealed class EventService(
                 RegistrationEnabled = e.RegistrationEnabled,
                 RegistrationAccess = e.RegistrationAccess,
                 RegistrationRoleIds = e.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
-                CompletionRoleId = e.CompletionRoleId,
+                CompletionRoleIds = e.CompletionRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 Questions = e.Questions.OrderBy(q => q.Position).ToList(),
                 Registered = registered.GetValueOrDefault(e.Id),
             })

@@ -39,7 +39,7 @@ public sealed class EventLogSteps(SlotterDriver driver)
     public async Task AddedAndSignedIn(string actor, string member, string signedIn)
     {
         (_actor, _member, _signedIn) = (actor, member, signedIn);
-        await driver.CreateUserAsync(actor, [Permissions.ManageRoles]);
+        await driver.CreateUserAsync(actor, [Permissions.ManageRoleMembers]);
         await driver.CreateUserAsync(member, []);
         await driver.CreateRoleAsync("Tutor", []);
         await driver.AddToRoleAsAsync(actor, member, "Tutor");

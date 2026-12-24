@@ -57,6 +57,14 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     private async Task<string> CreateRoleAsync(string name, params string[] permissions) =>
         (await F.Roles(Scope).SaveAsync(Admin, null, name, permissions)).Id!;
 
+    private async Task AddMembersAsync(string roleId, params Slotter.Data.ApplicationUser[] users)
+    {
+        foreach (var user in users)
+        {
+            Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, roleId, user.Id)).Succeeded);
+        }
+    }
+
     [Fact]
     public async Task Anonymous_user_and_unknown_ids_are_refused()
     {
@@ -311,7 +319,8 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     {
         await InitAsync();
         var laserUsers = await CreateRoleAsync("Laser cutter users", Permissions.BookResources);
-        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, CompletionRoleId: laserUsers)));
+        await AddMembersAsync(laserUsers, AdminUser, Assistant);
+        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, CompletionRoleIds: [laserUsers])));
         await RegisterAsync(Jdoe, id);
         var registration = (await ParticipantAsync(id, Jdoe)).RegistrationId;
 
@@ -322,71 +331,82 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         Assert.NotNull((await ParticipantAsync(id, Jdoe)).CompletedAt);
         Assert.True(await F.IsInRoleAsync(Jdoe, "Laser cutter users"));
         Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.ParticipantCompleted);
-        var added = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Roles.MemberAdded && e.Details.GetValueOrDefault(EventDetailKeys.Role) == "Laser cutter users");
+        bool AddedLaser(Slotter.EventLog.EventLogEntry e) => e.Type == EventTypes.Roles.MemberAdded && e.SubjectName == "jdoe"
+            && e.Details.GetValueOrDefault(EventDetailKeys.Role) == "Laser cutter users";
+        var added = Assert.Single(await F.EventsAsync(), AddedLaser);
         Assert.Equal("admin", added.ActorName);
 
         Assert.True((await _service.SetCompletedAsync(Admin, registration, false)).Succeeded);
         Assert.Null((await ParticipantAsync(id, Jdoe)).CompletedAt);
         Assert.True(await F.IsInRoleAsync(Jdoe, "Laser cutter users"));
         Assert.True((await _service.SetCompletedAsync(Admin, registration, true)).Succeeded);
-        Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Roles.MemberAdded && e.Details.GetValueOrDefault(EventDetailKeys.Role) == "Laser cutter users");
+        Assert.Single(await F.EventsAsync(), AddedLaser);
 
         F.Time.SetLocal(At(Tuesday, "16:00").AddDays(14));
         Assert.True((await _service.SetCompletedAsync(Admin, registration, false)).Succeeded);
     }
 
     [Fact]
-    public async Task Completing_needs_the_current_permissions_of_the_completion_role()
+    public async Task Completion_grants_every_missing_role_without_checking_the_actor()
     {
         await InitAsync();
         var organizers = await CreateRoleAsync("Organizers", Permissions.ManageEvents, Permissions.BookResources);
         Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Ben.Id)).Succeeded);
-        var laser = await CreateRoleAsync("Laser", Permissions.BookResources);
-        var staffTraining = await CreateAsync(Input("Staff training", registration: new EventRegistrationInput(true, CompletionRoleId: StaffRole)));
-        var introduction = await CreateAsync(Input(registration: new EventRegistrationInput(true, CompletionRoleId: laser)));
-        await RegisterAsync(Ben, staffTraining);
-        await RegisterAsync(Jdoe, introduction);
-        await RegisterAsync(Anna, introduction);
+        var basics = await CreateRoleAsync("Workshop basics");
+        await AddMembersAsync(basics, AdminUser, Assistant, Jdoe);
+        await AddMembersAsync(StaffRole, AdminUser);
+        var id = await CreateAsync(Input("Workshop introduction", registration: new EventRegistrationInput(true, CompletionRoleIds: [basics, StaffRole])));
+        Assert.Equal(new[] { basics, StaffRole }.Order(StringComparer.Ordinal), (await _events.GetAsync(Admin, id))!.CompletionRoleIds);
+        await RegisterAsync(Jdoe, id);
         F.Time.SetLocal(At(Tuesday, "13:30"));
 
-        // Self-completion does not grant a role with permissions the organizer lacks.
-        var own = (await ParticipantAsync(staffTraining, Ben)).RegistrationId;
-        Assert.Equal([RegistrationProblemCode.CompletionRoleMissingPermissions],
-            (await _service.SetCompletedAsync(P(Ben), own, true)).Problems.Select(p => p.Code));
-        Assert.Null((await ParticipantAsync(staffTraining, Ben)).CompletedAt);
-        Assert.False(await F.IsInRoleAsync(Ben, "Staff"));
+        // Ben holds neither role nor the permissions of "Staff".
+        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(id, Jdoe)).RegistrationId, true)).Succeeded);
 
-        // The check uses the role's permissions at completion time.
-        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, true)).Succeeded);
-        Assert.True((await F.Roles(Scope).SaveAsync(Admin, laser, "Laser", [Permissions.BookResources, Permissions.ManageRoles])).Succeeded);
-        Assert.Equal([RegistrationProblemCode.CompletionRoleMissingPermissions],
-            (await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Anna)).RegistrationId, true)).Problems.Select(p => p.Code));
-        Assert.False(await F.IsInRoleAsync(Anna, "Laser"));
-
-        // Participants who already hold the role, and administrators, are not affected.
-        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, false)).Succeeded);
-        Assert.True((await _service.SetCompletedAsync(P(Ben), (await ParticipantAsync(introduction, Jdoe)).RegistrationId, true)).Succeeded);
-        Assert.True((await _service.SetCompletedAsync(Admin, (await ParticipantAsync(introduction, Anna)).RegistrationId, true)).Succeeded);
-        Assert.True(await F.IsInRoleAsync(Anna, "Laser"));
+        Assert.True(await F.IsInRoleAsync(Jdoe, "Workshop basics"));
+        Assert.True(await F.IsInRoleAsync(Jdoe, "Staff"));
+        var jdoeAdded = (await F.EventsAsync()).Where(e => e.Type == EventTypes.Roles.MemberAdded && e.SubjectName == "jdoe").ToList();
+        Assert.Equal("ben", Assert.Single(jdoeAdded, e => e.Details[EventDetailKeys.Role] == "Staff").ActorName);
+        Assert.Single(jdoeAdded, e => e.Details[EventDetailKeys.Role] == "Workshop basics");
     }
 
     [Fact]
-    public async Task Completion_role_needs_the_actors_permissions_and_is_not_the_administrator_role()
+    public async Task Completion_roles_must_be_held_by_the_actor_and_the_responsible_user()
     {
         await InitAsync();
         var organizers = await CreateRoleAsync("Organizers", Permissions.ManageEvents, Permissions.BookResources);
         Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, organizers, Ben.Id)).Succeeded);
+        var laser = await CreateRoleAsync("Laser");
         var input = Input() with { ResponsibleUserId = Ben.Id };
 
-        async Task<IEnumerable<EventProblemCode>> ProblemsAsync(string roleId) =>
-            (await _events.SaveAsync(P(Ben), null, null, input with { Registration = new EventRegistrationInput(true, CompletionRoleId: roleId) }, null))
+        async Task<IEnumerable<EventProblemCode>> ProblemsAsync(params string[] roleIds) =>
+            (await _events.SaveAsync(P(Ben), null, null, input with { Registration = new EventRegistrationInput(true, CompletionRoleIds: roleIds) }, null))
             .Problems.Select(p => p.Code);
 
-        Assert.Equal([EventProblemCode.CompletionRoleMissingPermissions], await ProblemsAsync(StaffRole));
+        // Equal permissions through other roles do not count: "Laser" has none, Ben is no member.
+        Assert.Equal([EventProblemCode.CompletionRoleNotHeld], await ProblemsAsync(laser));
+        Assert.Equal([EventProblemCode.CompletionRoleNotHeld], await ProblemsAsync(StaffRole));
         Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(await F.AdministratorRoleIdAsync()));
         Assert.Equal([EventProblemCode.CompletionRoleBuiltIn], await ProblemsAsync(BuiltInRoles.SignedInUsersId));
-        Assert.Equal([EventProblemCode.RoleNotFound], await ProblemsAsync("missing"));
-        Assert.Empty(await ProblemsAsync(MemberRole));
+        Assert.Equal([EventProblemCode.RoleNotFound], await ProblemsAsync(laser, "missing"));
+        await AddMembersAsync(laser, Ben);
+        Assert.Empty(await ProblemsAsync(laser, " ", laser));
+
+        // The responsible user must hold every completion role too.
+        await AddMembersAsync(laser, AdminUser);
+        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, CompletionRoleIds: [laser]), responsible: Ben.Id));
+        var result = await _events.SaveAsync(Admin, null, null, Input(registration: new EventRegistrationInput(true, CompletionRoleIds: [laser]))
+            with { ResponsibleUserId = Anna.Id }, null);
+        Assert.Equal([EventProblemCode.CompletionRoleNotHeldByResponsible], result.Problems.Select(p => p.Code));
+        Assert.Equal([EventFields.CompletionRole], result.Problems.Select(p => p.Field));
+
+        // Roles the event has are checked again only against a new responsible user.
+        Assert.True((await F.Roles(Scope).RemoveMemberAsync(Admin, laser, Ben.Id)).Succeeded);
+        Assert.True((await F.Roles(Scope).RemoveMemberAsync(Admin, laser, AdminUser.Id)).Succeeded);
+        var same = Input("Renamed", registration: new EventRegistrationInput(true, CompletionRoleIds: [laser]), responsible: Ben.Id);
+        Assert.True((await ChangeAsync(id, same)).Succeeded);
+        Assert.Equal([EventProblemCode.CompletionRoleNotHeldByResponsible],
+            (await ChangeAsync(id, same with { ResponsibleUserId = Anna.Id })).Problems.Select(p => p.Code));
     }
 
     [Fact]
@@ -577,7 +597,8 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         await InitAsync();
         var trainees = await CreateRoleAsync("Trainees", Permissions.BookResources);
         var graduates = await CreateRoleAsync("Graduates", Permissions.BookResources);
-        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [trainees], graduates)));
+        await AddMembersAsync(graduates, AdminUser, Assistant);
+        var id = await CreateAsync(Input(registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [trainees], [graduates])));
 
         foreach (var role in new[] { trainees, graduates })
         {
@@ -588,7 +609,7 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
 
         F.Time.SetLocal(At(Tuesday, "15:00"));
         Assert.True((await F.Roles(Scope).DeleteAsync(Admin, graduates)).Succeeded);
-        Assert.Null((await _events.GetAsync(Admin, id))!.CompletionRoleId);
+        Assert.Empty((await _events.GetAsync(Admin, id))!.CompletionRoleIds);
     }
 
     [Fact]

@@ -7,12 +7,17 @@ Defines the pages to manage roles, their permissions and members, and how naviga
 ## Requirements
 
 ### Requirement: Role list
-Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, with `Administrator` first and `Signed-in users` second, showing name, number of members and the names of the role's permissions. For `Signed-in users` the list SHALL show "all signed-in users" instead of a number of members.
+Users with "Manage roles" or "Manage role members" SHALL see the navigation entry "Roles" and `/roles` listing all roles sorted by name, with `Administrator` first and `Signed-in users` second, showing name, number of members and the names of the role's permissions. For `Signed-in users` the list SHALL show "all signed-in users" instead of a number of members.
 
 #### Scenario: List roles
 - **GIVEN** roles `Administrator` (1 member) and "Student assistant" (3 members, "Manage opening hours")
 - **WHEN** an authorized user opens `/roles`
 - **THEN** `Administrator` is listed first with 1 member and "all permissions", then "Student assistant" with 3 members and "Manage opening hours"
+
+#### Scenario: Member manager opens a role
+- **GIVEN** a user who holds "Manage role members" but not "Manage roles"
+- **WHEN** the user opens `/roles` and the role "Student assistant"
+- **THEN** no "New role", copy or delete actions are offered, name and permissions cannot be changed, and members can be added
 
 #### Scenario: Role for signed-in users
 - **GIVEN** `Signed-in users` holds "Book resources"
@@ -20,7 +25,7 @@ Users with "Manage roles" SHALL see `/roles` listing all roles sorted by name, w
 - **THEN** `Signed-in users` is listed second with "all signed-in users" and "Book resources"
 
 ### Requirement: Create and edit a role
-An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. The name of a built-in role (see access-control, "Built-in roles") SHALL be shown read-only, and for `Administrator` also its permissions.
+An authorized user SHALL create and edit a role in one form: name and a choice of permissions, each with its description, grouped under the categories "Bookings", "Resources", "Users and roles" and "System". Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist. The name of a built-in role (access-control, "Built-in roles") SHALL be read-only, for `Administrator` also its permissions, and for users without "Manage roles" name and permissions.
 
 #### Scenario: Create a role
 - **WHEN** the user creates "Student assistant", checks "Manage opening hours" and saves
@@ -43,7 +48,7 @@ An authorized user SHALL create and edit a role in one form: name and a choice o
 - **THEN** the role is saved, a success message is shown and the name cannot be changed
 
 ### Requirement: Manage members of a role
-The role form SHALL list the role's members (user name, full name, email) and allow adding users found by a search over user name, first name, last name and email, with first and last name searchable together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog that names the user and the role. For `Signed-in users` the form SHALL show a hint that every signed-in user holds the role, instead of the member list and its actions.
+The role form SHALL list the role's members (user name, full name, email) and allow adding users found by searching user name, first name, last name and email, first and last name together, case-insensitive including umlauts. Removing a member SHALL require confirming a dialog naming user and role. Users who may not change the members (see access-control) SHALL see them without actions and a hint. For `Signed-in users` a hint that every signed-in user holds the role SHALL replace the list.
 
 #### Scenario: Add a member by full name
 - **GIVEN** user "jdoe" with name "Jane Doe"
@@ -63,9 +68,14 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** "jdoe" still holds the role
 
 #### Scenario: Non-administrator opens Administrator
-- **GIVEN** a user who holds "Manage roles" but not `Administrator`
+- **GIVEN** a user who holds "Manage role members" but not `Administrator`
 - **WHEN** the user opens `Administrator`
 - **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
+
+#### Scenario: Without member permission
+- **GIVEN** a user who holds "Manage roles" but not "Manage role members"
+- **WHEN** the user opens the role "Student assistant"
+- **THEN** the members are listed without add and remove actions and a hint states that "Manage role members" is needed
 
 #### Scenario: Last administrator
 - **GIVEN** `Administrator` has one member
@@ -136,7 +146,7 @@ The member list of a role SHALL be sorted by user name and show 25 members per p
 - **THEN** "jdoe" no longer holds the role
 
 ### Requirement: Navigation categories
-The navigation SHALL show all entries on the top level, without submenus. Entries for daily work SHALL come first without a heading. Management entries SHALL follow under the headings "Resources" (resources, resource groups, options, opening hours), "Users and roles" (users, roles) and "System" (announcements, event log, data cleanup). Each entry SHALL be shown only to users who hold its permission; a heading SHALL be hidden when none of its entries is shown.
+The navigation SHALL show all entries on the top level, without submenus. Entries for daily work SHALL come first without a heading. Management entries SHALL follow under the headings "Resources" (resources, resource groups, options, opening hours), "Users and roles" (users, roles) and "System" (announcements, event log, data cleanup). Each entry SHALL be shown only to users who may open its page; a heading SHALL be hidden when none of its entries is shown.
 
 #### Scenario: Permission-filtered menu
 - **GIVEN** a user who holds only "Manage opening hours"
@@ -150,5 +160,10 @@ The navigation SHALL show all entries on the top level, without submenus. Entrie
 
 #### Scenario: Entries without opening a group
 - **GIVEN** a user who holds "Manage roles"
+- **WHEN** the user opens `/`
+- **THEN** the "Roles" entry is shown under the heading "Users and roles"
+
+#### Scenario: Roles entry for member managers
+- **GIVEN** a user who holds only "Manage role members"
 - **WHEN** the user opens `/`
 - **THEN** the "Roles" entry is shown under the heading "Users and roles"

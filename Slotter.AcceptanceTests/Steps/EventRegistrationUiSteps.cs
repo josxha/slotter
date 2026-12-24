@@ -173,7 +173,7 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         (_name, _url) = (label, url);
     }
 
-    [Then(@"^the completion role and the questions are not shown$")]
+    [Then(@"^the completion roles and the questions are not shown$")]
     public async Task RegistrationSettingsHidden()
     {
         var page = await driver.PageAsync();
