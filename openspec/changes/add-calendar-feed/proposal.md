@@ -25,7 +25,7 @@ Users keep their appointments in a personal calendar app. Today they copy each b
 ## Impact
 
 - New column for the link token on the account (migration), created on top of the then-current `main`.
-- New dependency `Ical.Net` (MIT). New minimal API endpoint, feed service and feed writer in `Slotter/Calendar/`; new account page and entry in `ManageNavMenu.razor`.
+- New minimal API endpoint, feed service and iCalendar writer in `Slotter/Calendar/`; `Ical.Net` (MIT) only in the test project; new account page and entry in `ManageNavMenu.razor`.
 - New configuration section `CalendarFeeds`; new event types and resx strings (en, de).
 - Docs: feature page, configuration table, privacy data inventory, README/feature lists.
 - Tests: unit tests for writer, service, endpoint and page; acceptance tests for the new scenarios.
