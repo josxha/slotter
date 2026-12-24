@@ -16,6 +16,7 @@ public enum StatisticsProblem
 
     /// <summary>The from date is after the to date.</summary>
     InvalidPeriod,
+
 }
 
 public sealed record StatisticsResult(UsageStatistics? Value, StatisticsProblem? Problem = null)
@@ -48,6 +49,9 @@ public sealed class UsageStatisticsService(
     IOptionsMonitor<BookingsOptions> bookingOptions,
     IOptions<UserAttributeOptions> userAttributes)
 {
+    /// <summary>Periods must end before this year.</summary>
+    private const int LastYear = 9999;
+
     public async Task<StatisticsResult> GetAsync(ClaimsPrincipal actor, StatisticsQuery query, CultureInfo culture, CancellationToken ct = default)
     {
         var (problem, data) = await LoadAsync(actor, query, culture, ct);
@@ -57,8 +61,13 @@ public sealed class UsageStatisticsService(
         }
 
         return new StatisticsResult(UsageStatisticsCalculator.Calculate(data!.From, data.To, data.Resources, data.Bookings, data.Dimensions,
-            query.Filters, StringComparer.Create(culture, ignoreCase: true)));
+            KnownFilters(query.Filters, data.Dimensions), StringComparer.Create(culture, ignoreCase: true)));
     }
+
+    /// <summary>Filters on dimensions of the scope; filters on dimensions that no longer exist are ignored.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string?>>? KnownFilters(
+        IReadOnlyDictionary<string, IReadOnlyList<string?>>? filters, IReadOnlyList<StatisticsDimension> dimensions) =>
+        filters?.Where(f => dimensions.Any(d => d.Key == f.Key)).ToDictionary(f => f.Key, f => f.Value);
 
     /// <summary>Counted bookings of the scope that pass the filters, ordered by start, with the payment status.</summary>
     public async Task<StatisticsExportResult> ExportAsync(ClaimsPrincipal actor, StatisticsQuery query, CultureInfo culture, CancellationToken ct = default)
@@ -69,7 +78,7 @@ public sealed class UsageStatisticsService(
             return new StatisticsExportResult(null, problem);
         }
 
-        var bookings = data!.Bookings.Where(b => UsageStatisticsCalculator.Matches(b, query.Filters)).OrderBy(b => b.Start).ThenBy(b => b.Id).ToList();
+        var bookings = data!.Bookings.Where(b => UsageStatisticsCalculator.Matches(b, KnownFilters(query.Filters, data.Dimensions))).OrderBy(b => b.Start).ThenBy(b => b.Id).ToList();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var payments = await PaymentQueries.LatestOfBookingsAsync(db, bookings.Select(b => b.Id).ToList(), ct);
         var resources = data.Resources.ToDictionary(r => r.Id);
@@ -104,7 +113,8 @@ public sealed class UsageStatisticsService(
         }
 
         var (from, to) = UsageStatisticsCalculator.Period(query.From, query.To, DateOnly.FromDateTime(clock.Now));
-        if (from > to)
+        // Dates near the end of the calendar are rejected, so interval and period ends stay representable.
+        if (from > to || to.Year >= LastYear)
         {
             return (StatisticsProblem.InvalidPeriod, null);
         }
@@ -169,12 +179,13 @@ public sealed class UsageStatisticsService(
         var start = from.ToDateTime(TimeOnly.MinValue);
         var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var rows = await db.Bookings.AsNoTracking()
+            .AsSplitQuery()
             .Where(b => b.CancelledAt == null && b.Start >= start && b.Start < end && resourceIds.Contains(b.ResourceId))
             .Select(b => new
             {
                 b.Id, b.ResourceId, b.Start, b.End, b.PricePerHour, b.PricePerDay, b.UserId,
                 Values = b.Values.Select(v => new { v.ValueId, v.OptionName, v.ValueName }).ToList(),
-                Attributes = b.Attributes.Select(a => new { a.Key, a.Value }).ToList(),
+                Attributes = b.Attributes.Select(a => new { a.Key, a.Value, a.ValueLabel }).ToList(),
                 Fields = b.FieldValues.Where(f => f.FieldId != null).Select(f => new { f.FieldId, f.Value, f.GivenBy }).ToList(),
             })
             .ToListAsync(ct);
@@ -201,9 +212,11 @@ public sealed class UsageStatisticsService(
 
             foreach (var attribute in attributes)
             {
-                var stored = r.Attributes.FirstOrDefault(a => a.Key == attribute.Key)?.Value;
+                var answer = r.Attributes.FirstOrDefault(a => a.Key == attribute.Key);
+                var stored = answer?.Value;
+                // Label of the current choice, else the label stored with the booking (choice removed since).
                 var label = attribute.Type == BookingAttributeType.Select && stored is not null
-                    ? attribute.Choices.FirstOrDefault(c => c.Value == stored)?.LabelFor(culture) ?? stored
+                    ? attribute.Choices.FirstOrDefault(c => c.Value == stored)?.LabelFor(culture) ?? answer!.ValueLabel ?? stored
                     : stored;
                 values[StatisticsDimension.KeyOf(DimensionKind.Attribute, attribute.Key)] = new BookingDimensionValue(stored, label);
             }

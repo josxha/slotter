@@ -41,7 +41,7 @@ MudBlazor `MudChart`: line chart (hours over time), bar chart (weekday), donut c
 
 ### 6. CSV export
 
-Minimal API endpoint streams CSV (UTF-8 with BOM for spreadsheet programs, `;` separator in German, `,` in English, quoted per RFC 4180). Columns follow the spec. Rows come from the same loaded data as the page. Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe, so spreadsheet programs do not run user-entered values as formulas.
+Minimal API endpoint writes the CSV into memory and returns it as a file (UTF-8 with BOM for spreadsheet programs, `;` separator in German, `,` in English, quoted per RFC 4180). Columns follow the spec. Rows come from the same loaded data as the page. Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe, so spreadsheet programs do not run user-entered values as formulas.
 
 ### 7. Intervals
 
@@ -51,7 +51,7 @@ Day for up to 92 days, ISO week (Monday) up to 2 years (731 days), then month. R
 
 - [User attribute values are current, not at booking time] → stated in the spec; storing snapshots would need a migration and is out of scope.
 - [Export contains user attribute values that may identify people together with start times] → no names or contact data; permission required; listed in the data inventory.
-- [Large periods load many rows] → in-memory aggregation is linear; measured in an integration test with 10 000 bookings.
+- [Large periods load many rows] → in-memory aggregation is linear in the number of bookings; the period is limited to valid calendar dates.
 
 ## Migration Plan
 

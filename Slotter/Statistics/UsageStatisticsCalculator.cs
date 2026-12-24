@@ -18,7 +18,7 @@ public static class UsageStatisticsCalculator
     public static (DateOnly From, DateOnly To) Period(DateOnly? from, DateOnly? to, DateOnly today)
     {
         var end = to ?? today;
-        return (from ?? end.AddDays(1 - DefaultDays), end);
+        return (from ?? DateOnly.FromDayNumber(Math.Max(0, end.DayNumber + 1 - DefaultDays)), end);
     }
 
     public static StatisticsInterval IntervalFor(DateOnly from, DateOnly to) => (to.DayNumber - from.DayNumber + 1) switch
@@ -119,8 +119,8 @@ public static class UsageStatisticsCalculator
             perWeekday[((int)booking.Start.DayOfWeek + 6) % 7] += booking.Hours;
         }
 
-        var breakdowns = dimensions.ToDictionary(d => d.Key, d => Top(Values(d.Key, counted)));
-        var choices = dimensions.ToDictionary(d => d.Key, d => (IReadOnlyList<DimensionValue>)Values(d.Key, all)
+        var breakdowns = dimensions.ToDictionary(d => d.Key, d => Top(Values(d.Key, counted, nameComparer)));
+        var choices = dimensions.ToDictionary(d => d.Key, d => (IReadOnlyList<DimensionValue>)Values(d.Key, all, nameComparer)
             .OrderBy(v => v.Label is null).ThenBy(v => v.Label, nameComparer).ToList());
         return new UsageStatistics(from, to, interval, groups, total, overTime, perWeekday, dimensions, breakdowns, choices);
     }
@@ -135,7 +135,7 @@ public static class UsageStatisticsCalculator
     private static StatisticsMeasures Measure(IEnumerable<StatisticsBooking> bookings) =>
         bookings.Aggregate(StatisticsMeasures.Zero, (sum, b) => sum.Add(new StatisticsMeasures(1, b.Hours, b.Total)));
 
-    private static List<DimensionValue> Values(string key, IEnumerable<StatisticsBooking> bookings) =>
+    private static List<DimensionValue> Values(string key, IEnumerable<StatisticsBooking> bookings, StringComparer nameComparer) =>
         bookings
             .Where(b => b.Values.ContainsKey(key))
             .GroupBy(b => Normalize(b.Values[key].Value) ?? "")
@@ -149,7 +149,7 @@ public static class UsageStatisticsCalculator
             .OrderByDescending(v => v.Hours)
             .ThenByDescending(v => v.Bookings)
             .ThenBy(v => v.Label is null)
-            .ThenBy(v => v.Label, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(v => v.Label, nameComparer)
             .ToList();
 
     private static IReadOnlyList<DimensionValue> Top(List<DimensionValue> values)

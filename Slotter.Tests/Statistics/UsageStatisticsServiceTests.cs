@@ -67,6 +67,20 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
 
         Assert.Equal((new DateOnly(2026, 11, 25), new DateOnly(2026, 12, 24)), (stats.From, stats.To));
         Assert.Equal(StatisticsProblem.InvalidPeriod, invalid.Problem);
+        Assert.Equal(StatisticsProblem.InvalidPeriod, (await _statistics.GetAsync(Admin, new StatisticsQuery(null, DateOnly.MaxValue), En)).Problem);
+    }
+
+    [Fact]
+    public async Task Filters_on_dimensions_outside_the_scope_are_ignored()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser);
+        var query = new StatisticsQuery(Week, Week.AddDays(6), null,
+            new Dictionary<string, IReadOnlyList<string?>> { ["option:999"] = ["0.4 mm"] });
+
+        Assert.Equal(1, (await GetAsync(query)).Total.Bookings);
+        Assert.Single((await _statistics.ExportAsync(Admin, query, En)).Value!.Rows);
     }
 
     [Fact]

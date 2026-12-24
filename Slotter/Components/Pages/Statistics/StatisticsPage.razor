@@ -87,7 +87,7 @@
     }
 </MudPaper>
 
-@if (invalidPeriod)
+@if (periodProblem is not null)
 {
     <MudAlert Severity="Severity.Error" data-testid="statistics-invalid-period">@L["Statistics_InvalidPeriod"]</MudAlert>
 }
@@ -183,7 +183,7 @@ else if (stats is not null)
     private List<(int Id, string Name)> groups = [];
     private List<StatisticsResource> resources = [];
     private UsageStatistics? stats;
-    private bool invalidPeriod;
+    private StatisticsProblem? periodProblem;
     private DateOnly? from, to;
     private string scopeKey = AllScope;
     private string? breakdown;
@@ -203,7 +203,7 @@ else if (stats is not null)
 
         var user = (await AuthState!).User;
         var result = await Service.GetAsync(user, Query(), CultureInfo.CurrentUICulture);
-        invalidPeriod = result.Problem == StatisticsProblem.InvalidPeriod;
+        periodProblem = result.Problem == StatisticsProblem.InvalidPeriod ? result.Problem : null;
         stats = result.Value;
         if (stats is not null)
         {

@@ -24,7 +24,8 @@ public static class StatisticsEndpoints
             }
 
             var csv = StatisticsCsv.Write(result.Value!, culture, l);
-            return Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray(), "text/csv; charset=utf-8",
+            // With a byte order mark, so spreadsheet programs read the file as UTF-8.
+            return Results.File(Encoding.UTF8.GetBytes("\uFEFF" + csv), "text/csv; charset=utf-8",
                 StatisticsCsv.FileName(result.Value!.From, result.Value.To));
         }).RequireAuthorization(Permissions.ViewStatistics);
 }
