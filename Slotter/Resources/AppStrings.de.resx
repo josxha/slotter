@@ -5294,7 +5294,7 @@ Gesamt: 12,00</value>
     <value>Kalenderabo</value>
   </data>
   <data name="CalendarSubscription_Intro" xml:space="preserve">
-    <value>Abonniere deine Buchungen und Veranstaltungen in einer Kalender-App. Die App ruft den Link regelmäßig ab und zeigt Änderungen und Stornierungen.</value>
+    <value>Abonnieren Sie Ihre Buchungen und Veranstaltungen in einer Kalender-App. Die App ruft den Link regelmäßig ab und zeigt Änderungen und Stornierungen.</value>
   </data>
   <data name="CalendarSubscription_Create" xml:space="preserve">
     <value>Link erstellen</value>
@@ -5303,7 +5303,7 @@ Gesamt: 12,00</value>
     <value>Abo-Link</value>
   </data>
   <data name="CalendarSubscription_KeepPrivate" xml:space="preserve">
-    <value>Wer diesen Link hat, sieht deine Buchungen und Veranstaltungen. Gib ihn nicht weiter; setze ihn zurück, wenn andere ihn bekommen haben.</value>
+    <value>Wer diesen Link hat, sieht Ihre Buchungen und Veranstaltungen. Geben Sie ihn nicht weiter; setzen Sie ihn zurück, wenn andere ihn bekommen haben.</value>
   </data>
   <data name="CalendarSubscription_Copy" xml:space="preserve">
     <value>Link kopieren</value>
