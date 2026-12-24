@@ -140,6 +140,7 @@ backups: Deleted resource restored
 backups: Directory not writable
 backups: Download recorded
 backups: Email templates section
+backups: Event templates in the events section
 backups: Invalid interval
 backups: Keep the last backups
 backups: Newer format
@@ -566,6 +567,26 @@ event-registration: Role with more permissions than the organizer
 event-registration: Role without permissions the organizer does not hold
 event-registration: Several completion roles
 event-registration: Several completion roles granted
+event-template-management-ui: Choose a template
+event-template-management-ui: Copy a template
+event-template-management-ui: German page
+event-template-management-ui: List templates
+event-template-management-ui: Open the templates from the events
+event-template-management-ui: Save a template
+event-template-management-ui: Template from an event
+event-template-management-ui: Without permission
+event-templates: Change values from the template
+event-templates: Completion role the organizer does not hold
+event-templates: Completion role the template manager does not hold
+event-templates: Delete a used template
+event-templates: Log a deletion
+event-templates: Missing duration
+event-templates: Next introduction
+event-templates: Organizer without template permission
+event-templates: Responsible user may not use a machine
+event-templates: Role deleted
+event-templates: Save an introduction template
+event-templates: Template changed later
 events: Actor deleted
 events: All instances used and some blocked
 events: Assigned by someone else

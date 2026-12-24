@@ -228,4 +228,15 @@ public sealed class BackupFormatTests
         Assert.Null(value.Row["Position"]);
         Assert.Same(other, Assert.Single(upgrade.Upgrade(other)));
     }
+
+    /// <summary>Version 5 has no template tables; its rows pass unchanged and restore without templates.</summary>
+    [Fact]
+    public void Version_5_rows_pass_the_event_templates_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddEventTemplatesUpgrade);
+        var record = new BackupRecord("Events", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(5, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
 }

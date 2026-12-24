@@ -5158,6 +5158,78 @@ Gesamt: 12,00</value>
   <data name="Role_Err_ImplicitMembers" xml:space="preserve">
     <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
   </data>
+  <data name="Permission_ManageEventTemplates" xml:space="preserve">
+    <value>Veranstaltungsvorlagen verwalten</value>
+  </data>
+  <data name="Permission_ManageEventTemplates_Description" xml:space="preserve">
+    <value>Vorlagen für wiederkehrende Veranstaltungen anlegen, ändern, kopieren und löschen.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateCreated" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateChanged" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} geändert: {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventTemplateDeleted" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
+    <value>Gib eine Dauer zwischen 1 Minute und 365 Tagen an.</value>
+  </data>
+  <data name="Event_Templates" xml:space="preserve">
+    <value>Veranstaltungsvorlagen</value>
+  </data>
+  <data name="EventTemplate_List_Title" xml:space="preserve">
+    <value>Veranstaltungsvorlagen</value>
+  </data>
+  <data name="EventTemplate_List_New" xml:space="preserve">
+    <value>Neue Vorlage</value>
+  </data>
+  <data name="EventTemplate_List_Help" xml:space="preserve">
+    <value>Vorlagen enthalten die Daten wiederkehrender Veranstaltungen. Organisatoren legen daraus unter Veranstaltungen neue Veranstaltungen an und können jeden Wert ändern.</value>
+  </data>
+  <data name="EventTemplate_List_Empty" xml:space="preserve">
+    <value>Noch keine Veranstaltungsvorlagen.</value>
+  </data>
+  <data name="EventTemplate_Field_Duration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="EventTemplate_DurationHelp" xml:space="preserve">
+    <value>Das Ende einer neuen Veranstaltung ist ihr Start plus diese Dauer.</value>
+  </data>
+  <data name="EventTemplate_ResponsibleHelp" xml:space="preserve">
+    <value>Leer: die Person, die die Veranstaltung anlegt.</value>
+  </data>
+  <data name="EventTemplate_Registration_None" xml:space="preserve">
+    <value>Keine Anmeldung</value>
+  </data>
+  <data name="EventTemplate_Registration_AllUsers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="EventTemplate_Registration_Roles" xml:space="preserve">
+    <value>Inhaber ausgewählter Rollen</value>
+  </data>
+  <data name="EventTemplate_Delete_Title" xml:space="preserve">
+    <value>Veranstaltungsvorlage löschen</value>
+  </data>
+  <data name="EventTemplate_Form_TitleNew" xml:space="preserve">
+    <value>Neue Veranstaltungsvorlage</value>
+  </data>
+  <data name="EventTemplate_Form_TitleEdit" xml:space="preserve">
+    <value>Veranstaltungsvorlage bearbeiten</value>
+  </data>
+  <data name="EventTemplate_Saved" xml:space="preserve">
+    <value>Veranstaltungsvorlage gespeichert.</value>
+  </data>
+  <data name="EventTemplate_SaveAsTemplate" xml:space="preserve">
+    <value>Als Vorlage speichern</value>
+  </data>
+  <data name="Event_New_Empty" xml:space="preserve">
+    <value>Leer starten</value>
+  </data>
+  <data name="EventTemplate_NotFound" xml:space="preserve">
+    <value>Veranstaltungsvorlage nicht gefunden.</value>
+  </data>
   <data name="ResOpt_Form_OverridesPrice" xml:space="preserve">
     <value>Überschreibt Preis</value>
   </data>
@@ -5199,6 +5271,15 @@ Gesamt: 12,00</value>
   </data>
   <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
     <value>{0} ist nur im Text erlaubt.</value>
+  </data>
+  <data name="Event_New_Empty_Help" xml:space="preserve">
+    <value>Alle Felder selbst ausfüllen.</value>
+  </data>
+  <data name="EventTemplate_Search" xml:space="preserve">
+    <value>Vorlagen durchsuchen</value>
+  </data>
+  <data name="EventTemplate_NoMatch" xml:space="preserve">
+    <value>Keine Vorlage passt zur Suche.</value>
   </data>
   <data name="ResOpt_Form_Delete" xml:space="preserve">
     <value>{0} löschen</value>

@@ -53,6 +53,8 @@ public static class BackupCatalog
         [
             new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventCompletionRoles"), new("EventQuestions"),
             new("EventRegistrations"), new("Payments", Filter: "t.\"EventRegistrationId\" IS NOT NULL"),
+            new("EventTemplates"), new("EventTemplateResources"), new("EventTemplateRegistrationRoles"), new("EventTemplateCompletionRoles"),
+            new("EventTemplateQuestions"),
         ],
         [BackupSection.Bookings] =
         [

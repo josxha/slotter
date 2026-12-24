@@ -35,7 +35,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | Page | Permission |
 |---|---|
 | Book, Calendar, Bookings | Every signed-in user sees the calendar and their bookings; booking needs "Book resources" or "Book for others" |
-| [Events](events.md) | None to register; "Manage events" to create and manage |
+| [Events](events.md) | None to register; "Manage events" to create and manage; "Manage event templates" for templates |
 | [Blocks](blocks.md) | Manage blocks |
 | [Resources](resources.md), [Resource groups](resource-groups.md), [Options](resource-options.md) | Manage resources |
 | [Opening hours](opening-hours.md) | Manage opening hours |

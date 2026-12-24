@@ -1,0 +1,98 @@
+@page "/events/templates"
+@attribute [Authorize(Policy = Permissions.ManageEventTemplates)]
+@using Slotter.Components.Pages.Bookables
+@inject EventTemplateService Service
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<AppPageTitle Title="@L["EventTemplate_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["EventTemplate_List_Title"]</MudText>
+    <MudButton Href="events/templates/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["EventTemplate_List_New"]
+    </MudButton>
+</MudStack>
+<MudText Class="mb-4">@L["EventTemplate_List_Help"]</MudText>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText>@L["EventTemplate_List_Empty"]</MudText>
+}
+else
+{
+    <div class="mb-2"><ListSearchField @bind-Value="search"/></div>
+    <MudDataGrid T="EventTemplateSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.None" Hover="true" Dense="true" data-testid="templates">
+        <Columns>
+            <TemplateColumn Title="@L["Event_Field_Name"]">
+                <CellTemplate><MudLink Href="@($"events/templates/{context.Item.Id}/edit")">@context.Item.Name</MudLink></CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["EventTemplate_Field_Duration"]">
+                <CellTemplate>@ResourceText.Duration(context.Item.DurationMinutes, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Resources"]">
+                <CellTemplate>@EventFormat.Resources(context.Item.Resources, L)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Places"]">
+                <CellTemplate>@(context.Item.Places?.ToString() ?? "–")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Event_Field_Registration"]">
+                <CellTemplate>@RegistrationText(context.Item)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn CellStyle="text-align: right; white-space: nowrap">
+                <CellTemplate>
+                    <CopyButton Href="@($"events/templates/new?copy={context.Item.Id}")"/>
+                    <MudIconButton Href="@($"events/templates/{context.Item.Id}/edit")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]"
+                                   title="@L["Res_Edit"]" Size="Size.Small"/>
+                    <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                   aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+    </MudDataGrid>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<EventTemplateSummary>? items;
+    private string? search;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => items = await Service.GetAllAsync((await AuthState).User) ?? [];
+
+    private bool Matches(EventTemplateSummary t) => ListSearch.Matches(search, t.Name, EventFormat.Resources(t.Resources, L));
+
+    private string RegistrationText(EventTemplateSummary t) =>
+        !t.RegistrationEnabled ? L["EventTemplate_Registration_None"]
+        : t.RegistrationAccess == EventRegistrationAccess.Roles ? L["EventTemplate_Registration_Roles"]
+        : L["EventTemplate_Registration_AllUsers"];
+
+    private async Task DeleteAsync(EventTemplateSummary template)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["EventTemplate_Delete_Title"], L["Res_Delete_Confirm", template.Name],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, template.Id);
+        if (result.Succeeded)
+        {
+            Snackbar.Add(L["Res_Deleted", template.Name], Severity.Success);
+        }
+        else
+        {
+            result.Problems.ToList().ForEach(p => Snackbar.Add(EventProblemText.Format(L, p), Severity.Error));
+        }
+
+        await LoadAsync();
+    }
+}
