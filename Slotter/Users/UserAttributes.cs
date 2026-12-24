@@ -28,6 +28,12 @@ public sealed class UserAttributeDefinition
 
     public int MaxLength { get; set; } = DefaultMaxLength;
 
+    /// <summary>
+    /// The attribute is a dimension of usage statistics and a column of their export. Off by default, as attributes may identify
+    /// people (e.g. a student number).
+    /// </summary>
+    public bool Statistics { get; set; }
+
     /// <summary>Label for <paramref name="culture"/>: exact culture name, then parent language, then <see cref="Label"/>.</summary>
     public string LabelFor(CultureInfo culture)
     {

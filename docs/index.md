@@ -120,6 +120,14 @@ hide:
 
     [Accounts and sign-in](features/sign-in.md)
 
+-   **Statistics**
+
+    ---
+
+    See bookings, booked hours and revenue per resource, filter by options or user attributes and export them as CSV.
+
+    [Statistics](features/statistics.md)
+
 -   **Data cleanup**
 
     ---

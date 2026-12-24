@@ -1,0 +1,28 @@
+@using System.Globalization
+@using Slotter.Configuration
+@using Slotter.Statistics
+
+@foreach (var text in new[] { Measures.Bookings.ToString("N0", CultureInfo.CurrentCulture), Hours(Measures.Hours), CurrencyFormat.Format(Measures.Revenue, Currency) })
+{
+    <td class="text-right">
+        @if (Sum)
+        {
+            <strong>@text</strong>
+        }
+        else
+        {
+            @text
+        }
+    </td>
+}
+
+@code {
+    [Parameter, EditorRequired] public StatisticsMeasures Measures { get; set; } = StatisticsMeasures.Zero;
+
+    [Parameter, EditorRequired] public string Currency { get; set; } = "";
+
+    /// <summary>Shows the cells of a sum row in bold.</summary>
+    [Parameter] public bool Sum { get; set; }
+
+    public static string Hours(decimal hours) => hours.ToString("#,0.##", CultureInfo.CurrentCulture);
+}

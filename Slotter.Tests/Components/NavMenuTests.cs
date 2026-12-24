@@ -51,8 +51,9 @@ public sealed class NavMenuTests : IAsyncLifetime
     [Fact]
     public async Task Resources_heading_in_category_order()
     {
-        var (categories, _) = await MenuAsync(Permissions.ManageResources, Permissions.ManageOpeningHours);
+        var (categories, _) = await MenuAsync(Permissions.ManageResources, Permissions.ManageOpeningHours, Permissions.ViewStatistics);
 
-        Assert.Equal(["resources", "resource-groups", "resource-options", "opening-hours"], Assert.Single(categories, c => c.Key == "Resources").Value);
+        Assert.Equal(["resources", "resource-groups", "resource-options", "opening-hours", "statistics"],
+            Assert.Single(categories, c => c.Key == "Resources").Value);
     }
 }
