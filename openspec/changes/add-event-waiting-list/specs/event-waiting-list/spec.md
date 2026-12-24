@@ -35,7 +35,7 @@ A user SHALL leave the waiting list of an event at any time before its start. Th
 - **THEN** "jdoe" is on the waiting list at position 1
 
 ### Requirement: Promotion to free places
-When places become free before the start of an event, the system SHALL register the first waiting users in order, as many as places are free, in the same operation that frees them: a participant cancels or is removed, the places are increased or removed, or a participant's account is deleted. Entries of deactivated accounts SHALL be skipped and stay. A promoted registration SHALL keep the data stored when joining.
+When places become free before the start of an event, the system SHALL register the first waiting users in order, as many as places are free, in the same operation that frees them: a participant cancels or is removed, or the places are increased or removed. Places freed otherwise, e.g. by a deleted account, SHALL be filled within a minute. Entries of deactivated accounts SHALL be skipped and stay. A promoted registration SHALL keep the data stored when joining.
 
 #### Scenario: Participant cancels
 - **GIVEN** an event with 5 places, 5 registrations and "jdoe" first on the waiting list

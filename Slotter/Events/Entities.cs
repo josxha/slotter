@@ -134,6 +134,12 @@ public enum EventRegistrationStatus
 {
     Registered,
     Cancelled,
+
+    /// <summary>On the waiting list; <see cref="EventRegistration.RegisteredAt"/> is the time of joining and decides the position.</summary>
+    Waiting,
+
+    /// <summary>A waiting-list entry that was left, removed or ended; cancellation fields say by whom and why.</summary>
+    WaitingEnded,
 }
 
 /// <summary>

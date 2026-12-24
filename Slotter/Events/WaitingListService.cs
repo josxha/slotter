@@ -1,0 +1,28 @@
+namespace Slotter.Events;
+
+/// <summary>
+/// Every minute: ends the waiting-list entries of events that have started and fills places that became free outside a user operation
+/// (see <see cref="EventRegistrationService.ProcessAsync"/>).
+/// </summary>
+public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimeProvider time, ILogger<WaitingListService> logger) : BackgroundService
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval, time);
+        do
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<EventRegistrationService>().ProcessAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Processing waiting lists failed.");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+}

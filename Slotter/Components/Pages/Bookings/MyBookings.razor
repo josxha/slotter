@@ -114,6 +114,18 @@ else
                                 <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
                             }
                         }
+                        else if (context.Status == Slotter.Events.EventRegistrationStatus.Waiting)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="waiting-chip">@L["WaitingList_Position", context.Position ?? 0]</MudChip>
+                        }
+                        else if (context.Status == Slotter.Events.EventRegistrationStatus.WaitingEnded)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["WaitingList_StatusEnded"]</MudChip>
+                            @if ((context.CancellationReason ?? (context.RegistrationClosed ? L["WaitingList_Closed"].Value : null)) is { } endReason)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block">@endReason</MudText>
+                            }
+                        }
                     </MudTd>
                 </RowTemplate>
             </MudTable>

@@ -13,8 +13,8 @@ using Slotter.Resources;
 namespace Slotter.Events;
 
 /// <summary>
-/// Registration emails. Confirmation and reminder are rendered in <see cref="EventRegistration.Culture"/>, the others in the culture of
-/// the acting request. Links go to the event page, based on <see cref="AppOptions.PublicUrl"/>. Failures are recorded by the email
+/// Registration and waiting-list emails. Confirmation, reminder and the waiting-list emails sent without a request of the user (joined,
+/// promoted, ended) are rendered in <see cref="EventRegistration.Culture"/>, the others in the culture of the acting request. Links go to the event page, based on <see cref="AppOptions.PublicUrl"/>. Failures are recorded by the email
 /// service and ignored; nothing is rendered while email is disabled.
 /// </summary>
 public sealed class RegistrationEmailSender(
@@ -41,15 +41,46 @@ public sealed class RegistrationEmailSender(
         SendToParticipantAsync(EmailTypes.EventRegistrationRemoved, ev, registration,
             registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
-    /// <summary>To each participant of a cancelled event, with the reason.</summary>
+    /// <summary>To each participant and waiting user of a cancelled event, with the reason.</summary>
     public async Task SendCancelledAsync(Event ev, IEnumerable<EventRegistration> registrations, string reason, CancellationToken ct = default)
     {
         foreach (var registration in registrations)
         {
+            if (registration.Status == EventRegistrationStatus.WaitingEnded)
+            {
+                await SendWaitingListEndedAsync(ev, registration, reason, ct);
+                continue;
+            }
+
             await SendToParticipantAsync(EmailTypes.EventRegistrationEventCancelled, ev, registration,
                 [$"{localizer["Event_Field_CancellationReason"]}: {reason}"], ct);
         }
     }
+
+    /// <summary>Confirmation of joining the waiting list, with the position, in the entry's culture.</summary>
+    public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, int position, CancellationToken ct = default) =>
+        SendInCultureAsync(EmailTypes.WaitingListJoined, ev, registration,
+            () => [$"{localizer["WaitingList_Field_Position"]}: {position.ToString(CultureInfo.CurrentCulture)}"], ct);
+
+    /// <summary>Confirmation of a promotion in the entry's culture, and the registration notice to the responsible user.</summary>
+    public async Task SendPromotedAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
+    {
+        await SendInCultureAsync(EmailTypes.WaitingListPromoted, ev, registration, null, ct);
+        await SendNoticeAsync(EmailTypes.EventRegistrationNotice, ev, registration, ct);
+    }
+
+    /// <summary>
+    /// To a user whose waiting-list entry ended, in the entry's culture: with <paramref name="reason"/> (event cancelled) or because
+    /// registration closed.
+    /// </summary>
+    public Task<bool> SendWaitingListEndedAsync(Event ev, EventRegistration registration, string? reason, CancellationToken ct = default) =>
+        SendInCultureAsync(EmailTypes.WaitingListEnded, ev, registration,
+            () => [$"{localizer["Event_Field_CancellationReason"]}: {reason ?? localizer["WaitingList_Closed"].Value}"], ct);
+
+    /// <summary>To a user removed from the waiting list by a manager, with the reason if given.</summary>
+    public Task SendWaitingListRemovedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
+        SendToParticipantAsync(EmailTypes.WaitingListRemoved, ev, registration,
+            registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
     /// <summary>To each participant of a moved event, with the old period.</summary>
     public async Task SendMovedAsync(Event ev, IEnumerable<EventRegistration> registrations, DateTime oldStart, DateTime oldEnd,
@@ -66,14 +97,15 @@ public sealed class RegistrationEmailSender(
     public Task<bool> SendReminderAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendInCultureAsync(EmailTypes.EventReminder, ev, registration, null, ct);
 
-    private async Task<bool> SendInCultureAsync(string type, Event ev, EventRegistration registration, IReadOnlyList<string>? extra,
+    /// <param name="extra">Built after switching to the entry's culture, so its texts are localized in it.</param>
+    private async Task<bool> SendInCultureAsync(string type, Event ev, EventRegistration registration, Func<IReadOnlyList<string>>? extra,
         CancellationToken ct)
     {
         var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureOf(registration);
-            return await SendToParticipantAsync(type, ev, registration, extra ?? [], ct);
+            return await SendToParticipantAsync(type, ev, registration, extra?.Invoke() ?? [], ct);
         }
         finally
         {
@@ -97,7 +129,7 @@ public sealed class RegistrationEmailSender(
         }
 
         var lines = EventLines(ev);
-        if (type is EmailTypes.EventRegistered or EmailTypes.EventReminder)
+        if (type is EmailTypes.EventRegistered or EmailTypes.EventReminder or EmailTypes.WaitingListPromoted)
         {
             if (registration.Fee is { } fee && fee > 0)
             {
@@ -105,7 +137,7 @@ public sealed class RegistrationEmailSender(
             }
 
             lines.AddRange(registration.Answers.Select(a => $"{a.Label}: {EventAnswerFormat.Text(a, localizer)}"));
-            if (type == EmailTypes.EventRegistered && !string.IsNullOrWhiteSpace(ev.Description))
+            if (type is EmailTypes.EventRegistered or EmailTypes.WaitingListPromoted && !string.IsNullOrWhiteSpace(ev.Description))
             {
                 lines.Add($"{localizer["Event_Field_Description"]}:\n{ev.Description}");
             }

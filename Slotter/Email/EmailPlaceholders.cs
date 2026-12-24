@@ -31,7 +31,8 @@ public static class EmailPlaceholders
         ("Bookings", [EmailTypes.BookingConfirmation, EmailTypes.BookingReminder, EmailTypes.BookingChanged, EmailTypes.BookingCancelled]),
         ("Events", [EmailTypes.EventAssigned, EmailTypes.EventCancelled, EmailTypes.EventMoved, EmailTypes.EventReminder,
             EmailTypes.EventRegistered, EmailTypes.EventRegistrationNotice, EmailTypes.EventRegistrationCancelledNotice,
-            EmailTypes.EventRegistrationRemoved, EmailTypes.EventRegistrationEventCancelled]),
+            EmailTypes.EventRegistrationRemoved, EmailTypes.EventRegistrationEventCancelled, EmailTypes.WaitingListJoined,
+            EmailTypes.WaitingListPromoted, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved]),
         ("Announcements", [EmailTypes.Announcement]),
     ];
 

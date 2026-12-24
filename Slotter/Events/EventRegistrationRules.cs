@@ -24,6 +24,11 @@ public enum RegistrationProblemCode
 
     /// <summary>An answer is missing or invalid; <see cref="RegistrationProblem.Field"/> names the question.</summary>
     Answer,
+
+    /// <summary>The event has a free place; the user registers instead of joining the waiting list.</summary>
+    PlacesLeft,
+    AlreadyWaiting,
+    NotWaiting,
 }
 
 /// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>
@@ -83,6 +88,11 @@ public static class EventRegistrationRules
             return RegistrationProblemCode.AlreadyRegistered;
         }
 
+        if (user.Registration == EventRegistrationStatus.Waiting)
+        {
+            return RegistrationProblemCode.AlreadyWaiting;
+        }
+
         if (!HasAccess(ev, user))
         {
             return RegistrationProblemCode.NoAccess;
@@ -90,6 +100,35 @@ public static class EventRegistrationRules
 
         return ev.Places is { } places && ev.ActiveRegistrations >= places ? RegistrationProblemCode.NoPlacesLeft : null;
     }
+
+    /// <summary>Null if the user may join the waiting list now: the only reason they may not register is that no place is left.</summary>
+    public static RegistrationProblemCode? JoinWaitingListProblem(RegistrationEventState ev, RegistrationUserState user, DateTime now) =>
+        RegisterProblem(ev, user, now) switch
+        {
+            RegistrationProblemCode.NoPlacesLeft => null,
+            null => RegistrationProblemCode.PlacesLeft,
+            var problem => problem,
+        };
+
+    /// <summary>Null if a waiting-list entry may be left by its user or removed by a manager now (before the start).</summary>
+    public static RegistrationProblemCode? LeaveWaitingListProblem(RegistrationEventState ev, EventRegistrationStatus? registration, DateTime now)
+    {
+        if (registration != EventRegistrationStatus.Waiting)
+        {
+            return RegistrationProblemCode.NotWaiting;
+        }
+
+        return ev.Start <= now ? RegistrationProblemCode.Closed : null;
+    }
+
+    /// <summary>
+    /// Number of waiting users to register now: the free places (all without places), if the event is scheduled, has registration on and
+    /// has not started; otherwise 0.
+    /// </summary>
+    public static int PromotableCount(RegistrationEventState ev, DateTime now) =>
+        ev.Status != EventStatus.Scheduled || !ev.RegistrationEnabled || ev.Start <= now ? 0
+        : ev.Places is { } places ? Math.Max(0, places - ev.ActiveRegistrations)
+        : int.MaxValue;
 
     /// <summary>Null if the participant may cancel their own registration now.</summary>
     public static RegistrationProblemCode? CancelOwnProblem(RegistrationEventState ev, EventRegistrationStatus? registration, DateTime now)

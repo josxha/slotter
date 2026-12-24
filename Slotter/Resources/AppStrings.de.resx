@@ -5290,4 +5290,161 @@ Gesamt: 12,00</value>
   <data name="ResOpt_Form_MoveDown" xml:space="preserve">
     <value>{0} nach unten</value>
   </data>
+  <data name="Registration_Problem_PlacesLeft" xml:space="preserve">
+    <value>Es sind Plätze frei: Melde dich an, statt dich auf die Warteliste zu setzen.</value>
+  </data>
+  <data name="Registration_Problem_AlreadyWaiting" xml:space="preserve">
+    <value>Du stehst bereits auf der Warteliste.</value>
+  </data>
+  <data name="Registration_Problem_NotWaiting" xml:space="preserve">
+    <value>Nicht auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_Title" xml:space="preserve">
+    <value>Warteliste</value>
+  </data>
+  <data name="WaitingList_TitleCount" xml:space="preserve">
+    <value>Warteliste ({0})</value>
+  </data>
+  <data name="WaitingList_Count" xml:space="preserve">
+    <value>{0} auf der Warteliste</value>
+  </data>
+  <data name="WaitingList_Empty" xml:space="preserve">
+    <value>Niemand steht auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_Join" xml:space="preserve">
+    <value>Auf die Warteliste</value>
+  </data>
+  <data name="WaitingList_JoinHelp" xml:space="preserve">
+    <value>Setz dich auf die Warteliste, um automatisch einen Platz zu bekommen, wenn einer frei wird.</value>
+  </data>
+  <data name="WaitingList_Joined" xml:space="preserve">
+    <value>Du stehst auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_YouAreWaiting" xml:space="preserve">
+    <value>Du stehst auf der Warteliste an Position {0} (seit {1}). Du bekommst automatisch einen Platz, wenn einer frei wird.</value>
+  </data>
+  <data name="WaitingList_Leave" xml:space="preserve">
+    <value>Warteliste verlassen</value>
+  </data>
+  <data name="WaitingList_Leave_Confirm" xml:space="preserve">
+    <value>Die Warteliste von „{0}“ verlassen? Wenn du dich erneut einträgst, kommst du ans Ende.</value>
+  </data>
+  <data name="WaitingList_Left" xml:space="preserve">
+    <value>Du hast die Warteliste verlassen.</value>
+  </data>
+  <data name="WaitingList_EndedInfo" xml:space="preserve">
+    <value>Dein Eintrag auf der Warteliste ist beendet.</value>
+  </data>
+  <data name="WaitingList_EndedWithReason" xml:space="preserve">
+    <value>Dein Eintrag auf der Warteliste ist beendet: {0}</value>
+  </data>
+  <data name="WaitingList_Position" xml:space="preserve">
+    <value>Warteliste, Position {0}</value>
+  </data>
+  <data name="WaitingList_StatusEnded" xml:space="preserve">
+    <value>Warteliste beendet</value>
+  </data>
+  <data name="WaitingList_Closed" xml:space="preserve">
+    <value>Anmeldung geschlossen.</value>
+  </data>
+  <data name="WaitingList_Field_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="WaitingList_Field_JoinedAt" xml:space="preserve">
+    <value>Eingetragen</value>
+  </data>
+  <data name="WaitingList_Remove" xml:space="preserve">
+    <value>Von der Warteliste entfernen</value>
+  </data>
+  <data name="WaitingList_Remove_Help" xml:space="preserve">
+    <value>{0} von der Warteliste entfernen? Die Person bekommt eine E-Mail mit dem Grund.</value>
+  </data>
+  <data name="WaitingList_Removed" xml:space="preserve">
+    <value>Von der Warteliste entfernt.</value>
+  </data>
+  <data name="Email_WaitingListJoined_Subject" xml:space="preserve">
+    <value>Warteliste: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListJoined_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+du stehst auf der Warteliste für diese Veranstaltung. Wird vor dem Start ein Platz frei, wirst du automatisch angemeldet und bekommst eine E-Mail.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListJoined_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Subject" xml:space="preserve">
+    <value>Ein Platz ist frei geworden: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+ein Platz ist frei geworden und du bist jetzt für diese Veranstaltung angemeldet.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListEnded_Subject" xml:space="preserve">
+    <value>Warteliste beendet: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListEnded_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+dein Platz auf der Warteliste für diese Veranstaltung ist beendet. Du bist nicht angemeldet.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListEnded_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Subject" xml:space="preserve">
+    <value>Von der Warteliste entfernt: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="EmailType_WaitingListJoined" xml:space="preserve">
+    <value>Auf die Warteliste gesetzt</value>
+  </data>
+  <data name="EmailType_WaitingListJoined_Description" xml:space="preserve">
+    <value>Wird an eine Person gesendet, die sich auf die Warteliste einer vollen Veranstaltung gesetzt hat, mit ihrer Position.</value>
+  </data>
+  <data name="EmailType_WaitingListPromoted" xml:space="preserve">
+    <value>Von der Warteliste angemeldet</value>
+  </data>
+  <data name="EmailType_WaitingListPromoted_Description" xml:space="preserve">
+    <value>Wird an eine Person auf der Warteliste gesendet, die einen frei gewordenen Platz bekommen hat und jetzt angemeldet ist.</value>
+  </data>
+  <data name="EmailType_WaitingListEnded" xml:space="preserve">
+    <value>Warteliste beendet</value>
+  </data>
+  <data name="EmailType_WaitingListEnded_Description" xml:space="preserve">
+    <value>Wird an Personen gesendet, die noch auf der Warteliste stehen, wenn die Veranstaltung beginnt, die Anmeldung abgeschaltet oder die Veranstaltung abgesagt wird.</value>
+  </data>
+  <data name="EmailType_WaitingListRemoved" xml:space="preserve">
+    <value>Von der Warteliste entfernt</value>
+  </data>
+  <data name="EmailType_WaitingListRemoved_Description" xml:space="preserve">
+    <value>Wird an eine Person gesendet, die vom Personal von der Warteliste entfernt wurde.</value>
+  </data>
+  <data name="Event_Resources_WaitingListJoined" xml:space="preserve">
+    <value>{Actor} hat sich auf die Warteliste der Veranstaltung {Subject} ({Interval}) gesetzt</value>
+  </data>
+  <data name="Event_Resources_WaitingListLeft" xml:space="preserve">
+    <value>{UserName} steht nicht mehr auf der Warteliste der Veranstaltung {Subject} ({Interval})</value>
+  </data>
+  <data name="Event_Resources_WaitingListPromoted" xml:space="preserve">
+    <value>{UserName} wurde von der Warteliste für die Veranstaltung {Subject} ({Interval}) angemeldet</value>
+  </data>
 </root>

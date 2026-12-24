@@ -53,7 +53,13 @@ else
                 <CellTemplate>@ResourcesText(context.Item)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Event_Field_Registered"]" SortBy="e => ListRows.RegisteredKey(e)">
-                <CellTemplate>@EventFormat.Registered(context.Item.RegistrationEnabled, context.Item.Registered, context.Item.Places, L)</CellTemplate>
+                <CellTemplate>
+                    @EventFormat.Registered(context.Item.RegistrationEnabled, context.Item.Registered, context.Item.Places, L)
+                    @if (context.Item.Waiting > 0)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block" data-testid="waiting-count">@L["WaitingList_Count", context.Item.Waiting]</MudText>
+                    }
+                </CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Event_Field_Fee"]" SortBy="e => ListRows.FeeKey(e)" HeaderStyle="text-align:right" CellStyle="text-align:right">
                 <CellTemplate>@(context.Item.Fee is { } fee ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</CellTemplate>

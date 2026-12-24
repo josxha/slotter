@@ -90,16 +90,52 @@ public sealed class EventPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Full_event_offers_no_registration()
+    public async Task Full_event_offers_the_waiting_list_to_join_and_leave()
     {
         var id = await EventAsync(places: 1);
         await RegisterAsync(_admin, id);
         await ActAsAsync(_ben);
-
         var page = Render(id);
 
         Assert.Contains("No places left.", page.Find("[data-testid='register-problem']").TextContent);
-        Assert.True(page.Find("[data-testid='register']").HasAttribute("disabled"));
+        Assert.Empty(page.FindAll("[data-testid='register']"));
+        Assert.Equal("0 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
+        await ClickAsync(page, "Join waiting list");
+
+        page.WaitForAssertion(() => Assert.Contains("position 1", page.Find("[data-testid='waiting']").TextContent));
+        Assert.Contains("You are on the waiting list.", Snackbars());
+        Assert.Equal("1 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
+
+        var leave = ClickAsync(page, "Leave waiting list");
+        await AnswerDialogAsync("Leave waiting list");
+        await leave;
+
+        page.WaitForAssertion(() => Assert.Contains("Your waiting-list entry ended.", page.Find("[data-testid='waiting-ended']").TextContent));
+        Assert.Contains("You left the waiting list.", Snackbars());
+        Assert.NotNull(page.Find("[data-testid='join-waiting-list']"));
+        Assert.Equal(EventRegistrationStatus.WaitingEnded, (await RegistrationsAsync()).Single(r => r.UserId == _ben.Id).Status);
+    }
+
+    [Fact]
+    public async Task Manager_sees_and_removes_waiting_list_entries()
+    {
+        var id = await EventAsync(places: 1);
+        await RegisterAsync(_admin, id);
+        var joined = await WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.JoinWaitingListAsync(AccessControlFixture.Principal(_ben), id, new Dictionary<string, string?>(), true));
+        Assert.True(joined.Succeeded);
+        var page = Render(id);
+        page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='waiting-list']").TextContent));
+        Assert.Contains("Waiting list (1)", page.Find("[data-testid='waiting-list']").TextContent);
+        Assert.DoesNotContain("ben", page.Find("[data-testid='participants']").TextContent);
+
+        var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove-waiting']").ClickAsync(new()));
+        Dialogs!.WaitForAssertion(() => Assert.Contains("from the waiting list", Dialogs.Markup));
+        await AnswerDialogAsync("Remove from waiting list");
+        await remove;
+
+        page.WaitForAssertion(() => Assert.Contains("Nobody is on the waiting list.", page.Find("[data-testid='waiting-list']").TextContent));
+        Assert.Contains("Removed from the waiting list.", Snackbars());
     }
 
     [Fact]

@@ -187,6 +187,9 @@ public sealed record EventSummary(
     /// <summary>Registrations with status registered.</summary>
     public int Registered { get; init; }
 
+    /// <summary>Users on the waiting list.</summary>
+    public int Waiting { get; init; }
+
     /// <summary>Scheduled and not ended: may be changed and cancelled.</summary>
     public bool IsChangeable => Status == EventStatus.Scheduled && !HasEnded;
 }
@@ -300,6 +303,8 @@ public sealed class EventService(
         string? previousResponsible = null;
         (DateTime Start, DateTime End)? previousStart = null;
         List<EventRegistration> moved = [];
+        List<EventRegistration> closed = [];
+        List<EventRegistration> promoted = [];
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -441,6 +446,13 @@ public sealed class EventService(
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Changed, changedFields));
             }
 
+            if (historyBefore is not null)
+            {
+                // More or no places fill free places from the waiting list; registration off ends it.
+                closed = entity.RegistrationEnabled ? [] : await registrations.EndWaitingListAsync(db, entity.Id, ct);
+                promoted = await registrations.PromoteAsync(db, entity.Id, ct);
+            }
+
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -461,6 +473,9 @@ public sealed class EventService(
         {
             await registrationEmails.SendMovedAsync(entity, moved, old.Start, old.End, ct);
         }
+
+        await registrations.NotifyClosedAsync(actor, entity, closed, ct);
+        await registrations.NotifyPromotedAsync(actor, promoted, ct);
 
         if (responsibleId != actorId && responsibleId != previousResponsible)
         {
@@ -538,6 +553,8 @@ public sealed class EventService(
 
         await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCancelled, id, snapshot, null, ct, text);
         await registrationEmails.SendCancelledAsync(entity, participants, text, ct);
+        await registrations.RecordWaitingListLeftAsync(actor, entity,
+            participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded), text, ct);
         if (entity.ResponsibleUserId is { } responsibleId && responsibleId != actorId)
         {
             await emails.SendAsync(Email.EmailTypes.EventCancelled, entity, responsibleId, actorId, ct);
@@ -1092,6 +1109,9 @@ public sealed class EventService(
         var registered = await db.EventRegistrations
             .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Registered)
             .GroupBy(r => r.EventId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var waiting = await db.EventRegistrations
+            .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Waiting)
+            .GroupBy(r => r.EventId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var people = await PeopleAsync(db, list.SelectMany(e => new[] { e.ResponsibleUserId, e.CreatedById }), ct);
         var now = clock.Now;
         return list.Select(e => new EventSummary(e.Id, e.Name, e.Description, e.Start, e.End, e.Places, e.Fee,
@@ -1107,6 +1127,7 @@ public sealed class EventService(
                 CompletionRoleIds = e.CompletionRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 Questions = e.Questions.OrderBy(q => q.Position).ToList(),
                 Registered = registered.GetValueOrDefault(e.Id),
+                Waiting = waiting.GetValueOrDefault(e.Id),
             })
             .ToList();
     }
