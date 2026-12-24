@@ -17,6 +17,9 @@ public static class EventTypes
         public const string SetPasswordEmailSent = "SetPasswordEmailSent";
         public const string AccountDeactivated = "AccountDeactivated";
         public const string AccountReactivated = "AccountReactivated";
+        public const string CalendarFeedCreated = "CalendarFeedCreated";
+        public const string CalendarFeedReset = "CalendarFeedReset";
+        public const string CalendarFeedTurnedOff = "CalendarFeedTurnedOff";
     }
 
     public static class Roles

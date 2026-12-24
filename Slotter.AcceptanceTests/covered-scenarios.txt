@@ -158,6 +158,7 @@ backups: Safety backup
 backups: Schedule off
 backups: Selected sections only
 backups: Short password
+backups: Subscription link left out
 backups: User matched by email
 backups: Wrong password on restore
 block-management-ui: Block of an event
@@ -422,6 +423,23 @@ bookings: Value deleted
 bookings: Viewer
 bookings: Within the deadline
 bookings: Without permission
+calendar-feed-ui: Create a link
+calendar-feed-ui: German page
+calendar-feed-ui: Reset
+calendar-feed-ui: Turn off
+calendar-feed-ui: Turned off by the operator
+calendar-feed: Booking made for another user
+calendar-feed: Bookings and events
+calendar-feed: Cancelled booking
+calendar-feed: Changed booking
+calendar-feed: Deactivated account
+calendar-feed: Link created
+calendar-feed: Links differ
+calendar-feed: Old booking
+calendar-feed: Read without signing in
+calendar-feed: Reset link
+calendar-feed: Responsible and registered
+calendar-feed: Turned off
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff

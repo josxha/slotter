@@ -25,6 +25,7 @@ Documentation: https://josxha.github.io/slotter/
 - Blocks: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy, templates for recurring events, and cancel with reason. Users register themselves, optionally restricted to roles and with questions, or join a waiting list when the event is full; organizers mark payments and completion, which can grant a role.
 - Home page with your bookings and events of the next 4 weeks and quick actions; visitors see upcoming open events.
+- Calendar subscription: a personal link that shows your bookings and events in a calendar app and follows their changes.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Email templates: adapt subject, text and button label of every email per language, with placeholders and a preview.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.

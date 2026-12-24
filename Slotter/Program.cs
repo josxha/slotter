@@ -10,6 +10,7 @@ using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Calendar;
 using Slotter.Branding;
 using Slotter.Components;
 using Slotter.Configuration;
@@ -29,7 +30,8 @@ var builder = WebApplication.CreateBuilder(Slotter.Backups.BackupCommands.IsComm
 builder.Services.AddSerilog((services, configuration) => configuration
     .ReadFrom.Configuration(builder.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext()
+    .Enrich.With<CalendarFeedTokenEnricher>());
 
 // Add services to the container.
 builder.Services.AddAppSettings(builder.Configuration);
@@ -130,6 +132,7 @@ builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
 builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
+builder.Services.AddScoped<CalendarFeedService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
@@ -211,6 +214,7 @@ app.MapAdditionalIdentityEndpoints();
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
 app.MapBrandingEndpoints();
+app.MapCalendarFeedEndpoints();
 _ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();

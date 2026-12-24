@@ -35,6 +35,15 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void Calendar_feeds_are_on_by_default_and_can_be_turned_off()
+    {
+        using var on = Build([]);
+        Assert.True(on.GetRequiredService<IOptions<Slotter.Calendar.CalendarFeedOptions>>().Value.Enabled);
+        using var off = Build(new() { ["CalendarFeeds:Enabled"] = "false" });
+        Assert.False(off.GetRequiredService<IOptions<Slotter.Calendar.CalendarFeedOptions>>().Value.Enabled);
+    }
+
+    [Fact]
     public void Registration_is_allowed_by_default()
     {
         using var sp = Build([]);
