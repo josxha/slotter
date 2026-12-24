@@ -411,5 +411,5 @@ Format:
 - Date: 2026-12-24
 - Status: Accepted
 - Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.
-- Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-usage-statistics/design.md).
+- Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
 - Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.

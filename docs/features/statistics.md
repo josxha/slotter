@@ -28,4 +28,4 @@ Period, scope, breakdown and filters are part of the page address. Bookmark or s
 
 ## Rules
 
-[Usage statistics spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-usage-statistics/specs/usage-statistics/spec.md), [statistics page spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-usage-statistics/specs/usage-statistics-ui/spec.md).
+[Usage statistics spec](https://github.com/josxha/slotter/blob/main/openspec/specs/usage-statistics/spec.md), [statistics page spec](https://github.com/josxha/slotter/blob/main/openspec/specs/usage-statistics-ui/spec.md).
