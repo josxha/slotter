@@ -6,14 +6,16 @@
 
 <UnitField TUnit="PriceUnit" Units="units" Unit="Unit" UnitChanged="UnitChanged" UnitName="UnitName" UnitWidth="8.5rem"
            UnitAttributes="unitAttributes" Label="@Label" HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" Class="price-field">
-    <MudInput T="decimal" InputId="@context" Value="Amount" ValueChanged="AmountChanged" Format="N2" Underline="false"
+    <MudInput T="decimal" @ref="amountInput" InputId="@context" Value="Amount" ValueChanged="AmountChanged" Converter="DecimalConverter.Money" Underline="false"
               Error="Error" Class="flex-grow-1" InputMode="@(InputMode.@decimal)" aria-describedby="@($"{context}-helper")"
-              Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"/>
+              Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)"
+              OnBlur="ShowFormatted"/>
 </UnitField>
 
 @code {
     private static readonly PriceUnit[] units = Enum.GetValues<PriceUnit>();
     private static readonly Dictionary<string, object?> unitAttributes = new() { ["data-testid"] = "price-unit" };
+    private MudInput<decimal>? amountInput;
 
     [Parameter] public decimal Amount { get; set; }
 
@@ -32,4 +34,7 @@
     [Parameter] public string? ErrorText { get; set; }
 
     private string UnitName(PriceUnit unit) => PriceFormat.UnitName(unit, L);
+
+    // MudInput only reformats when the value changes; "12.5" typed over 12.50 would keep the point.
+    private void ShowFormatted() => amountInput?.ForceRender(true);
 }
