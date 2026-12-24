@@ -189,6 +189,19 @@ public sealed class ResourceEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task German_price_entered_again_with_a_point_is_shown_with_a_comma()
+    {
+        var id = await ResourceAsync("Sewing machine", r => r.Price = 12.5m);
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+        var page = Render(id);
+
+        await FillAsync(page, "Preis", "12.5");
+        await page.InvokeAsync(() => Field(page, "Preis").BlurAsync(new()));
+
+        page.WaitForAssertion(() => Assert.Equal("12,50", Field(page, "Preis").GetAttribute("value")));
+    }
+
+    [Fact]
     public async Task Day_price_is_shown_in_the_form()
     {
         var id = await ResourceAsync("Sewing machine", r => (r.Price, r.PriceUnit) = (20m, PriceUnit.Day));

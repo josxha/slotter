@@ -397,5 +397,5 @@ Format:
 - Date: 2026-12-24
 - Status: Accepted
 - Context: MudBlazor parses decimal inputs with the component culture and allows group separators: in German "1.50" became 150, while `MudNumericField` without a format parsed invariantly, so "1,5" became 15.
-- Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator.
-- Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50").
+- Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator. Prices take at most 2 decimals. The culture's group separator followed by exactly 3 digits ("1.000" in German, "1,000" in English) is rejected, as it may mean a thousand.
+- Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50"). A duration of "1,000" hours in English or "1.000" in German needs to be typed without the decimals.

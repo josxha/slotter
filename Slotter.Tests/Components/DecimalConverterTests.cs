@@ -27,6 +27,40 @@ public sealed class DecimalConverterTests : IDisposable
     }
 
     [Theory]
+    [InlineData("de", "1.000")]
+    [InlineData("en", "1,000")]
+    [InlineData("en", "1,500")]
+    [InlineData("de", "12.345")]
+    [InlineData("en", "12.345")]
+    public void Money_rejects_more_than_two_decimals(string culture, string input)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Throws<ConversionException>(() => DecimalConverter.Money.ConvertBack(input));
+    }
+
+    [Theory]
+    [InlineData("de", "1.000")]
+    [InlineData("en", "1,500")]
+    public void Number_rejects_a_group_separator_with_three_digits(string culture, string input)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Throws<ConversionException>(() => DecimalConverter.Number.ConvertBack(input));
+    }
+
+    [Theory]
+    [InlineData("de", "1,125", "1.125")]
+    [InlineData("en", "1.125", "1.125")]
+    [InlineData("de", "0,8333", "0.8333")]
+    public void Number_takes_more_decimals_after_the_decimal_separator(string culture, string input, string expected)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), DecimalConverter.Number.ConvertBack(input));
+    }
+
+    [Theory]
     [InlineData("1.234,50")]
     [InlineData("1,234.50")]
     [InlineData("1.234.567")]
