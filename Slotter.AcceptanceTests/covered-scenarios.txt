@@ -946,6 +946,25 @@ role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
 role-management-ui: Without member permission
+usage-statistics: Booking across the end of the period
+usage-statistics: Booking before the period
+usage-statistics: Cancelled booking
+usage-statistics: Daily values
+usage-statistics: Default period
+usage-statistics: Eleven departments
+usage-statistics: Export columns
+usage-statistics: Field of another group
+usage-statistics: Filter by department
+usage-statistics: Group sum
+usage-statistics: Hours and revenue
+usage-statistics: Invalid period
+usage-statistics: Resource without booking access
+usage-statistics: Unused resource
+usage-statistics: User attribute
+usage-statistics: Values of an option
+usage-statistics: Weekday sums
+usage-statistics: Weekly values
+usage-statistics: Without permission
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number

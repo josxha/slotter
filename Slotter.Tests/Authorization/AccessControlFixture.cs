@@ -134,6 +134,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();
         services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
+        services.AddScoped<Slotter.Statistics.UsageStatisticsService>();
         services.AddSingleton<BookingReminderService>();
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();

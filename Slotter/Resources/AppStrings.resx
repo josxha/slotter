@@ -5290,4 +5290,133 @@ Total: 12.00</value>
   <data name="ResOpt_Form_MoveDown" xml:space="preserve">
     <value>Move {0} down</value>
   </data>
+  <data name="Permission_ViewStatistics" xml:space="preserve">
+    <value>View statistics</value>
+  </data>
+  <data name="Permission_ViewStatistics_Description" xml:space="preserve">
+    <value>View usage statistics of all resources and export the counted bookings.</value>
+  </data>
+  <data name="Nav_Statistics" xml:space="preserve">
+    <value>Statistics</value>
+  </data>
+  <data name="Statistics_Title" xml:space="preserve">
+    <value>Statistics</value>
+  </data>
+  <data name="Statistics_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Statistics_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Statistics_Scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Statistics_AllResources" xml:space="preserve">
+    <value>All resources</value>
+  </data>
+  <data name="Statistics_GroupScope" xml:space="preserve">
+    <value>Group: {0}</value>
+  </data>
+  <data name="Statistics_InvalidPeriod" xml:space="preserve">
+    <value>The start date must not be after the end date</value>
+  </data>
+  <data name="Statistics_Resource" xml:space="preserve">
+    <value>Resource</value>
+  </data>
+  <data name="Statistics_Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Statistics_Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Statistics_Hours" xml:space="preserve">
+    <value>Booked hours</value>
+  </data>
+  <data name="Statistics_Revenue" xml:space="preserve">
+    <value>Revenue</value>
+  </data>
+  <data name="Statistics_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statistics_NoGroup" xml:space="preserve">
+    <value>No group</value>
+  </data>
+  <data name="Statistics_NoBookings" xml:space="preserve">
+    <value>No bookings in this period</value>
+  </data>
+  <data name="Statistics_OverTime" xml:space="preserve">
+    <value>Booked hours over time</value>
+  </data>
+  <data name="Statistics_PerWeekday" xml:space="preserve">
+    <value>Booked hours per weekday</value>
+  </data>
+  <data name="Statistics_Breakdown" xml:space="preserve">
+    <value>Breakdown</value>
+  </data>
+  <data name="Statistics_NoValue" xml:space="preserve">
+    <value>No value</value>
+  </data>
+  <data name="Statistics_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Statistics_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Statistics_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Statistics_Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Statistics_ActiveFilters" xml:space="preserve">
+    <value>Active filters</value>
+  </data>
+  <data name="Statistics_Export" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Statistics_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Statistics_Interval" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Statistics_Weekday" xml:space="preserve">
+    <value>Weekday</value>
+  </data>
+  <data name="Statistics_ShowValues" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="Statistics_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Statistics_End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Statistics_Price" xml:space="preserve">
+    <value>Total price</value>
+  </data>
+  <data name="Statistics_PaymentStatus" xml:space="preserve">
+    <value>Payment status</value>
+  </data>
+  <data name="Statistics_Kind_Option" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Statistics_Kind_Attribute" xml:space="preserve">
+    <value>Booking attributes</value>
+  </data>
+  <data name="Statistics_Kind_Field" xml:space="preserve">
+    <value>Booking fields</value>
+  </data>
+  <data name="Statistics_Kind_User" xml:space="preserve">
+    <value>User attributes</value>
+  </data>
+  <data name="Statistics_NoDimensions" xml:space="preserve">
+    <value>No options, booking fields or attributes</value>
+  </data>
+  <data name="Statistics_Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Statistics_NotPaid" xml:space="preserve">
+    <value>Not paid</value>
+  </data>
 </root>

@@ -1,0 +1,52 @@
+@using System.Globalization
+
+@* A chart with its values as a table, so they are readable as text. *@
+<MudPaper Class="pa-4" Elevation="1" data-testid="statistics-chart" data-title="@Title">
+    <MudText Typo="Typo.h6" Class="mb-2">@Title</MudText>
+    <MudChart T="double" ChartType="Type" ChartLabels="@Values.Select(v => v.Label).ToArray()" ChartSeries="@Series" Width="100%" Height="300px"/>
+    <MudExpansionPanels Elevation="0" Class="mt-2">
+        <MudExpansionPanel Text="@L["Statistics_ShowValues"]">
+            <MudSimpleTable Dense="true">
+                <thead>
+                <tr>
+                    <th>@LabelHeader</th>
+                    @if (Values.Any(v => v.Bookings is not null))
+                    {
+                        <th class="text-right">@L["Statistics_Bookings"]</th>
+                    }
+                    <th class="text-right">@L["Statistics_Hours"]</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var (label, hours, bookings) in Values)
+                {
+                    <tr data-testid="statistics-chart-value">
+                        <td>@label</td>
+                        @if (bookings is not null)
+                        {
+                            <td class="text-right">@bookings.Value.ToString("N0", CultureInfo.CurrentCulture)</td>
+                        }
+                        <td class="text-right">@MeasureCells.Hours(hours)</td>
+                    </tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public ChartType Type { get; set; }
+
+    [Parameter, EditorRequired] public string LabelHeader { get; set; } = "";
+
+    /// <summary>Label, booked hours and, for breakdowns, number of bookings.</summary>
+    [Parameter, EditorRequired] public List<(string Label, decimal Hours, int? Bookings)> Values { get; set; } = [];
+
+    private List<ChartSeries<double>> Series =>
+    [
+        new() { Name = L["Statistics_Hours"], Data = Values.Select(v => (double)v.Hours).ToArray() },
+    ];
+}

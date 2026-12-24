@@ -1,0 +1,15 @@
+@using System.Globalization
+@using Slotter.Configuration
+@using Slotter.Statistics
+
+<td class="text-right">@Measures.Bookings.ToString("N0", CultureInfo.CurrentCulture)</td>
+<td class="text-right">@Hours(Measures.Hours)</td>
+<td class="text-right">@CurrencyFormat.Format(Measures.Revenue, Currency)</td>
+
+@code {
+    [Parameter, EditorRequired] public StatisticsMeasures Measures { get; set; } = StatisticsMeasures.Zero;
+
+    [Parameter, EditorRequired] public string Currency { get; set; } = "";
+
+    public static string Hours(decimal hours) => hours.ToString("#,0.##", CultureInfo.CurrentCulture);
+}
