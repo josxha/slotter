@@ -343,7 +343,7 @@ public sealed class RoleServiceTests : IDisposable
     {
         await InitAsync();
         var jdoe = await _f.CreateUserAsync("jdoe");
-        var managers = await CreateAsync("Role managers", Permissions.ManageRoles);
+        var managers = await CreateAsync("Role managers", Permissions.ManageRoles, Permissions.ManageRoleMembers);
         await _roles.AddMemberAsync(Admin, managers, jdoe.Id);
         var actor = AccessControlFixture.Principal(jdoe);
         var adminRole = await _f.AdministratorRoleIdAsync();

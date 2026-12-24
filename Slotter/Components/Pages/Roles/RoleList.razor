@@ -7,9 +7,12 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Role_List_Title"]</MudText>
-    <MudButton Href="roles/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
-        @L["Role_List_New"]
-    </MudButton>
+    @if (manageRoles)
+    {
+        <MudButton Href="roles/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+            @L["Role_List_New"]
+        </MudButton>
+    }
 </MudStack>
 
 @if (roles is null)
@@ -36,12 +39,12 @@ else
             <MudTd DataLabel="@L["Role_Col_Members"]">@context.MemberCount</MudTd>
             <MudTd DataLabel="@L["Role_Col_Permissions"]">@RoleText.PermissionSummary(context, L)</MudTd>
             <MudTd Style="text-align: right; white-space: nowrap">
-                @if (!context.IsBuiltIn)
+                @if (manageRoles && !context.IsBuiltIn)
                 {
                     <CopyButton Href="@($"roles/new?copy={context.Id}")"/>
                 }
                 <MudIconButton Href="@($"roles/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Role_Edit"]" Size="Size.Small"/>
-                @if (!context.IsBuiltIn)
+                @if (manageRoles && !context.IsBuiltIn)
                 {
                     <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                    aria-label="@L["Role_Delete"]" Size="Size.Small"/>
@@ -56,7 +59,15 @@ else
 
     private List<RoleSummary>? roles;
 
-    protected override async Task OnInitializedAsync() => roles = await Service.GetAllAsync((await AuthState).User);
+    /// <summary>The user holds "Manage roles": create, copy and delete are offered.</summary>
+    private bool manageRoles;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        manageRoles = await Service.CanManageRolesAsync(user);
+        roles = await Service.GetAllAsync(user);
+    }
 
     private async Task DeleteAsync(RoleSummary role)
     {

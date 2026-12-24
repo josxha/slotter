@@ -30,11 +30,11 @@ public sealed record RoleResult(IReadOnlyList<string> Errors, string? Id = null,
 }
 
 /// <summary>
-/// Manages roles, their permissions and members. Every method requires <see cref="Permissions.ManageRoles"/>
-/// for the acting user; changes are recorded in the event log. A role can only be created, changed, deleted or have its
-/// members changed by a user who holds all of its permissions (<see cref="RoleRules.CanPassOn"/>); for
-/// <see cref="Roles.Administrator"/> that means administrators only. Members of a device role (used by a resource or option value)
-/// are changed only by its members or administrators.
+/// Manages roles, their permissions and members; changes are recorded in the event log. Reading requires
+/// <see cref="Permissions.ManageRoles"/> or <see cref="Permissions.ManageRoleMembers"/>, creating, changing and deleting roles
+/// <see cref="Permissions.ManageRoles"/>, changing members <see cref="Permissions.ManageRoleMembers"/>. A role can only be created,
+/// changed, deleted or have its members changed by a user who holds all of its permissions (<see cref="RoleRules.CanPassOn"/>); for
+/// <see cref="Roles.Administrator"/> that means administrators only.
 /// </summary>
 public sealed class RoleService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -52,7 +52,7 @@ public sealed class RoleService(
     /// <summary>All roles, <see cref="Roles.Administrator"/> first, then by name.</summary>
     public async Task<List<RoleSummary>> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await MayReadAsync(actor, ct))
         {
             return [];
         }
@@ -80,7 +80,7 @@ public sealed class RoleService(
     /// <summary>One role with permissions and members (sorted by user name), or null.</summary>
     public async Task<RoleDetails?> GetAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await MayReadAsync(actor, ct))
         {
             return null;
         }
@@ -106,7 +106,7 @@ public sealed class RoleService(
     /// </summary>
     public async Task<RoleMemberPage> MembersAsync(ClaimsPrincipal actor, string roleId, string? term, int page, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await MayReadAsync(actor, ct))
         {
             return new RoleMemberPage([], 0);
         }
@@ -131,7 +131,7 @@ public sealed class RoleService(
     /// <summary>Creates (<paramref name="id"/> null) or updates a role's name and permissions.</summary>
     public async Task<RoleResult> SaveAsync(ClaimsPrincipal actor, string? id, string name, IEnumerable<string> permissions, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await HoldsAsync(actor, Permissions.ManageRoles, ct))
         {
             return RoleResult.Fail(RoleIssueCodes.NotPermitted);
         }
@@ -232,7 +232,7 @@ public sealed class RoleService(
     /// </summary>
     public async Task<RoleResult> DeleteAsync(ClaimsPrincipal actor, string id, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await HoldsAsync(actor, Permissions.ManageRoles, ct))
         {
             return RoleResult.Fail(RoleIssueCodes.NotPermitted);
         }
@@ -320,7 +320,7 @@ public sealed class RoleService(
     /// </summary>
     public async Task<List<RoleMember>> SearchUsersAsync(ClaimsPrincipal actor, string roleId, string? term, CancellationToken ct = default)
     {
-        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await IsPermittedAsync(actor, ct))
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
         {
             return [];
         }
@@ -338,7 +338,7 @@ public sealed class RoleService(
 
     public async Task<RoleResult> AddMemberAsync(ClaimsPrincipal actor, string roleId, string userId, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
         {
             return RoleResult.Fail(RoleIssueCodes.NotPermitted);
         }
@@ -376,7 +376,7 @@ public sealed class RoleService(
     /// <summary>Removes a member. Rejects removing the last member of <see cref="Roles.Administrator"/>.</summary>
     public async Task<RoleResult> RemoveMemberAsync(ClaimsPrincipal actor, string roleId, string userId, CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
         {
             return RoleResult.Fail(RoleIssueCodes.NotPermitted);
         }
@@ -421,10 +421,7 @@ public sealed class RoleService(
             ? await permissionStore.GetPermissionsAsync(userId, ct)
             : new HashSet<string>();
 
-    /// <summary>
-    /// True if the acting user may add or remove members of the role: they hold all of its permissions and, for a device role, the
-    /// role itself or <see cref="Roles.Administrator"/>.
-    /// </summary>
+    /// <summary>True if the acting user may add or remove members of the role: they hold "Manage role members" and all of its permissions.</summary>
     public async Task<bool> CanChangeMembersAsync(ClaimsPrincipal actor, string roleId, CancellationToken ct = default) =>
         await MemberChangeIssueAsync(actor, roleId, ct) is null;
 
@@ -436,12 +433,12 @@ public sealed class RoleService(
 
     /// <summary>
     /// For each role id, why the acting user may not add or remove its members (<see cref="RoleIssueCodes"/>), or null if they may.
-    /// Loads the acting user's permissions, roles and the device roles once.
+    /// Loads the acting user's permissions and the roles' permissions once.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string?>> MemberChangeIssuesAsync(ClaimsPrincipal actor, IReadOnlyCollection<string> roleIds,
         CancellationToken ct = default)
     {
-        if (!await IsPermittedAsync(actor, ct))
+        if (!await HoldsAsync(actor, Permissions.ManageRoleMembers, ct))
         {
             return roleIds.Distinct().ToDictionary(id => id, _ => (string?)RoleIssueCodes.NotPermitted);
         }
@@ -466,25 +463,15 @@ public sealed class RoleService(
     private sealed record PassOnContext(
         bool IsAdministrator,
         IReadOnlySet<string> ActorPermissions,
-        IReadOnlySet<string> HeldRoleIds,
-        IReadOnlySet<string> DeviceRoleIds,
         ILookup<string, string> RolePermissions);
 
     private async Task<PassOnContext> PassOnContextAsync(ClaimsPrincipal actor, ApplicationDbContext db, IReadOnlyCollection<string> roleIds,
         CancellationToken ct)
     {
-        var actorId = actor.FindFirstValue(ClaimTypes.NameIdentifier);
-        var held = actorId is null
-            ? []
-            : await db.UserRoles.Where(ur => ur.UserId == actorId && roleIds.Contains(ur.RoleId)).Select(ur => ur.RoleId).ToListAsync(ct);
-        var device = await db.Resources.SelectMany(r => r.Roles).Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(ct);
-        device.AddRange(await db.Resources.SelectMany(r => r.RoleSchedules).Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId)
-            .ToListAsync(ct));
-        device.AddRange(await db.ResourceOptionValueRoles.Where(x => roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(ct));
         var claims = await db.RoleClaims.Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
             .Select(c => new { c.RoleId, c.ClaimValue }).ToListAsync(ct);
-        return new PassOnContext(await IsAdministratorAsync(actor, ct), await ActorPermissionsAsync(actor, ct), held.ToHashSet(),
-            device.ToHashSet(), claims.ToLookup(c => c.RoleId, c => c.ClaimValue ?? ""));
+        return new PassOnContext(await IsAdministratorAsync(actor, ct), await ActorPermissionsAsync(actor, ct),
+            claims.ToLookup(c => c.RoleId, c => c.ClaimValue ?? ""));
     }
 
     private async Task<string?> CheckPassOnAsync(ClaimsPrincipal actor, ApplicationDbContext db, IdentityRole role, CancellationToken ct) =>
@@ -502,12 +489,6 @@ public sealed class RoleService(
             return RoleIssueCodes.MissingPermissions;
         }
 
-        // Roles without permissions can still grant devices; equal permissions through other roles do not count for them.
-        if (context.DeviceRoleIds.Contains(role.Id) && !context.IsAdministrator && !context.HeldRoleIds.Contains(role.Id))
-        {
-            return RoleIssueCodes.RoleNotHeld;
-        }
-
         return null;
     }
 
@@ -517,9 +498,14 @@ public sealed class RoleService(
             : RoleRules.FilterPermissions(await db.RoleClaims
                 .Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
 
-    private async Task<bool> IsPermittedAsync(ClaimsPrincipal actor, CancellationToken ct) =>
-        actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
-        && await permissionStore.HasPermissionAsync(userId, Permissions.ManageRoles, ct);
+    /// <summary>True if the acting user may create, change and delete roles (<see cref="Permissions.ManageRoles"/>).</summary>
+    public Task<bool> CanManageRolesAsync(ClaimsPrincipal actor, CancellationToken ct = default) => HoldsAsync(actor, Permissions.ManageRoles, ct);
+
+    private async Task<bool> MayReadAsync(ClaimsPrincipal actor, CancellationToken ct) =>
+        await HoldsAsync(actor, Permissions.ManageRoles, ct) || await HoldsAsync(actor, Permissions.ManageRoleMembers, ct);
+
+    private async Task<bool> HoldsAsync(ClaimsPrincipal actor, string permission, CancellationToken ct) =>
+        actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId && await permissionStore.HasPermissionAsync(userId, permission, ct);
 
     /// <summary>True if the acting user is a member of <see cref="Roles.Administrator"/>.</summary>
     public async Task<bool> IsAdministratorAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>

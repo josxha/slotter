@@ -310,7 +310,7 @@ public sealed class UserAdminServiceTests : IDisposable
         var logReaders = await RoleAsync("Log readers", Permissions.ViewEventLog);
         var hours = await RoleAsync("Opening hours", Permissions.ManageOpeningHours);
         var (_, usersOnly) = await StaffAsync("hiwi", Permissions.ManageUsers);
-        var (_, manager) = await StaffAsync("lead", Permissions.ManageUsers, Permissions.ManageRoles, Permissions.ViewEventLog);
+        var (_, manager) = await StaffAsync("lead", Permissions.ManageUsers, Permissions.ManageRoleMembers, Permissions.ViewEventLog);
 
         Assert.Equal(UserIssueCodes.RolesNotPermitted, (await _service.CreateAsync(usersOnly, Input("a", null, logReaders), Password)).Issues[0].Code);
         Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.CreateAsync(manager, Input("b", null, hours), Password)).Issues[0].Code);
@@ -326,7 +326,7 @@ public sealed class UserAdminServiceTests : IDisposable
     public async Task Role_service_only_passes_on_held_permissions()
     {
         await InitAsync();
-        var (_, manager) = await StaffAsync("lead", Permissions.ManageRoles, Permissions.ViewEventLog);
+        var (_, manager) = await StaffAsync("lead", Permissions.ManageRoles, Permissions.ManageRoleMembers, Permissions.ViewEventLog);
         var hours = await RoleAsync("Opening hours", Permissions.ManageOpeningHours);
         var ben = await CreateAsync("ben");
 

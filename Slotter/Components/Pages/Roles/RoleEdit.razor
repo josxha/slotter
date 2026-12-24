@@ -31,6 +31,10 @@ else if (loaded)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_CopyLeftOutHint"]</MudAlert>
                 }
+                else if (!manageRoles)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_ReadOnlyHint"]</MudAlert>
+                }
                 else if (!canEditRole)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">@L["Role_Form_MissingPermissionsHint"]</MudAlert>
@@ -132,6 +136,9 @@ else if (loaded)
     private string? membersIssue;
     private bool canEditMembers => membersIssue is null;
     private bool canEditRole = true;
+
+    /// <summary>The user holds "Manage roles"; otherwise name and permissions are read-only.</summary>
+    private bool manageRoles;
     private IReadOnlySet<string> held = new HashSet<string>();
     private string name = "";
     private string savedName = "";
@@ -153,12 +160,13 @@ else if (loaded)
         notFound = false;
         nameError = formError = null;
         held = await Service.ActorPermissionsAsync((await AuthState).User);
+        manageRoles = await Service.CanManageRolesAsync((await AuthState).User);
         copyLeftOut = false;
         if (Id is null)
         {
             name = savedName = "";
             builtIn = false;
-            canEditRole = true;
+            canEditRole = manageRoles;
             selected = [];
             if (Copy is not null && await Service.GetAsync((await AuthState).User, Copy) is { IsBuiltIn: false } source)
             {
@@ -189,7 +197,7 @@ else if (loaded)
         name = savedName = role.Name;
         builtIn = role.IsBuiltIn;
         selected = role.Permissions.ToHashSet();
-        canEditRole = !builtIn && RoleRules.CanPassOn(held, selected);
+        canEditRole = manageRoles && !builtIn && RoleRules.CanPassOn(held, selected);
         membersIssue = await Service.MemberChangeIssueAsync(user, Id!);
     }
 

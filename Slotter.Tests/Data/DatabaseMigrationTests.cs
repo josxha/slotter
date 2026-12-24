@@ -296,6 +296,29 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Roles_with_manage_roles_get_manage_role_members()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var index = migrations.IndexOf("20261224100718_RoleMemberPermission");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(migrations[index - 1]);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('managers', 'Role managers', 'ROLE MANAGERS'), ('log', 'Log readers', 'LOG READERS');
+            INSERT INTO "AspNetRoleClaims" ("RoleId", "ClaimType", "ClaimValue")
+            VALUES ('managers', 'slotter:permission', 'ManageRoles'), ('log', 'slotter:permission', 'ViewEventLog');
+            """);
+
+        await migrator.MigrateAsync(migrations[index]);
+        var claims = await db.RoleClaims.AsNoTracking().OrderBy(c => c.RoleId).ThenBy(c => c.ClaimValue).Select(c => c.RoleId + ":" + c.ClaimValue).ToListAsync();
+        Assert.Equal(["log:ViewEventLog", "managers:ManageRoleMembers", "managers:ManageRoles"], claims);
+
+        await migrator.MigrateAsync(migrations[index - 1]);
+        Assert.DoesNotContain(await db.RoleClaims.AsNoTracking().Select(c => c.ClaimValue).ToListAsync(), v => v == Permissions.ManageRoleMembers);
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();

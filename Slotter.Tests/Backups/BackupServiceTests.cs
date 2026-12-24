@@ -119,19 +119,21 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Format_1_backup_restores_the_completion_role_of_an_event()
+    public async Task Format_1_backup_restores_the_completion_role_of_an_event_and_role_members_permission()
     {
         await InitAsync();
         await using (var db = await DbAsync())
         {
             db.Roles.Add(new IdentityRole("Laser") { Id = "laser", NormalizedName = "LASER" });
+            db.Roles.Add(new IdentityRole("Role managers") { Id = "managers", NormalizedName = "ROLE MANAGERS" });
+            db.RoleClaims.Add(new IdentityRoleClaim<string> { RoleId = "managers", ClaimType = Slotter.Authorization.Permissions.ClaimType, ClaimValue = "ManageRoles" });
             var ev = new Slotter.Events.Event { Name = "Introduction", Start = At(Monday, "13:00"), End = At(Monday, "15:00"), CreatedAt = Monday, ChangedAt = Monday };
             ev.CompletionRoles.Add(new Slotter.Events.EventCompletionRole { RoleId = "laser" });
             db.Events.Add(ev);
             await db.SaveChangesAsync();
         }
 
-        var backup = await CreateAsync(BackupSection.Events);
+        var backup = await CreateAsync(BackupSection.Roles, BackupSection.Events);
         // Turn the file into format 1: the role is a column of the event, and there is no EventCompletionRoles table.
         await RewriteAsync(backup, node =>
         {
@@ -151,15 +153,18 @@ public sealed class BackupServiceTests : BookingTestBase
         await using (var db = await DbAsync())
         {
             await db.Events.ExecuteDeleteAsync();
+            await db.Roles.Where(r => r.Id == "managers").ExecuteDeleteAsync();
         }
 
-        await RestoreAsync(backup, Request([BackupSection.Events]));
+        await RestoreAsync(backup, Request([BackupSection.Roles, BackupSection.Events]));
 
         await using (var db = await DbAsync())
         {
             var ev = await db.Events.Include(e => e.CompletionRoles).SingleAsync();
             Assert.Equal("Introduction", ev.Name);
             Assert.Equal(["laser"], ev.CompletionRoles.Select(r => r.RoleId));
+            Assert.Equal(["ManageRoleMembers", "ManageRoles"],
+                await db.RoleClaims.Where(c => c.RoleId == "managers").Select(c => c.ClaimValue).OrderBy(v => v).ToListAsync());
         }
     }
 

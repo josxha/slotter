@@ -961,7 +961,13 @@
     <value>Manage roles</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Create, edit and delete roles, assign permissions and members. Holders can grant themselves any permission except membership of Administrator.</value>
+    <value>Create, edit and delete roles and assign permissions. Holders can grant themselves any permission. Members are managed with "Manage role members".</value>
+  </data>
+  <data name="Permission_ManageRoleMembers" xml:space="preserve">
+    <value>Manage role members</value>
+  </data>
+  <data name="Permission_ManageRoleMembers_Description" xml:space="preserve">
+    <value>Add and remove members of roles, also in the user form. Only roles whose permissions you hold; members of Administrator only by administrators.</value>
   </data>
   <data name="Role_List_Title" xml:space="preserve">
     <value>Roles</value>
@@ -1110,11 +1116,11 @@
   <data name="Role_Members_RoleNotFound" xml:space="preserve">
     <value>Role not found.</value>
   </data>
-  <data name="Role_Members_NotPermitted" xml:space="preserve">
-    <value>You are not permitted to manage roles.</value>
+  <data name="Role_Form_ReadOnlyHint" xml:space="preserve">
+    <value>Only users with "Manage roles" can change name and permissions.</value>
   </data>
-  <data name="Role_Members_RoleNotHeld" xml:space="preserve">
-    <value>Only members of this role can change its members, because devices use it.</value>
+  <data name="Role_Members_NotPermitted" xml:space="preserve">
+    <value>Only users with "Manage role members" can change the members.</value>
   </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Event log</value>
@@ -1854,9 +1860,6 @@ If it was not you, you can ignore this email.</value>
   </data>
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>You can only change roles whose permissions you hold yourself.</value>
-  </data>
-  <data name="Role_Err_RoleNotHeld" xml:space="preserve">
-    <value>Devices use this role: only its members can change who holds it.</value>
   </data>
   <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
     <value>Permissions of the original role that you do not hold were not copied.</value>

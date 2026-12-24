@@ -54,7 +54,7 @@ The role form SHALL list the role's members (user name, full name, email) and al
 - **THEN** "jdoe" still holds the role
 
 #### Scenario: Non-administrator opens Administrator
-- **GIVEN** a user who holds "Manage roles" but not `Administrator`
+- **GIVEN** a user who holds "Manage role members" but not `Administrator`
 - **WHEN** the user opens `Administrator`
 - **THEN** the members are listed without add and remove actions and a hint states that only administrators can change them
 

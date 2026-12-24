@@ -10,7 +10,11 @@ namespace Slotter.Authorization;
 public static class Permissions
 {
     public const string ManageOpeningHours = "ManageOpeningHours";
+    /// <summary>Create, change and delete roles. Guards the role pages (with <see cref="ManageRoleMembers"/>); checked by the role service.</summary>
     public const string ManageRoles = "ManageRoles";
+
+    /// <summary>Add and remove members of roles, also in the user form. Guards the role pages (with <see cref="ManageRoles"/>); checked by the role service.</summary>
+    public const string ManageRoleMembers = "ManageRoleMembers";
     public const string ViewEventLog = "ViewEventLog";
     public const string ManageUsers = "ManageUsers";
     public const string ManageResources = "ManageResources";
@@ -57,10 +61,13 @@ public static class Permissions
     /// <summary>Policy (not a permission) for <c>/backups</c>: <see cref="ManageBackups"/> or <see cref="RestoreBackups"/>.</summary>
     public const string ManageOrRestoreBackups = "ManageOrRestoreBackups";
 
+    /// <summary>Policy (not a permission) for the role pages: <see cref="ManageRoles"/> or <see cref="ManageRoleMembers"/>.</summary>
+    public const string ManageRolesOrMembers = "ManageRolesOrMembers";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -74,7 +81,7 @@ public static class Permissions
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
-        ("UsersAndRoles", [ManageUsers, ManageRoles]),
+        ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups]),
     ];
 
@@ -88,6 +95,8 @@ public static class Permissions
 
         builder.AddPolicy(ManageOrRestoreBackups,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
+        builder.AddPolicy(ManageRolesOrMembers,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageRoles, ManageRoleMembers)));
         return builder;
     }
 }

@@ -1,6 +1,5 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
-access-control: Administrator adds a member to a device role
 access-control: Administrator adds an administrator
 access-control: Catalog lists permissions
 access-control: Concurrent first accounts
@@ -9,14 +8,14 @@ access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
 access-control: Delete the last administrator's account
-access-control: Device role held
-access-control: Device role not held
 access-control: Duplicate name rejected
 access-control: Empty name rejected
 access-control: Existing installation
 access-control: First account
 access-control: First account through OIDC
 access-control: Grant a permission not held
+access-control: Grant device access
+access-control: Members without member permission
 access-control: Missing permission
 access-control: New permission
 access-control: No roles
@@ -817,6 +816,7 @@ role-management-ui: German UI
 role-management-ui: Last administrator
 role-management-ui: List roles
 role-management-ui: Many members
+role-management-ui: Member manager opens a role
 role-management-ui: No management permission
 role-management-ui: Non-administrator opens Administrator
 role-management-ui: Permission the user does not hold
@@ -824,10 +824,10 @@ role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
 role-management-ui: Role in use
-role-management-ui: Role not held
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+role-management-ui: Without member permission
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number

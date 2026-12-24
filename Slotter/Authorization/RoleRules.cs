@@ -14,9 +14,6 @@ public static class RoleIssueCodes
     public const string AdministratorsOnly = "AdministratorsOnly";
     public const string RoleUsedByResource = "RoleUsedByResource";
     public const string MissingPermissions = "MissingPermissions";
-
-    /// <summary>The role is used by a resource or option value and the acting user is not a member of it.</summary>
-    public const string RoleNotHeld = "RoleNotHeld";
 }
 
 /// <summary>Role rules without database access.</summary>

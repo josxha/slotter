@@ -12,7 +12,7 @@ Search by user name, name, email or user attribute, and filter by status. The li
 
 1. Select **New user** and enter user name, email and the additional fields the instance defines, e.g. a student number.
 2. Send an invitation email with a link to set a password, or set a password yourself.
-3. Select roles, if you may manage roles.
+3. Select roles, if you hold "Manage role members".
 4. Save.
 
 ## Account actions

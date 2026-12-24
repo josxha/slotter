@@ -961,7 +961,13 @@
     <value>Rollen verwalten</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Rollen anlegen, bearbeiten und löschen, Berechtigungen und Mitglieder zuweisen. Inhaber können sich jede Berechtigung außer der Mitgliedschaft in Administrator geben.</value>
+    <value>Rollen anlegen, bearbeiten und löschen und Berechtigungen zuweisen. Inhaber können sich jede Berechtigung geben. Mitglieder verwaltet „Mitglieder von Rollen verwalten“.</value>
+  </data>
+  <data name="Permission_ManageRoleMembers" xml:space="preserve">
+    <value>Mitglieder von Rollen verwalten</value>
+  </data>
+  <data name="Permission_ManageRoleMembers_Description" xml:space="preserve">
+    <value>Mitglieder von Rollen hinzufügen und entfernen, auch im Nutzerformular. Nur Rollen, deren Berechtigungen man selbst hat; Mitglieder von Administrator nur durch Administratoren.</value>
   </data>
   <data name="Role_List_Title" xml:space="preserve">
     <value>Rollen</value>
@@ -1110,11 +1116,11 @@
   <data name="Role_Members_RoleNotFound" xml:space="preserve">
     <value>Rolle nicht gefunden.</value>
   </data>
-  <data name="Role_Members_NotPermitted" xml:space="preserve">
-    <value>Sie dürfen keine Rollen verwalten.</value>
+  <data name="Role_Form_ReadOnlyHint" xml:space="preserve">
+    <value>Nur Nutzer mit „Rollen verwalten“ können Name und Berechtigungen ändern.</value>
   </data>
-  <data name="Role_Members_RoleNotHeld" xml:space="preserve">
-    <value>Nur Mitglieder dieser Rolle können ihre Mitglieder ändern, weil Geräte sie nutzen.</value>
+  <data name="Role_Members_NotPermitted" xml:space="preserve">
+    <value>Nur Nutzer mit „Mitglieder von Rollen verwalten“ können die Mitglieder ändern.</value>
   </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Ereignisprotokoll</value>
@@ -1854,9 +1860,6 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   </data>
   <data name="Role_Err_MissingPermissions" xml:space="preserve">
     <value>Sie können nur Rollen ändern, deren Berechtigungen Sie selbst haben.</value>
-  </data>
-  <data name="Role_Err_RoleNotHeld" xml:space="preserve">
-    <value>Geräte nutzen diese Rolle: Nur ihre Mitglieder können ändern, wer sie hat.</value>
   </data>
   <data name="Role_Form_CopyLeftOutHint" xml:space="preserve">
     <value>Berechtigungen der kopierten Rolle, die Sie nicht haben, wurden nicht übernommen.</value>

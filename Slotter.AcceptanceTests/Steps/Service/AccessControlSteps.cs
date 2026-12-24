@@ -84,7 +84,7 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     /// <summary>The permissions the specs define, as they name them.</summary>
     private static readonly string[] SpecPermissions =
     [
-        "Manage opening hours", "Manage roles", "View event log", "Manage users", "Manage resources", "Book resources", "Book for others",
+        "Manage opening hours", "Manage roles", "Manage role members", "View event log", "Manage users", "Manage resources", "Book resources", "Book for others",
         "Book without access", "View bookings", "Complete bookings", "Manage blocks", "Manage events", "Clean up data", "Manage announcements",
         "Ignore buffer times", "Ignore minimum duration", "Manage backups", "Restore backups",
     ];
@@ -305,10 +305,10 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
 
     // --- Passing on permissions ---
 
-    [Given(@"^""(\w+)"" holds ""Manage roles"" through role ""([^""]+)"" and is not an administrator$")]
+    [Given(@"^""(\w+)"" holds ""Manage role members"" through role ""([^""]+)"" and is not an administrator$")]
     public async Task RoleManager(string userName, string role)
     {
-        await driver.CreateRoleAsync(role, [Permissions.ManageRoles], userName);
+        await driver.CreateRoleAsync(role, [Permissions.ManageRoleMembers], userName);
         await UserAsync("anna");
         var admin = await driver.AdministratorAsync();
         await driver.WithAsync<RoleService, RoleResult>(s => s.AddMemberAsync(admin, AdministratorId, driver.User("anna").Id));
@@ -345,8 +345,8 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         Assert.True(await HoldsAsync(userName, AdministratorId));
     }
 
-    [Given(@"^""(\w+)"" holds ""Manage roles"" and ""View event log""$")]
-    public Task HoldsTwo(string userName) => UserAsync(userName, Permissions.ManageRoles, Permissions.ViewEventLog);
+    [Given(@"^""(\w+)"" holds ""Manage role members"" and ""View event log""$")]
+    public Task HoldsTwo(string userName) => UserAsync(userName, Permissions.ManageRoleMembers, Permissions.ViewEventLog);
 
     [When(@"^""(\w+)"" adds ""(\w+)"" to role ""([^""]+)"" with only ""View event log""$")]
     public async Task AddsToRole(string actor, string userName, string role)
@@ -363,11 +363,21 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         Assert.True(await HoldsAsync(userName, driver.RoleId(role)));
     }
 
-    [Given(@"^""(\w+)"" holds ""Manage roles"" but not ""Manage opening hours""$")]
+    /// <summary>Role that the rejected member change of the When step targets.</summary>
+    private string? _target;
+
+    [Given(@"^""(\w+)"" holds ""Manage roles"" and ""Manage role members"" but not ""Manage opening hours""$")]
     public async Task HoldsRolesOnly(string userName)
     {
-        await driver.CreateRoleAsync("Role managers", [Permissions.ManageRoles], userName);
+        await driver.CreateRoleAsync("Role managers", [Permissions.ManageRoles, Permissions.ManageRoleMembers], userName);
         await driver.CreateRoleAsync("Openers", [Permissions.ManageOpeningHours]);
+        await UserAsync("ben");
+    }
+
+    [Given(@"^""(\w+)"" holds ""Manage roles"" but not ""Manage role members""$")]
+    public async Task HoldsRolesWithoutMembers(string userName)
+    {
+        await driver.CreateRoleAsync("Role managers", [Permissions.ManageRoles], userName);
         await UserAsync("ben");
     }
 
@@ -376,15 +386,23 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
     {
         var actor = driver.Principal(userName);
         await SaveRoleAsync(actor, driver.RoleId(role), role, Permissions.ManageRoles, Permissions.ManageOpeningHours);
-        await RolesAsync(s => s.AddMemberAsync(actor, driver.RoleId("Openers"), driver.User("ben").Id));
+        _target = driver.RoleId("Openers");
+        await RolesAsync(s => s.AddMemberAsync(actor, _target, driver.User("ben").Id));
+    }
+
+    [When(@"^""(\w+)"" adds ""(\w+)"" to a role without permissions$")]
+    public async Task AddsToPlainRole(string actor, string userName)
+    {
+        _target = await driver.CreateRoleAsync("Plain", []);
+        await RolesAsync(s => s.AddMemberAsync(driver.Principal(actor), _target, driver.User(userName).Id));
     }
 
     [Then(@"^the change is rejected and nothing changes$")]
     public async Task NothingChanges()
     {
         ExpectRejected();
-        Assert.Equal([Permissions.ManageRoles], await PermissionsOfAsync("jdoe"));
-        Assert.False(await HoldsAsync("ben", driver.RoleId("Openers")));
+        Assert.DoesNotContain(Permissions.ManageOpeningHours, await PermissionsOfAsync("jdoe"));
+        Assert.False(await HoldsAsync("ben", _target!));
     }
 
     [Given(@"^role ""(\w+)"" has ""Manage opening hours"" and ""(\w+)"" does not$")]
@@ -563,57 +581,19 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         });
     }
 
-    // --- Members of device roles ---
+    // --- Device access through roles without permissions ---
 
-    private async Task DeviceRoleAsync(string resource, string role, params string[] members)
+    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"", ""\2"" holds no permission and ""(\w+)"" holds ""Manage role members"" but not ""\2""$")]
+    public async Task DeviceRoleNotHeld(string resource, string role, string userName)
     {
-        await driver.CreateRoleAsync(role, [], members);
+        await UserAsync(userName, Permissions.ManageRoleMembers);
+        await driver.CreateRoleAsync(role, []);
         await driver.CreateResourceAsync(resource, accessRoles: [role]);
     }
 
-    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"", ""\2"" holds no permission and ""(\w+)"" holds ""Manage roles"" and ""\2""$")]
-    public async Task DeviceRoleHeld(string resource, string role, string userName)
-    {
-        await UserAsync(userName, Permissions.ManageRoles);
-        await DeviceRoleAsync(resource, role, userName);
-    }
-
-    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"", ""\2"" holds no permission and ""(\w+)"" holds ""Manage roles"" but not ""\2""$")]
-    public async Task DeviceRoleNotHeld(string resource, string role, string userName)
-    {
-        // Another role without permissions: equal permissions must not count.
-        await UserAsync(userName, Permissions.ManageRoles);
-        await driver.CreateRoleAsync("Laser", [], userName);
-        await DeviceRoleAsync(resource, role);
-    }
-
-    [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"" and has no members$")]
-    public Task DeviceRoleWithoutMembers(string resource, string role) => DeviceRoleAsync(resource, role);
-
-    [When(@"^""(\w+)"" adds ""(\w+)"" to ""(\w+)""$")]
-    public async Task AddsToDeviceRole(string actor, string userName, string role)
-    {
-        await UserAsync(userName);
-        await RolesAsync(s => s.AddMemberAsync(driver.Principal(actor), driver.RoleId(role), driver.User(userName).Id));
-    }
-
     [When(@"^""(\w+)"" adds themselves to ""(\w+)""$")]
-    public Task AddsSelfToDeviceRole(string actor, string role) => AddsToDeviceRole(actor, actor, role);
-
-    [When(@"^a member of `Administrator` adds ""(\w+)"" to ""(\w+)""$")]
-    public async Task AdministratorAddsToRole(string userName, string role)
-    {
-        await UserAsync(userName);
-        var admin = await driver.AdministratorAsync();
-        await RolesAsync(s => s.AddMemberAsync(admin, driver.RoleId(role), driver.User(userName).Id));
-    }
-
-    [Then(@"^the change is rejected with a message that the user does not hold the role$")]
-    public async Task RoleNotHeld()
-    {
-        Assert.Equal(RoleIssueCodes.RoleNotHeld, Assert.Single(_results.Single().Errors));
-        Assert.False(await HoldsAsync("jdoe", driver.RoleId("Plotter")));
-    }
+    public async Task AddsSelfToRole(string actor, string role) =>
+        await RolesAsync(s => s.AddMemberAsync(driver.Principal(actor), driver.RoleId(role), driver.User(actor).Id));
 
     private async Task CompletionEventAsync(string name, string role, int day)
     {
