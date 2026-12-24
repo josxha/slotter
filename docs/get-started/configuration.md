@@ -28,7 +28,7 @@ docker run -d -p 8080:8080 -v slotter-data:/app/Data -v ./branding:/app/branding
   ghcr.io/josxha/slotter:latest
 ```
 
-Rules: [app-layout](https://github.com/josxha/slotter/blob/main/openspec/changes/add-branding-settings/specs/app-layout/spec.md).
+Rules: [app-layout](https://github.com/josxha/slotter/blob/main/openspec/specs/app-layout/spec.md).
 
 ## Accounts
 
