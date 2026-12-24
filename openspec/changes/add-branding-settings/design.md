@@ -6,11 +6,13 @@
 
 **Goals:**
 - Logo, tab icon and accent colour configurable without rebuilding the image.
+- No visible "Slotter" left once name, logo and icon are set.
 - Invalid settings found at startup, not at the first request.
 
 **Non-Goals:**
 - Upload or editing in the UI, storage in the database.
 - Dark mode, more palette colours, custom CSS.
+- The documentation site, assembly and package names, logs.
 
 ## Decisions
 
@@ -20,7 +22,11 @@
 - **Validation in `AppOptionsValidator`** (`IValidateOptions<AppOptions>`, `ValidateOnStart`), one message per invalid key: file missing or unreadable, unsupported extension, larger than 1 MB; colour not `#RRGGBB`; contrast to white below 4.5:1 (WCAG 2.x relative luminance). 4.5:1 covers both uses of the accent: links and text on white, and white text on buttons. The message gives the computed ratio.
 - **Theme built from settings.** `SlotterTheme.Create(string? primaryColor)` returns the theme with `Primary` replaced; `MainLayout` uses a singleton built once from `AppOptions`. `PrimaryContrastText` stays white (guaranteed by the contrast check). Calendar tones follow automatically through `--mud-palette-primary`. `Secondary`, `Tertiary` and status colours stay neutral.
 - **Emails.** `EmailTemplateRenderer` takes the primary colour from `AppOptions` (default `#1C6DD0`, the same as the page theme, replacing the old `#1565c0`).
-- **Email placeholders.** `{InstanceName}` and `{Logo}` join the common placeholders in `EmailPlaceholders`; `{Logo}` is marked body-only and the validator rejects it in the subject. The renderer replaces `{Logo}` after HTML-encoding the other values with `<img src="{PublicUrl}branding/logo?v=<hash>" alt="{InstanceName}" height="48" style="display:block;border:0;">`, or the absolute URL of `images/logo.png` without a configured logo (`App:PublicUrl` is required when email is enabled). The plain-text part gets the instance name. The editor preview uses the relative URL. Alternative: inline attachment (CID); rejected for now, it needs multipart/related in `IEmailService` and grows every mail; mail clients that block remote images show the alt text. Gmail and Outlook do not show SVG; the docs recommend PNG for logos used in emails.
+- **`{ProductName}` keeps its name** and returns `App:Name` instead of the constant "Slotter". Renaming it to `{InstanceName}` would need a data migration of stored templates for no visible gain; its description changes to "Name of this instance".
+- **`{Logo}` placeholder.** Added to the common placeholders in `EmailPlaceholders`, marked body-only; the service rejects it in the subject. The renderer replaces it after HTML-encoding the other values with `<img src="{PublicUrl}branding/logo?v=<hash>" alt="{name}" height="48" style="display:block;border:0;">`, or the absolute URL of `images/logo.png` without a configured logo (`App:PublicUrl` is required when email is enabled). The plain-text part gets the instance name. The editor preview uses the relative URL. Alternative: inline attachment (CID); rejected for now, it needs multipart/related in `IEmailService` and grows every mail; mail clients that block remote images show the alt text. Gmail and Outlook do not show SVG; the docs recommend PNG for logos used in emails.
+- **Sender name.** `EmailOptions.FromName` defaults to empty; the sender uses `App:Name` when it is empty.
+- **Authenticator issuer.** `EnableAuthenticator.razor` builds the `otpauth://` URI with `App:Name` as label prefix and `issuer`.
+- **Texts.** resx values that contain "Slotter" are changed: `Home_Heading` gets a `{0}` for the instance name; `Permission_ManageEmailTemplates_Description`, `EmailTemplates_Help` and `Backups_Err_NewerFormat` are reworded without a name; `EmailPlaceholder_ProductName_Example` uses the instance name in the preview. A unit test fails when a resx value (en, de) contains "Slotter", except the default logo's alt text.
 - **Alt text.** With a configured logo, the alt text is the resx string `Layout_LogoAltCustom` ("{0} logo", "Logo von {0}") with `App:Name`; the default logo keeps "Slotter otter mascot".
 - **Decision log entry** "Branding through files read at startup" in `docs/development/decisions.md`.
 

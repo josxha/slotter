@@ -62,3 +62,16 @@ Startup SHALL fail with a message naming the setting when `App:Logo` or `App:Fav
 - **GIVEN** the setting `App:PrimaryColor` is `purple`
 - **WHEN** the application starts
 - **THEN** startup fails with a message naming `App:PrimaryColor`
+
+### Requirement: White labelling
+With `App:Name`, `App:Logo` and `App:Favicon` set, no page, email or authenticator app entry SHALL show the name "Slotter" or a Slotter image. Texts that name the product SHALL use the instance name (e.g. the home page heading "Welcome to {instance name}") or wording without a name.
+
+#### Scenario: Home page heading
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the page shows "Welcome to Lab booking"
+
+#### Scenario: No product name on management pages
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** an authorized user opens `/email-templates`
+- **THEN** the page does not show "Slotter"
