@@ -16,4 +16,4 @@ The link of the button, for example to the booking, is added below the text and 
 
 ## Rules
 
-[Email templates spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-email-template-editor/specs/email-templates/spec.md), [email templates UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-email-template-editor/specs/email-templates-ui/spec.md).
+[Email templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/email-templates/spec.md), [email templates UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/email-templates-ui/spec.md).
