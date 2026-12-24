@@ -16,4 +16,4 @@ Anyone with the link can see your bookings and events. If others got it, **Reset
 
 ## Rules
 
-[Calendar feed spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-calendar-feed/specs/calendar-feed/spec.md), [calendar feed UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-calendar-feed/specs/calendar-feed-ui/spec.md).
+[Calendar feed spec](https://github.com/josxha/slotter/blob/main/openspec/specs/calendar-feed/spec.md), [calendar feed UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/calendar-feed-ui/spec.md).
