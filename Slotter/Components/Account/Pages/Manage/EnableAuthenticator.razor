@@ -9,6 +9,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject UrlEncoder UrlEncoder
+@inject Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AppOptions> App
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<EnableAuthenticator> Logger
 
@@ -164,7 +165,7 @@ else
         return string.Format(
             CultureInfo.InvariantCulture,
             AuthenticatorUriFormat,
-            UrlEncoder.Encode("Microsoft.AspNetCore.Identity.UI"),
+            UrlEncoder.Encode(App.Value.Name), // issuer: the authenticator app lists the entry under the instance name
             UrlEncoder.Encode(email),
             unformattedKey);
     }

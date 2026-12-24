@@ -36,7 +36,8 @@ public sealed class EmailOptions
 
     public string FromAddress { get; set; } = "";
 
-    public string FromName { get; set; } = "Slotter";
+    /// <summary>Sender name; empty: the instance name (App:Name).</summary>
+    public string FromName { get; set; } = "";
 
     /// <summary>Upper limit for connecting, authenticating and sending one message.</summary>
     public int TimeoutSeconds { get; set; } = 30;

@@ -22,15 +22,6 @@ public sealed class LayoutSteps(SlotterDriver driver)
     private int? _bookingId;
     private DateTime _start;
 
-    [Given(@"^`App:Name` is ""([^""]+)""$")]
-    public void AppName(string name) => driver.Configure("App:Name", name);
-
-    /// <summary><c>appsettings.json</c> does not set it either, so the app uses its default.</summary>
-    [Given(@"^`App:Name` is not set$")]
-    public void AppNameNotSet()
-    {
-    }
-
     /// <summary>The header shows the instance name from the title too.</summary>
     [Then(@"^the tab title is ""([^""]+)""$")]
     public async Task TabTitle(string title)

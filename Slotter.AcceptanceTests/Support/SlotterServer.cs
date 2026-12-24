@@ -34,6 +34,8 @@ public sealed class SlotterServer : SlotterWebFactory
         _time.SetLocal(Today.AddHours(9));
         UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         StartServer();
+        // Account pages send some emails after the response; reading Emails.Sent waits for them.
+        Emails.Pending = Services.GetRequiredService<BackgroundEmailQueue>().WhenIdleAsync;
         BaseUrl = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
     }
 

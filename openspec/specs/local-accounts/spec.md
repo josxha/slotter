@@ -19,7 +19,7 @@ Visitors SHALL register a local account at `/account/register` with email, passw
 - **THEN** the sign-in is rejected with the invalid sign-in message
 
 ### Requirement: Registration with a used email
-If the email is already used by another account as user name or email, registration SHALL NOT create an account and SHALL NOT reveal that the address is in use: the same confirmation page SHALL be shown, and the address SHALL get an email that a registration was attempted.
+If the email is already used by another account as user name or email, registration SHALL NOT create an account and SHALL NOT reveal that the address is in use: the same confirmation page SHALL be shown, and the address SHALL get an email that a registration was attempted, limited as in account-emails, "Limit emails requested without sign-in".
 
 #### Scenario: Register with a used email
 - **GIVEN** an account with email "ben@example.org"
@@ -236,3 +236,11 @@ When a privacy policy is configured (see legal-documents), registration SHALL sh
 - **AND** the setting `Legal:PrivacyPolicy:Url` is `https://example.org/privacy`
 - **WHEN** a visitor registers "anna@example.org" with a valid password, accepts the terms of use and confirms the privacy policy
 - **THEN** an account "anna@example.org" exists with the times of acceptance and confirmation
+
+### Requirement: Authenticator app entry
+The key offered when turning on two-factor authentication SHALL name the instance name (`App:Name`) as issuer and the account's email as account, so the authenticator app lists the entry under the instance name.
+
+#### Scenario: Issuer is the instance name
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** local user "jdoe" opens `/account/manage/enable-authenticator`
+- **THEN** the offered key names "Lab booking" as issuer

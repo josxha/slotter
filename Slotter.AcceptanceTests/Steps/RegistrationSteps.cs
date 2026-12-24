@@ -69,6 +69,32 @@ public sealed class RegistrationSteps(SlotterDriver driver)
 
     private FormOutcome? _posted;
 
+    /// <summary>Posts the registration form with the clock moved back, then forgets the emails it sent.</summary>
+    [Given(@"^a visitor registered ""([^""]+)"" (\d+) minutes? ago$")]
+    public async Task VisitorRegisteredAgo(string email, int minutes)
+    {
+        await driver.Server.AtAsync(driver.MinutesAgo(minutes), async () =>
+        {
+            using var client = new AccountClient(driver);
+            await client.PostAsync("/account/register", "register", new()
+            {
+                ["Input.Email"] = email,
+                ["Input.Password"] = SlotterDriver.Password,
+                ["Input.ConfirmPassword"] = SlotterDriver.Password,
+            });
+        });
+        Assert.NotEmpty(driver.Server.Emails.Sent);
+        driver.Server.Emails.Sent.Clear();
+    }
+
+    [Then(@"^no account is created, the confirmation page is shown and ""([^""]+)"" gets no email$")]
+    public async Task NoAccountNoAttemptEmail(string email)
+    {
+        await ExpectConfirmationPageAsync();
+        Assert.Equal(email.Split('@')[0], (await FindByEmailAsync(email))?.UserName);
+        Assert.Empty(driver.Server.Emails.Sent);
+    }
+
     [Then(@"^no account ""([^""]+)"" exists and no email is sent$")]
     public async Task NoAccountNoEmail(string email)
     {

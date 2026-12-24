@@ -13,10 +13,12 @@ Slotter sends email over SMTP ([decision 018](../development/decisions.md#018-em
 | `UserName` | | Authenticate only if set. |
 | `Password` | | Set through environment variable `Email__Password` in containers. |
 | `FromAddress` | | Sender address. Required when enabled. |
-| `FromName` | `Slotter` | Sender display name. |
+| `FromName` | | Sender display name. Empty: the instance name `App:Name`. |
 | `TimeoutSeconds` | `30` | Limit for one message (1–300). |
 
 Links in emails use the instance URL `App:PublicUrl` (e.g. `https://slotter.example.org/`), never the request host. It is required when email is enabled.
+
+Emails that visitors can request without signing in (password reset, new confirmation link, registration attempt notice) are sent at most once per account, kind and hour; further requests show the same page and send nothing ([decision 054](../development/decisions.md#054-hourly-limit-of-visitor-requested-account-emails-kept-in-memory)).
 
 Failed deliveries appear in the [event log](../features/event-log.md) (category Email). Subject and text of each email can be changed in the web interface ([email templates](../features/email-templates.md)).
 
