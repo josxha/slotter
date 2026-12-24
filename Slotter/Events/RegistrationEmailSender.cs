@@ -144,8 +144,8 @@ public sealed class RegistrationEmailSender(
         var to = EmailRecipient.For(recipient, recipient.Email!);
         var values = new Dictionary<string, string>
         {
-            ["UserName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email!,
-            ["Name"] = ev.Name,
+            ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email!,
+            ["EventName"] = ev.Name,
             ["Interval"] = BlockedTimeFormat.Period(ev.Start, ev.End, localizer),
             ["Details"] = string.Join("\n", lines),
         };

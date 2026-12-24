@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261224100718_RoleMemberPermission")]
-partial class RoleMemberPermission
+[Migration("20261224105258_AddEmailTemplates")]
+partial class AddEmailTemplates
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -331,7 +331,7 @@ partial class RoleMemberPermission
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements",
+                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -1104,6 +1104,50 @@ partial class RoleMemberPermission
                 b.ToTable("AspNetUsers");
             });
 
+        modelBuilder.Entity("Slotter.Email.EmailTemplate", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ActionLabel")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("BodyHtml")
+                    .IsRequired()
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)");
+
+                b.Property<string>("Culture")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Type", "Culture")
+                    .IsUnique();
+
+                b.ToTable("EmailTemplates");
+            });
+
         modelBuilder.Entity("Slotter.EventLog.EventLogEntry", b =>
             {
                 var id = b.Property<long>("Id")
@@ -1192,6 +1236,9 @@ partial class RoleMemberPermission
                 b.Property<DateTime>("ChangedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<string>("CompletionRoleId")
+                    .HasColumnType("text");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1240,6 +1287,8 @@ partial class RoleMemberPermission
 
                 b.HasIndex("CancelledById");
 
+                b.HasIndex("CompletionRoleId");
+
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("ResponsibleUserId");
@@ -1282,21 +1331,6 @@ partial class RoleMemberPermission
                 b.HasIndex("EventId");
 
                 b.ToTable("EventChanges");
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
-            {
-                b.Property<int>("EventId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("RoleId")
-                    .HasColumnType("text");
-
-                b.HasKey("EventId", "RoleId");
-
-                b.HasIndex("RoleId");
-
-                b.ToTable("EventCompletionRoles");
             });
 
         modelBuilder.Entity("Slotter.Events.EventQuestion", b =>
@@ -1947,6 +1981,11 @@ partial class RoleMemberPermission
                     .HasForeignKey("CancelledById")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("CompletionRoleId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CreatedById")
@@ -1968,21 +2007,6 @@ partial class RoleMemberPermission
                 b.HasOne("Slotter.Events.Event", null)
                     .WithMany()
                     .HasForeignKey("EventId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
-            {
-                b.HasOne("Slotter.Events.Event", null)
-                    .WithMany("CompletionRoles")
-                    .HasForeignKey("EventId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -2165,8 +2189,6 @@ partial class RoleMemberPermission
 
         modelBuilder.Entity("Slotter.Events.Event", b =>
             {
-                b.Navigation("CompletionRoles");
-
                 b.Navigation("Questions");
 
                 b.Navigation("RegistrationRoles");

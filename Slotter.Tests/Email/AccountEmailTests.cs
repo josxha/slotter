@@ -37,7 +37,7 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
         var m = Renderer().Render(new EmailRecipient("ben@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "Ben" }, "https://slotter.test/account/confirm-email?userId=1&code=a");
+            new Dictionary<string, string> { ["RecipientName"] = "Ben" }, "https://slotter.test/account/confirm-email?userId=1&code=a");
 
         Assert.Equal("Confirm your email address for Slotter", m.Subject);
         Assert.Contains("Hello Ben,", m.TextBody);
@@ -50,7 +50,7 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("de");
         var m = Renderer().Render(new EmailRecipient("ben@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "Ben" }, "https://slotter.test/x");
+            new Dictionary<string, string> { ["RecipientName"] = "Ben" }, "https://slotter.test/x");
 
         Assert.Equal("E-Mail-Adresse für Slotter bestätigen", m.Subject);
         Assert.Contains("Hallo Ben,", m.TextBody);
@@ -61,7 +61,7 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
         var m = Renderer().Render(new EmailRecipient("a@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "<b>Ann</b>" }, "https://slotter.test/x");
+            new Dictionary<string, string> { ["RecipientName"] = "<b>Ann</b>" }, "https://slotter.test/x");
 
         Assert.Contains("Hello &lt;b&gt;Ann&lt;/b&gt;,", m.HtmlBody);
         Assert.DoesNotContain("<b>Ann</b>", m.HtmlBody);

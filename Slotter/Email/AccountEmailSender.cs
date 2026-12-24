@@ -58,7 +58,7 @@ public sealed class AccountEmailSender(
         var recipient = EmailRecipient.For(user, address);
         var values = new Dictionary<string, string>(extra ?? [])
         {
-            ["Name"] = recipient.DisplayName ?? user.UserName ?? address,
+            ["RecipientName"] = recipient.DisplayName ?? user.UserName ?? address,
             ["UserName"] = user.UserName ?? address,
         };
         return email.SendAsync(renderer.Render(recipient, type, values, Rebase(link)), ct);

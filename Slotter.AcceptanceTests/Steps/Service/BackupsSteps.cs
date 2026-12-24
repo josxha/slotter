@@ -20,7 +20,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "backups")]
-public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data)
+public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates)
 {
     private const string Password = "a long backup password";
 
@@ -147,6 +147,32 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
 
     [Then(@"^the backup contains the sections (.+)$")]
     public void ContainsSections(string sections) => Assert.Equal(BackupData.Sections(sections).Order(), data.Backup!.Sections.Order());
+
+    [When(@"^a backup of the section email templates is restored on another system$")]
+    public async Task EmailTemplatesToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.EmailTemplates]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.EmailTemplates.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.EmailTemplates]);
+    }
+
+    [Then(@"^the (English|German) ""([^""]+)"" template is customized there with the same subject, body and action label$")]
+    public async Task TemplateRestored(string language, string name)
+    {
+        Assert.Null(_problem);
+        var (type, culture) = (EmailTemplateSteps.TypeOf(name), EmailTemplateSteps.CultureOf(language));
+        var saved = templates.Saved[(type, culture)];
+        await using var db = await driver.DbAsync();
+        var restored = await db.EmailTemplates.SingleAsync();
+        Assert.Equal((type, culture), (restored.Type, restored.Culture));
+        Assert.Equal((saved.Subject, Slotter.Email.EmailHtml.Sanitize(saved.BodyHtml), saved.ActionLabel),
+            (restored.Subject, restored.BodyHtml, restored.ActionLabel));
+    }
 
     // --- Event log ---
 

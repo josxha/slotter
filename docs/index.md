@@ -96,6 +96,14 @@ hide:
 
     [Announcements](features/announcements.md)
 
+-   **Email templates**
+
+    ---
+
+    Adapt subject and text of every email per language, with placeholders and a preview.
+
+    [Email templates](features/email-templates.md)
+
 -   **Sign in**
 
     ---

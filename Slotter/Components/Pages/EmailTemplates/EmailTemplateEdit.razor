@@ -1,0 +1,287 @@
+@page "/email-templates/{Slug}"
+@using Microsoft.Extensions.Options
+@using Slotter.Localization
+@implements IAsyncDisposable
+@inject EmailTemplateService Service
+@inject IOptionsMonitor<EmailOptions> EmailOptions
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<AppPageTitle Title="@PageTitle"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudIconButton Href="email-templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["EmailTemplates_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@PageTitle</MudText>
+</MudStack>
+
+@if (type is null)
+{
+    <MudAlert Severity="Severity.Error">@L["EmailTemplates_NotFound"]</MudAlert>
+}
+else if (loaded is null)
+{
+    @* Input before the template is loaded would be overwritten. *@
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudText Class="mb-4">@L[$"EmailType_{type}_Description"]</MudText>
+    @if (!EmailOptions.CurrentValue.Enabled)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="email-disabled">@L["EmailTemplates_EmailDisabled"]</MudAlert>
+    }
+
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Spacing="3">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                        <MudSelect @key="languageSelectKey" T="string" Value="culture" ValueChanged="ChangeLanguageAsync" Label="@L["EmailTemplates_Language"]"
+                                   Style="max-width: 240px" data-testid="email-language">
+                            @foreach (var c in LocalizationExtensions.SupportedCultures)
+                            {
+                                <MudSelectItem T="string" Value="c">@L[$"EmailTemplates_Language_{c}"]</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudChip T="string" Size="Size.Small" Variant="@(isCustomized ? Variant.Filled : Variant.Outlined)"
+                                 Color="@(isCustomized ? Color.Primary : Color.Default)" data-testid="email-state">
+                            @(isCustomized ? L["EmailTemplates_Customized"] : L["EmailTemplates_Default"])
+                        </MudChip>
+                    </MudStack>
+                    <div @ref="subjectBox" @onfocusin="() => lastField = EmailTemplateFields.Subject">
+                        <MudTextField @bind-Value="subject" Label="@L["EmailTemplates_Subject"]" Immediate="true" Required="true"
+                                      MaxLength="EmailTemplate.SubjectMaxLength" Error="@HasError(EmailTemplateFields.Subject)"
+                                      ErrorText="@ErrorText(EmailTemplateFields.Subject)" data-testid="email-subject"/>
+                    </div>
+                    <EmailBodyEditor @ref="bodyEditor" Value="@body" ValueChanged="b => body = b" Label="@L["EmailTemplates_Body"]"
+                                     OnFocus="() => lastField = EmailTemplateFields.Body"
+                                     Error="@HasError(EmailTemplateFields.Body)" ErrorText="@ErrorText(EmailTemplateFields.Body)"/>
+                    <MudTextField @bind-Value="actionLabel" Label="@L["EmailTemplates_ActionLabel"]" HelperText="@L["EmailTemplates_ActionLabelHelp"]"
+                                  Immediate="true" Required="true" MaxLength="EmailTemplate.ActionLabelMaxLength"
+                                  Error="@HasError(EmailTemplateFields.ActionLabel)" ErrorText="@ErrorText(EmailTemplateFields.ActionLabel)"
+                                  data-testid="email-action"/>
+                    @foreach (var message in Messages(EmailTemplateFields.General))
+                    {
+                        <MudAlert Severity="Severity.Error">@message</MudAlert>
+                    }
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["EmailTemplates_Save"]</MudButton>
+                        @if (isCustomized)
+                        {
+                            <MudButton Variant="Variant.Outlined" OnClick="ResetAsync" Disabled="saving">@L["EmailTemplates_Reset"]</MudButton>
+                        }
+                        <MudButton Href="email-templates">@L["EmailTemplates_Back"]</MudButton>
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Outlined="true" data-testid="email-placeholders">
+                <MudText Typo="Typo.h6">@L["EmailTemplates_Placeholders"]</MudText>
+                <MudText Typo="Typo.body2" Class="mb-2">@L["EmailTemplates_PlaceholdersHelp"]</MudText>
+                <MudStack Spacing="1">
+                    @foreach (var placeholder in EmailPlaceholders.For(type))
+                    {
+                        <div>
+                            <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => InsertAsync(placeholder)"
+                                     data-testid="@($"placeholder-{placeholder.Name}")">@placeholder.Token</MudChip>
+                            @if (placeholder.Required)
+                            {
+                                <MudText Typo="Typo.caption" Inline="true">(@L["EmailTemplates_Required"])</MudText>
+                            }
+                            <MudText Typo="Typo.caption" Class="d-block px-1">@L[$"EmailPlaceholder_{placeholder.Name}"]</MudText>
+                        </div>
+                    }
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12">
+            <MudPaper Class="pa-4" Outlined="true" data-testid="email-preview">
+                <MudText Typo="Typo.h6">@L["EmailTemplates_Preview"]</MudText>
+                <MudText Typo="Typo.body2" Class="mb-2">@L["EmailTemplates_PreviewHelp"]</MudText>
+                <MudText Typo="Typo.subtitle1" Class="mb-2" data-testid="email-preview-subject"><b>@L["EmailTemplates_Subject"]:</b> @Preview.Subject</MudText>
+                @* The sandbox blocks scripts; the body is sanitized and values are encoded. *@
+                <iframe srcdoc="@Preview.HtmlBody" sandbox="" title="@L["EmailTemplates_PreviewFrame"]" data-testid="email-preview-body"
+                        class="email-preview"></iframe>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private const string ExampleUrl = "https://example.org/";
+
+    private string? type;
+    private string culture = LocalizationExtensions.DefaultCulture;
+    private string subject = "";
+    private string body = "";
+    private string actionLabel = "";
+    private EmailTemplateContent? loaded;
+    private bool isCustomized;
+    private bool saving;
+    private string lastField = EmailTemplateFields.Body;
+    private List<EmailTemplateIssue> errors = [];
+    private ElementReference subjectBox;
+    private EmailBodyEditor? bodyEditor;
+    private IJSObjectReference? module;
+    private int languageSelectKey;
+
+    private string PageTitle => type is null ? L["EmailTemplates_Title"] : L[$"EmailType_{type}"];
+
+    private bool IsDirty => loaded is not null && (subject != loaded.Subject || body != loaded.BodyHtml || actionLabel != loaded.ActionLabel);
+
+    private (string Culture, string Subject, string Body, string ActionLabel)? previewInput;
+    private EmailMessage? preview;
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> examples = [];
+
+    /// <summary>The preview of the current input; rendered again only when the input changed, not on every render.</summary>
+    private EmailMessage Preview
+    {
+        get
+        {
+            var input = (culture, subject, body, actionLabel);
+            if (preview is null || previewInput != input)
+            {
+                if (!examples.TryGetValue(culture, out var values))
+                {
+                    examples[culture] = values = Service.GetExamples(type!, culture);
+                }
+
+                preview = EmailTemplateRenderer.Render(new EmailRecipient("example@example.org"), type!,
+                    new EmailTemplateContent(subject, body, actionLabel), values, ExampleUrl);
+                previewInput = input;
+            }
+
+            return preview;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (type is not null && EmailPlaceholders.Slug(type) == Slug)
+        {
+            return;
+        }
+
+        type = EmailPlaceholders.TypeOfSlug(Slug);
+        loaded = null;
+        culture = EmailTemplateService.CultureKey(System.Globalization.CultureInfo.CurrentUICulture);
+        if (type is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        loaded = await Service.GetAsync(type!, culture);
+        (subject, body, actionLabel, isCustomized) = (loaded.Subject, loaded.BodyHtml, loaded.ActionLabel, loaded.Customized);
+        errors = [];
+    }
+
+    private async Task ChangeLanguageAsync(string value)
+    {
+        if (value == culture)
+        {
+            return;
+        }
+
+        if (IsDirty && await DialogService.ShowMessageBoxAsync(L["EmailTemplates_DiscardTitle"], L["EmailTemplates_DiscardConfirm"],
+                yesText: L["EmailTemplates_Discard"], cancelText: L["EmailTemplates_Cancel"]) != true)
+        {
+            // The select already shows the new language; render it again with the current one.
+            languageSelectKey++;
+            return;
+        }
+
+        culture = value;
+        await LoadAsync();
+    }
+
+    private async Task InsertAsync(EmailPlaceholder placeholder)
+    {
+        if (lastField == EmailTemplateFields.Subject)
+        {
+            try
+            {
+                module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/EmailBodyEditor.razor.js");
+                subject = await module.InvokeAsync<string>("insertAtCaret", subjectBox, placeholder.Token);
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to insert into.
+            }
+        }
+        else if (bodyEditor is not null)
+        {
+            await bodyEditor.InsertAsync(placeholder.Token);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            errors = await Service.SaveAsync((await AuthState).User, type!, culture, new EmailTemplateInput(subject, body, actionLabel));
+            if (errors.Count > 0)
+            {
+                Snackbar.Add(L["EmailTemplates_HasErrors"], Severity.Error);
+                return;
+            }
+
+            await LoadAsync();
+            Snackbar.Add(L["EmailTemplates_Saved"], Severity.Success);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task ResetAsync()
+    {
+        if (await DialogService.ShowMessageBoxAsync(L["EmailTemplates_ResetTitle"],
+                L["EmailTemplates_ResetConfirm", L[$"EmailType_{type}"], L[$"EmailTemplates_Language_{culture}"]],
+                yesText: L["EmailTemplates_Reset"], cancelText: L["EmailTemplates_Cancel"]) != true)
+        {
+            return;
+        }
+
+        if (!await Service.ResetAsync((await AuthState).User, type!, culture))
+        {
+            errors = [new(EmailTemplateIssueCode.NotAllowed, EmailTemplateFields.General)];
+            return;
+        }
+
+        await LoadAsync();
+        Snackbar.Add(L["EmailTemplates_ResetDone"], Severity.Success);
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) =>
+        errors.Where(e => e.Field == field).Select(e => L[$"EmailTemplates_Issue_{e.Code}", $"{{{e.Placeholder}}}"].Value);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to clean up in the browser.
+            }
+        }
+    }
+}

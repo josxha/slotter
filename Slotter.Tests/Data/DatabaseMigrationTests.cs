@@ -283,7 +283,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         await using var scope = _services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var migrations = db.Database.GetMigrations().ToList();
-        var index = migrations.IndexOf("20261223230542_EventCompletionRoles");
+        var index = migrations.IndexOf("20261224110500_EventCompletionRoles");
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(migrations[index - 1]);
         await db.Database.ExecuteSqlRawAsync("""
@@ -324,7 +324,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         await using var scope = _services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var migrations = db.Database.GetMigrations().ToList();
-        var index = migrations.IndexOf("20261224100718_RoleMemberPermission");
+        var index = migrations.IndexOf("20261224110600_RoleMemberPermission");
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(migrations[index - 1]);
         await db.Database.ExecuteSqlRawAsync("""

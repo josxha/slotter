@@ -82,6 +82,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
+    public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
+
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
     /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
@@ -229,6 +231,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(a => a.Text).HasMaxLength(Slotter.Announcements.Announcement.TextMaxLength).IsRequired();
             e.Property(a => a.Audience).HasConversion<string>().HasMaxLength(16);
             e.HasMany(a => a.Roles).WithOne().HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Email.EmailTemplate>(e =>
+        {
+            e.ToTable("EmailTemplates");
+            e.Property(t => t.Type).HasMaxLength(Slotter.Email.EmailTemplate.TypeMaxLength).IsRequired();
+            e.Property(t => t.Culture).HasMaxLength(Slotter.Email.EmailTemplate.CultureMaxLength).IsRequired();
+            e.Property(t => t.Subject).HasMaxLength(Slotter.Email.EmailTemplate.SubjectMaxLength).IsRequired();
+            e.Property(t => t.BodyHtml).HasMaxLength(Slotter.Email.EmailTemplate.BodyMaxLength).IsRequired();
+            e.Property(t => t.ActionLabel).HasMaxLength(Slotter.Email.EmailTemplate.ActionLabelMaxLength).IsRequired();
+            e.HasIndex(t => new { t.Type, t.Culture }).IsUnique();
         });
 
         builder.Entity<Slotter.Announcements.AnnouncementRole>(e =>

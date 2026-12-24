@@ -1,7 +1,7 @@
 ## 1. Data
 
 - [x] 1.1 Add `EventCompletionRole` (join table `EventCompletionRoles`, cascade on event and role delete), remove `Event.CompletionRoleId`, migration copying existing values; verify with `dotnet test Slotter.Tests` (model change).
-- [x] 1.2 Backup format version 2 with an upgrade step that turns `Events.CompletionRoleId` into `EventCompletionRoles` records; update the column snapshot and docs of the format; verify with a restore test of a v1 file.
+- [x] 1.2 Backup format version 3 with an upgrade step that turns `Events.CompletionRoleId` into `EventCompletionRoles` records; update the column snapshot and docs of the format; verify with a restore test of a v1 file.
 
 ## 2. Services
 

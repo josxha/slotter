@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new BackupUpgradeV1()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -216,4 +216,12 @@ public static class BackupFormat
     }
 
     private static BackupFormatException Damaged() => new(BackupProblem.Damaged, "The backup file is damaged.");
+}
+
+/// <summary>Version 2 adds the section <see cref="BackupSection.EmailTemplates"/>; records of version 1 are unchanged.</summary>
+public sealed class AddEmailTemplatesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 1;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

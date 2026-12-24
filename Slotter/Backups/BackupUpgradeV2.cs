@@ -4,12 +4,12 @@ using Slotter.Authorization;
 namespace Slotter.Backups;
 
 /// <summary>
-/// Format 1 → 2: the single completion role of an event (<c>Events.CompletionRoleId</c>) moves to <c>EventCompletionRoles</c>, and roles with
-/// <see cref="Permissions.ManageRoles"/> also get <see cref="Permissions.ManageRoleMembers"/>, which format 1 did not know.
+/// Format 2 → 3: the single completion role of an event (<c>Events.CompletionRoleId</c>) moves to <c>EventCompletionRoles</c>, and roles with
+/// <see cref="Permissions.ManageRoles"/> also get <see cref="Permissions.ManageRoleMembers"/>, which format 2 did not know.
 /// </summary>
-public sealed class BackupUpgradeV1 : IBackupUpgrade
+public sealed class BackupUpgradeV2 : IBackupUpgrade
 {
-    public int FromVersion => 1;
+    public int FromVersion => 2;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {
