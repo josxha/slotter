@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224105500_AddLegalConfirmations";
+    public override string LastMigrationId => "20261224110700_AddLegalConfirmations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1244,9 +1244,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("ChangedAt")
                     .HasColumnType("timestamp without time zone");
 
-                b.Property<string>("CompletionRoleId")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1295,8 +1292,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CancelledById");
 
-                b.HasIndex("CompletionRoleId");
-
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("ResponsibleUserId");
@@ -1339,6 +1334,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EventId");
 
                 b.ToTable("EventChanges");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
+            {
+                b.Property<int>("EventId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("EventId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("EventCompletionRoles");
             });
 
         modelBuilder.Entity("Slotter.Events.EventQuestion", b =>
@@ -1989,11 +1999,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CancelledById")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("CompletionRoleId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CreatedById")
@@ -2015,6 +2020,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Slotter.Events.Event", null)
                     .WithMany()
                     .HasForeignKey("EventId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
+            {
+                b.HasOne("Slotter.Events.Event", null)
+                    .WithMany("CompletionRoles")
+                    .HasForeignKey("EventId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -2197,6 +2217,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Events.Event", b =>
             {
+                b.Navigation("CompletionRoles");
+
                 b.Navigation("Questions");
 
                 b.Navigation("RegistrationRoles");

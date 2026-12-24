@@ -42,8 +42,8 @@ public interface IBackupUpgrade
     /// <summary>The version this step upgrades from; the result has version <c>FromVersion + 1</c>.</summary>
     int FromVersion { get; }
 
-    /// <summary>Rewrites a record; returns null to drop it.</summary>
-    BackupRecord? Upgrade(BackupRecord record);
+    /// <summary>Rewrites a record into zero or more records of the next version.</summary>
+    IEnumerable<BackupRecord> Upgrade(BackupRecord record);
 }
 
 /// <summary>
@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new AddLegalConfirmationsUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -151,23 +151,23 @@ public static class BackupFormat
                     continue;
                 }
 
-                BackupRecord? record;
+                IEnumerable<BackupRecord> records;
                 try
                 {
                     var node = JsonNode.Parse(line)!.AsObject();
-                    record = new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject());
+                    records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
+                    for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
+                    {
+                        var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                        records = records.SelectMany(upgrade.Upgrade).ToList();
+                    }
                 }
-                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException)
+                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException or FormatException)
                 {
                     throw Damaged();
                 }
 
-                for (var version = manifest.FormatVersion; version < CurrentVersion && record is not null; version++)
-                {
-                    record = Upgrades.Single(u => u.FromVersion == version).Upgrade(record);
-                }
-
-                if (record is not null)
+                foreach (var record in records)
                 {
                     yield return (section.Name, record);
                 }
@@ -223,13 +223,13 @@ public sealed class AddEmailTemplatesUpgrade : IBackupUpgrade
 {
     public int FromVersion => 1;
 
-    public BackupRecord? Upgrade(BackupRecord record) => record;
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }
 
-/// <summary>Version 3 adds <c>AspNetUsers.TermsAcceptedAt</c> and <c>PrivacyPolicyConfirmedAt</c>; rows of version 2 restore them as null.</summary>
+/// <summary>Version 4 adds <c>AspNetUsers.TermsAcceptedAt</c> and <c>PrivacyPolicyConfirmedAt</c>; rows of version 3 restore them as null.</summary>
 public sealed class AddLegalConfirmationsUpgrade : IBackupUpgrade
 {
-    public int FromVersion => 2;
+    public int FromVersion => 3;
 
-    public BackupRecord? Upgrade(BackupRecord record) => record;
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

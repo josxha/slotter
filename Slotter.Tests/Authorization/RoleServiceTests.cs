@@ -345,7 +345,7 @@ public sealed class RoleServiceTests : IDisposable
     {
         await InitAsync();
         var jdoe = await _f.CreateUserAsync("jdoe");
-        var managers = await CreateAsync("Role managers", Permissions.ManageRoles);
+        var managers = await CreateAsync("Role managers", Permissions.ManageRoles, Permissions.ManageRoleMembers);
         await _roles.AddMemberAsync(Admin, managers, jdoe.Id);
         var actor = AccessControlFixture.Principal(jdoe);
         var adminRole = await _f.AdministratorRoleIdAsync();
@@ -402,7 +402,8 @@ public sealed class RoleServiceTests : IDisposable
         var id = BuiltInRoles.SignedInUsersId;
         Assert.Equal([RoleIssueCodes.ImplicitMembers], (await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Errors);
         Assert.Equal([RoleIssueCodes.ImplicitMembers], (await _roles.RemoveMemberAsync(Admin, id, jdoe.Id)).Errors);
-        Assert.False(await _roles.CanChangeMembersAsync(Admin, id));
+        Assert.Equal(RoleIssueCodes.ImplicitMembers, await _roles.MemberChangeIssueAsync(Admin, id));
+        Assert.DoesNotContain(id, await _roles.ChangeableRoleIdsAsync(Admin));
         Assert.Equal(0, (await _roles.MembersAsync(Admin, id, null, 0)).Total);
         Assert.Empty(await _roles.SearchUsersAsync(Admin, id, "jdoe"));
     }

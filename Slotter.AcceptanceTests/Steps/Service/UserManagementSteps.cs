@@ -465,7 +465,7 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
         Assert.Contains(await service.EventLogAsync(), e => e.Contains(userName) && e.Contains(role) && e.Contains("added"));
     }
 
-    [Given(@"^""(\w+)"" holds ""Manage users"" but not ""Manage roles""$")]
+    [Given(@"^""(\w+)"" holds ""Manage users"" but not ""Manage role members""$")]
     public async Task HiwiWithoutRoles(string userName) => await UserWithAsync(userName, Permissions.ManageUsers, Permissions.ManageOpeningHours);
 
     [When(@"^the administrator creates ""(\w+)"" with role `Signed-in users`$")]

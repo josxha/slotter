@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261224105500_AddLegalConfirmations")]
-partial class AddLegalConfirmations
+[Migration("20261224110600_RoleMemberPermission")]
+partial class RoleMemberPermission
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1081,14 +1081,8 @@ partial class AddLegalConfirmations
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
 
-                b.Property<DateTime?>("PrivacyPolicyConfirmedAt")
-                    .HasColumnType("timestamp without time zone");
-
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
-
-                b.Property<DateTime?>("TermsAcceptedAt")
-                    .HasColumnType("timestamp without time zone");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean");
@@ -1242,9 +1236,6 @@ partial class AddLegalConfirmations
                 b.Property<DateTime>("ChangedAt")
                     .HasColumnType("timestamp without time zone");
 
-                b.Property<string>("CompletionRoleId")
-                    .HasColumnType("text");
-
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1293,8 +1284,6 @@ partial class AddLegalConfirmations
 
                 b.HasIndex("CancelledById");
 
-                b.HasIndex("CompletionRoleId");
-
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("ResponsibleUserId");
@@ -1337,6 +1326,21 @@ partial class AddLegalConfirmations
                 b.HasIndex("EventId");
 
                 b.ToTable("EventChanges");
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
+            {
+                b.Property<int>("EventId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("EventId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("EventCompletionRoles");
             });
 
         modelBuilder.Entity("Slotter.Events.EventQuestion", b =>
@@ -1987,11 +1991,6 @@ partial class AddLegalConfirmations
                     .HasForeignKey("CancelledById")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("CompletionRoleId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CreatedById")
@@ -2013,6 +2012,21 @@ partial class AddLegalConfirmations
                 b.HasOne("Slotter.Events.Event", null)
                     .WithMany()
                     .HasForeignKey("EventId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Events.EventCompletionRole", b =>
+            {
+                b.HasOne("Slotter.Events.Event", null)
+                    .WithMany("CompletionRoles")
+                    .HasForeignKey("EventId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -2195,6 +2209,8 @@ partial class AddLegalConfirmations
 
         modelBuilder.Entity("Slotter.Events.Event", b =>
             {
+                b.Navigation("CompletionRoles");
+
                 b.Navigation("Questions");
 
                 b.Navigation("RegistrationRoles");

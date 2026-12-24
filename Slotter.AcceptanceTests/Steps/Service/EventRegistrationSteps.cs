@@ -48,6 +48,13 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
 
     private async Task<int> EventAsync(EventInput input) => (_event = await driver.CreateEventAsync(input)).Value;
 
+    /// <summary>Role that the administrator (who saves events) and "assistant" (responsible) hold, so it can be a completion role.</summary>
+    private async Task<string> CompletionRoleAsync(string name, params string[] permissions)
+    {
+        await UserAsync("assistant");
+        return await driver.CreateRoleAsync(name, permissions, SlotterDriver.AdminName, "assistant");
+    }
+
     private async Task<RegistrationResult> RegisterAsync(string userName, IReadOnlyDictionary<string, string?>? answers = null)
     {
         await UserAsync(userName);
@@ -91,7 +98,7 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         var ev = (await driver.WithAsync<EventService, EventSummary?>(async s => await s.GetAsync(await driver.AdministratorAsync(), _event!.Value)))!;
         return new EventInput(ev.Name, ev.Description, ev.Start, ev.End, ev.Places, ev.Fee, ev.Responsible?.Id,
             ev.Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
-            new EventRegistrationInput(ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds, ev.CompletionRoleId,
+            new EventRegistrationInput(ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds, ev.CompletionRoleIds,
                 ev.Questions.OrderBy(q => q.Position).Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()));
     }
 
@@ -123,9 +130,9 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     public async Task SavesSettings(string name, string access, int places, string completion)
     {
         var accessId = await driver.CreateRoleAsync(access, []);
-        var completionId = await driver.CreateRoleAsync(completion, []);
+        var completionId = await CompletionRoleAsync(completion);
         await SaveAsync(null, null, await InputAsync(name, places: places,
-            registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [accessId], completionId)));
+            registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [accessId], [completionId])));
     }
 
     [Then(@"^the event shows these registration settings$")]
@@ -136,14 +143,30 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         Assert.True(ev.RegistrationEnabled);
         Assert.Equal(EventRegistrationAccess.Roles, ev.RegistrationAccess);
         Assert.Equal([driver.RoleId("3D printing basics")], ev.RegistrationRoleIds);
-        Assert.Equal((driver.RoleId("3D printing advanced"), (int?)5), (ev.CompletionRoleId, ev.Places));
+        Assert.Equal([driver.RoleId("3D printing advanced")], ev.CompletionRoleIds);
+        Assert.Equal(5, ev.Places);
+    }
+
+    [When(@"^an authorized user saves ""([^""]+)"" with registration on and completion roles ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task SavesSeveralCompletionRoles(string name, string first, string second)
+    {
+        var ids = new[] { await CompletionRoleAsync(first), await CompletionRoleAsync(second) };
+        await SaveAsync(null, null, await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleIds: ids)));
+    }
+
+    [Then(@"^the event has the completion roles ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task HasCompletionRoles(string first, string second)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Problems.Select(p => p.Code)));
+        var ev = (await driver.WithAsync<EventService, EventSummary?>(async s => await s.GetAsync(await driver.AdministratorAsync(), _event!.Value)))!;
+        Assert.Equal(new[] { driver.RoleId(first), driver.RoleId(second) }.Order(StringComparer.Ordinal), ev.CompletionRoleIds);
     }
 
     [When(@"^an event is saved with registration access ""selected roles"" and no role$")]
     public async Task SelectedRolesWithout() =>
         await SaveAsync(null, null, await InputAsync(registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [])));
 
-    [Then(@"^the save is rejected with a message at the (registration access|completion role|places)$")]
+    [Then(@"^the save is rejected with a message at the (registration access|completion roles|places)$")]
     public void SaveRejectedAt(string field)
     {
         switch (field)
@@ -151,10 +174,10 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
             case "registration access":
                 ExpectSaveRejected(EventProblemCode.AccessRolesRequired, EventFields.RegistrationAccess);
                 break;
-            case "completion role":
+            case "completion roles":
                 Assert.False(_save!.Succeeded, "The event was saved.");
-                Assert.Contains(_save.Problems, p => p.Code is EventProblemCode.CompletionRoleMissingPermissions or EventProblemCode.CompletionRoleBuiltIn
-                                                     && p.Field == EventFields.CompletionRole);
+                Assert.Contains(_save.Problems, p => p.Code is EventProblemCode.CompletionRoleNotHeld or EventProblemCode.CompletionRoleNotHeldByResponsible
+                    or EventProblemCode.CompletionRoleBuiltIn && p.Field == EventFields.CompletionRole);
                 break;
             default:
                 ExpectSaveRejected(EventProblemCode.PlacesBelowRegistrations, EventFields.Places);
@@ -169,13 +192,33 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         await UserAsync(userName, Permissions.ManageEvents);
     }
 
+    [Given(@"^role ""(\w+)"" holds no permission and ""(\w+)"" does not hold ""\1""$")]
+    public async Task RoleWithoutPermissions(string role, string userName)
+    {
+        await driver.CreateRoleAsync(role, [], SlotterDriver.AdminName);
+        await UserAsync(userName, Permissions.ManageEvents);
+    }
+
+    [Given(@"^""(\w+)"" holds ""(\w+)"" and ""(\w+)"" does not$")]
+    public async Task ActorHoldsRole(string actor, string role, string other)
+    {
+        await UserAsync(actor, Permissions.ManageEvents);
+        await UserAsync(other);
+        await driver.CreateRoleAsync(role, [], actor);
+    }
+
     [When(@"^""(\w+)"" saves an event with completion role ""(\w+)""$")]
     public async Task SavesWithCompletion(string actor, string role) =>
-        await SaveAsync(actor, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleId: driver.RoleId(role))));
+        await SaveAsync(actor, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleIds: [driver.RoleId(role)])));
+
+    [When(@"^""(\w+)"" saves an event with responsible user ""(\w+)"" and completion role ""(\w+)""$")]
+    public async Task SavesWithResponsible(string actor, string responsible, string role) =>
+        await SaveAsync(actor, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleIds: [driver.RoleId(role)]))
+            with { ResponsibleUserId = driver.User(responsible).Id });
 
     [When(@"^an authorized user saves an event with completion role `Signed-in users`$")]
     public async Task SavesWithSignedInUsers() =>
-        await SaveAsync(null, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleId: BuiltInRoles.SignedInUsersId)));
+        await SaveAsync(null, null, await InputAsync(registration: new EventRegistrationInput(true, CompletionRoleIds: [BuiltInRoles.SignedInUsersId])));
 
     // --- Questions ---
 
@@ -430,9 +473,9 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     [Given(@"^""([^""]+)"" with completion role ""(\w+)"" has started and ""(\w+)"" is registered$")]
     public async Task CompletionStarted(string name, string role, string userName)
     {
-        var roleId = await driver.CreateRoleAsync(role, []);
+        var roleId = await CompletionRoleAsync(role);
         await driver.CreateResourceAsync("Laser cutter", accessRoles: [role]);
-        await EventAsync(await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleId: roleId)));
+        await EventAsync(await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleIds: [roleId])));
         await UserAsync(userName, Permissions.BookResources);
         await RegisteredAsync(userName);
         driver.Server.SetLocal(driver.Day(0, 13, 30));
@@ -456,24 +499,36 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         Assert.Empty(issues!);
     }
 
-    [Given(@"^""([^""]+)"" with completion role ""(\w+)"" \(holds ""Manage users""\) has started, ""(\w+)"" holds ""Manage events"" but not ""Manage users"" and is registered$")]
-    public async Task StaffTraining(string name, string role, string userName)
+    [Given(@"^""([^""]+)"" with completion role ""(\w+)"" \(holds ""Manage users""\) has started, ""(\w+)"" holds ""Manage events"" but not ""Manage users"" and ""(\w+)"" is registered$")]
+    public async Task StaffTraining(string name, string role, string actor, string userName)
     {
-        var roleId = await driver.CreateRoleAsync(role, [Permissions.ManageUsers]);
-        await EventAsync(await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleId: roleId)));
-        await UserAsync(userName, Permissions.ManageEvents);
+        var roleId = await CompletionRoleAsync(role, Permissions.ManageUsers);
+        await EventAsync(await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleIds: [roleId])));
+        await UserAsync(actor, Permissions.ManageEvents);
+        await UserAsync(userName, Permissions.BookResources);
         await RegisteredAsync(userName);
         driver.Server.SetLocal(driver.Day(0, 13, 30));
     }
 
-    [When(@"^""(\w+)"" marks their own registration as completed$")]
-    public async Task MarksOwn(string userName) => await CompleteAsync(userName, userName);
-
-    [Then(@"^the change is rejected and ""(\w+)"" does not hold ""(\w+)""$")]
-    public async Task RejectedWithoutRole(string userName, string role)
+    [Given(@"^""([^""]+)"" with completion roles ""([^""]+)"" and ""([^""]+)"" has started, ""(\w+)"" is registered and holds ""\2""$")]
+    public async Task SeveralRolesStarted(string name, string first, string second, string userName)
     {
-        ExpectRejected(RegistrationProblemCode.CompletionRoleMissingPermissions);
-        Assert.False(await HoldsAsync(userName, role));
+        var ids = new[] { await CompletionRoleAsync(first), await CompletionRoleAsync(second) };
+        await EventAsync(await InputAsync(name, registration: new EventRegistrationInput(true, CompletionRoleIds: ids)));
+        await UserAsync(userName, Permissions.BookResources);
+        await driver.AddToRoleAsync(userName, first);
+        await RegisteredAsync(userName);
+        driver.Server.SetLocal(driver.Day(0, 13, 30));
+    }
+
+    [Then(@"^""(\w+)"" holds ""([^""]+)""$")]
+    public async Task HoldsRole(string userName, string role) => Assert.True(await HoldsAsync(userName, role));
+
+    [Then(@"^""(\w+)"" holds ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task HoldsRoles(string userName, string first, string second)
+    {
+        Assert.True(await HoldsAsync(userName, first));
+        Assert.True(await HoldsAsync(userName, second));
     }
 
     [When(@"^""(\w+)"" tries to mark a participant of an event that has not started$")]

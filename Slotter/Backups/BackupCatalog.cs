@@ -51,7 +51,7 @@ public static class BackupCatalog
         [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],
         [BackupSection.Events] =
         [
-            new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventQuestions"),
+            new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventCompletionRoles"), new("EventQuestions"),
             new("EventRegistrations"), new("Payments", Filter: "t.\"EventRegistrationId\" IS NOT NULL"),
         ],
         [BackupSection.Bookings] =

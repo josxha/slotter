@@ -148,10 +148,10 @@ else if (loaded)
                             }
                         </MudSelect>
                     }
-                    <MudSelect T="string" @bind-Value="completionRole" Label="@L["Event_Field_CompletionRole"]" HelperText="@L["Event_CompletionRoleHelp"]"
-                               Clearable="true" ToStringFunc="RoleName" Disabled="Locked" data-testid="completion-role"
+                    <MudSelect T="string" @bind-SelectedValues="completionRoles" MultiSelection="true" Label="@L["Event_Field_CompletionRole"]"
+                               HelperText="@L["Event_CompletionRoleHelp"]" ToStringFunc="RoleName" Disabled="Locked" data-testid="completion-role"
                                Error="@HasError(EventFields.CompletionRole)" ErrorText="@ErrorText(EventFields.CompletionRole)">
-                        @foreach (var role in roles.Where(r => r.CanPassOn || r.Id == completionRole))
+                        @foreach (var role in roles.Where(r => r.CanPassOn || completionRoles.Contains(r.Id)))
                         {
                             <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
                         }
@@ -231,7 +231,7 @@ else if (loaded)
     private bool registrationEnabled;
     private EventRegistrationAccess access;
     private IReadOnlyCollection<string> accessRoles = [];
-    private string? completionRole;
+    private IReadOnlyCollection<string> completionRoles = [];
     private List<FieldModel> questions = [];
     private string? name;
     private string? description;
@@ -336,6 +336,8 @@ else if (loaded)
         else if (Copy is { } copyId && await Service.GetAsync(user, copyId) is { } source)
         {
             Fill(source);
+            // The copier passes on the completion roles anew, so roles they do not hold would only make saving fail.
+            completionRoles = completionRoles.Where(id => roles.Any(r => r.Id == id && r.CanPassOn)).ToList();
         }
         else
         {
@@ -344,7 +346,7 @@ else if (loaded)
             (startDate, startTime) = (start.Date, start.TimeOfDay);
             (endDate, endTime) = (start.AddHours(1).Date, start.AddHours(1).TimeOfDay);
             (name, description, places, fee, uses, blocks, instances) = (null, null, null, null, [], [], []);
-            (registrationEnabled, access, accessRoles, completionRole, questions) = (false, EventRegistrationAccess.AllUsers, [], null, []);
+            (registrationEnabled, access, accessRoles, completionRoles, questions) = (false, EventRegistrationAccess.AllUsers, [], [], []);
             responsible = await Service.GetPersonAsync(user, user.UserId());
         }
 
@@ -359,8 +361,8 @@ else if (loaded)
         uses = ev.Resources.Where(r => r.Mode == EventResourceMode.Use).Select(r => r.ResourceId).ToHashSet();
         blocks = ev.Resources.Where(r => r.Mode == EventResourceMode.Block).Select(r => r.ResourceId).ToHashSet();
         instances = ev.Resources.Where(r => r.Instances is not null).ToDictionary(r => (r.Mode, r.ResourceId), r => r.Instances!.Value);
-        (registrationEnabled, access, accessRoles, completionRole) =
-            (ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds.ToList(), ev.CompletionRoleId);
+        (registrationEnabled, access, accessRoles, completionRoles) =
+            (ev.RegistrationEnabled, ev.RegistrationAccess, ev.RegistrationRoleIds.ToList(), ev.CompletionRoleIds.ToList());
         questions = ev.Questions.Select(FieldModel.From).ToList();
     }
 
@@ -412,7 +414,7 @@ else if (loaded)
         var list = uses.Select(id => new EventResourceInput(id, EventResourceMode.Use, Instances(EventResourceMode.Use, id)))
             .Concat(blocks.Select(id => new EventResourceInput(id, EventResourceMode.Block, Instances(EventResourceMode.Block, id))))
             .ToList();
-        var registration = new EventRegistrationInput(registrationEnabled, access, accessRoles.ToList(), completionRole,
+        var registration = new EventRegistrationInput(registrationEnabled, access, accessRoles.ToList(), completionRoles.ToList(),
             questions.Select(q => q.ToInput()).ToList());
         return new EventInput(name, description, start, end, places, fee, responsible?.Id, list, registration);
 
