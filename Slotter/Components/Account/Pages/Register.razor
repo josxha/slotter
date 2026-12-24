@@ -21,6 +21,7 @@
 @inject UserProfileService Profile
 @inject LegalDocuments LegalDocuments
 @inject TimeProvider Clock
+@inject AnonymousEmailLimiter EmailLimiter
 
 <AppPageTitle Title="@L["Register_Title"]"/>
 
@@ -179,7 +180,15 @@
         UserManager.PasswordHasher.HashPassword(CreateUser(), Input.Password);
         // Send to the stored spelling of the address; an owner matched by user name gets it at the entered address.
         var address = string.Equals(owner.Email, Input.Email, StringComparison.OrdinalIgnoreCase) ? owner.Email! : Input.Email;
-        await AccountEmails.SendRegistrationAttemptAsync(owner, address);
+        if (EmailLimiter.TryReserve(AnonymousEmailKind.RegistrationAttempt, owner.Id))
+        {
+            await AccountEmails.SendRegistrationAttemptAsync(owner, address);
+        }
+        else
+        {
+            Logger.LogInformation("Registration attempt email to account {UserId} suppressed by the hourly limit.", owner.Id);
+        }
+
         RedirectManager.RedirectTo(
             "account/register-confirmation",
             new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });

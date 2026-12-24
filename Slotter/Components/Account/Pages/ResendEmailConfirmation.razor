@@ -5,11 +5,14 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using Slotter.Data
+@using Slotter.Email
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject AnonymousEmailLimiter EmailLimiter
+@inject ILogger<ResendEmailConfirmation> Logger
 
 <AppPageTitle Title="@L["ResendEmailConfirmation_Title"]"/>
 
@@ -46,6 +49,14 @@
         var user = await UserManager.FindByEmailAsync(Input.Email!);
         if (user is null)
         {
+            message = L["Common_VerificationEmailSent"];
+            return;
+        }
+
+        if (!EmailLimiter.TryReserve(AnonymousEmailKind.ConfirmationResend, user.Id))
+        {
+            // Same answer as for a sent email, see the hourly limit in AnonymousEmailLimiter.
+            Logger.LogInformation("ConfirmationResend email to account {UserId} suppressed by the hourly limit.", user.Id);
             message = L["Common_VerificationEmailSent"];
             return;
         }
