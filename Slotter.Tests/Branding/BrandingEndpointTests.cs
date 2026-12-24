@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Slotter.Tests.Web;
 
 namespace Slotter.Tests.Branding;
@@ -39,7 +40,8 @@ public sealed class BrandingEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Logo_is_served_without_signing_in_with_cache_and_sandbox_headers()
     {
-        var response = await _client.GetAsync("/branding/logo?v=1");
+        var path = _factory.Services.GetRequiredService<Slotter.Branding.BrandingAssets>().LogoPath;
+        var response = await _client.GetAsync("/" + path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/svg+xml", response.Content.Headers.ContentType!.MediaType);
@@ -47,6 +49,14 @@ public sealed class BrandingEndpointTests : IAsyncLifetime
         Assert.Contains("immutable", response.Headers.CacheControl!.ToString());
         Assert.StartsWith("sandbox", string.Join(";", response.Headers.GetValues("Content-Security-Policy")));
         Assert.Equal("nosniff", string.Join("", response.Headers.GetValues("X-Content-Type-Options")));
+    }
+
+    [Fact]
+    public async Task Other_versions_are_revalidated()
+    {
+        var response = await _client.GetAsync("/branding/logo?v=old");
+
+        Assert.True(response.Headers.CacheControl!.NoCache);
     }
 
     [Fact]

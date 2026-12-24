@@ -20,9 +20,6 @@ public static class SlotterTheme
     private const string Red = "#C53030"; // Error
     private const string Amber = "#975A16"; // Warning (white text 5.4:1)
 
-    /// <summary>The default theme.</summary>
-    public static readonly MudTheme Theme = Create(DefaultPrimary);
-
     /// <summary>The theme with <paramref name="primary"/> (<c>#RRGGBB</c>, contrast to white at least 4.5:1) as primary colour.</summary>
     public static MudTheme Create(string primary) => new()
     {

@@ -19,13 +19,13 @@ public static class BrandingEndpoints
         }
 
         var headers = context.Response.Headers;
-        // The URL carries the content hash, so the file can be cached for good.
-        headers.CacheControl = "public, max-age=31536000, immutable";
+        // Pages link the file with its content hash, so that URL can be cached for good; other URLs are revalidated.
+        headers.CacheControl = context.Request.Query["v"] == file.Version ? "public, max-age=31536000, immutable" : "no-cache";
         headers.XContentTypeOptions = "nosniff";
         if (file.ContentType == "image/svg+xml")
         {
             // Opened directly, an SVG is a document on this origin; the sandbox keeps scripts in it from running.
-            headers.ContentSecurityPolicy = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+            headers.ContentSecurityPolicy = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
         }
 
         return Results.File(file.Content, file.ContentType);

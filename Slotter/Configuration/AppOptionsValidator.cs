@@ -38,18 +38,24 @@ public sealed class AppOptionsValidator(IServiceProvider services) : IValidateOp
             return;
         }
 
-        var file = new FileInfo(Legal.LegalDocuments.Resolve(services.GetService<IHostEnvironment>(), path));
         if (BrandingAssets.ContentType(path, types) is null)
         {
             errors.Add($"{key} must be one of {string.Join(", ", types.Keys)}: {path}");
+            return;
         }
-        else if (!file.Exists)
+
+        try
+        {
+            // Opened, not only checked for existence, so a file without read permission fails the start and not the first page.
+            using var stream = File.OpenRead(ContentPaths.Resolve(services.GetService<IHostEnvironment>(), path));
+            if (stream.Length > BrandingAssets.MaxFileSize)
+            {
+                errors.Add($"{key} is larger than 1 MB: {path}");
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             errors.Add($"{key} cannot be read: {path}");
-        }
-        else if (file.Length > BrandingAssets.MaxFileSize)
-        {
-            errors.Add($"{key} is larger than 1 MB: {path}");
         }
     }
 }

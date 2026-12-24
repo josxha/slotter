@@ -84,6 +84,19 @@ public sealed class EmailHtmlTests
     }
 
     [Fact]
+    public void Logo_in_a_link_target_becomes_the_name()
+    {
+        var template = new EmailTemplateContent("Hi", "<p><a href=\"https://example.org/?from={Logo}\">Site {Logo}</a></p>", "Open");
+        var branding = new EmailBranding("Lab booking", "#7B1FA2", "https://example.org/logo.png");
+
+        var mail = EmailTemplateRenderer.Render(new EmailRecipient("a@example.org"), EmailTypes.BookingConfirmation, template,
+            new Dictionary<string, string>(), "https://example.org/b", branding);
+
+        Assert.Contains("<a href=\"https://example.org/?from=Lab%20booking\">Site <img src=\"https://example.org/logo.png\"", mail.HtmlBody);
+        Assert.Contains("Site Lab booking (https://example.org/?from=Lab booking)", mail.TextBody);
+    }
+
+    [Fact]
     public void A_value_never_becomes_the_logo()
     {
         var template = new EmailTemplateContent("Hi", "<p>{RecipientName}</p>", "Open");

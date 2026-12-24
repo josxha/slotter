@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Slotter.Branding;
@@ -16,16 +17,16 @@ namespace Slotter.Email;
 /// and <c>{Logo}</c> come from the branding settings. The action link is appended as a link in the primary colour (HTML) and
 /// as full URL (text); the plain-text part is derived from the rendered body.
 /// </summary>
-public sealed class EmailTemplateRenderer(
+public sealed partial class EmailTemplateRenderer(
     IStringLocalizer<AppStrings> localizer,
     IEmailTemplateSource? templates = null,
     BrandingAssets? branding = null,
     IOptions<AppOptions>? app = null)
 {
-    /// <summary>Branding for emails; the logo URL is absolute on <c>App:PublicUrl</c> when it is set.</summary>
+    /// <summary>Branding for emails; the logo URL is absolute on <c>App:PublicUrl</c>, which is required while email is enabled.</summary>
     public EmailBranding Branding => branding is null
         ? EmailBranding.Default
-        : branding.ForEmail(app?.Value.PublicUrl is { Length: > 0 } ? app.Value.PublicBaseUri() : new Uri("http://localhost/"));
+        : branding.ForEmail(app?.Value.PublicUrl is { Length: > 0 } ? app.Value.PublicBaseUri() : null);
 
     public EmailMessage Render(EmailRecipient to, string type, IReadOnlyDictionary<string, string> values, string actionUrl)
     {
@@ -59,7 +60,9 @@ public sealed class EmailTemplateRenderer(
 
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f1f1f;\">");
-        html.Append(body.Replace(logoMarker, logo, StringComparison.Ordinal));
+        // In a link target (the sanitizer keeps only href) the marker becomes the encoded name; elsewhere it is text.
+        var htmlBody = LinkTarget().Replace(body, m => m.Value.Replace(logoMarker, Uri.EscapeDataString(branding.Name), StringComparison.Ordinal));
+        html.Append(htmlBody.Replace(logoMarker, logo, StringComparison.Ordinal));
         html.Append("<p><a href=\"").Append(WebUtility.HtmlEncode(actionUrl))
             .Append("\" style=\"display:inline-block;padding:10px 18px;background:").Append(branding.PrimaryColor).Append(";color:#ffffff;text-decoration:none;border-radius:4px;\">")
             .Append(WebUtility.HtmlEncode(template.ActionLabel)).Append("</a></p>");
@@ -68,4 +71,7 @@ public sealed class EmailTemplateRenderer(
 
         return new EmailMessage(to, type, subject, html.ToString(), text.ToString());
     }
+
+    [GeneratedRegex("href=\"[^\"]*\"")]
+    private static partial Regex LinkTarget();
 }

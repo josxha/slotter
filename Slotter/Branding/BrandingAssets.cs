@@ -58,8 +58,8 @@ public sealed class BrandingAssets
     /// <summary>Relative URL of the tab icon: the configured file with its version, else the Slotter icon.</summary>
     public string FaviconPath => Favicon is null ? DefaultFaviconPath : $"branding/favicon?v={Favicon.Version}";
 
-    /// <summary>Branding values for emails, with the logo as absolute URL on <paramref name="baseUri"/> (ends with a slash).</summary>
-    public EmailBranding ForEmail(Uri baseUri) => new(Name, PrimaryColor, new Uri(baseUri, LogoPath).AbsoluteUri);
+    /// <summary>Branding values for emails, with the logo as absolute URL on <paramref name="baseUri"/> (ends with a slash), else relative.</summary>
+    public EmailBranding ForEmail(Uri? baseUri) => new(Name, PrimaryColor, baseUri is null ? LogoPath : new Uri(baseUri, LogoPath).AbsoluteUri);
 
     /// <summary>Content type of <paramref name="path"/> if its extension is in <paramref name="types"/>, else null.</summary>
     public static string? ContentType(string path, IReadOnlyDictionary<string, string> types) =>
@@ -72,7 +72,7 @@ public sealed class BrandingAssets
             return null;
         }
 
-        var content = File.ReadAllBytes(Legal.LegalDocuments.Resolve(environment, path));
+        var content = File.ReadAllBytes(ContentPaths.Resolve(environment, path));
         var version = Convert.ToHexStringLower(SHA256.HashData(content))[..8];
         return new BrandingFile(content, ContentType(path, types)!, version);
     }

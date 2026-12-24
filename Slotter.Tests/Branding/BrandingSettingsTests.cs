@@ -81,6 +81,20 @@ public sealed class BrandingSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Email_branding_without_public_url_has_a_relative_logo_url()
+    {
+        using var sp = _files.Build([]);
+        Assert.Equal("images/logo.png", sp.GetRequiredService<BrandingAssets>().ForEmail(null).LogoUrl);
+    }
+
+    [Fact]
+    public void A_folder_instead_of_a_file_fails()
+    {
+        Directory.CreateDirectory(Path.Combine(_files.Root, "logo.png"));
+        Assert.Contains("App:Logo cannot be read", Fail(new() { ["App:Logo"] = "logo.png" }));
+    }
+
+    [Fact]
     public void Missing_logo_file_fails() => Assert.Contains("App:Logo", Fail(new() { ["App:Logo"] = "missing.png" }));
 
     [Fact]
