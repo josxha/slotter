@@ -235,6 +235,58 @@ public sealed class EventTemplatePagesTests : PageTestContext
     }
 
     [Fact]
+    public async Task New_event_from_a_template_takes_its_questions()
+    {
+        var question = new EventQuestionInput("Material", Slotter.Bookings.BookingAttributeType.Select, true, Choices: ["Wood", "Acrylic"]);
+        var id = await TemplateAsync("Laser cutter introduction", registration: new EventRegistrationInput(true, Questions: [question]));
+        Navigation.NavigateTo($"events/new?template={id}");
+        var page = RenderPage<EventEdit>();
+        page.WaitForElement("input");
+
+        Assert.Equal("Material", Field(page, "Question").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Template_form_switches_instances_back_to_all()
+    {
+        var printer = await ResourceAsync("Printer", r => r.Instances = 4);
+        var page = RenderForm();
+        await FillAsync(page, "Name", "Printing course");
+        await SelectAsync(page, "Blocks", "Printer");
+        page.WaitForAssertion(() => Assert.Contains("All 4 instances", page.Markup));
+        await SwitchAsync(page, "All 4 instances", false);
+        page.WaitForAssertion(() => Field(page, "Instances"));
+        await SwitchAsync(page, "All 4 instances", true);
+
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Event template saved.", Snackbars()));
+        var blocked = Assert.Single((await FindAsync("Printing course"))!.Resources);
+        Assert.Equal((printer, EventResourceMode.Block, (int?)null), (blocked.ResourceId, blocked.Mode, blocked.Instances));
+    }
+
+    [Fact]
+    public async Task Delete_of_a_template_deleted_meanwhile_shows_the_problem()
+    {
+        var id = await TemplateAsync("Laser cutter introduction");
+        var page = RenderList();
+        Assert.True((await WithAsync<EventTemplateService, EventResult>(s => s.DeleteAsync(User, id))).Succeeded);
+
+        var delete = ClickAsync(page, "Delete");
+        await AnswerDialogAsync("Delete");
+        await delete;
+
+        page.WaitForAssertion(() => Assert.Contains("No event templates yet.", page.Markup));
+        Assert.Contains("Event not found.", Snackbars());
+    }
+
+    private static Task SwitchAsync<T>(IRenderedComponent<T> page, string label, bool on) where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        var input = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains(label)).QuerySelector("input")!;
+        return page.InvokeAsync(() => input.ChangeAsync(new() { Value = on }));
+    }
+
+    [Fact]
     public async Task New_event_offers_the_templates()
     {
         var id = await TemplateAsync("Laser cutter introduction");
