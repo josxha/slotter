@@ -301,13 +301,14 @@ else
                 {
                     resolvedWeek = await script.InvokeAsync<string>("preferredView", WideScreenPx) == "week";
                 }
-                catch (JSException ex)
+                catch (Exception ex) when (IsScriptFailure(ex))
                 {
-                    Logger.LogWarning(ex, "Reading the stored calendar view failed");
-                }
-                catch (JSDisconnectedException)
-                {
-                    return;
+                    if (ex is JSDisconnectedException)
+                    {
+                        return;
+                    }
+
+                    LogScriptFailure(ex, "Reading the stored calendar view failed");
                 }
             }
 
@@ -331,15 +332,11 @@ else
             {
                 await script.InvokeVoidAsync("attach", handle, root, self);
             }
-            catch (JSException ex)
+            catch (Exception ex) when (IsScriptFailure(ex))
             {
                 // Attach again on the next render; the script removes listeners of an earlier attach first.
                 attached = false;
-                Logger.LogWarning(ex, "Attaching the booking calendar script failed");
-            }
-            catch (JSDisconnectedException)
-            {
-                attached = false;
+                LogScriptFailure(ex, "Attaching the booking calendar script failed");
             }
         }
         else if (attached && !shown)
@@ -350,13 +347,9 @@ else
             {
                 await module!.InvokeVoidAsync("detach", handle);
             }
-            catch (JSException ex)
+            catch (Exception ex) when (IsScriptFailure(ex))
             {
-                Logger.LogWarning(ex, "Detaching the booking calendar script failed");
-            }
-            catch (JSDisconnectedException)
-            {
-                // Circuit gone; nothing to clean up in the browser.
+                LogScriptFailure(ex, "Detaching the booking calendar script failed");
             }
         }
     }
@@ -439,13 +432,9 @@ else
         {
             await script.InvokeVoidAsync("storeView", week ? "week" : "day");
         }
-        catch (JSException ex)
+        catch (Exception ex) when (IsScriptFailure(ex))
         {
-            Logger.LogWarning(ex, "Storing the calendar view failed");
-        }
-        catch (JSDisconnectedException)
-        {
-            // Circuit gone; the view is not stored.
+            LogScriptFailure(ex, "Storing the calendar view failed");
         }
     }
 
@@ -458,17 +447,43 @@ else
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Bookings/BookingCalendar.razor.js");
             }
-            catch (JSException ex)
+            catch (Exception ex) when (IsScriptFailure(ex))
             {
-                Logger.LogWarning(ex, "Loading the booking calendar script failed");
-            }
-            catch (JSDisconnectedException)
-            {
-                // Circuit gone; there is no browser to run the script in.
+                LogScriptFailure(ex, "Loading the booking calendar script failed");
             }
         }
 
         return module;
+    }
+
+    /// <summary>
+    /// A failed call of the calendar script: a script error, a closed circuit or a call past the interop timeout. Such a failure is
+    /// logged instead of ending the circuit.
+    /// </summary>
+    private static bool IsScriptFailure(Exception ex) => ex is JSException or JSDisconnectedException or OperationCanceledException;
+
+    private bool scriptFailureLogged;
+
+    /// <summary>
+    /// Logs the first script failure as a warning and later ones at debug level, because a failed import or attach is tried again
+    /// on every render (at least once a minute through the refresh). A closed circuit is not logged.
+    /// </summary>
+    private void LogScriptFailure(Exception ex, string message)
+    {
+        if (ex is JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (scriptFailureLogged)
+        {
+            Logger.LogDebug(ex, message);
+        }
+        else
+        {
+            scriptFailureLogged = true;
+            Logger.LogWarning(ex, message);
+        }
     }
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? [], SelectedResources);
@@ -659,11 +674,19 @@ else
             try
             {
                 await module.InvokeVoidAsync("dispose", handle);
+            }
+            catch (Exception ex) when (IsScriptFailure(ex))
+            {
+                LogScriptFailure(ex, "Disposing the booking calendar script failed");
+            }
+
+            try
+            {
                 await module.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {
-                // Circuit gone; nothing to clean up in the browser.
+                // Circuit gone; nothing to release in the browser.
             }
         }
 

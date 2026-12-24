@@ -67,9 +67,38 @@ public sealed class BookingCalendarScriptTests : PageTestContext
         var script = Context.JSInterop.SetupModule(Script);
         script.SetupVoid("attach", _ => true).SetException(new JSDisconnectedException("closed"));
 
+        // bUnit rethrows an exception of the render cycle, so rendering without one shows that the failure was caught.
         var page = RenderDay();
 
         page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
+    }
+
+    [Fact]
+    public void Attach_past_the_interop_timeout_is_retried_on_the_next_render()
+    {
+        var script = Context.JSInterop.SetupModule(Script);
+        script.SetupVoid("attach", _ => true).SetException(new TaskCanceledException());
+
+        var page = RenderDay();
+        page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
+
+        page.Render();
+
+        page.WaitForAssertion(() => Assert.Equal(2, script.Invocations["attach"].Count));
+    }
+
+    [Fact]
+    public async Task Failed_dispose_does_not_throw()
+    {
+        var script = Context.JSInterop.SetupModule(Script);
+        script.SetupVoid("attach", _ => true).SetVoidResult();
+        script.SetupVoid("dispose", _ => true).SetException(new JSException("script error"));
+        var page = RenderDay();
+        page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
+
+        await Context.DisposeComponentsAsync();
+
+        Assert.Single(script.Invocations["dispose"]);
     }
 
     [Fact]
@@ -81,6 +110,7 @@ public sealed class BookingCalendarScriptTests : PageTestContext
         var page = RenderDay();
         page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
 
+        // bUnit rethrows an exception of the render cycle, so the empty day showing up shows that the failure was caught.
         // Sunday: the resource is closed, so the grid disappears and the script is detached.
         await page.InvokeAsync(() => ShowDay(Monday.AddDays(-1)));
 
