@@ -316,6 +316,10 @@ public sealed class UserAdminServiceTests : IDisposable
         Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.CreateAsync(manager, Input("b", null, hours), Password)).Issues[0].Code);
         Assert.Equal(UserIssueCodes.MissingPermissions,
             (await _service.CreateAsync(manager, Input("c", null, await _f.AdministratorRoleIdAsync()), Password)).Issues[0].Code);
+        Assert.Equal(UserIssueCodes.ImplicitRole,
+            (await _service.CreateAsync(manager, Input("e", null, BuiltInRoles.SignedInUsersId), Password)).Issues[0].Code);
+        Assert.Equal(UserIssueCodes.ImplicitRole,
+            (await _service.CreateAsync(Admin, Input("f", null, BuiltInRoles.SignedInUsersId), Password)).Issues[0].Code);
 
         var id = await CreateAsync("d", actor: manager, roleIds: logReaders);
         Assert.True(await _f.IsInRoleAsync((await LoadAsync(id))!, "Log readers"));

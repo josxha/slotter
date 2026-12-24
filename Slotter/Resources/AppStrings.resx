@@ -1087,7 +1087,7 @@
     <value>Role not found.</value>
   </data>
   <data name="Role_Err_BuiltInRole" xml:space="preserve">
-    <value>The role Administrator cannot be changed or deleted.</value>
+    <value>Built-in roles cannot be renamed or deleted, and the permissions of Administrator cannot be changed.</value>
   </data>
   <data name="Role_Err_LastAdministrator" xml:space="preserve">
     <value>At least one administrator is required.</value>
@@ -2097,6 +2097,9 @@ If it was not you, you can ignore this email.</value>
   </data>
   <data name="User_Err_OwnAccount" xml:space="preserve">
     <value>You cannot deactivate or delete your own account.</value>
+  </data>
+  <data name="User_Err_ImplicitRole" xml:space="preserve">
+    <value>Every signed-in user holds the role "Signed-in users"; it cannot be assigned.</value>
   </data>
   <data name="User_Err_MissingPermissions" xml:space="preserve">
     <value>This account or role has permissions you do not hold.</value>
@@ -3169,8 +3172,8 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_RoleNotFound" xml:space="preserve">
     <value>The role no longer exists.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
-    <value>The administrator role cannot be granted on completion.</value>
+  <data name="Event_Problem_CompletionRoleBuiltIn" xml:space="preserve">
+    <value>Built-in roles cannot be granted on completion.</value>
   </data>
   <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
     <value>You can only select a role whose permissions you hold.</value>
@@ -5097,5 +5100,17 @@ Total: 12.00</value>
   </data>
   <data name="EmailEditor_Source" xml:space="preserve">
     <value>HTML source</value>
+  </data>
+  <data name="Role_Form_BuiltInNameHint" xml:space="preserve">
+    <value>This role is built in. Its name cannot be changed.</value>
+  </data>
+  <data name="Role_Members_Implicit" xml:space="preserve">
+    <value>Every signed-in user holds this role. Members cannot be added or removed.</value>
+  </data>
+  <data name="Role_AllSignedInUsers" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="Role_Err_ImplicitMembers" xml:space="preserve">
+    <value>Every signed-in user holds this role. Members cannot be added or removed.</value>
   </data>
 </root>

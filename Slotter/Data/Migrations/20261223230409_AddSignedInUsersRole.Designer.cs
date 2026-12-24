@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223230406_AddEmailTemplates")]
-partial class AddEmailTemplates
+[Migration("20261223230409_AddSignedInUsersRole")]
+partial class AddSignedInUsersRole
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -57,6 +57,13 @@ partial class AddEmailTemplates
                         ConcurrencyStamp = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c",
                         Name = "Administrator",
                         NormalizedName = "ADMINISTRATOR"
+                    },
+                    new
+                    {
+                        Id = "5f0c9e1d-7a2b-4c3e-8d6f-1b9a0e2c4d7f",
+                        ConcurrencyStamp = "5f0c9e1d-7a2b-4c3e-8d6f-1b9a0e2c4d7f",
+                        Name = "Signed-in users",
+                        NormalizedName = "SIGNED-IN USERS"
                     });
             });
 
@@ -324,7 +331,7 @@ partial class AddEmailTemplates
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -1095,50 +1102,6 @@ partial class AddEmailTemplates
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
-            });
-
-        modelBuilder.Entity("Slotter.Email.EmailTemplate", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("ActionLabel")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
-
-                b.Property<string>("BodyHtml")
-                    .IsRequired()
-                    .HasMaxLength(20000)
-                    .HasColumnType("character varying(20000)");
-
-                b.Property<string>("Culture")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Subject")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Type", "Culture")
-                    .IsUnique();
-
-                b.ToTable("EmailTemplates");
             });
 
         modelBuilder.Entity("Slotter.EventLog.EventLogEntry", b =>

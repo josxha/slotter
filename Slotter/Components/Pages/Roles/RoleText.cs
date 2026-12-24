@@ -15,7 +15,7 @@ public static class RoleText
     public static string PermissionDescription(string permission, IStringLocalizer<AppStrings> l) => l[$"Permission_{permission}_Description"];
 
     public static string PermissionSummary(RoleSummary role, IStringLocalizer<AppStrings> l) =>
-        role.IsBuiltIn ? l["Role_AllPermissions"]
+        role.HoldsAllPermissions ? l["Role_AllPermissions"]
         : role.Permissions.Count == 0 ? l["Role_NoPermissions"]
         : string.Join(", ", role.Permissions.Select(p => PermissionName(p, l)));
 }

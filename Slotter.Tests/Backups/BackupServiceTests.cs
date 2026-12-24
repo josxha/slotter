@@ -234,6 +234,62 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Restore_of_an_older_backup_keeps_the_built_in_roles()
+    {
+        // Backup from before "Signed-in users" was built in: a custom role with that name, with a permission and a member.
+        await InitAsync();
+        const string signedIn = Slotter.Authorization.BuiltInRoles.SignedInUsersId;
+        await using (var db = await DbAsync())
+        {
+            db.Roles.Add(new IdentityRole { Id = "staff-role", Name = "Workshop crew", NormalizedName = "WORKSHOP CREW" });
+            db.UserRoles.Add(new IdentityUserRole<string> { UserId = Jdoe.Id, RoleId = "staff-role" });
+            db.RoleClaims.Add(new IdentityRoleClaim<string> { RoleId = signedIn, ClaimType = Slotter.Authorization.Permissions.ClaimType,
+                ClaimValue = Slotter.Authorization.Permissions.ManageRoles });
+            await db.SaveChangesAsync();
+        }
+
+        var backup = await CreateAsync(BackupSection.Roles, BackupSection.Users);
+        await RewriteRowsAsync(backup, "AspNetRoles", row =>
+        {
+            if (row["Id"]!.GetValue<string>() == signedIn)
+            {
+                row["Id"] = "legacy-role";
+            }
+        });
+        await RewriteRowsAsync(backup, "AspNetRoleClaims", row =>
+        {
+            if (row["RoleId"]!.GetValue<string>() == signedIn)
+            {
+                row["RoleId"] = "legacy-role";
+            }
+        });
+        await RewriteRowsAsync(backup, "AspNetUserRoles", row =>
+        {
+            if (row["RoleId"]!.GetValue<string>() == "staff-role")
+            {
+                row["RoleId"] = signedIn;
+            }
+        });
+        await using (var db = await DbAsync())
+        {
+            await db.RoleClaims.Where(c => c.RoleId == signedIn).ExecuteDeleteAsync();
+        }
+
+        Assert.Equal(0, (await PreviewAsync(backup, BackupSection.Roles)).OnlyInSystem);
+        await RestoreAsync(backup, Request([BackupSection.Roles, BackupSection.Users], preferBackup: true, delete: true));
+
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal("Signed-in users", (await db.Roles.SingleAsync(r => r.Id == signedIn)).Name);
+            Assert.False(await db.RoleClaims.AnyAsync(c => c.RoleId == signedIn));
+            Assert.False(await db.UserRoles.AnyAsync(ur => ur.RoleId == signedIn));
+            var legacy = await db.Roles.SingleAsync(r => r.Id == "legacy-role");
+            Assert.Equal(("Signed-in users (custom)", "SIGNED-IN USERS (CUSTOM)"), (legacy.Name, legacy.NormalizedName));
+            Assert.True(await db.RoleClaims.AnyAsync(c => c.RoleId == "legacy-role"));
+        }
+    }
+
+    [Fact]
     public async Task Restore_that_removes_the_own_account_is_rejected()
     {
         await InitAsync();
@@ -241,7 +297,7 @@ public sealed class BackupServiceTests : BookingTestBase
         var root = await F.CreateUserAsync("root");
         await using (var db = await DbAsync())
         {
-            var role = await db.Roles.SingleAsync(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator);
+            var role = await db.Roles.SingleAsync(r => r.Id == Slotter.Authorization.BuiltInRoles.AdministratorId);
             db.UserRoles.Add(new IdentityUserRole<string> { UserId = root.Id, RoleId = role.Id });
             await db.SaveChangesAsync();
         }

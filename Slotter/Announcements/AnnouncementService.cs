@@ -44,7 +44,7 @@ public sealed class AnnouncementService(
         IReadOnlySet<string>? roleIds = null;
         if (viewer.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
         {
-            roleIds = (await db.UserRoles.AsNoTracking().Where(r => r.UserId == userId).Select(r => r.RoleId).ToListAsync(ct)).ToHashSet();
+            roleIds = await db.RoleIdsOfAsync(userId, ct);
         }
 
         // Few rows: visibility and audience are decided by AnnouncementRules only; visitors load just audience "Everyone".
@@ -69,13 +69,12 @@ public sealed class AnnouncementService(
         return await db.Announcements.AsNoTracking().Include(a => a.Roles).FirstOrDefaultAsync(a => a.Id == id, ct);
     }
 
-    /// <summary>Roles to choose as audience, by name; the built-in administrator role is left out.</summary>
+    /// <summary>Roles to choose as audience, by name; roles holding all permissions are left out.</summary>
     public async Task<List<AnnouncementRoleChoice>> GetRoleChoicesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var roles = await db.Roles.AsNoTracking().Where(r => r.NormalizedName != Roles.NormalizedAdministrator)
-            .Select(r => new AnnouncementRoleChoice(r.Id, r.Name ?? r.Id)).ToListAsync(ct);
-        return roles.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var roles = await db.Roles.AsNoTracking().Select(r => new AnnouncementRoleChoice(r.Id, r.Name ?? r.Id)).ToListAsync(ct);
+        return roles.Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>

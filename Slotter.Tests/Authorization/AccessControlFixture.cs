@@ -188,12 +188,7 @@ public sealed class AccessControlFixture : IDisposable
         return await db.EventLogEntries.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
     }
 
-    public async Task<string> AdministratorRoleIdAsync()
-    {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await db.Roles.Where(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator).Select(r => r.Id).SingleAsync();
-    }
+    public Task<string> AdministratorRoleIdAsync() => Task.FromResult(BuiltInRoles.AdministratorId);
 
     public async Task<bool> IsInRoleAsync(ApplicationUser user, string role)
     {

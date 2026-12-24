@@ -82,9 +82,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
 
-    /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
-    public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
-
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
     /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
@@ -98,13 +95,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<IdentityRole>().HasData(new IdentityRole
+        builder.Entity<IdentityRole>().HasData(Authorization.BuiltInRoles.All.Select(r => new IdentityRole
         {
-            Id = AdministratorRoleId,
-            Name = Authorization.Roles.Administrator,
-            NormalizedName = Authorization.Roles.NormalizedAdministrator,
-            ConcurrencyStamp = AdministratorRoleId,
-        });
+            Id = r.Id,
+            Name = r.Name,
+            NormalizedName = r.NormalizedName,
+            ConcurrencyStamp = r.Id,
+        }));
 
         builder.Entity<ApplicationUser>()
             .Property(u => u.LoginMethod)

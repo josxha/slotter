@@ -437,9 +437,9 @@ public sealed partial class BackupService(
     {
         var administrators = await db.Database.SqlQueryRaw<bool>(
             """
-            SELECT EXISTS (SELECT 1 FROM "AspNetUserRoles" ur JOIN "AspNetRoles" r ON r."Id" = ur."RoleId"
-                JOIN "AspNetUsers" u ON u."Id" = ur."UserId" WHERE r."NormalizedName" = @role AND NOT u."IsDeactivated") AS "Value"
-            """, new NpgsqlParameter("role", Roles.NormalizedAdministrator)).ToListAsync(ct);
+            SELECT EXISTS (SELECT 1 FROM "AspNetUserRoles" ur
+                JOIN "AspNetUsers" u ON u."Id" = ur."UserId" WHERE ur."RoleId" = @role AND NOT u."IsDeactivated") AS "Value"
+            """, new NpgsqlParameter("role", BuiltInRoles.AdministratorId)).ToListAsync(ct);
         if (!administrators.Single())
         {
             return BackupProblem.NoAdministrator;
@@ -452,10 +452,11 @@ public sealed partial class BackupService(
 
         var holds = await db.Database.SqlQueryRaw<bool>(
             """
-            SELECT EXISTS (SELECT 1 FROM "AspNetUserRoles" ur JOIN "AspNetRoles" r ON r."Id" = ur."RoleId" WHERE ur."UserId" = @user
-                AND (r."NormalizedName" = @role OR EXISTS (SELECT 1 FROM "AspNetRoleClaims" c WHERE c."RoleId" = r."Id"
-                    AND c."ClaimType" = @type AND c."ClaimValue" = @permission))) AS "Value"
-            """, new NpgsqlParameter("user", actorId), new NpgsqlParameter("role", Roles.NormalizedAdministrator),
+            SELECT EXISTS (SELECT 1 FROM "AspNetUserRoles" ur WHERE ur."UserId" = @user AND ur."RoleId" = @role)
+                OR EXISTS (SELECT 1 FROM "AspNetRoleClaims" c WHERE c."ClaimType" = @type AND c."ClaimValue" = @permission
+                    AND (c."RoleId" = @everyone OR c."RoleId" IN (SELECT ur."RoleId" FROM "AspNetUserRoles" ur WHERE ur."UserId" = @user))) AS "Value"
+            """, new NpgsqlParameter("user", actorId), new NpgsqlParameter("role", BuiltInRoles.AdministratorId),
+            new NpgsqlParameter("everyone", BuiltInRoles.SignedInUsersId),
             new NpgsqlParameter("type", Permissions.ClaimType), new NpgsqlParameter("permission", Permissions.RestoreBackups)).ToListAsync(ct);
         return holds.Single() ? null : BackupProblem.OwnAccountRemoved;
     }
