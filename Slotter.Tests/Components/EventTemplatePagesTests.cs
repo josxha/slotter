@@ -292,7 +292,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         var id = await TemplateAsync("Laser cutter introduction");
 
         var page = RenderPage<EventsPage>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")), TimeSpan.FromSeconds(5));
         await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
 
         var dialogs = Dialogs!;
@@ -310,7 +310,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await TemplateAsync("Soldering course");
 
         var page = RenderPage<EventsPage>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='new-event']")), TimeSpan.FromSeconds(5));
         await page.InvokeAsync(() => page.Find("[data-testid='new-event']").ClickAsync(new()));
 
         var dialogs = Dialogs!;

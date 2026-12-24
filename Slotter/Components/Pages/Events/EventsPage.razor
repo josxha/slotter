@@ -104,10 +104,12 @@
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
-        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
-        canManageTemplates = canManage && (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
+        var manage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
+        // Load the templates before showing "New event", so a click during loading does not skip the template choice.
+        templates = manage ? await Templates.GetAllAsync(user) ?? [] : [];
+        canManageTemplates = manage && (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
+        canManage = manage;
         tab = canManage && Tab == "manage" ? 1 : 0;
-        templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
         await LoadAsync();
     }
 
