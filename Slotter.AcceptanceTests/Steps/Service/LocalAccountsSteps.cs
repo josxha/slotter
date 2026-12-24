@@ -402,6 +402,28 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
         Assert.Equal(("Ben", "Example"), (data["FirstName"], data["LastName"]));
     }
 
+    [Given(@"^""(\w+)"" accepted the terms of use and confirmed the privacy policy at registration$")]
+    public async Task AcceptedAtRegistration(string userName)
+    {
+        await UserAsync(userName);
+        await driver.UpdateUserAsync(userName, user =>
+        {
+            user.TermsAcceptedAt = new DateTime(2029, 3, 1, 8, 30, 0, DateTimeKind.Utc);
+            user.PrivacyPolicyConfirmedAt = new DateTime(2029, 3, 1, 8, 31, 0, DateTimeKind.Utc);
+        });
+    }
+
+    [Then(@"^the JSON file contains the times ""(\w+)"" accepted the terms of use and confirmed the privacy policy$")]
+    public async Task DownloadedTimes(string userName)
+    {
+        var data = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(_download!)!;
+        var user = (await FindAsync(userName))!;
+        Assert.Equal(user.TermsAcceptedAt!.Value, DateTime.Parse(data["TermsAcceptedAt"], null, System.Globalization.DateTimeStyles.RoundtripKind));
+        Assert.Equal(user.PrivacyPolicyConfirmedAt!.Value,
+            DateTime.Parse(data["PrivacyPolicyConfirmedAt"], null, System.Globalization.DateTimeStyles.RoundtripKind));
+        Assert.Equal(new DateTime(2029, 3, 1, 8, 30, 0, DateTimeKind.Utc), user.TermsAcceptedAt);
+    }
+
     [When(@"^""(\w+)"" confirms the deletion with a wrong password$")]
     public async Task DeletesWithWrongPassword(string userName)
     {

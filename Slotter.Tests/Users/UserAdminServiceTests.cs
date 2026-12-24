@@ -147,8 +147,9 @@ public sealed class UserAdminServiceTests : IDisposable
         var (userName, email, link) = Assert.Single(_f.Invitations.Sent);
         Assert.Equal(("ben", "ben@example.org"), (userName, email));
         Assert.StartsWith("account/reset-password?code=", link);
+        Assert.EndsWith("&invitation=true", link); // first password: the page asks for the legal documents
 
-        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(link!["account/reset-password?code=".Length..]));
+        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(link!["account/reset-password?code=".Length..^"&invitation=true".Length]));
         using var scope = _f.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.True((await users.ResetPasswordAsync((await users.FindByIdAsync(user.Id))!, token, Password)).Succeeded);

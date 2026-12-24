@@ -70,6 +70,12 @@ public static class ConfigurationExtensions
                 "Accounts:AllowLocalSignIn can only be false when Oidc:Enabled or Ldap:Enabled is true; otherwise nobody can sign in.")
             .ValidateOnStart();
 
+        services.AddOptions<Slotter.Legal.LegalOptions>()
+            .Bind(configuration.GetSection(Slotter.Legal.LegalOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<Slotter.Legal.LegalOptions>, Slotter.Legal.LegalOptionsValidator>(); // names each invalid key
+        services.AddSingleton<Slotter.Legal.LegalDocuments>();
+
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.Host), "Email:Host is required when Email:Enabled is true.")

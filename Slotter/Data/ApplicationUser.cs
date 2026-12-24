@@ -23,6 +23,14 @@ public class ApplicationUser : IdentityUser
     /// <summary>UTC time of the last sign-in or request; null if the account was never active since tracking started.</summary>
     public DateTime? LastActivityAt { get; set; }
 
+    /// <summary>UTC time the account accepted the terms of use when it was created; null if none were configured then.</summary>
+    [PersonalData]
+    public DateTime? TermsAcceptedAt { get; set; }
+
+    /// <summary>UTC time the account confirmed having read the privacy policy when it was created; null if none was configured then.</summary>
+    [PersonalData]
+    public DateTime? PrivacyPolicyConfirmedAt { get; set; }
+
     /// <summary>Profile comes from an external directory or provider and is overwritten on sign-in; no local password.</summary>
     public bool HasExternalProfile => LoginMethod != LoginMethod.Password;
 }

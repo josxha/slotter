@@ -68,7 +68,9 @@
     "PasswordHash",
     "PhoneNumber",
     "PhoneNumberConfirmed",
+    "PrivacyPolicyConfirmedAt",
     "SecurityStamp",
+    "TermsAcceptedAt",
     "TwoFactorEnabled",
     "UserName"
   ],
@@ -183,6 +185,10 @@
     "Id",
     "Kind"
   ],
+  "EventCompletionRoles": [
+    "EventId",
+    "RoleId"
+  ],
   "EventLogEntries": [
     "ActorName",
     "ActorUserId",
@@ -241,7 +247,6 @@
     "CancelledAt",
     "CancelledById",
     "ChangedAt",
-    "CompletionRoleId",
     "CreatedAt",
     "CreatedById",
     "Description",

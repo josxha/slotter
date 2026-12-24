@@ -1,0 +1,37 @@
+@using System.Linq.Expressions
+@using Slotter.Legal
+@inject LegalDocuments Documents
+
+@*
+    Checkboxes for the configured terms of use and privacy policy in a static form that creates an account. The fields come as
+    expressions of the page, so the posted names match the page's form model (e.g. Input.AcceptTerms); the checkboxes show their
+    validation errors themselves.
+*@
+@if (Documents.HasTermsOfUse)
+{
+    <MudStaticCheckBox T="bool" Value="@(AcceptTerms.Compile()())" For="AcceptTerms" ValueExpression="AcceptTerms" Color="Color.Primary" data-testid="accept-terms">
+        @Label("Legal_AcceptTerms", LegalDocumentKind.TermsOfUse, "Legal_TermsOfUse_Inline")
+    </MudStaticCheckBox>
+}
+@if (Documents.HasPrivacyPolicy)
+{
+    <MudStaticCheckBox T="bool" Value="@(ConfirmPrivacyPolicy.Compile()())" For="ConfirmPrivacyPolicy" ValueExpression="ConfirmPrivacyPolicy" Color="Color.Primary" data-testid="confirm-privacy-policy">
+        @Label("Legal_ConfirmPrivacyPolicy", LegalDocumentKind.PrivacyPolicy, "Legal_PrivacyPolicy_Inline")
+    </MudStaticCheckBox>
+}
+
+@code {
+    /// <summary>The form field that holds the acceptance of the terms of use, e.g. <c>() => Input.AcceptTerms</c>.</summary>
+    [Parameter, EditorRequired] public Expression<Func<bool>> AcceptTerms { get; set; } = default!;
+
+    /// <summary>The form field that holds the confirmation of the privacy policy.</summary>
+    [Parameter, EditorRequired] public Expression<Func<bool>> ConfirmPrivacyPolicy { get; set; } = default!;
+
+    /// <summary>The sentence of <paramref name="key"/> with its <c>{0}</c> replaced by a link to the document.</summary>
+    private RenderFragment Label(string key, LegalDocumentKind kind, string linkKey)
+    {
+        var link = Documents.Find(kind)!;
+        var parts = L[key].Value.Split("{0}");
+        return @<span>@parts[0]<MudLink Href="@link.Href" Target="_blank" rel="noopener noreferrer">@L[linkKey]</MudLink>@(parts.Length > 1 ? parts[1] : "")</span>;
+    }
+}

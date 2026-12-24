@@ -108,7 +108,7 @@ hide:
 
     ---
 
-    Use local accounts, LDAP or an OpenID Connect provider.
+    Use local accounts, LDAP or an OpenID Connect provider, with an optional legal notice, privacy policy and terms of use.
 
     [Accounts and sign-in](features/sign-in.md)
 

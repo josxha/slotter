@@ -88,6 +88,30 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(MenuEntry(page, driver.Text("Nav_Register"))).ToHaveCountAsync(0);
     }
 
+    [Then(@"^it shows ""Legal notice"" and ""Privacy policy"" but not ""Terms of use""$")]
+    public async Task LegalNoticeAndPrivacyPolicy()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_LegalNotice"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_PrivacyPolicy"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_TermsOfUse"))).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^it shows ""Legal notice""$")]
+    public async Task LegalNotice() => await Expect(MenuEntry(await driver.PageAsync(), driver.Text("Legal_LegalNotice"))).ToBeVisibleAsync();
+
+    /// <summary>Checks the entries once the menu shows "Log in", so an empty result does not come from a menu still opening.</summary>
+    [Then(@"^it shows no ""Legal notice"", ""Privacy policy"" or ""Terms of use""$")]
+    public async Task NoLegalDocuments()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Login"))).ToBeVisibleAsync();
+        foreach (var key in new[] { "Legal_LegalNotice", "Legal_PrivacyPolicy", "Legal_TermsOfUse" })
+        {
+            await Expect(MenuEntry(page, driver.Text(key))).ToHaveCountAsync(0);
+        }
+    }
+
     /// <summary>The sign-in page is static, so both menus are HTML popovers; the check opens them like on every other page.</summary>
     [Then(@"^the page header offers the user menu and the language selection like every other page$")]
     public async Task HeaderOnSignIn()

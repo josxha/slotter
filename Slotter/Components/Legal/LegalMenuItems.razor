@@ -1,0 +1,35 @@
+@using Slotter.Legal
+@inject LegalDocuments Documents
+
+@* Configured legal documents as user menu entries, after a divider. Static SSR pages use StaticMenuItem, interactive pages MudMenuItem. *@
+@if (Documents.Links.Count > 0)
+{
+    <MudDivider Class="my-1"/>
+    @foreach (var link in Documents.Links)
+    {
+        if (Static)
+        {
+            <StaticMenuItem Href="@link.Href" Icon="@Icon(link.Kind)" target="@Target(link)" rel="@Rel(link)">@L[LegalText.Label(link.Kind)]</StaticMenuItem>
+        }
+        else
+        {
+            <MudMenuItem Href="@link.Href" Target="@Target(link)" Icon="@Icon(link.Kind)" rel="@Rel(link)">@L[LegalText.Label(link.Kind)]</MudMenuItem>
+        }
+    }
+}
+
+@code {
+    /// <summary>Render for a static SSR page.</summary>
+    [Parameter] public bool Static { get; set; }
+
+    private static string? Target(LegalLink link) => link.External ? "_blank" : null;
+
+    private static string? Rel(LegalLink link) => link.External ? "noopener noreferrer" : null;
+
+    private static string Icon(LegalDocumentKind kind) => kind switch
+    {
+        LegalDocumentKind.LegalNotice => Icons.Material.Outlined.Info,
+        LegalDocumentKind.PrivacyPolicy => Icons.Material.Outlined.PrivacyTip,
+        _ => Icons.Material.Outlined.Gavel,
+    };
+}

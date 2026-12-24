@@ -15,6 +15,8 @@
 @inject LdapAuthenticator LdapAuthenticator
 @inject LdapUserSync LdapUserSync
 @inject SignInModes Modes
+@inject PendingLdapSignIn PendingLdap
+@inject Slotter.Legal.LegalDocuments LegalDocuments
 
 <AppPageTitle Title="@L["Login_Title"]"/>
 
@@ -67,6 +69,7 @@
         </MudItem>
     }
 </MudGrid>
+<LegalPageLinks Class="mt-6"/>
 
 @code {
     /// <summary>Query parameter with the reason why an external sign-in was rejected.</summary>
@@ -110,6 +113,7 @@
         {
             // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            PendingLdap.Clear(HttpContext);
         }
     }
 
@@ -197,6 +201,21 @@
 
     private async Task SignInLdapUser(LdapUserInfo info)
     {
+        if (LegalDocuments.RequiresConfirmation && await UserManager.FindByNameAsync(info.UserName) is null)
+        {
+            // New account: created on the confirmation page after the legal checkboxes.
+            if (!PendingLdap.Store(HttpContext, info, Input.RememberMe))
+            {
+                Logger.LogError("Directory entry of {UserName} is too large to wait for the legal confirmation; reduce the mapped attributes.", info.UserName);
+                await SignInManager.RecordSignInFailedAsync(info.UserName, SignInMethods.Ldap, SignInFailureReasons.NotAllowed);
+                errorMessage = L["Login_Error_LoadFailed"];
+                return;
+            }
+
+            RedirectManager.RedirectTo("account/confirm-legal-documents", new() { ["ReturnUrl"] = ReturnUrl });
+            return;
+        }
+
         var user = await LdapUserSync.CreateOrUpdateAsync(info);
         if (user is null)
         {

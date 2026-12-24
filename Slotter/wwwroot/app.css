@@ -92,3 +92,18 @@ h1:focus {
     min-height: 360px;
     border: 0;
 }
+
+/* Legal documents are HTML rendered from the operator's Markdown files; MudBlazor components cannot style raw HTML. */
+.legal-document { max-width: 860px; line-height: 1.6; }
+.legal-document > :first-child { margin-top: 0; }
+.legal-document h1, .legal-document h2, .legal-document h3, .legal-document h4 { margin: 1.5em 0 0.5em; line-height: 1.25; }
+.legal-document h1 { font-size: 2rem; font-weight: 400; }
+.legal-document h2 { font-size: 1.5rem; font-weight: 400; }
+.legal-document h3 { font-size: 1.25rem; font-weight: 500; }
+.legal-document p, .legal-document ul, .legal-document ol, .legal-document table { margin: 0 0 1em; }
+.legal-document ul, .legal-document ol { padding-left: 1.5em; }
+.legal-document ul { list-style: disc; }
+.legal-document ol { list-style: decimal; }
+.legal-document a { color: var(--mud-palette-primary); text-decoration: underline; }
+.legal-document table { border-collapse: collapse; display: block; overflow-x: auto; }
+.legal-document th, .legal-document td { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }

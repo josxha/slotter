@@ -202,4 +202,15 @@ public sealed class BackupFormatTests
 
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
+
+    /// <summary>Version 3 rows have no acceptance columns; they restore as null, so the rows pass unchanged.</summary>
+    [Fact]
+    public void Version_3_rows_pass_the_legal_confirmations_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddLegalConfirmationsUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(3, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
 }

@@ -19,6 +19,29 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 | `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md). |
 | `Accounts:AllowLocalSignIn` | `true` | Whether passwords stored in Slotter sign users in. With `false`, local accounts cannot sign in and their open sessions end, registration and password reset are off, and user management creates no password accounts; the sign-in form stays only for LDAP. If OIDC is the only method left, **Log in** goes straight to the provider. Slotter does not start when neither OIDC nor LDAP is enabled. Give an OIDC or LDAP account the role `Administrator` before turning local sign-in off; setting it back to `true` restores access for local administrators. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md) and [oidc-sign-in](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md). |
 
+## Legal
+
+Optional legal notice, privacy policy and terms of use. Each configured document appears in the user menu and on the sign-in and registration pages. With terms of use or a privacy policy configured, new accounts accept or confirm them before they are created: at registration, when setting the password from an invitation, and at the first LDAP or OIDC sign-in. The time of acceptance is stored with the account. What Slotter stores about users, for your privacy policy: [Privacy](privacy.md). Rules: [legal-documents](https://github.com/josxha/slotter/blob/main/openspec/specs/legal-documents/spec.md).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Legal:LegalNotice:Url` | | Absolute `http` or `https` URL of the legal notice (imprint). |
+| `Legal:PrivacyPolicy:Url` | | Absolute URL of a privacy policy hosted elsewhere. |
+| `Legal:PrivacyPolicy:File` | | Markdown file shown at `/privacy-policy` instead of a URL. Relative paths start at the app folder. HTML in the file is shown as text; links other than `http`, `https` and `mailto` are shown without link. |
+| `Legal:PrivacyPolicy:Files:<language>` | | Markdown file for one UI language (`en`, `de`), e.g. `Legal:PrivacyPolicy:Files:de`. Needs `File` as the default for the other languages. |
+| `Legal:TermsOfUse:Url`, `Legal:TermsOfUse:File`, `Legal:TermsOfUse:Files:<language>` | | Terms of use, same as the privacy policy; shown at `/terms-of-use`. |
+
+Set either `Url` or `File` for a document. A file that cannot be read, a relative URL or an unknown language stops the start. Slotter reads the files at startup; restart it after a change. With Docker, mount the files read-only:
+
+```bash
+docker run -d -p 8080:8080 -v slotter-data:/app/Data -v ./legal:/app/legal:ro \
+  -e Legal__LegalNotice__Url="https://example.org/imprint" \
+  -e Legal__PrivacyPolicy__File="/app/legal/privacy.md" \
+  -e Legal__PrivacyPolicy__Files__de="/app/legal/privacy.de.md" \
+  -e Legal__TermsOfUse__File="/app/legal/terms.md" \
+  ghcr.io/josxha/slotter:latest
+```
+
 ## Email
 
 See [Email](email.md).
