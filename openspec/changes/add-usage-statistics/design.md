@@ -50,7 +50,7 @@ Day for up to 92 days, ISO week (Monday) up to 2 years (731 days), then month. R
 ## Risks / Trade-offs
 
 - [User attribute values are current, not at booking time] → stated in the spec; storing snapshots would need a migration and is out of scope.
-- [Export contains user attribute values that may identify people together with start times] → no names or contact data; permission required; listed in the data inventory.
+- [Export contains user attribute values that may identify people together with start times] → user attributes count only when the operator sets `Statistics` on their definition (default off), so identifiers such as student numbers are excluded unless enabled; no names or contact data; permission required; listed in the data inventory.
 - [Large periods load many rows] → in-memory aggregation is linear in the number of bookings; the period is limited to valid calendar dates.
 
 ## Migration Plan

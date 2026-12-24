@@ -165,7 +165,7 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         var stats = await GetAsync(new StatisticsQuery(Week, Week.AddDays(6), new StatisticsScope(printers)));
         string Key(DimensionKind kind, object id) => StatisticsDimension.KeyOf(kind, Convert.ToString(id, CultureInfo.InvariantCulture)!);
 
-        Assert.Equal(["Nozzle", "I accept the terms of use", "Paid via", "Material (Prusa MK4)", "Student number", "Department", "Employee ID"],
+        Assert.Equal(["Nozzle", "I accept the terms of use", "Paid via", "Material (Prusa MK4)", "Department"],
             stats.Dimensions.Select(d => d.Label));
         Assert.Equal([("0.4 mm", 1, 2m), ("0.6 mm", 1, 1m)],
             stats.Breakdowns[Key(DimensionKind.Option, nozzle.Id)].Select(v => (v.Label!, v.Bookings, v.Hours)));

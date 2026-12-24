@@ -95,12 +95,17 @@ The statistics SHALL give the booked hours of the selected scope per weekday, Mo
 - **THEN** Monday has 3 booked hours and the other weekdays 0
 
 ### Requirement: Breakdown dimensions
-The statistics SHALL offer these dimensions: each option assigned to a resource in the scope, each booking attribute of type `select` or `checkbox`, each booking field of type `select` or `checkbox` of the scope's resources and groups, and each user attribute. Booking fields SHALL be matched by field; answers of deleted fields SHALL NOT count.
+The statistics SHALL offer these dimensions: each option assigned to a resource in the scope, each booking attribute of type `select` or `checkbox`, each booking field of type `select` or `checkbox` of the scope's resources and groups, and each user attribute that the operator enabled for statistics in its configuration (default: not enabled). Booking fields SHALL be matched by field; answers of deleted fields SHALL NOT count.
 
 #### Scenario: Field of another group
 - **GIVEN** group "3D printers" has field "Material" and group "Wood shop" has field "Wood type"
 - **WHEN** statistics are requested for scope "3D printers"
 - **THEN** "Material" is a dimension and "Wood type" is not
+
+#### Scenario: User attribute not enabled for statistics
+- **GIVEN** user attribute "Student number" that is not enabled for statistics
+- **WHEN** statistics are requested for the period
+- **THEN** "Student number" is not a dimension
 
 ### Requirement: Values of a dimension
 For each dimension the statistics SHALL give, per value, the number of counted bookings and booked hours. Option, attribute and field values SHALL be the ones stored with the booking; user attribute values the current values of the booked-for account. Bookings without a value SHALL count as "No value". Text values SHALL be compared case-insensitively after trimming.
@@ -111,7 +116,7 @@ For each dimension the statistics SHALL give, per value, the number of counted b
 - **THEN** dimension "Nozzle" has "0.4 mm" with 1 booking and 2 hours and "0.6 mm" with 1 booking and 1 hour
 
 #### Scenario: User attribute
-- **GIVEN** user attribute "Department" and bookings of "anna" (Department "Physics") and of a deleted account in the period
+- **GIVEN** user attribute "Department" enabled for statistics and bookings of "anna" (Department "Physics") and of a deleted account in the period
 - **WHEN** statistics are requested for the period
 - **THEN** dimension "Department" has "Physics" with 1 booking and "No value" with 1 booking
 
@@ -132,9 +137,9 @@ The statistics SHALL be filterable by one or more values per dimension. Values o
 - **THEN** "Laser cutter" has 1 booking with 2 booked hours
 
 ### Requirement: Export counted bookings
-Holders of "View statistics" SHALL download the counted bookings of the scope and filters as CSV (UTF-8, header row in the UI language): one row per booking with resource, group, start, end, booked hours, total, payment status, one column per option, booking attribute and booking field of the dimensions, and one per user attribute. The export SHALL NOT contain names, user names, email addresses, notes or text answers.
+Holders of "View statistics" SHALL download the counted bookings of the scope and filters as CSV (UTF-8, header row in the UI language): one row per booking with resource, group, start, end, booked hours, total, payment status, one column per option, booking attribute and booking field of the dimensions, and one per user attribute of the dimensions. The export SHALL NOT contain names, user names, email addresses, notes or text answers.
 
 #### Scenario: Export columns
-- **GIVEN** user attribute "Department" and one counted booking of "anna"
+- **GIVEN** user attribute "Department" enabled for statistics and one counted booking of "anna"
 - **WHEN** the user exports the statistics
 - **THEN** the file has one booking row with a "Department" column and no column with the name, user name or email of "anna"

@@ -126,6 +126,7 @@ Optional additional profile fields, e.g. a student number. Section `Users:Attrib
 | `Required` | `false` | A value must be entered at registration, when a user manager creates or saves an account, and when the user saves the profile (if editable there). Values delivered by LDAP are not checked. Existing accounts without a value can only be saved in the user form after a value is entered. |
 | `EditableByUser` | `false` | Users enter the value at registration and change it on their profile page. Otherwise only user managers change it. |
 | `MaxLength` | `256` | Maximum length of the value (1–1024). |
+| `Statistics` | `false` | The attribute can be used to filter and break down [statistics](../features/statistics.md) and is a column of their export. Enable it only for attributes that group people, e.g. a department, not for identifiers such as a student number. |
 
 Example as environment variables: `Users__Attributes__0__Key=student-number`, `Users__Attributes__0__Label=Student number`, `Users__Attributes__0__Labels__de=Matrikelnummer`.
 

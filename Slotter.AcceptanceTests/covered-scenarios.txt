@@ -975,6 +975,7 @@ usage-statistics: Period too long
 usage-statistics: Resource without booking access
 usage-statistics: Unused resource
 usage-statistics: User attribute
+usage-statistics: User attribute not enabled for statistics
 usage-statistics: Values of an option
 usage-statistics: Weekday sums
 usage-statistics: Weekly values

@@ -44,6 +44,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
         {
             driver.Configure("Users:Attributes:0:Key", "department");
             driver.Configure("Users:Attributes:0:Label", "Department");
+            driver.Configure("Users:Attributes:0:Statistics", "true");
         }
     }
 
@@ -265,6 +266,23 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
         }
     }
 
+    [Given(@"^user attribute ""Student number"" that is not enabled for statistics$")]
+    public async Task StudentNumber()
+    {
+        driver.Configure("Users:Attributes:0:Key", "student-number");
+        driver.Configure("Users:Attributes:0:Label", "Student number");
+        await ResourceAsync("Laser cutter");
+    }
+
+    [Then(@"^""([^""]+)"" is not a dimension$")]
+    public void NotADimension(string label)
+    {
+        // The attribute is configured, so its absence comes from the statistics setting.
+        Assert.Contains(driver.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Slotter.Users.UserAttributeOptions>>().Value.Attributes,
+            a => a.Label == label);
+        Assert.DoesNotContain(Stats.Dimensions, d => d.Label == label);
+    }
+
     [Then(@"^""([^""]+)"" is a dimension and ""([^""]+)"" is not$")]
     public void IsDimension(string label, string other)
     {
@@ -287,7 +305,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
         Assert.Equal([(first, firstCount, firstHours), (second, secondCount, secondHours)],
             Stats.Breakdowns[Dimension(label).Key].Select(v => (v.Label ?? "", v.Bookings, v.Hours)));
 
-    [Given(@"^user attribute ""Department"" and bookings of ""(\w+)"" \(Department ""([^""]+)""\) and of a deleted account in the period$")]
+    [Given(@"^user attribute ""Department"" enabled for statistics and bookings of ""(\w+)"" \(Department ""([^""]+)""\) and of a deleted account in the period$")]
     public async Task DeletedAccount(string userName, string department)
     {
         DefineDepartment();
@@ -335,7 +353,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
 
     // --- Export ---
 
-    [Given(@"^user attribute ""Department"" and one counted booking of ""(\w+)""$")]
+    [Given(@"^user attribute ""Department"" enabled for statistics and one counted booking of ""(\w+)""$")]
     public async Task OneBooking(string userName)
     {
         DefineDepartment();

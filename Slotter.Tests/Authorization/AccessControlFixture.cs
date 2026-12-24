@@ -39,14 +39,14 @@ public sealed class AccessControlFixture : IDisposable
 
     /// <summary>
     /// Attribute definitions read on every access, so tests can change them: "student-number" (max 10, German label),
-    /// "department" (editable by the user), "employee-id" (sourced for LDAP accounts).
+    /// "department" (editable by the user, enabled for statistics), "employee-id" (sourced for LDAP accounts).
     /// </summary>
     public UserAttributeOptions Attributes { get; } = new()
     {
         Attributes =
         [
             new() { Key = "student-number", Label = "Student number", Labels = new() { ["de"] = "Matrikelnummer" }, MaxLength = 10 },
-            new() { Key = "department", Label = "Department", EditableByUser = true },
+            new() { Key = "department", Label = "Department", EditableByUser = true, Statistics = true },
             new() { Key = "employee-id", Label = "Employee ID", EditableByUser = true },
         ],
     };

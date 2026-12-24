@@ -7,6 +7,7 @@
 - [x] 1.3 Add `UsageStatisticsService` (permission check, period validation and default, loading, dimension list); verify with `UsageStatisticsServiceTests` (database)
 - [x] 1.4 Add CSV writer and `GET /statistics/export`; verify with `UsageStatisticsExportTests` (columns, no personal contact data, localization, authorization over HTTP)
 - [x] 1.5 Bind usage-statistics scenarios with service steps and list them in `covered-scenarios.txt`; verify by running those scenarios
+- [x] 1.6 Add `Statistics` to user attribute definitions; only enabled attributes become dimensions and export columns; verify with `UsageStatisticsServiceTests`, bind "User attribute not enabled for statistics"; document the key in `docs/get-started/configuration.md`
 
 ## 2. Page
 

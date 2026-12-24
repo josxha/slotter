@@ -174,7 +174,7 @@ public sealed class UsageStatisticsService(
             .ToListAsync(ct);
         fields = fields.OrderBy(f => f.Owner, StringComparer.Create(culture, true)).ThenBy(f => f.Label, StringComparer.Create(culture, true)).ToList();
 
-        var userDefinitions = userAttributes.Value.Attributes;
+        var userDefinitions = userAttributes.Value.Attributes.Where(a => a.Statistics).ToList();
 
         var dimensions = new List<StatisticsDimension>();
         dimensions.AddRange(options.Select(o => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Option,

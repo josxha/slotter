@@ -26,6 +26,7 @@ public sealed class StatisticsUiSteps(SlotterDriver driver)
         {
             driver.Configure("Users:Attributes:0:Key", "department");
             driver.Configure("Users:Attributes:0:Label", "Department");
+            driver.Configure("Users:Attributes:0:Statistics", "true");
         }
     }
 
