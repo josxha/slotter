@@ -946,6 +946,19 @@ role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
 role-management-ui: Without member permission
+usage-statistics-ui: Breakdown chart
+usage-statistics-ui: Download
+usage-statistics-ui: Entry hidden
+usage-statistics-ui: Entry visible
+usage-statistics-ui: Filter by user attribute
+usage-statistics-ui: From after to
+usage-statistics-ui: German
+usage-statistics-ui: No bookings
+usage-statistics-ui: No permission
+usage-statistics-ui: Open a saved URL
+usage-statistics-ui: Rows and sums
+usage-statistics-ui: Scope group
+usage-statistics-ui: With permission
 usage-statistics: Booking across the end of the period
 usage-statistics: Booking before the period
 usage-statistics: Cancelled booking

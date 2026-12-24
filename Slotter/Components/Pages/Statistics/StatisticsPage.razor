@@ -113,14 +113,14 @@ else if (stats is not null)
                 </tr>
             }
 
-            <tr class="mud-typography-subtitle2" data-testid="statistics-sum">
-                <th scope="row" class="text-left">@(group.Name ?? L["Statistics_NoGroup"])</th>
-                <MeasureCells Measures="group.Measures" Currency="@App.Value.Currency"/>
+            <tr data-testid="statistics-sum">
+                <th scope="row" class="text-left"><strong>@(group.Name ?? L["Statistics_NoGroup"])</strong></th>
+                <MeasureCells Measures="group.Measures" Currency="@App.Value.Currency" Sum="true"/>
             </tr>
         }
-        <tr class="mud-typography-subtitle2" data-testid="statistics-total">
-            <th scope="row" class="text-left">@L["Statistics_Total"]</th>
-            <MeasureCells Measures="stats.Total" Currency="@App.Value.Currency"/>
+        <tr data-testid="statistics-total">
+            <th scope="row" class="text-left"><strong>@L["Statistics_Total"]</strong></th>
+            <MeasureCells Measures="stats.Total" Currency="@App.Value.Currency" Sum="true"/>
         </tr>
         </tbody>
     </MudSimpleTable>

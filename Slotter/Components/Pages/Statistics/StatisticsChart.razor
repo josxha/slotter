@@ -3,7 +3,7 @@
 @* A chart with its values as a table, so they are readable as text. *@
 <MudPaper Class="pa-4" Elevation="1" data-testid="statistics-chart" data-title="@Title">
     <MudText Typo="Typo.h6" Class="mb-2">@Title</MudText>
-    <MudChart T="double" ChartType="Type" ChartLabels="@Values.Select(v => v.Label).ToArray()" ChartSeries="@Series" Width="100%" Height="300px"/>
+    <MudChart T="double" ChartType="Type" ChartLabels="@AxisLabels" ChartSeries="@Series" Width="100%" Height="300px"/>
     <MudExpansionPanels Elevation="0" Class="mt-2">
         <MudExpansionPanel Text="@L["Statistics_ShowValues"]">
             <MudSimpleTable Dense="true">
@@ -44,6 +44,13 @@
 
     /// <summary>Label, booked hours and, for breakdowns, number of bookings.</summary>
     [Parameter, EditorRequired] public List<(string Label, decimal Hours, int? Bookings)> Values { get; set; } = [];
+
+    /// <summary>At most this many labels on the axis of a line chart; the others stay empty so the labels do not overlap.</summary>
+    public const int MaxAxisLabels = 8;
+
+    private string[] AxisLabels => Type == ChartType.Line && Values.Count > MaxAxisLabels
+        ? Values.Select((v, i) => i % (int)Math.Ceiling(Values.Count / (double)MaxAxisLabels) == 0 ? v.Label : "").ToArray()
+        : Values.Select(v => v.Label).ToArray();
 
     private List<ChartSeries<double>> Series =>
     [

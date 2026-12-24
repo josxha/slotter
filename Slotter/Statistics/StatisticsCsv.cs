@@ -23,20 +23,20 @@ public static class StatisticsCsv
 
         Line([
             l["Statistics_Resource"], l["Statistics_Group"], l["Statistics_Start"], l["Statistics_End"], l["Statistics_Hours"],
-            l["Statistics_Price"], l["Statistics_PaymentStatus"], .. export.Dimensions.Select(d => d.Label),
+            l["Statistics_Price"], l["Statistics_PaymentStatus"], .. export.Dimensions.Select(d => Text(d.Label)),
         ]);
         foreach (var row in export.Rows)
         {
             var b = row.Booking;
             Line([
-                row.ResourceName,
-                row.GroupName ?? "",
+                Text(row.ResourceName),
+                Text(row.GroupName ?? ""),
                 b.Start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 b.End.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 b.Hours.ToString("0.##", culture),
                 b.Total.ToString("0.00", culture),
                 row.PaymentStatus == PaymentStatus.Paid ? l["Statistics_Paid"] : l["Statistics_NotPaid"],
-                .. export.Dimensions.Select(d => b.Values.TryGetValue(d.Key, out var v) ? ValueText(d, v.Value, v.Label, l) : ""),
+                .. export.Dimensions.Select(d => b.Values.TryGetValue(d.Key, out var v) ? Text(ValueText(d, v.Value, v.Label, l)) : ""),
             ]);
         }
 
@@ -48,6 +48,12 @@ public static class StatisticsCsv
         value is null ? ""
         : dimension.IsCheckbox ? (value == Bookings.BookingAttributeRules.True ? l["Statistics_Yes"] : l["Statistics_No"])
         : label ?? value;
+
+    /// <summary>
+    /// Prefixes text that a spreadsheet would run as a formula (starting with =, +, -, @, tab or carriage return) with an apostrophe.
+    /// Users can enter such text, e.g. as their own attribute value.
+    /// </summary>
+    public static string Text(string value) => value.Length > 0 && "=+-@\t\r".Contains(value[0]) ? "'" + value : value;
 
     private static string Quote(string field, string separator) =>
         field.Contains(separator) || field.Contains('"') || field.Contains('\n') || field.Contains('\r')

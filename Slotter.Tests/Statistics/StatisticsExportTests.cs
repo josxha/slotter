@@ -71,6 +71,16 @@ public sealed class StatisticsExportTests : IAsyncLifetime
         Assert.Equal("", lines[2]);
     }
 
+    [Theory]
+    [InlineData("=HYPERLINK(\"x\")", "'=HYPERLINK(\"x\")")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("Physics", "Physics")]
+    [InlineData("", "")]
+    public void Text_that_a_spreadsheet_would_run_gets_an_apostrophe(string value, string expected) =>
+        Assert.Equal(expected, StatisticsCsv.Text(value));
+
     [Fact]
     public void German_csv_uses_semicolon_and_decimal_comma()
     {

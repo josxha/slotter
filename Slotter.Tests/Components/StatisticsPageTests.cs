@@ -123,4 +123,17 @@ public sealed class StatisticsPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.Equal("No bookings in this period", page.Find("[data-testid='statistics-empty']").TextContent.Trim()));
         Assert.Empty(page.FindAll("[data-testid='statistics-chart']"));
     }
+
+    [Fact]
+    public void Line_chart_thins_out_axis_labels_but_lists_all_values()
+    {
+        var values = Enumerable.Range(0, 30).Select(i => ($"L{i:00}", (decimal)i, (int?)null)).ToList();
+
+        var chart = Context.Render<StatisticsChart>(p => p
+            .Add(c => c.Title, "Over time").Add(c => c.Type, MudBlazor.ChartType.Line).Add(c => c.LabelHeader, "Day").Add(c => c.Values, values));
+
+        var axis = chart.FindAll("svg text").Select(t => t.TextContent.Trim()).Where(t => t.StartsWith('L')).ToList();
+        Assert.Equal(["L00", "L04", "L08", "L12", "L16", "L20", "L24", "L28"], axis);
+        Assert.Equal(30, chart.FindAll("[data-testid='statistics-chart-value']").Count);
+    }
 }

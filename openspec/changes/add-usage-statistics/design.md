@@ -41,7 +41,7 @@ MudBlazor `MudChart`: line chart (hours over time), bar chart (weekday), donut c
 
 ### 6. CSV export
 
-Minimal API endpoint streams CSV (UTF-8 with BOM for spreadsheet programs, `;` separator in German, `,` in English, quoted per RFC 4180). Columns follow the spec. Rows come from the same loaded data as the page.
+Minimal API endpoint streams CSV (UTF-8 with BOM for spreadsheet programs, `;` separator in German, `,` in English, quoted per RFC 4180). Columns follow the spec. Rows come from the same loaded data as the page. Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe, so spreadsheet programs do not run user-entered values as formulas.
 
 ### 7. Intervals
 

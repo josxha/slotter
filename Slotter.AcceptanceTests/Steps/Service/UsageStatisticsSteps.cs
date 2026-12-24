@@ -7,6 +7,7 @@ using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Data;
 using Slotter.OpeningHours;
 using Slotter.Resources;
 using Slotter.Statistics;
@@ -118,7 +119,9 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
     public async Task OneCancelled(string resource)
     {
         await BookAsync(resource, 1);
-        await driver.CancelBookingAsync(await BookAsync(resource, 1, day: 1));
+        var cancelled = await BookAsync(resource, 1, day: 1);
+        // Bookings that ended cannot be cancelled; cancel before the start.
+        await driver.Server.AtAsync(driver.Day(-7, 9), () => driver.CancelBookingAsync(cancelled));
     }
 
     [Given(@"^a booking of ""([^""]+)"" from (\d{4}-\d\d-\d\d \d\d:\d\d) to (\d{4}-\d\d-\d\d \d\d:\d\d)$")]
@@ -305,7 +308,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
         for (var i = 1; i <= count; i++)
         {
             await UserAsync($"user{i}", $"Department {i}");
-            await BookAsync("Laser cutter", 0.5, day: i % 7, userName: $"user{i}");
+            await BookAsync("Laser cutter", 0.5, day: i - 12, userName: $"user{i}");
         }
     }
 
