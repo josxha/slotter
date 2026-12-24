@@ -23,7 +23,7 @@ public sealed record BackupTable(string Name, string? Filter = null, bool Secret
 public static class BackupCatalog
 {
     /// <summary>Columns left out of backups without secrets (all tables).</summary>
-    public static readonly IReadOnlySet<string> SecretColumns = new HashSet<string> { "PasswordHash" };
+    public static readonly IReadOnlySet<string> SecretColumns = new HashSet<string> { "PasswordHash", "CalendarFeedToken" };
 
     /// <summary>Columns that change without a user's edit; they are restored but not compared.</summary>
     public static readonly IReadOnlySet<string> VolatileColumns = new HashSet<string> { "ConcurrencyStamp", "LastActivityAt", "AccessFailedCount" };

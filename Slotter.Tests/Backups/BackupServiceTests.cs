@@ -386,6 +386,8 @@ public sealed class BackupServiceTests : BookingTestBase
         await using (var db = await DbAsync())
         {
             await db.Users.Where(u => u.Id == Jdoe.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, "hash"));
+            await db.Users.Where(u => u.Id == Jdoe.Id || u.Id == Ben.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.CalendarFeedToken, u => "token-" + u.UserName));
         }
 
         var result = await _backups.CreateAsync(Admin, [BackupSection.Users], withoutSecrets: true);
@@ -402,7 +404,9 @@ public sealed class BackupServiceTests : BookingTestBase
         {
             var ben = await db.Users.SingleAsync(u => u.Id == Ben.Id);
             Assert.Null(ben.PasswordHash);
-            Assert.Equal("hash", (await db.Users.SingleAsync(u => u.Id == Jdoe.Id)).PasswordHash);
+            Assert.Null(ben.CalendarFeedToken);
+            var jdoe = await db.Users.SingleAsync(u => u.Id == Jdoe.Id);
+            Assert.Equal(("hash", "token-jdoe"), (jdoe.PasswordHash, jdoe.CalendarFeedToken));
         }
     }
 

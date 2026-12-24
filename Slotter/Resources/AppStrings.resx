@@ -5422,4 +5422,61 @@ Total: 12.00</value>
   <data name="Statistics_PeriodTooLong" xml:space="preserve">
     <value>The period must not be longer than 10 years</value>
   </data>
+  <data name="CalendarSubscription_Title" xml:space="preserve">
+    <value>Calendar subscription</value>
+  </data>
+  <data name="CalendarSubscription_Intro" xml:space="preserve">
+    <value>Subscribe to your bookings and events in a calendar app. The app reads the link regularly and shows changes and cancellations.</value>
+  </data>
+  <data name="CalendarSubscription_Create" xml:space="preserve">
+    <value>Create link</value>
+  </data>
+  <data name="CalendarSubscription_Link" xml:space="preserve">
+    <value>Subscription link</value>
+  </data>
+  <data name="CalendarSubscription_KeepPrivate" xml:space="preserve">
+    <value>Anyone with this link can see your bookings and events. Keep it private; reset it if others got it.</value>
+  </data>
+  <data name="CalendarSubscription_Copy" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="CalendarSubscription_Open" xml:space="preserve">
+    <value>Open in calendar app</value>
+  </data>
+  <data name="CalendarSubscription_Reset" xml:space="preserve">
+    <value>Reset link</value>
+  </data>
+  <data name="CalendarSubscription_TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="CalendarSubscription_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CalendarSubscription_ResetConfirm" xml:space="preserve">
+    <value>Reset the link? The old link stops working; calendar apps that use it no longer get updates.</value>
+  </data>
+  <data name="CalendarSubscription_TurnOffConfirm" xml:space="preserve">
+    <value>Turn off the calendar subscription? The link stops working.</value>
+  </data>
+  <data name="CalendarSubscription_Created" xml:space="preserve">
+    <value>Subscription link created.</value>
+  </data>
+  <data name="CalendarSubscription_ResetDone" xml:space="preserve">
+    <value>New subscription link created. The old link no longer works.</value>
+  </data>
+  <data name="CalendarSubscription_TurnedOff" xml:space="preserve">
+    <value>Calendar subscription turned off.</value>
+  </data>
+  <data name="ManageNav_CalendarSubscription" xml:space="preserve">
+    <value>Calendar subscription</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedCreated" xml:space="preserve">
+    <value>{Actor} created a calendar subscription link.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedReset" xml:space="preserve">
+    <value>{Actor} reset the calendar subscription link.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
+    <value>{Actor} turned off the calendar subscription.</value>
+  </data>
 </root>

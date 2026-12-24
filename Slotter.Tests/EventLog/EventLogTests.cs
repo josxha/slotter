@@ -116,6 +116,22 @@ public sealed class EventLogTests : IDisposable
     }
 
     [Fact]
+    public async Task Unhandled_exception_of_a_calendar_feed_is_recorded_without_the_token()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/calendar/secret-token.ics";
+        var middleware = new UnhandledExceptionRecorder(_ => throw new TimeoutException());
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            await Assert.ThrowsAsync<TimeoutException>(() =>
+                middleware.InvokeAsync(context, scope.ServiceProvider.GetRequiredService<IEventRecorder>()));
+        }
+
+        Assert.Equal("/calendar/{token}", (await _f.EventsAsync()).Single().Details[EventDetailKeys.Path]);
+    }
+
+    [Fact]
     public async Task Aborted_request_is_not_recorded()
     {
         using var aborted = new CancellationTokenSource();

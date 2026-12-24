@@ -400,7 +400,14 @@ Format:
 - Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator. Prices take at most 2 decimals. The culture's group separator followed by exactly 3 digits ("1.000" in German, "1,000" in English) is rejected, as it may mean a thousand.
 - Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50"). A duration of "1,000" hours in English or "1.000" in German needs to be typed without the decimals.
 
-## 057 – Usage statistics aggregated in memory
+## 057 – Own iCalendar writer for subscription feeds
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Users subscribe to their bookings and events in calendar apps through a secret link (issue #184). The feed needs a small part of RFC 5545: events with UTC times, text escaping and line folding.
+- Decision: `CalendarFeedWriter` writes the feed (about 100 lines). Times are written in UTC, so no time zone definitions are needed. The token is 32 random bytes, Base64url, stored in plain text in `AspNetUsers.CalendarFeedToken` (unique index), so the page can show the link again; backups without secrets leave it out (format version 7). Tests parse the output with Ical.Net, which is a test dependency only. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-calendar-feed/design.md). Alternatives: Ical.Net at runtime (pulls in NodaTime for one output format), a hashed token (the link could only be shown once).
+- Consequences: The writer has to follow RFC 5545 changes itself. Anyone with database access can read the links.
+
+## 058 – Usage statistics aggregated in memory
 - Date: 2026-12-24
 - Status: Accepted
 - Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.

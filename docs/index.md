@@ -88,6 +88,14 @@ hide:
 
     [Home page](features/home.md)
 
+-   **Calendar subscription**
+
+    ---
+
+    Follow your bookings and events in a calendar app through a personal subscription link.
+
+    [Calendar subscription](features/calendar-subscription.md)
+
 -   **Announcements**
 
     ---

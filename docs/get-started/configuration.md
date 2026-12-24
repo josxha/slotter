@@ -174,6 +174,12 @@ Bookings__Attributes__1__Choices__1__Label="Cost center"
 
 Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
 
+## Calendar subscription
+
+| Key | Default | Meaning |
+|---|---|---|
+| `CalendarFeeds:Enabled` | `true` | Whether users can create [calendar subscription](../features/calendar-subscription.md) links. With `false`, the profile page is hidden and existing links return "not found"; the links are kept and work again when set back to `true`. |
+
 ## Event log
 
 | Key | Default | Meaning |

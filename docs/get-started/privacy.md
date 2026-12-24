@@ -12,6 +12,7 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 | User attributes | Values of the attributes configured in `Users:Attributes`, e.g. a department; entered by users or administrators or copied from LDAP or OIDC | Defined by the operator | The account is deleted |
 | Bookings | Who booked, for whom, resource, period, price, note, booking attribute and booking field values, who cancelled, changed or completed it, reminder choice, UI language for emails, change history with acting users | Resource use, billing, completion | Data cleanup, or deletion of the account (upcoming bookings are deleted, past ones anonymized) |
 | Events | Responsible user, creator, description, cancellation reason and acting user, change history | Organizing events | Data cleanup |
+| Calendar subscription | Secret link of the account; the feed behind it shows the account's bookings and events (resource or event name, time, link) to anyone with the link | Showing bookings and events in a calendar app | Reset or turned off by the user, or deletion of the account |
 | Event templates | Responsible user (optional) | Creating recurring events | Changing the template, or deletion of the account |
 | Event registrations | Participant, answers to the event's questions, status, fee, cancellation reason, completion and acting users, UI language for emails | Participation, billing, completion | Data cleanup, or deletion of the account |
 | Payments | Status, time, acting user, provider of a booking or registration | Billing | Kept with their booking or registration; acting users are removed on anonymization |
@@ -47,6 +48,7 @@ Slotter sets only cookies it needs to work and loads no resources from other ser
 | Mail server (`Email:*`) | Emails as listed above | Email is enabled |
 | LDAP directory (`Ldap:*`) | User name and password at sign-in; Slotter reads name, email and mapped attributes | LDAP is enabled |
 | OIDC provider (`Oidc:*`) | The provider signs the user in and sends name, email and mapped claims | OIDC is enabled |
+| Calendar apps and services that read a subscription link | Bookings and events in the feed | A user created a subscription link and added it there |
 | Hosting and database provider | All data above | Always |
 
 External services that process data on your behalf usually need a data processing agreement (Art. 28 GDPR).

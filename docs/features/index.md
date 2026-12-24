@@ -21,6 +21,7 @@ Slotter describes what can be booked, when, and by whom, with a few concepts. Th
 More pages:
 
 - [Home page](home.md): your next bookings and events.
+- [Calendar subscription](calendar-subscription.md): your bookings and events in a calendar app.
 - [Accounts and sign-in](sign-in.md): local accounts, LDAP and organization accounts, legal notice, privacy policy and terms of use.
 - [Users](users.md): manage accounts.
 - [Email templates](email-templates.md): adapt the emails Slotter sends.

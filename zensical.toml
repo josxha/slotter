@@ -16,6 +16,7 @@ nav = [
   { "Features" = [
     "features/index.md",
     "features/home.md",
+    "features/calendar-subscription.md",
     "features/sign-in.md",
     "features/opening-hours.md",
     "features/resources.md",

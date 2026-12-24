@@ -126,6 +126,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasDatabaseName("EmailIndex")
             .IsUnique();
 
+        builder.Entity<ApplicationUser>()
+            .HasIndex(u => u.CalendarFeedToken)
+            .IsUnique();
+
         ConfigureOpeningHours(builder);
         ConfigureEventLog(builder);
         ConfigureResources(builder);

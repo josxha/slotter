@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224165058_AddEventTemplates";
+    public override string LastMigrationId => "20261224173935_AddCalendarFeedToken";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1031,6 +1031,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("integer");
 
+                b.Property<string>("CalendarFeedToken")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text");
@@ -1103,6 +1107,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(256)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CalendarFeedToken")
+                    .IsUnique();
 
                 b.HasIndex("NormalizedEmail")
                     .IsUnique()
