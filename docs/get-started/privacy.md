@@ -8,7 +8,7 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 
 | Data | Content | Purpose | Kept until |
 |---|---|---|---|
-| Account | User name, email, first and last name, login method, password hash (local accounts), OIDC subject, two-factor key and recovery codes if set up, roles, deactivation, time of creation and last activity, failed sign-in counter and lockout end, times the terms of use were accepted and the privacy policy was confirmed | Sign-in, permissions, contact | The account is deleted |
+| Account | User name, email, first and last name, login method, password hash (local accounts), OIDC subject, two-factor key and recovery codes if set up, roles, deactivation, time of creation and last activity, failed sign-in counter and lockout end, times the terms of use were accepted and the privacy policy was confirmed, preferred UI language | Sign-in, permissions, contact | The account is deleted |
 | User attributes | Values of the attributes configured in `Users:Attributes`, e.g. a department; entered by users or administrators or copied from LDAP or OIDC | Defined by the operator | The account is deleted |
 | Bookings | Who booked, for whom, resource, period, price, note, booking attribute and booking field values, who cancelled, changed or completed it, reminder choice, UI language for emails, change history with acting users | Resource use, billing, completion | Data cleanup, or deletion of the account (upcoming bookings are deleted, past ones anonymized) |
 | Events | Responsible user, creator, description, cancellation reason and acting user, change history | Organizing events | Data cleanup |

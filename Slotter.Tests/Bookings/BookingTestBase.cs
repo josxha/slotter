@@ -49,6 +49,24 @@ public abstract class BookingTestBase : IDisposable
 
     protected static DateTime At(DateTime day, string time) => day + TimeSpan.Parse(time);
 
+    /// <summary>Sets the preferred culture of <paramref name="user"/>.</summary>
+    protected Task PreferAsync(ApplicationUser user, string culture) =>
+        Scope.ServiceProvider.GetRequiredService<Slotter.Localization.PreferredCultures>().SetAsync(user.Id, culture);
+
+    /// <summary>Runs <paramref name="action"/> with UI culture <paramref name="culture"/>, as a request in that language.</summary>
+    protected static async Task<T> InCultureAsync<T>(string culture, Func<Task<T>> action)
+    {
+        using var scope = Slotter.Localization.CultureScope.Use(System.Globalization.CultureInfo.GetCultureInfo(culture));
+        return await action();
+    }
+
+    /// <inheritdoc cref="InCultureAsync{T}"/>
+    protected static async Task InCultureAsync(string culture, Func<Task> action)
+    {
+        using var scope = Slotter.Localization.CultureScope.Use(System.Globalization.CultureInfo.GetCultureInfo(culture));
+        await action();
+    }
+
     protected async Task InitAsync()
     {
         AdminUser = await F.CreateUserAsync("admin");

@@ -9,6 +9,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Email;
 using Slotter.Events;
+using Slotter.Localization;
 using Slotter.Users;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
@@ -28,6 +29,7 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     private readonly Dictionary<string, RegistrationResult> _results = [];
     private EventPageInfo? _page;
     private bool _opened;
+    private CultureInfo? _ui;
 
     // --- Helpers ---
 
@@ -58,6 +60,7 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     private async Task<RegistrationResult> RegisterAsync(string userName, IReadOnlyDictionary<string, string?>? answers = null)
     {
         await UserAsync(userName);
+        using var culture = CultureScope.Use(_ui ?? CultureInfo.CurrentUICulture);
         _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
             s.RegisterAsync(driver.Principal(userName), _event!.Value, answers ?? new Dictionary<string, string?>(), true));
         _results[userName] = _result;
@@ -608,6 +611,28 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
 
     [Given(@"^""(\w+)"" is responsible for ""([^""]+)""$")]
     public async Task Responsible(string userName, string name) => await EventAsync(await InputAsync(name));
+
+    [Given(@"^""(\w+)"" is responsible for ""([^""]+)"" and has the preferred language (English|German)$")]
+    public async Task ResponsibleWithLanguage(string userName, string name, string language)
+    {
+        await EventAsync(await InputAsync(name));
+        await driver.SetPreferredCultureAsync(userName, SlotterDriver.CultureOf(language));
+    }
+
+    [Given(@"^""(\w+)"" has no preferred language$")]
+    public async Task NoPreferredLanguage(string userName)
+    {
+        await UserAsync(userName);
+        await driver.SetPreferredCultureAsync(userName, null);
+    }
+
+    /// <summary>Applies to the registrations of the following steps.</summary>
+    [Given(@"^the UI language is German$")]
+    public void UiGerman() => _ui = CultureInfo.GetCultureInfo("de");
+
+    [Then(@"^the notice to ""(\w+)"" is (English|German)$")]
+    public void NoticeIn(string userName, string language) =>
+        EmailLanguage.Expect(Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.EventRegistrationNotice), language);
 
     [Then(@"^""(\w+)"" receives a confirmation and ""(\w+)"" receives a notice naming ""\w+""$")]
     public void ConfirmationAndNotice(string participant, string responsible)

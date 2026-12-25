@@ -55,3 +55,5 @@ Members of the built-in role "Administrator" hold every permission. Permission c
 ## Language
 
 Slotter is available in English and German. Switch the language in the top bar; dates and times follow it, e.g. 2:00 PM in English and 14:00 in German.
+
+Signed-in users keep their language in their account: it applies in every browser and to the emails Slotter sends them. The first sign-in stores the language in use; choosing another language in the top bar changes it. See the [account language spec](https://github.com/josxha/slotter/blob/main/openspec/specs/account-language/spec.md) for the rules.

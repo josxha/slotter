@@ -186,6 +186,24 @@ public sealed partial class AccountEmailsSteps(SlotterDriver driver) : IDisposab
     public void ResetSent(string email) =>
         Assert.StartsWith(PublicUrl + "account/reset-password?code=", Link(Sent(email, EmailTypes.PasswordReset)));
 
+    [Given(@"^""(\w+)"" has the preferred language (English|German)$")]
+    public async Task PreferredLanguage(string userName, string language)
+    {
+        await AccountAsync($"{userName}@example.org");
+        await driver.SetPreferredCultureAsync(userName, SlotterDriver.CultureOf(language));
+    }
+
+    [When(@"^a password reset is requested for ""(\w+)""$")]
+    public async Task ResetRequestedFor(string userName)
+    {
+        _pages["result"] = await RequestResetAsync($"{userName}@example.org");
+        ExpectResetConfirmation();
+    }
+
+    [Then(@"^the password reset email to ""(\w+)"" is (English|German)$")]
+    public void ResetIn(string userName, string language) =>
+        EmailLanguage.Expect(Sent($"{userName}@example.org", EmailTypes.PasswordReset), language);
+
     [When(@"^""(nobody@[^""]+)"" requests a password reset$")]
     public async Task UnknownRequestsReset(string email)
     {

@@ -250,4 +250,15 @@ public sealed class BackupFormatTests
         Assert.Equal(6, upgrade.FromVersion);
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
+
+    /// <summary>Version 7 rows have no preferred culture; they pass unchanged and the account gets one at its next sign-in.</summary>
+    [Fact]
+    public void Version_7_rows_pass_the_preferred_culture_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddPreferredCultureUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(7, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
 }

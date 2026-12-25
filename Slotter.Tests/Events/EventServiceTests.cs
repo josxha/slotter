@@ -94,6 +94,19 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Assignment_email_uses_the_language_of_the_responsible_user()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await PreferAsync(Assistant, "de");
+        F.Emails.Sent.Clear();
+
+        await InCultureAsync("en", () => CreateAsync(Input("Laser cutter introduction", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser))));
+
+        Assert.Equal("Du bist verantwortlich für die Veranstaltung Laser cutter introduction", Assert.Single(F.Emails.Sent).Subject);
+    }
+
+    [Fact]
     public async Task No_email_when_the_actor_is_responsible()
     {
         await InitAsync();

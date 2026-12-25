@@ -262,6 +262,24 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Emails_use_the_language_of_each_recipient()
+    {
+        await InitAsync();
+        await PreferAsync(Assistant, "en");
+        var id = await CreateAsync(Input());
+        F.Emails.Sent.Clear();
+
+        await InCultureAsync("de", () => RegisterAsync(Jdoe, id));
+        var jdoe = await ParticipantAsync(id, Jdoe);
+        Assert.True((await InCultureAsync("en", () => _service.RemoveAsync(Admin, jdoe.RegistrationId, null))).Succeeded);
+
+        Assert.Equal([(EmailTypes.EventRegistered, "Angemeldet: Laser cutter introduction"),
+                (EmailTypes.EventRegistrationNotice, "New registration: Laser cutter introduction"),
+                (EmailTypes.EventRegistrationRemoved, "Anmeldung storniert: Laser cutter introduction")],
+            F.Emails.Sent.Select(m => (m.Type, m.Subject)));
+    }
+
+    [Fact]
     public async Task Managers_remove_participants_until_the_end()
     {
         await InitAsync();
@@ -491,7 +509,7 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
         Assert.True((await ChangeAsync(id, Input(start: At(Tuesday, "15:00")))).Succeeded);
 
         Assert.Equal(["anna@example.org", "jdoe@example.org"], F.Emails.Sent.Where(m => m.Type == EmailTypes.EventMoved).Select(m => m.To.Address).Order());
-        Assert.Contains("13:00", F.Emails.Sent.First(m => m.Type == EmailTypes.EventMoved).TextBody);
+        Assert.Contains("Previous period: Tuesday, January 5, 2027, 1:00", F.Emails.Sent.First(m => m.Type == EmailTypes.EventMoved).TextBody); // registration language
         // The reminder is due again one lead time before the new start.
         F.Time.SetLocal(At(Monday, "14:59"));
         Assert.Equal(0, await reminders.SendDueAsync());

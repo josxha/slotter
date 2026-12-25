@@ -10,7 +10,8 @@ namespace Slotter.Authentication;
 /// <summary>
 /// Sign-in manager that records sign-in events. Every successful sign-in (password, two-factor, LDAP, external provider)
 /// ends in <see cref="SignInWithClaimsAsync"/>; failures and lockouts of password and two-factor sign-in are recorded
-/// from the results. Passwords and codes are never recorded. Successful sign-ins set the account's last activity.
+/// from the results. Passwords and codes are never recorded. Successful sign-ins set the account's last activity and, if it has
+/// none, its preferred culture.
 /// </summary>
 public sealed class SlotterSignInManager(
     UserManager<ApplicationUser> userManager,
@@ -22,6 +23,7 @@ public sealed class SlotterSignInManager(
     IUserConfirmation<ApplicationUser> confirmation,
     IEventRecorder events,
     Slotter.Users.AccountActivity activity,
+    Slotter.Localization.PreferredCultures preferredCultures,
     IOptions<Slotter.Configuration.AccountOptions> accounts)
     : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
@@ -40,11 +42,13 @@ public sealed class SlotterSignInManager(
             try
             {
                 await activity.SignedInAsync(user.Id);
+                // The request is still anonymous here, so this is the language chosen in the browser or sent by it.
+                await preferredCultures.EnsureAsync(user.Id, System.Globalization.CultureInfo.CurrentUICulture);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 // The sign-in already succeeded; tracking must not turn it into an error.
-                Logger.LogWarning(e, "Could not record activity of account {UserId}.", user.Id);
+                Logger.LogWarning(e, "Could not record activity or preferred culture of account {UserId}.", user.Id);
             }
         }
     }

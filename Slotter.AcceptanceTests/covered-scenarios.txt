@@ -52,12 +52,24 @@ account-emails: German confirmation
 account-emails: Kinds are limited separately
 account-emails: Name with markup
 account-emails: Password reset an hour later
+account-emails: Password reset in the preferred language
 account-emails: Registration with email enabled
 account-emails: Repeated confirmation request
 account-emails: Repeated password reset
 account-emails: Repeated registration with a used email
 account-emails: Reset requested
 account-emails: Unknown address
+account-language: Announcement in two languages
+account-language: Booked by staff with another language
+account-language: Booking without preferred language
+account-language: Choose a language while signed in
+account-language: Event assigned
+account-language: Existing preferred language
+account-language: First sign-in through the directory
+account-language: Invitation to an account that never signed in
+account-language: Personal data
+account-language: Register
+account-language: Remembered session
 announcements-ui: Expired listed
 announcements-ui: German
 announcements-ui: Options for a new announcement
@@ -86,6 +98,7 @@ app-layout: Anonymous visitor
 app-layout: Anonymous visitor without registration
 app-layout: Booking until midnight
 app-layout: Booking with prices per hour and per day
+app-layout: Choice applies in another browser
 app-layout: Colour with low contrast
 app-layout: Create a role
 app-layout: Day price of a resource
@@ -95,6 +108,7 @@ app-layout: Errors keep the form
 app-layout: German unit
 app-layout: Home page heading
 app-layout: Invalid colour format
+app-layout: Language after signing out
 app-layout: Logo without tab icon
 app-layout: Missing logo file
 app-layout: No documents configured
@@ -103,6 +117,7 @@ app-layout: Opening hours until midnight
 app-layout: Own logo
 app-layout: Own primary colour
 app-layout: Own tab icon
+app-layout: Preferred language in another browser
 app-layout: Primary colour in emails
 app-layout: Resource list
 app-layout: Save a resource group
@@ -291,6 +306,7 @@ booking-emails: Delivery fails
 booking-emails: Email disabled
 booking-emails: Event saved
 booking-emails: German booking
+booking-emails: Preferred language wins
 booking-emails: Reminder switched off
 booking-emails: Reminder the day before
 booking-emails: Server was down at the reminder time
@@ -576,6 +592,7 @@ event-registration: Manager without the role
 event-registration: Missing prerequisite role
 event-registration: New user without permissions
 event-registration: Not allowed to register
+event-registration: Notice in the language of the responsible user
 event-registration: Paid at the desk
 event-registration: Paid, cancelled and registered again
 event-registration: Participant deleted

@@ -1,7 +1,9 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Slotter.Data;
 using Slotter.Email;
+using Slotter.Localization;
 
 namespace Slotter.Bookings;
 
@@ -22,6 +24,8 @@ public sealed class BookingReminderService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Emails to recipients without a preferred or stored culture have no request culture here; use the app's default instead of the server's.
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(LocalizationExtensions.DefaultCulture);
         using var timer = new PeriodicTimer(Interval, time);
         do
         {

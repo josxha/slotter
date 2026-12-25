@@ -340,6 +340,13 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
         Assert.Contains($"{SlotterDriver.TextIn("en", "WaitingList_Field_Position")}: {position}", mail.TextBody);
     }
 
+    [Given(@"^""(\w+)"" has no preferred language$")]
+    public async Task NoPreferredLanguage(string userName)
+    {
+        await UserAsync(userName);
+        await driver.SetPreferredCultureAsync(userName, null);
+    }
+
     [Given(@"^""(\w+)"" joined the waiting list with German UI$")]
     public async Task JoinedGerman(string userName)
     {

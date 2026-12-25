@@ -57,6 +57,21 @@ public sealed class AccountEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Sender_uses_the_preferred_culture_of_the_recipient_then_the_request()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en");
+        var (sender, sent) = Sender();
+        var ben = Ben;
+        ben.PreferredCulture = "de";
+
+        await sender.SendPasswordResetLinkAsync(ben, ben.Email!, "https://slotter.test/account/reset-password?code=a");
+        await sender.SendInvitationAsync(Ben, "ben@example.com", "https://slotter.test/account/set-password");
+
+        Assert.Equal(["Passwort für Slotter zurücksetzen", "Your Slotter account"], sent.Select(m => m.Subject));
+        Assert.Equal("en", CultureInfo.CurrentUICulture.Name);
+    }
+
+    [Fact]
     public void Values_are_encoded_in_html_only()
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");

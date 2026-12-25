@@ -64,6 +64,21 @@ public sealed class AnnouncementEmailTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Each_recipient_gets_the_email_in_their_language()
+    {
+        await InitAsync();
+        await PreferAsync(Jdoe, "en");
+        await PreferAsync(Anna, "de");
+
+        await InCultureAsync("de", () => SaveAsync(New(), new AnnouncementEmail()));
+
+        string Body(string user) => F.Emails.Sent.Single(m => m.To.User!.UserName == user).TextBody;
+        Assert.StartsWith("Hello John Doe,", Body("jdoe"));
+        Assert.StartsWith("Hallo Anna Berg,", Body("anna"));
+        Assert.StartsWith("Hallo", Body("ben"));
+    }
+
+    [Fact]
     public async Task Everyone_and_signed_in_reach_all_active_accounts_with_email()
     {
         await InitAsync();

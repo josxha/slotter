@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -267,6 +267,14 @@ public sealed class AddEventTemplatesUpgrade : IBackupUpgrade
 public sealed class AddCalendarFeedTokenUpgrade : IBackupUpgrade
 {
     public int FromVersion => 6;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 8 adds <c>AspNetUsers.PreferredCulture</c>; rows of version 7 restore without one, set at the next sign-in.</summary>
+public sealed class AddPreferredCultureUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 7;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

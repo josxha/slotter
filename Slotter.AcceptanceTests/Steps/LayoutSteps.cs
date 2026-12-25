@@ -128,6 +128,68 @@ public sealed class LayoutSteps(SlotterDriver driver)
     [Then(@"^`/resources` is shown in German$")]
     public async Task ResourcesInGerman() => await ShownInGermanAsync("/resources", "Res_List_Title");
 
+    // --- Language of signed-in users ---
+
+    [Given(@"^""(\w+)"" has the preferred language (English|German)$")]
+    public async Task PreferredLanguage(string userName, string language)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SetPreferredCultureAsync(userName, SlotterDriver.CultureOf(language));
+    }
+
+    /// <summary>Applies to the browser opened by the next step; English is the default.</summary>
+    [Given(@"^the UI language is English$")]
+    public void UiEnglish() => driver.Locale = "en-US";
+
+    /// <summary>The other browser is an HTTP client that signs in and chooses the language like the static language menu.</summary>
+    [Given(@"^""(\w+)"" chose ""Deutsch"" in the language selection in one browser$")]
+    public async Task ChoseGermanInOtherBrowser(string userName)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.AdministratorAsync();
+        using var browser = new AccountClient(driver);
+        Assert.True((await browser.SignInAsync(userName, SlotterDriver.Password)).SignedIn);
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, (await browser.GetAsync("/culture/set?culture=de&redirectUri=%2F")).StatusCode);
+    }
+
+    [When(@"^""(\w+)"" opens `/bookings` in another browser$")]
+    public async Task OpensBookingsInOtherBrowser(string userName)
+    {
+        await driver.SignInAsync(userName);
+        await driver.GotoAsync("/bookings");
+    }
+
+    [Then(@"^`/bookings` is shown in German$")]
+    public async Task BookingsInGerman() => await ShownInGermanAsync("/bookings", "MyBookings_Title");
+
+    [Given(@"^""(\w+)"" chose ""Deutsch"" in the language selection$")]
+    public async Task ChoseGerman(string userName)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/");
+        await page.Locator($".mud-appbar button[title='{driver.Text("Language_Switch")}']").ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem).Filter(new() { HasText = "Deutsch" }).ClickAsync();
+        await driver.ExpectGermanAsync();
+    }
+
+    [When(@"^""(\w+)"" logs out$")]
+    public async Task LogsOut(string userName)
+    {
+        var page = await driver.PageAsync();
+        await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
+        await page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") }).ClickAsync();
+        await Expect(page.Locator(".mud-appbar").GetByText(SlotterDriver.TextIn("de", "Nav_Login"), new() { Exact = true }).First).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the home page is shown in German$")]
+    public async Task HomeInGerman()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/$"));
+        await driver.ExpectGermanAsync();
+    }
+
     [When(@"^a visitor on the registration page chooses ""([^""]+)"" in the language selection$")]
     public async Task VisitorChoosesLanguage(string language)
     {

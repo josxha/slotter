@@ -153,7 +153,7 @@ Setup, update and backup: [Get started](../get-started/index.md).
 | Permissions | Policies per permission, roles hold permissions ([decision 014](decisions.md#014-role-based-access-control)). |
 | Concurrency | `WriteLock`, one `DbContext` per operation (see `AGENTS.md`). |
 | Time | Local wall-clock times in the configured time zone (`OpeningHours:TimeZone`). |
-| Localization | Shared resx files, culture from cookie or browser ([decision 007](decisions.md#007-localization-with-shared-resx-cookie-accept-language)). |
+| Localization | Shared resx files, culture from the account's preferred language, then cookie or browser ([decision 007](decisions.md#007-localization-with-shared-resx-cookie-accept-language)). |
 | Logging | Business events in the event log, diagnostics in the technical log ([decision 016](decisions.md#016-event-log-in-the-database-technical-log-as-rolling-file)). |
 | Personal data | Deletion participants and anonymization ([decision 034](decisions.md#034-anonymize-instead-of-delete-for-data-kept-for-statistics)). |
 | UI design | Theme in `SlotterTheme`, MudBlazor components; specs only state required distinctions ([decision 038](decisions.md#038-specs-state-intent-design-and-technology-live-elsewhere)). |
