@@ -65,7 +65,7 @@ public sealed class PreferredCultures(IDbContextFactory<ApplicationDbContext> db
     }
 
     private void Remember(string userId, string? culture) =>
-        cache.Set(CacheKey(userId), new Entry(culture), new MemoryCacheEntryOptions { SlidingExpiration = CacheLifetime });
+        cache.Set(CacheKey(userId), new Entry(culture), new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = CacheLifetime });
 
     /// <summary>Cache entry of an account; tests that change the column directly remove it.</summary>
     public static string CacheKey(string userId) => $"preferred-culture:{userId}";

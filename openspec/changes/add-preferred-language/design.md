@@ -17,7 +17,7 @@ Request localization uses `CookieRequestCultureProvider` (`.AspNetCore.Culture`,
 
 1. **Storage**: nullable `ApplicationUser.PreferredCulture` (max length 16, `[PersonalData]` so the personal data download includes it). Migration adds the column without backfill. Values outside `LocalizationExtensions.SupportedCultures` are treated as none.
 
-2. **Page culture**: new `PreferredCultureProvider`, first in `RequestCultureProviders`. For authenticated requests it returns the user's `PreferredCulture`, read by user id through a small cache (`IMemoryCache`, sliding expiration) that `/culture/set` invalidates. Alternative from the issue, a claim in the authentication cookie refreshed on change: rejected, because other browsers keep the old claim until the security stamp is revalidated (`IdentityRevalidatingAuthenticationStateProvider.Interval`), which breaks "from the next page load". A database read per request without cache was also possible; the cache avoids a query per Blazor/static request. Slotter runs as one instance, so local invalidation is enough.
+2. **Page culture**: new `PreferredCultureProvider`, first in `RequestCultureProviders`. For authenticated requests it returns the user's `PreferredCulture`, read by user id through a small cache (`IMemoryCache`, entries expire 10 minutes after they were read) that `/culture/set` invalidates. Alternative from the issue, a claim in the authentication cookie refreshed on change: rejected, because other browsers keep the old claim until the security stamp is revalidated (`IdentityRevalidatingAuthenticationStateProvider.Interval`), which breaks "from the next page load". A database read per request without cache was also possible; the cache avoids a query per Blazor/static request. Slotter runs as one instance, so local invalidation is enough.
 
 3. **`/culture/set`**: unchanged for visitors (writes the culture cookie). For signed-in users it additionally sets `PreferredCulture` through `UserManager` and invalidates the cache. The cookie is still written, so the browser keeps the last chosen language after signing out.
 
@@ -32,7 +32,7 @@ Request localization uses `CookieRequestCultureProvider` (`.AspNetCore.Culture`,
 ## Risks / Trade-offs
 
 - `/culture/set` is a GET that now changes account data; a cross-site link could change a signed-in user's language. Impact is low and reversible; the existing endpoint shape is kept so the static language menu keeps working without JavaScript.
-- Several instances behind a load balancer would serve a stale language for the cache lifetime. Accepted: sliding expiration bounds it.
+- Several instances behind a load balancer would serve a stale language for the cache lifetime. Accepted: the cache entry expires a fixed time after it was read from the database, which bounds it. The same bound applies to changes of the column outside `PreferredCultures`, e.g. a backup restore.
 - A language chosen on the sign-in page does not change an existing preferred language; after signing in the account language wins. This follows the issue; the user switches again if needed.
 
 ## Migration Plan

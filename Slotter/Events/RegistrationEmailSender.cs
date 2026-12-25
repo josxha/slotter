@@ -58,12 +58,12 @@ public sealed class RegistrationEmailSender(
         }
     }
 
-    /// <summary>Confirmation of joining the waiting list, with the position, in the entry's culture.</summary>
+    /// <summary>Confirmation of joining the waiting list, with the position.</summary>
     public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, int position, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.WaitingListJoined, ev, registration,
             () => [$"{localizer["WaitingList_Field_Position"]}: {position.ToString(CultureInfo.CurrentCulture)}"], ct);
 
-    /// <summary>Confirmation of a promotion in the entry's culture, and the registration notice to the responsible user.</summary>
+    /// <summary>Confirmation of a promotion, and the registration notice to the responsible user.</summary>
     public async Task SendPromotedAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
     {
         await SendToParticipantAsync(EmailTypes.WaitingListPromoted, ev, registration, null, ct);
@@ -71,7 +71,7 @@ public sealed class RegistrationEmailSender(
     }
 
     /// <summary>
-    /// To a user whose waiting-list entry ended, in the entry's culture: with <paramref name="reason"/> (event cancelled) or because
+    /// To a user whose waiting-list entry ended: with <paramref name="reason"/> (event cancelled) or because
     /// registration closed.
     /// </summary>
     public Task<bool> SendWaitingListEndedAsync(Event ev, EventRegistration registration, string? reason, CancellationToken ct = default) =>
@@ -94,7 +94,7 @@ public sealed class RegistrationEmailSender(
         }
     }
 
-    /// <summary>Reminder to the participant in the registration's culture.</summary>
+    /// <summary>Reminder to the participant.</summary>
     public Task<bool> SendReminderAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.EventReminder, ev, registration, null, ct);
 

@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Slotter.History;
-
 using Slotter.Localization;
 
 namespace Slotter.Bookings;
