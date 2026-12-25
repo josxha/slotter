@@ -51,12 +51,19 @@ After a booking is saved, the system SHALL send a confirmation email to the user
 - **THEN** the reminder is sent within one minute
 
 ### Requirement: Booking email language and links
-Confirmation and reminder SHALL be rendered in the UI language of the request that created the booking, stored with the booking, falling back to English. Links SHALL use the instance URL `App:PublicUrl`. Values inserted into the HTML body SHALL be HTML-encoded.
+Booking emails SHALL be rendered in the recipient's language (see account-language, "Email language"). A booking SHALL store the UI language of the request that created it, used for recipients without a preferred language, falling back to English. Links SHALL use the instance URL `App:PublicUrl`. Values inserted into the HTML body SHALL be HTML-encoded.
 
 #### Scenario: German booking
-- **GIVEN** "jdoe" books with German UI
+- **GIVEN** "jdoe" has no preferred language
+- **AND** "jdoe" books with German UI
 - **WHEN** the confirmation and later the reminder are sent
 - **THEN** both are in German
+
+#### Scenario: Preferred language wins
+- **GIVEN** "jdoe" has the preferred language English
+- **AND** "jdoe" books with German UI
+- **WHEN** the reminder is sent
+- **THEN** the reminder is English
 
 ### Requirement: No booking emails while email is disabled
 With `Email:Enabled` false, no confirmation or reminder SHALL be sent, and reminders that became due while disabled SHALL NOT be sent after enabling email.

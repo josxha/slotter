@@ -199,12 +199,19 @@ The system SHALL send a reminder to each registered participant with "send remin
 - **THEN** "jdoe" receives a reminder for the event
 
 ### Requirement: Registration email language and links
-The confirmation and the reminder SHALL be rendered in the stored language of the registration, falling back to English. Other registration emails SHALL be rendered in the UI language of the request that caused them, like the event emails. Links SHALL use `App:PublicUrl`.
+Registration emails SHALL be rendered in the recipient's language (see account-language, "Email language"). For participants without a preferred language, emails to them SHALL use the stored language of the registration, falling back to English. Links SHALL use `App:PublicUrl`.
 
 #### Scenario: German participant
-- **GIVEN** "jdoe" registered with German UI
+- **GIVEN** "jdoe" has no preferred language
+- **AND** "jdoe" registered with German UI
 - **WHEN** the reminder is sent
 - **THEN** the reminder is German
+
+#### Scenario: Notice in the language of the responsible user
+- **GIVEN** "assistant" is responsible for "Laser cutter introduction" and has the preferred language English
+- **AND** the UI language is German
+- **WHEN** "jdoe" registers
+- **THEN** the notice to "assistant" is English
 
 ### Requirement: Event log entries for registrations
 The system SHALL record "registration created", "registration cancelled" (own cancellation or removal, with acting user and reason) and "participant completed" with the participant, the event name and the period.
