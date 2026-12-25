@@ -36,8 +36,18 @@ public class ApplicationUser : IdentityUser
     [MaxLength(CalendarFeedTokenMaxLength)]
     public string? CalendarFeedToken { get; set; }
 
+    /// <summary>
+    /// UI language for pages while signed in and for emails to the account (one of <c>LocalizationExtensions.SupportedCultures</c>);
+    /// null until the account registers, signs in or chooses a language.
+    /// </summary>
+    [PersonalData]
+    [MaxLength(PreferredCultureMaxLength)]
+    public string? PreferredCulture { get; set; }
+
     /// <summary>Profile comes from an external directory or provider and is overwritten on sign-in; no local password.</summary>
     public bool HasExternalProfile => LoginMethod != LoginMethod.Password;
 
     public const int CalendarFeedTokenMaxLength = 64;
+
+    public const int PreferredCultureMaxLength = 16;
 }

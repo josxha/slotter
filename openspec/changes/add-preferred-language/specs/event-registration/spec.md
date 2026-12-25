@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Registration email language and links
-Registration emails SHALL be rendered in the recipient's language (see account-language, "Email language"). For participants without a preferred language, the confirmation and the reminder SHALL use the stored language of the registration, falling back to English. Links SHALL use `App:PublicUrl`.
+Registration emails SHALL be rendered in the recipient's language (see account-language, "Email language"). For participants without a preferred language, emails to them SHALL use the stored language of the registration, falling back to English. Links SHALL use `App:PublicUrl`.
 
 #### Scenario: German participant
 - **GIVEN** "jdoe" has no preferred language

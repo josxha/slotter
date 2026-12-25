@@ -133,6 +133,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();
+        services.AddScoped<Slotter.Localization.PreferredCultures>();
         services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
         services.AddScoped<Slotter.Statistics.UsageStatisticsService>();
         services.AddSingleton<BookingReminderService>();

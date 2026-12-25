@@ -7,12 +7,13 @@ using Slotter.BlockedTimes;
 using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
+using Slotter.Localization;
 using Slotter.Resources;
 
 namespace Slotter.Events;
 
 /// <summary>
-/// Emails to the responsible user of an event when another user assigns or cancels it. Rendered in the culture of the acting request;
+/// Emails to the responsible user of an event when another user assigns or cancels it. Rendered in the recipient's culture (<see cref="EmailCulture"/>);
 /// the link goes to the event, or to the bookings page for recipients without "manage events", based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
 /// </summary>
 public sealed class EventEmailSender(
@@ -41,6 +42,7 @@ public sealed class EventEmailSender(
         }
 
         var actor = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == actorId, ct);
+        using var culture = CultureScope.Use(EmailCulture.For(recipient));
         var to = EmailRecipient.For(recipient, recipient.Email);
         var period = BlockedTimeFormat.Period(ev.Start, ev.End, localizer);
         var lines = new List<string>

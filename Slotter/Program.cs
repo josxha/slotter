@@ -203,6 +203,7 @@ app.UseRequestLocalization();
 
 app.UseAntiforgery();
 app.UseMiddleware<AccountActivityMiddleware>();
+app.UseMiddleware<Slotter.Localization.PreferredCultureMiddleware>();
 app.UseMiddleware<AccountPageGateMiddleware>();
 
 app.MapStaticAssets();

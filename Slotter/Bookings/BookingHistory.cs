@@ -2,6 +2,8 @@ using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Slotter.History;
 
+using Slotter.Localization;
+
 namespace Slotter.Bookings;
 
 /// <summary>
@@ -18,41 +20,25 @@ public static class BookingHistory
     /// <summary>All fields of <paramref name="booking"/> (values and attributes sorted as displayed).</summary>
     public static Dictionary<string, List<string>> Snapshot(Booking booking, IStringLocalizer localizer)
     {
-        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        try
+        using var scope = CultureScope.Use(CultureInfo.GetCultureInfo(booking.Culture));
+        return new Dictionary<string, List<string>>
         {
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(booking.Culture);
-            return new Dictionary<string, List<string>>
-            {
-                [BookingFields.Interval] = FieldHistory.Interval(booking.Start, booking.End),
-                [BookingFields.Resource] = [BookingFormat.Resource(booking)],
-                [BookingFields.Note] = FieldHistory.Lines(booking.Note),
-                [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
-                    .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}")
-                    .Concat(BookingFieldRules.Lines(booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Booking), localizer))
-                    .ToList(),
-                [BookingFields.Reminder] = [booking.SendReminder ? "true" : "false"],
-            };
-        }
-        finally
-        {
-            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
-        }
+            [BookingFields.Interval] = FieldHistory.Interval(booking.Start, booking.End),
+            [BookingFields.Resource] = [BookingFormat.Resource(booking)],
+            [BookingFields.Note] = FieldHistory.Lines(booking.Note),
+            [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
+                .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}")
+                .Concat(BookingFieldRules.Lines(booking.FieldValues.Where(v => v.Phase == BookingFieldPhase.Booking), localizer))
+                .ToList(),
+            [BookingFields.Reminder] = [booking.SendReminder ? "true" : "false"],
+        };
     }
 
     /// <summary>Feedback answers as "Label: value" lines in the booking culture.</summary>
     public static List<string> FeedbackLines(Booking booking, IEnumerable<BookingFieldValue> values, IStringLocalizer localizer)
     {
-        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(booking.Culture);
-            return BookingFieldRules.Lines(values, localizer);
-        }
-        finally
-        {
-            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
-        }
+        using var scope = CultureScope.Use(CultureInfo.GetCultureInfo(booking.Culture));
+        return BookingFieldRules.Lines(values, localizer);
     }
 
     /// <summary>The fields whose lines differ, in <see cref="Fields"/> order.</summary>

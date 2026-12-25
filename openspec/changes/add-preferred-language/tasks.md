@@ -1,18 +1,18 @@
 ## 1. Data
 
-- [ ] 1.1 Add nullable `PreferredCulture` (`[PersonalData]`, max length) to `ApplicationUser` and an EF Core migration. Verify: full `dotnet test Slotter.Tests` (model change); personal data download test checks the field.
+- [x] 1.1 Add nullable `PreferredCulture` (`[PersonalData]`, max length) to `ApplicationUser` and an EF Core migration. Verify: full `dotnet test Slotter.Tests` (model change); `ProfilePageTests` checks the personal data download; backup format version 8 (`BackupFormatTests`).
 
 ## 2. Page language
 
-- [ ] 2.1 Add `PreferredCultureRequestCultureProvider` with cache and register it before the cookie provider. Verify: unit tests for signed-in with/without preferred culture, unsupported value, signed out.
-- [ ] 2.2 `/culture/set` stores the preferred culture for signed-in users, invalidates the cache and still writes the cookie. Verify: `SlotterWebFactory` tests for signed-in and anonymous requests.
-- [ ] 2.3 Set the preferred culture when null in `SlotterSignInManager.SignInWithClaimsAsync`, in registration and in `AccountActivity`. Verify: tests for password, LDAP and OIDC sign-in, registration, remembered session, existing value kept.
+- [x] 2.1 Add `PreferredCultureProvider` with cache and register it before the cookie provider. Verify: `PreferredCulturesTests`.
+- [x] 2.2 `/culture/set` stores the preferred culture for signed-in users, invalidates the cache and still writes the cookie. Verify: `PreferredCultureWebTests`.
+- [x] 2.3 Set the preferred culture when null in `SlotterSignInManager.SignInWithClaimsAsync`, in registration and in `PreferredCultureMiddleware`. Verify: `PreferredCulturesTests` (password and LDAP sign-in, existing value kept, middleware), `PreferredCultureWebTests` (sign-in, registration, remembered session).
 
 ## 3. Emails
 
-- [ ] 3.1 Add `EmailCulture` and `CultureScope`; use them in `BookingEmailSender`, `RegistrationEmailSender`, waiting-list emails and `BookingHistory`. Verify: existing sender tests plus preferred-language cases.
-- [ ] 3.2 Render `AccountEmailSender`, `EventEmailSender` emails in the recipient's culture. Verify: tests for password reset, invitation without preferred language, event assigned.
-- [ ] 3.3 Render announcements once per recipient culture. Verify: `AnnouncementEmailSender` test with English and German recipients.
+- [x] 3.1 Add `EmailCulture` and `CultureScope`; use them in `BookingEmailSender`, `RegistrationEmailSender` (incl. waiting-list emails) and `BookingHistory`. Verify: `BookingEmailTests`, `EventRegistrationServiceTests`, `PreferredCulturesTests` (fallback order).
+- [x] 3.2 Render `AccountEmailSender`, `EventEmailSender` emails in the recipient's culture. Verify: `AccountEmailTests`, `EventServiceTests`.
+- [x] 3.3 Render each announcement email in the recipient's culture. Verify: `AnnouncementEmailTests`.
 
 ## 4. Acceptance tests
 

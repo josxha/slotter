@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224173935_AddCalendarFeedToken";
+    public override string LastMigrationId => "20261225163626_AddPreferredCulture";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1089,6 +1089,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<string>("PreferredCulture")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<DateTime?>("PrivacyPolicyConfirmedAt")
                     .HasColumnType("timestamp without time zone");

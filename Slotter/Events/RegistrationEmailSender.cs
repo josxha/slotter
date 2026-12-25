@@ -13,8 +13,9 @@ using Slotter.Resources;
 namespace Slotter.Events;
 
 /// <summary>
-/// Registration and waiting-list emails. Confirmation, reminder and the waiting-list emails sent without a request of the user (joined,
-/// promoted, ended) are rendered in <see cref="EventRegistration.Culture"/>, the others in the culture of the acting request. Links go to the event page, based on <see cref="AppOptions.PublicUrl"/>. Failures are recorded by the email
+/// Registration and waiting-list emails, rendered in the recipient's culture (<see cref="EmailCulture"/>): emails to the participant fall
+/// back to <see cref="EventRegistration.Culture"/>, notices to the responsible user to the culture of the request. Links go to the event
+/// page, based on <see cref="AppOptions.PublicUrl"/>. Failures are recorded by the email
 /// service and ignored; nothing is rendered while email is disabled.
 /// </summary>
 public sealed class RegistrationEmailSender(
@@ -28,7 +29,7 @@ public sealed class RegistrationEmailSender(
     /// <summary>Confirmation to the participant and notice to the responsible user.</summary>
     public async Task SendRegisteredAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
     {
-        await SendInCultureAsync(EmailTypes.EventRegistered, ev, registration, null, ct);
+        await SendToParticipantAsync(EmailTypes.EventRegistered, ev, registration, null, ct);
         await SendNoticeAsync(EmailTypes.EventRegistrationNotice, ev, registration, ct);
     }
 
@@ -39,7 +40,7 @@ public sealed class RegistrationEmailSender(
     /// <summary>To a participant removed by a manager, with the reason if given.</summary>
     public Task SendRemovedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.EventRegistrationRemoved, ev, registration,
-            registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
+            () => registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
     /// <summary>To each participant and waiting user of a cancelled event, with the reason.</summary>
     public async Task SendCancelledAsync(Event ev, IEnumerable<EventRegistration> registrations, string reason, CancellationToken ct = default)
@@ -53,19 +54,19 @@ public sealed class RegistrationEmailSender(
             }
 
             await SendToParticipantAsync(EmailTypes.EventRegistrationEventCancelled, ev, registration,
-                [$"{localizer["Event_Field_CancellationReason"]}: {reason}"], ct);
+                () => [$"{localizer["Event_Field_CancellationReason"]}: {reason}"], ct);
         }
     }
 
     /// <summary>Confirmation of joining the waiting list, with the position, in the entry's culture.</summary>
     public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, int position, CancellationToken ct = default) =>
-        SendInCultureAsync(EmailTypes.WaitingListJoined, ev, registration,
+        SendToParticipantAsync(EmailTypes.WaitingListJoined, ev, registration,
             () => [$"{localizer["WaitingList_Field_Position"]}: {position.ToString(CultureInfo.CurrentCulture)}"], ct);
 
     /// <summary>Confirmation of a promotion in the entry's culture, and the registration notice to the responsible user.</summary>
     public async Task SendPromotedAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
     {
-        await SendInCultureAsync(EmailTypes.WaitingListPromoted, ev, registration, null, ct);
+        await SendToParticipantAsync(EmailTypes.WaitingListPromoted, ev, registration, null, ct);
         await SendNoticeAsync(EmailTypes.EventRegistrationNotice, ev, registration, ct);
     }
 
@@ -74,13 +75,13 @@ public sealed class RegistrationEmailSender(
     /// registration closed.
     /// </summary>
     public Task<bool> SendWaitingListEndedAsync(Event ev, EventRegistration registration, string? reason, CancellationToken ct = default) =>
-        SendInCultureAsync(EmailTypes.WaitingListEnded, ev, registration,
+        SendToParticipantAsync(EmailTypes.WaitingListEnded, ev, registration,
             () => [$"{localizer["Event_Field_CancellationReason"]}: {reason ?? localizer["WaitingList_Closed"].Value}"], ct);
 
     /// <summary>To a user removed from the waiting list by a manager, with the reason if given.</summary>
     public Task SendWaitingListRemovedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.WaitingListRemoved, ev, registration,
-            registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
+            () => registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
     /// <summary>To each participant of a moved event, with the old period.</summary>
     public async Task SendMovedAsync(Event ev, IEnumerable<EventRegistration> registrations, DateTime oldStart, DateTime oldEnd,
@@ -89,31 +90,16 @@ public sealed class RegistrationEmailSender(
         foreach (var registration in registrations)
         {
             await SendToParticipantAsync(EmailTypes.EventMoved, ev, registration,
-                [$"{localizer["Registration_Field_OldPeriod"]}: {BlockedTimeFormat.Period(oldStart, oldEnd, localizer)}"], ct);
+                () => [$"{localizer["Registration_Field_OldPeriod"]}: {BlockedTimeFormat.Period(oldStart, oldEnd, localizer)}"], ct);
         }
     }
 
     /// <summary>Reminder to the participant in the registration's culture.</summary>
     public Task<bool> SendReminderAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
-        SendInCultureAsync(EmailTypes.EventReminder, ev, registration, null, ct);
+        SendToParticipantAsync(EmailTypes.EventReminder, ev, registration, null, ct);
 
-    /// <param name="extra">Built after switching to the entry's culture, so its texts are localized in it.</param>
-    private async Task<bool> SendInCultureAsync(string type, Event ev, EventRegistration registration, Func<IReadOnlyList<string>>? extra,
-        CancellationToken ct)
-    {
-        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureOf(registration);
-            return await SendToParticipantAsync(type, ev, registration, extra?.Invoke() ?? [], ct);
-        }
-        finally
-        {
-            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
-        }
-    }
-
-    private async Task<bool> SendToParticipantAsync(string type, Event ev, EventRegistration registration, IReadOnlyList<string> extra,
+    /// <param name="extra">Built after switching to the recipient's culture, so its texts are localized in it.</param>
+    private async Task<bool> SendToParticipantAsync(string type, Event ev, EventRegistration registration, Func<IReadOnlyList<string>>? extra,
         CancellationToken ct)
     {
         if (!emailOptions.CurrentValue.Enabled)
@@ -128,6 +114,7 @@ public sealed class RegistrationEmailSender(
             return false;
         }
 
+        using var culture = CultureScope.Use(EmailCulture.For(recipient, registration.Culture));
         var lines = EventLines(ev);
         if (type is EmailTypes.EventRegistered or EmailTypes.EventReminder or EmailTypes.WaitingListPromoted)
         {
@@ -143,7 +130,7 @@ public sealed class RegistrationEmailSender(
             }
         }
 
-        lines.AddRange(extra);
+        lines.AddRange(extra?.Invoke() ?? []);
         return await SendAsync(type, ev, recipient, lines, ct);
     }
 
@@ -163,6 +150,7 @@ public sealed class RegistrationEmailSender(
         }
 
         var active = await db.EventRegistrations.CountAsync(r => r.EventId == ev.Id && r.Status == EventRegistrationStatus.Registered, ct);
+        using var culture = CultureScope.Use(EmailCulture.For(recipient));
         var lines = EventLines(ev);
         lines.Add($"{localizer["Registration_Field_Participant"]}: {EmailRecipient.For(participant, participant.Email ?? "").DisplayName ?? participant.UserName}");
         lines.Add(ev.Places is { } places
@@ -190,9 +178,4 @@ public sealed class RegistrationEmailSender(
         $"{localizer["Event_Field_Name"]}: {ev.Name}",
         $"{localizer["Event_Field_Period"]}: {BlockedTimeFormat.Period(ev.Start, ev.End, localizer)}",
     ];
-
-    private static CultureInfo CultureOf(EventRegistration registration) =>
-        LocalizationExtensions.SupportedCultures.Contains(registration.Culture)
-            ? CultureInfo.GetCultureInfo(registration.Culture)
-            : CultureInfo.GetCultureInfo(LocalizationExtensions.DefaultCulture);
 }

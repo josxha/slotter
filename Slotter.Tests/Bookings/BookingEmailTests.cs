@@ -155,6 +155,23 @@ public sealed class BookingEmailTests() : BookingTestBase
     }
 
     [Fact]
+    public async Task Preferred_culture_of_the_recipient_wins_over_the_booking_culture()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await PreferAsync(Jdoe, "en");
+
+        var id = await InCultureAsync("de", () => BookAsync(Assistant, Request(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser)));
+        F.Time.SetLocal(At(Monday, "13:00"));
+        Assert.Equal(1, await Reminders.SendDueAsync());
+
+        Assert.Equal("de", (await LoadAsync(id))!.Culture);
+        Assert.Equal([$"Booking confirmed: {English(At(Tuesday, "13:00"), At(Tuesday, "14:00"))}",
+            $"Reminder: booking {English(At(Tuesday, "13:00"), At(Tuesday, "14:00"))}"], F.Emails.Sent.Select(m => m.Subject));
+        Assert.Contains("Booked by: Sam Assistant (assistant)", F.Emails.Sent[0].TextBody);
+    }
+
+    [Fact]
     public async Task Reminder_the_day_before_once()
     {
         await InitAsync();
