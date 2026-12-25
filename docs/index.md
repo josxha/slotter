@@ -76,7 +76,7 @@ hide:
 
     ---
 
-    Plan introductions and workshops that book some resources and block others, and let users register.
+    Plan introductions and workshops that book some resources and block others, and let users register or join a waiting list.
 
     [Events](features/events.md)
 

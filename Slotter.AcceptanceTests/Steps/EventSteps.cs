@@ -70,6 +70,26 @@ public sealed class EventSteps(SlotterDriver driver)
         await driver.CreateEventAsync("Scheduled event", Laser, driver.Day(1, 13), driver.Day(1, 15));
     }
 
+    /// <summary>"Full workshop" with one place taken by "anna"; "waiting1" … wait.</summary>
+    [Given(@"^a full event tomorrow with (\d+) users on the waiting list$")]
+    public async Task FullWithWaiting(int waiting)
+    {
+        var id = await driver.CreateEventAsync(new EventInput("Full workshop", null, driver.Day(1, 13), driver.Day(1, 15), 1, null,
+            await driver.AdminIdAsync(), [], new EventRegistrationInput(true)));
+        await driver.CreateUserAsync("anna", [Permissions.BookResources], act: false);
+        await driver.RegisterAsync("anna", id);
+        for (var i = 1; i <= waiting; i++)
+        {
+            await driver.CreateUserAsync($"waiting{i}", [Permissions.BookResources], act: false);
+            await driver.JoinWaitingListAsync($"waiting{i}", id);
+        }
+    }
+
+    [Then(@"^the event shows (\d+) users on the waiting list$")]
+    public async Task ShowsWaiting(int waiting) =>
+        await Expect(Row(await driver.PageAsync(), "Full workshop").GetByTestId("waiting-count"))
+            .ToHaveTextAsync(driver.Text("WaitingList_Count", waiting));
+
     [When(@"^an authorized user opens the view ""Manage""$")]
     public async Task AuthorizedOpensManage()
     {

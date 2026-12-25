@@ -83,6 +83,13 @@ else
                         <th>@L["Event_Field_Places"]</th>
                         <td data-testid="free-places">@EventFormat.FreePlaces(info.FreePlaces, L)</td>
                     </tr>
+                    @if (info.Waiting > 0 || info.FreePlaces == 0)
+                    {
+                        <tr>
+                            <th>@L["WaitingList_Title"]</th>
+                            <td data-testid="waiting-count">@L["WaitingList_Count", info.Waiting]</td>
+                        </tr>
+                    }
                 }
                 <tr>
                     <th>@L["Event_Field_Fee"]</th>
@@ -151,6 +158,19 @@ else
                     </MudButton>
                 }
             }
+            else if (info.Own is { Status: EventRegistrationStatus.Waiting } waiting)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" data-testid="waiting">
+                    @L["WaitingList_YouAreWaiting", info.Position ?? 0, Clock.ToLocal(waiting.RegisteredAt).ToString("g")]
+                </MudAlert>
+                @if (info.CanLeaveWaitingList)
+                {
+                    <MudButton Class="mt-2" Variant="Variant.Outlined" Color="Color.Error" OnClick="LeaveWaitingListAsync" Disabled="busy"
+                               data-testid="leave-waiting-list">
+                        @L["WaitingList_Leave"]
+                    </MudButton>
+                }
+            }
             else
             {
                 @if (info.Own is { Status: EventRegistrationStatus.Cancelled } cancelled)
@@ -159,9 +179,20 @@ else
                         @(cancelled.CancellationReason is { } reason ? L["Registration_CancelledWithReason", reason] : L["Registration_CancelledInfo"])
                     </MudAlert>
                 }
-                @if (info.RegisterProblem is null)
+                @if (info.Own is { Status: EventRegistrationStatus.WaitingEnded } ended)
                 {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="waiting-ended">
+                        @(ended.CancellationReason is { } reason ? L["WaitingList_EndedWithReason", reason] : L["WaitingList_EndedInfo"])
+                    </MudAlert>
+                }
+                @if (info.RegisterProblem is null || info.JoinProblem is null)
+                {
+                    var join = info.RegisterProblem is not null;
                     <MudStack Spacing="2">
+                        @if (join)
+                        {
+                            <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"] @L["WaitingList_JoinHelp"]</MudText>
+                        }
                         <AttributeInputs Definitions="info.Questions" Values="answers" Errors="answerErrors" ShowErrors="true" Disabled="busy"/>
                         @if (BookingOptions.CurrentValue.ReminderLeadMinutes > 0)
                         {
@@ -171,21 +202,24 @@ else
                             </div>
                         }
                         <div>
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegisterAsync" Disabled="busy" data-testid="register">
-                                @L["Registration_Register"]
-                            </MudButton>
+                            @if (join)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => RegisterAsync(true)" Disabled="busy" data-testid="join-waiting-list">
+                                    @L["WaitingList_Join"]
+                                </MudButton>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => RegisterAsync(false)" Disabled="busy" data-testid="register">
+                                    @L["Registration_Register"]
+                                </MudButton>
+                            }
                         </div>
                     </MudStack>
                 }
                 else
                 {
                     <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"]</MudText>
-                    @if (info.RegisterProblem == RegistrationProblemCode.NoPlacesLeft)
-                    {
-                        <MudButton Class="mt-2" Variant="Variant.Filled" Color="Color.Primary" Disabled="true" data-testid="register">
-                            @L["Registration_Register"]
-                        </MudButton>
-                    }
                 }
             }
         </MudPaper>
@@ -193,6 +227,7 @@ else
         @if (info.CanManage)
         {
             <ParticipantList Page="info" OnChanged="ReloadAsync"/>
+            <WaitingList Page="info" OnChanged="ReloadAsync"/>
         }
 
         @if (history is not null)
@@ -253,17 +288,20 @@ else
         loaded = true;
     }
 
-    private async Task RegisterAsync()
+    private async Task RegisterAsync(bool waitingList)
     {
         busy = true;
         try
         {
-            var result = await Registrations.RegisterAsync((await AuthState).User, Id, answers, sendReminder);
+            var user = (await AuthState).User;
+            var result = waitingList
+                ? await Registrations.JoinWaitingListAsync(user, Id, answers, sendReminder)
+                : await Registrations.RegisterAsync(user, Id, answers, sendReminder);
             answerErrors = result.Problems.Where(p => p.Detail is not null)
                 .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p.Detail!))));
             if (result.Succeeded)
             {
-                Snackbar.Add(L["Registration_Registered"], Severity.Success);
+                Snackbar.Add(waitingList ? L["WaitingList_Joined"] : L["Registration_Registered"], Severity.Success);
             }
             else
             {
@@ -300,6 +338,29 @@ else
         {
             var result = await Registrations.CancelOwnAsync((await AuthState).User, Id);
             Snackbar.Add(result.Succeeded ? L["Registration_CancelledSnack"] : L[$"Registration_Problem_{result.Problems[0].Code}"],
+                result.Succeeded ? Severity.Success : Severity.Error);
+            await ReloadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task LeaveWaitingListAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["WaitingList_Leave"], L["WaitingList_Leave_Confirm", info!.Name],
+            yesText: L["WaitingList_Leave"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Registrations.LeaveWaitingListAsync((await AuthState).User, Id);
+            Snackbar.Add(result.Succeeded ? L["WaitingList_Left"] : L[$"Registration_Problem_{result.Problems[0].Code}"],
                 result.Succeeded ? Severity.Success : Severity.Error);
             await ReloadAsync();
         }

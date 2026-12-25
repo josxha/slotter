@@ -294,12 +294,13 @@ else
         if (firstRender && ViewParameter is null)
         {
             // Without a view in the URL: the view stored on this device, at first week on wide and day on narrow screens.
-            resolvedWeek = false;
+            // Set only once resolved: a parameter change during the call must not navigate to the day view.
+            var week = false;
             if (await ModuleAsync() is { } script)
             {
                 try
                 {
-                    resolvedWeek = await script.InvokeAsync<string>("preferredView", WideScreenPx) == "week";
+                    week = await script.InvokeAsync<string>("preferredView", WideScreenPx) == "week";
                 }
                 catch (Exception ex) when (IsScriptFailure(ex))
                 {
@@ -312,7 +313,8 @@ else
                 }
             }
 
-            Navigate(Shown, resolvedWeek.Value, SelectedGroups, SelectedResources);
+            resolvedWeek = week;
+            Navigate(Shown, week, SelectedGroups, SelectedResources);
             return;
         }
 

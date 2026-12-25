@@ -12,6 +12,12 @@ An event, such as an introduction or a workshop, takes resources for a period. R
 
 Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter.
 
+### Waiting list
+
+When an event with limited places is full, **Join waiting list** takes the place of **Register**. The event page shows your position. When a place becomes free, the first person on the list is registered automatically and gets an email. You can leave the list until the start; entries that are still waiting end when the event starts.
+
+![Event page with the own position on the waiting list](../images/screenshots/event-waiting-list.png){ .screenshot }
+
 ![Event page with registration form and participant list](../images/screenshots/event-page.png){ .screenshot }
 
 ## Create an event
@@ -38,7 +44,7 @@ Everyone who manages events sees all templates: select **New event** and pick a 
 
 ## Participants
 
-Organizers see all registrations with the answers. They mark fees as paid, mark participants as completed (which can grant a role) and remove registrations with a reason.
+Organizers see all registrations with the answers and the waiting list. They mark fees as paid, mark participants as completed (which can grant a role) and remove registrations and waiting-list entries with a reason. Adding places registers the next people from the waiting list.
 
 ## Change, cancel and delete
 
@@ -46,8 +52,8 @@ Changing an event updates its bookings and blocks and informs the participants o
 
 ## Emails
 
-Participants get emails on registration, removal, cancellation and changes of the period, and a reminder before the start. The responsible user is informed about new registrations and cancellations, sees the event on their home page and opens its bookings from the event page.
+Participants and people on the waiting list get emails on registration, removal, cancellation and changes of the period; participants also get a reminder before the start. The responsible user is informed about new registrations and cancellations, sees the event on their home page and opens its bookings from the event page.
 
 ## Rules
 
-[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).
+[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md), [event waiting list spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-waiting-list/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).

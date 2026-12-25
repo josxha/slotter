@@ -63,6 +63,9 @@ public static class EventTypes
         public const string RegistrationCreated = "RegistrationCreated";
         public const string RegistrationCancelled = "RegistrationCancelled";
         public const string ParticipantCompleted = "ParticipantCompleted";
+        public const string WaitingListJoined = "WaitingListJoined";
+        public const string WaitingListLeft = "WaitingListLeft";
+        public const string WaitingListPromoted = "WaitingListPromoted";
     }
 
     public static class Bookings

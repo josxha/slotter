@@ -23,7 +23,7 @@ Documentation: https://josxha.github.io/slotter/
 - Booking fields per resource or group, asked when booking or as feedback after the booking (e.g. a checklist of returned parts); staff complete bookings.
 - Booking calendar: one day of all resources with bookings, blocks and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
 - Blocks: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
-- Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy, templates for recurring events, and cancel with reason. Users register themselves, optionally restricted to roles and with questions; organizers mark payments and completion, which can grant a role.
+- Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy, templates for recurring events, and cancel with reason. Users register themselves, optionally restricted to roles and with questions, or join a waiting list when the event is full; organizers mark payments and completion, which can grant a role.
 - Home page with your bookings and events of the next 4 weeks and quick actions; visitors see upcoming open events.
 - Calendar subscription: a personal link that shows your bookings and events in a calendar app and follows their changes.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.

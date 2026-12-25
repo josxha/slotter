@@ -420,6 +420,15 @@ public sealed class SlotterDriver
         Check(result.Succeeded, $"register {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
     }
 
+    /// <summary>Puts <paramref name="userName"/> on the waiting list of event <paramref name="id"/> without answers.</summary>
+    public async Task JoinWaitingListAsync(string userName, int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
+            .JoinWaitingListAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+        Check(result.Succeeded, $"join waiting list {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
     /// <summary>Id of <see cref="AdminName"/>, created on first use.</summary>
     public async Task<string> AdminIdAsync()
     {

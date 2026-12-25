@@ -151,6 +151,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.Ma
 builder.Services.AddSingleton<Slotter.Backups.BackupScheduler>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.BackupScheduler>());
 builder.Services.AddHostedService<BookingReminderService>();
+builder.Services.AddHostedService<Slotter.Events.WaitingListService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();

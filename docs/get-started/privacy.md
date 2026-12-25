@@ -14,7 +14,7 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 | Events | Responsible user, creator, description, cancellation reason and acting user, change history | Organizing events | Data cleanup |
 | Calendar subscription | Secret link of the account; the feed behind it shows the account's bookings and events (resource or event name, time, link) to anyone with the link | Showing bookings and events in a calendar app | Reset or turned off by the user, or deletion of the account |
 | Event templates | Responsible user (optional) | Creating recurring events | Changing the template, or deletion of the account |
-| Event registrations | Participant, answers to the event's questions, status, fee, cancellation reason, completion and acting users, UI language for emails | Participation, billing, completion | Data cleanup, or deletion of the account |
+| Event registrations and waiting-list entries | Participant, time of registration or joining, answers to the event's questions, status, fee, cancellation or removal reason, completion and acting users, UI language for emails | Participation, order of the waiting list, billing, completion | Data cleanup, or deletion of the account (waiting-list entries are deleted) |
 | Payments | Status, time, acting user, provider of a booking or registration | Billing | Kept with their booking or registration; acting users are removed on anonymization |
 | Blocks | Reason, creator | Planning resource availability | Data cleanup |
 | Announcements | Title and text, audience, number of email recipients; no recipient list | Informing users | Deleted by an administrator |

@@ -563,6 +563,26 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     [Given(@"^""([^""]+)"" is restricted to ""([^""]+)"" and ""(\w+)"" neither holds it nor is registered$")]
     public Task NeitherHolds(string name, string role, string userName) => Restricted(name, role, userName);
 
+    [Given(@"^""(\w+)"" was on the waiting list of ""([^""]+)"" and no longer holds ""([^""]+)""$")]
+    public async Task FormerWaiting(string userName, string name, string role)
+    {
+        var roleId = await driver.CreateRoleAsync(role, []);
+        await EventAsync(await InputAsync(name, places: 1, registration: new EventRegistrationInput(true, EventRegistrationAccess.Roles, [roleId])));
+        await UserAsync("user1", Permissions.BookResources);
+        await UserAsync(userName, Permissions.BookResources);
+        await driver.AddToRoleAsync("user1", role);
+        await driver.AddToRoleAsync(userName, role);
+        await RegisteredAsync("user1");
+        var joined = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true));
+        Assert.True(joined.Succeeded, string.Join(", ", joined.Problems.Select(p => p.Code)));
+        Assert.True((await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.LeaveWaitingListAsync(driver.Principal(userName), _event!.Value))).Succeeded);
+        await using var db = await driver.DbAsync();
+        var userId = driver.User(userName).Id;
+        await db.UserRoles.Where(ur => ur.UserId == userId && ur.RoleId == roleId).ExecuteDeleteAsync();
+    }
+
     [Then(@"^""not found"" is shown$")]
     public void NotFound()
     {
