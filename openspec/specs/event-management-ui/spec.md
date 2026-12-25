@@ -33,7 +33,7 @@ The main navigation SHALL show "Events" as a top-level entry after "Bookings" to
 - **THEN** the main navigation shows "Events"
 
 ### Requirement: Event list
-For users with "Manage events" `/events` SHALL offer a second view "Manage" listing events with name, start, end, used and blocked resources with instances if not all, places, registered participants, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
+For users with "Manage events" `/events` SHALL offer a second view "Manage" listing events with name, start, end, used and blocked resources with instances if not all, places, registered participants, users on the waiting list, fee, responsible user and status. Filters: period "current and upcoming" (default, sorted by start ascending), "past" or "all" (sorted by start descending), and "show cancelled" (default off). Running events SHALL be marked.
 
 #### Scenario: Default filter
 - **GIVEN** an event that ended yesterday, a cancelled event tomorrow and a scheduled event tomorrow
@@ -44,6 +44,11 @@ For users with "Manage events" `/events` SHALL offer a second view "Manage" list
 - **GIVEN** the same events
 - **WHEN** the user turns on "show cancelled"
 - **THEN** both events tomorrow are listed and the cancelled one shows its reason
+
+#### Scenario: Waiting users in the list
+- **GIVEN** a full event tomorrow with 2 users on the waiting list
+- **WHEN** an authorized user opens the view "Manage"
+- **THEN** the event shows 2 users on the waiting list
 
 ### Requirement: Event form
 `/events/new` and `/events/{id}/edit` SHALL offer name, description, start and end date and time (to the minute), places, fee per participant, responsible user (search by name, user name or email), resource selections "Uses" and "Blocks" (multi-select, all resources of a group selectable, a resource in one or both) with instances per resource and selection ("all" or a number), and the registration settings (see event-registration-ui). Validation messages SHALL appear at the fields.
