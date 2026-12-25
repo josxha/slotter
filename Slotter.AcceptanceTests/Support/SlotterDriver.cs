@@ -294,6 +294,30 @@ public sealed class SlotterDriver
         Check((await users.UpdateAsync(user)).Succeeded, $"update {userName}");
     }
 
+    /// <summary>Sets or clears the preferred language of <paramref name="userName"/>, also in the app's cache.</summary>
+    public async Task SetPreferredCultureAsync(string userName, string? culture)
+    {
+        await UpdateUserAsync(userName, user => user.PreferredCulture = culture);
+        Server.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()
+            .Remove(Slotter.Localization.PreferredCultures.CacheKey(User(userName).Id));
+    }
+
+    /// <summary>The stored preferred language of the account with user name or email <paramref name="name"/> or <c>{name}@example.org</c>.</summary>
+    public async Task<string?> PreferredCultureAsync(string name)
+    {
+        await using var db = await DbAsync();
+        return await db.Users.Where(u => u.UserName == name || u.Email == name || u.Email == name + "@example.org")
+            .Select(u => u.PreferredCulture).SingleAsync();
+    }
+
+    /// <summary>Culture of a language as the specs name it: "English" or "German".</summary>
+    public static string CultureOf(string language) => language switch
+    {
+        "English" => "en",
+        "German" => "de",
+        _ => throw new ArgumentException($"Unknown language \"{language}\"."),
+    };
+
     /// <summary>Adds <paramref name="userName"/> to role <paramref name="role"/> created by <see cref="CreateRoleAsync"/>.</summary>
     public async Task AddToRoleAsync(string userName, string role)
     {

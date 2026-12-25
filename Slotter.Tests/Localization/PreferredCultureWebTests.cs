@@ -87,7 +87,7 @@ public sealed class PreferredCultureWebTests : IAsyncLifetime
         await SlotterWebFactory.SignInAsync(client, "jdoe");
         // As for accounts from before preferred languages, still signed in through "remember me".
         await SetStoredAsync("jdoe", null);
-        _factory.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove($"preferred-culture:{await IdAsync("jdoe")}");
+        _factory.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove(Slotter.Localization.PreferredCultures.CacheKey(await IdAsync("jdoe")));
 
         Assert.Equal("de", await LangAsync(client));
         Assert.Equal("de", await StoredAsync("jdoe"));

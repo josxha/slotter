@@ -17,7 +17,7 @@ public sealed class PreferredCultures(IDbContextFactory<ApplicationDbContext> db
     /// <summary>The supported preferred culture of the account, or null.</summary>
     public async Task<string?> GetAsync(string userId, CancellationToken ct = default)
     {
-        if (cache.TryGetValue(Key(userId), out Entry? entry) && entry is not null)
+        if (cache.TryGetValue(CacheKey(userId), out Entry? entry) && entry is not null)
         {
             return entry.Culture;
         }
@@ -60,14 +60,15 @@ public sealed class PreferredCultures(IDbContextFactory<ApplicationDbContext> db
         else
         {
             // Set meanwhile, or the account is gone: read again next time.
-            cache.Remove(Key(userId));
+            cache.Remove(CacheKey(userId));
         }
     }
 
     private void Remember(string userId, string? culture) =>
-        cache.Set(Key(userId), new Entry(culture), new MemoryCacheEntryOptions { SlidingExpiration = CacheLifetime });
+        cache.Set(CacheKey(userId), new Entry(culture), new MemoryCacheEntryOptions { SlidingExpiration = CacheLifetime });
 
-    private static string Key(string userId) => $"preferred-culture:{userId}";
+    /// <summary>Cache entry of an account; tests that change the column directly remove it.</summary>
+    public static string CacheKey(string userId) => $"preferred-culture:{userId}";
 
     private sealed record Entry(string? Culture);
 }

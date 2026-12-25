@@ -223,6 +223,26 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
 
     // --- Language ---
 
+    [Given(@"^""(\w+)"" has no preferred language$")]
+    public async Task NoPreferredLanguage(string userName)
+    {
+        await UserAsync(userName);
+        await driver.SetPreferredCultureAsync(userName, null);
+    }
+
+    [Given(@"^""(\w+)"" has the preferred language (English|German)$")]
+    public async Task PreferredLanguage(string userName, string language)
+    {
+        await UserAsync(userName);
+        await driver.SetPreferredCultureAsync(userName, SlotterDriver.CultureOf(language));
+    }
+
+    [When(@"^the reminder is sent$")]
+    public Task ReminderSent() => RemindAtAsync(driver.Day(0, 13));
+
+    [Then(@"^the reminder is (English|German)$")]
+    public void ReminderIn(string language) => EmailLanguage.Expect(Assert.Single(Reminders()), language);
+
     [Given(@"^""(\w+)"" books with German UI$")]
     public async Task BooksGerman(string userName)
     {

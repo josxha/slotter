@@ -16,8 +16,8 @@
 
 ## 4. Acceptance tests
 
-- [ ] 4.1 Bind the new and changed scenarios of `account-language`, `app-layout`, `account-emails`, `booking-emails`, `event-registration` and `event-waiting-list` and list them in `covered-scenarios.txt`; update bindings of reworded steps. Verify: run these scenarios locally.
+- [x] 4.1 Bind the new and changed scenarios of `account-language`, `app-layout`, `account-emails`, `booking-emails`, `event-registration` and `event-waiting-list` and list them in `covered-scenarios.txt`; update bindings of reworded steps. Verify: run these scenarios locally.
 
 ## 5. Documentation
 
-- [ ] 5.1 Describe the account language in the user documentation (section "Language" in `docs/features/index.md`) and add the column to the data inventory in `docs/get-started/privacy.md`. Verify: `zensical build --strict`.
+- [x] 5.1 Describe the account language in the user documentation (section "Language" in `docs/features/index.md`) and add the column to the data inventory in `docs/get-started/privacy.md`. Verify: `zensical build --strict`.
