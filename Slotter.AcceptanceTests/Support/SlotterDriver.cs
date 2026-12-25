@@ -620,7 +620,10 @@ public sealed class SlotterDriver
         SignedIn = userName;
     }
 
-    /// <summary>Opens a new browser context in <paramref name="locale"/> and signs the same user in again.</summary>
+    /// <summary>
+    /// Opens a new browser context in <paramref name="locale"/> and signs the same user in again. The account's preferred language
+    /// wins over the browser's, so it is set to the locale's language as well.
+    /// </summary>
     public async Task SwitchLocaleAsync(string locale)
     {
         var user = SignedIn;
@@ -635,6 +638,7 @@ public sealed class SlotterDriver
         Locale = locale;
         if (user is not null)
         {
+            await SetPreferredCultureAsync(user, new System.Globalization.CultureInfo(locale).TwoLetterISOLanguageName);
             await SignInAsync(user);
         }
     }
