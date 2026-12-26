@@ -44,7 +44,8 @@ public sealed class BookingCalendarScriptTests : PageTestContext
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, script.Invocations["attach"].Count));
+        // At least: the render can be followed by another one when the reload of the shown days completes.
+        page.WaitForAssertion(() => Assert.True(script.Invocations["attach"].Count >= 2));
     }
 
     [Fact]
@@ -84,7 +85,8 @@ public sealed class BookingCalendarScriptTests : PageTestContext
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, script.Invocations["attach"].Count));
+        // At least: the render can be followed by another one when the reload of the shown days completes.
+        page.WaitForAssertion(() => Assert.True(script.Invocations["attach"].Count >= 2));
     }
 
     [Fact]
@@ -129,7 +131,8 @@ public sealed class BookingCalendarScriptTests : PageTestContext
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, js.Imports));
+        // At least: the render can be followed by another one when the reload of the shown days completes.
+        page.WaitForAssertion(() => Assert.True(js.Imports >= 2));
     }
 
     [Fact]
