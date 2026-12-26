@@ -52,6 +52,8 @@ public static partial class QueryCache
 
         // An invalid value fails at startup (ValidateOnStart); clamp so registration itself does not throw before that.
         var lifetime = TimeSpan.FromMinutes(Math.Max(1, options.ExpirationMinutes));
+        // Before AddEFSecondLevelCache, which only adds its own lock provider if none is registered.
+        services.AddSingleton<ILockProvider, QueryCacheLockProvider>();
         services.AddEFSecondLevelCache(o =>
         {
             o.UseMemoryCacheProvider(CacheExpirationMode.Absolute, lifetime)

@@ -1,0 +1,26 @@
+using EFCoreSecondLevelCacheInterceptor;
+using Microsoft.Extensions.Options;
+
+namespace Slotter.Data;
+
+/// <summary>
+/// The query cache's <see cref="LockProvider"/>, except that disposing it does nothing. Its <c>Dispose</c> (AsyncKeyedLock 8.1.7)
+/// enumerates the lock pool without taking the pool's lock, so a query that releases a lock while the app stops makes it throw
+/// "Collection was modified", and a lock that is still held would be released on a disposed semaphore. The provider lives as long
+/// as the app, and its semaphores are only awaited asynchronously, so they hold no wait handle that needs disposing.
+/// </summary>
+internal sealed class QueryCacheLockProvider(IOptions<EFCoreSecondLevelCacheSettings> settings) : ILockProvider
+{
+    private readonly LockProvider _inner = new(settings);
+
+    public Task<T> ExecuteWithLockAsync<T>(string lockKey, Func<CancellationToken, Task<T>> func, CancellationToken cancellationToken = default) =>
+        _inner.ExecuteWithLockAsync(lockKey, func, cancellationToken);
+
+    public T ExecuteWithLock<T>(string lockKey, Func<T> func, CancellationToken cancellationToken = default) =>
+        _inner.ExecuteWithLock(lockKey, func, cancellationToken);
+
+    public void Dispose()
+    {
+        // See the class summary: the pool is left to the garbage collector.
+    }
+}
