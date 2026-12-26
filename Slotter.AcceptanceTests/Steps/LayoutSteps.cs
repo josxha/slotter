@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -7,6 +8,7 @@ using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.OpeningHours;
+using Slotter.Users;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -275,23 +277,45 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(messages).ToHaveTextAsync(driver.Text("Res_Deleted", "Old machines"));
     }
 
-    [Given(@"^a user scrolled to the end of the form at `/resources/new`$")]
-    public async Task ScrolledToEnd()
+    /// <summary>
+    /// A low window, scrolled to the account actions below the form: the page area below the title is out of view, so only the
+    /// app's scrolling brings an error there into view.
+    /// </summary>
+    [Given(@"^a user scrolled to the account actions on the page of ""(\w+)""$")]
+    public async Task ScrolledToAccountActions(string userName)
     {
-        var page = await OpenAsAuthorizedAsync("/resources/new");
-        await page.Keyboard.PressAsync("End");
-        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ScrollIntoViewIfNeededAsync();
+        await driver.CreateUserAsync(userName, [], act: false);
+        var page = await OpenAsAuthorizedAsync($"/users/{driver.User(userName).Id}");
+        await page.SetViewportSizeAsync(1280, 500);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ScrollIntoViewIfNeededAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 4 })).Not.ToBeInViewportAsync();
     }
 
-    [When(@"^the user saves the resource without name$")]
-    public async Task SavesWithoutName() =>
-        await (await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ClickAsync();
+    [Given(@"^""(\w+)"" was deleted in the meantime$")]
+    public async Task DeletedInTheMeantime(string userName)
+    {
+        var admin = await driver.AdminAsync();
+        using var scope = driver.Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(admin, driver.User(userName).Id, false);
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>On the page that is open, without opening it again, so the scroll position stays.</summary>
+    [When(@"^the user deactivates ""(\w+)"" and confirms$")]
+    public async Task Deactivates(string userName)
+    {
+        var page = await driver.PageAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+    }
 
     [Then(@"^the error message is in view$")]
     public async Task ErrorInView()
     {
-        var message = SlotterDriver.StatusMessages(await driver.PageAsync()).Filter(new() { HasText = driver.Text("Res_Form_HasErrors") });
-        await Expect(message).ToBeInViewportAsync();
+        var error = SlotterDriver.StatusMessages(await driver.PageAsync()).Filter(new() { HasText = driver.Text("User_Err_NotFound") });
+        await Expect(error).ToBeInViewportAsync();
     }
 
     [Given(@"^a schedule open Friday (\d\d:\d\d) until the end of the day$")]

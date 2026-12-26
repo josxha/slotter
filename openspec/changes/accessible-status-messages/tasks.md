@@ -18,7 +18,7 @@
 ## 3. Acceptance tests
 
 - [x] 3.1 Update the steps that locate `.mud-snackbar` in `BlockedTimeSteps`, `BookingUiSteps` and `CalendarUiSteps` to the status area; run their scenarios.
-- [x] 3.2 Bind the new `app-layout` scenarios in `LayoutSteps` (message stays, dismiss, another page, announced at once with focus on the save button, announced without interrupting, success replaces an error, error in view at the end of a long form); add them to `covered-scenarios.txt`; run them with `--filter "FeatureTitle=app-layout"`.
+- [x] 3.2 Bind the new `app-layout` scenarios in `LayoutSteps` (message stays, dismiss, another page, announced at once with focus on the save button, announced without interrupting, success replaces an error, error in view when it appears above the view); add them to `covered-scenarios.txt`; run them with `--filter "FeatureTitle=app-layout"`.
 - [x] 3.3 Run `openspec validate --all --strict`.
 
 ## 4. Docs

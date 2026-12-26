@@ -76,8 +76,8 @@ app-layout: Create a role
 app-layout: Day price of a resource
 app-layout: Default name
 app-layout: Dismiss a message
+app-layout: Error above the view
 app-layout: Error announced at once
-app-layout: Error at the end of a long form
 app-layout: Errors keep the form
 app-layout: German unit
 app-layout: Message stays

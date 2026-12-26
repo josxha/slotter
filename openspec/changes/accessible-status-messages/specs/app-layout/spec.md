@@ -43,7 +43,8 @@ The status messages of an action SHALL replace those of the previous action on t
 ### Requirement: Status messages in view
 An error or warning message SHALL be in view when it appears. A success message SHALL NOT change the scroll position.
 
-#### Scenario: Error at the end of a long form
-- **GIVEN** a user scrolled to the end of the form at `/resources/new`
-- **WHEN** the user saves the resource without name
+#### Scenario: Error above the view
+- **GIVEN** a user scrolled to the account actions on the page of "ben"
+- **AND** "ben" was deleted in the meantime
+- **WHEN** the user deactivates "ben" and confirms
 - **THEN** the error message is in view
