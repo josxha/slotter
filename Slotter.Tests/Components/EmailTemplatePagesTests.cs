@@ -101,7 +101,7 @@ public sealed class EmailTemplatePagesTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Equal("Customized", State(page)));
-        Assert.Contains("Template saved.", Snackbars());
+        Assert.Contains("Template saved.", StatusMessages());
         var stored = Assert.Single(await StoredAsync());
         Assert.Equal((EmailTypes.BookingReminder, "en", "See you soon"), (stored.Type, stored.Culture, stored.Subject));
         Assert.Contains(page.FindAll("button"), b => b.TextContent.Trim() == "Reset to default");
@@ -116,7 +116,7 @@ public sealed class EmailTemplatePagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Contains("Enter a value.", page.Markup);
         Assert.Contains("{Unknown} is not a placeholder of this email.", page.Markup);
         Assert.Contains("{Code} is required.", page.Markup);
@@ -153,7 +153,7 @@ public sealed class EmailTemplatePagesTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Equal("Default", State(page)));
         Assert.Equal("Your {ProductName} account", Field(page, "Subject").GetAttribute("value"));
-        Assert.Contains("Template reset to the default.", Snackbars());
+        Assert.Contains("Template reset to the default.", StatusMessages());
         Assert.Empty(await StoredAsync());
     }
 

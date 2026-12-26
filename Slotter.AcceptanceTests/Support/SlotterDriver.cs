@@ -507,6 +507,10 @@ public sealed class SlotterDriver
     /// <summary>The panel that lists bookings in conflict with a blocked time or an event.</summary>
     public static ILocator Conflicts(IPage page) => page.GetByTestId("conflicts");
 
+    /// <summary>The status messages shown on the page; with <paramref name="area"/> only those of that area (e.g. "calendar").</summary>
+    public static ILocator StatusMessages(IPage page, string? area = null) =>
+        page.Locator(area is null ? "[data-testid='status-area'] .mud-alert" : $"[data-testid='status-area'][data-area='{area}'] .mud-alert");
+
     /// <summary>Saves <paramref name="announcement"/> as the administrator.</summary>
     public async Task<int> CreateAnnouncementAsync(Slotter.Announcements.Announcement announcement)
     {

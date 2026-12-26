@@ -79,14 +79,14 @@ public sealed class BlockedTimeListPageTests : PageTestContext
         page.WaitForElement("tbody tr");
 
         await ClickAsync(page, "End now");
-        Assert.Contains("Block ended.", Snackbars());
+        Assert.Contains("Block ended.", StatusMessages());
 
         var delete = page.InvokeAsync(() => page.FindAll("tbody tr").Single(r => r.TextContent.Contains("Toner"))
             .QuerySelector("button[aria-label='Delete']")!.ClickAsync(new()));
         await AnswerDialogAsync("Delete");
         await delete;
 
-        Assert.Contains("Block deleted.", Snackbars());
+        Assert.Contains("Block deleted.", StatusMessages());
         Assert.False(await DbAsync(db => db.BlockedTimes.AnyAsync(b => b.Reason == "Toner")));
     }
 }

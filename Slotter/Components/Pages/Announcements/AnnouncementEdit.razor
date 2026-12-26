@@ -2,7 +2,7 @@
 @page "/announcements/{Id:int}"
 @inject AnnouncementService Service
 @inject AnnouncementEmailSender EmailSender
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject Slotter.Bookings.LocalClock Clock
 
@@ -14,6 +14,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -96,6 +97,7 @@ else if (model is not null)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Ann_Form_Save"]</MudButton>
             <MudButton Href="announcements">@L["Ann_Form_Back"]</MudButton>
@@ -167,11 +169,11 @@ else if (model is not null)
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {
-                Snackbar.Add(L["Ann_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Ann_Form_HasErrors"]));
                 return;
             }
 
-            Snackbar.Add(L["Ann_Form_Saved"], Severity.Success);
+            Status.ShowOnNextPage(StatusMessage.Success(L["Ann_Form_Saved"]));
             Navigation.NavigateTo("announcements");
         }
         finally

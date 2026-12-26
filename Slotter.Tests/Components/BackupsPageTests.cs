@@ -68,7 +68,7 @@ public sealed class BackupsPageTests : PageTestContext
         var backup = Assert.Single(await ListAsync());
         Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Bookings], backup.Sections);
         Assert.True(backup.WithoutSecrets);
-        Assert.Contains("Backup created", Snackbars());
+        Assert.Contains("Backup created", StatusMessages());
         page.WaitForAssertion(() => Assert.Contains("One-time", page.Find("[data-testid='kind']").TextContent));
         Assert.Contains("without passwords", page.Find("[data-testid='backup-list']").TextContent);
     }
@@ -93,7 +93,7 @@ public sealed class BackupsPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.Equal("Weekly on Sunday at 03:00, keep 3, delete after 30 days",
             page.Find("[data-testid='schedule-summary']").TextContent.Trim()));
         Assert.Contains(BackupText.DateTime(Monday.AddDays(6).AddHours(3), weekday: true), page.Find("[data-testid='next-run']").TextContent);
-        Assert.Contains("Schedule saved", Snackbars());
+        Assert.Contains("Schedule saved", StatusMessages());
     }
 
     [Fact]
@@ -215,8 +215,8 @@ public sealed class BackupsPageTests : PageTestContext
         File.Delete(PathOf(backup));
         await AnswerDialogAsync("Delete");
         await delete;
-        page.WaitForAssertion(() => Assert.NotEmpty(Snackbars()));
-        Assert.DoesNotContain("Backup deleted", Snackbars());
+        page.WaitForAssertion(() => Assert.NotEmpty(StatusMessages()));
+        Assert.DoesNotContain("Backup deleted", StatusMessages());
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public sealed class BackupsPageTests : PageTestContext
         await AnswerDialogAsync("Restore");
         await restore;
 
-        page.WaitForAssertion(() => Assert.NotEmpty(Snackbars()));
+        page.WaitForAssertion(() => Assert.NotEmpty(StatusMessages()));
         Assert.Empty(page.FindAll("[data-testid='restore-outcome']"));
         Assert.Equal(3, await InstancesAsync());
     }

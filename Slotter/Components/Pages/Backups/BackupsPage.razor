@@ -3,11 +3,12 @@
 @inject BackupService Service
 @inject Slotter.Bookings.LocalClock Clock
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["Backups_Title"]"/>
 
 <MudText Typo="Typo.h4" Class="mb-2">@L["Backups_Title"]</MudText>
+<StatusArea/>
 <MudText Class="mb-4">@L["Backups_Intro"]</MudText>
 
 @if (schedule is not null)
@@ -128,7 +129,7 @@
     private string Time(BackupInfo backup) => BackupText.DateTime(Clock.ToLocal(backup.CreatedAt));
 
     private void Fail<T>(BackupResult<T> result) =>
-        Snackbar.Add(BackupText.Problem(L, result.Problem!.Value, result.Message, Service.MaxUploadBytes), Severity.Error);
+        Status.Show(StatusMessages.PageArea, StatusMessage.Error(BackupText.Problem(L, result.Problem!.Value, result.Message, Service.MaxUploadBytes)));
 
     private async Task CreateAsync()
     {
@@ -144,7 +145,7 @@
             var result = await Service.CreateAsync((await AuthState).User, choice.Sections, choice.WithoutSecrets);
             if (result.Succeeded)
             {
-                Snackbar.Add(L["Backups_Created"], Severity.Success);
+                Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Backups_Created"]));
                 await LoadAsync();
             }
             else
@@ -165,7 +166,7 @@
         if (await dialog.Result is { Canceled: false, Data: BackupSchedule saved })
         {
             schedule = saved;
-            Snackbar.Add(L["Backups_ScheduleSaved"], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Backups_ScheduleSaved"]));
             await LoadAsync();
         }
     }
@@ -186,7 +187,7 @@
         var result = await Service.DeleteAsync((await AuthState).User, backup.FileName);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Backups_Deleted"], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Backups_Deleted"]));
         }
         else
         {

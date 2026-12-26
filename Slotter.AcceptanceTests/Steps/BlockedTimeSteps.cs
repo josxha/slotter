@@ -140,7 +140,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     public async Task CancelledAndGone(string userName)
     {
         var page = await driver.PageAsync();
-        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("Booking_Cancelled"));
+        await Expect(SlotterDriver.StatusMessages(page)).ToContainTextAsync(driver.Text("Booking_Cancelled"));
         await Expect(SlotterDriver.Conflicts(page)).ToHaveCountAsync(0);
         page = await driver.GotoAsync($"/bookings/{_bookingId}");
         await Expect(page.GetByText(userName).First).ToBeVisibleAsync();
@@ -161,7 +161,7 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/blocks/\\d+$"));
-        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("Blocked_SavedConflict"));
+        await Expect(SlotterDriver.StatusMessages(page)).ToContainTextAsync(driver.Text("Blocked_SavedConflict"));
         Assert.Equal(message, SlotterDriver.TextIn("en", "Blocked_SavedConflict"));
         var rows = SlotterDriver.Conflicts(page).Locator("tbody tr");
         await Expect(rows).ToHaveCountAsync(1);

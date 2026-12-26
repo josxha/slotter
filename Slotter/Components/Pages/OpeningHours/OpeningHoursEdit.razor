@@ -2,7 +2,7 @@
 @page "/opening-hours/{Id:int}"
 @inject OpeningHoursService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 
 <AppPageTitle Title="@Title"/>
@@ -13,6 +13,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -147,6 +148,7 @@ else if (form is not null)
             <MudAlert Severity="Severity.Error">@message</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["OH_Form_Save"]</MudButton>
             <MudButton Href="opening-hours">@L["OH_Form_Back"]</MudButton>
@@ -238,7 +240,7 @@ else if (form is not null)
             errors = form!.IncompleteWindows();
             if (errors.Count > 0)
             {
-                Snackbar.Add(L["OH_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["OH_Form_HasErrors"]));
                 return;
             }
 
@@ -248,16 +250,18 @@ else if (form is not null)
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {
-                Snackbar.Add(L["OH_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["OH_Form_HasErrors"]));
                 return;
             }
 
-            Snackbar.Add(L["OH_Form_Saved"], Severity.Success);
-            // Hints do not block saving; the list has no fields to show them at, so they follow as warnings.
+            // Hints do not block saving; the list has no fields to show them at, so they follow as a warning.
+            List<StatusMessage> messages = [StatusMessage.Success(L["OH_Form_Saved"])];
             if (result.Hints.Count > 0)
             {
-                Snackbar.Add(string.Join(" ", result.Hints.Select(h => OpeningHoursText.Issue(h, L))), Severity.Warning);
+                messages.Add(StatusMessage.Warning(string.Join(" ", result.Hints.Select(h => OpeningHoursText.Issue(h, L)))));
             }
+
+            Status.ShowOnNextPage(messages);
 
             Navigation.NavigateTo("opening-hours");
         }
