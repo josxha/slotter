@@ -14,7 +14,7 @@ public sealed class QueryCacheLockProviderTests
     });
 
     [Fact]
-    public void Query_cache_uses_it()
+    public void Query_cache_resolves_QueryCacheLockProvider()
     {
         using var f = new AccessControlFixture();
 
@@ -24,7 +24,7 @@ public sealed class QueryCacheLockProviderTests
     [Fact]
     public async Task Dispose_while_locks_are_released_does_not_throw()
     {
-        // The library's provider threw in about one of six rounds.
+        // The library's provider threw in about one of six rounds; 50 rounds catch a return to it with near certainty.
         for (var round = 0; round < 50; round++)
         {
             var provider = new QueryCacheLockProvider(Settings);
