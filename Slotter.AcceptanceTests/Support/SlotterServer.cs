@@ -2,6 +2,8 @@ using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Components.Server;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Email;
@@ -67,6 +69,13 @@ public sealed class SlotterServer : SlotterWebFactory
         }
     }
 
+    /// <summary>
+    /// Waits until the account emails that pages queue after their response (<see cref="BackgroundEmailQueue"/>) are sent or have
+    /// failed, so that their effects (sent messages, failure events) can be checked. Reading <see cref="Emails"/> waits by itself.
+    /// </summary>
+    public Task QueuedEmailsSentAsync() =>
+        Services.GetRequiredService<BackgroundEmailQueue>().WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
     /// <summary>Emails the app sent; set <see cref="FakeEmailService.Succeed"/> to false to let sending fail.</summary>
     public FakeEmailService Emails { get; } = new(new EmailOptions { Enabled = true });
 
@@ -83,6 +92,96 @@ public sealed class SlotterServer : SlotterWebFactory
     {
         public Task OnDeletingAsync(Slotter.Data.ApplicationDbContext db, Slotter.Data.ApplicationUser user, bool deleteOwnedData, CancellationToken ct) =>
             user.UserName == server.FailDeletionOf ? throw new InvalidOperationException("Test failure of a deletion participant.") : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Waits until the circuits of closed browser contexts are disposed, then stops the app. A circuit that is still running (e.g. a
+    /// calendar refresh) while the app's services are disposed can make their disposal throw.
+    /// </summary>
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _circuits.WhenNoneAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        catch (TimeoutException)
+        {
+            // Stop anyway; a failed disposal then names the leftover work.
+        }
+
+        await base.DisposeAsync();
+    }
+
+    private readonly CircuitTracker _circuits = new();
+
+    /// <summary>Counts the circuits whose services are not yet disposed.</summary>
+    private sealed class CircuitTracker
+    {
+        private readonly Lock _lock = new();
+        private int _open;
+        private TaskCompletionSource _none = Completed();
+
+        public Task WhenNoneAsync()
+        {
+            lock (_lock)
+            {
+                return _none.Task;
+            }
+        }
+
+        private void Opened()
+        {
+            lock (_lock)
+            {
+                if (_open++ == 0)
+                {
+                    _none = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+            }
+        }
+
+        private void Closed()
+        {
+            lock (_lock)
+            {
+                if (--_open == 0)
+                {
+                    _none.TrySetResult();
+                }
+            }
+        }
+
+        private static TaskCompletionSource Completed()
+        {
+            var none = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            none.SetResult();
+            return none;
+        }
+
+        /// <summary>
+        /// One per circuit, from the circuit's scope: disposed with the scope, after the circuit's components, so a closed circuit
+        /// counts only once nothing of it runs anymore.
+        /// </summary>
+        public sealed class Handler(CircuitTracker tracker) : CircuitHandler, IDisposable
+        {
+            private bool _opened;
+
+            public override Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
+            {
+                _opened = true;
+                tracker.Opened();
+                return Task.CompletedTask;
+            }
+
+            public void Dispose()
+            {
+                if (_opened)
+                {
+                    _opened = false;
+                    tracker.Closed();
+                }
+            }
+        }
     }
 
     private static Dictionary<string, string> Settings(IReadOnlyDictionary<string, string> settings)
@@ -120,6 +219,10 @@ public sealed class SlotterServer : SlotterWebFactory
                 services.AddSingleton<IEmailService>(Emails);
             }
 
+            // A closed browser context ends its circuits at once instead of keeping them for a reconnect, see DisposeAsync.
+            services.Configure<CircuitOptions>(o => o.DisconnectedCircuitMaxRetained = 0);
+            services.AddSingleton(_circuits);
+            services.AddScoped<CircuitHandler, CircuitTracker.Handler>();
             services.AddSingleton<IUserDeletionParticipant>(new FailingDeletionParticipant(this));
             services.AddSingleton<Slotter.Authentication.ILdapDirectory>(Ldap);
             if (_oidc)

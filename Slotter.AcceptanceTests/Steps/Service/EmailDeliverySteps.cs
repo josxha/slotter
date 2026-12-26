@@ -220,6 +220,8 @@ public sealed class EmailDeliverySteps(SlotterDriver driver, ServiceSteps servic
         var response = await client.PostFormAsync("/account/register", "register",
             new() { ["Input.Email"] = email, ["Input.Password"] = "Secret-123", ["Input.ConfirmPassword"] = "Secret-123" });
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        // The confirmation email is sent after the response.
+        await driver.Server.QueuedEmailsSentAsync();
     }
 
     [Then(@"^the account is created$")]
