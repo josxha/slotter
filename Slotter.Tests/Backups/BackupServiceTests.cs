@@ -57,7 +57,22 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     /// <summary>Changes rows of <paramref name="table"/> in the backup file and updates the section checksums, so the file stays valid.</summary>
-    private async Task RewriteRowsAsync(BackupInfo backup, string table, Action<JsonObject> change)
+    private Task RewriteRowsAsync(BackupInfo backup, string table, Action<JsonObject> change) =>
+        RewriteAsync(backup, node =>
+        {
+            if (node["table"]!.GetValue<string>() == table)
+            {
+                change(node["row"]!.AsObject());
+            }
+
+            return true;
+        });
+
+    /// <summary>
+    /// Changes or drops records of the backup file (<paramref name="keep"/> returns false to drop one), changes the manifest and updates the
+    /// section checksums, so the file stays valid.
+    /// </summary>
+    private async Task RewriteAsync(BackupInfo backup, Func<JsonObject, bool> keep, Func<string, string>? changeManifest = null)
     {
         var path = Path.Combine(_backups.Directory, backup.FileName);
         var entries = new Dictionary<string, string>();
@@ -74,22 +89,25 @@ public sealed class BackupServiceTests : BookingTestBase
         var manifest = entries[BackupFormat.ManifestEntry];
         foreach (var name in entries.Keys.Where(n => n != BackupFormat.ManifestEntry).ToList())
         {
-            var lines = entries[name].Split('\n').Select(line =>
+            var lines = new List<string>();
+            foreach (var line in entries[name].Split('\n'))
             {
-                if (line.Length == 0 || JsonNode.Parse(line) is not JsonObject node || node["table"]!.GetValue<string>() != table)
+                if (line.Length == 0 || JsonNode.Parse(line) is not JsonObject node)
                 {
-                    return line;
+                    lines.Add(line);
                 }
+                else if (keep(node))
+                {
+                    lines.Add(node.ToJsonString());
+                }
+            }
 
-                change(node["row"]!.AsObject());
-                return node.ToJsonString();
-            });
             var text = string.Join('\n', lines);
             manifest = manifest.Replace(Hash(entries[name]), Hash(text));
             entries[name] = text;
         }
 
-        entries[BackupFormat.ManifestEntry] = manifest;
+        entries[BackupFormat.ManifestEntry] = changeManifest is null ? manifest : changeManifest(manifest);
         await using (var target = await ZipArchive.CreateAsync(File.Create(path), ZipArchiveMode.Create, false, null))
         {
             foreach (var (name, text) in entries)
@@ -97,6 +115,56 @@ public sealed class BackupServiceTests : BookingTestBase
                 await using var writer = new StreamWriter(await target.CreateEntry(name).OpenAsync(), new UTF8Encoding(false));
                 await writer.WriteAsync(text);
             }
+        }
+    }
+
+    [Fact]
+    public async Task Format_1_backup_restores_the_completion_role_of_an_event_and_role_members_permission()
+    {
+        await InitAsync();
+        await using (var db = await DbAsync())
+        {
+            db.Roles.Add(new IdentityRole("Laser") { Id = "laser", NormalizedName = "LASER" });
+            db.Roles.Add(new IdentityRole("Role managers") { Id = "managers", NormalizedName = "ROLE MANAGERS" });
+            db.RoleClaims.Add(new IdentityRoleClaim<string> { RoleId = "managers", ClaimType = Slotter.Authorization.Permissions.ClaimType, ClaimValue = "ManageRoles" });
+            var ev = new Slotter.Events.Event { Name = "Introduction", Start = At(Monday, "13:00"), End = At(Monday, "15:00"), CreatedAt = Monday, ChangedAt = Monday };
+            ev.CompletionRoles.Add(new Slotter.Events.EventCompletionRole { RoleId = "laser" });
+            db.Events.Add(ev);
+            await db.SaveChangesAsync();
+        }
+
+        var backup = await CreateAsync(BackupSection.Roles, BackupSection.Events);
+        // Turn the file into format 1: the role is a column of the event, and there is no EventCompletionRoles table.
+        await RewriteAsync(backup, node =>
+        {
+            var table = node["table"]!.GetValue<string>();
+            if (table == "Events")
+            {
+                node["row"]!["CompletionRoleId"] = "laser";
+            }
+
+            return table != "EventCompletionRoles";
+        }, manifest =>
+        {
+            var node = JsonNode.Parse(manifest)!;
+            node["formatVersion"] = 1;
+            return node.ToJsonString();
+        });
+        await using (var db = await DbAsync())
+        {
+            await db.Events.ExecuteDeleteAsync();
+            await db.Roles.Where(r => r.Id == "managers").ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Roles, BackupSection.Events]));
+
+        await using (var db = await DbAsync())
+        {
+            var ev = await db.Events.Include(e => e.CompletionRoles).SingleAsync();
+            Assert.Equal("Introduction", ev.Name);
+            Assert.Equal(["laser"], ev.CompletionRoles.Select(r => r.RoleId));
+            Assert.Equal(["ManageRoleMembers", "ManageRoles"],
+                await db.RoleClaims.Where(c => c.RoleId == "managers").Select(c => c.ClaimValue).OrderBy(v => v).ToListAsync());
         }
     }
 
@@ -195,6 +263,28 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Email_templates_of_another_instance_are_restored_by_type_and_language()
+    {
+        await InitAsync();
+        var templates = Scope.ServiceProvider.GetRequiredService<Slotter.Email.EmailTemplateService>();
+        Assert.Empty(await templates.SaveAsync(Admin, Slotter.Email.EmailTypes.Invitation, "de",
+            new Slotter.Email.EmailTemplateInput("Willkommen", "<p>Hallo {RecipientName}</p>", "Passwort setzen")));
+        var backup = await CreateAsync(BackupSection.EmailTemplates);
+        await BecomeOtherInstanceAsync();
+        Assert.Empty(await templates.SaveAsync(Admin, Slotter.Email.EmailTypes.Invitation, "de",
+            new Slotter.Email.EmailTemplateInput("Anders", "<p>Anders</p>", "Anders")));
+
+        await RestoreAsync(backup, Request([BackupSection.EmailTemplates], preferBackup: true));
+        await RestoreAsync(backup, Request([BackupSection.EmailTemplates], preferBackup: true));
+
+        var restored = await templates.GetAsync(Slotter.Email.EmailTypes.Invitation, "de");
+        Assert.Equal(("Willkommen", "<p>Hallo {RecipientName}</p>", "Passwort setzen", true),
+            (restored.Subject, restored.BodyHtml, restored.ActionLabel, restored.Customized));
+        await using var db = await DbAsync();
+        Assert.Equal(1, await db.EmailTemplates.CountAsync());
+    }
+
+    [Fact]
     public async Task Delete_mode_replaces_a_section()
     {
         await InitAsync();
@@ -212,6 +302,62 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Restore_of_an_older_backup_keeps_the_built_in_roles()
+    {
+        // Backup from before "Signed-in users" was built in: a custom role with that name, with a permission and a member.
+        await InitAsync();
+        const string signedIn = Slotter.Authorization.BuiltInRoles.SignedInUsersId;
+        await using (var db = await DbAsync())
+        {
+            db.Roles.Add(new IdentityRole { Id = "staff-role", Name = "Workshop crew", NormalizedName = "WORKSHOP CREW" });
+            db.UserRoles.Add(new IdentityUserRole<string> { UserId = Jdoe.Id, RoleId = "staff-role" });
+            db.RoleClaims.Add(new IdentityRoleClaim<string> { RoleId = signedIn, ClaimType = Slotter.Authorization.Permissions.ClaimType,
+                ClaimValue = Slotter.Authorization.Permissions.ManageRoles });
+            await db.SaveChangesAsync();
+        }
+
+        var backup = await CreateAsync(BackupSection.Roles, BackupSection.Users);
+        await RewriteRowsAsync(backup, "AspNetRoles", row =>
+        {
+            if (row["Id"]!.GetValue<string>() == signedIn)
+            {
+                row["Id"] = "legacy-role";
+            }
+        });
+        await RewriteRowsAsync(backup, "AspNetRoleClaims", row =>
+        {
+            if (row["RoleId"]!.GetValue<string>() == signedIn)
+            {
+                row["RoleId"] = "legacy-role";
+            }
+        });
+        await RewriteRowsAsync(backup, "AspNetUserRoles", row =>
+        {
+            if (row["RoleId"]!.GetValue<string>() == "staff-role")
+            {
+                row["RoleId"] = signedIn;
+            }
+        });
+        await using (var db = await DbAsync())
+        {
+            await db.RoleClaims.Where(c => c.RoleId == signedIn).ExecuteDeleteAsync();
+        }
+
+        Assert.Equal(0, (await PreviewAsync(backup, BackupSection.Roles)).OnlyInSystem);
+        await RestoreAsync(backup, Request([BackupSection.Roles, BackupSection.Users], preferBackup: true, delete: true));
+
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal("Signed-in users", (await db.Roles.SingleAsync(r => r.Id == signedIn)).Name);
+            Assert.False(await db.RoleClaims.AnyAsync(c => c.RoleId == signedIn));
+            Assert.False(await db.UserRoles.AnyAsync(ur => ur.RoleId == signedIn));
+            var legacy = await db.Roles.SingleAsync(r => r.Id == "legacy-role");
+            Assert.Equal(("Signed-in users (custom)", "SIGNED-IN USERS (CUSTOM)"), (legacy.Name, legacy.NormalizedName));
+            Assert.True(await db.RoleClaims.AnyAsync(c => c.RoleId == "legacy-role"));
+        }
+    }
+
+    [Fact]
     public async Task Restore_that_removes_the_own_account_is_rejected()
     {
         await InitAsync();
@@ -219,7 +365,7 @@ public sealed class BackupServiceTests : BookingTestBase
         var root = await F.CreateUserAsync("root");
         await using (var db = await DbAsync())
         {
-            var role = await db.Roles.SingleAsync(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator);
+            var role = await db.Roles.SingleAsync(r => r.Id == Slotter.Authorization.BuiltInRoles.AdministratorId);
             db.UserRoles.Add(new IdentityUserRole<string> { UserId = root.Id, RoleId = role.Id });
             await db.SaveChangesAsync();
         }
@@ -240,6 +386,8 @@ public sealed class BackupServiceTests : BookingTestBase
         await using (var db = await DbAsync())
         {
             await db.Users.Where(u => u.Id == Jdoe.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, "hash"));
+            await db.Users.Where(u => u.Id == Jdoe.Id || u.Id == Ben.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.CalendarFeedToken, u => "token-" + u.UserName));
         }
 
         var result = await _backups.CreateAsync(Admin, [BackupSection.Users], withoutSecrets: true);
@@ -256,7 +404,9 @@ public sealed class BackupServiceTests : BookingTestBase
         {
             var ben = await db.Users.SingleAsync(u => u.Id == Ben.Id);
             Assert.Null(ben.PasswordHash);
-            Assert.Equal("hash", (await db.Users.SingleAsync(u => u.Id == Jdoe.Id)).PasswordHash);
+            Assert.Null(ben.CalendarFeedToken);
+            var jdoe = await db.Users.SingleAsync(u => u.Id == Jdoe.Id);
+            Assert.Equal(("hash", "token-jdoe"), (jdoe.PasswordHash, jdoe.CalendarFeedToken));
         }
     }
 

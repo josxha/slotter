@@ -36,5 +36,9 @@ public static class EmailTypes
     public const string EventRegistrationEventCancelled = "EventRegistrationEventCancelled";
     public const string EventMoved = "EventMoved";
     public const string EventReminder = "EventReminder";
+    public const string WaitingListJoined = "WaitingListJoined";
+    public const string WaitingListPromoted = "WaitingListPromoted";
+    public const string WaitingListEnded = "WaitingListEnded";
+    public const string WaitingListRemoved = "WaitingListRemoved";
     public const string Announcement = "Announcement";
 }

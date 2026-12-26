@@ -118,6 +118,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
 
         Assert.Contains("Laser course", page.Find("[data-testid='event-booking']").TextContent);
         Assert.NotNull(page.Find($"[data-testid='event-booking'] a[href='events/{ev}']"));
+        Assert.Contains("Event: Laser course", page.FindAll("tr").Single(r => r.QuerySelector("th")?.TextContent == "For").TextContent);
     }
 
     [Fact]

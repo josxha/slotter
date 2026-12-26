@@ -84,7 +84,19 @@ public sealed class OidcSignInSteps(SlotterDriver driver, ServiceSteps service) 
     }
 
     /// <summary>A signed-in OIDC user "anna".</summary>
-    private async Task SignedInAsync() => Assert.True((await SignInAsync()).SignedIn, "The OIDC sign-in failed.");
+    private async Task SignedInAsync()
+    {
+        if (await SignInAsync() is { SignedIn: false, Location: ConfirmPage })
+        {
+            _outcome = await _account.PostAsync(ConfirmPage, "confirm-legal-documents", BothChecked);
+        }
+
+        Assert.True(_outcome!.SignedIn, "The OIDC sign-in failed.");
+    }
+
+    private const string ConfirmPage = "/account/confirm-legal-documents";
+
+    private static Dictionary<string, string> BothChecked => new() { ["Input.AcceptTerms"] = "true", ["Input.ConfirmPrivacyPolicy"] = "true" };
 
     private async Task<string?> AttributeAsync(string key)
     {
@@ -167,6 +179,41 @@ public sealed class OidcSignInSteps(SlotterDriver driver, ServiceSteps service) 
     }
 
     // --- Accounts ---
+
+    /// <summary>Completes sign-in at the provider, lands on the confirmation page and submits it with both checkboxes or none.</summary>
+    [When(@"^a user without a Slotter account completes sign-in at the provider(, accepts the terms of use and confirms the privacy policy| and submits the page without accepting the terms of use)$")]
+    public async Task NewUserConfirms(string action)
+    {
+        await SignInAsync();
+        Assert.Equal((false, ConfirmPage), (_outcome!.SignedIn, _outcome.Location));
+        _outcome = await _account.PostAsync(ConfirmPage, "confirm-legal-documents", action.StartsWith(", accepts", StringComparison.Ordinal) ? BothChecked : []);
+    }
+
+    [Then(@"^an account with login method `Oidc` exists with the times of acceptance and confirmation, and the user is signed in$")]
+    public async Task AccountWithConfirmations()
+    {
+        Assert.True(_outcome!.SignedIn);
+        var user = (await BySubjectAsync())!;
+        var now = driver.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+        Assert.Equal((LoginMethod.Oidc, now, now), (user.LoginMethod, user.TermsAcceptedAt, user.PrivacyPolicyConfirmedAt));
+    }
+
+    [Then(@"^no account exists, the user is not signed in and the checkbox shows an error$")]
+    public async Task NoAccountCheckboxError()
+    {
+        Assert.False(_outcome!.SignedIn);
+        Assert.True(_outcome.Shows(SlotterDriver.TextIn("en", "Legal_AcceptTerms_Required")), "The page shows no checkbox error.");
+        Assert.Null(await BySubjectAsync());
+    }
+
+    [Then(@"^that account is signed in without the confirmation page$")]
+    public async Task SignedInWithoutConfirmation()
+    {
+        Assert.True(_outcome!.SignedIn);
+        Assert.NotEqual(ConfirmPage, _outcome.Location);
+        Assert.NotNull(await BySubjectAsync());
+        Assert.Equal(2, await AccountsAsync()); // the administrator and the returning user
+    }
 
     [When(@"^a user without a Slotter account completes sign-in at the provider$")]
     public Task NewUser() => SignInAsync();

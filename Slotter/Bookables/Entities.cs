@@ -200,9 +200,10 @@ public class ResourceOption
     {
         Name = name,
         Description = Description,
-        Values = Values.Select(v => new ResourceOptionValue
+        Values = Values.Select((v, i) => new ResourceOptionValue
         {
             Name = v.Name,
+            Position = i,
             Price = v.Price,
             PriceUnit = v.PriceUnit,
             PriceMode = v.PriceMode,
@@ -227,7 +228,7 @@ public sealed class NewResourceOption
     {
         Name = Name,
         NormalizedName = Resource.Normalize(Name),
-        Values = Values.Select(v => new ResourceOptionValue { Name = v, NormalizedName = Resource.Normalize(v) }).ToList(),
+        Values = Values.Select((v, i) => new ResourceOptionValue { Name = v, NormalizedName = Resource.Normalize(v), Position = i }).ToList(),
     };
 }
 
@@ -244,12 +245,19 @@ public class ResourceOptionValue
 
     public string NormalizedName { get; set; } = "";
 
+    /// <summary>Order within the option; values with the same position keep their creation order (see <see cref="Compare"/>).</summary>
+    public int Position { get; set; }
+
     /// <summary>Price per <see cref="PriceUnit"/>.</summary>
     public decimal Price { get; set; }
 
     public PriceUnit PriceUnit { get; set; }
 
     public PriceMode PriceMode { get; set; }
+
+    /// <summary>Display order of values: by <see cref="Position"/>, then by id (creation order).</summary>
+    public static int Compare(ResourceOptionValue a, ResourceOptionValue b) =>
+        a.Position != b.Position ? a.Position.CompareTo(b.Position) : a.Id.CompareTo(b.Id);
 
     /// <summary>True: usable by everyone with access to the resource. False: only by holders of <see cref="Roles"/>.</summary>
     public bool UsableByAll { get; set; } = true;

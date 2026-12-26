@@ -20,7 +20,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "backups")]
-public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data)
+public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates)
 {
     private const string Password = "a long backup password";
 
@@ -148,6 +148,73 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
     [Then(@"^the backup contains the sections (.+)$")]
     public void ContainsSections(string sections) => Assert.Equal(BackupData.Sections(sections).Order(), data.Backup!.Sections.Order());
 
+    [When(@"^a backup of the section email templates is restored on another system$")]
+    public async Task EmailTemplatesToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.EmailTemplates]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.EmailTemplates.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.EmailTemplates]);
+    }
+
+    [Then(@"^the (English|German) ""([^""]+)"" template is customized there with the same subject, body and action label$")]
+    public async Task TemplateRestored(string language, string name)
+    {
+        Assert.Null(_problem);
+        var (type, culture) = (EmailTemplateSteps.TypeOf(name), EmailTemplateSteps.CultureOf(language));
+        var saved = templates.Saved[(type, culture)];
+        await using var db = await driver.DbAsync();
+        var restored = await db.EmailTemplates.SingleAsync();
+        Assert.Equal((type, culture), (restored.Type, restored.Culture));
+        Assert.Equal((saved.Subject, Slotter.Email.EmailHtml.Sanitize(saved.BodyHtml), saved.ActionLabel),
+            (restored.Subject, restored.BodyHtml, restored.ActionLabel));
+    }
+
+    private Events.EventTemplateSummary? _template;
+
+    [Given(@"^the template ""([^""]+)""$")]
+    public async Task EventTemplate(string name)
+    {
+        var laser = await driver.CreateResourceAsync("Laser cutter");
+        var admin = await driver.AdministratorAsync();
+        var input = new Events.EventTemplateInput(name, "Safety first", 90, 5, 12.5m, null,
+            [new Events.EventResourceInput(laser, Events.EventResourceMode.Use, null)],
+            new Events.EventRegistrationInput(true, Questions: [new Events.EventQuestionInput("I passed the online quiz", Bookings.BookingAttributeType.Checkbox, true)]));
+        var result = await driver.WithAsync<Events.EventTemplateService, Events.EventResult>(s => s.SaveAsync(admin, null, input));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _template = await driver.WithAsync<Events.EventTemplateService, Events.EventTemplateSummary?>(s => s.GetAsync(admin, result.Id!.Value));
+    }
+
+    [When(@"^a backup of the section events is restored on another system$")]
+    public async Task EventsToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Events]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.EventTemplates.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Events]);
+    }
+
+    [Then(@"^the template ""([^""]+)"" exists there with the same values$")]
+    public async Task EventTemplateRestored(string name)
+    {
+        Assert.Null(_problem);
+        var admin = await driver.AdministratorAsync();
+        var restored = Assert.Single((await driver.WithAsync<Events.EventTemplateService, List<Events.EventTemplateSummary>?>(s => s.GetAllAsync(admin)))!);
+        Assert.Equal(name, restored.Name);
+        Assert.Equal((_template!.Description, _template.DurationMinutes, _template.Places, _template.Fee, _template.RegistrationEnabled),
+            (restored.Description, restored.DurationMinutes, restored.Places, restored.Fee, restored.RegistrationEnabled));
+        Assert.Equal(_template.Resources.Select(r => (r.ResourceId, r.Mode)), restored.Resources.Select(r => (r.ResourceId, r.Mode)));
+        Assert.Equal(_template.Questions.Select(q => (q.Label, q.Type, q.Required)), restored.Questions.Select(q => (q.Label, q.Type, q.Required)));
+    }
+
     // --- Event log ---
 
     [Given(@"^a backup with event log entries (\d+) and (\d+) days old and retention of 90 days$")]
@@ -188,8 +255,29 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
     [Given(@"^a backup of users created without passwords and sign-in links$")]
     public async Task BackupWithoutPasswords()
     {
-        await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        if (!driver.HasUser("jdoe"))
+        {
+            await driver.CreateUserAsync("jdoe", [Permissions.BookResources], act: false);
+        }
+
         await data.CreateAsync([BackupSection.Users], withoutSecrets: true);
+    }
+
+    [Given(@"^""(\w+)"" has a subscription link$")]
+    public async Task HasSubscriptionLink(string userName)
+    {
+        await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        using var scope = driver.Server.Services.CreateScope();
+        Assert.NotNull(await scope.ServiceProvider.GetRequiredService<Slotter.Calendar.CalendarFeedService>().CreateAsync(driver.User(userName).Id));
+    }
+
+    [Then(@"^""(\w+)"" exists and has no subscription link$")]
+    public async Task ExistsWithoutSubscriptionLink(string userName)
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.UserName == userName);
+        Assert.Null(user.CalendarFeedToken);
     }
 
     [When(@"^it is restored into an instance without ""(\w+)""$")]

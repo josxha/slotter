@@ -103,6 +103,9 @@ public static class UserIssueCodes
     public const string OwnAccount = "OwnAccount";
     public const string MissingPermissions = "MissingPermissions";
     public const string RolesNotPermitted = "RolesNotPermitted";
+
+    /// <summary>A role with implicit members (<see cref="BuiltInRoles.SignedInUsers"/>) cannot be assigned.</summary>
+    public const string ImplicitRole = "ImplicitRole";
     public const string LastAdministrator = "LastAdministrator";
     public const string DeletionFailed = "DeletionFailed";
     public const string AttributeRequired = "AttributeRequired";
@@ -596,7 +599,7 @@ public sealed class UserAdminService(
             }), ct);
 
     /// <summary>True if the acting user holds every permission of the account, so account actions grant nothing new.
-    /// Accounts of administrators are only managed by administrators, like membership in <see cref="Roles.Administrator"/>.</summary>
+    /// Accounts of administrators are only managed by administrators, like membership in <see cref="BuiltInRoles.Administrator"/>.</summary>
     public async Task<bool> CanManageAccountAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
     {
         if (await permissionStore.IsAdministratorAsync(userId, ct))
@@ -609,7 +612,7 @@ public sealed class UserAdminService(
 
     /// <summary>True if the acting user may assign roles in the user form.</summary>
     public async Task<bool> CanAssignRolesAsync(ClaimsPrincipal actor, CancellationToken ct = default) =>
-        ActorId(actor) is { } actorId && await permissionStore.HasPermissionAsync(actorId, Permissions.ManageRoles, ct);
+        ActorId(actor) is { } actorId && await permissionStore.HasPermissionAsync(actorId, Permissions.ManageRoleMembers, ct);
 
     private async Task<UserResult> WithManagedAccountAsync(ClaimsPrincipal actor, string id, bool requireLocal, CancellationToken ct,
         Func<IServiceProvider, UserManager<ApplicationUser>, ApplicationUser, Task<UserResult>> action)
@@ -644,10 +647,16 @@ public sealed class UserAdminService(
     {
         var token = await users.GeneratePasswordResetTokenAsync(user);
         var link = "account/reset-password?code=" + WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        if (!await users.HasPasswordAsync(user))
+        {
+            // First password: the page asks for the legal documents (legal-documents).
+            link += "&invitation=true";
+        }
+
         return await services.GetRequiredService<IAccountEmailSender>().SendInvitationAsync(user, user.Email!, link, ct);
     }
 
-    /// <summary>Rejects role changes without <see cref="Permissions.ManageRoles"/> or on roles the actor cannot pass on.</summary>
+    /// <summary>Rejects role changes without <see cref="Permissions.ManageRoleMembers"/> or on roles the actor cannot pass on.</summary>
     private async Task<UserIssue?> CheckRoleChangesAsync(ClaimsPrincipal actor, IReadOnlyCollection<string> target, IReadOnlyCollection<string> current,
         CancellationToken ct)
     {
@@ -662,15 +671,18 @@ public sealed class UserAdminService(
             return new UserIssue(UserIssueCodes.RolesNotPermitted);
         }
 
-        foreach (var roleId in changed)
+        if (changed.Any(BuiltInRoles.HasImplicitMembers))
         {
-            if (!await roleService.CanChangeMembersAsync(actor, roleId, ct))
-            {
-                return new UserIssue(UserIssueCodes.MissingPermissions);
-            }
+            return new UserIssue(UserIssueCodes.ImplicitRole);
         }
 
-        return null;
+        var issues = await roleService.MemberChangeIssuesAsync(actor, changed, ct);
+        return changed.Select(id => issues[id]).FirstOrDefault(i => i is not null) switch
+        {
+            null => null,
+            RoleIssueCodes.MissingPermissions => new UserIssue(UserIssueCodes.MissingPermissions),
+            var issue => new UserIssue(UserIssueCodes.Identity, Message: $"Role_Err_{issue}"),
+        };
     }
 
     private async Task<List<UserIssue>> ApplyRolesAsync(ClaimsPrincipal actor, string userId, IReadOnlyCollection<string> target,

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Slotter.Configuration;
 using Slotter.Data;
+using Slotter.Localization;
 
 namespace Slotter.Email;
 
@@ -23,7 +24,8 @@ public interface IAccountEmailSender
 /// <summary>
 /// Account emails: Identity callbacks (confirmation, password reset) and invitations. Links are passed unencoded.
 /// Every link is rebased on <see cref="AppOptions.PublicUrl"/>: only path and query of the given link are kept,
-/// so a forged Host header cannot redirect a token to another host. Renders nothing while email is disabled.
+/// so a forged Host header cannot redirect a token to another host. Rendered in the recipient's culture (<see cref="EmailCulture"/>).
+/// Renders nothing while email is disabled.
 /// </summary>
 public sealed class AccountEmailSender(
     IEmailService email,
@@ -55,10 +57,11 @@ public sealed class AccountEmailSender(
             return Task.FromResult(false);
         }
 
+        using var culture = CultureScope.Use(EmailCulture.For(user));
         var recipient = EmailRecipient.For(user, address);
         var values = new Dictionary<string, string>(extra ?? [])
         {
-            ["Name"] = recipient.DisplayName ?? user.UserName ?? address,
+            ["RecipientName"] = recipient.DisplayName ?? user.UserName ?? address,
             ["UserName"] = user.UserName ?? address,
         };
         return email.SendAsync(renderer.Render(recipient, type, values, Rebase(link)), ct);

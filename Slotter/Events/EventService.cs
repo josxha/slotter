@@ -26,7 +26,7 @@ public sealed record EventRegistrationInput(
     bool Enabled,
     EventRegistrationAccess Access = EventRegistrationAccess.AllUsers,
     IReadOnlyList<string>? RoleIds = null,
-    string? CompletionRoleId = null,
+    IReadOnlyList<string>? CompletionRoleIds = null,
     IReadOnlyList<EventQuestionInput>? Questions = null)
 {
     public static readonly EventRegistrationInput Off = new(false);
@@ -80,11 +80,14 @@ public enum EventProblemCode
     AccessRolesRequired,
     RoleNotFound,
 
-    /// <summary>The completion role is the administrator role.</summary>
-    CompletionRoleAdministrator,
+    /// <summary>A completion role is a built-in role.</summary>
+    CompletionRoleBuiltIn,
 
-    /// <summary>The acting user does not hold every permission of the completion role.</summary>
-    CompletionRoleMissingPermissions,
+    /// <summary>The acting user is not a member of a completion role they add.</summary>
+    CompletionRoleNotHeld,
+
+    /// <summary>The responsible user is not a member of a completion role.</summary>
+    CompletionRoleNotHeldByResponsible,
     TooManyQuestions,
     QuestionLabelRequired,
     QuestionLabelTooLong,
@@ -97,6 +100,9 @@ public enum EventProblemCode
 
     /// <summary>Registration turned off while participants are registered.</summary>
     RegistrationsExist,
+
+    /// <summary>Duration of an event template outside 1 minute to 365 days.</summary>
+    DurationOutOfRange,
 }
 
 public static class EventFields
@@ -115,6 +121,7 @@ public static class EventFields
     public const string RegistrationAccess = "RegistrationAccess";
     public const string CompletionRole = "CompletionRole";
     public const string Questions = "Questions";
+    public const string Duration = "Duration";
 
     /// <summary>Field of the question at 0-based <paramref name="index"/>.</summary>
     public static string Question(int index) => $"Question{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
@@ -173,12 +180,15 @@ public sealed record EventSummary(
 
     public IReadOnlyList<string> RegistrationRoleIds { get; init; } = [];
 
-    public string? CompletionRoleId { get; init; }
+    public IReadOnlyList<string> CompletionRoleIds { get; init; } = [];
 
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
 
     /// <summary>Registrations with status registered.</summary>
     public int Registered { get; init; }
+
+    /// <summary>Users on the waiting list.</summary>
+    public int Waiting { get; init; }
 
     /// <summary>Scheduled and not ended: may be changed and cancelled.</summary>
     public bool IsChangeable => Status == EventStatus.Scheduled && !HasEnded;
@@ -191,8 +201,8 @@ public sealed record EventRoleChoice(string Id, string Name, bool CanPassOn);
 public sealed record EventHistoryEntry(int Id, DateTime At, BookingPerson? Actor, EventChangeKind Kind, IReadOnlyList<EventFieldChange> Fields);
 
 /// <summary>
-/// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the
-/// responsible user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
+/// Manages events. Every method requires "manage events" or the administrator role. Used resources become bookings of the event
+/// without a user, blocked resources blocked times (see <see cref="BookingService.SyncEventBookingsAsync"/>). Writes run under the
 /// database write lock (<see cref="Slotter.Data.WriteLock"/>), so availability, conflicts and the save see the same data.
 /// </summary>
 public sealed class EventService(
@@ -293,6 +303,8 @@ public sealed class EventService(
         string? previousResponsible = null;
         (DateTime Start, DateTime End)? previousStart = null;
         List<EventRegistration> moved = [];
+        List<EventRegistration> closed = [];
+        List<EventRegistration> promoted = [];
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -307,21 +319,7 @@ public sealed class EventService(
             problems.AddRange(ruleIssues.Where(x => x.Issue.Violation != BookingViolation.UserNotFound).Select(x =>
                 new EventProblem(EventProblemCode.Resource, EventFields.Resources, byId[x.ResourceId].Name,
                     new BookingProblem(BookingProblemCode.ResourceRule, byId[x.ResourceId].Name, x.Issue))));
-            foreach (var r in input.Resources.Where(r => r.Instances > byId[r.ResourceId].Instances))
-            {
-                problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].Name));
-            }
-
-            foreach (var group in input.Resources.GroupBy(r => r.ResourceId)
-                         .Where(g => g.Count() > 1 && g.All(r => r.Instances is null || r.Instances <= byId[g.Key].Instances)))
-            {
-                var resource = byId[group.Key];
-                if (group.Sum(r => r.Instances ?? resource.Instances) > resource.Instances)
-                {
-                    problems.Add(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, resource.Name,
-                        Count: resource.Instances));
-                }
-            }
+            problems.AddRange(InstanceProblems(input.Resources, byId));
 
             var registration = input.Registration ?? EventRegistrationInput.Off;
             var accessRoleIds = AccessRoleIds(registration);
@@ -361,6 +359,7 @@ public sealed class EventService(
                 }
 
                 await db.Entry(loaded).Collection(e => e.RegistrationRoles).LoadAsync(ct);
+                await db.Entry(loaded).Collection(e => e.CompletionRoles).LoadAsync(ct);
                 await db.Entry(loaded).Collection(e => e.Questions).LoadAsync(ct);
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
@@ -378,7 +377,7 @@ public sealed class EventService(
                 problems.Add(new EventProblem(EventProblemCode.StartInPast, EventFields.Start));
             }
 
-            problems.AddRange(await RegistrationProblemsAsync(db, actor, id is null ? null : entity, registration, input.Places, ct));
+            problems.AddRange(await RegistrationProblemsAsync(db, actorId, responsibleId, id is null ? null : entity, registration, input.Places, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -431,12 +430,7 @@ public sealed class EventService(
             SyncBlockedTimes(db, entity, ownBlockedTimes, actorId);
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
-            await bookings.SyncEventBookingsAsync(db, entity.Id, responsibleId, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
-            if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
-            {
-                moved = await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct);
-            }
-
+            await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct);
             var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct));
             if (historyBefore is null)
             {
@@ -445,6 +439,19 @@ public sealed class EventService(
             else if ((changedFields = EventHistory.Compare(historyBefore, historyAfter)).Count > 0)
             {
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Changed, changedFields));
+            }
+
+            if (historyBefore is not null)
+            {
+                // More or no places fill free places from the waiting list; registration off ends it.
+                closed = entity.RegistrationEnabled ? [] : await registrations.EndWaitingListAsync(db, entity.Id, ct);
+                promoted = await registrations.PromoteAsync(db, entity.Id, ct);
+            }
+
+            // After promotion, so promoted users get only the promotion email and ended entries none about the move.
+            if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
+            {
+                moved = (await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct)).Except(promoted).ToList();
             }
 
             await db.SaveChangesAsync(ct);
@@ -467,6 +474,9 @@ public sealed class EventService(
         {
             await registrationEmails.SendMovedAsync(entity, moved, old.Start, old.End, ct);
         }
+
+        await registrations.NotifyClosedAsync(actor, entity, closed, ct);
+        await registrations.NotifyPromotedAsync(actor, promoted, ct);
 
         if (responsibleId != actorId && responsibleId != previousResponsible)
         {
@@ -534,7 +544,7 @@ public sealed class EventService(
             entity.CancelledById = actorId;
             entity.ChangedAt = clock.UtcNow;
             db.BlockedTimes.RemoveRange(await db.BlockedTimes.Where(b => b.EventId == id).ToListAsync(ct));
-            await bookings.SyncEventBookingsAsync(db, id, entity.ResponsibleUserId, actorId, entity.Start, entity.End,
+            await bookings.SyncEventBookingsAsync(db, id, actorId, entity.Start, entity.End,
                 new Dictionary<int, int>(), ct);
             db.EventChanges.Add(HistoryEntry(id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(text)));
             participants = await registrations.CancelAllAsync(db, id, actorId, text, ct);
@@ -544,6 +554,8 @@ public sealed class EventService(
 
         await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCancelled, id, snapshot, null, ct, text);
         await registrationEmails.SendCancelledAsync(entity, participants, text, ct);
+        await registrations.RecordWaitingListLeftAsync(actor, entity,
+            participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded), text, ct);
         if (entity.ResponsibleUserId is { } responsibleId && responsibleId != actorId)
         {
             await emails.SendAsync(Email.EmailTypes.EventCancelled, entity, responsibleId, actorId, ct);
@@ -608,24 +620,22 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Roles for the registration settings, sorted by name, without the administrator role; <see cref="EventRoleChoice.CanPassOn"/> marks
-    /// roles the actor may select as completion role. Empty without permission.
+    /// Roles for the registration settings, sorted by name, without roles holding all permissions; <see cref="EventRoleChoice.CanPassOn"/>
+    /// marks roles the actor is a member of and thus may select as completion role (never a role with implicit members). Empty without permission.
     /// </summary>
     public async Task<List<EventRoleChoice>> GetRoleChoicesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
-        if (!await MayManageAsync(actor, ct))
+        if (!await MayManageOrTemplatesAsync(actor, ct))
         {
             return [];
         }
 
-        var actorPermissions = await permissions.GetPermissionsAsync(UserId(actor), ct);
+        var actorId = UserId(actor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var roles = await db.Roles.AsNoTracking().Where(r => r.NormalizedName != Roles.NormalizedAdministrator).ToListAsync(ct);
-        var claims = await db.RoleClaims.AsNoTracking().Where(c => c.ClaimType == Permissions.ClaimType)
-            .Select(c => new { c.RoleId, c.ClaimValue }).ToListAsync(ct);
+        var roles = (await db.Roles.AsNoTracking().ToListAsync(ct)).Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).ToList();
+        var held = (await db.UserRoles.Where(ur => ur.UserId == actorId).Select(ur => ur.RoleId).ToListAsync(ct)).ToHashSet();
         return roles
-            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id,
-                RoleRules.CanPassOn(actorPermissions, RoleRules.FilterPermissions(claims.Where(c => c.RoleId == r.Id).Select(c => c.ClaimValue)))))
+            .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) && held.Contains(r.Id)))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
@@ -633,7 +643,7 @@ public sealed class EventService(
     /// <summary>The user <paramref name="userId"/> for the responsible user field; null if missing or without permission.</summary>
     public async Task<BookingPerson?> GetPersonAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
     {
-        if (!await MayManageAsync(actor, ct))
+        if (!await MayManageOrTemplatesAsync(actor, ct))
         {
             return null;
         }
@@ -645,7 +655,7 @@ public sealed class EventService(
     /// <summary>Active users for the responsible user field (see <see cref="UserSearch"/>); empty without permission.</summary>
     public async Task<List<BookingPerson>> SearchUsersAsync(ClaimsPrincipal actor, string? term, CancellationToken ct = default)
     {
-        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await MayManageAsync(actor, ct))
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await MayManageOrTemplatesAsync(actor, ct))
         {
             return [];
         }
@@ -686,38 +696,36 @@ public sealed class EventService(
         return result;
     }
 
+    /// <summary>Instances above those of a resource, alone or used and blocked together.</summary>
+    internal static List<EventProblem> InstanceProblems(IReadOnlyList<EventResourceInput> input, Dictionary<int, Resource> byId)
+    {
+        var problems = new List<EventProblem>();
+        foreach (var r in input.Where(r => r.Instances > byId[r.ResourceId].Instances))
+        {
+            problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].Name));
+        }
+
+        foreach (var group in input.GroupBy(r => r.ResourceId)
+                     .Where(g => g.Count() > 1 && g.All(r => r.Instances is null || r.Instances <= byId[g.Key].Instances)))
+        {
+            var resource = byId[group.Key];
+            if (group.Sum(r => r.Instances ?? resource.Instances) > resource.Instances)
+            {
+                problems.Add(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, resource.Name,
+                    Count: resource.Instances));
+            }
+        }
+
+        return problems;
+    }
+
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
     public static List<EventProblem> Validate(EventInput input)
     {
-        var problems = new List<EventProblem>();
-        var name = input.Name?.Trim() ?? "";
-        if (name.Length == 0)
-        {
-            problems.Add(new(EventProblemCode.NameRequired, EventFields.Name));
-        }
-        else if (name.Length > Event.NameMaxLength)
-        {
-            problems.Add(new(EventProblemCode.NameTooLong, EventFields.Name));
-        }
-
-        if ((input.Description?.Trim().Length ?? 0) > Event.DescriptionMaxLength)
-        {
-            problems.Add(new(EventProblemCode.DescriptionTooLong, EventFields.Description));
-        }
-
+        var problems = ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);
         if (input.End <= input.Start)
         {
             problems.Add(new(EventProblemCode.EndBeforeStart, EventFields.End));
-        }
-
-        if (input.Places is < 1 or > Event.MaxPlaces)
-        {
-            problems.Add(new(EventProblemCode.PlacesOutOfRange, EventFields.Places));
-        }
-
-        if (input.Fee is { } fee && (fee < 0 || fee != decimal.Round(fee, 2) || fee > 9_999_999.99m))
-        {
-            problems.Add(new(EventProblemCode.FeeInvalid, EventFields.Fee));
         }
 
         if (string.IsNullOrEmpty(input.ResponsibleUserId))
@@ -725,17 +733,52 @@ public sealed class EventService(
             problems.Add(new(EventProblemCode.ResponsibleRequired, EventFields.Responsible));
         }
 
-        if (input.Resources.Select(r => (r.ResourceId, r.Mode)).Distinct().Count() != input.Resources.Count)
+        return problems;
+    }
+
+    /// <summary>
+    /// Field problems that need neither the database nor a period nor a responsible user; shared by events and event templates.
+    /// </summary>
+    public static List<EventProblem> ValidateFields(string? name, string? description, int? places, decimal? fee,
+        IReadOnlyList<EventResourceInput> resources, EventRegistrationInput? registration)
+    {
+        var problems = new List<EventProblem>();
+        var trimmed = name?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            problems.Add(new(EventProblemCode.NameRequired, EventFields.Name));
+        }
+        else if (trimmed.Length > Event.NameMaxLength)
+        {
+            problems.Add(new(EventProblemCode.NameTooLong, EventFields.Name));
+        }
+
+        if ((description?.Trim().Length ?? 0) > Event.DescriptionMaxLength)
+        {
+            problems.Add(new(EventProblemCode.DescriptionTooLong, EventFields.Description));
+        }
+
+        if (places is < 1 or > Event.MaxPlaces)
+        {
+            problems.Add(new(EventProblemCode.PlacesOutOfRange, EventFields.Places));
+        }
+
+        if (fee is { } f && (f < 0 || f != decimal.Round(f, 2) || f > 9_999_999.99m))
+        {
+            problems.Add(new(EventProblemCode.FeeInvalid, EventFields.Fee));
+        }
+
+        if (resources.Select(r => (r.ResourceId, r.Mode)).Distinct().Count() != resources.Count)
         {
             problems.Add(new(EventProblemCode.ResourceTwice, EventFields.Resources));
         }
 
-        if (input.Resources.Any(r => r.Instances is < 1 or > Event.MaxInstances))
+        if (resources.Any(r => r.Instances is < 1 or > Event.MaxInstances))
         {
             problems.Add(new(EventProblemCode.InstancesOutOfRange, EventFields.Resources));
         }
 
-        problems.AddRange(ValidateRegistration(input.Registration ?? EventRegistrationInput.Off));
+        problems.AddRange(ValidateRegistration(registration ?? EventRegistrationInput.Off));
         return problems;
     }
 
@@ -807,36 +850,16 @@ public sealed class EventService(
     }
 
     /// <summary>
-    /// Problems of registration settings that need the database: completion role (exists, not administrator, actor holds its
-    /// permissions when it is set or changed) and registered participants (places, registration off).
+    /// Problems of registration settings that need the database: completion roles (exist, not built in, held by the actor and
+    /// the responsible user; only added roles, all roles when the responsible user changes) and registered participants
+    /// (places, registration off). <paramref name="responsibleId"/> null (a template without responsible user) skips that check.
     /// </summary>
-    private async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, ClaimsPrincipal actor, Event? stored,
-        EventRegistrationInput registration, int? places, CancellationToken ct)
+    internal static async Task<List<EventProblem>> RegistrationProblemsAsync(ApplicationDbContext db, string actorId, string? responsibleId,
+        Event? stored, EventRegistrationInput registration, int? places, CancellationToken ct)
     {
-        var problems = new List<EventProblem>();
-        var completionRoleId = registration.Enabled ? BookingAttributeRules.Clean(registration.CompletionRoleId) : null;
-        if (completionRoleId is not null && completionRoleId != stored?.CompletionRoleId)
-        {
-            var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == completionRoleId, ct);
-            if (role is null)
-            {
-                problems.Add(new(EventProblemCode.RoleNotFound, EventFields.CompletionRole));
-            }
-            else if (RoleRules.IsBuiltIn(role.NormalizedName))
-            {
-                problems.Add(new(EventProblemCode.CompletionRoleAdministrator, EventFields.CompletionRole));
-            }
-            else
-            {
-                var rolePermissions = RoleRules.FilterPermissions(await db.RoleClaims
-                    .Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType).Select(c => c.ClaimValue).ToListAsync(ct));
-                if (!RoleRules.CanPassOn(await permissions.GetPermissionsAsync(UserId(actor), ct), rolePermissions))
-                {
-                    problems.Add(new(EventProblemCode.CompletionRoleMissingPermissions, EventFields.CompletionRole));
-                }
-            }
-        }
-
+        var problems = await CompletionRoleProblemsAsync(db, actorId, responsibleId,
+            stored?.CompletionRoles.Select(r => r.RoleId).ToHashSet() ?? [], stored is not null && stored.ResponsibleUserId != responsibleId,
+            registration, ct);
         if (stored is not null)
         {
             var registered = await db.EventRegistrations.CountAsync(r => r.EventId == stored.Id && r.Status == EventRegistrationStatus.Registered, ct);
@@ -853,20 +876,70 @@ public sealed class EventService(
         return problems;
     }
 
-    private static List<string> AccessRoleIds(EventRegistrationInput registration) =>
+    /// <summary>
+    /// Completion role problems: roles exist and are not built in; <paramref name="storedRoles"/> that stay need no check unless the
+    /// responsible user changed; added roles are held by the actor; checked roles by the responsible user (null skips that).
+    /// </summary>
+    internal static async Task<List<EventProblem>> CompletionRoleProblemsAsync(ApplicationDbContext db, string actorId, string? responsibleId,
+        IReadOnlySet<string> storedRoles, bool responsibleChanged, EventRegistrationInput registration, CancellationToken ct)
+    {
+        var problems = new List<EventProblem>();
+        var check = CompletionRoleIds(registration).Where(r => responsibleChanged || !storedRoles.Contains(r)).ToList();
+        if (check.Count > 0)
+        {
+            var roles = await db.Roles.AsNoTracking().Where(r => check.Contains(r.Id)).ToListAsync(ct);
+            var added = check.Where(r => !storedRoles.Contains(r)).ToHashSet();
+            if (roles.Count < check.Count)
+            {
+                problems.Add(new(EventProblemCode.RoleNotFound, EventFields.CompletionRole));
+            }
+            else if (roles.Any(r => BuiltInRoles.IsBuiltIn(r.Id)))
+            {
+                problems.Add(new(EventProblemCode.CompletionRoleBuiltIn, EventFields.CompletionRole));
+            }
+            else if (!await HoldsAllAsync(db, actorId, added, ct))
+            {
+                problems.Add(new(EventProblemCode.CompletionRoleNotHeld, EventFields.CompletionRole));
+            }
+            else if (responsibleId is not null && !await HoldsAllAsync(db, responsibleId, check, ct))
+            {
+                problems.Add(new(EventProblemCode.CompletionRoleNotHeldByResponsible, EventFields.CompletionRole));
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>Whether <paramref name="userId"/> is a member of every role in <paramref name="roleIds"/>; permissions do not count.</summary>
+    private static async Task<bool> HoldsAllAsync(ApplicationDbContext db, string? userId, ICollection<string> roleIds, CancellationToken ct) =>
+        roleIds.Count == 0
+        || (userId is not null && await db.UserRoles.CountAsync(ur => ur.UserId == userId && roleIds.Contains(ur.RoleId), ct) == roleIds.Count);
+
+    internal static List<string> CompletionRoleIds(EventRegistrationInput registration) =>
+        registration.Enabled
+            ? (registration.CompletionRoleIds ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.Ordinal).ToList()
+            : [];
+
+    internal static List<string> AccessRoleIds(EventRegistrationInput registration) =>
         registration is { Enabled: true, Access: EventRegistrationAccess.Roles }
             ? (registration.RoleIds ?? []).Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.Ordinal).ToList()
             : [];
 
-    private static List<string> CleanChoices(IReadOnlyList<string>? choices) =>
+    internal static List<string> CleanChoices(IReadOnlyList<string>? choices) =>
         (choices ?? []).Select(c => c.Trim()).Where(c => c.Length > 0).ToList();
 
-    /// <summary>Copies the settings to <paramref name="ev"/>; with registration off, access, roles, completion role and questions are cleared.</summary>
+    /// <summary>Copies the settings to <paramref name="ev"/>; with registration off, access, roles, completion roles and questions are cleared.</summary>
     private static void ApplyRegistration(Event ev, EventRegistrationInput registration, List<string> accessRoleIds)
     {
         ev.RegistrationEnabled = registration.Enabled;
         ev.RegistrationAccess = registration.Enabled ? registration.Access : EventRegistrationAccess.AllUsers;
-        ev.CompletionRoleId = registration.Enabled ? BookingAttributeRules.Clean(registration.CompletionRoleId) : null;
+        var completionRoleIds = CompletionRoleIds(registration);
+        ev.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
+        foreach (var roleId in completionRoleIds.Where(id => ev.CompletionRoles.All(r => r.RoleId != id)))
+        {
+            ev.CompletionRoles.Add(new EventCompletionRole { RoleId = roleId });
+        }
+
         ev.RegistrationRoles.RemoveAll(r => !accessRoleIds.Contains(r.RoleId));
         foreach (var roleId in accessRoleIds.Where(id => ev.RegistrationRoles.All(r => r.RoleId != id)))
         {
@@ -1032,10 +1105,13 @@ public sealed class EventService(
     private async Task<List<EventSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Event> query, CancellationToken ct)
     {
         var list = await query.Include(e => e.Resources).ThenInclude(r => r.Resource)
-            .Include(e => e.RegistrationRoles).Include(e => e.Questions).AsSplitQuery().ToListAsync(ct);
+            .Include(e => e.RegistrationRoles).Include(e => e.CompletionRoles).Include(e => e.Questions).AsSplitQuery().ToListAsync(ct);
         var ids = list.Select(e => e.Id).ToList();
         var registered = await db.EventRegistrations
             .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Registered)
+            .GroupBy(r => r.EventId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var waiting = await db.EventRegistrations
+            .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Waiting)
             .GroupBy(r => r.EventId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var people = await PeopleAsync(db, list.SelectMany(e => new[] { e.ResponsibleUserId, e.CreatedById }), ct);
         var now = clock.Now;
@@ -1049,9 +1125,10 @@ public sealed class EventService(
                 RegistrationEnabled = e.RegistrationEnabled,
                 RegistrationAccess = e.RegistrationAccess,
                 RegistrationRoleIds = e.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
-                CompletionRoleId = e.CompletionRoleId,
+                CompletionRoleIds = e.CompletionRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 Questions = e.Questions.OrderBy(q => q.Position).ToList(),
                 Registered = registered.GetValueOrDefault(e.Id),
+                Waiting = waiting.GetValueOrDefault(e.Id),
             })
             .ToList();
     }
@@ -1088,6 +1165,12 @@ public sealed class EventService(
     private async Task<bool> MayManageAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
+
+    /// <summary>For the choices of the event and the event template form.</summary>
+    private async Task<bool> MayManageOrTemplatesAsync(ClaimsPrincipal actor, CancellationToken ct) =>
+        actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
+        && (await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct)
+            || await permissions.HasPermissionAsync(userId, Permissions.ManageEventTemplates, ct));
 
     private static string UserId(ClaimsPrincipal actor) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("The actor has no user id.");

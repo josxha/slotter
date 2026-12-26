@@ -62,6 +62,8 @@ public static class ConfigurationExtensions
             .Validate(o => CurrencyFormat.IsKnown(o.Currency), "App:Currency must be a known ISO 4217 currency code, e.g. EUR.")
             .Validate(o => !string.IsNullOrWhiteSpace(o.Name), "App:Name must not be empty.")
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AppOptions>, AppOptionsValidator>(); // logo, tab icon and primary colour, naming each key
+        services.AddSingleton<Slotter.Branding.BrandingAssets>();
 
         services.AddOptions<AccountOptions>()
             .Bind(configuration.GetSection(AccountOptions.SectionName))
@@ -69,6 +71,16 @@ public static class ConfigurationExtensions
                 (o, oidc, ldap) => o.AllowLocalSignIn || oidc.Value.Enabled || ldap.Value.Enabled,
                 "Accounts:AllowLocalSignIn can only be false when Oidc:Enabled or Ldap:Enabled is true; otherwise nobody can sign in.")
             .ValidateOnStart();
+
+        services.AddOptions<Slotter.Calendar.CalendarFeedOptions>()
+            .Bind(configuration.GetSection(Slotter.Calendar.CalendarFeedOptions.SectionName))
+            .ValidateOnStart();
+
+        services.AddOptions<Slotter.Legal.LegalOptions>()
+            .Bind(configuration.GetSection(Slotter.Legal.LegalOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<Slotter.Legal.LegalOptions>, Slotter.Legal.LegalOptionsValidator>(); // names each invalid key
+        services.AddSingleton<Slotter.Legal.LegalDocuments>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))

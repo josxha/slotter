@@ -39,14 +39,14 @@ public sealed class AccessControlFixture : IDisposable
 
     /// <summary>
     /// Attribute definitions read on every access, so tests can change them: "student-number" (max 10, German label),
-    /// "department" (editable by the user), "employee-id" (sourced for LDAP accounts).
+    /// "department" (editable by the user, enabled for statistics), "employee-id" (sourced for LDAP accounts).
     /// </summary>
     public UserAttributeOptions Attributes { get; } = new()
     {
         Attributes =
         [
             new() { Key = "student-number", Label = "Student number", Labels = new() { ["de"] = "Matrikelnummer" }, MaxLength = 10 },
-            new() { Key = "department", Label = "Department", EditableByUser = true },
+            new() { Key = "department", Label = "Department", EditableByUser = true, Statistics = true },
             new() { Key = "employee-id", Label = "Employee ID", EditableByUser = true },
         ],
     };
@@ -111,6 +111,8 @@ public sealed class AccessControlFixture : IDisposable
         services.AddSingleton<IOptionsMonitor<AppOptions>>(new StaticOptionsMonitor<AppOptions>(App));
         services.AddSingleton<IOptions<AppOptions>>(Options.Create(App));
         services.AddSingleton<IEmailService>(Emails);
+        services.AddScoped<EmailTemplateService>();
+        services.AddScoped<IEmailTemplateSource>(sp => sp.GetRequiredService<EmailTemplateService>());
         services.AddScoped<EmailTemplateRenderer>();
         services.AddSingleton<LocalClock>();
         services.AddScoped<BookingService>();
@@ -119,6 +121,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.BlockedTimes.BlockedTimeService>();
         services.AddScoped<Slotter.Events.EventEmailSender>();
         services.AddScoped<Slotter.Events.EventService>();
+        services.AddScoped<Slotter.Events.EventTemplateService>();
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();
@@ -130,7 +133,9 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();
+        services.AddScoped<Slotter.Localization.PreferredCultures>();
         services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
+        services.AddScoped<Slotter.Statistics.UsageStatisticsService>();
         services.AddSingleton<BookingReminderService>();
         services.AddOptions<EventLogOptions>().ValidateDataAnnotations();
         services.AddScoped<EventLogQueryService>();
@@ -186,12 +191,7 @@ public sealed class AccessControlFixture : IDisposable
         return await db.EventLogEntries.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
     }
 
-    public async Task<string> AdministratorRoleIdAsync()
-    {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await db.Roles.Where(r => r.NormalizedName == Slotter.Authorization.Roles.NormalizedAdministrator).Select(r => r.Id).SingleAsync();
-    }
+    public Task<string> AdministratorRoleIdAsync() => Task.FromResult(BuiltInRoles.AdministratorId);
 
     public async Task<bool> IsInRoleAsync(ApplicationUser user, string role)
     {
@@ -235,7 +235,25 @@ public sealed class AccessControlFixture : IDisposable
     /// <summary>Records sent emails. Like the real service, sends nothing while email is disabled; <see cref="Succeed"/> = false simulates a failure.</summary>
     public sealed class FakeEmailService(EmailOptions options) : IEmailService
     {
-        public List<EmailMessage> Sent { get; } = [];
+        private readonly List<EmailMessage> _sent = [];
+
+        /// <summary>Sent emails; reading waits for <see cref="Pending"/> first.</summary>
+        public List<EmailMessage> Sent
+        {
+            get
+            {
+                if (Pending?.Invoke() is { } pending && !pending.Wait(TimeSpan.FromSeconds(30)))
+                {
+                    throw new TimeoutException("Queued emails were not sent within 30 s.");
+                }
+
+                return _sent;
+            }
+        }
+
+        /// <summary>Emails the app sends after a response, e.g. <c>BackgroundEmailQueue.WhenIdleAsync</c>.</summary>
+        public Func<Task>? Pending { get; set; }
+
         public bool Succeed { get; set; } = true;
 
         /// <summary>Calls of <see cref="SendAsync"/>, failed ones included.</summary>
@@ -257,9 +275,9 @@ public sealed class AccessControlFixture : IDisposable
                 await onSend(message);
             }
 
-            lock (Sent)
+            lock (_sent)
             {
-                Sent.Add(message);
+                _sent.Add(message);
             }
 
             return true;

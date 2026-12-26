@@ -1,0 +1,19 @@
+@using Slotter.Legal
+@inject LegalDocuments Documents
+
+@* Links to the configured legal documents on the sign-in and registration pages. *@
+@if (Documents.Links.Count > 0)
+{
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4" Class="@Class" data-testid="legal-links">
+        @foreach (var link in Documents.Links)
+        {
+            <MudLink Href="@link.Href" Target="@(link.External ? "_blank" : null)" rel="@(link.External ? "noopener noreferrer" : null)" Typo="Typo.body2">
+                @L[LegalText.Label(link.Kind)]
+            </MudLink>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public string? Class { get; set; }
+}

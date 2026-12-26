@@ -10,6 +10,8 @@ using Slotter.Authorization;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Calendar;
+using Slotter.Branding;
 using Slotter.Components;
 using Slotter.Configuration;
 using Slotter.Components.Account;
@@ -29,7 +31,8 @@ var builder = WebApplication.CreateBuilder(Slotter.Backups.BackupCommands.IsComm
 builder.Services.AddSerilog((services, configuration) => configuration
     .ReadFrom.Configuration(builder.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext()
+    .Enrich.With<CalendarFeedTokenEnricher>());
 
 // Add services to the container.
 builder.Services.AddAppSettings(builder.Configuration);
@@ -38,6 +41,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddMudServices();
+// Radzen is used only for the email template body editor; its link tool opens Radzen dialogs.
+Radzen.ServiceCollectionExtensions.AddRadzenComponents(builder.Services);
 builder.Services.AddMudTranslations();
 builder.Services.AddScoped<StatusMessages>();
 
@@ -95,6 +100,7 @@ builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();
 builder.Services.AddSingleton<LdapAuthenticator>();
 builder.Services.AddSingleton<SignInModes>();
 builder.Services.AddScoped<LdapUserSync>();
+builder.Services.AddSingleton<PendingLdapSignIn>();
 builder.Services.AddScoped<OidcUserSync>();
 builder.Services.AddSingleton<IUserAttributeSource, LdapAttributeSource>();
 builder.Services.AddSingleton<IUserAttributeSource, OidcAttributeSource>();
@@ -121,19 +127,25 @@ builder.Services.AddScoped<BookingEmailSender>();
 builder.Services.AddScoped<BlockedTimeService>();
 builder.Services.AddScoped<EventEmailSender>();
 builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<EventTemplateService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
 builder.Services.AddScoped<Slotter.Components.Pages.Events.EventActions>();
+builder.Services.AddScoped<CalendarFeedService>();
 builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
+builder.Services.AddSingleton<Slotter.Email.AnonymousEmailLimiter>();
+builder.Services.AddSingleton<Slotter.Email.BackgroundEmailQueue>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Email.BackgroundEmailQueue>());
 builder.Services.AddScoped<Slotter.DataCleanup.DataCleanupService>();
+builder.Services.AddScoped<Slotter.Statistics.UsageStatisticsService>();
 builder.Services.AddSingleton<Slotter.Backups.BackupModelProvider>();
 builder.Services.AddScoped<Slotter.Backups.BackupService>();
 builder.Services.AddSingleton<Slotter.Backups.MaintenanceMonitor>();
@@ -141,12 +153,15 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.Ma
 builder.Services.AddSingleton<Slotter.Backups.BackupScheduler>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Slotter.Backups.BackupScheduler>());
 builder.Services.AddHostedService<BookingReminderService>();
+builder.Services.AddHostedService<Slotter.Events.WaitingListService>();
 
 builder.Services.AddScoped<IEventRecorder, EventRecorder>();
 builder.Services.AddScoped<EventLogQueryService>();
 builder.Services.AddHostedService<EventLogRetentionService>();
 
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<EmailTemplateService>();
+builder.Services.AddScoped<IEmailTemplateSource>(sp => sp.GetRequiredService<EmailTemplateService>());
 builder.Services.AddScoped<EmailTemplateRenderer>();
 builder.Services.AddScoped<AccountEmailSender>();
 builder.Services.AddScoped<IEmailSender<ApplicationUser>>(sp => sp.GetRequiredService<AccountEmailSender>());
@@ -190,6 +205,7 @@ app.UseRequestLocalization();
 
 app.UseAntiforgery();
 app.UseMiddleware<AccountActivityMiddleware>();
+app.UseMiddleware<Slotter.Localization.PreferredCultureMiddleware>();
 app.UseMiddleware<AccountPageGateMiddleware>();
 
 app.MapStaticAssets();
@@ -201,6 +217,10 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();
+app.MapBrandingEndpoints();
+app.MapStatisticsEndpoints();
+app.MapCalendarFeedEndpoints();
+_ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();
 public partial class Program;

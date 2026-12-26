@@ -1,0 +1,69 @@
+@page "/email-templates"
+@using Microsoft.Extensions.Options
+@using Slotter.Localization
+@inject EmailTemplateService Service
+@inject IOptionsMonitor<EmailOptions> EmailOptions
+
+<AppPageTitle Title="@L["EmailTemplates_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4 break-words">@L["EmailTemplates_Title"]</MudText>
+<StatusArea/>
+<MudText Class="mb-4">@L["EmailTemplates_Help"]</MudText>
+
+@if (!EmailOptions.CurrentValue.Enabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="email-disabled">@L["EmailTemplates_EmailDisabled"]</MudAlert>
+}
+
+@if (customized is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudStack Spacing="4">
+        @foreach (var group in EmailPlaceholders.Groups)
+        {
+            <MudPaper Outlined="true" data-testid="@($"email-group-{group.Key}")">
+                <MudText Typo="Typo.h6" Class="px-4 pt-3">@L[$"EmailGroup_{group.Key}"]</MudText>
+                <MudTable Items="group.Types" Hover="true" Dense="true" Elevation="0">
+                    @* Same column widths in every group. *@
+                    <ColGroup>
+                        <col style="width: 28%"/>
+                        <col/>
+                        <col style="width: 300px"/>
+                    </ColGroup>
+                    <HeaderContent>
+                        <MudTh>@L["EmailTemplates_Col_Email"]</MudTh>
+                        <MudTh>@L["EmailTemplates_Col_SentWhen"]</MudTh>
+                        <MudTh>@L["EmailTemplates_Col_Languages"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["EmailTemplates_Col_Email"]">
+                            <MudLink Href="@($"email-templates/{EmailPlaceholders.Slug(context)}")">@L[$"EmailType_{context}"]</MudLink>
+                        </MudTd>
+                        <MudTd DataLabel="@L["EmailTemplates_Col_SentWhen"]">@L[$"EmailType_{context}_Description"]</MudTd>
+                        <MudTd DataLabel="@L["EmailTemplates_Col_Languages"]">
+                            <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap">
+                                @foreach (var culture in LocalizationExtensions.SupportedCultures)
+                                {
+                                    var isCustom = customized.Contains((context, culture));
+                                    <MudChip T="string" Size="Size.Small" Variant="@(isCustom ? Variant.Filled : Variant.Outlined)"
+                                             Color="@(isCustom ? Color.Primary : Color.Default)" data-testid="@($"state-{context}-{culture}")">
+                                        @L["EmailTemplates_LanguageState", L[$"EmailTemplates_Language_{culture}"], isCustom ? L["EmailTemplates_Customized"] : L["EmailTemplates_Default"]]
+                                    </MudChip>
+                                }
+                            </MudStack>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    private HashSet<(string Type, string Culture)>? customized;
+
+    protected override async Task OnInitializedAsync() => customized = await Service.GetCustomizedAsync();
+}

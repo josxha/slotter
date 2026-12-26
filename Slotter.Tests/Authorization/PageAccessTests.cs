@@ -20,6 +20,12 @@ public sealed class PageAccessTests : IDisposable
             builder.AddPolicy(permission, p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, permission));
         }
 
+        // Policies of several permissions: any of them, as PermissionRequirement does in the app.
+        builder.AddPolicy(Permissions.ManageOrRestoreBackups,
+            p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.ManageBackups, Permissions.RestoreBackups));
+        builder.AddPolicy(Permissions.ManageRolesOrMembers,
+            p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.ManageRoles, Permissions.ManageRoleMembers));
+
         services.AddScoped<PageAccess>();
         _services = services.BuildServiceProvider();
     }
@@ -38,7 +44,11 @@ public sealed class PageAccessTests : IDisposable
     [InlineData("roles")]
     [InlineData("/roles")]
     [InlineData("roles/abc?tab=members#top")]
-    public async Task Permitted_page(string target) => Assert.True(await MayOpenAsync(User(Permissions.ManageRoles), target));
+    public async Task Permitted_page(string target)
+    {
+        Assert.True(await MayOpenAsync(User(Permissions.ManageRoles), target));
+        Assert.True(await MayOpenAsync(User(Permissions.ManageRoleMembers), target));
+    }
 
     [Theory]
     [InlineData("roles")]

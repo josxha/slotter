@@ -1,0 +1,155 @@
+@using Radzen.Blazor
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Formatted text editor for email template bodies. Radzen's HTML editor is used only here; its theme and script are loaded with
+   this component, so other pages keep MudBlazor styles alone (decision 052). The toolbar offers only what the sanitizer keeps. *@
+<HeadContent>
+    <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/material-base.css"]"/>
+</HeadContent>
+
+<div class="email-body-editor" data-testid="email-body" @onfocusin="OnFocusIn" @onfocusout="OnFocusOutAsync">
+    <MudText Typo="Typo.caption" Color="@(Error ? Color.Error : Color.Default)" Class="d-block mb-1">@Label</MudText>
+    @if (loaded)
+    {
+        <Radzen.Blazor.RadzenDialog/>
+        <RadzenHtmlEditor @ref="editor" Value="@Value" ValueChanged="OnValueChanged" Input="OnInput" Style="min-height: 280px" aria-label="@Label">
+            <RadzenHtmlEditorUndo Title="@L["EmailEditor_Undo"]"/>
+            <RadzenHtmlEditorRedo Title="@L["EmailEditor_Redo"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorFormatBlock Title="@L["EmailEditor_FormatBlock"]" Placeholder="@L["EmailEditor_FormatBlock"]" NormalText="@L["EmailEditor_Normal"]"
+                                         Heading1Text="@L["EmailEditor_Heading1"]" Heading2Text="@L["EmailEditor_Heading2"]" Heading3Text="@L["EmailEditor_Heading3"]"
+                                         Heading4Text="@L["EmailEditor_Heading4"]" Heading5Text="@L["EmailEditor_Heading5"]" Heading6Text="@L["EmailEditor_Heading6"]"/>
+            <RadzenHtmlEditorBold Title="@L["EmailEditor_Bold"]"/>
+            <RadzenHtmlEditorItalic Title="@L["EmailEditor_Italic"]"/>
+            <RadzenHtmlEditorUnderline Title="@L["EmailEditor_Underline"]"/>
+            <RadzenHtmlEditorStrikeThrough Title="@L["EmailEditor_StrikeThrough"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorUnorderedList Title="@L["EmailEditor_UnorderedList"]"/>
+            <RadzenHtmlEditorOrderedList Title="@L["EmailEditor_OrderedList"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorLink Title="@L["EmailEditor_Link"]" LinkText="@L["EmailEditor_LinkText"]" UrlText="@L["EmailEditor_LinkUrl"]"
+                                  OpenInNewWindowText="@L["EmailEditor_OpenInNewWindow"]" OkText="@L["EmailEditor_Ok"]" CancelText="@L["EmailEditor_Cancel"]"/>
+            <RadzenHtmlEditorUnlink Title="@L["EmailEditor_Unlink"]"/>
+            <RadzenHtmlEditorRemoveFormat Title="@L["EmailEditor_RemoveFormat"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorSource Title="@L["EmailEditor_Source"]"/>
+        </RadzenHtmlEditor>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true"/>
+    }
+    @if (Error && !string.IsNullOrEmpty(ErrorText))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1">@ErrorText</MudText>
+    }
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    /// <summary>Raised when the editor gets the focus; the page inserts placeholders into the field focused last.</summary>
+    [Parameter] public EventCallback OnFocus { get; set; }
+
+    private RadzenHtmlEditor? editor;
+    private IJSObjectReference? module;
+    private bool loaded;
+    private bool selectionSaved;
+    private string? ownValue;
+
+    protected override void OnParametersSet()
+    {
+        // New content from outside (language switch, save, reset): a saved caret position belongs to the old content.
+        if (Value != ownValue)
+        {
+            selectionSaved = false;
+            ownValue = Value;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/EmailBodyEditor.razor.js");
+            await module.InvokeVoidAsync("loadScript", Assets["_content/Radzen.Blazor/Radzen.Blazor.min.js"]);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        loaded = true;
+        StateHasChanged();
+    }
+
+    /// <summary>Inserts <paramref name="text"/> at the last caret position of the body, or at its end.</summary>
+    public async Task InsertAsync(string text)
+    {
+        if (editor is null)
+        {
+            await OnValueChanged(Value + System.Net.WebUtility.HtmlEncode(text));
+            return;
+        }
+
+        if (selectionSaved)
+        {
+            await editor.RestoreSelectionAsync();
+        }
+        else
+        {
+            await editor.FocusAsync();
+        }
+
+        await editor.ExecuteCommandAsync(Radzen.HtmlEditorCommands.InsertHtml, System.Net.WebUtility.HtmlEncode(text));
+    }
+
+    private Task OnFocusIn() => OnFocus.InvokeAsync();
+
+    private async Task OnFocusOutAsync()
+    {
+        // The caret is lost when a placeholder button takes the focus; keep it for InsertAsync.
+        if (editor is not null)
+        {
+            await editor.SaveSelectionAsync();
+            selectionSaved = true;
+        }
+    }
+
+    private async Task OnInput(string html) => await OnValueChanged(html);
+
+    private async Task OnValueChanged(string html)
+    {
+        Value = ownValue = html;
+        await ValueChanged.InvokeAsync(html);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to clean up in the browser.
+            }
+        }
+    }
+}

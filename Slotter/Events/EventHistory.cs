@@ -29,7 +29,7 @@ public static class EventHistory
     public static readonly IReadOnlyList<string> Fields =
         [Name, Interval, Places, Fee, Responsible, Resources, Description, Registration, CompletionRole, Questions];
 
-    /// <param name="ev">With resources and their resource, registration roles and questions loaded.</param>
+    /// <param name="ev">With resources and their resource, registration roles, completion roles and questions loaded.</param>
     /// <param name="responsibleId">User id of the responsible user; null if none.</param>
     /// <param name="roleNames">Role id → name; unknown ids are shown as id.</param>
     public static Dictionary<string, List<string>> Snapshot(Event ev, string? responsibleId, IReadOnlyDictionary<string, string>? roleNames = null) => new()
@@ -42,7 +42,7 @@ public static class EventHistory
         [Resources] = ResourceLines(ev.Resources),
         [Description] = FieldHistory.Lines(ev.Description),
         [Registration] = RegistrationLines(ev, roleNames),
-        [CompletionRole] = ev.CompletionRoleId is { } role ? [RoleName(role, roleNames)] : [],
+        [CompletionRole] = ev.CompletionRoles.Select(r => RoleName(r.RoleId, roleNames)).Order(StringComparer.OrdinalIgnoreCase).ToList(),
         [Questions] = ev.Questions.OrderBy(q => q.Position).Select(QuestionLine).ToList(),
     };
 

@@ -20,11 +20,21 @@ The system SHALL define the permissions "Manage backups" (list, create, download
 - **THEN** the restore is rejected and no data is changed
 
 ### Requirement: Backup sections
-A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), bookings (with history, field answers and payments), blocks, events (with registrations, questions and history), announcements, event log. Every kind of stored data SHALL belong to a section.
+A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), bookings (with history, field answers and payments), blocks, events (with registrations, questions, history and event templates), announcements, email templates (customized templates only), event log. Every kind of stored data SHALL belong to a section.
 
 #### Scenario: Selected sections only
 - **WHEN** a backup of the sections resources and roles is created
 - **THEN** the backup contains these two sections and no users or bookings
+
+#### Scenario: Email templates section
+- **GIVEN** the German "Invitation" template is customized
+- **WHEN** a backup of the section email templates is restored on another system
+- **THEN** the German "Invitation" template is customized there with the same subject, body and action label
+
+#### Scenario: Event templates in the events section
+- **GIVEN** the template "Laser cutter introduction"
+- **WHEN** a backup of the section events is restored on another system
+- **THEN** the template "Laser cutter introduction" exists there with the same values
 
 ### Requirement: Section dependencies
 Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; bookings need users and resources; blocks need resources; events need users and resources; announcements need roles. This SHALL apply when creating and when restoring.
@@ -42,12 +52,18 @@ The event log section SHALL NOT be selected by default. When restored, event log
 - **THEN** only the 10-day-old entry is added
 
 ### Requirement: Secrets in backups
-Password hashes and external sign-in links SHALL be part of the users section unless the backup is created with "without passwords and sign-in links". Restoring users from such a backup SHALL keep the passwords and links of existing accounts and create new accounts without them. Configuration values (connection strings, email, LDAP and OpenID Connect settings) SHALL never be part of a backup.
+Password hashes, external sign-in links and calendar subscription links SHALL be part of the users section unless the backup is created with "without passwords and sign-in links". Restoring users from such a backup SHALL keep the passwords, sign-in links and subscription links of existing accounts and create new accounts without them. Configuration values (connection strings, email, LDAP and OpenID Connect settings) SHALL never be part of a backup.
 
 #### Scenario: Backup without passwords
 - **GIVEN** a backup of users created without passwords and sign-in links
 - **WHEN** it is restored into an instance without "jdoe"
 - **THEN** "jdoe" exists and cannot sign in with a password until one is set
+
+#### Scenario: Subscription link left out
+- **GIVEN** "jdoe" has a subscription link
+- **AND** a backup of users created without passwords and sign-in links
+- **WHEN** it is restored into an instance without "jdoe"
+- **THEN** "jdoe" exists and has no subscription link
 
 ### Requirement: Consistent content
 A backup SHALL reflect the data at one point in time: changes made while it is being written SHALL either be fully included or not at all.

@@ -1,0 +1,321 @@
+@page "/statistics"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Options
+@using Slotter.Authorization
+@using Slotter.Configuration
+@using Slotter.Statistics
+@attribute [Authorize(Policy = Permissions.ViewStatistics)]
+@inject UsageStatisticsService Service
+@inject NavigationManager Navigation
+@inject IOptions<AppOptions> App
+
+<AppPageTitle Title="@L["Statistics_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Statistics_Title"]</MudText>
+<StatusArea/>
+
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" AlignItems="AlignItems.Center">
+        <MudDatePicker Label="@L["Statistics_From"]" Date="ToDateTime(from)" DateChanged="d => SetPeriod(d, ToDateTime(to))"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" data-testid="statistics-from"/>
+        <MudDatePicker Label="@L["Statistics_To"]" Date="ToDateTime(to)" DateChanged="d => SetPeriod(ToDateTime(from), d)"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" data-testid="statistics-to"/>
+        <MudSelect T="string" Label="@L["Statistics_Scope"]" Value="scopeKey" ValueChanged="SetScope" ToStringFunc="ScopeText"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1">
+            <MudSelectItem Value="@AllScope">@L["Statistics_AllResources"]</MudSelectItem>
+            @foreach (var group in groups)
+            {
+                <MudSelectItem Value="@($"g{group.Id}")">@L["Statistics_GroupScope", group.Name]</MudSelectItem>
+            }
+            @foreach (var resource in resources)
+            {
+                <MudSelectItem Value="@($"r{resource.Id}")">@resource.Name</MudSelectItem>
+            }
+        </MudSelect>
+        @if (stats is not null)
+        {
+            <MudButton Href="@ExportHref" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Download"
+                       UserAttributes="@(new Dictionary<string, object?> { ["download"] = StatisticsCsv.FileName(stats.From, stats.To) })">
+                @L["Statistics_Export"]
+            </MudButton>
+        }
+    </MudStack>
+
+    @if (stats is { Dimensions.Count: > 0 })
+    {
+        <MudExpansionPanels Class="mt-3" Elevation="0">
+            <MudExpansionPanel Text="@L["Statistics_Filters"]" Expanded="filters.Count > 0">
+                <MudGrid Spacing="2">
+                    @foreach (var dimension in stats.Dimensions)
+                    {
+                        <MudItem xs="12" sm="6" md="4">
+                            <MudSelect T="string" Label="@dimension.Label" MultiSelection="true" Clearable="true"
+                                       SelectedValues="FilterValues(dimension.Key)"
+                                       SelectedValuesChanged="values => SetFilter(dimension.Key, values)"
+                                       MultiSelectionTextFunc="@(_ => string.Join(", ", FilterValues(dimension.Key).Select(v => ChoiceText(dimension, v))))"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@KindText(dimension.Kind)">
+                                @foreach (var choice in stats.Choices[dimension.Key])
+                                {
+                                    <MudSelectItem Value="@(choice.Value ?? NoValueToken)">@ValueText(dimension, choice)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </MudExpansionPanel>
+        </MudExpansionPanels>
+    }
+
+    @if (filters.Count > 0 && stats is not null)
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mt-2" AlignItems="AlignItems.Center" aria-label="@L["Statistics_ActiveFilters"]">
+            @foreach (var (key, values) in filters)
+            {
+                var dimension = stats.Dimensions.FirstOrDefault(d => d.Key == key);
+                if (dimension is null)
+                {
+                    continue;
+                }
+
+                foreach (var value in values)
+                {
+                    var text = $"{dimension.Label}: {ChoiceText(dimension, value ?? NoValueToken)}";
+                    <MudChip T="string" Text="@text" OnClose="() => RemoveFilter(key, value)" data-testid="statistics-filter"/>
+                }
+            }
+        </MudStack>
+    }
+</MudPaper>
+
+@if (periodProblem is not null)
+{
+    <MudAlert Severity="Severity.Error" data-testid="statistics-invalid-period">@(periodProblem == StatisticsProblem.PeriodTooLong ? L["Statistics_PeriodTooLong"] : L["Statistics_InvalidPeriod"])</MudAlert>
+}
+else if (stats is not null)
+{
+    <MudSimpleTable Dense="true" Hover="true" Class="mb-4" data-testid="statistics-table">
+        <thead>
+        <tr>
+            <th>@L["Statistics_Resource"]</th>
+            <th class="text-right">@L["Statistics_Bookings"]</th>
+            <th class="text-right">@L["Statistics_Hours"]</th>
+            <th class="text-right">@L["Statistics_Revenue"]</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var group in stats.Groups)
+        {
+            @foreach (var row in group.Resources)
+            {
+                <tr data-testid="statistics-row">
+                    <td>@row.Name</td>
+                    <MeasureCells Measures="row.Measures" Currency="@App.Value.Currency"/>
+                </tr>
+            }
+
+            <tr data-testid="statistics-sum">
+                <th scope="row" class="text-left"><strong>@(group.Name ?? L["Statistics_NoGroup"])</strong></th>
+                <MeasureCells Measures="group.Measures" Currency="@App.Value.Currency" Sum="true"/>
+            </tr>
+        }
+        <tr data-testid="statistics-total">
+            <th scope="row" class="text-left"><strong>@L["Statistics_Total"]</strong></th>
+            <MeasureCells Measures="stats.Total" Currency="@App.Value.Currency" Sum="true"/>
+        </tr>
+        </tbody>
+    </MudSimpleTable>
+
+    @if (stats.Total.Bookings == 0)
+    {
+        <MudAlert Severity="Severity.Info" data-testid="statistics-empty">@L["Statistics_NoBookings"]</MudAlert>
+    }
+    else
+    {
+        <MudGrid Spacing="3">
+            <MudItem xs="12">
+                <StatisticsChart Title="@L["Statistics_OverTime"]" Type="ChartType.Line" LabelHeader="@L["Statistics_Interval"]"
+                                 Values="@stats.OverTime.Select(v => (IntervalText(v.Start), v.Hours, (int?)null)).ToList()"/>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <StatisticsChart Title="@L["Statistics_PerWeekday"]" Type="ChartType.Bar" LabelHeader="@L["Statistics_Weekday"]"
+                                 Values="@Weekdays().ToList()"/>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                @if (stats.Dimensions.Count == 0)
+                {
+                    <MudText Typo="Typo.h6">@L["Statistics_Breakdown"]</MudText>
+                    <MudText>@L["Statistics_NoDimensions"]</MudText>
+                }
+                else
+                {
+                    var dimension = stats.Dimensions.FirstOrDefault(d => d.Key == breakdown) ?? stats.Dimensions[0];
+                    <MudSelect T="string" Label="@L["Statistics_Breakdown"]" Value="dimension.Key" ValueChanged="SetBreakdown"
+                               ToStringFunc="@(k => stats.Dimensions.FirstOrDefault(d => d.Key == k)?.Label ?? k)"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2">
+                        @foreach (var d in stats.Dimensions)
+                        {
+                            <MudSelectItem Value="d.Key">@d.Label</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <StatisticsChart Title="@dimension.Label" Type="ChartType.Donut" LabelHeader="@L["Statistics_Value"]"
+                                     Values="@stats.Breakdowns[dimension.Key].Select(v => (ValueText(dimension, v), v.Hours, (int?)v.Bookings)).ToList()"/>
+                }
+            </MudItem>
+        </MudGrid>
+    }
+}
+
+@code {
+    private const string AllScope = "all";
+
+    /// <summary>Select value standing for "No value"; the URL uses an empty value.</summary>
+    private const string NoValueToken = "\u2205";
+
+    [SupplyParameterFromQuery(Name = "from")] private string? FromParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "to")] private string? ToParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "group")] private string? GroupParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "resource")] private string? ResourceParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "breakdown")] private string? BreakdownParameter { get; set; }
+    [SupplyParameterFromQuery(Name = StatisticsUrl.FilterParameter)] private string[]? FilterParameters { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<(int Id, string Name)> groups = [];
+    private List<StatisticsResource> resources = [];
+    private UsageStatistics? stats;
+    private StatisticsProblem? periodProblem;
+    private DateOnly? from, to;
+    private string scopeKey = AllScope;
+    private string? breakdown;
+    private Dictionary<string, IReadOnlyList<string?>> filters = [];
+
+    protected override async Task OnInitializedAsync() => (groups, resources) = await Service.ScopesAsync();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var query = StatisticsUrl.Parse(Parameters(), out breakdown);
+        from = query.From;
+        to = query.To;
+        scopeKey = query.Scope?.ResourceId is { } r && resources.Any(x => x.Id == r) ? $"r{r}"
+            : query.Scope?.GroupId is { } g && groups.Any(x => x.Id == g) ? $"g{g}"
+            : AllScope;
+        filters = query.Filters?.ToDictionary(f => f.Key, f => f.Value) ?? [];
+
+        var user = (await AuthState!).User;
+        var result = await Service.GetAsync(user, Query(), CultureInfo.CurrentUICulture);
+        periodProblem = result.Problem is StatisticsProblem.InvalidPeriod or StatisticsProblem.PeriodTooLong ? result.Problem : null;
+        stats = result.Value;
+        if (stats is not null)
+        {
+            from ??= stats.From;
+            to ??= stats.To;
+            // Values that no longer exist are ignored.
+            filters = filters.Where(f => stats.Dimensions.Any(d => d.Key == f.Key)).ToDictionary(f => f.Key, f => f.Value);
+        }
+    }
+
+    private IEnumerable<(string, string)> Parameters()
+    {
+        if (FromParameter is not null) yield return ("from", FromParameter);
+        if (ToParameter is not null) yield return ("to", ToParameter);
+        if (GroupParameter is not null) yield return ("group", GroupParameter);
+        if (ResourceParameter is not null) yield return ("resource", ResourceParameter);
+        if (BreakdownParameter is not null) yield return ("breakdown", BreakdownParameter);
+        foreach (var f in FilterParameters ?? [])
+        {
+            yield return (StatisticsUrl.FilterParameter, f);
+        }
+    }
+
+    private StatisticsScope Scope() => scopeKey switch
+    {
+        ['r', .. var id] => new StatisticsScope(ResourceId: int.Parse(id, CultureInfo.InvariantCulture)),
+        ['g', .. var id] => new StatisticsScope(GroupId: int.Parse(id, CultureInfo.InvariantCulture)),
+        _ => StatisticsScope.All,
+    };
+
+    private StatisticsQuery Query() => new(from, to, Scope(), filters.Count == 0 ? null : filters);
+
+    private string ExportHref => StatisticsEndpoints.ExportPath + StatisticsUrl.Format(Query(), null);
+
+    private void Go() => Navigation.NavigateTo("statistics" + StatisticsUrl.Format(Query(), breakdown), replace: true);
+
+    private void SetPeriod(DateTime? start, DateTime? end)
+    {
+        from = start is null ? null : DateOnly.FromDateTime(start.Value);
+        to = end is null ? null : DateOnly.FromDateTime(end.Value);
+        Go();
+    }
+
+    private void SetScope(string key)
+    {
+        scopeKey = key;
+        Go();
+    }
+
+    private void SetBreakdown(string key)
+    {
+        breakdown = key;
+        Go();
+    }
+
+    private IReadOnlyCollection<string> FilterValues(string key) =>
+        filters.TryGetValue(key, out var values) ? values.Select(v => v ?? NoValueToken).ToList() : [];
+
+    private void SetFilter(string key, IEnumerable<string>? values)
+    {
+        var list = (values ?? []).Select(v => v == NoValueToken ? null : v).ToList();
+        if (list.Count == 0)
+        {
+            filters.Remove(key);
+        }
+        else
+        {
+            filters[key] = list;
+        }
+
+        Go();
+    }
+
+    private void RemoveFilter(string key, string? value) =>
+        SetFilter(key, FilterValues(key).Where(v => v != (value ?? NoValueToken)).ToList());
+
+    private static DateTime? ToDateTime(DateOnly? date) => date?.ToDateTime(TimeOnly.MinValue);
+
+    private string ScopeText(string key) => key switch
+    {
+        ['r', .. var id] => resources.FirstOrDefault(r => r.Id.ToString(CultureInfo.InvariantCulture) == id)?.Name ?? key,
+        ['g', .. var id] when groups.FirstOrDefault(g => g.Id.ToString(CultureInfo.InvariantCulture) == id) is { Name: not null } g =>
+            L["Statistics_GroupScope", g.Name],
+        _ => L["Statistics_AllResources"],
+    };
+
+    private string KindText(DimensionKind kind) => L[$"Statistics_Kind_{kind}"];
+
+    private string ValueText(StatisticsDimension dimension, DimensionValue value) =>
+        value.IsOther ? L["Statistics_Other"]
+        : value.Value is null ? L["Statistics_NoValue"]
+        : StatisticsCsv.ValueText(dimension, value.Value, value.Label, L);
+
+    private string ChoiceText(StatisticsDimension dimension, string value) =>
+        value == NoValueToken ? L["Statistics_NoValue"]
+        : stats?.Choices[dimension.Key].FirstOrDefault(c => UsageStatisticsCalculator.Normalize(c.Value) == UsageStatisticsCalculator.Normalize(value))
+            is { } choice ? ValueText(dimension, choice)
+        : StatisticsCsv.ValueText(dimension, value, null, L);
+
+    private string IntervalText(DateOnly start) => stats!.Interval switch
+    {
+        StatisticsInterval.Month => start.ToString("MMM yyyy", CultureInfo.CurrentCulture),
+        _ => start.ToString("d", CultureInfo.CurrentCulture),
+    };
+
+    private IEnumerable<(string, decimal, int?)> Weekdays()
+    {
+        var names = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+        for (var i = 0; i < 7; i++)
+        {
+            yield return (names[(i + 1) % 7], stats!.PerWeekday[i], null);
+        }
+    }
+}

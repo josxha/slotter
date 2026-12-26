@@ -371,3 +371,52 @@ Format:
 - Context: MudBlazor snackbars disappear after a few seconds, are not announced to screen readers and appear far from the action (issue #77, WCAG 2.2.1 and 4.1.3).
 - Decision: A scoped `StatusMessages` service holds the messages of the last action and the area they target. `StatusArea` components render them as dismissible `MudAlert`s: a page area below each page title, a form area next to the save buttons, a calendar area above the grid, and a layout fallback. Each area keeps a `role="alert"` region for errors and a `role="status"` region for success and warnings in the DOM at all times. A new action replaces the messages; `ShowOnNextPage` keeps them for one navigation; opening another path clears them. Errors and warnings out of view are scrolled into view; focus does not move. Supersedes the snackbar provider part of 044: `PageTestContext` renders no snackbar provider and registers `StatusMessages` instead. Rules: [app-layout spec](https://github.com/josxha/slotter/blob/main/openspec/changes/accessible-status-messages/specs/app-layout/spec.md). Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/accessible-status-messages/design.md).
 - Consequences: `ISnackbar` is no longer used; a test fails if a type injects it and another if a page has no `StatusArea`. Pages choose an area per message. bUnit tests read the messages through `PageTestContext.StatusMessages()`, which returns only those of the last action.
+
+## 052 – Email templates edited with Radzen's HTML editor, stored as sanitized HTML
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Operators edit subject, body and button label of every email per language in the web interface, with placeholders for the values of each email (issue #57). MudBlazor has no rich text editor.
+- Decision: The body is edited with `RadzenHtmlEditor` from Radzen.Blazor (MIT), which inserts text at the cursor and keeps the selection. Its theme stylesheet and script load only on the edit page, so Radzen styles do not reach other pages. Placeholders are plain `{Name}` tokens with one name per value across all emails. Only customized templates are stored (table `EmailTemplates`, unique per type and language); a reset deletes the row, so defaults stay in the resx files and follow later versions. Bodies are sanitized with HtmlSanitizer (allowlist of text formatting and links with `http`, `https`, `mailto`) when saved and again when rendered; placeholder values are HTML-encoded; the plain-text part is derived from the HTML with AngleSharp. The renderer reads the customized template per email from the database. The backup section `EmailTemplates` holds them (format version 2). Rules: [email templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/email-templates/spec.md); details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-email-template-editor/design.md). Alternatives: DevExpress Blazor HTML editor (needs a license key in every build, also in CI), Quill-based MudBlazor extensions (no insert at the cursor, unmaintained), TinyMCE or CKEditor (GPL, placeholders are paid plugins), Markdown (operators would have to learn its syntax).
+- Consequences: A second component library is a dependency, limited to one component. Placeholder names of the default texts changed (`{RecipientName}`, `{EventName}`). Every sent email costs one indexed query for its template.
+
+## 053 – Legal documents as Markdown files
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Operators need an optional legal notice, privacy policy and terms of use, per UI language, shown without signing in (issue #147). Privacy policy and terms are long texts that change rarely.
+- Decision: Each document is either an external URL or a Markdown file (`Legal:<Document>:File`, `Files:<language>`); the legal notice is a URL only. Slotter renders the files once at startup with Markdig (raw HTML disabled, pipe tables and autolinks on) and removes links whose scheme is not `http`, `https` or `mailto` and shows images as their alternative text. The first LDAP or OIDC sign-in of a new account goes through a confirmation page before the account is created; the verified LDAP entry waits in a data protection cookie for 5 minutes, the OIDC login in the external sign-in cookie. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-legal-documents/design.md). Alternatives: texts in `appsettings.json` (multi-line text is awkward there), an editor in the UI (database storage, versioning, permission and backup section for little use), sanitized HTML (needs an HTML sanitizer dependency).
+- Consequences: Changing a document needs a restart. Acceptance times are stored per account, without the document version.
+
+## 054 – Hourly limit of visitor-requested account emails, kept in memory
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Visitors can trigger the registration attempt notice, a new confirmation email and the password reset email for any account without signing in. Without a limit a script can flood one inbox through the instance's SMTP account (issue #120).
+- Decision: `AnonymousEmailLimiter` (singleton) allows one email per account, kind and hour, counted from the last email; the slot is reserved before sending, also if the send fails. The pages answer the same whether or not an email was sent; they hand all their emails (also the registration confirmation) to `BackgroundEmailQueue`, a bounded channel read by a hosted service, so the response time does not depend on a send either. State of the limiter is a dictionary in memory keyed by kind and user ID, pruned of expired entries; the clock is `TimeProvider`. Rules: [account-emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/account-emails/spec.md). Alternatives: a column or table per account (survives restarts and works across several app instances, but needs a migration and a write per request), a per-client rate limiter (the client address depends on each instance's reverse proxy setup and does not protect one inbox against distributed requests).
+- Consequences: A restart allows one more email per account and kind and loses queued emails. Several app instances would each allow one email per hour; a database store is needed if Slotter is ever hosted that way.
+
+## 055 – Branding through files read at startup
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Operators want their own logo, tab icon and accent colour and no visible "Slotter" (issue #60), without a database change.
+- Decision: `App:Logo` and `App:Favicon` are file paths, read into memory at startup (at most 1 MB) and served at `/branding/logo` and `/branding/favicon` with the content hash in the query and an immutable cache header; SVG gets a sandbox Content-Security-Policy. `App:PrimaryColor` replaces only the primary colour of the theme and the email button; startup fails below a contrast of 4.5:1 to white. `{ProductName}` returns `App:Name` and keeps its name, so stored templates need no migration; `{Logo}` is filled after sanitizing with an image by absolute URL. A unit test fails when a UI text contains "Slotter". Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-branding-settings/design.md). Alternatives: URLs to images on other hosts (browsers would load them from there), upload in the UI (storage, permission, backup section), images attached to emails (multipart/related, larger mails).
+- Consequences: Changing an image needs a restart. Mail programs that block remote images show the instance name instead of the logo.
+
+## 056 – Decimal inputs accept point and comma
+- Date: 2026-12-24
+- Status: Accepted
+- Context: MudBlazor parses decimal inputs with the component culture and allows group separators: in German "1.50" became 150, while `MudNumericField` without a format parsed invariantly, so "1,5" became 15.
+- Decision: Price, fee and booking duration inputs use `DecimalConverter`. It shows the number with the decimal separator of the current culture and no group separators, accepts "." and "," as decimal separator and rejects input with more than one separator. Prices take at most 2 decimals. The culture's group separator followed by exactly 3 digits ("1.000" in German, "1,000" in English) is rejected, as it may mean a thousand.
+- Consequences: Group separators cannot be typed. Prices in inputs are shown without group separators ("1234,50"). A duration of "1,000" hours in English or "1.000" in German needs to be typed without the decimals.
+
+## 057 – Own iCalendar writer for subscription feeds
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Users subscribe to their bookings and events in calendar apps through a secret link (issue #184). The feed needs a small part of RFC 5545: events with UTC times, text escaping and line folding.
+- Decision: `CalendarFeedWriter` writes the feed (about 100 lines). Times are written in UTC, so no time zone definitions are needed. The token is 32 random bytes, Base64url, stored in plain text in `AspNetUsers.CalendarFeedToken` (unique index), so the page can show the link again; backups without secrets leave it out (format version 7). Tests parse the output with Ical.Net, which is a test dependency only. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-calendar-feed/design.md). Alternatives: Ical.Net at runtime (pulls in NodaTime for one output format), a hashed token (the link could only be shown once).
+- Consequences: The writer has to follow RFC 5545 changes itself. Anyone with database access can read the links.
+
+## 058 – Usage statistics aggregated in memory
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.
+- Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
+- Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.

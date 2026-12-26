@@ -41,6 +41,7 @@ public sealed class EventRegistrationRulesTests
         Assert.False(EventRegistrationRules.CanView(Event(enabled: false), User()));
         Assert.False(EventRegistrationRules.CanView(Event(EventStatus.Cancelled), User()));
         Assert.True(EventRegistrationRules.CanView(Event(EventStatus.Cancelled), User(EventRegistrationStatus.Cancelled)));
+        Assert.True(EventRegistrationRules.CanView(Event(enabled: false), User() with { IsResponsible = true }));
     }
 
     [Fact]
@@ -87,4 +88,29 @@ public sealed class EventRegistrationRulesTests
     [InlineData(2, 3, 0)]
     public void Free_places(int? places, int active, int? expected) =>
         Assert.Equal(expected, EventRegistrationRules.FreePlaces(places, active));
+
+    [Fact]
+    public void Waiting_list()
+    {
+        var before = Start.AddHours(-1);
+        var full = Event(places: 1, active: 1);
+        Assert.Null(EventRegistrationRules.JoinWaitingListProblem(full, User(), before));
+        Assert.Null(EventRegistrationRules.JoinWaitingListProblem(full, User(EventRegistrationStatus.WaitingEnded), before));
+        Assert.Equal(RegistrationProblemCode.PlacesLeft, EventRegistrationRules.JoinWaitingListProblem(Event(places: 2, active: 1), User(), before));
+        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, EventRegistrationRules.JoinWaitingListProblem(full, User(EventRegistrationStatus.Waiting), before));
+        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, EventRegistrationRules.RegisterProblem(Event(), User(EventRegistrationStatus.Waiting), before));
+        Assert.Equal(RegistrationProblemCode.Closed, EventRegistrationRules.JoinWaitingListProblem(full, User(), Start));
+        Assert.True(EventRegistrationRules.CanView(Event(access: EventRegistrationAccess.Roles, roles: "staff"), User(EventRegistrationStatus.WaitingEnded)));
+
+        Assert.Null(EventRegistrationRules.LeaveWaitingListProblem(full, EventRegistrationStatus.Waiting, before));
+        Assert.Equal(RegistrationProblemCode.Closed, EventRegistrationRules.LeaveWaitingListProblem(full, EventRegistrationStatus.Waiting, Start));
+        Assert.Equal(RegistrationProblemCode.NotWaiting, EventRegistrationRules.LeaveWaitingListProblem(full, EventRegistrationStatus.Registered, before));
+
+        Assert.Equal(1, EventRegistrationRules.PromotableCount(Event(places: 3, active: 2), before));
+        Assert.Equal(0, EventRegistrationRules.PromotableCount(full, before));
+        Assert.Equal(int.MaxValue, EventRegistrationRules.PromotableCount(Event(), before));
+        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(places: 3), Start));
+        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(enabled: false, places: 3), before));
+        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(EventStatus.Cancelled, places: 3), before));
+    }
 }

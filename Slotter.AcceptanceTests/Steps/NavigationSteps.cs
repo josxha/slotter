@@ -40,6 +40,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
     /// Account "authorized" with every permission, so the page itself is shown and not the access denied page. Its own account,
     /// so a user arranged with fewer permissions is not reused.
     /// </summary>
+    [Given(@"^an authorized user opens `([^`]+)`$")]
     [When(@"^an authorized user opens `([^`]+)`$")]
     public async Task AuthorizedUserOpens(string path)
     {

@@ -15,7 +15,7 @@ public sealed class RoleEditPageTests : PageTestContext
         await base.InitializeAsync();
         // The first account becomes administrator; the signed-in user is the second.
         _root = Slotter.Tests.Authorization.AccessControlFixture.Principal(await App.CreateUserAsync("root"));
-        await SignInAsync("staff-admin", Permissions.ManageRoles, Permissions.ManageUsers, Permissions.BookResources);
+        await SignInAsync("staff-admin", Permissions.ManageRoles, Permissions.ManageRoleMembers, Permissions.ManageUsers, Permissions.BookResources);
     }
 
     private System.Security.Claims.ClaimsPrincipal _root = default!;
@@ -99,6 +99,67 @@ public sealed class RoleEditPageTests : PageTestContext
 
         Assert.Contains("The role Administrator holds all permissions.", page.Markup);
         Assert.Contains("Only administrators can change the members of this role.", page.Markup);
+    }
+
+    [Fact]
+    public async Task Member_manager_changes_members_but_not_the_role()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        await SignInAsync("members-only", Permissions.ManageRoleMembers, Permissions.BookResources);
+
+        var page = Render(id);
+
+        Assert.Contains("Only users with \"Manage roles\" can change name and permissions.", page.Markup);
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Save");
+        Assert.NotEmpty(page.FindAll("input[type='checkbox'][disabled]"));
+        Field(page, "Add user");
+
+        var list = RenderPage<RoleList>();
+        list.WaitForAssertion(() => Assert.Contains("Staff", list.Markup));
+        Assert.DoesNotContain("New role", list.Markup);
+        Assert.Empty(list.FindAll("button[aria-label='Delete']"));
+    }
+
+    [Fact]
+    public async Task Member_manager_cannot_open_the_new_role_form()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        await SignInAsync("members-only", Permissions.ManageRoleMembers, Permissions.BookResources);
+
+        Navigation.NavigateTo($"roles/new?copy={id}");
+
+        var page = RenderPage<RoleEdit>(p => p.Add(x => x.Id, (string?)null));
+
+        page.WaitForAssertion(() => Assert.EndsWith("/account/access-denied", Navigation.Uri));
+    }
+
+    [Fact]
+    public async Task Role_manager_without_member_permission_sees_members_only()
+    {
+        var id = await RoleAsync("Staff", Permissions.BookResources);
+        await SignInAsync("roles-only", Permissions.ManageRoles, Permissions.BookResources);
+
+        var page = Render(id);
+
+        Assert.Contains("Only users with \"Manage role members\" can change the members.", page.Markup);
+        Assert.DoesNotContain("Add user", page.Markup);
+    }
+
+    [Fact]
+    public async Task Signed_in_users_role_changes_permissions_but_not_name_or_members()
+    {
+        var page = Render(BuiltInRoles.SignedInUsersId);
+
+        Assert.True(Field(page, "Name").HasAttribute("disabled"));
+        Assert.Contains("This role is built in. Its name cannot be changed.", page.Markup);
+        Assert.Contains("Every signed-in user holds this role. Members cannot be added or removed.", page.Markup);
+        Assert.Empty(page.FindAll("[data-testid=role-members]"));
+
+        await CheckAsync(page, "Book resources", true);
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/roles", Navigation.Uri));
+        Assert.Equal([Permissions.BookResources], (await FindAsync(BuiltInRoles.SignedInUsersId))!.Permissions);
     }
 
     private Task<int> MemberCountAsync(string id) =>

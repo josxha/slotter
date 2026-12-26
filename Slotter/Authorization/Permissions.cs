@@ -5,12 +5,16 @@ namespace Slotter.Authorization;
 /// <summary>Permission names. Each permission is an authorization policy of the same name.</summary>
 /// <remarks>
 /// UI name and description come from resx keys <c>Permission_{Name}</c> and <c>Permission_{Name}_Description</c>.
-/// Members of <see cref="Roles.Administrator"/> hold every permission.
+/// Members of <see cref="BuiltInRoles.Administrator"/> hold every permission.
 /// </remarks>
 public static class Permissions
 {
     public const string ManageOpeningHours = "ManageOpeningHours";
+    /// <summary>Create, change and delete roles. Guards the role pages (with <see cref="ManageRoleMembers"/>); checked by the role service.</summary>
     public const string ManageRoles = "ManageRoles";
+
+    /// <summary>Add and remove members of roles, also in the user form. Guards the role pages (with <see cref="ManageRoles"/>); checked by the role service.</summary>
+    public const string ManageRoleMembers = "ManageRoleMembers";
     public const string ViewEventLog = "ViewEventLog";
     public const string ManageUsers = "ManageUsers";
     public const string ManageResources = "ManageResources";
@@ -42,11 +46,17 @@ public static class Permissions
     /// <summary>Create, change, cancel and delete events. Guards the event pages; checked by the event service.</summary>
     public const string ManageEvents = "ManageEvents";
 
+    /// <summary>Create, change, copy and delete event templates. Guards <c>/events/templates</c>; checked by the event template service.</summary>
+    public const string ManageEventTemplates = "ManageEventTemplates";
+
     /// <summary>Preview and run data cleanups. Guards <c>/data-cleanup</c>; checked by the data cleanup service.</summary>
     public const string CleanUpData = "CleanUpData";
 
     /// <summary>Create, change and delete announcements. Guards <c>/announcements</c>; checked by the announcement service.</summary>
     public const string ManageAnnouncements = "ManageAnnouncements";
+
+    /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>
+    public const string ManageEmailTemplates = "ManageEmailTemplates";
 
     /// <summary>List, create, download and delete backups and set the backup schedule. Guards <c>/backups</c> (with <see cref="RestoreBackups"/>); checked by the backup service.</summary>
     public const string ManageBackups = "ManageBackups";
@@ -57,10 +67,16 @@ public static class Permissions
     /// <summary>Policy (not a permission) for <c>/backups</c>: <see cref="ManageBackups"/> or <see cref="RestoreBackups"/>.</summary>
     public const string ManageOrRestoreBackups = "ManageOrRestoreBackups";
 
+    /// <summary>Policy (not a permission) for the role pages: <see cref="ManageRoles"/> or <see cref="ManageRoleMembers"/>.</summary>
+    public const string ManageRolesOrMembers = "ManageRolesOrMembers";
+
+    /// <summary>View usage statistics of all resources and export the counted bookings. Guards <c>/statistics</c>; checked by the statistics service.</summary>
+    public const string ViewStatistics = "ViewStatistics";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -73,9 +89,9 @@ public static class Permissions
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
-        ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageOpeningHours]),
-        ("UsersAndRoles", [ManageUsers, ManageRoles]),
-        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageBackups, RestoreBackups]),
+        ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
+        ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers]),
+        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
@@ -88,6 +104,8 @@ public static class Permissions
 
         builder.AddPolicy(ManageOrRestoreBackups,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
+        builder.AddPolicy(ManageRolesOrMembers,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageRoles, ManageRoleMembers)));
         return builder;
     }
 }

@@ -42,8 +42,8 @@ public interface IBackupUpgrade
     /// <summary>The version this step upgrades from; the result has version <c>FromVersion + 1</c>.</summary>
     int FromVersion { get; }
 
-    /// <summary>Rewrites a record; returns null to drop it.</summary>
-    BackupRecord? Upgrade(BackupRecord record);
+    /// <summary>Rewrites a record into zero or more records of the next version.</summary>
+    IEnumerable<BackupRecord> Upgrade(BackupRecord record);
 }
 
 /// <summary>
@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 8;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -151,23 +151,23 @@ public static class BackupFormat
                     continue;
                 }
 
-                BackupRecord? record;
+                IEnumerable<BackupRecord> records;
                 try
                 {
                     var node = JsonNode.Parse(line)!.AsObject();
-                    record = new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject());
+                    records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
+                    for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
+                    {
+                        var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                        records = records.SelectMany(upgrade.Upgrade).ToList();
+                    }
                 }
-                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException)
+                catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException or FormatException)
                 {
                     throw Damaged();
                 }
 
-                for (var version = manifest.FormatVersion; version < CurrentVersion && record is not null; version++)
-                {
-                    record = Upgrades.Single(u => u.FromVersion == version).Upgrade(record);
-                }
-
-                if (record is not null)
+                foreach (var record in records)
                 {
                     yield return (section.Name, record);
                 }
@@ -216,4 +216,65 @@ public static class BackupFormat
     }
 
     private static BackupFormatException Damaged() => new(BackupProblem.Damaged, "The backup file is damaged.");
+}
+
+/// <summary>Version 2 adds the section <see cref="BackupSection.EmailTemplates"/>; records of version 1 are unchanged.</summary>
+public sealed class AddEmailTemplatesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 1;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 4 adds <c>AspNetUsers.TermsAcceptedAt</c> and <c>PrivacyPolicyConfirmedAt</c>; rows of version 3 restore them as null.</summary>
+public sealed class AddLegalConfirmationsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 3;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>
+/// Version 5 adds <c>ResourceOptionValues.Position</c>. Rows of version 4 get position 0, so their values keep the creation order
+/// (see <see cref="Slotter.Bookables.ResourceOptionValue.Compare"/>).
+/// </summary>
+public sealed class AddOptionValuePositionUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 4;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table != "ResourceOptionValues")
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row["Position"] = 0;
+        return [record with { Row = row }];
+    }
+}
+
+/// <summary>Version 6 adds the event template tables to <see cref="BackupSection.Events"/>; records of version 5 are unchanged.</summary>
+public sealed class AddEventTemplatesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 5;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 7 adds <c>AspNetUsers.CalendarFeedToken</c>; rows of version 6 restore without a subscription link.</summary>
+public sealed class AddCalendarFeedTokenUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 6;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 8 adds <c>AspNetUsers.PreferredCulture</c>; rows of version 7 restore without one, set at the next sign-in.</summary>
+public sealed class AddPreferredCultureUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 7;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

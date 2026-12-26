@@ -15,13 +15,21 @@ public static class RegistrationAnonymizer
         registrations.Where(r => r.UserId != null || r.CancelledById != null || r.CompletedById != null || r.CancellationReason != null
                                  || db.Payments.Any(p => p.EventRegistrationId == r.Id && p.ById != null));
 
-    /// <summary>Anonymizes the registrations that still hold personal data; returns their number. Call inside a transaction.</summary>
+    /// <summary>
+    /// Anonymizes the registrations that still hold personal data and deletes waiting-list entries, which keep nothing worth counting;
+    /// returns their number. Call inside a transaction.
+    /// </summary>
     public static async Task<int> AnonymizeAsync(ApplicationDbContext db, IQueryable<EventRegistration> registrations, CancellationToken ct)
     {
+        // Entries with payments of an earlier registration in the same row are anonymized instead, so the payments stay.
+        var deleted = await registrations
+            .Where(r => (r.Status == EventRegistrationStatus.Waiting || r.Status == EventRegistrationStatus.WaitingEnded)
+                        && !db.Payments.Any(p => p.EventRegistrationId == r.Id))
+            .ExecuteDeleteAsync(ct);
         var ids = await WithPersonalData(db, registrations).Select(r => r.Id).ToListAsync(ct);
         if (ids.Count == 0)
         {
-            return 0;
+            return deleted;
         }
 
         // Answers is a JSON column; load and save so the value converter writes it.
@@ -33,12 +41,16 @@ public static class RegistrationAnonymizer
             r.CompletedById = null;
             r.CancellationReason = null;
             r.Answers = [];
+            if (r.Status == EventRegistrationStatus.Waiting)
+            {
+                r.Status = EventRegistrationStatus.WaitingEnded;
+            }
         }
 
         await db.SaveChangesAsync(ct);
         await db.Payments.Where(p => p.EventRegistrationId != null && ids.Contains(p.EventRegistrationId.Value))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.ById, (string?)null), ct);
-        return rows.Count;
+        return deleted + rows.Count;
     }
 }
 

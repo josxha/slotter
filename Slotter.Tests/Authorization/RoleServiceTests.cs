@@ -105,16 +105,18 @@ public sealed class RoleServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task List_puts_administrator_first_then_by_name()
+    public async Task List_puts_built_in_roles_first_then_by_name()
     {
         await InitAsync();
         await CreateAsync("Student assistant", Permissions.ManageOpeningHours);
         await CreateAsync("Lab staff");
         var list = await _roles.GetAllAsync(Admin);
-        Assert.Equal(["Administrator", "Lab staff", "Student assistant"], list.Select(r => r.Name));
-        Assert.Equal(1, list[0].MemberCount);
+        Assert.Equal(["Administrator", "Signed-in users", "Lab staff", "Student assistant"], list.Select(r => r.Name));
+        Assert.Equal((1, true, false), (list[0].MemberCount, list[0].HoldsAllPermissions, list[0].ImplicitMembers));
         Assert.Equal(Permissions.All, list[0].Permissions);
-        Assert.Equal([Permissions.ManageOpeningHours], list[2].Permissions);
+        Assert.Equal((true, false, true), (list[1].IsBuiltIn, list[1].HoldsAllPermissions, list[1].ImplicitMembers));
+        Assert.Empty(list[1].Permissions);
+        Assert.Equal([Permissions.ManageOpeningHours], list[3].Permissions);
     }
 
     [Fact]
@@ -343,7 +345,7 @@ public sealed class RoleServiceTests : IDisposable
     {
         await InitAsync();
         var jdoe = await _f.CreateUserAsync("jdoe");
-        var managers = await CreateAsync("Role managers", Permissions.ManageRoles);
+        var managers = await CreateAsync("Role managers", Permissions.ManageRoles, Permissions.ManageRoleMembers);
         await _roles.AddMemberAsync(Admin, managers, jdoe.Id);
         var actor = AccessControlFixture.Principal(jdoe);
         var adminRole = await _f.AdministratorRoleIdAsync();
@@ -366,5 +368,69 @@ public sealed class RoleServiceTests : IDisposable
         var adminRole = await _f.AdministratorRoleIdAsync();
         Assert.True((await _roles.AddMemberAsync(Admin, adminRole, anna.Id)).Succeeded);
         Assert.True(await _roles.IsAdministratorAsync(Admin));
+    }
+
+    [Fact]
+    public async Task Signed_in_users_permissions_can_be_changed_but_not_its_name()
+    {
+        await InitAsync();
+        var id = BuiltInRoles.SignedInUsersId;
+        Assert.True((await _roles.SaveAsync(Admin, id, "Signed-in users", [Permissions.BookResources])).Succeeded);
+        var role = await _roles.GetAsync(Admin, id);
+        Assert.Equal(("Signed-in users", true, true, false), (role!.Name, role.IsBuiltIn, role.ImplicitMembers, role.HoldsAllPermissions));
+        Assert.Equal([Permissions.BookResources], role.Permissions);
+        Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.SaveAsync(Admin, id, "Everyone", [])).Errors);
+        Assert.Equal([RoleIssueCodes.BuiltInRole], (await _roles.DeleteAsync(Admin, id)).Errors);
+    }
+
+    [Fact]
+    public async Task Signed_in_users_permission_change_requires_holding_the_permission()
+    {
+        await InitAsync();
+        var manager = await _f.CreateUserAsync("manager");
+        var managers = await CreateAsync("Role managers", Permissions.ManageRoles);
+        Assert.True((await _roles.AddMemberAsync(Admin, managers, manager.Id)).Succeeded);
+        Assert.Equal([RoleIssueCodes.MissingPermissions],
+            (await _roles.SaveAsync(AccessControlFixture.Principal(manager), BuiltInRoles.SignedInUsersId, "Signed-in users", [Permissions.ManageUsers])).Errors);
+    }
+
+    [Fact]
+    public async Task Signed_in_users_members_cannot_be_listed_or_changed()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var id = BuiltInRoles.SignedInUsersId;
+        Assert.Equal([RoleIssueCodes.ImplicitMembers], (await _roles.AddMemberAsync(Admin, id, jdoe.Id)).Errors);
+        Assert.Equal([RoleIssueCodes.ImplicitMembers], (await _roles.RemoveMemberAsync(Admin, id, jdoe.Id)).Errors);
+        Assert.Equal(RoleIssueCodes.ImplicitMembers, await _roles.MemberChangeIssueAsync(Admin, id));
+        Assert.DoesNotContain(id, await _roles.ChangeableRoleIdsAsync(Admin));
+        Assert.Equal(0, (await _roles.MembersAsync(Admin, id, null, 0)).Total);
+        Assert.Empty(await _roles.SearchUsersAsync(Admin, id, "jdoe"));
+    }
+
+    [Fact]
+    public async Task Every_user_holds_the_permissions_of_signed_in_users()
+    {
+        await InitAsync();
+        var jdoe = await _f.CreateUserAsync("jdoe");
+        var store = _scope.ServiceProvider.GetRequiredService<PermissionStore>();
+        Assert.Empty(await store.GetPermissionsAsync(jdoe.Id));
+        Assert.False(await store.HasPermissionAsync(jdoe.Id, Permissions.BookResources));
+
+        Assert.True((await _roles.SaveAsync(Admin, BuiltInRoles.SignedInUsersId, "Signed-in users", [Permissions.BookResources])).Succeeded);
+        var staff = await CreateAsync("Staff", Permissions.ViewBookings);
+        Assert.True((await _roles.AddMemberAsync(Admin, staff, jdoe.Id)).Succeeded);
+
+        Assert.True(await store.HasPermissionAsync(jdoe.Id, Permissions.BookResources));
+        Assert.Equal([Permissions.BookResources, Permissions.ViewBookings], (await store.GetPermissionsAsync(jdoe.Id)).Order());
+        Assert.Equal(Permissions.All.Order(), (await store.GetPermissionsAsync(_admin.Id)).Order());
+        Assert.False(await store.IsAdministratorAsync(jdoe.Id));
+
+        // No account, no implicit role.
+        foreach (var nobody in new[] { "", "missing" })
+        {
+            Assert.False(await store.HasPermissionAsync(nobody, Permissions.BookResources));
+            Assert.Empty(await store.GetPermissionsAsync(nobody));
+        }
     }
 }

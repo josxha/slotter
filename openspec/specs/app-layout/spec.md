@@ -41,7 +41,7 @@ Every page, including sign-in, registration and profile pages, SHALL offer a use
 - **THEN** it shows "Log in" but not "Register"
 
 ### Requirement: Language selection
-Every page SHALL offer a language selection in the page header that shows the current language and lists all supported languages. Choosing one SHALL reload the current page in that language.
+Every page SHALL offer a language selection in the page header that shows the current language and lists all supported languages. Choosing one SHALL reload the current page in that language. For a signed-in user, it SHALL also become the account's preferred language (see account-language).
 
 #### Scenario: Switch to German
 - **WHEN** a user on `/resources` chooses "Deutsch"
@@ -99,3 +99,118 @@ Prices of resources, option values and bookings SHALL be shown with their unit: 
 - **GIVEN** a booking of "Sewing machine" with 0.50 per hour and 20.00 per day
 - **WHEN** the user opens the details page of the booking
 - **THEN** the price reads "€0.50 / hour + €20.00 / day"
+
+### Requirement: Legal documents in the user menu
+When at least one legal document is configured (see legal-documents), the user menu SHALL offer "Legal notice", "Privacy policy" and "Terms of use" for the configured documents, to visitors and signed-in users, on every page. A document given as URL SHALL open that URL, one given as a file its page. Without configured documents, the menu SHALL show none of these entries.
+
+#### Scenario: Visitor sees the legal documents
+- **GIVEN** the setting `Legal:LegalNotice:Url` is `https://example.org/imprint`
+- **AND** the setting `Legal:PrivacyPolicy:Url` is `https://example.org/privacy`
+- **WHEN** a visitor who is not signed in opens the user menu
+- **THEN** it shows "Legal notice" and "Privacy policy" but not "Terms of use"
+
+#### Scenario: Signed-in user sees the legal documents
+- **GIVEN** the setting `Legal:LegalNotice:Url` is `https://example.org/imprint`
+- **AND** signed-in user "jdoe" is named Jane Doe
+- **WHEN** "jdoe" opens the user menu
+- **THEN** it shows "Legal notice"
+
+#### Scenario: No documents configured
+- **GIVEN** no `Legal` setting is set
+- **WHEN** a visitor who is not signed in opens the user menu
+- **THEN** it shows no "Legal notice", "Privacy policy" or "Terms of use"
+
+### Requirement: Logo
+The setting `App:Logo` SHALL name an image file (PNG, JPEG, WebP or SVG) that every page shows in the page header instead of the Slotter logo, with the alternative text "{instance name} logo". Without the setting, the page header SHALL show the Slotter logo. The file SHALL be readable without signing in.
+
+#### Scenario: Own logo
+- **GIVEN** the setting `App:Logo` is a PNG file
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the page header shows the configured logo
+
+#### Scenario: Default logo
+- **GIVEN** `App:Logo` is not set
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the page header shows the Slotter logo
+
+### Requirement: Browser tab icon
+The setting `App:Favicon` SHALL name an image file (PNG, ICO or SVG) that every page uses as browser tab icon instead of the Slotter icon. Without the setting, pages SHALL use the Slotter icon, also when `App:Logo` is set.
+
+#### Scenario: Own tab icon
+- **GIVEN** the setting `App:Favicon` is a PNG file
+- **WHEN** a visitor who is not signed in opens `/account/login`
+- **THEN** the browser tab icon is the configured icon
+
+#### Scenario: Logo without tab icon
+- **GIVEN** the setting `App:Logo` is a PNG file
+- **AND** `App:Favicon` is not set
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the browser tab icon is the Slotter icon
+
+### Requirement: Primary colour
+The setting `App:PrimaryColor` (`#RRGGBB`) SHALL replace Slotter's accent colour on every page (buttons, links, the selected navigation entry, highlights) and on the action button of emails. Other colours SHALL stay unchanged. Without the setting, Slotter's accent colour SHALL be used.
+
+#### Scenario: Own primary colour
+- **GIVEN** the setting `App:PrimaryColor` is `#7B1FA2`
+- **WHEN** an authorized user opens `/resources`
+- **THEN** the "New resource" button has the colour `#7B1FA2`
+
+#### Scenario: Primary colour in emails
+- **GIVEN** the setting `App:PrimaryColor` is `#7B1FA2`
+- **WHEN** a visitor registers "jane@example.org" with a valid password
+- **THEN** the action button of the confirmation email to "jane@example.org" has the colour `#7B1FA2`
+
+### Requirement: Invalid appearance settings
+Startup SHALL fail with a message naming the setting when `App:Logo` or `App:Favicon` names a file that cannot be read, has an unsupported type or is larger than 1 MB, or when `App:PrimaryColor` is not `#RRGGBB` or its contrast to white is below 4.5:1, so text on it and links in it stay readable. Slotter SHALL read the files at startup.
+
+#### Scenario: Missing logo file
+- **GIVEN** the setting `App:Logo` names a file that does not exist
+- **WHEN** the application starts
+- **THEN** startup fails with a message naming `App:Logo`
+
+#### Scenario: Unsupported icon type
+- **GIVEN** the setting `App:Favicon` names a GIF file
+- **WHEN** the application starts
+- **THEN** startup fails with a message naming `App:Favicon`
+
+#### Scenario: Colour with low contrast
+- **GIVEN** the setting `App:PrimaryColor` is `#FFD54F`
+- **WHEN** the application starts
+- **THEN** startup fails with a message naming `App:PrimaryColor`
+
+#### Scenario: Invalid colour format
+- **GIVEN** the setting `App:PrimaryColor` is `purple`
+- **WHEN** the application starts
+- **THEN** startup fails with a message naming `App:PrimaryColor`
+
+### Requirement: White labelling
+With `App:Name`, `App:Logo` and `App:Favicon` set, no page, email or authenticator app entry SHALL show the name "Slotter" or a Slotter image. Texts that name the product SHALL use the instance name (e.g. the home page heading "Welcome to {instance name}") or wording without a name.
+
+#### Scenario: Home page heading
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the page shows "Welcome to Lab booking"
+
+#### Scenario: No product name on management pages
+- **GIVEN** `App:Name` is "Lab booking"
+- **WHEN** an authorized user opens `/email-templates`
+- **THEN** the page does not show "Slotter"
+
+### Requirement: Language of signed-in users
+While a user is signed in, every page SHALL be shown in the account's preferred language, on every browser, from the next page load. The language chosen in the browser and the browser's language SHALL apply only while signed out or for accounts without a preferred language. After signing out, the browser SHALL show the language last chosen in it.
+
+#### Scenario: Preferred language in another browser
+- **GIVEN** "jdoe" has the preferred language German
+- **AND** the UI language is English
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** `/bookings` is shown in German
+
+#### Scenario: Choice applies in another browser
+- **GIVEN** "jdoe" chose "Deutsch" in the language selection in one browser
+- **WHEN** "jdoe" opens `/bookings` in another browser
+- **THEN** `/bookings` is shown in German
+
+#### Scenario: Language after signing out
+- **GIVEN** "jdoe" chose "Deutsch" in the language selection
+- **WHEN** "jdoe" logs out
+- **THEN** the home page is shown in German

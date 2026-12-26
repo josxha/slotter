@@ -16,6 +16,7 @@ nav = [
   { "Features" = [
     "features/index.md",
     "features/home.md",
+    "features/calendar-subscription.md",
     "features/sign-in.md",
     "features/opening-hours.md",
     "features/resources.md",
@@ -28,7 +29,9 @@ nav = [
     "features/blocks.md",
     "features/events.md",
     "features/announcements.md",
+    "features/email-templates.md",
     "features/users.md",
+    "features/statistics.md",
     "features/event-log.md",
     "features/data-cleanup.md",
     "features/backups.md",
@@ -38,6 +41,7 @@ nav = [
     "get-started/configuration.md",
     "get-started/email.md",
     "get-started/backups.md",
+    "get-started/privacy.md",
   ] },
   { "Contributing" = [
     "development/index.md",

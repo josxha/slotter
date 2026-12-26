@@ -11,7 +11,7 @@ using Slotter.Resources;
 namespace Slotter.Bookings;
 
 /// <summary>
-/// Confirmation, change, cancellation and reminder emails to the user a booking is for. Rendered in <see cref="Booking.Culture"/>;
+/// Confirmation, change, cancellation and reminder emails to the user a booking is for. Rendered in the recipient's culture (<see cref="EmailCulture"/>, falling back to <see cref="Booking.Culture"/>);
 /// the link to the details page is based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent; renders nothing
 /// while email is disabled.
 /// </summary>
@@ -34,23 +34,17 @@ public sealed class BookingEmailSender(
         }
 
         EmailMessage message;
-        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        try
+        using (CultureScope.Use(EmailCulture.For(recipient, booking.Culture)))
         {
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureOf(booking);
             var to = EmailRecipient.For(recipient, recipient.Email);
             var values = new Dictionary<string, string>
             {
-                ["UserName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
+                ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
                 ["Details"] = Details(type, booking, actedBy, blockedTime),
             };
             var link = app.CurrentValue.Link($"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}");
             message = renderer.Render(to, type, values, link);
-        }
-        finally
-        {
-            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
         }
 
         return await email.SendAsync(message, ct);
@@ -84,9 +78,4 @@ public sealed class BookingEmailSender(
 
         return string.Join("\n", lines);
     }
-
-    private static CultureInfo CultureOf(Booking booking) =>
-        LocalizationExtensions.SupportedCultures.Contains(booking.Culture)
-            ? CultureInfo.GetCultureInfo(booking.Culture)
-            : CultureInfo.GetCultureInfo(LocalizationExtensions.DefaultCulture);
 }

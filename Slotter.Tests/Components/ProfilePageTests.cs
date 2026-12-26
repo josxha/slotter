@@ -90,13 +90,14 @@ public sealed class ProfilePageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Personal_data_download_contains_attribute_values()
+    public async Task Personal_data_download_contains_attribute_values_and_the_preferred_language()
     {
         var response = await _client.PostFormAsync("/account/manage/download-personal-data", null, [], formPage: "/account/manage/personal-data");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var data = JsonSerializer.Deserialize<Dictionary<string, string?>>(await response.Content.ReadAsStringAsync())!;
         Assert.Equal("4711", data["attr:student-number"]);
+        Assert.Equal("en", data["PreferredCulture"]); // set at sign-in
     }
 
     private async Task<Dictionary<string, string>> StoredAsync()

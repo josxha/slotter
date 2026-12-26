@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Slotter.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 using Slotter.Bookings;
@@ -6,13 +7,14 @@ using Slotter.Components.Pages.Announcements;
 using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
+using Slotter.Localization;
 using Slotter.Resources;
 
 namespace Slotter.Announcements;
 
 /// <summary>
-/// Sends an announcement by email to the active accounts with a confirmed email address in its audience, rendered in the culture
-/// of the acting request, with the visibility period. The link goes to the home page, based on <see cref="AppOptions.PublicUrl"/>.
+/// Sends an announcement by email to the active accounts with a confirmed email address in its audience, each rendered in the
+/// recipient's culture (<see cref="EmailCulture"/>), with the visibility period. The link goes to the home page, based on <see cref="AppOptions.PublicUrl"/>.
 /// </summary>
 public sealed class AnnouncementEmailSender(
     IDbContextFactory<ApplicationDbContext> dbFactory,
@@ -41,7 +43,7 @@ public sealed class AnnouncementEmailSender(
         if (announcement.Audience == AnnouncementAudience.Roles)
         {
             var roleIds = announcement.Roles.Select(r => r.RoleId).ToList();
-            users = users.Where(u => db.UserRoles.Any(r => r.UserId == u.Id && roleIds.Contains(r.RoleId)));
+            users = users.HoldingAnyOf(db, roleIds);
         }
 
         if (activeDays is { } days)
@@ -74,15 +76,21 @@ public sealed class AnnouncementEmailSender(
         var failures = 0;
         foreach (var user in await RecipientsAsync(announcement, activeDays, ct))
         {
-            var to = EmailRecipient.For(user, user.Email!);
-            var values = new Dictionary<string, string>
+            EmailMessage message;
+            using (CultureScope.Use(EmailCulture.For(user)))
             {
-                ["UserName"] = to.DisplayName ?? user.UserName ?? user.Email!,
-                ["Title"] = announcement.Title,
-                ["Text"] = announcement.Text,
-                ["Visible"] = AnnouncementText.Visible(announcement, localizer),
-            };
-            if (await email.SendAsync(renderer.Render(to, EmailTypes.Announcement, values, link), ct))
+                var to = EmailRecipient.For(user, user.Email!);
+                var values = new Dictionary<string, string>
+                {
+                    ["RecipientName"] = to.DisplayName ?? user.UserName ?? user.Email!,
+                    ["Title"] = announcement.Title,
+                    ["Text"] = announcement.Text,
+                    ["Visible"] = AnnouncementText.Visible(announcement, localizer),
+                };
+                message = renderer.Render(to, EmailTypes.Announcement, values, link);
+            }
+
+            if (await email.SendAsync(message, ct))
             {
                 sent++;
                 failures = 0;

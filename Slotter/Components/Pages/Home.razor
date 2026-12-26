@@ -7,10 +7,11 @@
 @inject AnnouncementService Announcements
 @inject HomeService Agenda
 @inject IAuthorizationService Authorization
+@inject Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AppOptions> App
 
 <AppPageTitle Title="@L["Home_Title"]"/>
 
-<MudText Typo="Typo.h3" GutterBottom="true">@L["Home_Heading"]</MudText>
+<MudText Typo="Typo.h3" GutterBottom="true">@L["Home_Heading", App.Value.Name]</MudText>
 <StatusArea/>
 <MudText Class="mb-4">@L["Home_Intro"]</MudText>
 
@@ -62,10 +63,6 @@
                                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
                                         <MudText Typo="Typo.body2" Style="min-width: 7.5rem">@HomeAgenda.Times(item, day.Date, CultureInfo.CurrentCulture)</MudText>
                                         <MudLink Href="@item.Link">@item.Title</MudLink>
-                                        @if (item.Detail is { } detail)
-                                        {
-                                            <MudText Typo="Typo.caption">@detail</MudText>
-                                        }
                                         <MudSpacer/>
                                         @if (item.FreePlaces is { } free)
                                         {

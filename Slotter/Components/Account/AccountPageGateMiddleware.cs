@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Slotter.Authentication;
+using Slotter.Calendar;
 using Slotter.Data;
 
 namespace Slotter.Components.Account;
@@ -11,12 +13,13 @@ namespace Slotter.Components.Account;
 /// <list type="bullet">
 /// <item>registration pages redirect to the sign-in page while registration is not allowed;</item>
 /// <item>password reset pages redirect to the sign-in page while local sign-in is off;</item>
+/// <item>the calendar subscription page answers 404 while calendar subscriptions are off;</item>
 /// <item>a GET of the sign-in page starts the OIDC challenge while OIDC is the only method, unless it shows a sign-in error.</item>
 /// </list>
 /// Decides by the page routing selected, so every URL variant of the pages is covered, and runs before the page, so a posted
 /// form is never handled.
 /// </summary>
-public sealed class AccountPageGateMiddleware(RequestDelegate next, SignInModes modes)
+public sealed class AccountPageGateMiddleware(RequestDelegate next, SignInModes modes, IOptions<CalendarFeedOptions> calendarFeeds)
 {
     private static readonly Type[] RegistrationPages = [typeof(Pages.Register), typeof(Pages.ResendEmailConfirmation)];
 
@@ -35,6 +38,12 @@ public sealed class AccountPageGateMiddleware(RequestDelegate next, SignInModes 
             || (!modes.LocalSignInAllowed && PasswordResetPages.Contains(page)))
         {
             context.Response.Redirect($"{context.Request.PathBase}/account/login");
+            return;
+        }
+
+        if (page == typeof(Pages.Manage.CalendarSubscription) && !calendarFeeds.Value.Enabled)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 

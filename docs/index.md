@@ -76,7 +76,7 @@ hide:
 
     ---
 
-    Plan introductions and workshops that book some resources and block others, and let users register.
+    Plan introductions and workshops that book some resources and block others, and let users register or join a waiting list.
 
     [Events](features/events.md)
 
@@ -88,6 +88,14 @@ hide:
 
     [Home page](features/home.md)
 
+-   **Calendar subscription**
+
+    ---
+
+    Follow your bookings and events in a calendar app through a personal subscription link.
+
+    [Calendar subscription](features/calendar-subscription.md)
+
 -   **Announcements**
 
     ---
@@ -96,13 +104,29 @@ hide:
 
     [Announcements](features/announcements.md)
 
+-   **Email templates**
+
+    ---
+
+    Adapt subject and text of every email per language, with placeholders and a preview.
+
+    [Email templates](features/email-templates.md)
+
 -   **Sign in**
 
     ---
 
-    Use local accounts, LDAP or an OpenID Connect provider.
+    Use local accounts, LDAP or an OpenID Connect provider, with an optional legal notice, privacy policy and terms of use.
 
     [Accounts and sign-in](features/sign-in.md)
+
+-   **Statistics**
+
+    ---
+
+    See bookings, booked hours and revenue per resource, filter by options or user attributes and export them as CSV.
+
+    [Statistics](features/statistics.md)
 
 -   **Data cleanup**
 

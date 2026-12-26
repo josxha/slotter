@@ -10,6 +10,7 @@ public enum BackupSection
     Events,
     Bookings,
     Announcements,
+    EmailTemplates,
     EventLog,
 }
 
@@ -22,7 +23,7 @@ public sealed record BackupTable(string Name, string? Filter = null, bool Secret
 public static class BackupCatalog
 {
     /// <summary>Columns left out of backups without secrets (all tables).</summary>
-    public static readonly IReadOnlySet<string> SecretColumns = new HashSet<string> { "PasswordHash" };
+    public static readonly IReadOnlySet<string> SecretColumns = new HashSet<string> { "PasswordHash", "CalendarFeedToken" };
 
     /// <summary>Columns that change without a user's edit; they are restored but not compared.</summary>
     public static readonly IReadOnlySet<string> VolatileColumns = new HashSet<string> { "ConcurrencyStamp", "LastActivityAt", "AccessFailedCount" };
@@ -50,8 +51,10 @@ public static class BackupCatalog
         [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],
         [BackupSection.Events] =
         [
-            new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventQuestions"),
+            new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventCompletionRoles"), new("EventQuestions"),
             new("EventRegistrations"), new("Payments", Filter: "t.\"EventRegistrationId\" IS NOT NULL"),
+            new("EventTemplates"), new("EventTemplateResources"), new("EventTemplateRegistrationRoles"), new("EventTemplateCompletionRoles"),
+            new("EventTemplateQuestions"),
         ],
         [BackupSection.Bookings] =
         [
@@ -59,6 +62,7 @@ public static class BackupCatalog
             new("Payments", Filter: "t.\"BookingId\" IS NOT NULL"),
         ],
         [BackupSection.Announcements] = [new("Announcements"), new("AnnouncementRoles")],
+        [BackupSection.EmailTemplates] = [new("EmailTemplates")],
         [BackupSection.EventLog] = [new("EventLogEntries")],
     };
 
@@ -71,6 +75,7 @@ public static class BackupCatalog
         [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources],
         [BackupSection.Announcements] = [BackupSection.Roles],
+        [BackupSection.EmailTemplates] = [],
         [BackupSection.EventLog] = [],
     };
 

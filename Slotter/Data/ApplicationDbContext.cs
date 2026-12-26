@@ -72,16 +72,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<EventRegistrationRole> EventRegistrationRoles => Set<EventRegistrationRole>();
 
+    public DbSet<EventCompletionRole> EventCompletionRoles => Set<EventCompletionRole>();
+
     public DbSet<EventQuestion> EventQuestions => Set<EventQuestion>();
 
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
+
+    public DbSet<EventTemplate> EventTemplates => Set<EventTemplate>();
+
+    public DbSet<EventTemplateResource> EventTemplateResources => Set<EventTemplateResource>();
+
+    public DbSet<EventTemplateRegistrationRole> EventTemplateRegistrationRoles => Set<EventTemplateRegistrationRole>();
+
+    public DbSet<EventTemplateCompletionRole> EventTemplateCompletionRoles => Set<EventTemplateCompletionRole>();
+
+    public DbSet<EventTemplateQuestion> EventTemplateQuestions => Set<EventTemplateQuestion>();
 
     public DbSet<Slotter.Announcements.Announcement> Announcements => Set<Slotter.Announcements.Announcement>();
 
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
-    /// <summary>Id of the built-in role <see cref="Authorization.Roles.Administrator"/>, seeded with the schema.</summary>
-    public const string AdministratorRoleId = "b6a1f3c2-0d4e-4f5a-9c8b-7e2d1a3f4b5c";
+    public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
 
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
@@ -96,13 +107,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<IdentityRole>().HasData(new IdentityRole
+        builder.Entity<IdentityRole>().HasData(Authorization.BuiltInRoles.All.Select(r => new IdentityRole
         {
-            Id = AdministratorRoleId,
-            Name = Authorization.Roles.Administrator,
-            NormalizedName = Authorization.Roles.NormalizedAdministrator,
-            ConcurrencyStamp = AdministratorRoleId,
-        });
+            Id = r.Id,
+            Name = r.Name,
+            NormalizedName = r.NormalizedName,
+            ConcurrencyStamp = r.Id,
+        }));
 
         builder.Entity<ApplicationUser>()
             .Property(u => u.LoginMethod)
@@ -115,6 +126,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasDatabaseName("EmailIndex")
             .IsUnique();
 
+        builder.Entity<ApplicationUser>()
+            .HasIndex(u => u.CalendarFeedToken)
+            .IsUnique();
+
         ConfigureOpeningHours(builder);
         ConfigureEventLog(builder);
         ConfigureResources(builder);
@@ -122,6 +137,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureBookings(builder);
         ConfigureBlockedTimes(builder);
         ConfigureEvents(builder);
+        ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
         ConfigureBackups(builder);
     }
@@ -160,6 +176,57 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.ToTable("BackupRuns");
             e.HasKey(r => r.ScheduledFor);
+        });
+    }
+
+    /// <summary>Templates never block deletions: resources and roles leave them, a deleted responsible user becomes empty.</summary>
+    private static void ConfigureEventTemplates(ModelBuilder builder)
+    {
+        builder.Entity<EventTemplate>(e =>
+        {
+            e.ToTable("EventTemplates");
+            e.Property(v => v.Name).HasMaxLength(Event.NameMaxLength).IsRequired();
+            e.Property(v => v.Description).HasMaxLength(Event.DescriptionMaxLength);
+            e.Property(v => v.Fee).HasPrecision(9, 2);
+            e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.ResponsibleUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.Resources).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.TemplateId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateResource>(e =>
+        {
+            e.ToTable("EventTemplateResources");
+            e.HasKey(r => new { r.TemplateId, r.ResourceId, r.Mode });
+            e.Property(r => r.Mode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne(r => r.Resource).WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.ResourceId);
+        });
+
+        builder.Entity<EventTemplateRegistrationRole>(e =>
+        {
+            e.ToTable("EventTemplateRegistrationRoles");
+            e.HasKey(r => new { r.TemplateId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateCompletionRole>(e =>
+        {
+            e.ToTable("EventTemplateCompletionRoles");
+            e.HasKey(r => new { r.TemplateId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventTemplateQuestion>(e =>
+        {
+            e.ToTable("EventTemplateQuestions");
+            e.Property(q => q.Label).HasMaxLength(EventQuestion.LabelMaxLength).IsRequired();
+            e.Property(q => q.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(q => q.Url).HasMaxLength(EventQuestion.UrlMaxLength);
+            e.Property(q => q.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
+            e.HasIndex(q => new { q.TemplateId, q.Position });
         });
     }
 
@@ -203,7 +270,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Event>(e =>
         {
             e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
-            e.HasOne<IdentityRole>().WithMany().HasForeignKey(v => v.CompletionRoleId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.EventId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -215,6 +282,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Deleting a role used by an event that has not ended is rejected (RoleService); ended events lose it.
+        builder.Entity<EventCompletionRole>(e =>
+        {
+            e.ToTable("EventCompletionRoles");
+            e.HasKey(r => new { r.EventId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<Slotter.Announcements.Announcement>(e =>
         {
             e.ToTable("Announcements");
@@ -222,6 +297,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(a => a.Text).HasMaxLength(Slotter.Announcements.Announcement.TextMaxLength).IsRequired();
             e.Property(a => a.Audience).HasConversion<string>().HasMaxLength(16);
             e.HasMany(a => a.Roles).WithOne().HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Email.EmailTemplate>(e =>
+        {
+            e.ToTable("EmailTemplates");
+            e.Property(t => t.Type).HasMaxLength(Slotter.Email.EmailTemplate.TypeMaxLength).IsRequired();
+            e.Property(t => t.Culture).HasMaxLength(Slotter.Email.EmailTemplate.CultureMaxLength).IsRequired();
+            e.Property(t => t.Subject).HasMaxLength(Slotter.Email.EmailTemplate.SubjectMaxLength).IsRequired();
+            e.Property(t => t.BodyHtml).HasMaxLength(Slotter.Email.EmailTemplate.BodyMaxLength).IsRequired();
+            e.Property(t => t.ActionLabel).HasMaxLength(Slotter.Email.EmailTemplate.ActionLabelMaxLength).IsRequired();
+            e.HasIndex(t => new { t.Type, t.Culture }).IsUnique();
         });
 
         builder.Entity<Slotter.Announcements.AnnouncementRole>(e =>

@@ -3,6 +3,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using Slotter.Configuration;
 using Slotter.EventLog;
 
 namespace Slotter.Email;
@@ -20,7 +21,8 @@ public interface IEmailService
 public sealed class SmtpEmailService(
     IOptionsMonitor<EmailOptions> options,
     IEventRecorder events,
-    ILogger<SmtpEmailService> logger) : IEmailService
+    ILogger<SmtpEmailService> logger,
+    IOptions<AppOptions>? app = null) : IEmailService
 {
     public async Task<bool> SendAsync(EmailMessage message, CancellationToken ct = default)
     {
@@ -42,7 +44,7 @@ public sealed class SmtpEmailService(
                 await client.AuthenticateAsync(o.UserName, o.Password, timeout.Token);
             }
 
-            await client.SendAsync(new SendRequest(ToMime(message, o)), timeout.Token);
+            await client.SendAsync(new SendRequest(ToMime(message, o, app?.Value.Name ?? new AppOptions().Name)), timeout.Token);
             await client.DisconnectAsync(quit: true, timeout.Token);
             logger.LogDebug("Sent {Type} email to {Recipient}.", message.Type, message.To.Address);
             return true;
@@ -77,10 +79,10 @@ public sealed class SmtpEmailService(
     private static EventSubject Subject(EmailRecipient to) =>
         to.User is { } user ? EventSubject.User(user) : new EventSubject(SubjectTypes.EmailAddress, to.Address, to.Address);
 
-    private static MimeMessage ToMime(EmailMessage message, EmailOptions o)
+    private static MimeMessage ToMime(EmailMessage message, EmailOptions o, string instanceName)
     {
         var mime = new MimeMessage();
-        mime.From.Add(new MailboxAddress(o.FromName, o.FromAddress));
+        mime.From.Add(new MailboxAddress(o.FromName.Length > 0 ? o.FromName : instanceName, o.FromAddress));
         mime.To.Add(new MailboxAddress(message.To.DisplayName ?? "", message.To.Address));
         mime.Subject = message.Subject;
         mime.Body = new BodyBuilder { HtmlBody = message.HtmlBody, TextBody = message.TextBody }.ToMessageBody();

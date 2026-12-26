@@ -71,3 +71,55 @@ h1:focus {
         hyphens: auto;
     }
 }
+
+/* Email template editor (Radzen): MudBlazor's reset removes block margins; show paragraphs, headings, lists and quotes as an email client does. */
+.email-body-editor .rz-html-editor-content :is(p, h1, h2, h3, ul, ol, blockquote) {
+    margin: 0 0 0.75em;
+}
+
+.email-body-editor .rz-html-editor-content :is(ul, ol) {
+    padding-left: 1.5em;
+}
+
+.email-body-editor .rz-html-editor-content blockquote {
+    padding-left: 1em;
+    border-left: 3px solid var(--mud-palette-lines-default);
+}
+
+/* Email preview: MudBlazor has no component for an iframe; fill the width like the email client would. */
+.email-preview {
+    width: 100%;
+    min-height: 360px;
+    border: 0;
+}
+
+/* Legal documents are HTML rendered from the operator's Markdown files; MudBlazor components cannot style raw HTML. */
+.legal-document { max-width: 860px; line-height: 1.6; }
+.legal-document > :first-child { margin-top: 0; }
+.legal-document h1, .legal-document h2, .legal-document h3, .legal-document h4 { margin: 1.5em 0 0.5em; line-height: 1.25; }
+.legal-document h1 { font-size: 2rem; font-weight: 400; }
+.legal-document h2 { font-size: 1.5rem; font-weight: 400; }
+.legal-document h3 { font-size: 1.25rem; font-weight: 500; }
+.legal-document p, .legal-document ul, .legal-document ol, .legal-document table { margin: 0 0 1em; }
+.legal-document ul, .legal-document ol { padding-left: 1.5em; }
+.legal-document ul { list-style: disc; }
+.legal-document ol { list-style: decimal; }
+.legal-document a { color: var(--mud-palette-primary); text-decoration: underline; }
+.legal-document table { border-collapse: collapse; display: block; overflow-x: auto; }
+.legal-document th, .legal-document td { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
+
+/* Header of a value in the option form: a text button showing the name in its own case; MudButton upper-cases its text and does
+   not shrink below its content, which would push the row buttons out on phones. */
+.option-value-toggle {
+    text-transform: none;
+    min-width: 0;
+}
+
+.option-value-toggle .mud-button-label {
+    min-width: 0;
+    justify-content: space-between;
+    text-align: left;
+}
+
+/* Operator logos (App:Logo) can be wide; MudImage has no max-width parameter. Keeps room for the name and the menus. */
+.app-logo { max-width: min(200px, 35vw); object-fit: contain; }

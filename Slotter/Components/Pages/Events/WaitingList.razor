@@ -1,0 +1,94 @@
+@inject EventRegistrationService Registrations
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject LocalClock Clock
+
+@* Waiting list of an event for users with "manage events": position, answers, remove. *@
+@if (Page.Places is not null || Entries.Count > 0)
+{
+    <MudPaper Class="pa-4" Outlined="true" data-testid="waiting-list">
+        <MudText Typo="Typo.h6" Class="mb-2">@L["WaitingList_TitleCount", Entries.Count]</MudText>
+        @if (Entries.Count == 0)
+        {
+            <MudText>@L["WaitingList_Empty"]</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Elevation="0" Class="break-words">
+                <thead>
+                <tr>
+                    <th>@L["WaitingList_Field_Position"]</th>
+                    <th>@L["Registration_Field_Participant"]</th>
+                    <th>@L["WaitingList_Field_JoinedAt"]</th>
+                    <th>@L["Registration_Field_Answers"]</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var (entry, position) in Entries.Select((e, i) => (e, i + 1)))
+                {
+                    <tr data-testid="waiting-entry">
+                        <td>@position</td>
+                        <td>
+                            @ListRows.Person(entry.User, L)
+                            @if (entry.Email is { Length: > 0 } email)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block">@email</MudText>
+                            }
+                        </td>
+                        <td>@Clock.ToLocal(entry.RegisteredAt).ToString("g")</td>
+                        <td>
+                            @foreach (var answer in entry.Answers)
+                            {
+                                <div><strong>@answer.Label:</strong> @EventAnswerFormat.Text(answer, L)</div>
+                            }
+                        </td>
+                        <td style="text-align: right">
+                            @if (!Page.HasStarted)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Color="Color.Error" Size="Size.Small" OnClick="() => RemoveAsync(entry)"
+                                               aria-label="@L["WaitingList_Remove"]" title="@L["WaitingList_Remove"]" data-testid="remove-waiting"/>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventPageInfo Page { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>Entries on the waiting list in order of joining.</summary>
+    private List<Participant> Entries => Page.Participants.Where(p => p.Status == EventRegistrationStatus.Waiting)
+        .OrderBy(p => p.RegisteredAt).ThenBy(p => p.RegistrationId).ToList();
+
+    private async Task RemoveAsync(Participant p)
+    {
+        var parameters = new DialogParameters<RemoveParticipantDialog>
+        {
+            { d => d.Name, p.User?.Display ?? "" },
+            { d => d.HelpKey, "WaitingList_Remove_Help" },
+            { d => d.ConfirmKey, "WaitingList_Remove" },
+        };
+        var dialog = await Dialogs.ShowAsync<RemoveParticipantDialog>(L["WaitingList_Remove"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is not { Canceled: false } result)
+        {
+            return;
+        }
+
+        var outcome = await Registrations.RemoveFromWaitingListAsync((await AuthState).User, p.RegistrationId, result.Data as string);
+        // The list has no form of its own; results go to the page area, as those of the participant list.
+        Status.Show(StatusMessages.PageArea, outcome.Succeeded
+            ? StatusMessage.Success(L["WaitingList_Removed"])
+            : StatusMessage.Error(L[$"Registration_Problem_{outcome.Problems[0].Code}"]));
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -7,12 +7,18 @@ Account-related emails (address confirmation, password reset, invitation) with l
 ## Requirements
 
 ### Requirement: Account email templates
-Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the current UI culture of the request that triggers it, falling back to English. Values inserted into the HTML body (names, links) SHALL be HTML-encoded. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
+Each account email SHALL have a subject, text and an action link label in English and German. The email SHALL be rendered in the recipient's language (see account-language, "Email language"). Values inserted into the HTML body (names, links) SHALL be HTML-encoded. The HTML body SHALL contain the action as a link; the plain-text body SHALL contain the full URL.
 
 #### Scenario: German confirmation
 - **GIVEN** the UI language is German
 - **WHEN** a user registers
 - **THEN** the confirmation email has a German subject and text
+
+#### Scenario: Password reset in the preferred language
+- **GIVEN** "jdoe" has the preferred language English
+- **AND** the UI language is German
+- **WHEN** a password reset is requested for "jdoe"
+- **THEN** the password reset email to "jdoe" is English
 
 #### Scenario: Name with markup
 - **WHEN** an invitation is sent to a user with first name "<b>Ann</b>"
@@ -70,3 +76,37 @@ The system SHALL provide an invitation email for accounts that an administrator 
 #### Scenario: Account without password
 - **WHEN** an administrator creates account "ben" without password and chooses to notify
 - **THEN** "ben" receives an invitation with a link to set a password
+
+### Requirement: Limit emails requested without sign-in
+Each account SHALL get at most one email per hour of each of these kinds: registration attempt (see local-accounts, "Registration with a used email"), confirmation email requested at `/account/resend-email-confirmation`, and password reset. The hour SHALL start with the last email of that kind that was sent, also if delivery failed. Further requests within the hour SHALL show the same page and message and SHALL NOT send an email. The confirmation email sent at registration SHALL NOT count.
+
+#### Scenario: Repeated registration with a used email
+- **GIVEN** an account with email "ben@example.org"
+- **AND** a visitor registered "ben@example.org" 59 minutes ago
+- **WHEN** a visitor registers "BEN@example.org"
+- **THEN** no account is created, the confirmation page is shown and "ben@example.org" gets no email
+
+#### Scenario: Repeated password reset
+- **GIVEN** "anna@example.com" requested a password reset 59 minutes ago
+- **WHEN** "anna@example.com" requests a password reset
+- **THEN** no email is sent and the page shows the same confirmation message
+
+#### Scenario: Password reset an hour later
+- **GIVEN** "anna@example.com" requested a password reset 60 minutes ago
+- **WHEN** "anna@example.com" requests a password reset
+- **THEN** an email with a reset link is sent to "anna@example.com"
+
+#### Scenario: Repeated confirmation request
+- **GIVEN** the unconfirmed account "anna@example.com" requested a new confirmation email 59 minutes ago
+- **WHEN** "anna@example.com" requests a new confirmation email
+- **THEN** no email is sent and the page shows the same confirmation message
+
+#### Scenario: Confirmation request right after registration
+- **GIVEN** "anna@example.com" registered 1 minute ago
+- **WHEN** "anna@example.com" requests a new confirmation email
+- **THEN** a confirmation email with a link to `/account/confirm-email` is sent to "anna@example.com"
+
+#### Scenario: Kinds are limited separately
+- **GIVEN** "anna@example.com" requested a password reset 1 minute ago
+- **WHEN** a visitor registers "anna@example.com"
+- **THEN** no account is created, the confirmation page is shown and "anna@example.com" gets an email about the attempt

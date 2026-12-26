@@ -24,15 +24,6 @@ public sealed class LayoutSteps(SlotterDriver driver)
     private int? _bookingId;
     private DateTime _start;
 
-    [Given(@"^`App:Name` is ""([^""]+)""$")]
-    public void AppName(string name) => driver.Configure("App:Name", name);
-
-    /// <summary><c>appsettings.json</c> does not set it either, so the app uses its default.</summary>
-    [Given(@"^`App:Name` is not set$")]
-    public void AppNameNotSet()
-    {
-    }
-
     /// <summary>The header shows the instance name from the title too.</summary>
     [Then(@"^the tab title is ""([^""]+)""$")]
     public async Task TabTitle(string title)
@@ -90,6 +81,30 @@ public sealed class LayoutSteps(SlotterDriver driver)
         await Expect(MenuEntry(page, driver.Text("Nav_Register"))).ToHaveCountAsync(0);
     }
 
+    [Then(@"^it shows ""Legal notice"" and ""Privacy policy"" but not ""Terms of use""$")]
+    public async Task LegalNoticeAndPrivacyPolicy()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_LegalNotice"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_PrivacyPolicy"))).ToBeVisibleAsync();
+        await Expect(MenuEntry(page, driver.Text("Legal_TermsOfUse"))).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^it shows ""Legal notice""$")]
+    public async Task LegalNotice() => await Expect(MenuEntry(await driver.PageAsync(), driver.Text("Legal_LegalNotice"))).ToBeVisibleAsync();
+
+    /// <summary>Checks the entries once the menu shows "Log in", so an empty result does not come from a menu still opening.</summary>
+    [Then(@"^it shows no ""Legal notice"", ""Privacy policy"" or ""Terms of use""$")]
+    public async Task NoLegalDocuments()
+    {
+        var page = await driver.PageAsync();
+        await Expect(MenuEntry(page, driver.Text("Nav_Login"))).ToBeVisibleAsync();
+        foreach (var key in new[] { "Legal_LegalNotice", "Legal_PrivacyPolicy", "Legal_TermsOfUse" })
+        {
+            await Expect(MenuEntry(page, driver.Text(key))).ToHaveCountAsync(0);
+        }
+    }
+
     /// <summary>The sign-in page is static, so both menus are HTML popovers; the check opens them like on every other page.</summary>
     [Then(@"^the page header offers the user menu and the language selection like every other page$")]
     public async Task HeaderOnSignIn()
@@ -114,6 +129,68 @@ public sealed class LayoutSteps(SlotterDriver driver)
 
     [Then(@"^`/resources` is shown in German$")]
     public async Task ResourcesInGerman() => await ShownInGermanAsync("/resources", "Res_List_Title");
+
+    // --- Language of signed-in users ---
+
+    [Given(@"^""(\w+)"" has the preferred language (English|German)$")]
+    public async Task PreferredLanguage(string userName, string language)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SetPreferredCultureAsync(userName, SlotterDriver.CultureOf(language));
+    }
+
+    /// <summary>Applies to the browser opened by the next step; English is the default.</summary>
+    [Given(@"^the UI language is English$")]
+    public void UiEnglish() => driver.Locale = "en-US";
+
+    /// <summary>The other browser is an HTTP client that signs in and chooses the language like the static language menu.</summary>
+    [Given(@"^""(\w+)"" chose ""Deutsch"" in the language selection in one browser$")]
+    public async Task ChoseGermanInOtherBrowser(string userName)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.AdministratorAsync();
+        using var browser = new AccountClient(driver);
+        Assert.True((await browser.SignInAsync(userName, SlotterDriver.Password)).SignedIn);
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, (await browser.GetAsync("/culture/set?culture=de&redirectUri=%2F")).StatusCode);
+    }
+
+    [When(@"^""(\w+)"" opens `/bookings` in another browser$")]
+    public async Task OpensBookingsInOtherBrowser(string userName)
+    {
+        await driver.SignInAsync(userName);
+        await driver.GotoAsync("/bookings");
+    }
+
+    [Then(@"^`/bookings` is shown in German$")]
+    public async Task BookingsInGerman() => await ShownInGermanAsync("/bookings", "MyBookings_Title");
+
+    [Given(@"^""(\w+)"" chose ""Deutsch"" in the language selection$")]
+    public async Task ChoseGerman(string userName)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync("/");
+        await page.Locator($".mud-appbar button[title='{driver.Text("Language_Switch")}']").ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem).Filter(new() { HasText = "Deutsch" }).ClickAsync();
+        await driver.ExpectGermanAsync();
+    }
+
+    [When(@"^""(\w+)"" logs out$")]
+    public async Task LogsOut(string userName)
+    {
+        var page = await driver.PageAsync();
+        await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
+        await page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") }).ClickAsync();
+        await Expect(page.Locator(".mud-appbar").GetByText(SlotterDriver.TextIn("de", "Nav_Login"), new() { Exact = true }).First).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the home page is shown in German$")]
+    public async Task HomeInGerman()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/$"));
+        await driver.ExpectGermanAsync();
+    }
 
     [When(@"^a visitor on the registration page chooses ""([^""]+)"" in the language selection$")]
     public async Task VisitorChoosesLanguage(string language)

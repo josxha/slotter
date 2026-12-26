@@ -147,8 +147,9 @@ public sealed class UserAdminServiceTests : IDisposable
         var (userName, email, link) = Assert.Single(_f.Invitations.Sent);
         Assert.Equal(("ben", "ben@example.org"), (userName, email));
         Assert.StartsWith("account/reset-password?code=", link);
+        Assert.EndsWith("&invitation=true", link); // first password: the page asks for the legal documents
 
-        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(link!["account/reset-password?code=".Length..]));
+        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(link!["account/reset-password?code=".Length..^"&invitation=true".Length]));
         using var scope = _f.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.True((await users.ResetPasswordAsync((await users.FindByIdAsync(user.Id))!, token, Password)).Succeeded);
@@ -310,12 +311,16 @@ public sealed class UserAdminServiceTests : IDisposable
         var logReaders = await RoleAsync("Log readers", Permissions.ViewEventLog);
         var hours = await RoleAsync("Opening hours", Permissions.ManageOpeningHours);
         var (_, usersOnly) = await StaffAsync("hiwi", Permissions.ManageUsers);
-        var (_, manager) = await StaffAsync("lead", Permissions.ManageUsers, Permissions.ManageRoles, Permissions.ViewEventLog);
+        var (_, manager) = await StaffAsync("lead", Permissions.ManageUsers, Permissions.ManageRoleMembers, Permissions.ViewEventLog);
 
         Assert.Equal(UserIssueCodes.RolesNotPermitted, (await _service.CreateAsync(usersOnly, Input("a", null, logReaders), Password)).Issues[0].Code);
         Assert.Equal(UserIssueCodes.MissingPermissions, (await _service.CreateAsync(manager, Input("b", null, hours), Password)).Issues[0].Code);
-        Assert.Equal(UserIssueCodes.MissingPermissions,
-            (await _service.CreateAsync(manager, Input("c", null, await _f.AdministratorRoleIdAsync()), Password)).Issues[0].Code);
+        Assert.Equal(new UserIssue(UserIssueCodes.Identity, Message: "Role_Err_AdministratorsOnly"),
+            (await _service.CreateAsync(manager, Input("c", null, await _f.AdministratorRoleIdAsync()), Password)).Issues[0]);
+        Assert.Equal(UserIssueCodes.ImplicitRole,
+            (await _service.CreateAsync(manager, Input("e", null, BuiltInRoles.SignedInUsersId), Password)).Issues[0].Code);
+        Assert.Equal(UserIssueCodes.ImplicitRole,
+            (await _service.CreateAsync(Admin, Input("f", null, BuiltInRoles.SignedInUsersId), Password)).Issues[0].Code);
 
         var id = await CreateAsync("d", actor: manager, roleIds: logReaders);
         Assert.True(await _f.IsInRoleAsync((await LoadAsync(id))!, "Log readers"));
@@ -326,7 +331,7 @@ public sealed class UserAdminServiceTests : IDisposable
     public async Task Role_service_only_passes_on_held_permissions()
     {
         await InitAsync();
-        var (_, manager) = await StaffAsync("lead", Permissions.ManageRoles, Permissions.ViewEventLog);
+        var (_, manager) = await StaffAsync("lead", Permissions.ManageRoles, Permissions.ManageRoleMembers, Permissions.ViewEventLog);
         var hours = await RoleAsync("Opening hours", Permissions.ManageOpeningHours);
         var ben = await CreateAsync("ben");
 

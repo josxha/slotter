@@ -20,10 +20,18 @@ public class RoleRulesTests
     }
 
     [Fact]
-    public void Administrator_is_built_in()
+    public void Built_in_roles_and_their_flags()
     {
-        Assert.True(RoleRules.IsBuiltIn("ADMINISTRATOR"));
-        Assert.False(RoleRules.IsBuiltIn("STUDENT ASSISTANT"));
+        Assert.True(BuiltInRoles.IsBuiltIn(BuiltInRoles.AdministratorId));
+        Assert.True(BuiltInRoles.IsBuiltIn(BuiltInRoles.SignedInUsersId));
+        Assert.False(BuiltInRoles.IsBuiltIn("custom"));
+        Assert.True(BuiltInRoles.HoldsAllPermissions(BuiltInRoles.AdministratorId));
+        Assert.False(BuiltInRoles.HoldsAllPermissions(BuiltInRoles.SignedInUsersId));
+        Assert.True(BuiltInRoles.HasImplicitMembers(BuiltInRoles.SignedInUsersId));
+        Assert.False(BuiltInRoles.HasImplicitMembers(BuiltInRoles.AdministratorId));
+        Assert.Equal([0, 1, 2], new[] { BuiltInRoles.AdministratorId, BuiltInRoles.SignedInUsersId, "custom" }.Select(BuiltInRoles.ListOrder));
+        var normalizer = new Microsoft.AspNetCore.Identity.UpperInvariantLookupNormalizer();
+        Assert.All(BuiltInRoles.All, r => Assert.Equal(normalizer.NormalizeName(r.Name), r.NormalizedName));
     }
 
     [Fact]
@@ -35,7 +43,7 @@ public class RoleRulesTests
 
     [Fact]
     public void Catalog_contains_initial_permissions() =>
-        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles, Permissions.ViewEventLog, Permissions.ManageUsers, Permissions.ManageResources, Permissions.BookResources, Permissions.BookForOthers, Permissions.BookWithoutAccess, Permissions.ViewBookings, Permissions.CompleteBookings, Permissions.IgnoreBufferTimes, Permissions.IgnoreMinimumDuration, Permissions.ManageBlockedTimes, Permissions.ManageEvents, Permissions.CleanUpData, Permissions.ManageAnnouncements, Permissions.ManageBackups, Permissions.RestoreBackups], Permissions.All);
+        Assert.Equal([Permissions.ManageOpeningHours, Permissions.ManageRoles, Permissions.ManageRoleMembers, Permissions.ViewEventLog, Permissions.ManageUsers, Permissions.ManageResources, Permissions.BookResources, Permissions.BookForOthers, Permissions.BookWithoutAccess, Permissions.ViewBookings, Permissions.CompleteBookings, Permissions.IgnoreBufferTimes, Permissions.IgnoreMinimumDuration, Permissions.ManageBlockedTimes, Permissions.ManageEvents, Permissions.ManageEventTemplates, Permissions.CleanUpData, Permissions.ManageAnnouncements, Permissions.ManageEmailTemplates, Permissions.ManageBackups, Permissions.RestoreBackups, Permissions.ViewStatistics], Permissions.All);
 
     [Fact]
     public void Every_permission_in_exactly_one_category() =>

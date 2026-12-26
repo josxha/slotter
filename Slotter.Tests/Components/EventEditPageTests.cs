@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,17 @@ public sealed class EventEditPageTests : PageTestContext
     {
         var input = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains(label)).QuerySelector("input")!;
         return page.InvokeAsync(() => input.ChangeAsync(new() { Value = on }));
+    }
+
+    [Fact]
+    public async Task German_fee_takes_a_point_and_shows_a_comma()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+        var page = Render();
+
+        await FillAsync(page, "Gebühr pro Person", "7.5");
+
+        page.WaitForAssertion(() => Assert.Equal("7,50", Field(page, "Gebühr pro Person").GetAttribute("value")));
     }
 
     [Fact]
@@ -112,6 +124,34 @@ public sealed class EventEditPageTests : PageTestContext
 
         await ChooseAsync(page, "No registration required");
         Assert.Empty(page.FindAll("[data-testid='completion-role']"));
+    }
+
+    [Fact]
+    public async Task Several_completion_roles_are_offered_from_the_roles_the_user_holds()
+    {
+        foreach (var name in new[] { "Workshop basics", "Laser", "Other" })
+        {
+            await WithAsync<RoleManager<IdentityRole>, IdentityResult>(r => r.CreateAsync(new IdentityRole(name)));
+        }
+
+        await WithAsync<UserManager<ApplicationUser>, IdentityResult>(async u =>
+            await u.AddToRolesAsync((await u.FindByIdAsync(User.UserId()!))!, ["Workshop basics", "Laser"]));
+        var page = Render();
+        await FillAsync(page, "Name", "Workshop introduction");
+        await InOpeningHoursAsync(page);
+        await SelectAsync(page, "Uses", "Laser cutter");
+        await ChooseAsync(page, "All signed-in users can register");
+
+        await SelectAsync(page, "Roles on completion", "Workshop basics");
+        var popovers = Popovers!;
+        Assert.DoesNotContain(popovers.FindAll(".mud-list-item"), i => i.TextContent.Trim() == "Other");
+        await popovers.InvokeAsync(() => popovers.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == "Laser").ClickAsync(new()));
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("/events/", Navigation.Uri));
+        var saved = await DbAsync(db => db.Events.Include(e => e.CompletionRoles).AsNoTracking().SingleAsync(e => e.Name == "Workshop introduction"));
+        var names = await DbAsync(db => db.Roles.Where(r => saved.CompletionRoles.Select(c => c.RoleId).Contains(r.Id)).Select(r => r.Name).ToListAsync());
+        Assert.Equal(["Laser", "Workshop basics"], names.Order());
     }
 
     [Fact]

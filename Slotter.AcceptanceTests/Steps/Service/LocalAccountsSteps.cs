@@ -107,6 +107,24 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
 
     // --- Sign-in ---
 
+    // --- Authenticator app ---
+
+    [When(@"^local user ""(\w+)"" opens `(/account/manage/enable-authenticator)`$")]
+    public async Task OpensAuthenticatorPage(string userName, string path)
+    {
+        await SignedInAsync(userName);
+        _page = await _account.GetStringAsync(path);
+    }
+
+    /// <summary>The key is offered as <c>otpauth://totp/{issuer}:{email}?…&amp;issuer={issuer}</c> for the QR code.</summary>
+    [Then(@"^the offered key names ""([^""]+)"" as issuer$")]
+    public void OfferedKeyIssuer(string issuer)
+    {
+        var encoded = Uri.EscapeDataString(issuer);
+        Assert.Contains($"data-url=\"otpauth://totp/{encoded}:", _page);
+        Assert.Contains($"&amp;issuer={encoded}&amp;", _page);
+    }
+
     [Given(@"^the local account ""(\w+)"" with email ""([^""]+)""$")]
     public Task LocalAccount(string userName, string email) => UserAsync(userName);
 
@@ -400,6 +418,28 @@ public sealed class LocalAccountsSteps(SlotterDriver driver, ServiceSteps servic
         Assert.Equal(userName, data["UserName"]);
         Assert.Equal($"{userName}@example.org", data["Email"]);
         Assert.Equal(("Ben", "Example"), (data["FirstName"], data["LastName"]));
+    }
+
+    [Given(@"^""(\w+)"" accepted the terms of use and confirmed the privacy policy at registration$")]
+    public async Task AcceptedAtRegistration(string userName)
+    {
+        await UserAsync(userName);
+        await driver.UpdateUserAsync(userName, user =>
+        {
+            user.TermsAcceptedAt = new DateTime(2029, 3, 1, 8, 30, 0, DateTimeKind.Utc);
+            user.PrivacyPolicyConfirmedAt = new DateTime(2029, 3, 1, 8, 31, 0, DateTimeKind.Utc);
+        });
+    }
+
+    [Then(@"^the JSON file contains the times ""(\w+)"" accepted the terms of use and confirmed the privacy policy$")]
+    public async Task DownloadedTimes(string userName)
+    {
+        var data = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(_download!)!;
+        var user = (await FindAsync(userName))!;
+        Assert.Equal(user.TermsAcceptedAt!.Value, DateTime.Parse(data["TermsAcceptedAt"], null, System.Globalization.DateTimeStyles.RoundtripKind));
+        Assert.Equal(user.PrivacyPolicyConfirmedAt!.Value,
+            DateTime.Parse(data["PrivacyPolicyConfirmedAt"], null, System.Globalization.DateTimeStyles.RoundtripKind));
+        Assert.Equal(new DateTime(2029, 3, 1, 8, 30, 0, DateTimeKind.Utc), user.TermsAcceptedAt);
     }
 
     [When(@"^""(\w+)"" confirms the deletion with a wrong password$")]

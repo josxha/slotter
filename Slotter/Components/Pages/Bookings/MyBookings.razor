@@ -80,10 +80,6 @@ else
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Resource"]">
                     @context.Resource
-                    @if (context.Event is { } ev)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2">@L["Event_Label"]: @ev.Name</MudChip>
-                    }
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
                 <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>
@@ -117,6 +113,18 @@ else
                             @if (context.CancellationReason is { } reason)
                             {
                                 <MudText Typo="Typo.caption" Class="d-block">@reason</MudText>
+                            }
+                        }
+                        else if (context.Status == Slotter.Events.EventRegistrationStatus.Waiting && context.Position is { } position)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="waiting-chip">@L["WaitingList_Position", position]</MudChip>
+                        }
+                        else if (context.Status == Slotter.Events.EventRegistrationStatus.WaitingEnded)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["WaitingList_StatusEnded"]</MudChip>
+                            @if ((context.CancellationReason ?? (context.RegistrationClosed ? L["WaitingList_Closed"].Value : null)) is { } endReason)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block">@endReason</MudText>
                             }
                         }
                     </MudTd>

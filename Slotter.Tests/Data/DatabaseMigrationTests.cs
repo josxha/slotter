@@ -26,7 +26,7 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task Applies_all_migrations_to_new_database_and_seeds_the_administrator_role()
+    public async Task Applies_all_migrations_to_new_database_and_seeds_the_built_in_roles()
     {
         await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
 
@@ -34,8 +34,8 @@ public sealed class DatabaseMigrationTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.NotEmpty(await db.Database.GetAppliedMigrationsAsync());
-        var role = await db.Roles.SingleAsync();
-        Assert.Equal((ApplicationDbContext.AdministratorRoleId, Roles.Administrator), (role.Id, role.Name));
+        var roles = await db.Roles.OrderBy(r => r.Name).Select(r => new { r.Id, r.Name, r.NormalizedName }).ToListAsync();
+        Assert.Equal(BuiltInRoles.All.Select(r => new { r.Id, Name = (string?)r.Name, NormalizedName = (string?)r.NormalizedName }), roles);
     }
 
     [Fact]
@@ -135,6 +135,29 @@ public sealed class DatabaseMigrationTests : IDisposable
             // History and attributes of the deleted booking go with it; those of the kept booking stay.
             Assert.Equal([2], await db.BookingChanges.Select(c => c.BookingId).ToListAsync());
             Assert.Empty(await db.BookingAttributeValues.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Signed_in_users_role_renames_a_custom_role_with_the_same_name()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_AddSignedInUsersRole")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('custom', 'signed-in users', 'SIGNED-IN USERS');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var names = (await db.Roles.AsNoTracking().Select(r => r.Id + ":" + r.Name).ToListAsync()).Order(StringComparer.Ordinal);
+            Assert.Equal([$"{BuiltInRoles.SignedInUsersId}:Signed-in users", $"{BuiltInRoles.AdministratorId}:Administrator", "custom:Signed-in users (custom)"], names);
         }
     }
 
@@ -255,9 +278,109 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Completion_roles_move_to_their_own_table_and_back()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var index = migrations.IndexOf("20261224110500_EventCompletionRoles");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(migrations[index - 1]);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('laser', 'Laser', 'LASER');
+            INSERT INTO "Events" ("Id", "Name", "Start", "End", "Status", "RegistrationAccess", "RegistrationEnabled", "CreatedAt", "ChangedAt", "CompletionRoleId")
+            VALUES (1, 'Introduction', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now(), 'laser'),
+                   (2, 'Meeting', '2030-01-14 09:00', '2030-01-14 12:00', 'Scheduled', 'AllUsers', true, now(), now(), NULL);
+            """);
+
+        await migrator.MigrateAsync(migrations[index]);
+        Assert.Equal([(1, "laser")], (await db.EventCompletionRoles.AsNoTracking().ToListAsync()).Select(r => (r.EventId, r.RoleId)));
+
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('basics', 'Basics', 'BASICS');
+            INSERT INTO "EventCompletionRoles" ("EventId", "RoleId") VALUES (1, 'basics');
+            """);
+        await migrator.MigrateAsync(migrations[index - 1]);
+
+        await using var connection = new NpgsqlConnection(_database.ConnectionString);
+        await connection.OpenAsync();
+        var rows = new List<(int, string?)>();
+        await using (var command = new NpgsqlCommand("""SELECT "Id", "CompletionRoleId" FROM "Events" ORDER BY "Id" """, connection))
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                rows.Add((reader.GetInt32(0), reader.IsDBNull(1) ? null : reader.GetString(1)));
+            }
+        }
+
+        // One of several roles survives the downgrade: the smallest id.
+        Assert.Equal([(1, "basics"), (2, null)], rows);
+    }
+
+    [Fact]
+    public async Task Roles_with_manage_roles_get_manage_role_members()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var index = migrations.IndexOf("20261224110600_RoleMemberPermission");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(migrations[index - 1]);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName") VALUES ('managers', 'Role managers', 'ROLE MANAGERS'), ('log', 'Log readers', 'LOG READERS');
+            INSERT INTO "AspNetRoleClaims" ("RoleId", "ClaimType", "ClaimValue")
+            VALUES ('managers', 'slotter:permission', 'ManageRoles'), ('log', 'slotter:permission', 'ViewEventLog');
+            """);
+
+        await migrator.MigrateAsync(migrations[index]);
+        var claims = await db.RoleClaims.AsNoTracking().OrderBy(c => c.RoleId).ThenBy(c => c.ClaimValue).Select(c => c.RoleId + ":" + c.ClaimValue).ToListAsync();
+        Assert.Equal(["log:ViewEventLog", "managers:ManageRoleMembers", "managers:ManageRoles"], claims);
+
+        await migrator.MigrateAsync(migrations[index - 1]);
+        Assert.DoesNotContain(await db.RoleClaims.AsNoTracking().Select(c => c.ClaimValue).ToListAsync(), v => v == Permissions.ManageRoleMembers);
+    }
+
+    [Fact]
     public void Model_has_no_pending_changes()
     {
         using var scope = _services.CreateScope();
         Assert.False(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.HasPendingModelChanges());
+    }
+
+    [Fact]
+    public async Task Event_bookings_without_user_clears_the_user_of_event_bookings_only()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_EventBookingsWithoutUser")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled",
+                    "LockoutEnabled", "AccessFailedCount", "LoginMethod", "CreatedAt", "IsDeactivated")
+                VALUES ('1', 'ben', 'BEN', true, false, false, true, 0, 'Local', now(), false);
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "BufferAfterMinutes", "BufferBeforeMinutes", "Price", "SlotMinutes", "PriceUnit")
+                VALUES (1, 'Laser cutter', 'LASER CUTTER', true, 1, 'WithinOpeningHours', 2, 0, 0, 0, 30, 'Hour');
+                INSERT INTO "Events" ("Id", "Name", "Start", "End", "ResponsibleUserId", "CreatedAt", "ChangedAt", "Status",
+                    "RegistrationEnabled", "RegistrationAccess")
+                VALUES (1, 'Intro', '2027-01-04 13:00', '2027-01-04 14:00', '1', now(), now(), 'Scheduled', false, 'AllUsers');
+                INSERT INTO "Bookings" ("Id", "UserId", "EventId", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder",
+                    "ResourceId", "ResourceName", "PricePerHour", "PricePerDay")
+                VALUES (1, '1', 1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), false, 1, 'Laser cutter', 0, 0),
+                       (2, '1', NULL, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:00', now(), false, 1, 'Laser cutter', 0, 0);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal([(1, (string?)null), (2, "1")],
+                (await db.Bookings.AsNoTracking().OrderBy(b => b.Id).Select(b => new { b.Id, b.UserId }).ToListAsync()).Select(b => (b.Id, b.UserId)));
+        }
     }
 }

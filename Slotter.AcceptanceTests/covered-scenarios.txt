@@ -1,9 +1,12 @@
 # Spec scenarios with acceptance tests, "capability: scenario" (see docs/development/index.md#acceptance-tests).
 # A listed scenario fails if one of its steps has no binding; an unlisted scenario fails if all its steps have bindings.
 access-control: Administrator adds an administrator
+access-control: Book without an assigned role
 access-control: Catalog lists permissions
+access-control: Changes to the role for signed-in users rejected
 access-control: Concurrent first accounts
 access-control: Create a role
+access-control: Default without permission
 access-control: Delete a role with more permissions
 access-control: Delete rejected
 access-control: Delete role with members
@@ -14,8 +17,12 @@ access-control: Existing installation
 access-control: First account
 access-control: First account through OIDC
 access-control: Grant a permission not held
+access-control: Grant device access
+access-control: Members without member permission
 access-control: Missing permission
+access-control: New account through OIDC
 access-control: New permission
+access-control: No assigned role
 access-control: No roles
 access-control: Only deactivated administrators would remain
 access-control: Page of the app
@@ -24,6 +31,7 @@ access-control: Pass on own permissions
 access-control: Permission removed while signed in
 access-control: Remove last administrator
 access-control: Remove one of two administrators
+access-control: Restricted resource stays restricted
 access-control: Return URL outside the app
 access-control: Role granted while signed in
 access-control: Role manager adds themselves to Administrator
@@ -34,15 +42,34 @@ access-control: Role used by an upcoming event
 access-control: Scheme differs behind a proxy
 access-control: Second account
 access-control: Union of permissions
+access-control: Visitor not signed in
 account-emails: Account without password
 account-emails: Confirmation link works
+account-emails: Confirmation request right after registration
 account-emails: Externally managed account
 account-emails: Forged Host header
 account-emails: German confirmation
+account-emails: Kinds are limited separately
 account-emails: Name with markup
+account-emails: Password reset an hour later
+account-emails: Password reset in the preferred language
 account-emails: Registration with email enabled
+account-emails: Repeated confirmation request
+account-emails: Repeated password reset
+account-emails: Repeated registration with a used email
 account-emails: Reset requested
 account-emails: Unknown address
+account-language: Announcement in two languages
+account-language: Booked by staff with another language
+account-language: Booking without preferred language
+account-language: Choose a language while signed in
+account-language: Event assigned
+account-language: Existing preferred language
+account-language: First sign-in through the directory
+account-language: Invitation to an account that never signed in
+account-language: Personal data
+account-language: Register
+account-language: Remembered session
 announcements-ui: Expired listed
 announcements-ui: German
 announcements-ui: Options for a new announcement
@@ -72,24 +99,42 @@ app-layout: Anonymous visitor without registration
 app-layout: Another page clears the message
 app-layout: Booking until midnight
 app-layout: Booking with prices per hour and per day
+app-layout: Choice applies in another browser
+app-layout: Colour with low contrast
 app-layout: Create a role
 app-layout: Day price of a resource
+app-layout: Default logo
 app-layout: Default name
 app-layout: Dismiss a message
 app-layout: Error above the view
 app-layout: Error announced at once
 app-layout: Errors keep the form
 app-layout: German unit
+app-layout: Home page heading
+app-layout: Invalid colour format
+app-layout: Language after signing out
+app-layout: Logo without tab icon
 app-layout: Message stays
+app-layout: Missing logo file
+app-layout: No documents configured
+app-layout: No product name on management pages
 app-layout: Opening hours until midnight
+app-layout: Own logo
+app-layout: Own primary colour
+app-layout: Own tab icon
+app-layout: Preferred language in another browser
+app-layout: Primary colour in emails
 app-layout: Resource list
 app-layout: Save a resource group
 app-layout: Sign-in page
 app-layout: Signed-in user
+app-layout: Signed-in user sees the legal documents
 app-layout: Success announced without interrupting
 app-layout: Success replaces an error
 app-layout: Switch on the registration page
 app-layout: Switch to German
+app-layout: Unsupported icon type
+app-layout: Visitor sees the legal documents
 backup-management-ui: Cancelled restore
 backup-management-ui: Confirmed delete
 backup-management-ui: Conflict details
@@ -116,6 +161,8 @@ backups: Damaged file
 backups: Deleted resource restored
 backups: Directory not writable
 backups: Download recorded
+backups: Email templates section
+backups: Event templates in the events section
 backups: Invalid interval
 backups: Keep the last backups
 backups: Newer format
@@ -133,6 +180,7 @@ backups: Safety backup
 backups: Schedule off
 backups: Selected sections only
 backups: Short password
+backups: Subscription link left out
 backups: User matched by email
 backups: Wrong password on restore
 block-management-ui: Block of an event
@@ -265,6 +313,7 @@ booking-emails: Delivery fails
 booking-emails: Email disabled
 booking-emails: Event saved
 booking-emails: German booking
+booking-emails: Preferred language wins
 booking-emails: Reminder switched off
 booking-emails: Reminder the day before
 booking-emails: Server was down at the reminder time
@@ -288,9 +337,11 @@ booking-ui: Conflict shown before saving
 booking-ui: Day price in the details step
 booking-ui: Day steps for lending
 booking-ui: Deactivated users are not offered
+booking-ui: Details of an event booking
 booking-ui: Duration below the minimum
 booking-ui: Duration in days
 booking-ui: Duration steps
+booking-ui: Event booking in all bookings
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
 booking-ui: Filter not paid
@@ -376,6 +427,7 @@ bookings: Price with material
 bookings: Prices per hour and per day
 bookings: Resource already booked
 bookings: Resource deleted
+bookings: Responsible user opens an event booking
 bookings: Responsible user without access
 bookings: Running slot
 bookings: Second instance free
@@ -394,6 +446,23 @@ bookings: Value deleted
 bookings: Viewer
 bookings: Within the deadline
 bookings: Without permission
+calendar-feed-ui: Create a link
+calendar-feed-ui: German page
+calendar-feed-ui: Reset
+calendar-feed-ui: Turn off
+calendar-feed-ui: Turned off by the operator
+calendar-feed: Booking made for another user
+calendar-feed: Bookings and events
+calendar-feed: Cancelled booking
+calendar-feed: Changed booking
+calendar-feed: Deactivated account
+calendar-feed: Link created
+calendar-feed: Links differ
+calendar-feed: Old booking
+calendar-feed: Read without signing in
+calendar-feed: Reset link
+calendar-feed: Responsible and registered
+calendar-feed: Turned off
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff
@@ -423,8 +492,35 @@ email-delivery: Message accepted
 email-delivery: Missing host
 email-delivery: No authentication
 email-delivery: STARTTLS not offered
+email-delivery: Sender name from the instance name
 email-delivery: Server unreachable
 email-delivery: Undefined security value
+email-templates-ui: Customized marked
+email-templates-ui: Default prefilled
+email-templates-ui: Disabled
+email-templates-ui: German
+email-templates-ui: Insert placeholder
+email-templates-ui: Preview with example values
+email-templates-ui: Reset offered
+email-templates-ui: Save
+email-templates-ui: Without permission
+email-templates: Change recorded
+email-templates: Custom label
+email-templates: Customized template used
+email-templates: Details placeholder
+email-templates: Event name
+email-templates: Instance name
+email-templates: Link in plain text
+email-templates: Logo in the body
+email-templates: Logo in the subject
+email-templates: Name with markup
+email-templates: Other language keeps the default
+email-templates: Recipient name
+email-templates: Reset
+email-templates: Reset code required
+email-templates: Script removed
+email-templates: Unknown placeholder
+email-templates: Unsafe link target removed
 event-log-ui: Administrator
 event-log-ui: Entry hidden
 event-log-ui: Expand entry
@@ -465,18 +561,25 @@ event-management-ui: Resource in both selections
 event-management-ui: Show a resource change
 event-management-ui: Show cancelled
 event-management-ui: Sort by name
+event-management-ui: Waiting users in the list
 event-management-ui: Without permission
 event-registration-ui: Add a quiz question
 event-registration-ui: Full event
 event-registration-ui: German event page
+event-registration-ui: Join the waiting list from the event page
 event-registration-ui: Mark completed
 event-registration-ui: No registration hides the settings
+event-registration-ui: Own waiting-list entry
+event-registration-ui: Participant sees no bookings
 event-registration-ui: Register from the event page
+event-registration-ui: Remove from the waiting list
+event-registration-ui: Responsible user opens the booking
 event-registration-ui: Restricted event hidden
 event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Upcoming registration
+event-registration-ui: Waiting-list entry in my bookings
 event-registration: Already started
 event-registration: Before the start
 event-registration: Cancel and register again
@@ -486,6 +589,7 @@ event-registration: Event cancelled
 event-registration: Event moved
 event-registration: Fee changed later
 event-registration: Fewer places than participants
+event-registration: Former waiting user
 event-registration: German participant
 event-registration: Introduction completed
 event-registration: Introduction for a trained group
@@ -495,6 +599,7 @@ event-registration: Manager without the role
 event-registration: Missing prerequisite role
 event-registration: New user without permissions
 event-registration: Not allowed to register
+event-registration: Notice in the language of the responsible user
 event-registration: Paid at the desk
 event-registration: Paid, cancelled and registered again
 event-registration: Participant deleted
@@ -502,8 +607,53 @@ event-registration: Participant did not pass the quiz
 event-registration: Participant of a past event deleted
 event-registration: Reminder the day before
 event-registration: Required checkbox
+event-registration: Responsible user
+event-registration: Responsible user without the role
 event-registration: Restricted without role
+event-registration: Role for signed-in users as completion role
 event-registration: Role with more permissions than the organizer
+event-registration: Role without permissions the organizer does not hold
+event-registration: Several completion roles
+event-registration: Several completion roles granted
+event-template-management-ui: Choose a template
+event-template-management-ui: Copy a template
+event-template-management-ui: German page
+event-template-management-ui: List templates
+event-template-management-ui: Open the templates from the events
+event-template-management-ui: Save a template
+event-template-management-ui: Template from an event
+event-template-management-ui: Without permission
+event-templates: Change values from the template
+event-templates: Completion role the organizer does not hold
+event-templates: Completion role the template manager does not hold
+event-templates: Delete a used template
+event-templates: Log a deletion
+event-templates: Missing duration
+event-templates: Next introduction
+event-templates: Organizer without template permission
+event-templates: Responsible user may not use a machine
+event-templates: Role deleted
+event-templates: Save an introduction template
+event-templates: Template changed later
+event-waiting-list: Cancellation and registration at the same moment
+event-waiting-list: Confirmation of joining
+event-waiting-list: Deactivated user skipped
+event-waiting-list: Event cancelled
+event-waiting-list: Event moved
+event-waiting-list: Event starts
+event-waiting-list: Fee kept from joining
+event-waiting-list: Join a full event
+event-waiting-list: Leave and the next moves up
+event-waiting-list: Length of the waiting list
+event-waiting-list: Log a promotion
+event-waiting-list: More places
+event-waiting-list: Participant cancels
+event-waiting-list: Place left
+event-waiting-list: Promotion in the language of the entry
+event-waiting-list: Questions on the waiting list
+event-waiting-list: Removed by staff
+event-waiting-list: Second on the list
+event-waiting-list: Waiting user deleted
 events: Actor deleted
 events: All instances used and some blocked
 events: Assigned by someone else
@@ -550,6 +700,7 @@ home-page: German
 home-page: Outside the period
 home-page: Own items
 home-page: Responsible for an event
+home-page: Responsible for an event without registration
 home-page: Restricted event hidden
 home-page: Running or full event
 home-page: Visitor
@@ -561,30 +712,51 @@ ldap-sign-in: Directory down
 ldap-sign-in: Directory without email
 ldap-sign-in: Disabled
 ldap-sign-in: Email used by another account
+ldap-sign-in: Existing directory user is not asked
 ldap-sign-in: First sign-in
 ldap-sign-in: Local account with the same name
 ldap-sign-in: Local administrator
 ldap-sign-in: Name changed in the directory
+ldap-sign-in: New directory user confirms
+ldap-sign-in: New directory user does not confirm
 ldap-sign-in: Not in the required group
 ldap-sign-in: Sign in with the email
 ldap-sign-in: Sign in with the user id
 ldap-sign-in: Student number from the directory
+legal-documents: Fallback to the default file
+legal-documents: German file
+legal-documents: Links on the sign-in page
+legal-documents: No links without documents
+legal-documents: Nothing configured
+legal-documents: Privacy policy given as URL
+legal-documents: Privacy policy page
+legal-documents: Relative URL
+legal-documents: Script in a file
+legal-documents: Script link
+legal-documents: URL and file
 local-accounts: Address used as a user name
 local-accounts: Change email
 local-accounts: Change password
 local-accounts: Download
+local-accounts: Download with accepted terms
 local-accounts: German sign-in page
+local-accounts: Issuer is the instance name
 local-accounts: Local password rejected
 local-accounts: Local sign-in still works
 local-accounts: Locked after wrong codes
 local-accounts: No fallback to local accounts
 local-accounts: No registration links
+local-accounts: No terms configured
 local-accounts: Nobody could sign in
 local-accounts: Only the directory form
 local-accounts: Password reset off
 local-accounts: Register
+local-accounts: Register and accept
 local-accounts: Register while turned off
 local-accounts: Register with a used email
+local-accounts: Register with both checkboxes
+local-accounts: Register without accepting
+local-accounts: Register without confirming the privacy policy
 local-accounts: Registration off with local sign-in
 local-accounts: Registration turned off
 local-accounts: Remembered browser
@@ -610,6 +782,8 @@ oidc-sign-in: Name changed at the provider
 oidc-sign-in: Name claim not released
 oidc-sign-in: Neither user name nor email
 oidc-sign-in: New user
+oidc-sign-in: New user confirms
+oidc-sign-in: New user does not confirm
 oidc-sign-in: OIDC disabled
 oidc-sign-in: OIDC enabled
 oidc-sign-in: Page that needs an account
@@ -617,6 +791,7 @@ oidc-sign-in: Password pages
 oidc-sign-in: Provider returns an error
 oidc-sign-in: Rejected sign-in
 oidc-sign-in: Returning user
+oidc-sign-in: Returning user is not asked
 oidc-sign-in: Successful sign-in
 oidc-sign-in: Two-factor authentication
 oidc-sign-in: Unverified email
@@ -697,22 +872,31 @@ resource-management-ui: Create an option while editing
 resource-management-ui: Day price shown in the form
 resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
+resource-management-ui: Duplicate a value
 resource-management-ui: Edit a resource
 resource-management-ui: Enter a day price
+resource-management-ui: Error in a closed value
+resource-management-ui: Existing overrides are on
 resource-management-ui: Filter by group
 resource-management-ui: German UI
 resource-management-ui: Leave without saving
 resource-management-ui: List resources
+resource-management-ui: Move a value up
 resource-management-ui: New resource
+resource-management-ui: New value without overrides
 resource-management-ui: No match
+resource-management-ui: Open another value
 resource-management-ui: Option name already used
+resource-management-ui: Override the price
 resource-management-ui: Second machine of the same kind
 resource-management-ui: Shown in days
 resource-management-ui: Shown in minutes
 resource-management-ui: Slot length in hours
 resource-management-ui: Sort and search
 resource-management-ui: Sort by price with different units
+resource-management-ui: Summary of a closed value
 resource-management-ui: Too long
+resource-management-ui: Turn an override off
 resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
@@ -730,6 +914,7 @@ resource-options: Negative price
 resource-options: Option assigned twice
 resource-options: Option in use
 resource-options: Option without values
+resource-options: Order when booking
 resource-options: Restricted value
 resource-options: Reuse an option
 resource-options: Similar material list
@@ -737,6 +922,7 @@ resource-options: Two replacing options
 resource-options: Unrestricted value
 resource-options: Value minimum not a multiple
 resource-options: Value with a day price
+resource-options: Values in the saved order
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all
@@ -807,19 +993,60 @@ role-management-ui: Create a role
 role-management-ui: Duplicate name
 role-management-ui: Entries without opening a group
 role-management-ui: German UI
+role-management-ui: Grant a permission to all signed-in users
 role-management-ui: Last administrator
 role-management-ui: List roles
 role-management-ui: Many members
+role-management-ui: Member manager opens a role
+role-management-ui: Members of the role for signed-in users
+role-management-ui: No delete for built-in roles
 role-management-ui: No management permission
 role-management-ui: Non-administrator opens Administrator
 role-management-ui: Permission the user does not hold
 role-management-ui: Permission-filtered menu
 role-management-ui: Permissions by category
 role-management-ui: Remove from the filtered list
+role-management-ui: Role for signed-in users
 role-management-ui: Role in use
+role-management-ui: Roles entry for member managers
 role-management-ui: Search a member
 role-management-ui: Search excludes members
 role-management-ui: Similar role
+role-management-ui: Without member permission
+usage-statistics-ui: Breakdown chart
+usage-statistics-ui: Download
+usage-statistics-ui: Entry hidden
+usage-statistics-ui: Entry visible
+usage-statistics-ui: Filter by user attribute
+usage-statistics-ui: From after to
+usage-statistics-ui: German
+usage-statistics-ui: No bookings
+usage-statistics-ui: No permission
+usage-statistics-ui: Open a saved URL
+usage-statistics-ui: Rows and sums
+usage-statistics-ui: Scope group
+usage-statistics-ui: With permission
+usage-statistics: Booking across the end of the period
+usage-statistics: Booking before the period
+usage-statistics: Cancelled booking
+usage-statistics: Daily values
+usage-statistics: Default period
+usage-statistics: Eleven departments
+usage-statistics: Export columns
+usage-statistics: Field of another group
+usage-statistics: Filter by department
+usage-statistics: Group sum
+usage-statistics: Hours and revenue
+usage-statistics: Invalid period
+usage-statistics: Period too long
+usage-statistics: Resource without booking access
+usage-statistics: Unused resource
+usage-statistics: User attribute
+usage-statistics: User attribute not enabled for statistics
+usage-statistics: Values of an option
+usage-statistics: Weekday sums
+usage-statistics: Weekly values
+usage-statistics: Without permission
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number
@@ -859,12 +1086,16 @@ user-management: Edit own account
 user-management: Email of an administrator
 user-management: Existing local account deleted
 user-management: Full permissions without Administrator
+user-management: Invitation with accepted terms
+user-management: Invitation without accepting
 user-management: LDAP account
 user-management: Missing permission
 user-management: Own account deleted
 user-management: Participant fails
+user-management: Password reset is not asked
 user-management: Reactivate
 user-management: Remembered session
+user-management: Role for signed-in users not assignable
 user-management: Send set-password email
 user-management: Sending fails
 user-management: Set password

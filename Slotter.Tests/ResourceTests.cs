@@ -31,6 +31,18 @@ public class ResourceTests
         Assert.Empty(direct);
     }
 
+    [Theory]
+    [InlineData("AppStrings.resx")]
+    [InlineData("AppStrings.de.resx")]
+    public void Ui_texts_do_not_name_the_product(string file)
+    {
+        // White labelling: the instance name (App:Name) replaces the product name; only the default logo's alt text names it.
+        var named = XDocument.Load(ResourcePath(file)).Root!.Elements("data")
+            .Where(e => (string)e.Attribute("name")! != "Layout_LogoAlt" && e.Element("value")!.Value.Contains("Slotter", StringComparison.Ordinal))
+            .Select(e => (string)e.Attribute("name")!);
+        Assert.Empty(named);
+    }
+
     [Fact]
     public void Languages_are_named_in_their_own_language_in_every_ui_language()
     {

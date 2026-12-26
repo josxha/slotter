@@ -38,6 +38,30 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public async Task Version_1_completion_role_becomes_an_event_completion_role()
+    {
+        static async IAsyncEnumerable<BackupRecord> Events(BackupSection section)
+        {
+            await Task.CompletedTask;
+            yield return new BackupRecord("Events", new JsonObject { ["Id"] = 7, ["Name"] = "Introduction", ["CompletionRoleId"] = "laser" });
+            yield return new BackupRecord("Events", new JsonObject { ["Id"] = 8, ["Name"] = "Talk", ["CompletionRoleId"] = null });
+            yield return new BackupRecord("EventQuestions", new JsonObject { ["Id"] = 1 });
+        }
+
+        var stream = new MemoryStream();
+        await BackupFormat.WriteAsync(stream, Events, [BackupSection.Events], infos =>
+            new BackupManifest(1, "0.1.0", Guid.NewGuid(), new DateTime(2030, 1, 14, 8, 0, 0, DateTimeKind.Utc), BackupKind.OneTime, false, infos), default);
+        stream.Position = 0;
+
+        var records = await BackupFormat.ReadAsync(stream, [BackupSection.Events], default).Select(r => r.Record).ToListAsync();
+
+        Assert.Equal(["Events", "EventCompletionRoles", "Events", "EventQuestions"], records.Select(r => r.Table));
+        Assert.All(records.Where(r => r.Table == "Events"), r => Assert.False(r.Row.ContainsKey("CompletionRoleId")));
+        Assert.Equal(7, records[1].Row["EventId"]!.GetValue<int>());
+        Assert.Equal("laser", records[1].Row["RoleId"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Changed_section_is_reported_as_damaged()
     {
         var stream = await ArchiveAsync();
@@ -168,5 +192,73 @@ public sealed class BackupFormatTests
         var required = BackupCatalog.RequiredBy([BackupSection.Bookings]);
         Assert.Equal([BackupSection.Bookings], required[BackupSection.Users]);
         Assert.False(required.ContainsKey(BackupSection.Bookings));
+    }
+
+    [Fact]
+    public void Records_of_version_1_are_unchanged_in_version_2()
+    {
+        var record = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+        var upgrade = BackupFormat.Upgrades.Single(u => u.FromVersion == 1);
+
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
+
+    /// <summary>Version 3 rows have no acceptance columns; they restore as null, so the rows pass unchanged.</summary>
+    [Fact]
+    public void Version_3_rows_pass_the_legal_confirmations_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddLegalConfirmationsUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(3, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
+
+    [Fact]
+    public void Version_4_option_values_get_position_0()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddOptionValuePositionUpgrade);
+        var value = new BackupRecord("ResourceOptionValues", new JsonObject { ["Id"] = 7, ["Name"] = "PLA" });
+        var other = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(4, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(value));
+        Assert.Equal(0, upgraded.Row["Position"]!.GetValue<int>());
+        Assert.Equal("PLA", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.Null(value.Row["Position"]);
+        Assert.Same(other, Assert.Single(upgrade.Upgrade(other)));
+    }
+
+    /// <summary>Version 5 has no template tables; its rows pass unchanged and restore without templates.</summary>
+    [Fact]
+    public void Version_5_rows_pass_the_event_templates_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddEventTemplatesUpgrade);
+        var record = new BackupRecord("Events", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(5, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
+
+    /// <summary>Version 6 rows have no subscription token; they pass unchanged and restore without a link.</summary>
+    [Fact]
+    public void Version_6_rows_pass_the_calendar_feed_token_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddCalendarFeedTokenUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(6, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
+    }
+
+    /// <summary>Version 7 rows have no preferred culture; they pass unchanged and the account gets one at its next sign-in.</summary>
+    [Fact]
+    public void Version_7_rows_pass_the_preferred_culture_upgrade_unchanged()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddPreferredCultureUpgrade);
+        var record = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(7, upgrade.FromVersion);
+        Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
 }

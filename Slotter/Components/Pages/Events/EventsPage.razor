@@ -3,14 +3,23 @@
 @inject EventRegistrationService Registrations
 @inject IOptions<AppOptions> App
 @inject IAuthorizationService Authorization
+@inject EventTemplateService Templates
+@inject IDialogService Dialogs
 
 <AppPageTitle Title="@L["Event_List_Title"]"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Event_List_Title"]</MudText>
-    @if (canManage)
+    @* "New event" waits for the templates, so a click during loading does not skip the template choice. *@
+    @if (templatesLoaded && canManage && templates.Count > 0)
     {
-        <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        <MudButton OnClick="ChooseNewEventAsync" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-event">
+            @L["Event_List_New"]
+        </MudButton>
+    }
+    else if (templatesLoaded && canManage)
+    {
+        <MudButton Href="events/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-event">
             @L["Event_List_New"]
         </MudButton>
     }
@@ -53,6 +62,10 @@
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Success" Class="ml-2">@L["Event_Registered"]</MudChip>
                         }
+                        else if (context.Registration == EventRegistrationStatus.Waiting && context.Position is { } position)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="ml-2" data-testid="waiting-chip">@L["WaitingList_Position", position]</MudChip>
+                        }
                     </MudTd>
                     <MudTd DataLabel="@L["Event_Field_Period"]">@BlockedTimeFormat.Period(context.Start, context.End, L)</MudTd>
                     <MudTd DataLabel="@L["Event_Field_Places"]">@EventFormat.FreePlaces(context.FreePlaces, L)</MudTd>
@@ -66,6 +79,14 @@
     @if (canManage)
     {
         <MudTabPanel Text="@L["Event_Tab_Manage"]" data-testid="tab-manage">
+            @if (canManageTemplates)
+            {
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+                    <MudButton Href="events/templates" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.EventRepeat" data-testid="event-templates">
+                        @L["Event_Templates"]
+                    </MudButton>
+                </MudStack>
+            }
             <EventManageList/>
         </MudTabPanel>
     }
@@ -82,15 +103,25 @@
     private DateTime? to;
     private string? search;
     private bool canManage;
+    private bool canManageTemplates;
+    private List<EventTemplateSummary> templates = [];
+    private bool templatesLoaded;
     private int tab;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
         canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageEvents)).Succeeded;
+        canManageTemplates = canManage && (await Authorization.AuthorizeAsync(user, Permissions.ManageEventTemplates)).Succeeded;
         tab = canManage && Tab == "manage" ? 1 : 0;
+        templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
+        templatesLoaded = true;
         await LoadAsync();
     }
+
+    private Task ChooseNewEventAsync() =>
+        Dialogs.ShowAsync<NewEventDialog>(L["Event_List_New"], new DialogParameters<NewEventDialog> { { d => d.Templates, templates } },
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
 
     private async Task LoadAsync() =>
         items = await Registrations.GetOverviewAsync((await AuthState).User, new EventOverviewFilter(

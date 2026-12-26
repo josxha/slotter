@@ -238,7 +238,7 @@
     <value>Wiederherstellungscodes für die Zwei-Faktor-Authentifizierung (2FA) erstellen</value>
   </data>
   <data name="Home_Heading" xml:space="preserve">
-    <value>Willkommen bei Slotter</value>
+    <value>Willkommen bei {0}</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
     <value>Ressourcen buchen, freie Zeiten sehen und dich für Veranstaltungen anmelden.</value>
@@ -964,7 +964,13 @@
     <value>Rollen verwalten</value>
   </data>
   <data name="Permission_ManageRoles_Description" xml:space="preserve">
-    <value>Rollen anlegen, bearbeiten und löschen, Berechtigungen und Mitglieder zuweisen. Inhaber können sich jede Berechtigung außer der Mitgliedschaft in Administrator geben.</value>
+    <value>Rollen anlegen, bearbeiten und löschen und Berechtigungen zuweisen. Nur eigene Berechtigungen können zugewiesen werden. Mitglieder verwaltet „Mitglieder von Rollen verwalten“.</value>
+  </data>
+  <data name="Permission_ManageRoleMembers" xml:space="preserve">
+    <value>Mitglieder von Rollen verwalten</value>
+  </data>
+  <data name="Permission_ManageRoleMembers_Description" xml:space="preserve">
+    <value>Mitglieder von Rollen hinzufügen und entfernen, auch im Nutzerformular. Nur Rollen, deren Berechtigungen man selbst hat; Mitglieder von Administrator nur durch Administratoren.</value>
   </data>
   <data name="Role_List_Title" xml:space="preserve">
     <value>Rollen</value>
@@ -1090,7 +1096,7 @@
     <value>Rolle nicht gefunden.</value>
   </data>
   <data name="Role_Err_BuiltInRole" xml:space="preserve">
-    <value>Die Rolle Administrator kann nicht geändert oder gelöscht werden.</value>
+    <value>Vordefinierte Rollen können nicht umbenannt oder gelöscht werden, und die Berechtigungen von Administrator sind nicht änderbar.</value>
   </data>
   <data name="Role_Err_LastAdministrator" xml:space="preserve">
     <value>Mindestens ein Administrator ist erforderlich.</value>
@@ -1109,6 +1115,15 @@
   </data>
   <data name="Role_Members_AdministratorsOnly" xml:space="preserve">
     <value>Nur Administratoren können die Mitglieder dieser Rolle ändern.</value>
+  </data>
+  <data name="Role_Members_RoleNotFound" xml:space="preserve">
+    <value>Rolle nicht gefunden.</value>
+  </data>
+  <data name="Role_Form_ReadOnlyHint" xml:space="preserve">
+    <value>Nur Nutzer mit „Rollen verwalten“ können Name und Berechtigungen ändern.</value>
+  </data>
+  <data name="Role_Members_NotPermitted" xml:space="preserve">
+    <value>Nur Nutzer mit „Mitglieder von Rollen verwalten“ können die Mitglieder ändern.</value>
   </data>
   <data name="Nav_EventLog" xml:space="preserve">
     <value>Ereignisprotokoll</value>
@@ -1576,7 +1591,7 @@
     <value>E-Mail-Adresse für {ProductName} bestätigen</value>
   </data>
   <data name="Email_ConfirmEmail_Body" xml:space="preserve">
-    <value>Hallo {Name},
+    <value>Hallo {RecipientName},
 
 bitte bestätigen Sie Ihre E-Mail-Adresse für {ProductName} über den folgenden Link.
 
@@ -1589,7 +1604,7 @@ Wenn Sie kein Konto angelegt haben, können Sie diese E-Mail ignorieren.</value>
     <value>Passwort für {ProductName} zurücksetzen</value>
   </data>
   <data name="Email_PasswordReset_Body" xml:space="preserve">
-    <value>Hallo {Name},
+    <value>Hallo {RecipientName},
 
 für den Benutzernamen {UserName} wurde das Zurücksetzen des Passworts angefordert. Über den folgenden Link legen Sie ein neues Passwort fest.
 
@@ -1602,7 +1617,7 @@ Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren. Ihr P
     <value>Passwort für {ProductName} zurücksetzen</value>
   </data>
   <data name="Email_PasswordResetCode_Body" xml:space="preserve">
-    <value>Hallo {Name},
+    <value>Hallo {RecipientName},
 
 Ihr Code zum Zurücksetzen des Passworts für den Benutzernamen {UserName} lautet:
 
@@ -1617,7 +1632,7 @@ Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.</valu
     <value>Ihr Konto bei {ProductName}</value>
   </data>
   <data name="Email_Invitation_Body" xml:space="preserve">
-    <value>Hallo {Name},
+    <value>Hallo {RecipientName},
 
 für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angelegt. Legen Sie über den folgenden Link Ihr Passwort fest, um sich anzumelden.</value>
   </data>
@@ -1628,7 +1643,7 @@ für Sie wurde in {ProductName} ein Konto mit dem Benutzernamen {UserName} angel
     <value>Registrierungsversuch für Ihr {ProductName}-Konto</value>
   </data>
   <data name="Email_RegistrationAttempt_Body" xml:space="preserve">
-    <value>Hallo {Name},
+    <value>Hallo {RecipientName},
 
 jemand hat versucht, mit dieser E-Mail-Adresse ein neues Konto zu registrieren. Die Adresse gehört bereits zu Ihrem Konto mit dem Benutzernamen {UserName}, daher wurde kein neues Konto angelegt.
 
@@ -1830,9 +1845,6 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   </data>
   <data name="ResOpt_Form_ValueName" xml:space="preserve">
     <value>Ausprägung</value>
-  </data>
-  <data name="ResOpt_Form_UsableByAll" xml:space="preserve">
-    <value>Alle mit Zugang zur Ressource</value>
   </data>
   <data name="Booking_Violation_OptionRequired" xml:space="preserve">
     <value>{0} auswählen.</value>
@@ -2101,11 +2113,14 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
   <data name="User_Err_OwnAccount" xml:space="preserve">
     <value>Sie können Ihr eigenes Konto nicht deaktivieren oder löschen.</value>
   </data>
+  <data name="User_Err_ImplicitRole" xml:space="preserve">
+    <value>Jede angemeldete Person hat die Rolle „Signed-in users“; sie kann nicht zugewiesen werden.</value>
+  </data>
   <data name="User_Err_MissingPermissions" xml:space="preserve">
     <value>Dieses Konto oder diese Rolle hat Berechtigungen, die Sie nicht haben.</value>
   </data>
   <data name="User_Err_RolesNotPermitted" xml:space="preserve">
-    <value>Zum Ändern von Rollen ist die Berechtigung „Rollen verwalten“ nötig.</value>
+    <value>Zum Ändern von Rollen ist die Berechtigung „Mitglieder von Rollen verwalten“ nötig.</value>
   </data>
   <data name="User_Err_LastAdministrator" xml:space="preserve">
     <value>Der letzte aktive Administrator kann nicht deaktiviert oder gelöscht werden.</value>
@@ -2255,7 +2270,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Buchung bestätigt: {Interval}</value>
   </data>
   <data name="Email_BookingConfirmation_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 deine Buchung ist bestätigt.
 
@@ -2271,7 +2286,7 @@ deine Buchung ist bestätigt.
     <value>Erinnerung: Buchung {Interval}</value>
   </data>
   <data name="Email_BookingReminder_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 wir erinnern dich an deine Buchung.
 
@@ -2287,7 +2302,7 @@ wir erinnern dich an deine Buchung.
     <value>Buchung geändert: {Interval}</value>
   </data>
   <data name="Email_BookingChanged_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 deine Buchung wurde geändert. Sie lautet jetzt:
 
@@ -2303,7 +2318,7 @@ deine Buchung wurde geändert. Sie lautet jetzt:
     <value>Buchung storniert: {Interval}</value>
   </data>
   <data name="Email_BookingCancelled_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 deine Buchung wurde storniert.
 
@@ -2889,10 +2904,10 @@ deine Buchung wurde storniert.
     <value>Grund der Absage</value>
   </data>
   <data name="Email_EventAssigned_Subject" xml:space="preserve">
-    <value>Du bist verantwortlich für die Veranstaltung {Name}</value>
+    <value>Du bist verantwortlich für die Veranstaltung {EventName}</value>
   </data>
   <data name="Email_EventAssigned_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 du bist jetzt für diese Veranstaltung verantwortlich. Ihre genutzten Ressourcen sind für dich gebucht.
 
@@ -2905,10 +2920,10 @@ du bist jetzt für diese Veranstaltung verantwortlich. Ihre genutzten Ressourcen
     <value>Zugewiesen von</value>
   </data>
   <data name="Email_EventCancelled_Subject" xml:space="preserve">
-    <value>Veranstaltung abgesagt: {Name}</value>
+    <value>Veranstaltung abgesagt: {EventName}</value>
   </data>
   <data name="Email_EventCancelled_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Ressourcen wieder frei.
 
@@ -2943,6 +2958,9 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   </data>
   <data name="Event_Field_Responsible" xml:space="preserve">
     <value>Verantwortlich</value>
+  </data>
+  <data name="Event_Field_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
   </data>
   <data name="Event_Field_Resources" xml:space="preserve">
     <value>Ressourcen</value>
@@ -3143,7 +3161,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Wer sich anmelden darf</value>
   </data>
   <data name="Event_Field_CompletionRole" xml:space="preserve">
-    <value>Rolle nach Abschluss</value>
+    <value>Rollen nach Abschluss</value>
   </data>
   <data name="Event_Field_Questions" xml:space="preserve">
     <value>Fragen bei der Anmeldung</value>
@@ -3169,11 +3187,14 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_RoleNotFound" xml:space="preserve">
     <value>Die Rolle existiert nicht mehr.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleAdministrator" xml:space="preserve">
-    <value>Die Administratorrolle kann nicht nach Abschluss vergeben werden.</value>
+  <data name="Event_Problem_CompletionRoleBuiltIn" xml:space="preserve">
+    <value>Vordefinierte Rollen können nicht nach Abschluss vergeben werden.</value>
   </data>
-  <data name="Event_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>Du kannst nur eine Rolle wählen, deren Rechte du selbst hast.</value>
+  <data name="Event_Problem_CompletionRoleNotHeld" xml:space="preserve">
+    <value>Du kannst nur Rollen wählen, die du selbst hast.</value>
+  </data>
+  <data name="Event_Problem_CompletionRoleNotHeldByResponsible" xml:space="preserve">
+    <value>Die verantwortliche Person muss jede Rolle nach Abschluss haben.</value>
   </data>
   <data name="Event_Problem_TooManyQuestions" xml:space="preserve">
     <value>Höchstens {0} Fragen sind erlaubt.</value>
@@ -3209,10 +3230,10 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Freie Plätze</value>
   </data>
   <data name="Email_EventRegistered_Subject" xml:space="preserve">
-    <value>Angemeldet: {Name}</value>
+    <value>Angemeldet: {EventName}</value>
   </data>
   <data name="Email_EventRegistered_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 du bist für diese Veranstaltung angemeldet.
 
@@ -3222,10 +3243,10 @@ du bist für diese Veranstaltung angemeldet.
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventRegistrationNotice_Subject" xml:space="preserve">
-    <value>Neue Anmeldung: {Name}</value>
+    <value>Neue Anmeldung: {EventName}</value>
   </data>
   <data name="Email_EventRegistrationNotice_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 jemand hat sich für deine Veranstaltung angemeldet.
 
@@ -3235,10 +3256,10 @@ jemand hat sich für deine Veranstaltung angemeldet.
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventRegistrationCancelledNotice_Subject" xml:space="preserve">
-    <value>Anmeldung storniert: {Name}</value>
+    <value>Anmeldung storniert: {EventName}</value>
   </data>
   <data name="Email_EventRegistrationCancelledNotice_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 eine Person hat ihre Anmeldung zu deiner Veranstaltung storniert.
 
@@ -3248,10 +3269,10 @@ eine Person hat ihre Anmeldung zu deiner Veranstaltung storniert.
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventRegistrationRemoved_Subject" xml:space="preserve">
-    <value>Anmeldung storniert: {Name}</value>
+    <value>Anmeldung storniert: {EventName}</value>
   </data>
   <data name="Email_EventRegistrationRemoved_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 deine Anmeldung zu dieser Veranstaltung wurde von den Veranstaltenden storniert.
 
@@ -3261,10 +3282,10 @@ deine Anmeldung zu dieser Veranstaltung wurde von den Veranstaltenden storniert.
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventRegistrationEventCancelled_Subject" xml:space="preserve">
-    <value>Veranstaltung abgesagt: {Name}</value>
+    <value>Veranstaltung abgesagt: {EventName}</value>
   </data>
   <data name="Email_EventRegistrationEventCancelled_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 eine Veranstaltung, für die du angemeldet warst, wurde abgesagt. Deine Anmeldung ist storniert.
 
@@ -3274,10 +3295,10 @@ eine Veranstaltung, für die du angemeldet warst, wurde abgesagt. Deine Anmeldun
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventMoved_Subject" xml:space="preserve">
-    <value>Veranstaltung verschoben: {Name}</value>
+    <value>Veranstaltung verschoben: {EventName}</value>
   </data>
   <data name="Email_EventMoved_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 eine Veranstaltung, für die du angemeldet bist, hat einen neuen Zeitraum. Deine Anmeldung bleibt bestehen.
 
@@ -3287,10 +3308,10 @@ eine Veranstaltung, für die du angemeldet bist, hat einen neuen Zeitraum. Deine
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventReminder_Subject" xml:space="preserve">
-    <value>Erinnerung: {Name} ({Interval})</value>
+    <value>Erinnerung: {EventName} ({Interval})</value>
   </data>
   <data name="Email_EventReminder_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
 
@@ -3462,7 +3483,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>Nur Inhaber ausgewählter Rollen können sich anmelden</value>
   </data>
   <data name="Event_CompletionRoleHelp" xml:space="preserve">
-    <value>Teilnehmende erhalten diese Rolle, wenn du sie als abgeschlossen markierst. Nur Rollen, deren Rechte du hast.</value>
+    <value>Teilnehmende erhalten diese Rollen, wenn du sie als abgeschlossen markierst. Nur Rollen, die du hast; die verantwortliche Person muss sie ebenfalls haben.</value>
   </data>
   <data name="Event_Question_Label" xml:space="preserve">
     <value>Frage</value>
@@ -3529,9 +3550,6 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   </data>
   <data name="Book_SendReminder_Help" xml:space="preserve">
     <value>E-Mail {0} vor Beginn.</value>
-  </data>
-  <data name="Registration_Problem_CompletionRoleMissingPermissions" xml:space="preserve">
-    <value>Der Abschluss vergibt die Rolle dieser Veranstaltung, aber du hast nicht alle ihre Rechte.</value>
   </data>
   <data name="Permission_CleanUpData" xml:space="preserve">
     <value>Daten aufräumen</value>
@@ -3887,6 +3905,9 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
   <data name="Home_Kind_Booking" xml:space="preserve">
     <value>Buchung</value>
   </data>
+  <data name="Home_Kind_Responsible" xml:space="preserve">
+    <value>Verantwortlich</value>
+  </data>
   <data name="Home_Kind_Registered" xml:space="preserve">
     <value>Angemeldet</value>
   </data>
@@ -4140,7 +4161,7 @@ das ist eine Erinnerung an eine Veranstaltung, für die du angemeldet bist.
     <value>{Title}</value>
   </data>
   <data name="Email_Announcement_Body" xml:space="preserve">
-    <value>Hallo {UserName},
+    <value>Hallo {RecipientName},
 
 {Text}
 
@@ -4555,7 +4576,7 @@ Sichtbar: {Visible}</value>
     <value>Die Sicherungsdatei ist beschädigt.</value>
   </data>
   <data name="Backups_Err_NewerFormat" xml:space="preserve">
-    <value>Die Sicherung hat Formatversion {0}; dieses Slotter unterstützt Version {1} oder älter. Aktualisiere Slotter zuerst.</value>
+    <value>Die Sicherung hat Formatversion {0}; diese Version unterstützt Formatversion {1} oder älter. Aktualisiere zuerst.</value>
   </data>
   <data name="Backups_Err_WrongPassword" xml:space="preserve">
     <value>Falsches Passwort oder beschädigte Datei.</value>
@@ -4630,19 +4651,16 @@ Sichtbar: {Visible}</value>
     <value>Zeitraster</value>
   </data>
   <data name="ResOpt_Form_SlotMinutesHelp" xml:space="preserve">
-    <value>Leer: wie die Ressource. Schritt der Dauer bei Buchungen mit dieser Ausprägung.</value>
+    <value>Schritt der Dauer bei Buchungen mit dieser Ausprägung.</value>
   </data>
   <data name="ResOpt_Form_MinDuration" xml:space="preserve">
     <value>Mindestdauer</value>
   </data>
   <data name="ResOpt_Form_MinDurationHelp" xml:space="preserve">
-    <value>Leer: ein Zeitraster-Schritt oder wie die Ressource.</value>
+    <value>Leer: ein Zeitraster-Schritt.</value>
   </data>
   <data name="ResOpt_Form_EndRule" xml:space="preserve">
     <value>Buchungsende</value>
-  </data>
-  <data name="ResOpt_Form_EndRuleAsResource" xml:space="preserve">
-    <value>Wie die Ressource</value>
   </data>
   <data name="ResOpt_Rules_Slot" xml:space="preserve">
     <value>Zeitraster {0}</value>
@@ -4682,5 +4700,943 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="EventValue_LdapUnavailable" xml:space="preserve">
     <value>LDAP-Verzeichnis nicht erreichbar</value>
+  </data>
+  <data name="Legal_LegalNotice" xml:space="preserve">
+    <value>Impressum</value>
+  </data>
+  <data name="Legal_PrivacyPolicy" xml:space="preserve">
+    <value>Datenschutzerklärung</value>
+  </data>
+  <data name="Legal_TermsOfUse" xml:space="preserve">
+    <value>Nutzungsbedingungen</value>
+  </data>
+  <data name="Legal_PrivacyPolicy_Inline" xml:space="preserve">
+    <value>Datenschutzerklärung</value>
+  </data>
+  <data name="Legal_TermsOfUse_Inline" xml:space="preserve">
+    <value>Nutzungsbedingungen</value>
+  </data>
+  <data name="Legal_AcceptTerms" xml:space="preserve">
+    <value>Ich akzeptiere die {0}</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy" xml:space="preserve">
+    <value>Ich habe die {0} gelesen</value>
+  </data>
+  <data name="Legal_AcceptTerms_Required" xml:space="preserve">
+    <value>Akzeptieren Sie die Nutzungsbedingungen, um fortzufahren.</value>
+  </data>
+  <data name="Legal_ConfirmPrivacyPolicy_Required" xml:space="preserve">
+    <value>Bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben, um fortzufahren.</value>
+  </data>
+  <data name="ConfirmLegal_Title" xml:space="preserve">
+    <value>Konto anlegen</value>
+  </data>
+  <data name="ConfirmLegal_Intro" xml:space="preserve">
+    <value>Ihr Konto wird angelegt, sobald Sie bestätigen.</value>
+  </data>
+  <data name="ConfirmLegal_Submit" xml:space="preserve">
+    <value>Konto anlegen</value>
+  </data>
+  <data name="ConfirmLegal_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Permission_ManageEmailTemplates" xml:space="preserve">
+    <value>E-Mail-Vorlagen verwalten</value>
+  </data>
+  <data name="Permission_ManageEmailTemplates_Description" xml:space="preserve">
+    <value>Texte der E-Mails ändern und zurücksetzen, die dieses System versendet.</value>
+  </data>
+  <data name="Nav_EmailTemplates" xml:space="preserve">
+    <value>E-Mail-Vorlagen</value>
+  </data>
+  <data name="Event_System_EmailTemplateChanged" xml:space="preserve">
+    <value>{Actor} hat die E-Mail-Vorlage {Subject} geändert ({Language}).</value>
+  </data>
+  <data name="Event_System_EmailTemplateReset" xml:space="preserve">
+    <value>{Actor} hat die E-Mail-Vorlage {Subject} auf den Standard zurückgesetzt ({Language}).</value>
+  </data>
+  <data name="EventDetail_Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="EventValue_en" xml:space="preserve">
+    <value>Englisch</value>
+  </data>
+  <data name="EventValue_de" xml:space="preserve">
+    <value>Deutsch</value>
+  </data>
+  <data name="EmailGroup_Accounts" xml:space="preserve">
+    <value>Konten</value>
+  </data>
+  <data name="EmailGroup_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="EmailGroup_Events" xml:space="preserve">
+    <value>Veranstaltungen</value>
+  </data>
+  <data name="EmailGroup_Announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="EmailType_ConfirmEmail" xml:space="preserve">
+    <value>E-Mail-Adresse bestätigen</value>
+  </data>
+  <data name="EmailType_ConfirmEmail_Description" xml:space="preserve">
+    <value>Wird nach der Registrierung und bei Änderung der E-Mail-Adresse gesendet.</value>
+  </data>
+  <data name="EmailType_PasswordReset" xml:space="preserve">
+    <value>Passwort zurücksetzen</value>
+  </data>
+  <data name="EmailType_PasswordReset_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn jemand einen Link zum Zurücksetzen des Passworts anfordert.</value>
+  </data>
+  <data name="EmailType_PasswordResetCode" xml:space="preserve">
+    <value>Code zum Zurücksetzen des Passworts</value>
+  </data>
+  <data name="EmailType_PasswordResetCode_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn das Zurücksetzen mit einem Code statt eines Links angefordert wird.</value>
+  </data>
+  <data name="EmailType_Invitation" xml:space="preserve">
+    <value>Einladung</value>
+  </data>
+  <data name="EmailType_Invitation_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn ein Administrator ein Konto ohne Passwort anlegt.</value>
+  </data>
+  <data name="EmailType_RegistrationAttempt" xml:space="preserve">
+    <value>Registrierungsversuch</value>
+  </data>
+  <data name="EmailType_RegistrationAttempt_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn sich jemand mit einer bereits verwendeten Adresse registrieren will.</value>
+  </data>
+  <data name="EmailType_BookingConfirmation" xml:space="preserve">
+    <value>Buchungsbestätigung</value>
+  </data>
+  <data name="EmailType_BookingConfirmation_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Buchung gespeichert wird.</value>
+  </data>
+  <data name="EmailType_BookingReminder" xml:space="preserve">
+    <value>Buchungserinnerung</value>
+  </data>
+  <data name="EmailType_BookingReminder_Description" xml:space="preserve">
+    <value>Wird vor Beginn einer Buchung gesendet.</value>
+  </data>
+  <data name="EmailType_BookingChanged" xml:space="preserve">
+    <value>Buchung geändert</value>
+  </data>
+  <data name="EmailType_BookingChanged_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Buchung geändert wird.</value>
+  </data>
+  <data name="EmailType_BookingCancelled" xml:space="preserve">
+    <value>Buchung storniert</value>
+  </data>
+  <data name="EmailType_BookingCancelled_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Buchung storniert wird.</value>
+  </data>
+  <data name="EmailType_EventAssigned" xml:space="preserve">
+    <value>Veranstaltung zugewiesen</value>
+  </data>
+  <data name="EmailType_EventAssigned_Description" xml:space="preserve">
+    <value>Wird an die verantwortliche Person gesendet, wenn eine Veranstaltung gespeichert wird.</value>
+  </data>
+  <data name="EmailType_EventCancelled" xml:space="preserve">
+    <value>Veranstaltung abgesagt</value>
+  </data>
+  <data name="EmailType_EventCancelled_Description" xml:space="preserve">
+    <value>Wird an die verantwortliche Person gesendet, wenn eine Veranstaltung abgesagt wird.</value>
+  </data>
+  <data name="EmailType_EventMoved" xml:space="preserve">
+    <value>Veranstaltung verschoben</value>
+  </data>
+  <data name="EmailType_EventMoved_Description" xml:space="preserve">
+    <value>Wird an angemeldete Teilnehmende gesendet, wenn sich die Zeit einer Veranstaltung ändert.</value>
+  </data>
+  <data name="EmailType_EventReminder" xml:space="preserve">
+    <value>Veranstaltungserinnerung</value>
+  </data>
+  <data name="EmailType_EventReminder_Description" xml:space="preserve">
+    <value>Wird vor Beginn einer Veranstaltung an angemeldete Teilnehmende gesendet.</value>
+  </data>
+  <data name="EmailType_EventRegistered" xml:space="preserve">
+    <value>Anmeldung zur Veranstaltung</value>
+  </data>
+  <data name="EmailType_EventRegistered_Description" xml:space="preserve">
+    <value>Wird nach der Anmeldung zu einer Veranstaltung an die teilnehmende Person gesendet.</value>
+  </data>
+  <data name="EmailType_EventRegistrationNotice" xml:space="preserve">
+    <value>Hinweis auf neue Anmeldung</value>
+  </data>
+  <data name="EmailType_EventRegistrationNotice_Description" xml:space="preserve">
+    <value>Wird an die verantwortliche Person gesendet, wenn sich jemand anmeldet.</value>
+  </data>
+  <data name="EmailType_EventRegistrationCancelledNotice" xml:space="preserve">
+    <value>Hinweis auf abgemeldete Teilnahme</value>
+  </data>
+  <data name="EmailType_EventRegistrationCancelledNotice_Description" xml:space="preserve">
+    <value>Wird an die verantwortliche Person gesendet, wenn sich jemand abmeldet.</value>
+  </data>
+  <data name="EmailType_EventRegistrationRemoved" xml:space="preserve">
+    <value>Anmeldung entfernt</value>
+  </data>
+  <data name="EmailType_EventRegistrationRemoved_Description" xml:space="preserve">
+    <value>Wird an eine teilnehmende Person gesendet, deren Anmeldung entfernt wurde.</value>
+  </data>
+  <data name="EmailType_EventRegistrationEventCancelled" xml:space="preserve">
+    <value>Veranstaltung für Teilnehmende abgesagt</value>
+  </data>
+  <data name="EmailType_EventRegistrationEventCancelled_Description" xml:space="preserve">
+    <value>Wird an angemeldete Teilnehmende gesendet, wenn eine Veranstaltung abgesagt wird.</value>
+  </data>
+  <data name="EmailType_Announcement" xml:space="preserve">
+    <value>Ankündigung</value>
+  </data>
+  <data name="EmailType_Announcement_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Ankündigung mit „Per E-Mail senden“ angelegt wird.</value>
+  </data>
+  <data name="EmailPlaceholder_RecipientName" xml:space="preserve">
+    <value>Name der Empfängerin oder des Empfängers</value>
+  </data>
+  <data name="EmailPlaceholder_RecipientName_Example" xml:space="preserve">
+    <value>Erika Mustermann</value>
+  </data>
+  <data name="EmailPlaceholder_ProductName" xml:space="preserve">
+    <value>Name dieser Instanz</value>
+  </data>
+  <data name="EmailPlaceholder_UserName" xml:space="preserve">
+    <value>Benutzername des Kontos</value>
+  </data>
+  <data name="EmailPlaceholder_UserName_Example" xml:space="preserve">
+    <value>emustermann</value>
+  </data>
+  <data name="EmailPlaceholder_Code" xml:space="preserve">
+    <value>Code zum Zurücksetzen des Passworts</value>
+  </data>
+  <data name="EmailPlaceholder_Code_Example" xml:space="preserve">
+    <value>123456</value>
+  </data>
+  <data name="EmailPlaceholder_Interval" xml:space="preserve">
+    <value>Datum und Uhrzeit</value>
+  </data>
+  <data name="EmailPlaceholder_Interval_Example" xml:space="preserve">
+    <value>Mo. 12.01.2030 13:00–14:30</value>
+  </data>
+  <data name="EmailPlaceholder_Details" xml:space="preserve">
+    <value>Alle Angaben, eine pro Zeile</value>
+  </data>
+  <data name="EmailPlaceholder_Details_Example" xml:space="preserve">
+    <value>Ressource: Lasercutter
+Gesamt: 12,00</value>
+  </data>
+  <data name="EmailPlaceholder_EventName" xml:space="preserve">
+    <value>Name der Veranstaltung</value>
+  </data>
+  <data name="EmailPlaceholder_EventName_Example" xml:space="preserve">
+    <value>Workshop</value>
+  </data>
+  <data name="EmailPlaceholder_Title" xml:space="preserve">
+    <value>Titel der Ankündigung</value>
+  </data>
+  <data name="EmailPlaceholder_Title_Example" xml:space="preserve">
+    <value>Am Freitag geschlossen</value>
+  </data>
+  <data name="EmailPlaceholder_Text" xml:space="preserve">
+    <value>Text der Ankündigung</value>
+  </data>
+  <data name="EmailPlaceholder_Text_Example" xml:space="preserve">
+    <value>Die Werkstatt ist am Freitag geschlossen.</value>
+  </data>
+  <data name="EmailPlaceholder_Visible" xml:space="preserve">
+    <value>Sichtbarkeitszeitraum</value>
+  </data>
+  <data name="EmailPlaceholder_Visible_Example" xml:space="preserve">
+    <value>21.01.2030 – 25.01.2030</value>
+  </data>
+  <data name="Backups_Section_EmailTemplates" xml:space="preserve">
+    <value>E-Mail-Vorlagen</value>
+  </data>
+  <data name="EmailTemplates_Title" xml:space="preserve">
+    <value>E-Mail-Vorlagen</value>
+  </data>
+  <data name="EmailTemplates_Help" xml:space="preserve">
+    <value>Texte der E-Mails, die dieses System versendet. Jede E-Mail hat eine Vorlage pro Sprache. Eine angepasste Vorlage ersetzt den Standard.</value>
+  </data>
+  <data name="EmailTemplates_EmailDisabled" xml:space="preserve">
+    <value>Der E-Mail-Versand ist ausgeschaltet, es werden keine E-Mails gesendet. Vorlagen lassen sich trotzdem bearbeiten.</value>
+  </data>
+  <data name="EmailTemplates_Col_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="EmailTemplates_Col_SentWhen" xml:space="preserve">
+    <value>Wann gesendet</value>
+  </data>
+  <data name="EmailTemplates_Col_Languages" xml:space="preserve">
+    <value>Sprachen</value>
+  </data>
+  <data name="EmailTemplates_Default" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="EmailTemplates_Customized" xml:space="preserve">
+    <value>Angepasst</value>
+  </data>
+  <data name="EmailTemplates_LanguageState" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="EmailTemplates_Back" xml:space="preserve">
+    <value>Zurück zu den E-Mail-Vorlagen</value>
+  </data>
+  <data name="EmailTemplates_NotFound" xml:space="preserve">
+    <value>Diese E-Mail-Vorlage gibt es nicht.</value>
+  </data>
+  <data name="EmailTemplates_Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="EmailTemplates_Subject" xml:space="preserve">
+    <value>Betreff</value>
+  </data>
+  <data name="EmailTemplates_Body" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="EmailTemplates_ActionLabel" xml:space="preserve">
+    <value>Beschriftung der Schaltfläche</value>
+  </data>
+  <data name="EmailTemplates_ActionLabelHelp" xml:space="preserve">
+    <value>Die Schaltfläche mit dem Link wird unter dem Text eingefügt.</value>
+  </data>
+  <data name="EmailTemplates_Placeholders" xml:space="preserve">
+    <value>Platzhalter</value>
+  </data>
+  <data name="EmailTemplates_PlaceholdersHelp" xml:space="preserve">
+    <value>Ein Platzhalter wird an der Cursorposition in Betreff oder Text eingefügt und beim Versand ersetzt.</value>
+  </data>
+  <data name="EmailTemplates_Required" xml:space="preserve">
+    <value>erforderlich</value>
+  </data>
+  <data name="EmailTemplates_Preview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="EmailTemplates_PreviewHelp" xml:space="preserve">
+    <value>Mit Beispielwerten, einschließlich ungespeicherter Änderungen.</value>
+  </data>
+  <data name="EmailTemplates_PreviewFrame" xml:space="preserve">
+    <value>Vorschau der E-Mail</value>
+  </data>
+  <data name="EmailTemplates_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="EmailTemplates_Saved" xml:space="preserve">
+    <value>Vorlage gespeichert.</value>
+  </data>
+  <data name="EmailTemplates_HasErrors" xml:space="preserve">
+    <value>Nicht gespeichert. Markierte Fehler korrigieren.</value>
+  </data>
+  <data name="EmailTemplates_Reset" xml:space="preserve">
+    <value>Auf Standard zurücksetzen</value>
+  </data>
+  <data name="EmailTemplates_ResetTitle" xml:space="preserve">
+    <value>Vorlage zurücksetzen</value>
+  </data>
+  <data name="EmailTemplates_ResetConfirm" xml:space="preserve">
+    <value>Vorlage „{0}“ ({1}) auf den Standard zurücksetzen? Der angepasste Text geht verloren.</value>
+  </data>
+  <data name="EmailTemplates_ResetDone" xml:space="preserve">
+    <value>Vorlage auf den Standard zurückgesetzt.</value>
+  </data>
+  <data name="EmailTemplates_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="EmailTemplates_DiscardTitle" xml:space="preserve">
+    <value>Ungespeicherte Änderungen</value>
+  </data>
+  <data name="EmailTemplates_DiscardConfirm" xml:space="preserve">
+    <value>Sprache wechseln und Änderungen verwerfen?</value>
+  </data>
+  <data name="EmailTemplates_Discard" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="EmailTemplates_Issue_Required" xml:space="preserve">
+    <value>Bitte einen Wert eingeben.</value>
+  </data>
+  <data name="EmailTemplates_Issue_TooLong" xml:space="preserve">
+    <value>Der Text ist zu lang.</value>
+  </data>
+  <data name="EmailTemplates_Issue_UnknownPlaceholder" xml:space="preserve">
+    <value>{0} ist kein Platzhalter dieser E-Mail.</value>
+  </data>
+  <data name="EmailTemplates_Issue_MissingPlaceholder" xml:space="preserve">
+    <value>{0} ist erforderlich.</value>
+  </data>
+  <data name="EmailTemplates_Issue_NotAllowed" xml:space="preserve">
+    <value>Keine Berechtigung, E-Mail-Vorlagen zu ändern.</value>
+  </data>
+  <data name="EmailTemplates_Issue_UnknownType" xml:space="preserve">
+    <value>Unbekannte E-Mail-Vorlage oder Sprache.</value>
+  </data>
+  <data name="EmailTemplates_Language_en" xml:space="preserve">
+    <value>Englisch</value>
+  </data>
+  <data name="EmailTemplates_Language_de" xml:space="preserve">
+    <value>Deutsch</value>
+  </data>
+  <data name="EmailEditor_Undo" xml:space="preserve">
+    <value>Rückgängig</value>
+  </data>
+  <data name="EmailEditor_Redo" xml:space="preserve">
+    <value>Wiederholen</value>
+  </data>
+  <data name="EmailEditor_FormatBlock" xml:space="preserve">
+    <value>Textformat</value>
+  </data>
+  <data name="EmailEditor_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="EmailEditor_Heading1" xml:space="preserve">
+    <value>Überschrift 1</value>
+  </data>
+  <data name="EmailEditor_Heading2" xml:space="preserve">
+    <value>Überschrift 2</value>
+  </data>
+  <data name="EmailEditor_Heading3" xml:space="preserve">
+    <value>Überschrift 3</value>
+  </data>
+  <data name="EmailEditor_Heading4" xml:space="preserve">
+    <value>Überschrift 4</value>
+  </data>
+  <data name="EmailEditor_Heading5" xml:space="preserve">
+    <value>Überschrift 5</value>
+  </data>
+  <data name="EmailEditor_Heading6" xml:space="preserve">
+    <value>Überschrift 6</value>
+  </data>
+  <data name="EmailEditor_Bold" xml:space="preserve">
+    <value>Fett</value>
+  </data>
+  <data name="EmailEditor_Italic" xml:space="preserve">
+    <value>Kursiv</value>
+  </data>
+  <data name="EmailEditor_Underline" xml:space="preserve">
+    <value>Unterstrichen</value>
+  </data>
+  <data name="EmailEditor_StrikeThrough" xml:space="preserve">
+    <value>Durchgestrichen</value>
+  </data>
+  <data name="EmailEditor_UnorderedList" xml:space="preserve">
+    <value>Aufzählung</value>
+  </data>
+  <data name="EmailEditor_OrderedList" xml:space="preserve">
+    <value>Nummerierte Liste</value>
+  </data>
+  <data name="EmailEditor_Link" xml:space="preserve">
+    <value>Link einfügen</value>
+  </data>
+  <data name="EmailEditor_LinkText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="EmailEditor_LinkUrl" xml:space="preserve">
+    <value>Webadresse</value>
+  </data>
+  <data name="EmailEditor_OpenInNewWindow" xml:space="preserve">
+    <value>In neuem Fenster öffnen</value>
+  </data>
+  <data name="EmailEditor_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="EmailEditor_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="EmailEditor_Unlink" xml:space="preserve">
+    <value>Link entfernen</value>
+  </data>
+  <data name="EmailEditor_RemoveFormat" xml:space="preserve">
+    <value>Formatierung entfernen</value>
+  </data>
+  <data name="EmailEditor_Source" xml:space="preserve">
+    <value>HTML-Quelltext</value>
+  </data>
+  <data name="Role_Form_BuiltInNameHint" xml:space="preserve">
+    <value>Diese Rolle ist vordefiniert. Ihr Name ist nicht änderbar.</value>
+  </data>
+  <data name="Role_Members_Implicit" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
+  </data>
+  <data name="Role_AllSignedInUsers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="Role_Err_ImplicitMembers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer haben diese Rolle. Mitglieder können nicht hinzugefügt oder entfernt werden.</value>
+  </data>
+  <data name="Permission_ManageEventTemplates" xml:space="preserve">
+    <value>Veranstaltungsvorlagen verwalten</value>
+  </data>
+  <data name="Permission_ManageEventTemplates_Description" xml:space="preserve">
+    <value>Vorlagen für wiederkehrende Veranstaltungen anlegen, ändern, kopieren und löschen.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateCreated" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_EventTemplateChanged" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} geändert: {Changes}</value>
+  </data>
+  <data name="Event_Resources_EventTemplateDeleted" xml:space="preserve">
+    <value>{Actor} hat die Veranstaltungsvorlage {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Problem_DurationOutOfRange" xml:space="preserve">
+    <value>Gib eine Dauer zwischen 1 Minute und 365 Tagen an.</value>
+  </data>
+  <data name="Event_Templates" xml:space="preserve">
+    <value>Veranstaltungsvorlagen</value>
+  </data>
+  <data name="EventTemplate_List_Title" xml:space="preserve">
+    <value>Veranstaltungsvorlagen</value>
+  </data>
+  <data name="EventTemplate_List_New" xml:space="preserve">
+    <value>Neue Vorlage</value>
+  </data>
+  <data name="EventTemplate_List_Help" xml:space="preserve">
+    <value>Vorlagen enthalten die Daten wiederkehrender Veranstaltungen. Organisatoren legen daraus unter Veranstaltungen neue Veranstaltungen an und können jeden Wert ändern.</value>
+  </data>
+  <data name="EventTemplate_List_Empty" xml:space="preserve">
+    <value>Noch keine Veranstaltungsvorlagen.</value>
+  </data>
+  <data name="EventTemplate_Field_Duration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="EventTemplate_DurationHelp" xml:space="preserve">
+    <value>Das Ende einer neuen Veranstaltung ist ihr Start plus diese Dauer.</value>
+  </data>
+  <data name="EventTemplate_ResponsibleHelp" xml:space="preserve">
+    <value>Leer: die Person, die die Veranstaltung anlegt.</value>
+  </data>
+  <data name="EventTemplate_Registration_None" xml:space="preserve">
+    <value>Keine Anmeldung</value>
+  </data>
+  <data name="EventTemplate_Registration_AllUsers" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="EventTemplate_Registration_Roles" xml:space="preserve">
+    <value>Inhaber ausgewählter Rollen</value>
+  </data>
+  <data name="EventTemplate_Delete_Title" xml:space="preserve">
+    <value>Veranstaltungsvorlage löschen</value>
+  </data>
+  <data name="EventTemplate_Form_TitleNew" xml:space="preserve">
+    <value>Neue Veranstaltungsvorlage</value>
+  </data>
+  <data name="EventTemplate_Form_TitleEdit" xml:space="preserve">
+    <value>Veranstaltungsvorlage bearbeiten</value>
+  </data>
+  <data name="EventTemplate_Saved" xml:space="preserve">
+    <value>Veranstaltungsvorlage gespeichert.</value>
+  </data>
+  <data name="EventTemplate_SaveAsTemplate" xml:space="preserve">
+    <value>Als Vorlage speichern</value>
+  </data>
+  <data name="Event_New_Empty" xml:space="preserve">
+    <value>Leer starten</value>
+  </data>
+  <data name="EventTemplate_NotFound" xml:space="preserve">
+    <value>Veranstaltungsvorlage nicht gefunden.</value>
+  </data>
+  <data name="ResOpt_Form_OverridesPrice" xml:space="preserve">
+    <value>Überschreibt Preis</value>
+  </data>
+  <data name="ResOpt_Form_OverridesSlot" xml:space="preserve">
+    <value>Überschreibt Zeitraster</value>
+  </data>
+  <data name="ResOpt_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Überschreibt Mindestdauer</value>
+  </data>
+  <data name="ResOpt_Form_OverridesEndRule" xml:space="preserve">
+    <value>Überschreibt Buchungsende</value>
+  </data>
+  <data name="ResOpt_Form_OnlyRoles" xml:space="preserve">
+    <value>Nur für ausgewählte Rollen</value>
+  </data>
+  <data name="ResOpt_Form_Duplicate" xml:space="preserve">
+    <value>{0} duplizieren</value>
+  </data>
+  <data name="ResOpt_Form_NewValue" xml:space="preserve">
+    <value>Neue Ausprägung</value>
+  </data>
+  <data name="ResOpt_Form_ValueHasErrors" xml:space="preserve">
+    <value>Enthält Fehler</value>
+  </data>
+  <data name="ResOpt_Form_Drag" xml:space="preserve">
+    <value>Ziehen zum Verschieben</value>
+  </data>
+  <data name="ResOpt_Summary_None" xml:space="preserve">
+    <value>Wie die Ressource</value>
+  </data>
+  <data name="ResOpt_Summary_Replaces" xml:space="preserve">
+    <value>{0} statt Ressourcenpreis</value>
+  </data>
+  <data name="EmailPlaceholder_Logo" xml:space="preserve">
+    <value>Logo (nur im Text)</value>
+  </data>
+  <data name="Layout_LogoAltCustom" xml:space="preserve">
+    <value>Logo von {0}</value>
+  </data>
+  <data name="EmailTemplates_Issue_BodyOnlyPlaceholder" xml:space="preserve">
+    <value>{0} ist nur im Text erlaubt.</value>
+  </data>
+  <data name="Event_New_Empty_Help" xml:space="preserve">
+    <value>Alle Felder selbst ausfüllen.</value>
+  </data>
+  <data name="EventTemplate_Search" xml:space="preserve">
+    <value>Vorlagen durchsuchen</value>
+  </data>
+  <data name="EventTemplate_NoMatch" xml:space="preserve">
+    <value>Keine Vorlage passt zur Suche.</value>
+  </data>
+  <data name="ResOpt_Form_Delete" xml:space="preserve">
+    <value>{0} löschen</value>
+  </data>
+  <data name="ResOpt_Form_MoveUp" xml:space="preserve">
+    <value>{0} nach oben</value>
+  </data>
+  <data name="ResOpt_Form_MoveDown" xml:space="preserve">
+    <value>{0} nach unten</value>
+  </data>
+  <data name="Registration_Problem_PlacesLeft" xml:space="preserve">
+    <value>Es sind Plätze frei: Melde dich an, statt dich auf die Warteliste zu setzen.</value>
+  </data>
+  <data name="Registration_Problem_AlreadyWaiting" xml:space="preserve">
+    <value>Du stehst bereits auf der Warteliste.</value>
+  </data>
+  <data name="Registration_Problem_NotWaiting" xml:space="preserve">
+    <value>Nicht auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_Title" xml:space="preserve">
+    <value>Warteliste</value>
+  </data>
+  <data name="WaitingList_TitleCount" xml:space="preserve">
+    <value>Warteliste ({0})</value>
+  </data>
+  <data name="WaitingList_Count" xml:space="preserve">
+    <value>{0} auf der Warteliste</value>
+  </data>
+  <data name="WaitingList_Empty" xml:space="preserve">
+    <value>Niemand steht auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_Join" xml:space="preserve">
+    <value>Auf die Warteliste</value>
+  </data>
+  <data name="WaitingList_JoinHelp" xml:space="preserve">
+    <value>Setz dich auf die Warteliste, um automatisch einen Platz zu bekommen, wenn einer frei wird.</value>
+  </data>
+  <data name="WaitingList_Joined" xml:space="preserve">
+    <value>Du stehst auf der Warteliste.</value>
+  </data>
+  <data name="WaitingList_YouAreWaiting" xml:space="preserve">
+    <value>Du stehst auf der Warteliste an Position {0} (seit {1}). Du bekommst automatisch einen Platz, wenn einer frei wird.</value>
+  </data>
+  <data name="WaitingList_Leave" xml:space="preserve">
+    <value>Warteliste verlassen</value>
+  </data>
+  <data name="WaitingList_Leave_Confirm" xml:space="preserve">
+    <value>Die Warteliste von „{0}“ verlassen? Wenn du dich erneut einträgst, kommst du ans Ende.</value>
+  </data>
+  <data name="WaitingList_Left" xml:space="preserve">
+    <value>Du hast die Warteliste verlassen.</value>
+  </data>
+  <data name="WaitingList_EndedInfo" xml:space="preserve">
+    <value>Dein Eintrag auf der Warteliste ist beendet.</value>
+  </data>
+  <data name="WaitingList_EndedWithReason" xml:space="preserve">
+    <value>Dein Eintrag auf der Warteliste ist beendet: {0}</value>
+  </data>
+  <data name="WaitingList_Position" xml:space="preserve">
+    <value>Warteliste, Position {0}</value>
+  </data>
+  <data name="WaitingList_StatusEnded" xml:space="preserve">
+    <value>Warteliste beendet</value>
+  </data>
+  <data name="WaitingList_Closed" xml:space="preserve">
+    <value>Anmeldung geschlossen.</value>
+  </data>
+  <data name="WaitingList_Field_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="WaitingList_Field_JoinedAt" xml:space="preserve">
+    <value>Eingetragen</value>
+  </data>
+  <data name="WaitingList_Remove" xml:space="preserve">
+    <value>Von der Warteliste entfernen</value>
+  </data>
+  <data name="WaitingList_Remove_Help" xml:space="preserve">
+    <value>{0} von der Warteliste entfernen? Die Person bekommt eine E-Mail mit dem Grund.</value>
+  </data>
+  <data name="WaitingList_Removed" xml:space="preserve">
+    <value>Von der Warteliste entfernt.</value>
+  </data>
+  <data name="Email_WaitingListJoined_Subject" xml:space="preserve">
+    <value>Warteliste: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListJoined_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+du stehst auf der Warteliste für diese Veranstaltung. Wird vor dem Start ein Platz frei, wirst du automatisch angemeldet und bekommst eine E-Mail.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListJoined_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Subject" xml:space="preserve">
+    <value>Ein Platz ist frei geworden: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+ein Platz ist frei geworden und du bist jetzt für diese Veranstaltung angemeldet.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListPromoted_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListEnded_Subject" xml:space="preserve">
+    <value>Warteliste beendet: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListEnded_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+dein Platz auf der Warteliste für diese Veranstaltung ist beendet. Du bist nicht angemeldet.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListEnded_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Subject" xml:space="preserve">
+    <value>Von der Warteliste entfernt: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListRemoved_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="EmailType_WaitingListJoined" xml:space="preserve">
+    <value>Auf die Warteliste gesetzt</value>
+  </data>
+  <data name="EmailType_WaitingListJoined_Description" xml:space="preserve">
+    <value>Wird an eine Person gesendet, die sich auf die Warteliste einer vollen Veranstaltung gesetzt hat, mit ihrer Position.</value>
+  </data>
+  <data name="EmailType_WaitingListPromoted" xml:space="preserve">
+    <value>Von der Warteliste angemeldet</value>
+  </data>
+  <data name="EmailType_WaitingListPromoted_Description" xml:space="preserve">
+    <value>Wird an eine Person auf der Warteliste gesendet, die einen frei gewordenen Platz bekommen hat und jetzt angemeldet ist.</value>
+  </data>
+  <data name="EmailType_WaitingListEnded" xml:space="preserve">
+    <value>Warteliste beendet</value>
+  </data>
+  <data name="EmailType_WaitingListEnded_Description" xml:space="preserve">
+    <value>Wird an Personen gesendet, die noch auf der Warteliste stehen, wenn die Veranstaltung beginnt, die Anmeldung abgeschaltet oder die Veranstaltung abgesagt wird.</value>
+  </data>
+  <data name="EmailType_WaitingListRemoved" xml:space="preserve">
+    <value>Von der Warteliste entfernt</value>
+  </data>
+  <data name="EmailType_WaitingListRemoved_Description" xml:space="preserve">
+    <value>Wird an eine Person gesendet, die vom Personal von der Warteliste entfernt wurde.</value>
+  </data>
+  <data name="Event_Resources_WaitingListJoined" xml:space="preserve">
+    <value>{Actor} hat sich auf die Warteliste der Veranstaltung {Subject} ({Interval}) gesetzt</value>
+  </data>
+  <data name="Event_Resources_WaitingListLeft" xml:space="preserve">
+    <value>{UserName} steht nicht mehr auf der Warteliste der Veranstaltung {Subject} ({Interval})</value>
+  </data>
+  <data name="Event_Resources_WaitingListPromoted" xml:space="preserve">
+    <value>{UserName} wurde von der Warteliste für die Veranstaltung {Subject} ({Interval}) angemeldet</value>
+  </data>
+  <data name="Permission_ViewStatistics" xml:space="preserve">
+    <value>Statistiken ansehen</value>
+  </data>
+  <data name="Permission_ViewStatistics_Description" xml:space="preserve">
+    <value>Nutzungsstatistiken aller Ressourcen ansehen und die gezählten Buchungen exportieren.</value>
+  </data>
+  <data name="Nav_Statistics" xml:space="preserve">
+    <value>Statistiken</value>
+  </data>
+  <data name="Statistics_Title" xml:space="preserve">
+    <value>Statistiken</value>
+  </data>
+  <data name="Statistics_From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="Statistics_To" xml:space="preserve">
+    <value>Bis</value>
+  </data>
+  <data name="Statistics_Scope" xml:space="preserve">
+    <value>Bereich</value>
+  </data>
+  <data name="Statistics_AllResources" xml:space="preserve">
+    <value>Alle Ressourcen</value>
+  </data>
+  <data name="Statistics_GroupScope" xml:space="preserve">
+    <value>Gruppe: {0}</value>
+  </data>
+  <data name="Statistics_InvalidPeriod" xml:space="preserve">
+    <value>Das Startdatum darf nicht nach dem Enddatum liegen</value>
+  </data>
+  <data name="Statistics_Resource" xml:space="preserve">
+    <value>Ressource</value>
+  </data>
+  <data name="Statistics_Group" xml:space="preserve">
+    <value>Gruppe</value>
+  </data>
+  <data name="Statistics_Bookings" xml:space="preserve">
+    <value>Buchungen</value>
+  </data>
+  <data name="Statistics_Hours" xml:space="preserve">
+    <value>Gebuchte Stunden</value>
+  </data>
+  <data name="Statistics_Revenue" xml:space="preserve">
+    <value>Umsatz</value>
+  </data>
+  <data name="Statistics_Total" xml:space="preserve">
+    <value>Gesamt</value>
+  </data>
+  <data name="Statistics_NoGroup" xml:space="preserve">
+    <value>Ohne Gruppe</value>
+  </data>
+  <data name="Statistics_NoBookings" xml:space="preserve">
+    <value>Keine Buchungen in diesem Zeitraum</value>
+  </data>
+  <data name="Statistics_OverTime" xml:space="preserve">
+    <value>Gebuchte Stunden im Zeitverlauf</value>
+  </data>
+  <data name="Statistics_PerWeekday" xml:space="preserve">
+    <value>Gebuchte Stunden je Wochentag</value>
+  </data>
+  <data name="Statistics_Breakdown" xml:space="preserve">
+    <value>Aufschlüsselung</value>
+  </data>
+  <data name="Statistics_NoValue" xml:space="preserve">
+    <value>Kein Wert</value>
+  </data>
+  <data name="Statistics_Other" xml:space="preserve">
+    <value>Sonstige</value>
+  </data>
+  <data name="Statistics_Yes" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="Statistics_No" xml:space="preserve">
+    <value>Nein</value>
+  </data>
+  <data name="Statistics_Filters" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Statistics_ActiveFilters" xml:space="preserve">
+    <value>Aktive Filter</value>
+  </data>
+  <data name="Statistics_Export" xml:space="preserve">
+    <value>CSV exportieren</value>
+  </data>
+  <data name="Statistics_Value" xml:space="preserve">
+    <value>Wert</value>
+  </data>
+  <data name="Statistics_Interval" xml:space="preserve">
+    <value>Zeitraum</value>
+  </data>
+  <data name="Statistics_Weekday" xml:space="preserve">
+    <value>Wochentag</value>
+  </data>
+  <data name="Statistics_ShowValues" xml:space="preserve">
+    <value>Werte</value>
+  </data>
+  <data name="Statistics_Start" xml:space="preserve">
+    <value>Beginn</value>
+  </data>
+  <data name="Statistics_End" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="Statistics_Price" xml:space="preserve">
+    <value>Gesamtpreis</value>
+  </data>
+  <data name="Statistics_PaymentStatus" xml:space="preserve">
+    <value>Zahlungsstatus</value>
+  </data>
+  <data name="Statistics_Kind_Option" xml:space="preserve">
+    <value>Varianten</value>
+  </data>
+  <data name="Statistics_Kind_Attribute" xml:space="preserve">
+    <value>Buchungsattribute</value>
+  </data>
+  <data name="Statistics_Kind_Field" xml:space="preserve">
+    <value>Buchungsfelder</value>
+  </data>
+  <data name="Statistics_Kind_User" xml:space="preserve">
+    <value>Nutzerattribute</value>
+  </data>
+  <data name="Statistics_NoDimensions" xml:space="preserve">
+    <value>Keine Varianten, Buchungsfelder oder Attribute</value>
+  </data>
+  <data name="Statistics_Paid" xml:space="preserve">
+    <value>Bezahlt</value>
+  </data>
+  <data name="Statistics_NotPaid" xml:space="preserve">
+    <value>Nicht bezahlt</value>
+  </data>
+  <data name="Statistics_PeriodTooLong" xml:space="preserve">
+    <value>Der Zeitraum darf nicht länger als 10 Jahre sein</value>
+  </data>
+  <data name="CalendarSubscription_Title" xml:space="preserve">
+    <value>Kalenderabo</value>
+  </data>
+  <data name="CalendarSubscription_Intro" xml:space="preserve">
+    <value>Abonnieren Sie Ihre Buchungen und Veranstaltungen in einer Kalender-App. Die App ruft den Link regelmäßig ab und zeigt Änderungen und Stornierungen.</value>
+  </data>
+  <data name="CalendarSubscription_Create" xml:space="preserve">
+    <value>Link erstellen</value>
+  </data>
+  <data name="CalendarSubscription_Link" xml:space="preserve">
+    <value>Abo-Link</value>
+  </data>
+  <data name="CalendarSubscription_KeepPrivate" xml:space="preserve">
+    <value>Wer diesen Link hat, sieht Ihre Buchungen und Veranstaltungen. Geben Sie ihn nicht weiter; setzen Sie ihn zurück, wenn andere ihn bekommen haben.</value>
+  </data>
+  <data name="CalendarSubscription_Copy" xml:space="preserve">
+    <value>Link kopieren</value>
+  </data>
+  <data name="CalendarSubscription_Open" xml:space="preserve">
+    <value>In Kalender-App öffnen</value>
+  </data>
+  <data name="CalendarSubscription_Reset" xml:space="preserve">
+    <value>Link zurücksetzen</value>
+  </data>
+  <data name="CalendarSubscription_TurnOff" xml:space="preserve">
+    <value>Abschalten</value>
+  </data>
+  <data name="CalendarSubscription_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="CalendarSubscription_ResetConfirm" xml:space="preserve">
+    <value>Link zurücksetzen? Der alte Link funktioniert dann nicht mehr; Kalender-Apps, die ihn nutzen, bekommen keine Aktualisierungen mehr.</value>
+  </data>
+  <data name="CalendarSubscription_TurnOffConfirm" xml:space="preserve">
+    <value>Kalenderabo abschalten? Der Link funktioniert dann nicht mehr.</value>
+  </data>
+  <data name="CalendarSubscription_Created" xml:space="preserve">
+    <value>Abo-Link erstellt.</value>
+  </data>
+  <data name="CalendarSubscription_ResetDone" xml:space="preserve">
+    <value>Neuer Abo-Link erstellt. Der alte Link funktioniert nicht mehr.</value>
+  </data>
+  <data name="CalendarSubscription_TurnedOff" xml:space="preserve">
+    <value>Kalenderabo abgeschaltet.</value>
+  </data>
+  <data name="ManageNav_CalendarSubscription" xml:space="preserve">
+    <value>Kalenderabo</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedCreated" xml:space="preserve">
+    <value>{Actor} hat einen Kalenderabo-Link erstellt.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedReset" xml:space="preserve">
+    <value>{Actor} hat den Kalenderabo-Link zurückgesetzt.</value>
+  </data>
+  <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
+    <value>{Actor} hat das Kalenderabo abgeschaltet.</value>
   </data>
 </root>

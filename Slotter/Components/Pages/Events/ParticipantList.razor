@@ -107,7 +107,9 @@
 
     private List<Participant> Registered => Page.Participants.Where(p => p.Status == EventRegistrationStatus.Registered).ToList();
 
-    private List<Participant> Shown => showCancelled ? Page.Participants.ToList() : Registered;
+    private List<Participant> Shown => showCancelled
+        ? Page.Participants.Where(p => p.Status is EventRegistrationStatus.Registered or EventRegistrationStatus.Cancelled).ToList()
+        : Registered;
 
     private async Task SetPaidAsync(Participant p, bool paid) =>
         await ReportAsync(await Registrations.SetPaidAsync((await AuthState).User, p.RegistrationId, paid), null);

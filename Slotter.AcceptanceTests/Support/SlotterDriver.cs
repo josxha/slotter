@@ -61,6 +61,9 @@ public sealed class SlotterDriver
         _settings[key] = value;
     }
 
+    /// <summary>The settings steps configured so far, e.g. for a startup check outside the shared server.</summary>
+    public IReadOnlyDictionary<string, string> Settings => _settings;
+
     /// <summary>Whether a step turned off sign-in with passwords stored in Slotter (<c>Accounts:AllowLocalSignIn</c>).</summary>
     public bool LocalSignInOff => _settings.GetValueOrDefault("Accounts:AllowLocalSignIn") == "false";
 
@@ -291,6 +294,30 @@ public sealed class SlotterDriver
         Check((await users.UpdateAsync(user)).Succeeded, $"update {userName}");
     }
 
+    /// <summary>Sets or clears the preferred language of <paramref name="userName"/>, also in the app's cache.</summary>
+    public async Task SetPreferredCultureAsync(string userName, string? culture)
+    {
+        await UpdateUserAsync(userName, user => user.PreferredCulture = culture);
+        Server.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()
+            .Remove(Slotter.Localization.PreferredCultures.CacheKey(User(userName).Id));
+    }
+
+    /// <summary>The stored preferred language of the account with user name or email <paramref name="name"/> or <c>{name}@example.org</c>.</summary>
+    public async Task<string?> PreferredCultureAsync(string name)
+    {
+        await using var db = await DbAsync();
+        return await db.Users.Where(u => u.UserName == name || u.Email == name || u.Email == name + "@example.org")
+            .Select(u => u.PreferredCulture).SingleAsync();
+    }
+
+    /// <summary>Culture of a language as the specs name it: "English" or "German".</summary>
+    public static string CultureOf(string language) => language switch
+    {
+        "English" => "en",
+        "German" => "de",
+        _ => throw new ArgumentException($"Unknown language \"{language}\"."),
+    };
+
     /// <summary>Adds <paramref name="userName"/> to role <paramref name="role"/> created by <see cref="CreateRoleAsync"/>.</summary>
     public async Task AddToRoleAsync(string userName, string role)
     {
@@ -323,6 +350,9 @@ public sealed class SlotterDriver
         OptionAsync(name,
             new ResourceOptionValue { Name = "Standard", Price = 0m, PriceMode = PriceMode.Adds },
             new ResourceOptionValue { Name = "Premium", Price = 2m, PriceMode = PriceMode.Adds });
+
+    /// <summary>Id of option <paramref name="name"/> if a step created it, otherwise null.</summary>
+    public int? Option(string name) => _options.TryGetValue(name, out var id) ? id : null;
 
     /// <summary>Resource option <paramref name="name"/> with <paramref name="values"/>, created on first use.</summary>
     public async Task<int> OptionAsync(string name, params ResourceOptionValue[] values)
@@ -414,6 +444,15 @@ public sealed class SlotterDriver
         Check(result.Succeeded, $"register {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
     }
 
+    /// <summary>Puts <paramref name="userName"/> on the waiting list of event <paramref name="id"/> without answers.</summary>
+    public async Task JoinWaitingListAsync(string userName, int id)
+    {
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
+            .JoinWaitingListAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+        Check(result.Succeeded, $"join waiting list {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
+    }
+
     /// <summary>Id of <see cref="AdminName"/>, created on first use.</summary>
     public async Task<string> AdminIdAsync()
     {
@@ -423,6 +462,9 @@ public sealed class SlotterDriver
 
     /// <summary>The local time <paramref name="offset"/> days from the app's today at <paramref name="hour"/>:<paramref name="minute"/>.</summary>
     public DateTime Day(int offset, int hour, int minute = 0) => Server.Today.AddDays(offset).AddHours(hour).AddMinutes(minute);
+
+    /// <summary>The local time <paramref name="minutes"/> before the clock's fixed now (today 09:00).</summary>
+    public DateTime MinutesAgo(int minutes) => Day(0, 9).AddMinutes(-minutes);
 
     /// <summary>The interval as the app shows it in the UI language.</summary>
     public string Period(DateTime start, DateTime end) => InUiCulture(() => BookingFormat.Interval(start, end));
@@ -582,7 +624,10 @@ public sealed class SlotterDriver
         SignedIn = userName;
     }
 
-    /// <summary>Opens a new browser context in <paramref name="locale"/> and signs the same user in again.</summary>
+    /// <summary>
+    /// Opens a new browser context in <paramref name="locale"/> and signs the same user in again. The account's preferred language
+    /// wins over the browser's, so it is set to the locale's language as well.
+    /// </summary>
     public async Task SwitchLocaleAsync(string locale)
     {
         var user = SignedIn;
@@ -597,6 +642,7 @@ public sealed class SlotterDriver
         Locale = locale;
         if (user is not null)
         {
+            await SetPreferredCultureAsync(user, new System.Globalization.CultureInfo(locale).TwoLetterISOLanguageName);
             await SignInAsync(user);
         }
     }

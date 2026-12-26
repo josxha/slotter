@@ -7,7 +7,7 @@ Pages for event registration: events overview, event page, participant list, reg
 ## Requirements
 
 ### Requirement: Events overview for participants
-`/events` SHALL list for every signed-in user the scheduled events that have not ended and that the user may view (see event-registration, "Viewing an event") apart from those only visible through "Manage events", sorted by start, with name, period, fee, free places and "registered" for own registrations. Filters: period from and to (default from today, open end) and a search text on name and description.
+`/events` SHALL list for every signed-in user the scheduled events that have not ended and that the user may view (see event-registration, "Viewing an event") apart from those only visible through "Manage events", sorted by start, with name, period, fee, free places, "registered" for own registrations and "waiting list" with position for own waiting-list entries. Filters: period from and to (default from today, open end) and a search text on name and description.
 
 #### Scenario: Search an introduction
 - **GIVEN** "Laser cutter introduction" and "3D printing workshop" are open for all signed-in users
@@ -19,8 +19,13 @@ Pages for event registration: events overview, event page, participant list, reg
 - **WHEN** "jdoe" opens `/events`
 - **THEN** "Advanced 3D printing" is not listed
 
+#### Scenario: Own waiting-list entry
+- **GIVEN** "jdoe" is on the waiting list of "Laser cutter introduction" at position 2
+- **WHEN** "jdoe" opens `/events`
+- **THEN** "Laser cutter introduction" shows "waiting list" with position 2
+
 ### Requirement: Event page
-`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the option "send reminder" and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list and the history.
+`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the option "send reminder" and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list, the waiting list and the history.
 
 #### Scenario: Register from the event page
 - **GIVEN** "Laser cutter introduction" has 2 free places
@@ -30,18 +35,23 @@ Pages for event registration: events overview, event page, participant list, reg
 #### Scenario: Full event
 - **GIVEN** the event has no free place
 - **WHEN** "anna" opens it
-- **THEN** "Register" is disabled and "no places left" is shown
+- **THEN** "Join waiting list" is shown instead of "Register" and "no places left" is shown
 
 ### Requirement: Participant list
-The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark and completion mark; cancelled registrations only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for fees above 0 and, after the start, "completed".
+The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark and completion mark; cancelled registrations only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for fees above 0 and, after the start, "completed". The waiting list SHALL show per entry the position, name, email, time of joining and answers, and offer "remove" with an optional reason.
 
 #### Scenario: Mark completed
 - **GIVEN** the event started and "jdoe" is registered
 - **WHEN** "assistant" selects "completed" for "jdoe"
 - **THEN** the list shows "jdoe" as completed
 
+#### Scenario: Remove from the waiting list
+- **GIVEN** "jdoe" is on the waiting list of an event tomorrow
+- **WHEN** "assistant" selects "remove" for "jdoe" in the waiting list and confirms
+- **THEN** the waiting list does not show "jdoe"
+
 ### Requirement: Registration settings in the event form
-The event form SHALL offer one choice "Registration": "No registration required", "All signed-in users can register" or "Only holders of selected roles can register". The role selection SHALL be shown only for the third option. For the second and third option the form SHALL offer the completion role (only roles the user may pass on) and questions that can be added, removed and reordered; for the first option these SHALL be hidden.
+The event form SHALL offer one choice "Registration": "No registration required", "All signed-in users can register" or "Only holders of selected roles can register". The role selection SHALL be shown only for the third option. For the second and third option the form SHALL offer the completion roles (several can be selected; only roles the user holds) and questions that can be added, removed and reordered; for the first option these SHALL be hidden.
 
 #### Scenario: Add a quiz question
 - **WHEN** the user selects "All signed-in users can register"
@@ -50,19 +60,24 @@ The event form SHALL offer one choice "Registration": "No registration required"
 
 #### Scenario: No registration hides the settings
 - **WHEN** the user selects "No registration required"
-- **THEN** the completion role and the questions are not shown
+- **THEN** the completion roles and the questions are not shown
 
 #### Scenario: Restricted registration
 - **WHEN** the user selects "Only holders of selected roles can register"
 - **THEN** the role selection is shown
 
 ### Requirement: Registrations in my bookings
-`/bookings` SHALL list the current user's registrations of events that have not ended in a section "Events", sorted by start, each linking to the event page. Cancelled registrations SHALL be shown only with "show cancelled", with reason.
+`/bookings` SHALL list the current user's registrations and waiting-list entries of events that have not ended in a section "Events", sorted by start, each linking to the event page; waiting-list entries with "waiting list" and position. Cancelled registrations and ended entries SHALL be shown only with "show cancelled", with reason.
 
 #### Scenario: Upcoming registration
 - **GIVEN** "jdoe" is registered for "Laser cutter introduction" on Monday
 - **WHEN** "jdoe" opens `/bookings`
 - **THEN** the section "Events" lists "Laser cutter introduction" with a link to its page
+
+#### Scenario: Waiting-list entry in my bookings
+- **GIVEN** "jdoe" is on the waiting list of "Laser cutter introduction" at position 1
+- **WHEN** "jdoe" opens `/bookings`
+- **THEN** the section "Events" lists "Laser cutter introduction" with "waiting list" and position 1
 
 ### Requirement: Localized registration pages
 All texts of the registration pages and emails SHALL be available in English and German. Question labels and choices SHALL be shown as entered.
@@ -79,3 +94,24 @@ The participant list SHALL be sorted by registration time and sortable by name, 
 - **GIVEN** "jdoe" and "anna" are registered
 - **WHEN** the manager searches "anna"
 - **THEN** only "anna" is listed
+
+### Requirement: Event bookings on the event page
+The event page SHALL list the event's bookings by resource, each linking to its details page, for users who may open them (see bookings, "View bookings permission"). Others SHALL NOT see the list.
+
+#### Scenario: Responsible user opens the booking
+- **GIVEN** "assistant" is responsible for the event "Laser cutter introduction" that uses "Laser cutter" and does not hold "View bookings"
+- **WHEN** "assistant" selects "Laser cutter" under "Bookings" on the event page
+- **THEN** the details page of the event's booking is shown
+
+#### Scenario: Participant sees no bookings
+- **GIVEN** "jdoe" is registered for the event "Laser cutter introduction" that uses "Laser cutter"
+- **WHEN** "jdoe" opens the event page
+- **THEN** no list "Bookings" is shown
+
+### Requirement: Waiting list on the event page
+If the user may join the waiting list, the event page SHALL show the questions, the option "send reminder" and "Join waiting list" instead of "Register". If the user is on the waiting list, it SHALL show the position and "Leave waiting list" with confirmation. For a full event it SHALL show the number of users on the waiting list.
+
+#### Scenario: Join the waiting list from the event page
+- **GIVEN** the event has no free place and 1 user on the waiting list
+- **WHEN** "anna" opens it and selects "Join waiting list"
+- **THEN** "anna" is shown on the waiting list at position 2

@@ -37,7 +37,7 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
         var m = Renderer().Render(new EmailRecipient("ben@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "Ben" }, "https://slotter.test/account/confirm-email?userId=1&code=a");
+            new Dictionary<string, string> { ["RecipientName"] = "Ben" }, "https://slotter.test/account/confirm-email?userId=1&code=a");
 
         Assert.Equal("Confirm your email address for Slotter", m.Subject);
         Assert.Contains("Hello Ben,", m.TextBody);
@@ -50,10 +50,25 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("de");
         var m = Renderer().Render(new EmailRecipient("ben@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "Ben" }, "https://slotter.test/x");
+            new Dictionary<string, string> { ["RecipientName"] = "Ben" }, "https://slotter.test/x");
 
         Assert.Equal("E-Mail-Adresse für Slotter bestätigen", m.Subject);
         Assert.Contains("Hallo Ben,", m.TextBody);
+    }
+
+    [Fact]
+    public async Task Sender_uses_the_preferred_culture_of_the_recipient_then_the_request()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en");
+        var (sender, sent) = Sender();
+        var ben = Ben;
+        ben.PreferredCulture = "de";
+
+        await sender.SendPasswordResetLinkAsync(ben, ben.Email!, "https://slotter.test/account/reset-password?code=a");
+        await sender.SendInvitationAsync(Ben, "ben@example.com", "https://slotter.test/account/set-password");
+
+        Assert.Equal(["Passwort für Slotter zurücksetzen", "Your Slotter account"], sent.Select(m => m.Subject));
+        Assert.Equal("en", CultureInfo.CurrentUICulture.Name);
     }
 
     [Fact]
@@ -61,7 +76,7 @@ public sealed class AccountEmailTests : IDisposable
     {
         CultureInfo.CurrentUICulture = new CultureInfo("en");
         var m = Renderer().Render(new EmailRecipient("a@example.com"), EmailTypes.ConfirmEmail,
-            new Dictionary<string, string> { ["Name"] = "<b>Ann</b>" }, "https://slotter.test/x");
+            new Dictionary<string, string> { ["RecipientName"] = "<b>Ann</b>" }, "https://slotter.test/x");
 
         Assert.Contains("Hello &lt;b&gt;Ann&lt;/b&gt;,", m.HtmlBody);
         Assert.DoesNotContain("<b>Ann</b>", m.HtmlBody);

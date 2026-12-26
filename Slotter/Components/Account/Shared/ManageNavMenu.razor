@@ -4,6 +4,7 @@
 
 @* Own context: the page renders concurrently and uses the scoped UserManager (one DbContext allows one operation at a time). *@
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject Microsoft.Extensions.Options.IOptions<Slotter.Calendar.CalendarFeedOptions> Feeds
 
 <MudNavMenu>
     <MudNavLink Href="account/manage" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Person">@L["ManageNav_Profile"]</MudNavLink>
@@ -12,6 +13,10 @@
     {
         <MudNavLink Href="account/manage/change-password" Icon="@Icons.Material.Filled.Password">@L["ManageNav_Password"]</MudNavLink>
         <MudNavLink Href="account/manage/two-factor-authentication" Icon="@Icons.Material.Filled.Security">@L["ManageNav_TwoFactor"]</MudNavLink>
+    }
+    @if (Feeds.Value.Enabled)
+    {
+        <MudNavLink Href="account/manage/calendar" Icon="@Icons.Material.Filled.CalendarMonth">@L["ManageNav_CalendarSubscription"]</MudNavLink>
     }
     <MudNavLink Href="account/manage/personal-data" Icon="@Icons.Material.Filled.Shield">@L["ManageNav_PersonalData"]</MudNavLink>
 </MudNavMenu>

@@ -1,0 +1,59 @@
+@using Slotter.Events
+@using Slotter.Components.Pages.Bookables
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="search" @bind-Value:after="StateHasChanged" Immediate="true" Placeholder="@L["EventTemplate_Search"]"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" data-testid="template-search"/>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudButton Href="events/new" Variant="Variant.Outlined" FullWidth="true" Class="justify-start text-left pa-3"
+                               StartIcon="@Icons.Material.Filled.Add" data-testid="new-event-empty">
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.subtitle1">@L["Event_New_Empty"]</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["Event_New_Empty_Help"]</MudText>
+                        </MudStack>
+                    </MudButton>
+                </MudItem>
+                @foreach (var template in Templates.Where(Matches))
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudButton Href="@($"events/new?template={template.Id}")" Variant="Variant.Outlined" FullWidth="true"
+                                   Class="justify-start text-left pa-3" StartIcon="@Icons.Material.Filled.EventRepeat" data-testid="new-event-template">
+                            <MudStack Spacing="0" Class="overflow-hidden">
+                                <MudText Typo="Typo.subtitle1" Class="break-words">@template.Name</MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="break-words">@Details(template)</MudText>
+                            </MudStack>
+                        </MudButton>
+                    </MudItem>
+                }
+            </MudGrid>
+            @if (!Templates.Any(Matches))
+            {
+                <MudText Color="Color.Secondary" data-testid="no-template-match">@L["EventTemplate_NoMatch"]</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>The templates the user can start from.</summary>
+    [Parameter] public IReadOnlyList<EventTemplateSummary> Templates { get; set; } = [];
+
+    private string? search;
+
+    private bool Matches(EventTemplateSummary t) => ListSearch.Matches(search, t.Name, EventFormat.Resources(t.Resources, L));
+
+    private string Details(EventTemplateSummary t)
+    {
+        var resources = EventFormat.Resources(t.Resources, L);
+        var duration = ResourceText.Duration(t.DurationMinutes, L);
+        return string.IsNullOrEmpty(resources) ? duration : $"{duration} · {resources}";
+    }
+}

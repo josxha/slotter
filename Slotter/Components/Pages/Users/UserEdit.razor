@@ -88,10 +88,10 @@ else if (loaded)
                 @if (roles is not null)
                 {
                     <MudText Typo="Typo.h6" Class="mt-2">@L["User_Form_Roles"]</MudText>
-                    @foreach (var role in roles)
+                    @foreach (var role in roles.Where(r => !r.ImplicitMembers))
                     {
                         <MudCheckBox T="bool" Value="@selectedRoles.Contains(role.Id)" ValueChanged="(bool on) => ToggleRole(role.Id, on)"
-                                     Disabled="@(!RoleRules.CanPassOn(held, role.Permissions))" Color="Color.Primary" Label="@role.Name" Dense="true"/>
+                                     Disabled="@(!changeableRoles.Contains(role.Id))" Color="Color.Primary" Label="@role.Name" Dense="true"/>
                     }
                     <MudText Typo="Typo.caption">@L["User_Form_RolesHint"]</MudText>
                 }
@@ -161,7 +161,7 @@ else if (loaded)
     private UserDetails? details;
     private List<RoleSummary>? roles;
     private HashSet<string> selectedRoles = [];
-    private IReadOnlySet<string> held = new HashSet<string>();
+    private IReadOnlySet<string> changeableRoles = new HashSet<string>();
     private Dictionary<string, string> fieldErrors = [];
     private List<string> formErrors = [];
 
@@ -188,8 +188,8 @@ else if (loaded)
         notFound = false;
         ClearErrors();
         var user = (await AuthState).User;
-        held = await RoleService.ActorPermissionsAsync(user);
         roles = await Service.CanAssignRolesAsync(user) ? await RoleService.GetAllAsync(user) : null;
+        changeableRoles = roles is null ? new HashSet<string>() : await RoleService.ChangeableRoleIdsAsync(user);
         if (Id is null)
         {
             details = null;

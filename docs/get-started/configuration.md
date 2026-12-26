@@ -8,9 +8,27 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 |---|---|---|
 | `App:Name` | `Slotter` | Instance name in the app bar and the browser tab title ("Resources \| Slotter"). |
 | `App:PublicUrl` | | Public URL of the instance, e.g. `https://slotter.example.org/`. Used for links in emails. Required when email is enabled; may stay empty while email is disabled. |
+| `App:Logo` | | Image file shown in the page header instead of the Slotter logo: PNG, JPEG, WebP or SVG, at most 1 MB. Relative paths start at the app folder. Shown 40 px high; use at least 80 px height and a transparent background. Use PNG if the logo goes into emails (`{Logo}`), as some mail programs do not show SVG. |
+| `App:Favicon` | | Image file used as browser tab icon instead of the Slotter icon: PNG, ICO or SVG, at most 1 MB. |
+| `App:PrimaryColor` | | Colour of buttons, links and highlights as `#RRGGBB`, e.g. `#7B1FA2`. Needs a contrast of at least 4.5:1 to white; Slotter does not start otherwise and names the contrast. |
 | `App:Currency` | `EUR` | ISO 4217 code of the one currency for all prices, e.g. `CHF`. Shown with its symbol and the number format of the UI language. Changing it does not convert stored prices. An unknown code stops the start. |
 | `OpeningHours:TimeZone` | `Europe/Berlin` | Time zone of opening hours and of times shown in the event log. |
 | `ConnectionStrings:DefaultConnection` | `Host=localhost;Database=slotter;Username=slotter;Password=slotter` | PostgreSQL connection string ([Npgsql format](https://www.npgsql.org/doc/connection-string-parameters.html)). |
+
+### White labelling
+
+With `App:Name`, `App:Logo` and `App:Favicon` set, Slotter shows neither its name nor its images: pages, emails (sender name, `{ProductName}`) and authenticator apps use the instance name. Slotter reads the image files at startup; restart it after a change. With Docker, mount them read-only:
+
+```bash
+docker run -d -p 8080:8080 -v slotter-data:/app/Data -v ./branding:/app/branding:ro \
+  -e App__Name="Lab booking" \
+  -e App__Logo="/app/branding/logo.png" \
+  -e App__Favicon="/app/branding/favicon.png" \
+  -e App__PrimaryColor="#7B1FA2" \
+  ghcr.io/josxha/slotter:latest
+```
+
+Rules: [app-layout](https://github.com/josxha/slotter/blob/main/openspec/specs/app-layout/spec.md).
 
 ## Accounts
 
@@ -18,6 +36,29 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 |---|---|---|
 | `Accounts:AllowRegistration` | `true` | Whether visitors can register a local account. With `false`, the registration links are hidden and the registration pages lead to the sign-in page. Accounts from administrators, LDAP and OIDC are not affected. Accounts that registered but did not confirm their address cannot request a new confirmation email; an administrator can set them up in user management. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md). |
 | `Accounts:AllowLocalSignIn` | `true` | Whether passwords stored in Slotter sign users in. With `false`, local accounts cannot sign in and their open sessions end, registration and password reset are off, and user management creates no password accounts; the sign-in form stays only for LDAP. If OIDC is the only method left, **Log in** goes straight to the provider. Slotter does not start when neither OIDC nor LDAP is enabled. Give an OIDC or LDAP account the role `Administrator` before turning local sign-in off; setting it back to `true` restores access for local administrators. See [local-accounts](https://github.com/josxha/slotter/blob/main/openspec/specs/local-accounts/spec.md) and [oidc-sign-in](https://github.com/josxha/slotter/blob/main/openspec/specs/oidc-sign-in/spec.md). |
+
+## Legal
+
+Optional legal notice, privacy policy and terms of use. Each configured document appears in the user menu and on the sign-in and registration pages. With terms of use or a privacy policy configured, new accounts accept or confirm them before they are created: at registration, when setting the password from an invitation, and at the first LDAP or OIDC sign-in. The time of acceptance is stored with the account. What Slotter stores about users, for your privacy policy: [Privacy](privacy.md). Rules: [legal-documents](https://github.com/josxha/slotter/blob/main/openspec/specs/legal-documents/spec.md).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Legal:LegalNotice:Url` | | Absolute `http` or `https` URL of the legal notice (imprint). |
+| `Legal:PrivacyPolicy:Url` | | Absolute URL of a privacy policy hosted elsewhere. |
+| `Legal:PrivacyPolicy:File` | | Markdown file shown at `/privacy-policy` instead of a URL. Relative paths start at the app folder. HTML in the file is shown as text; links other than `http`, `https` and `mailto` are shown without link. |
+| `Legal:PrivacyPolicy:Files:<language>` | | Markdown file for one UI language (`en`, `de`), e.g. `Legal:PrivacyPolicy:Files:de`. Needs `File` as the default for the other languages. |
+| `Legal:TermsOfUse:Url`, `Legal:TermsOfUse:File`, `Legal:TermsOfUse:Files:<language>` | | Terms of use, same as the privacy policy; shown at `/terms-of-use`. |
+
+Set either `Url` or `File` for a document. A file that cannot be read, a relative URL or an unknown language stops the start. Slotter reads the files at startup; restart it after a change. With Docker, mount the files read-only:
+
+```bash
+docker run -d -p 8080:8080 -v slotter-data:/app/Data -v ./legal:/app/legal:ro \
+  -e Legal__LegalNotice__Url="https://example.org/imprint" \
+  -e Legal__PrivacyPolicy__File="/app/legal/privacy.md" \
+  -e Legal__PrivacyPolicy__Files__de="/app/legal/privacy.de.md" \
+  -e Legal__TermsOfUse__File="/app/legal/terms.md" \
+  ghcr.io/josxha/slotter:latest
+```
 
 ## Email
 
@@ -85,6 +126,7 @@ Optional additional profile fields, e.g. a student number. Section `Users:Attrib
 | `Required` | `false` | A value must be entered at registration, when a user manager creates or saves an account, and when the user saves the profile (if editable there). Values delivered by LDAP are not checked. Existing accounts without a value can only be saved in the user form after a value is entered. |
 | `EditableByUser` | `false` | Users enter the value at registration and change it on their profile page. Otherwise only user managers change it. |
 | `MaxLength` | `256` | Maximum length of the value (1–1024). |
+| `Statistics` | `false` | The attribute can be used to filter and break down [statistics](../features/statistics.md) and is a column of their export. Enable it only for attributes that group people, e.g. a department, not for identifiers such as a student number. |
 
 Example as environment variables: `Users__Attributes__0__Key=student-number`, `Users__Attributes__0__Label=Student number`, `Users__Attributes__0__Labels__de=Matrikelnummer`.
 
@@ -131,6 +173,12 @@ Bookings__Attributes__1__Choices__1__Label="Cost center"
 ```
 
 Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
+
+## Calendar subscription
+
+| Key | Default | Meaning |
+|---|---|---|
+| `CalendarFeeds:Enabled` | `true` | Whether users can create [calendar subscription](../features/calendar-subscription.md) links. With `false`, the profile page is hidden and existing links return "not found"; the links are kept and work again when set back to `true`. |
 
 ## Event log
 

@@ -12,6 +12,7 @@ public static class RoleIssueCodes
     public const string AlreadyMember = "AlreadyMember";
     public const string NotPermitted = "NotPermitted";
     public const string AdministratorsOnly = "AdministratorsOnly";
+    public const string ImplicitMembers = "ImplicitMembers";
     public const string RoleUsedByResource = "RoleUsedByResource";
     public const string MissingPermissions = "MissingPermissions";
 }
@@ -30,8 +31,6 @@ public static class RoleRules
         > NameMaxLength => RoleIssueCodes.NameTooLong,
         _ => null,
     };
-
-    public static bool IsBuiltIn(string? normalizedName) => normalizedName == Roles.NormalizedAdministrator;
 
     /// <summary>
     /// True if the acting user holds every permission of the role, so changing the role or its members cannot grant
