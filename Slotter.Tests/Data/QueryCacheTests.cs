@@ -53,6 +53,13 @@ public sealed class QueryCacheTests : IDisposable
         e.EventId == CacheableLogEventId.CacheHit && e.CommandText?.Contains($"\"{table}\"", StringComparison.Ordinal) == true);
 
     [Fact]
+    public void Cache_takes_no_lock()
+    {
+        // Decision 059: disposing the keyed lock pool can throw while a query releases a lock.
+        Assert.Equal(EFLockMode.None, Get<IOptions<EFCoreSecondLevelCacheSettings>>().Value.CacheLockOptions.Mode);
+    }
+
+    [Fact]
     public void Cached_types_reference_only_cached_types()
     {
         // Closed under foreign keys: no cached table can reference an account or a user-owned row, whatever the column is called.

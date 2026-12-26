@@ -56,7 +56,8 @@ public static partial class QueryCache
         {
             o.UseMemoryCacheProvider(CacheExpirationMode.Absolute, lifetime)
                 .CacheQueriesContainingTypes(CacheExpirationMode.Absolute, lifetime, TableTypeComparison.ContainsOnly, CachedTypes.ToArray())
-                .CacheLockOptions(EFLockMode.Keyed, TimeSpan.FromSeconds(15))
+                // No lock (decision 059): it only guarded thread-safe cache operations, and disposing its pool can throw on shutdown.
+                .CacheLockOptions(EFLockMode.None, TimeSpan.FromSeconds(15))
                 .UseCacheKeyPrefix("slotter:");
             if (onEvent is not null)
             {
