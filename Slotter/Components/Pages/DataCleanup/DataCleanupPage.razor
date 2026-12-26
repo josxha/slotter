@@ -8,11 +8,12 @@
 @inject DataCleanupService Service
 @inject Slotter.Bookings.LocalClock Clock
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["DataCleanup_Title"]"/>
 
 <MudText Typo="Typo.h4" Class="mb-2">@L["DataCleanup_Title"]</MudText>
+<StatusArea/>
 <MudText Class="mb-4">@L["DataCleanup_Intro"]</MudText>
 
 <MudStack Spacing="3">
@@ -132,7 +133,7 @@
         section.Count = result.Succeeded ? result.Count : null;
         if (!result.Succeeded)
         {
-            Snackbar.Add(L[$"DataCleanup_Err_{result.Problem}"], Severity.Error);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Error(L[$"DataCleanup_Err_{result.Problem}"]));
         }
     }
 
@@ -158,11 +159,11 @@
             var result = await Service.RunAsync((await AuthState).User, request);
             if (result.Succeeded)
             {
-                Snackbar.Add(L["DataCleanup_Done", result.Count], Severity.Success);
+                Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["DataCleanup_Done", result.Count]));
             }
             else
             {
-                Snackbar.Add(L[$"DataCleanup_Err_{result.Problem}"], Severity.Error);
+                Status.Show(StatusMessages.PageArea, StatusMessage.Error(L[$"DataCleanup_Err_{result.Problem}"]));
             }
 
             foreach (var s in sections)

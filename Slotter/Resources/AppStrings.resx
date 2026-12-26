@@ -606,6 +606,9 @@
   <data name="Status_ErrorPrefix" xml:space="preserve">
     <value>Error</value>
   </data>
+  <data name="Status_Messages" xml:space="preserve">
+    <value>Status messages</value>
+  </data>
   <data name="TwoFactor_AddAuthenticator" xml:space="preserve">
     <value>Add authenticator app</value>
   </data>
@@ -3380,7 +3383,7 @@ this is a reminder of an event you registered for.
   <data name="Registration_Cancel_Confirm" xml:space="preserve">
     <value>Cancel your registration for "{0}"? Your place becomes free.</value>
   </data>
-  <data name="Registration_CancelledSnack" xml:space="preserve">
+  <data name="Registration_Cancelled" xml:space="preserve">
     <value>Registration cancelled.</value>
   </data>
   <data name="Registration_CancelledInfo" xml:space="preserve">

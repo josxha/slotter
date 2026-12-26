@@ -3,7 +3,7 @@
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject IAuthorizationService AuthorizationService
 
 <AppPageTitle Title="@L["Blocked_List_Title"]"/>
@@ -14,6 +14,7 @@
         @L["Blocked_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 <MudText Class="mb-4">@L["Blocked_List_Help"]</MudText>
 
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
@@ -191,11 +192,11 @@ else
     {
         if (result.Succeeded)
         {
-            Snackbar.Add(success, Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(success));
         }
         else
         {
-            result.Problems.ToList().ForEach(p => Snackbar.Add(BlockedTimeFormat.Problem(p, L), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Problems.Select(p => StatusMessage.Error(BlockedTimeFormat.Problem(p, L))));
         }
     }
 }

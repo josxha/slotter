@@ -50,7 +50,7 @@ public sealed class OpeningHoursEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/opening-hours", Navigation.Uri));
-        Assert.Contains("Schedule saved.", Snackbars());
+        Assert.Contains("Schedule saved.", StatusMessages());
         Assert.Equal("Epiphany", Assert.Single((await LoadAsync(id)).Exceptions).Reason);
     }
 
@@ -92,7 +92,7 @@ public sealed class OpeningHoursEditPageTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.False(await DbAsync(db => db.OpeningHoursSchedules.AnyAsync()));
     }
 

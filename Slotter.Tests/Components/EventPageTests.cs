@@ -73,12 +73,12 @@ public sealed class EventPageTests : PageTestContext
         var page = Render(id);
 
         await ClickAsync(page, "Register");
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         await FillAsync(page, "Material", "Wood");
         await ClickAsync(page, "Register");
 
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='registered']")));
-        Assert.Contains("You are registered.", Snackbars());
+        Assert.Contains("You are registered.", StatusMessages());
         Assert.Contains("Wood", page.Markup);
 
         var cancel = ClickAsync(page, "Cancel registration");
@@ -103,7 +103,7 @@ public sealed class EventPageTests : PageTestContext
         await ClickAsync(page, "Join waiting list");
 
         page.WaitForAssertion(() => Assert.Contains("position 1", page.Find("[data-testid='waiting']").TextContent));
-        Assert.Contains("You are on the waiting list.", Snackbars());
+        Assert.Contains("You are on the waiting list.", StatusMessages());
         Assert.Equal("1 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
 
         var leave = ClickAsync(page, "Leave waiting list");
@@ -111,7 +111,7 @@ public sealed class EventPageTests : PageTestContext
         await leave;
 
         page.WaitForAssertion(() => Assert.Contains("Your waiting-list entry ended.", page.Find("[data-testid='waiting-ended']").TextContent));
-        Assert.Contains("You left the waiting list.", Snackbars());
+        Assert.Contains("You left the waiting list.", StatusMessages());
         Assert.NotNull(page.Find("[data-testid='join-waiting-list']"));
         Assert.Equal(EventRegistrationStatus.WaitingEnded, (await RegistrationsAsync()).Single(r => r.UserId == _ben.Id).Status);
     }
@@ -135,7 +135,7 @@ public sealed class EventPageTests : PageTestContext
         await remove;
 
         page.WaitForAssertion(() => Assert.Contains("Nobody is on the waiting list.", page.Find("[data-testid='waiting-list']").TextContent));
-        Assert.Contains("Removed from the waiting list.", Snackbars());
+        Assert.Contains("Removed from the waiting list.", StatusMessages());
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class EventPageTests : PageTestContext
         await remove;
 
         page.WaitForAssertion(() => Assert.Contains("No participants yet.", page.Markup));
-        Assert.Contains("Participant removed.", Snackbars());
+        Assert.Contains("Participant removed.", StatusMessages());
         var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
         await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
         page.WaitForAssertion(() => Assert.Contains("Cancelled", page.Find("[data-testid='participants']").TextContent));

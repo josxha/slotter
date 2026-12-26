@@ -1,6 +1,6 @@
 @inject EventRegistrationService Registrations
 @inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject LocalClock Clock
 
 @* Waiting list of an event for users with "manage events": position, answers, remove. *@
@@ -85,8 +85,10 @@
         }
 
         var outcome = await Registrations.RemoveFromWaitingListAsync((await AuthState).User, p.RegistrationId, result.Data as string);
-        Snackbar.Add(outcome.Succeeded ? L["WaitingList_Removed"] : L[$"Registration_Problem_{outcome.Problems[0].Code}"],
-            outcome.Succeeded ? Severity.Success : Severity.Error);
+        // The list has no form of its own; results go to the page area, as those of the participant list.
+        Status.Show(StatusMessages.PageArea, outcome.Succeeded
+            ? StatusMessage.Success(L["WaitingList_Removed"])
+            : StatusMessage.Error(L[$"Registration_Problem_{outcome.Problems[0].Code}"]));
         await OnChanged.InvokeAsync();
     }
 }

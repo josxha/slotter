@@ -8,7 +8,7 @@
 @inject IOptions<AppOptions> App
 @inject IOptionsMonitor<BookingsOptions> BookingOptions
 @inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 @inject IAuthorizationService Authorization
@@ -50,6 +50,7 @@
         }
     }
 </MudStack>
+<StatusArea/>
 
 @if (info is null)
 {
@@ -130,6 +131,8 @@ else
 
         <MudPaper Class="pa-4" Outlined="true" data-testid="registration">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Event_Field_Registration"]</MudText>
+            @* Results of registering and cancelling; above the branches, so it stays when the panel switches between them. *@
+            <StatusArea Name="@StatusMessages.FormArea"/>
             @if (info.Own is { Status: EventRegistrationStatus.Registered } own)
             {
                 <MudAlert Severity="Severity.Success" Dense="true" data-testid="registered">
@@ -301,19 +304,18 @@ else
                 .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p.Detail!))));
             if (result.Succeeded)
             {
-                Snackbar.Add(waitingList ? L["WaitingList_Joined"] : L["Registration_Registered"], Severity.Success);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Success(waitingList ? L["WaitingList_Joined"] : L["Registration_Registered"]));
             }
             else
             {
-                foreach (var problem in result.Problems.Where(p => p.Detail is null))
-                {
-                    Snackbar.Add(L[$"Registration_Problem_{problem.Code}"], Severity.Error);
-                }
-
+                var messages = result.Problems.Where(p => p.Detail is null)
+                    .Select(p => StatusMessage.Error(L[$"Registration_Problem_{p.Code}"])).ToList();
                 if (answerErrors.Count > 0)
                 {
-                    Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                    messages.Add(StatusMessage.Error(L["Res_Form_HasErrors"]));
                 }
+
+                Status.Show(StatusMessages.FormArea, messages);
             }
 
             await ReloadAsync();
@@ -337,8 +339,9 @@ else
         try
         {
             var result = await Registrations.CancelOwnAsync((await AuthState).User, Id);
-            Snackbar.Add(result.Succeeded ? L["Registration_CancelledSnack"] : L[$"Registration_Problem_{result.Problems[0].Code}"],
-                result.Succeeded ? Severity.Success : Severity.Error);
+            Status.Show(StatusMessages.FormArea, result.Succeeded
+                ? StatusMessage.Success(L["Registration_Cancelled"])
+                : StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
             await ReloadAsync();
         }
         finally
@@ -360,8 +363,9 @@ else
         try
         {
             var result = await Registrations.LeaveWaitingListAsync((await AuthState).User, Id);
-            Snackbar.Add(result.Succeeded ? L["WaitingList_Left"] : L[$"Registration_Problem_{result.Problems[0].Code}"],
-                result.Succeeded ? Severity.Success : Severity.Error);
+            Status.Show(StatusMessages.FormArea, result.Succeeded
+                ? StatusMessage.Success(L["WaitingList_Left"])
+                : StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
             await ReloadAsync();
         }
         finally
@@ -380,7 +384,7 @@ else
 
     private async Task DeleteEventAsync()
     {
-        if (await Actions.DeleteAsync((await AuthState).User, summary!))
+        if (await Actions.DeleteAsync((await AuthState).User, summary!, leavesPage: true))
         {
             Navigation.NavigateTo(ReturnLink.Or(ReturnUrl, "events?tab=manage"));
         }

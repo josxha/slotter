@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Slotter.Bookables;
 using Slotter.Bookings;
+using Slotter.Components.Shared;
 using Slotter.OpeningHours;
 using Slotter.Tests.Authorization;
 using Slotter.Tests.Bookables;
@@ -69,7 +70,9 @@ public abstract class PageTestContext : IAsyncLifetime
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         _scope = App.Services.CreateScope();
         Context.JSInterop.Mode = JSRuntimeMode.Loose;
-        Context.Services.AddMudServices(options => options.SnackbarConfiguration.ShowTransitionDuration = 0);
+        Context.Services.AddMudServices();
+        // On bUnit's side, so status messages follow bUnit's navigation and reach the rendered status areas.
+        Context.Services.AddScoped<StatusMessages>();
         Context.Services.AddFallbackServiceProvider(_scope.ServiceProvider);
         // bUnit registers a placeholder; pages check the application's policies.
         Context.Services.AddSingleton(_scope.ServiceProvider.GetRequiredService<IAuthorizationService>());
@@ -84,8 +87,8 @@ public abstract class PageTestContext : IAsyncLifetime
     }
 
     /// <summary>
-    /// Registers application service <typeparamref name="TService"/> on bUnit's side, for services that open dialogs or snackbars
-    /// and so need bUnit's MudBlazor services. Its other dependencies come from the application.
+    /// Registers application service <typeparamref name="TService"/> on bUnit's side, for services that open dialogs or show
+    /// status messages and so need bUnit's MudBlazor services or <see cref="Slotter.Components.Shared.StatusMessages"/>. Its other dependencies come from the application.
     /// </summary>
     protected void UseOnRendererSide<TService>() where TService : class =>
         Context.Services.AddScoped(_ => ActivatorUtilities.CreateInstance<TService>(Context.Services));
@@ -157,7 +160,6 @@ public abstract class PageTestContext : IAsyncLifetime
         {
             Popovers = Context.Render<MudPopoverProvider>();
             Dialogs = Context.Render<MudDialogProvider>();
-            Context.Render<MudSnackbarProvider>();
         }
 
         var state = Task.FromResult(new AuthenticationState(User));
@@ -241,7 +243,7 @@ public abstract class PageTestContext : IAsyncLifetime
         Assert.True(await condition());
     }
 
-    /// <summary>Texts of the snackbars shown so far.</summary>
-    protected IEnumerable<string> Snackbars() =>
-        Context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Select(s => s.Message ?? "");
+    /// <summary>Texts of the status messages shown now: those of the last action.</summary>
+    protected IEnumerable<string> StatusMessages() =>
+        Context.Services.GetRequiredService<StatusMessages>().Messages.Select(m => m.Text);
 }

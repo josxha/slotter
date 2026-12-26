@@ -96,6 +96,7 @@ announcements: Visibility period in the email
 announcements: Visitors
 app-layout: Anonymous visitor
 app-layout: Anonymous visitor without registration
+app-layout: Another page clears the message
 app-layout: Booking until midnight
 app-layout: Booking with prices per hour and per day
 app-layout: Choice applies in another browser
@@ -104,12 +105,16 @@ app-layout: Create a role
 app-layout: Day price of a resource
 app-layout: Default logo
 app-layout: Default name
+app-layout: Dismiss a message
+app-layout: Error above the view
+app-layout: Error announced at once
 app-layout: Errors keep the form
 app-layout: German unit
 app-layout: Home page heading
 app-layout: Invalid colour format
 app-layout: Language after signing out
 app-layout: Logo without tab icon
+app-layout: Message stays
 app-layout: Missing logo file
 app-layout: No documents configured
 app-layout: No product name on management pages
@@ -124,6 +129,8 @@ app-layout: Save a resource group
 app-layout: Sign-in page
 app-layout: Signed-in user
 app-layout: Signed-in user sees the legal documents
+app-layout: Success announced without interrupting
+app-layout: Success replaces an error
 app-layout: Switch on the registration page
 app-layout: Switch to German
 app-layout: Unsupported icon type

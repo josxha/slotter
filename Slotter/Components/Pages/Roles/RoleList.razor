@@ -1,7 +1,7 @@
 @page "/roles"
 @inject RoleService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["Role_List_Title"]"/>
 
@@ -14,6 +14,7 @@
         </MudButton>
     }
 </MudStack>
+<StatusArea/>
 
 @if (roles is null)
 {
@@ -81,11 +82,11 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, role.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Role_Deleted", role.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Role_Deleted", role.Name]));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(RoleText.Issue(e, L, result.Detail), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(RoleText.Issue(e, L, result.Detail))));
         }
 
         roles = await Service.GetAllAsync((await AuthState).User);

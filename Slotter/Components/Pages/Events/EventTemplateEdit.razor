@@ -5,7 +5,7 @@
 @inject EventService Events
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 
 <AppPageTitle Title="@Title"/>
@@ -14,6 +14,7 @@
     <MudIconButton Href="events/templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
     <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -38,6 +39,7 @@ else if (loaded)
             <MudAlert Severity="Severity.Error">@EventProblemText.Format(L, problem)</MudAlert>
         }
 
+        <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">@L["Res_Form_Save"]</MudButton>
             @if (Id is { } id)
@@ -123,11 +125,11 @@ else if (loaded)
             problems = result.Problems.ToList();
             if (problems.Count > 0)
             {
-                Snackbar.Add(L["Res_Form_HasErrors"], Severity.Error);
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
                 return;
             }
 
-            Snackbar.Add(L["EventTemplate_Saved"], Severity.Success);
+            Status.ShowOnNextPage(StatusMessage.Success(L["EventTemplate_Saved"]));
             Navigation.NavigateTo("events/templates");
         }
         finally

@@ -52,7 +52,7 @@ public sealed class AnnouncementPagesTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/announcements", Navigation.Uri));
-        Assert.Contains("Announcement saved.", Snackbars());
+        Assert.Contains("Announcement saved.", StatusMessages());
         var saved = Assert.Single(await AllAsync());
         Assert.Equal(AnnouncementAudience.Roles, saved.Audience);
         Assert.Equal(role.Id, Assert.Single(saved.Roles).RoleId);
@@ -65,7 +65,7 @@ public sealed class AnnouncementPagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Empty(await AllAsync());
     }
 
@@ -117,6 +117,6 @@ public sealed class AnnouncementPagesTests : PageTestContext
         await delete;
 
         page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("tbody tr").Count));
-        Assert.Contains("\"Old\" deleted.", Snackbars());
+        Assert.Contains("\"Old\" deleted.", StatusMessages());
     }
 }
