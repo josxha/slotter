@@ -413,3 +413,10 @@ Format:
 - Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.
 - Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
 - Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.
+
+## 059 – No lock in the query cache
+- Date: 2026-12-26
+- Status: Accepted
+- Context: `EFCoreSecondLevelCacheInterceptor` takes a keyed lock (AsyncKeyedLock 8.1.7) around computing the cache key and reading or storing a result (decision 027). Disposing the lock pool enumerates it without its lock, so a query that releases a lock while the app stops makes the shutdown throw (issue #195).
+- Decision: `EFLockMode.None`. The lock does not cover the database query, so it never prevented duplicate queries; it does not cover the cache clear of `QueryCacheInvalidator`, so it never prevented stale stores (accepted in 027); the cache and the library's dictionaries it guarded are thread-safe. The key computation used one lock key per result type, which serialized all intercepted queries.
+- Consequences: The lock pool is never used, so its disposal has nothing to race with. Two readers of the same query can store the same result twice; the later store wins.
