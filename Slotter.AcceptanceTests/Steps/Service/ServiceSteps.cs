@@ -141,6 +141,8 @@ public sealed class ServiceSteps(SlotterDriver driver)
     /// <summary>The event log entries in English as "text | actor | subject", newest first, as the administrator sees them.</summary>
     public async Task<List<string>> EventLogAsync()
     {
+        // Queued account emails record a failure only when their send has finished.
+        await driver.Server.QueuedEmailsSentAsync();
         var admin = await driver.AdministratorAsync();
         var page = await driver.WithAsync<EventLogQueryService, EventPage>(s => s.SearchAsync(admin, new EventFilter(MinimumLevel: EventLevel.Information), 0, 500));
         return page.Items.Select(e => InEnglish(() => $"{EventText.Format(Localizer, e)} | {EventText.Actor(Localizer, e)} | {EventText.Subject(Localizer, e)}")).ToList();
@@ -172,6 +174,8 @@ public sealed class ServiceSteps(SlotterDriver driver)
     /// <summary>The event log entries, newest first, with their details.</summary>
     public async Task<IReadOnlyList<EventLogEntry>> EventEntriesAsync()
     {
+        // Queued account emails record a failure only when their send has finished.
+        await driver.Server.QueuedEmailsSentAsync();
         var admin = await driver.AdministratorAsync();
         var page = await driver.WithAsync<EventLogQueryService, EventPage>(s => s.SearchAsync(admin, new EventFilter(MinimumLevel: EventLevel.Information), 0, 500));
         return page.Items;

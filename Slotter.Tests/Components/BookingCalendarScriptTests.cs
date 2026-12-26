@@ -40,11 +40,14 @@ public sealed class BookingCalendarScriptTests : PageTestContext
         script.SetupVoid("attach", _ => true).SetException(new JSException("script error"));
 
         var page = RenderDay();
-        page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
+        page.WaitForAssertion(() => Assert.NotEmpty(script.Invocations["attach"]));
+        var before = script.Invocations["attach"].Count;
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, script.Invocations["attach"].Count));
+        // More, not exactly one more: OnParametersSetAsync awaits the reload of the days, so the page renders once when it yields
+        // and once when it completes, and each render retries.
+        page.WaitForAssertion(() => Assert.True(script.Invocations["attach"].Count > before));
     }
 
     [Fact]
@@ -80,11 +83,14 @@ public sealed class BookingCalendarScriptTests : PageTestContext
         script.SetupVoid("attach", _ => true).SetException(new TaskCanceledException());
 
         var page = RenderDay();
-        page.WaitForAssertion(() => Assert.Single(script.Invocations["attach"]));
+        page.WaitForAssertion(() => Assert.NotEmpty(script.Invocations["attach"]));
+        var before = script.Invocations["attach"].Count;
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, script.Invocations["attach"].Count));
+        // More, not exactly one more: OnParametersSetAsync awaits the reload of the days, so the page renders once when it yields
+        // and once when it completes, and each render retries.
+        page.WaitForAssertion(() => Assert.True(script.Invocations["attach"].Count > before));
     }
 
     [Fact]
@@ -125,11 +131,13 @@ public sealed class BookingCalendarScriptTests : PageTestContext
         Context.Services.AddSingleton<IJSRuntime>(js);
 
         var page = RenderDay();
-        page.WaitForAssertion(() => Assert.Equal(1, js.Imports));
+        page.WaitForAssertion(() => Assert.True(js.Imports > 0));
+        var before = js.Imports;
 
         page.Render();
 
-        page.WaitForAssertion(() => Assert.Equal(2, js.Imports));
+        // More, not exactly one more: see Failed_attach_is_retried_on_the_next_render.
+        page.WaitForAssertion(() => Assert.True(js.Imports > before));
     }
 
     [Fact]
