@@ -23,6 +23,7 @@ public sealed class SlotterServer : SlotterWebFactory
     public const string TimeZone = "Europe/Berlin";
 
     private readonly ManualTimeProvider _time = new();
+    private readonly CircuitTracker _circuits = new();
 
     /// <param name="settings">Configuration on top of the defaults, e.g. <c>App:Currency</c>.</param>
     private readonly bool _smtp;
@@ -106,13 +107,12 @@ public sealed class SlotterServer : SlotterWebFactory
         }
         catch (TimeoutException)
         {
-            // Stop anyway; a failed disposal then names the leftover work.
+            // Stop anyway; the line tells a failed disposal apart from other teardown failures.
+            Console.Error.WriteLine($"{_circuits.Open} circuit(s) still open 10 s after the browser context was closed.");
         }
 
         await base.DisposeAsync();
     }
-
-    private readonly CircuitTracker _circuits = new();
 
     /// <summary>Counts the circuits whose services are not yet disposed.</summary>
     private sealed class CircuitTracker
@@ -120,6 +120,17 @@ public sealed class SlotterServer : SlotterWebFactory
         private readonly Lock _lock = new();
         private int _open;
         private TaskCompletionSource _none = Completed();
+
+        public int Open
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _open;
+                }
+            }
+        }
 
         public Task WhenNoneAsync()
         {
