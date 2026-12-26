@@ -38,7 +38,7 @@ public sealed class DataCleanupPageTests : PageTestContext
         await AnswerDialogAsync("Clean up");
         await run;
 
-        Assert.Contains("1 records cleaned up.", Snackbars());
+        Assert.Contains("1 records cleaned up.", StatusMessages());
         Assert.False(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == _booking)));
     }
 

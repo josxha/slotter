@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inject BookingService Service
 @inject NavigationManager Navigation
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["Book_EditTitle"]"/>
 
@@ -12,6 +12,7 @@
         <MudText Typo="Typo.h4" Class="break-words">@L["Book_EditTitle"]</MudText>
     </MudStack>
 </MudStack>
+<StatusArea/>
 
 @if (details is null)
 {
@@ -53,7 +54,7 @@ else
 
     private void Saved(int id)
     {
-        Snackbar.Add(L["Book_Changed"], Severity.Success);
+        Status.ShowOnNextPage(StatusMessage.Success(L["Book_Changed"]));
         Navigation.NavigateTo(ReturnLink.With($"bookings/{id}", ReturnUrl));
     }
 }

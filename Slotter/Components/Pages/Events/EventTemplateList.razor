@@ -3,7 +3,7 @@
 @using Slotter.Components.Pages.Bookables
 @inject EventTemplateService Service
 @inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["EventTemplate_List_Title"]"/>
 
@@ -13,6 +13,7 @@
         @L["EventTemplate_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 <MudText Class="mb-4">@L["EventTemplate_List_Help"]</MudText>
 
 @if (items is null)
@@ -86,11 +87,11 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, template.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Res_Deleted", template.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", template.Name]));
         }
         else
         {
-            result.Problems.ToList().ForEach(p => Snackbar.Add(EventProblemText.Format(L, p), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Problems.Select(p => StatusMessage.Error(EventProblemText.Format(L, p))));
         }
 
         await LoadAsync();

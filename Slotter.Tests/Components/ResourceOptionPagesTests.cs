@@ -45,7 +45,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
         var saved = await FindAsync("Finish");
         Assert.Equal("Matt", Assert.Single(saved!.Values).Name);
-        Assert.Contains("Saved.", Snackbars());
+        Assert.Contains("Saved.", StatusMessages());
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Contains("mud-input-error", Field(page, "Name").Closest(".mud-input-control")!.InnerHtml);
         Assert.Empty(await WithAsync<ResourceOptionService, List<ResourceOptionSummary>>(s => s.GetAllAsync()));
     }
@@ -154,7 +154,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         await FillAsync(page, "Value", "Any");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.EndsWith("/", Navigation.Uri);
     }
 
@@ -406,7 +406,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Equal("acrylic", Field(page, "Value").GetAttribute("value"));
         Assert.Single(page.FindAll("[data-testid='value-error']"));
         Assert.Contains("exists twice", page.Find(".mud-alert").TextContent);

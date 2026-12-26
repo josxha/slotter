@@ -53,7 +53,7 @@ public sealed class ResourceGroupPagesTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".mud-input-error")));
-        Assert.Contains("Not saved. Correct the marked errors.", Snackbars());
+        Assert.Contains("Not saved. Correct the marked errors.", StatusMessages());
     }
 
     [Fact]

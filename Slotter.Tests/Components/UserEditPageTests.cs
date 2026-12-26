@@ -64,7 +64,7 @@ public sealed class UserEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/users", Navigation.Uri));
-        Assert.Contains("User ben created.", Snackbars());
+        Assert.Contains("User ben created.", StatusMessages());
         var ben = (await FindAsync("ben"))!;
         Assert.Equal("Ben", ben.FirstName);
         Assert.Null(ben.PasswordHash);
@@ -114,7 +114,7 @@ public sealed class UserEditPageTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/users", Navigation.Uri));
-        Assert.Contains("User ben saved.", Snackbars());
+        Assert.Contains("User ben saved.", StatusMessages());
         var ben = (await FindAsync("ben"))!;
         Assert.Equal("Benjamin", ben.FirstName);
         Assert.True(await WithAsync<UserManager<ApplicationUser>, bool>(users => users.IsInRoleAsync(ben, "Staff")));
@@ -135,7 +135,7 @@ public sealed class UserEditPageTests : PageTestContext
 
         await ClickAsync(page, "Send set-password email");
 
-        page.WaitForAssertion(() => Assert.Contains(Snackbars(), s => s.Contains("ben@example.org")));
+        page.WaitForAssertion(() => Assert.Contains(StatusMessages(), s => s.Contains("ben@example.org")));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class UserEditPageTests : PageTestContext
         await AnswerDialogAsync("Set password");
         await set;
 
-        Assert.Contains("New password set for ben.", Snackbars());
+        Assert.Contains("New password set for ben.", StatusMessages());
         Assert.True(await WithAsync<UserManager<ApplicationUser>, bool>(async users => await users.CheckPasswordAsync((await users.FindByNameAsync("ben"))!, "Other-456")));
     }
 
@@ -170,7 +170,7 @@ public sealed class UserEditPageTests : PageTestContext
 
         await ClickAsync(page, "Reactivate");
 
-        Assert.Contains("ben reactivated.", Snackbars());
+        Assert.Contains("ben reactivated.", StatusMessages());
         Assert.False((await FindAsync("ben"))!.IsDeactivated);
     }
 
@@ -184,7 +184,7 @@ public sealed class UserEditPageTests : PageTestContext
         await delete;
 
         page.WaitForAssertion(() => Assert.EndsWith("/users", Navigation.Uri));
-        Assert.Contains("ben deleted.", Snackbars());
+        Assert.Contains("ben deleted.", StatusMessages());
         Assert.Null(await FindAsync("ben"));
     }
 

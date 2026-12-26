@@ -75,7 +75,7 @@ public sealed class BookingCompletionPageTests : PageTestContext
         await FillAsync(page, "Condition", "Lens was dirty");
         await ClickAsync(page, "Save feedback");
 
-        Assert.Contains("Feedback saved.", Snackbars());
+        Assert.Contains("Feedback saved.", StatusMessages());
         page.WaitForAssertion(() => Assert.Equal(2, Rows(page).Count));
         Assert.Contains("Fine", Rows(page)[0]);
         Assert.Contains("jdoe", Rows(page)[1]);
@@ -84,7 +84,7 @@ public sealed class BookingCompletionPageTests : PageTestContext
         // Completed meanwhile: the form reports it.
         Assert.True((await CompleteAsync()).Succeeded);
         await ClickAsync(page, "Save feedback");
-        Assert.Contains("The booking is already completed.", Snackbars());
+        Assert.Contains("The booking is already completed.", StatusMessages());
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class BookingCompletionPageTests : PageTestContext
         await ClickAsync(dialogs, "Complete");
         await open;
 
-        Assert.Contains("Booking completed.", Snackbars());
+        Assert.Contains("Booking completed.", StatusMessages());
         page.WaitForElement("[data-testid='completed-info']");
         Assert.Contains("desk", page.Find("[data-testid='completed-info']").TextContent);
         var rows = Rows(page);
@@ -178,6 +178,6 @@ public sealed class BookingCompletionPageTests : PageTestContext
 
         await ClickAsync(dialogs, "Cancel");
         await open;
-        Assert.DoesNotContain("Booking completed.", Snackbars());
+        Assert.DoesNotContain("Booking completed.", StatusMessages());
     }
 }

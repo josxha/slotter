@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -7,6 +8,7 @@ using Slotter.Authorization;
 using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.OpeningHours;
+using Slotter.Users;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -252,6 +254,145 @@ public sealed class LayoutSteps(SlotterDriver driver)
         var name = page.GetByLabel(driver.Text("Res_Form_Name"));
         await Expect(SlotterDriver.FieldError(page, name)).ToBeVisibleAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/resources/new$"));
+    }
+
+    /// <summary>
+    /// Waits in real time. Toasts hide through timers on the server (Interactive Server), which <c>page.Clock</c> does not reach,
+    /// so a fast-forwarded browser clock would let the scenario pass with toasts.
+    /// </summary>
+    [When(@"^10 seconds pass$")]
+    public async Task TenSecondsPass() => await (await driver.PageAsync()).WaitForTimeoutAsync(10_000);
+
+    [Given(@"^a user saved the resource group ""([^""]+)""$")]
+    public async Task SavedGroup(string name)
+    {
+        await SavesGroup(name);
+        await GroupListShown();
+    }
+
+    [When(@"^the user dismisses the success message$")]
+    public async Task DismissesMessage()
+    {
+        var page = await driver.PageAsync();
+        await SlotterDriver.StatusMessages(page).GetByRole(AriaRole.Button).ClickAsync();
+    }
+
+    /// <summary>Opens the page through the app's router, as a link in the page does; a new page load would start without messages anyway.</summary>
+    [When(@"^the user opens `([^`]+)`$")]
+    public async Task UserOpens(string path)
+    {
+        var page = await driver.PageAsync();
+        await page.EvaluateAsync("path => Blazor.navigateTo(path)", path);
+        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(path) + "$"));
+    }
+
+    [Then(@"^no status message is shown$")]
+    public async Task NoStatusMessage() =>
+        await Expect(SlotterDriver.StatusMessages(await driver.PageAsync())).ToHaveCountAsync(0);
+
+    [Then(@"^the error message is announced at once$")]
+    public async Task ErrorAnnounced()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("Res_Form_HasErrors") })).ToHaveCountAsync(1);
+    }
+
+    [Then(@"^the focus stays on the save button$")]
+    public async Task FocusOnSave() =>
+        await Expect((await driver.PageAsync()).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") })).ToBeFocusedAsync();
+
+    [Then(@"^the success message is announced without interrupting$")]
+    public async Task SuccessAnnounced()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = driver.Text("Res_Form_Saved") })).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = driver.Text("Res_Form_Saved") })).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" belongs to ""([^""]+)""$")]
+    public async Task ResourceInGroup(string resource, string group)
+    {
+        var groupId = await driver.GroupAsync(group);
+        await driver.CreateResourceAsync(resource, configure: r => r.GroupId = groupId);
+    }
+
+    [Given(@"^the group ""([^""]+)"" without resources$")]
+    public async Task EmptyGroup(string group) => await driver.GroupAsync(group);
+
+    /// <summary>
+    /// Deletes through the confirmation dialog. Waits until the messages of this delete are shown: every shown set is rendered as
+    /// new elements, so the messages of the previous delete leave the page first.
+    /// </summary>
+    [When(@"^the user deletes ""([^""]+)""$")]
+    public async Task DeletesGroup(string group)
+    {
+        var page = await driver.PageAsync();
+        if (!Regex.IsMatch(page.Url, "/resource-groups$"))
+        {
+            page = await OpenAsAuthorizedAsync("/resource-groups");
+        }
+
+        var messages = SlotterDriver.StatusMessages(page);
+        var previous = await messages.ElementHandlesAsync();
+        await ListSteps.Row(page, group).GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete") }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Delete"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+        foreach (var message in previous)
+        {
+            await message.WaitForElementStateAsync(ElementState.Hidden);
+        }
+
+        await Expect(messages).Not.ToHaveCountAsync(0);
+    }
+
+    [Then(@"^only the success message is shown$")]
+    public async Task OnlySuccess()
+    {
+        var messages = SlotterDriver.StatusMessages(await driver.PageAsync());
+        await Expect(messages).ToHaveCountAsync(1);
+        await Expect(messages).ToHaveTextAsync(driver.Text("Res_Deleted", "Old machines"));
+    }
+
+    /// <summary>
+    /// A low window, scrolled to the account actions below the form: the page area below the title is out of view, so only the
+    /// app's scrolling brings an error there into view.
+    /// </summary>
+    [Given(@"^a user scrolled to the account actions on the page of ""(\w+)""$")]
+    public async Task ScrolledToAccountActions(string userName)
+    {
+        await driver.CreateUserAsync(userName, [], act: false);
+        var page = await OpenAsAuthorizedAsync($"/users/{driver.User(userName).Id}");
+        await page.SetViewportSizeAsync(1280, 500);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ScrollIntoViewIfNeededAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 4 })).Not.ToBeInViewportAsync();
+    }
+
+    [Given(@"^""(\w+)"" was deleted in the meantime$")]
+    public async Task DeletedInTheMeantime(string userName)
+    {
+        var admin = await driver.AdminAsync();
+        using var scope = driver.Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(admin, driver.User(userName).Id, false);
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>On the page that is open, without opening it again, so the scroll position stays.</summary>
+    [When(@"^the user deactivates ""(\w+)"" and confirms$")]
+    public async Task Deactivates(string userName)
+    {
+        var page = await driver.PageAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = driver.Text("User_Deactivate"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the error message is in view$")]
+    public async Task ErrorInView()
+    {
+        var error = SlotterDriver.StatusMessages(await driver.PageAsync()).Filter(new() { HasText = driver.Text("User_Err_NotFound") });
+        await Expect(error).ToBeInViewportAsync();
     }
 
     [Given(@"^a schedule open Friday (\d\d:\d\d) until the end of the day$")]
