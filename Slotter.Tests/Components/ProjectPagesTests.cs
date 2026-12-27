@@ -314,6 +314,14 @@ public sealed class ProjectPagesTests : PageTestContext
         {
             Assert.Contains(label, history);
         }
+
+        foreach (var panel in page.FindComponents<MudBlazor.MudExpansionPanel>())
+        {
+            await page.InvokeAsync(() => panel.Instance.ExpandAsync());
+        }
+
+        page.WaitForAssertion(() => Assert.Contains("jdoe", page.Find("[data-testid='project-history']").TextContent));
+        Assert.Contains("Yes", page.Find("[data-testid='project-history']").TextContent);
     }
 
     [Fact]
@@ -338,5 +346,109 @@ public sealed class ProjectPagesTests : PageTestContext
         var chip = form.FindComponents<MudBlazor.MudChip<string>>().Single();
         await form.InvokeAsync(() => chips.Instance.OnClose.InvokeAsync(chip.Instance));
         form.WaitForAssertion(() => Assert.DoesNotContain("jdoe", form.Find("[data-testid='project-member-chips']").TextContent));
+    }
+
+    private async Task AddAdminAsync(int project) =>
+        Assert.True((await WithAsync<ProjectService, ProjectResult>(s => s.ChangeAsync(AccessControlFixture.Principal(_admin), project,
+            new ProjectInput("Drone prototype", "Funded project", _prof.Id, [_jdoe.Id, _admin.Id], 500m, DateOnly.FromDateTime(Monday.AddDays(-7)),
+                DateOnly.FromDateTime(Monday.AddMonths(6)), false)))).Succeeded);
+
+    private async Task RemoveMembersAsync(int project) =>
+        Assert.True((await WithAsync<ProjectService, ProjectResult>(s => s.ChangeAsync(AccessControlFixture.Principal(_admin), project,
+            new ProjectInput("Drone prototype", "Funded project", _prof.Id, [], 500m, DateOnly.FromDateTime(Monday.AddDays(-7)),
+                DateOnly.FromDateTime(Monday.AddMonths(6)), false)))).Succeeded);
+
+    [Fact]
+    public async Task Event_page_shows_the_project_and_participants_paid_via()
+    {
+        var project = await ProjectAsync();
+        await AddAdminAsync(project);
+        var projectEvent = await FeeEventAsync(project);
+        var feeEvent = await FeeEventAsync();
+        var registered = await WithAsync<EventRegistrationService, RegistrationResult>(s => s.RegisterAsync(AccessControlFixture.Principal(_jdoe),
+            feeEvent, new Dictionary<string, string?>(), false, new RegistrationCharge(project, "Training")));
+        Assert.True(registered.Succeeded);
+        UseOnRendererSide<EventActions>();
+
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, projectEvent));
+        page.WaitForAssertion(() => Assert.Contains("Drone prototype", page.Find("[data-testid='event-project']").TextContent));
+
+        var participants = RenderPage<EventPage>(p => p.Add(x => x.Id, feeEvent));
+        participants.WaitForAssertion(() => Assert.Contains("paid via Drone prototype", participants.Find("[data-testid='paid-via']").TextContent));
+        Assert.Equal("Training", participants.Find("[data-testid='purpose']").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Waiting_entry_reserves_the_fee_and_registering_needs_a_payment_choice()
+    {
+        var project = await ProjectAsync();
+        var start = Monday.AddDays(1).AddHours(13);
+        var input = new EventInput("Small workshop", null, start, start.AddHours(2), 1, 20m, _admin.Id, [], new EventRegistrationInput(true), null);
+        var ev = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(AccessControlFixture.Principal(_admin), null, null, input, null))).Id!.Value;
+        var feeEvent = await FeeEventAsync();
+        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s => s.RegisterAsync(AccessControlFixture.Principal(_admin),
+            ev, new Dictionary<string, string?>(), false))).Succeeded);
+        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s => s.JoinWaitingListAsync(AccessControlFixture.Principal(_jdoe),
+            ev, new Dictionary<string, string?>(), false, new RegistrationCharge(project, "Training")))).Succeeded);
+        UseOnRendererSide<EventActions>();
+        await ActAsAsync(_jdoe);
+
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, ev));
+        page.WaitForAssertion(() => Assert.Contains("Drone prototype", page.Find("[data-testid='own-payment']").TextContent));
+
+        var projectPage = RenderPage<ProjectPage>(p => p.Add(x => x.Id, project));
+        projectPage.WaitForAssertion(() => Assert.NotEmpty(projectPage.FindAll("[data-testid='charge-state']")));
+
+        var register = RenderPage<EventPage>(p => p.Add(x => x.Id, feeEvent));
+        register.WaitForElement("[data-testid='payment-source']");
+        await ClickAsync(register, "Register");
+        Assert.False(await DbAsync(db => db.EventRegistrations.AnyAsync(r => r.EventId == feeEvent && r.UserId == _jdoe.Id)));
+    }
+
+    [Fact]
+    public async Task Project_page_filters_charges_up_to_a_day()
+    {
+        var id = await ProjectAsync();
+        await ChargedBookingAsync(id, Monday.AddDays(1).AddHours(13));
+        await ChargedBookingAsync(id, Monday.AddDays(2).AddHours(13));
+
+        var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='charges']");
+        await page.InvokeAsync(() => page.FindComponents<MudBlazor.MudDatePicker>()[1].Instance.DateChanged.InvokeAsync(Monday.AddDays(1)));
+        page.WaitForAssertion(() => Assert.Equal("€5.00", page.Find("[data-testid='charges-sum']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task Current_projects_stay_listed_after_access_ends()
+    {
+        var project = await ProjectAsync();
+        await AddAdminAsync(project);
+        var start = Monday.AddDays(2).AddHours(13);
+        var booking = await ChargedBookingAsync(project, start);
+        var ev = await FeeEventAsync(project);
+        await RemoveMembersAsync(project);
+
+        var bookingChoices = await WithAsync<BookingService, List<PaymentProject>>(s => s.GetPaymentProjectsAsync(_jdoe.Id, start, 5m, booking));
+        Assert.False(Assert.Single(bookingChoices, p => p.Id == project).Selectable);
+        var eventChoices = await WithAsync<EventService, List<PaymentProject>>(s => s.GetProjectChoicesAsync(AccessControlFixture.Principal(_admin),
+            _admin.Id, start, ev));
+        Assert.Contains(eventChoices, p => p.Id == project);
+        Assert.Empty(await WithAsync<EventRegistrationService, List<PaymentProject>>(s => s.GetPaymentProjectsAsync(
+            new System.Security.Claims.ClaimsPrincipal(), ev)));
+    }
+
+    [Fact]
+    public async Task Charges_with_a_long_purpose_or_an_unknown_project_are_refused()
+    {
+        var project = await ProjectAsync();
+        var start = Monday.AddDays(1).AddHours(13);
+        var longPurpose = new BookingRequest(_jdoe.Id, start, start.AddHours(1), _laser, [], ProjectId: project,
+            ProjectPurpose: new string('x', Project.PurposeMaxLength + 1));
+        var result = await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(_jdoe), longPurpose));
+        Assert.Contains(result.Problems, p => p.Code == BookingProblemCode.PurposeTooLong);
+
+        var unknown = longPurpose with { ProjectId = 99999, ProjectPurpose = "Print" };
+        result = await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(_jdoe), unknown));
+        Assert.Contains(result.Problems, p => p.Code == BookingProblemCode.ProjectNotAvailable);
     }
 }
