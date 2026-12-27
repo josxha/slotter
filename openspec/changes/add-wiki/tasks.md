@@ -35,7 +35,7 @@
 
 - [x] 6.1 Feature page `docs/features/wiki.md` with screenshots; README feature list, cards on `docs/index.md`, table in `docs/features/index.md`; verify with the strict docs build.
 - [x] 6.2 Data inventory in `docs/get-started/privacy.md` (version authors), backup sections in `docs/get-started/backups.md`; decision log entry for the editor and storage choice.
-- [ ] 6.3 Screenshots of the new pages in the pull request description.
+- [x] 6.3 Screenshots of the new pages in the pull request description.
 
 ## Workflow follow-up
 
