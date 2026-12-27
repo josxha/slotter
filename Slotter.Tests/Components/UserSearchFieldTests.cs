@@ -12,7 +12,7 @@ namespace Slotter.Tests.Components;
 /// <summary>User search fields have no dropdown button and hint to type for suggestions.</summary>
 public sealed class UserSearchFieldTests : PageTestContext
 {
-    private const string Hint = "Type a name, user name or email for suggestions";
+    private const string Hint = "Type a name or email";
 
     public override async Task InitializeAsync()
     {

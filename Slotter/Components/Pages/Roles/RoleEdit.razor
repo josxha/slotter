@@ -91,7 +91,7 @@ else if (loaded)
                 }
                 else
                 {
-                <MudAutocomplete T="RoleMember" @ref="search" Label="@L["Role_Members_Add"]" HelperText="@L["Role_Members_AddHelp"]"
+                <MudAutocomplete T="RoleMember" @ref="search" Label="@L["Role_Members_Add"]"
                                  SearchFunc="SearchAsync" ToStringFunc="Describe" ValueChanged="AddAsync" Clearable="true"
                                  MinCharacters="RoleService.SearchMinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
                                  Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" Disabled="busy">

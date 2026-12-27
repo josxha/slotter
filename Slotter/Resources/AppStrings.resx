@@ -1053,9 +1053,6 @@
   <data name="Role_Members_Add" xml:space="preserve">
     <value>Add user</value>
   </data>
-  <data name="Role_Members_AddHelp" xml:space="preserve">
-    <value>At least 2 characters.</value>
-  </data>
   <data name="Role_Members_NoResults" xml:space="preserve">
     <value>No matching users.</value>
   </data>
@@ -2471,11 +2468,11 @@ your booking was cancelled.
   <data name="Book_CannotChange" xml:space="preserve">
     <value>You cannot change this booking.</value>
   </data>
+  <data name="UserSearch_Placeholder" xml:space="preserve">
+    <value>Type a name or email</value>
+  </data>
   <data name="Book_For" xml:space="preserve">
     <value>Book for</value>
-  </data>
-  <data name="UserSearch_Placeholder" xml:space="preserve">
-    <value>Type a name, user name or email for suggestions</value>
   </data>
   <data name="Book_ForHelp" xml:space="preserve">
     <value>Resources, options and opening hours follow the chosen user.</value>
