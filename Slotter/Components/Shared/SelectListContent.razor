@@ -1,0 +1,12 @@
+@* Content for the list of a MudSelect besides its items, e.g. a search field. MudSelect also renders its child content outside the
+   open list to register the items and cascades HideContent there, as for MudSelectItem; this component renders only in the list. *@
+@if (!HideContent)
+{
+    @ChildContent
+}
+
+@code {
+    [CascadingParameter(Name = "HideContent")] public bool HideContent { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
