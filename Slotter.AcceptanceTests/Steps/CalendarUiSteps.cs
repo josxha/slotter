@@ -214,12 +214,16 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     {
         var field = page.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Calendar_Resources") });
         await field.ClickAsync();
-        await page.Locator(".mud-popover-open").GetByPlaceholder(driver.Text("Calendar_ResourceSearch")).FillAsync(resource);
-        await page.Locator(".mud-popover-open .mud-list-item").Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(resource) + "$") })
-            .ClickAsync();
+        var search = page.Locator(".mud-popover-open").GetByPlaceholder(driver.Text("Calendar_ResourceSearch"));
+        await search.ClickAsync();
+        await search.PressSequentiallyAsync(resource, new() { Delay = 100 });
+        await Expect(search).ToHaveValueAsync(resource);
+        var items = page.Locator(".mud-popover-open label.mud-checkbox");
+        await Expect(items).ToHaveTextAsync([resource]);
+        await items.ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"resource={driver.Resource(resource)}"));
         await page.Keyboard.PressAsync("Escape");
-        await Expect(field).ToHaveValueAsync(new Regex(Regex.Escape(resource)));
+        await Expect(field).ToHaveValueAsync(new Regex("(^|, )" + Regex.Escape(resource) + "(,|$)"));
     }
 
     // --- Time range and entries ---

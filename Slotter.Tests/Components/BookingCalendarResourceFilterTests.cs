@@ -6,7 +6,7 @@ using Slotter.Components.Pages.Bookings;
 
 namespace Slotter.Tests.Components;
 
-/// <summary>The resource filter of the booking calendar: one multi-select field with a search box in its list.</summary>
+/// <summary>The resource filter of the booking calendar (<see cref="Slotter.Components.Shared.SearchMultiSelect"/>).</summary>
 public sealed class BookingCalendarResourceFilterTests : PageTestContext
 {
     /// <summary>The first load of the calendar can take longer than bUnit's default wait.</summary>
@@ -33,28 +33,34 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
         return page;
     }
 
-    private AngleSharp.Dom.IElement ResourceField(IRenderedComponent<BookingCalendar> page) =>
-        page.FindAll("[role='combobox']").Single(i => i.GetAttribute("aria-label") == "Resources");
+    private static AngleSharp.Dom.IElement ResourceField(IRenderedComponent<BookingCalendar> page) => Field(page, "Resources");
 
     private async Task OpenAsync(IRenderedComponent<BookingCalendar> page)
     {
-        await page.InvokeAsync(() => ResourceField(page).Closest(".mud-input-control")!.MouseDownAsync(new MouseEventArgs()));
-        Popovers!.WaitForAssertion(() => Assert.NotEmpty(Popovers.FindAll(".mud-popover-open .mud-list-item")));
+        await page.InvokeAsync(() => ResourceField(page).ClickAsync(new MouseEventArgs()));
+        Popovers!.WaitForAssertion(() => Assert.NotEmpty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
+    }
+
+    private async Task TickAsync(IRenderedComponent<BookingCalendar> page, string resource)
+    {
+        await OpenAsync(page);
+        var box = Popovers!.FindAll(".mud-popover-open label.mud-checkbox").Single(l => l.TextContent.Trim() == resource).QuerySelector("input")!;
+        await Popovers!.InvokeAsync(() => box.ChangeAsync(new ChangeEventArgs { Value = box.HasAttribute("checked") ? false : true }));
     }
 
     private Task SearchAsync(string text) =>
-        Popovers!.InvokeAsync(() => Popovers.Find(".mud-popover-open input[placeholder='Search resources']")
+        Popovers!.InvokeAsync(() => Popovers!.Find(".mud-popover-open input[placeholder='Search resources']")
             .InputAsync(new ChangeEventArgs { Value = text }));
 
     private List<string> ListedResources() =>
-        Popovers!.FindAll(".mud-popover-open .mud-list-item").Select(i => i.TextContent.Trim()).ToList();
+        Popovers!.FindAll(".mud-popover-open label.mud-checkbox").Select(i => i.TextContent.Trim()).ToList();
 
     [Fact]
     public async Task Ticking_a_resource_adds_it_to_the_filter_and_shows_it_in_the_field()
     {
         var page = Render();
 
-        await SelectAsync(page, "Resources", "Prusa XL");
+        await TickAsync(page, "Prusa XL");
 
         page.WaitForAssertion(() => Assert.EndsWith($"resource={_xl}", Navigation.Uri));
         page.WaitForAssertion(() => Assert.Equal("Prusa XL", ResourceField(page).GetAttribute("value")));
@@ -64,9 +70,9 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
     public async Task Unticking_a_resource_removes_it_from_the_filter()
     {
         var page = Render($"&resource={_xl}&resource={_laser}");
-        page.WaitForAssertion(() => Assert.Equal("Prusa XL, Laser cutter", ResourceField(page).GetAttribute("value")));
+        page.WaitForAssertion(() => Assert.Equal("Laser cutter, Prusa XL", ResourceField(page).GetAttribute("value")));
 
-        await SelectAsync(page, "Resources", "Prusa XL");
+        await TickAsync(page, "Prusa XL");
 
         page.WaitForAssertion(() => Assert.EndsWith($"resource={_laser}", Navigation.Uri));
     }
@@ -91,9 +97,11 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
         await SearchAsync("prusa x");
         Popovers!.WaitForAssertion(() => Assert.Equal(["Prusa XL"], ListedResources()));
 
-        await Popovers.InvokeAsync(() => Popovers.Find(".mud-popover-open .mud-list-item").ClickAsync(new MouseEventArgs()));
+        var box = Popovers!.Find(".mud-popover-open label.mud-checkbox input");
+        await Popovers!.InvokeAsync(() => box.ChangeAsync(new ChangeEventArgs { Value = true }));
 
         page.WaitForAssertion(() => Assert.EndsWith($"resource={_laser}&resource={_xl}", Navigation.Uri));
+        Popovers!.WaitForAssertion(() => Assert.True(Popovers!.Find(".mud-popover-open label.mud-checkbox input").HasAttribute("checked")));
     }
 
     [Fact]
@@ -112,8 +120,9 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
         await OpenAsync(page);
         await SearchAsync("laser");
         Popovers!.WaitForAssertion(() => Assert.Equal(["Laser cutter"], ListedResources()));
-        await Popovers.InvokeAsync(() => Popovers.Find(".mud-overlay").ClickAsync(new MouseEventArgs()));
-        Popovers.WaitForAssertion(() => Assert.Empty(Popovers.FindAll(".mud-popover-open .mud-list-item")));
+        await Popovers!.InvokeAsync(() => Popovers!.Find(".mud-popover-open input[placeholder='Search resources']")
+            .KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+        Popovers!.WaitForAssertion(() => Assert.Empty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
 
         await OpenAsync(page);
 
@@ -125,10 +134,46 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
     {
         var page = Render($"&resource={_mk4}&resource={_xl}");
 
-        await page.InvokeAsync(() => page.Find("[data-testid='calendar-resources']").Closest(".mud-input-control")!
-            .QuerySelector(".mud-input-clear-button")!.ClickAsync(new MouseEventArgs()));
+        await page.InvokeAsync(() => page.Find("button[aria-label='Clear resources']").ClickAsync(new MouseEventArgs()));
 
         page.WaitForAssertion(() => Assert.DoesNotContain("resource=", Navigation.Uri));
+    }
+
+    [Fact]
+    public async Task Search_without_match_says_so()
+    {
+        var page = Render();
+        await OpenAsync(page);
+
+        await SearchAsync("drill");
+
+        Popovers!.WaitForAssertion(() => Assert.Contains("No matching resources", Popovers!.Find(".mud-popover-open").TextContent));
+        Assert.Empty(ListedResources());
+    }
+
+    [Fact]
+    public async Task Field_text_follows_the_list_order()
+    {
+        var page = Render($"&resource={_xl}&resource={_laser}");
+
+        await TickAsync(page, "Prusa MK4");
+
+        page.WaitForAssertion(() => Assert.Equal("Laser cutter, Prusa MK4, Prusa XL", ResourceField(page).GetAttribute("value")));
+    }
+
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData("ArrowDown")]
+    public async Task Keyboard_opens_the_list_and_Escape_closes_it(string key)
+    {
+        var page = Render();
+
+        await page.InvokeAsync(() => ResourceField(page).KeyDownAsync(new KeyboardEventArgs { Key = key }));
+        Popovers!.WaitForAssertion(() => Assert.NotEmpty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
+        await Popovers!.InvokeAsync(() => Popovers!.Find(".mud-popover-open input[placeholder='Search resources']")
+            .KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+
+        Popovers!.WaitForAssertion(() => Assert.Empty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
     }
 
     [Fact]

@@ -51,20 +51,9 @@
     }
     @if (resourceList.Count > 0)
     {
-        <MudSelect T="int" SelectedValues="Filter().ResourceIds" SelectedValuesChanged="ResourcesChanged" MultiSelection="true"
-                   ToStringFunc="ResourceName" Label="@L["Calendar_Resources"]" Dense="true" Clearable="true"
-                   OnClearButtonClick="() => ResourcesChanged([])" OpenChanged="ResourceListOpened"
-                   Style="min-width: 14rem; max-width: 20rem" data-testid="calendar-resources">
-            <SelectListContent>
-                <MudTextField T="string" @bind-Value="resourceQuery" Immediate="true" Placeholder="@L["Calendar_ResourceSearch"]"
-                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Dense"
-                              Class="px-4 pb-2" data-testid="calendar-resource-search"/>
-            </SelectListContent>
-            @foreach (var resource in MatchingResources())
-            {
-                <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
-            }
-        </MudSelect>
+        <SearchMultiSelect Items="resourceList" Selected="SelectedResources" SelectedChanged="ResourcesChanged" Label="@L["Calendar_Resources"]"
+                           SearchPlaceholder="@L["Calendar_ResourceSearch"]" NoMatchText="@L["Calendar_ResourceNoMatch"]"
+                           ClearLabel="@L["Calendar_ResourceClear"]" Style="min-width: 14rem; max-width: 20rem" TestId="calendar-resources"/>
     }
 </MudStack>
 
@@ -150,7 +139,6 @@ else
 
     private List<NamedItem<int>> groups = [];
     private List<NamedItem<int>> resourceList = [];
-    private string? resourceQuery;
     private readonly HashSet<string> focusKeys = [];
     private List<CalendarDay>? days;
     private ElementReference root;
@@ -498,22 +486,7 @@ else
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? [], SelectedResources);
 
-    private void ResourcesChanged(IEnumerable<int>? ids) => Navigate(Shown, Week, SelectedGroups, ids?.Distinct().ToList() ?? []);
-
-    /// <summary>A newly opened list starts unfiltered.</summary>
-    private void ResourceListOpened(bool open)
-    {
-        if (open)
-        {
-            resourceQuery = null;
-        }
-    }
-
-    /// <summary>Resources whose name contains the search text. Hidden selected resources stay selected.</summary>
-    private IEnumerable<NamedItem<int>> MatchingResources() =>
-        resourceList.Where(r => string.IsNullOrWhiteSpace(resourceQuery) || r.Name.Contains(resourceQuery.Trim(), StringComparison.CurrentCultureIgnoreCase));
-
-    private string ResourceName(int id) => resourceList.FirstOrDefault(r => r.Id == id)?.Name ?? string.Empty;
+    private void ResourcesChanged(IReadOnlyCollection<int> ids) => Navigate(Shown, Week, SelectedGroups, ids);
 
     private void Navigate(DateTime date, bool week, IReadOnlyCollection<int> groupIds, IReadOnlyCollection<int> resourceIds)
     {
