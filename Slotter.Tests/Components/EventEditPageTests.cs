@@ -99,7 +99,7 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Stored_event_shows_a_fixed_period_with_a_hint()
+    public async Task Stored_event_shows_a_fixed_period()
     {
         Clock.SetLocal(Monday.AddHours(12));
         var id = await EventAsync("Laser introduction", Monday.AddHours(13), Monday.AddHours(15));
@@ -110,8 +110,7 @@ public sealed class EventEditPageTests : PageTestContext
             Assert.True(Field(page, label).HasAttribute("readonly"), label);
         }
 
-        Assert.Contains("cancel the event and create a new one", page.Find("[data-testid='period-fixed']").TextContent);
-        Assert.Empty(Render().FindAll("[data-testid='period-fixed']"));
+        Assert.False(Field(Render(), "Start date").HasAttribute("readonly"));
     }
 
     [Fact]

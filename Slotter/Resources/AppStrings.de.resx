@@ -3139,9 +3139,6 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Field_Instances" xml:space="preserve">
     <value>Instanzen</value>
   </data>
-  <data name="Event_PeriodFixedHint" xml:space="preserve">
-    <value>Um den Termin zu ändern, sagen Sie die Veranstaltung ab und legen Sie eine neue an. Mit „Kopieren“ übernehmen Sie ihre Daten.</value>
-  </data>
   <data name="Event_Problem_PeriodFixed" xml:space="preserve">
     <value>Der Termin einer Veranstaltung kann nicht geändert werden; sagen Sie sie ab und legen Sie eine neue an.</value>
   </data>

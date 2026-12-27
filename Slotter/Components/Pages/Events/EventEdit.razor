@@ -47,11 +47,6 @@ else if (loaded)
             <MudAlert Severity="Severity.Info" data-testid="read-only">@L["Event_Problem_Ended"]</MudAlert>
         }
 
-        @if (PeriodFixed && !Locked)
-        {
-            <MudAlert Severity="Severity.Info" data-testid="period-fixed">@L["Event_PeriodFixedHint"]</MudAlert>
-        }
-
         <EventFormFields Model="model" Locked="Locked" Problems="problems" Resources="resources" Groups="groups" Roles="roles"
                          SearchUsers="SearchUsersAsync" ResponsibleHelp="@L["Event_ResponsibleHelp"]" Changed="StateHasChanged">
             <Period>

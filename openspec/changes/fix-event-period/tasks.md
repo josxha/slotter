@@ -8,7 +8,7 @@
 
 ## 2. UI
 
-- [x] 2.1 `EventEdit.razor`: read-only start and end pickers with hint on `/events/{id}/edit`
+- [x] 2.1 `EventEdit.razor`: read-only start and end pickers on `/events/{id}/edit`
 - [x] 2.2 bUnit test for the edit form
 
 ## 3. Acceptance tests

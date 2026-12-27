@@ -246,10 +246,6 @@ public sealed class EventSteps(SlotterDriver driver)
         }
     }
 
-    [Then(@"^the hint ""(.+)"" is shown$")]
-    public async Task HintShown(string hint) =>
-        await Expect((await driver.PageAsync()).GetByTestId("period-fixed")).ToContainTextAsync(hint);
-
     [Then(@"^the form accepts both times without rounding$")]
     public async Task TimesAccepted()
     {

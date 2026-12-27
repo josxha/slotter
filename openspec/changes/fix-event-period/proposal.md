@@ -7,7 +7,7 @@ Moving an event changes the date for registered participants and waiting users w
 ## What Changes
 
 - **BREAKING** Start and end of an existing event can no longer be changed, also not the end of a running event. Every other field stays changeable until the event ends.
-- The edit form shows start and end without letting them be changed, with a hint to cancel the event and create a new one (e.g. with "Copy").
+- The edit form shows start and end without letting them be changed.
 - The email to participants and waiting users about a changed period is removed, and with it its email template.
 - Reminders no longer need to be scheduled again after a move.
 - Event bookings and blocks keep the period of their event for their whole life.
@@ -21,7 +21,7 @@ _None._
 ### Modified Capabilities
 
 - `events`: "No start in the past" only applies on creation; "Change an event" excludes start and end; history no longer has the field interval.
-- `event-management-ui`: edit form shows the period read-only with a hint; "Keep the duration" applies when creating and copying.
+- `event-management-ui`: edit form shows the period read-only; "Keep the duration" applies when creating and copying.
 - `event-registration`: no email when the period changes; reminders are not rescheduled.
 - `event-waiting-list`: requirement "Waiting users and moved events" removed.
 - `bookings`: event bookings no longer move with the event.
