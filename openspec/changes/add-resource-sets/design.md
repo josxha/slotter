@@ -32,7 +32,10 @@ Non-goals:
 `BlockedTimeQueries.Intervals(set)` loads the blocks of the set and the blocks of its members. Blocks of the set give n intervals as today. Each blocked member gives one interval per uncovered period; a member in overlapping blocks counts once (merged per member). The calendar places these intervals as blocked entries on the set's rows without the member name; the booking check, conflict list and event availability use the same intervals.
 
 ### Not bookable
-`BookingRules` gets a violation `NotBookable` for members. Booking, calendar and statistics resource lists filter `Kind != Member`; the block form lists members below their set. `EventService` rejects members as used resources and allows them as blocked resources.
+One shared query (`Resources.Bookable()`) excludes members; the booking page, calendar and its filters, statistics, the calendar feed and the event "uses" selection read it instead of filtering on their own. `BookingRules` gets a violation `NotBookable` for members as a safety net, so a list that misses the filter still cannot book a member. The block form lists members below their set. `EventService` rejects members as used resources and allows them as blocked resources. #137 can reuse the query and the rule for resources outside a set.
+
+### Why members are resources
+- Alternative: a separate member record (name, description, set). Rejected: blocks, the event log, deletion, backups and the coming maintenance log (#126) would need a second target type; a member leaving its set would have to be recreated. Cost of the chosen way: unused booking columns on members, kept empty by `ResourceService`.
 
 ### Migration and backups
 One migration adds `Kind` and `SetId` and sets `Instances = 1` for all resources (no data migration, agreed with Joscha). Backup format +1; the upgrade from the previous format sets `Instances` to 1 and `Kind` to `Single`. If another open change also raises the format, the second to merge renumbers. Resetting all migrations is allowed but not needed.
