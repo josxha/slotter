@@ -2,7 +2,7 @@
 
 ## Context
 
-`EventService.SaveAsync` accepts a new period on change, moves the event's bookings and blocks, reschedules reminders (`EventRegistrationService.RescheduleAsync`) and sends `EmailTypes.EventMoved` to participants and waiting users (`RegistrationEmailSender.SendMovedAsync`). The edit page `EventEdit.razor` uses the same `EventFormFields` as the new-event page, including the duration-keeping date and time pickers.
+`EventService.SaveAsync` accepts a new period on change, moves the event's bookings and blocks, reschedules reminders (`EventRegistrationService.RescheduleAsync`) and sends `EmailTypes.EventMoved` to participants and waiting users (`RegistrationEmailSender.SendMovedAsync`). The page `EventEdit.razor` serves new and stored events; it passes its date and time pickers, which keep the duration, to `EventFormFields` as the `Period` fragment.
 
 ## Goals / Non-Goals
 
@@ -17,7 +17,7 @@
 ## Decisions
 
 - **Reject in the service with its own problem code.** `SaveAsync` adds `EventProblemCode.PeriodFixed` at `EventFields.Start` when a stored event gets a different start or end. The UI never sends one, but direct callers (tests, future API) get the same rule. Alternative: ignore the submitted period silently; rejected because it hides errors.
-- **Read-only pickers in the edit form.** `EventFormFields` gets a parameter that sets the start and end pickers to read-only and shows the hint as a MudAlert above them. The duration-keeping handlers stay for the new-event form only. Alternative: plain text instead of pickers; rejected because read-only pickers keep the layout of the new-event form.
+- **Read-only pickers in the edit form.** `EventEdit.razor` sets `ReadOnly` on the four pickers of its `Period` fragment for a stored event and shows the hint as a MudAlert above `EventFormFields`. `EventFormFields` stays unchanged, because the pickers already live in the page. Alternative: plain text instead of pickers; rejected because read-only pickers keep the layout of the new-event form.
 - **Remove `EventMoved`.** Delete the email type, its resx keys, its placeholder group entry, `SendMovedAsync`, `RescheduleAsync` and the waiting-list notification. Stored custom templates of type `EventMoved` are deleted by a migration. A restored older backup may bring such rows back; they stay unused, because the template editor and the renderer only use known types.
 - **History keeps rendering old interval entries.** The history panel stays able to show the field interval for entries recorded before this change; only new entries no longer contain it.
 - **Start-in-the-past check only on creation.** With a fixed period the check for changes is unreachable and is removed.

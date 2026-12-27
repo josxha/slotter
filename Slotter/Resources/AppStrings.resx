@@ -3140,7 +3140,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Instances</value>
   </data>
   <data name="Event_PeriodFixedHint" xml:space="preserve">
-    <value>To change the date, cancel the event and create a new one. Use "copy" to take over its data.</value>
+    <value>To change the date, cancel the event and create a new one. Use "Copy" to take over its data.</value>
   </data>
   <data name="Event_Problem_PeriodFixed" xml:space="preserve">
     <value>The date of an event cannot be changed; cancel it and create a new one.</value>

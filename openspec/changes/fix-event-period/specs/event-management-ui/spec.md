@@ -1,13 +1,13 @@
 ## ADDED Requirements
 
 ### Requirement: Fixed date when editing
-`/events/{id}/edit` SHALL show start and end date and time without allowing them to be changed, with the hint "To change the date, cancel the event and create a new one. Use "copy" to take over its data."
+`/events/{id}/edit` SHALL show start and end date and time without allowing them to be changed, with the hint "To change the date, cancel the event and create a new one. Use "Copy" to take over its data."
 
 #### Scenario: Edit form
 - **GIVEN** an event tomorrow 09:45–11:15
 - **WHEN** an authorized user opens the event's edit page
 - **THEN** start and end cannot be changed
-- **AND** the hint "To change the date, cancel the event and create a new one. Use "copy" to take over its data." is shown
+- **AND** the hint "To change the date, cancel the event and create a new one. Use "Copy" to take over its data." is shown
 
 ## MODIFIED Requirements
 
