@@ -4,7 +4,7 @@ Events such as workshops often only take place with a minimum number of particip
 
 ## What Changes
 
-- An event with registration on gets an optional minimum number of participants (at most the places) and a deadline: an amount of minutes, hours or days before the start.
+- An event with registration on gets an optional minimum number of participants (below the places) and a deadline: an amount of minutes, hours or days before the start.
 - When the deadline is reached and a scheduled event has fewer registered participants than the minimum, it is cancelled automatically like a manual cancellation: bookings cancelled, blocks removed, registrations cancelled, waiting-list entries ended, participants and the responsible user notified.
 - The reason is "Minimum number of participants not reached", shown in each reader's language. History and event log show the cancellation as automatic, without an acting user.
 - When the minimum is reached by the deadline, nothing happens; later cancellations of registrations do not trigger a cancellation.

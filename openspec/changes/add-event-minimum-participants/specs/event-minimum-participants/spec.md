@@ -5,14 +5,19 @@ Lets staff set a minimum number of participants for an event with registration, 
 ## ADDED Requirements
 
 ### Requirement: Minimum participants setting
-An event with registration on SHALL have an optional minimum number of participants (1 to the places; up to 999 without places). With a minimum it SHALL have a deadline: an amount (1–999) with a unit "minutes", "hours" or "days" before the start. A minimum without deadline, above the places or with registration off SHALL be rejected.
+An event with registration on SHALL have an optional minimum number of participants (1 to one less than the places; up to 998 without places). With a minimum it SHALL have a deadline: an amount (1–999) with a unit "minutes", "hours" or "days" before the start. A minimum without deadline, not below the places or with registration off SHALL be rejected.
 
 #### Scenario: Workshop with a minimum
 - **WHEN** an authorized user saves "3D printing workshop" with registration on, 10 places, minimum 4 and deadline 2 days
 - **THEN** the event has minimum 4 and deadline 2 days before the start
 
-#### Scenario: Minimum above the places
-- **WHEN** an event is saved with 5 places and minimum 6
+#### Scenario: Minimum equal to the places
+- **WHEN** an event is saved with 5 places and minimum 5
+- **THEN** the save is rejected with a message at the minimum
+
+#### Scenario: Places reduced to the minimum
+- **GIVEN** an event with 10 places and minimum 4
+- **WHEN** an authorized user saves it with 4 places
 - **THEN** the save is rejected with a message at the minimum
 
 #### Scenario: Minimum without deadline

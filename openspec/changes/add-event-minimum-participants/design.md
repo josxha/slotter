@@ -20,7 +20,7 @@
 4. **Automatic marker and reason**: `Event.CancelledAutomatically` (bool) with `CancellationReason = null`. Pages, emails and the history render the resx text `Event_MinimumNotReached` in the reader's language. History: new `EventChangeKind.CancelledAutomatically` (fits the 16-character column), shown as "cancelled" with "automatic" as actor. Event log: new type `EventCancelledAutomatically` with template `Event_Resources_EventCancelledAutomatically` (en, de) and no actor.
 5. **Responsible user email**: the existing `EventCancelled` email; the "cancelled by" line is replaced by "cancelled automatically" when there is no actor. Reason line localized in the callback.
 6. **Run**: `ProcessAsync` (or a sibling called by `WaitingListService`) first handles minimums, then waiting lists, so cancelled events end their waiting lists in the same run. Same read-without-lock shortcut when nothing is due.
-7. **Checks**: `EventRegistrationRules` validates minimum/deadline (range, ≤ places, registration on, deadline in the past only when minimum or lead changed). Turning registration off in the form clears the minimum; the service rejects a minimum with registration off. History: a change of minimum or deadline is part of the field "registration settings".
+7. **Checks**: `EventRegistrationRules` validates minimum/deadline (range, < places, registration on, deadline in the past only when minimum or lead changed). Turning registration off in the form clears the minimum; the service rejects a minimum with registration off. History: a change of minimum or deadline is part of the field "registration settings".
 8. **Backups**: new columns added to the events and event templates sections; older backups restore with null values.
 
 ## Risks / Trade-offs

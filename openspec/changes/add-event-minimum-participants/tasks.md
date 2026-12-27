@@ -6,7 +6,7 @@
 
 ## 2. Saving events and templates
 
-- [ ] 2.1 Validate minimum and deadline in `EventRegistrationRules`/`EventService` (range, ≤ places, registration on, deadline in the past when changed, clear marker on change), record changes as "registration settings" in the history; verify with `EventServiceTests`
+- [ ] 2.1 Validate minimum and deadline in `EventRegistrationRules`/`EventService` (range, < places, registration on, deadline in the past when changed, clear marker on change), record changes as "registration settings" in the history; verify with `EventServiceTests`
 - [ ] 2.2 Carry minimum and deadline in `EventTemplateService` (save, create event from template) and verify with `EventTemplateServiceTests`
 
 ## 3. Automatic cancellation
