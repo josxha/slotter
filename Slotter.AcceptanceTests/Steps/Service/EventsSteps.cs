@@ -465,6 +465,14 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         service.AssertReported(_result.Problems, message);
     }
 
+    [Then(@"^the change is rejected and the event keeps its date$")]
+    public async Task RejectedKeepsDate()
+    {
+        Assert.Equal(EventProblemCode.PeriodFixed, Assert.Single(_result!.Problems).Code);
+        var current = (await GetAsync(_event!.Value))!;
+        Assert.Equal((service.At("09:45"), service.At("11:15")), (current.Start, current.End));
+    }
+
     [Given(@"^two authorized users open the same event$")]
     public async Task TwoOpen()
     {
