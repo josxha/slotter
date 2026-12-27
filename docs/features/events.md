@@ -2,7 +2,9 @@
 
 An event, such as an introduction or a workshop, takes resources for a period. Resources it **uses** are booked for the event; resources it **blocks** cannot be booked meanwhile. Users can register for events. Every signed-in user finds them under **Events**; creating and managing events needs the permission "Manage events".
 
-![Event list with a running introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
+Both views, **Upcoming** and **Manage**, filter by a period that starts today. Set "from" and "to" to see e.g. one month; in **Manage**, clear "from" to see past events.
+
+![Event list with an introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
 
 ## Register
 
@@ -56,4 +58,4 @@ Participants and people on the waiting list get emails on registration, removal,
 
 ## Rules
 
-[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md), [event waiting list spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-waiting-list/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).
+[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-event-date-filter/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-event-date-filter/specs/event-registration-ui/spec.md), [event waiting list spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-waiting-list/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).

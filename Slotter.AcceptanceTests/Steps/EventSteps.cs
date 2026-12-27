@@ -108,6 +108,65 @@ public sealed class EventSteps(SlotterDriver driver)
         await Expect(Rows(page)).ToContainTextAsync("Scheduled event");
     }
 
+    /// <summary>"Next week" is the week from the coming Monday (not today) to the following Sunday.</summary>
+    [Given(@"^an event next week and an event in three weeks$")]
+    public async Task NextWeekAndLater()
+    {
+        await ResourcesAsync();
+        var monday = NextMonday();
+        await driver.CreateEventAsync("Next week event", Laser, monday.AddHours(13), monday.AddHours(15));
+        await driver.CreateEventAsync("Later event", Laser, monday.AddDays(14).AddHours(13), monday.AddDays(14).AddHours(15));
+    }
+
+    [Given(@"^an event that started yesterday and ends tomorrow$")]
+    public async Task RunningEvent()
+    {
+        await ResourcesAsync();
+        await driver.CreateEventAsync("Running event", Laser, driver.Day(-1, 13), driver.Day(1, 15));
+    }
+
+    [When(@"^the user sets the filter ""to"" to the end of next week$")]
+    public async Task SetToEndOfNextWeek()
+    {
+        var to = (await CurrentOrOpenManageAsync()).GetByTestId("filter-to");
+        await to.FillAsync(NextMonday().AddDays(6).ToString("d", driver.Culture));
+        await to.PressAsync("Tab");
+    }
+
+    [When(@"^the user clears the filter ""from""$")]
+    public async Task ClearFrom()
+    {
+        var page = await CurrentOrOpenManageAsync();
+        var from = page.GetByTestId("filter-from");
+        await from.FillAsync("");
+        await from.PressAsync("Tab");
+    }
+
+    [Then(@"^only the event next week is listed$")]
+    public async Task OnlyNextWeek()
+    {
+        var page = await driver.PageAsync();
+        await Expect(Rows(page)).ToHaveCountAsync(1);
+        await Expect(Rows(page)).ToContainTextAsync("Next week event");
+    }
+
+    [Then(@"^the event that ended yesterday and the scheduled event tomorrow are listed$")]
+    public async Task EndedAndScheduled()
+    {
+        var page = await driver.PageAsync();
+        await Expect(Rows(page)).ToHaveCountAsync(2);
+        await Expect(Rows(page).First).ToContainTextAsync("Ended event");
+        await Expect(Rows(page).Last).ToContainTextAsync("Scheduled event");
+    }
+
+    [Then(@"^the event is listed and marked as running$")]
+    public async Task ListedAndRunning()
+    {
+        var row = Row(await driver.PageAsync(), "Running event");
+        await Expect(row).ToHaveCountAsync(1);
+        await Expect(row).ToContainTextAsync(driver.Text("Blocked_Running"));
+    }
+
     [Then(@"^both events tomorrow are listed and the cancelled one shows its reason$")]
     public async Task BothTomorrow()
     {
@@ -410,6 +469,9 @@ public sealed class EventSteps(SlotterDriver driver)
         var page = await driver.PageAsync();
         return new Uri(page.Url).PathAndQuery == Manage ? page : await OpenAsync(Manage);
     }
+
+    /// <summary>The first Monday after today.</summary>
+    private DateTime NextMonday() => driver.Day(((int)DayOfWeek.Monday - (int)driver.Server.Today.DayOfWeek + 6) % 7 + 1, 0);
 
     /// <summary><paramref name="day"/> of the week that starts on the coming Monday, at <paramref name="time"/>.</summary>
     private DateTime WeekDay(string day, string time)

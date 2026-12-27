@@ -1,19 +1,17 @@
 @inject EventService Service
 @inject EventActions Actions
 @inject IOptions<AppOptions> App
+@inject LocalClock Clock
 
 @* The "Manage" tab of /events: all events with management actions, for users with "manage events". *@
 <MudText Class="mb-4">@L["Event_List_Help"]</MudText>
 
 <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
     <ListSearchField @bind-Value="search"/>
-    <MudSelect T="EventPeriod" Value="period" ValueChanged="PeriodChanged" Label="@L["Blocked_Filter_Period"]" Style="min-width: 220px"
-               data-testid="period-filter">
-        @foreach (var p in Enum.GetValues<EventPeriod>())
-        {
-            <MudSelectItem T="EventPeriod" Value="p">@L[$"Blocked_Period_{p}"]</MudSelectItem>
-        }
-    </MudSelect>
+    <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["Event_Filter_From"]" Editable="true" Clearable="true"
+                   Style="max-width: 180px" data-testid="filter-from"/>
+    <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["Event_Filter_To"]" Editable="true" Clearable="true"
+                   Style="max-width: 180px" data-testid="filter-to"/>
     <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["Event_Filter_ShowCancelled"]"
                data-testid="show-cancelled"/>
 </MudStack>
@@ -91,22 +89,34 @@ else
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private List<EventSummary>? items;
-    private EventPeriod period = EventPeriod.CurrentAndUpcoming;
+    private DateTime? from;
+    private DateTime? to;
     private bool showCancelled;
     private string? search;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        from = Clock.Now.Date;
+        await LoadAsync();
+    }
 
     private async Task LoadAsync() =>
-        items = await Service.GetAllAsync((await AuthState).User, new EventListFilter(period, showCancelled)) ?? [];
+        items = await Service.GetAllAsync((await AuthState).User, new EventListFilter(
+            from is { } f ? DateOnly.FromDateTime(f) : null, to is { } t ? DateOnly.FromDateTime(t) : null, showCancelled)) ?? [];
 
     private bool Matches(EventSummary e) => ListRows.Matches(search, e, L);
 
     private string ResourcesText(EventSummary e) => EventFormat.Resources(e.Resources, L);
 
-    private async Task PeriodChanged(EventPeriod value)
+    private async Task FromChanged(DateTime? value)
     {
-        period = value;
+        from = value;
+        await LoadAsync();
+    }
+
+    private async Task ToChanged(DateTime? value)
+    {
+        to = value;
         await LoadAsync();
     }
 

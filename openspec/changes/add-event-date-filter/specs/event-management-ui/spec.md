@@ -13,10 +13,10 @@ For users with "Manage events" `/events` SHALL offer a second view "Manage" list
 - **THEN** the filter "from" shows today and the filter "to" is empty
 
 #### Scenario: Events of a period
-- **GIVEN** an event next Monday and an event in two weeks
+- **GIVEN** an event next week and an event in three weeks
 - **WHEN** an authorized user opens the view "Manage"
-- **AND** the user sets the filter "to" to next Sunday
-- **THEN** only the event next Monday is listed
+- **AND** the user sets the filter "to" to the end of next week
+- **THEN** only the event next week is listed
 
 #### Scenario: Past events
 - **GIVEN** an event that ended yesterday, a cancelled event tomorrow and a scheduled event tomorrow

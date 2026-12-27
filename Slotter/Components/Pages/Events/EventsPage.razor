@@ -5,6 +5,7 @@
 @inject IAuthorizationService Authorization
 @inject EventTemplateService Templates
 @inject IDialogService Dialogs
+@inject LocalClock Clock
 
 <AppPageTitle Title="@L["Event_List_Title"]"/>
 
@@ -116,6 +117,7 @@
         tab = canManage && Tab == "manage" ? 1 : 0;
         templates = canManage ? await Templates.GetAllAsync(user) ?? [] : [];
         templatesLoaded = true;
+        from = Clock.Now.Date;
         await LoadAsync();
     }
 
