@@ -105,7 +105,7 @@ public static class BookingFieldRules
             }
             else if (a.FieldId == 0 || !seen.Add(a.FieldId))
             {
-                issues.Add(new(i, a.FieldId == 0 ? ResourceIssueCodes.FieldNotFound : ResourceIssueCodes.FieldAssignedTwice));
+                issues.Add(new(i, a.FieldId == 0 ? ResourceIssueCodes.FieldNotChosen : ResourceIssueCodes.FieldAssignedTwice));
             }
 
             if (a.Field?.Type == BookingAttributeType.Checklist)

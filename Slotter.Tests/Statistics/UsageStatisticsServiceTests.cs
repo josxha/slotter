@@ -164,6 +164,26 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Fields_with_the_same_label_and_owner_are_told_apart_by_type_then_id()
+    {
+        await InitAsync();
+        await CreateResourceAsync("Band saw", r => r.FieldAssignments = TestFields.Assign(
+            new BookingField { Label = "Paid by", Type = BookingAttributeType.Select, Choices = ["Team"] },
+            new BookingField { Label = "Paid by", Type = BookingAttributeType.Checkbox },
+            new BookingField { Label = "Paid by", Type = BookingAttributeType.Checkbox }));
+        List<int> ids;
+        await using (var db = await DbAsync())
+        {
+            ids = await db.BookingFields.Where(f => f.Type == BookingAttributeType.Checkbox).OrderBy(f => f.Id).Select(f => f.Id).ToListAsync();
+        }
+
+        var stats = await GetAsync();
+
+        Assert.Equal(["Paid by (Band saw) (Checkbox, " + ids[0] + ")", "Paid by (Band saw) (Checkbox, " + ids[1] + ")", "Paid by (Band saw) (Selection)"],
+            stats.Dimensions.Where(d => d.Kind == DimensionKind.Field).Select(d => d.Label).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Dimensions_of_options_attributes_fields_and_user_attributes()
     {
         await InitAsync();

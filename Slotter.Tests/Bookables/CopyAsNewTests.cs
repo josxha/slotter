@@ -32,7 +32,7 @@ public class CopyAsNewTests
             ["Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
             ["Id", "Required"]
         },
-        { typeof(Slotter.Bookings.BookingFieldAssignment), ["FieldId", "Field", "Position", "Required"], ["Id", "ResourceId", "ResourceGroupId"] },
+        { typeof(Slotter.Bookings.BookingFieldAssignment), ["FieldId", "Position", "Required"], ["Id", "ResourceId", "ResourceGroupId", "Field"] },
         { typeof(ResourceOption), ["Name", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule", "Translations"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },

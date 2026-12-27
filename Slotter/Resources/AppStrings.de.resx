@@ -5726,8 +5726,11 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Res_Err_FieldAssignedTwice" xml:space="preserve">
     <value>Das Feld ist doppelt zugeordnet.</value>
   </data>
-  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+  <data name="Res_Err_FieldNotChosen" xml:space="preserve">
     <value>Ein Feld auswählen.</value>
+  </data>
+  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+    <value>Das Buchungsfeld gibt es nicht mehr. Die Seite neu laden.</value>
   </data>
   <data name="Res_Err_FieldInUse" xml:space="preserve">
     <value>„{0}“ kann nicht gelöscht werden, weil diese Gruppen und Ressourcen es verwenden: {1}.</value>

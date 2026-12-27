@@ -139,7 +139,7 @@ public class Resource : ITranslatable
         Roles = Roles.Select(r => new ResourceRole { RoleId = r.RoleId, Kind = r.Kind }).ToList(),
         RoleSchedules = RoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
         FieldAssignments = FieldAssignments.OrderBy(a => a.Position)
-            .Select(a => new BookingFieldAssignment { FieldId = a.FieldId, Field = a.Field, Position = a.Position, Required = a.Required }).ToList(),
+            .Select(a => new BookingFieldAssignment { FieldId = a.FieldId, Position = a.Position, Required = a.Required }).ToList(),
     };
 }
 

@@ -51,7 +51,8 @@ public sealed class UsageStatisticsService(
     PermissionStore permissions,
     LocalClock clock,
     IOptionsMonitor<BookingsOptions> bookingOptions,
-    IOptions<UserAttributeOptions> userAttributes)
+    IOptions<UserAttributeOptions> userAttributes,
+    Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings> localizer)
 {
     /// <summary>Longest period in days (10 years).</summary>
     public const int MaxDays = 3653;
@@ -188,6 +189,19 @@ public sealed class UsageStatisticsService(
         // A shared field is one dimension; fields with the same label are told apart by the groups and resources using them.
         var sameLabel = fields.GroupBy(f => f.Label, comparer).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(comparer);
         var fieldLabels = fields.ToDictionary(f => f.Id, f => sameLabel.Contains(f.Label) ? $"{f.Label} ({string.Join(", ", f.Owners)})" : f.Label);
+        // Same label and the same owners: the type tells them apart, the id if that is the same too.
+        using var language = Slotter.Localization.CultureScope.Use(culture);
+        foreach (var group in fields.GroupBy(f => fieldLabels[f.Id], comparer).Where(g => g.Count() > 1).ToList())
+        {
+            foreach (var f in group)
+            {
+                var type = localizer[$"Event_QuestionType_{f.Type}"].Value;
+                fieldLabels[f.Id] = group.Count(o => o.Type == f.Type) > 1
+                    ? $"{fieldLabels[f.Id]} ({type}, {f.Id.ToString(CultureInfo.InvariantCulture)})"
+                    : $"{fieldLabels[f.Id]} ({type})";
+            }
+        }
+
         fields = fields.OrderBy(f => fieldLabels[f.Id], comparer).ToList();
 
         var userDefinitions = userAttributes.Value.Attributes.Where(a => a.Statistics).ToList();

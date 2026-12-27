@@ -54,6 +54,7 @@ public static class ResourceIssueCodes
     public const string FieldUrlInvalid = "FieldUrlInvalid";
     public const string FieldAssignedTwice = "FieldAssignedTwice";
     public const string FieldNotFound = "FieldNotFound";
+    public const string FieldNotChosen = "FieldNotChosen";
     public const string FieldInUse = "FieldInUse";
 }
 

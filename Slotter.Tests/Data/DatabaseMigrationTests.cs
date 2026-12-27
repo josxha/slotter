@@ -408,7 +408,9 @@ public sealed class DatabaseMigrationTests : IDisposable
                 INSERT INTO "Bookings" ("Id", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder", "ResourceId", "ResourceName")
                 VALUES (1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:30', now(), true, 1, 'Prusa MK4');
                 INSERT INTO "BookingFieldValues" ("BookingId", "FieldId", "Position", "Label", "Type", "Phase", "FilledBy", "GivenBy", "Items", "Value")
-                VALUES (1, 2, 0, 'Paid by', 'Select', 'Booking', 'User', 'User', '[]', 'Team');
+                VALUES (1, 2, 0, 'Paid by', 'Select', 'Booking', 'User', 'User', '[]', 'Team'),
+                       (1, 4, 1, 'Notes', 'Text', 'Booking', 'User', 'User', '[]', ''),
+                       (1, 5, 2, 'Notes', 'Text', 'Booking', 'User', 'User', '[]', 'Fragile');
                 """);
         }
 
@@ -426,7 +428,9 @@ public sealed class DatabaseMigrationTests : IDisposable
                 ((int?)null, (int?)1, 4, 1, true), (null, 1, 6, 2, false),
                 (1, null, 1, 1, false),
                 (2, null, 1, 1, true), (2, null, 3, 2, false)], assignments);
-            Assert.Equal(1, (await db.BookingFieldValues.AsNoTracking().SingleAsync()).FieldId);
+            // Answers move to the kept field; of two answers to merged fields the non-empty one stays.
+            Assert.Equal([(1, "Team"), (4, "Fragile")], (await db.BookingFieldValues.AsNoTracking().OrderBy(v => v.FieldId).ToListAsync())
+                .Select(v => (v.FieldId ?? 0, v.Value)));
         }
     }
 }

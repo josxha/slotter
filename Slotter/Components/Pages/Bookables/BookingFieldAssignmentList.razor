@@ -17,7 +17,8 @@
                     var field = Fields.FirstOrDefault(f => f.Id == row.FieldId);
                     <MudSelect T="int" @bind-Value="row.FieldId" Label="@L["Field_Assigned"]" ToStringFunc="FieldName" Class="flex-grow-1"
                                Error="@(error is { Length: > 0 })" ErrorText="@error" data-testid="booking-field-select">
-                        @foreach (var f in Fields)
+                        @* Fields chosen in other rows are left out; choosing one twice is rejected on save. *@
+                        @foreach (var f in Fields.Where(f => f.Id == row.FieldId || !Rows.Any(r => r != row && r.New is null && r.FieldId == f.Id)))
                         {
                             <MudSelectItem T="int" Value="f.Id">@FieldName(f.Id)</MudSelectItem>
                         }

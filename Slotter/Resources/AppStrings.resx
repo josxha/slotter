@@ -5726,8 +5726,11 @@ the organizers removed you from the waiting list for this event.
   <data name="Res_Err_FieldAssignedTwice" xml:space="preserve">
     <value>The field is assigned twice.</value>
   </data>
-  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+  <data name="Res_Err_FieldNotChosen" xml:space="preserve">
     <value>Choose a field.</value>
+  </data>
+  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+    <value>The booking field no longer exists. Reload the page.</value>
   </data>
   <data name="Res_Err_FieldInUse" xml:space="preserve">
     <value>"{0}" cannot be deleted because these groups and resources use it: {1}.</value>

@@ -84,37 +84,28 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
         return new ResourceResult([], entity.Id);
     }
 
-    /// <summary>Deletes a field. Rejected with the group and resource names while it is assigned. Stored answers keep their label and value.</summary>
+    /// <summary>
+    /// Deletes a field. Rejected with the localized group and resource names while it is assigned. Stored answers keep their label and value.
+    /// </summary>
     public async Task<ResourceResult> DeleteAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        // The write lock taken with the transaction keeps groups and resources from assigning the field between the check and the delete.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.BookingFields.FirstOrDefaultAsync(f => f.Id == id, ct) is not { } field)
         {
             return ResourceResult.Fail(ResourceIssueCodes.FieldNotFound);
         }
 
-        if (await UsedByAsync(db, id, ct) is { Count: > 0 } used)
+        if ((await UsageAsync(db, id, ct)).TryGetValue(id, out var used))
         {
-            return InUse(field, used);
+            return ResourceResult.Fail(ResourceIssueCodes.FieldInUse, ResourceFields.General, field.Label,
+                string.Join(", ", used.Groups.Concat(used.Resources)));
         }
 
         db.BookingFields.Remove(field);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            // A group or resource assigned the field between the check and the delete; the restricting foreign key fired.
-            await using var check = await dbFactory.CreateDbContextAsync(ct);
-            if (await UsedByAsync(check, id, ct) is not { Count: > 0 } usedNow)
-            {
-                throw;
-            }
-
-            return InUse(field, usedNow);
-        }
-
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await RecordAsync(actor, EventTypes.Resources.FieldDeleted, field);
         return new ResourceResult([]);
     }
@@ -187,19 +178,6 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
         return groups.Select(g => g.FieldId).Concat(resources.Select(r => r.FieldId)).Distinct().ToDictionary(f => f, f => (
             groups.Where(g => g.FieldId == f).Select(g => Localized.Name(g.Name, g.Translations, language)).Order(comparer).ToList(),
             resources.Where(r => r.FieldId == f).Select(r => Localized.Name(r.Name, r.Translations, language)).Order(comparer).ToList()));
-    }
-
-    private static ResourceResult InUse(BookingField field, List<string> owners) =>
-        ResourceResult.Fail(ResourceIssueCodes.FieldInUse, ResourceFields.General, field.Label, string.Join(", ", owners));
-
-    /// <summary>Names of the groups, then the resources, that have the field assigned.</summary>
-    private static async Task<List<string>> UsedByAsync(ApplicationDbContext db, int fieldId, CancellationToken ct)
-    {
-        var groups = await db.ResourceGroups.Where(g => g.FieldAssignments.Any(a => a.FieldId == fieldId)).OrderBy(g => g.Name)
-            .Select(g => g.Name).ToListAsync(ct);
-        var resources = await db.Resources.Where(r => r.FieldAssignments.Any(a => a.FieldId == fieldId)).OrderBy(r => r.Name)
-            .Select(r => r.Name).ToListAsync(ct);
-        return [.. groups, .. resources];
     }
 
     private Task RecordAsync(ClaimsPrincipal actor, string type, BookingField field) => events.RecordAsync(FieldEvent(actor, type, field));

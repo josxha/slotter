@@ -80,7 +80,7 @@ public sealed class BookingFieldRulesTests
             BookingFieldAssignment.New(new BookingField { Label = " New ", Required = true }),
         ];
 
-        Assert.Equal(["2:FieldAssignedTwice", "3:FieldNotFound"], Codes(BookingFieldRules.NormalizeAndValidate(assignments)));
+        Assert.Equal(["2:FieldAssignedTwice", "3:FieldNotChosen"], Codes(BookingFieldRules.NormalizeAndValidate(assignments)));
         Assert.Equal([1, 2, 3, 4, 5], assignments.Select(a => a.Position));
         Assert.False(assignments[1].Required);
         Assert.Equal(("New", true), (assignments[4].Field!.Label, assignments[4].Required));

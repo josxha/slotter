@@ -65,6 +65,13 @@ public partial class SharedBookingFields : Migration
             DROP TABLE "FieldMerge";
             """);
 
+        // A booking that answered two merged fields keeps one answer per side: a non-empty one first, then the lowest position.
+        migrationBuilder.Sql("""
+            DELETE FROM "BookingFieldValues" v USING "BookingFieldValues" w
+            WHERE v."BookingId" = w."BookingId" AND v."FieldId" = w."FieldId" AND v."GivenBy" = w."GivenBy"
+              AND (w."Value" = '', w."Position", w."Id") < (v."Value" = '', v."Position", v."Id");
+            """);
+
         // Identical fields of one owner become one assignment at the first position, required if either was.
         migrationBuilder.Sql("""
             UPDATE "BookingFieldAssignments" a SET "Required" = d."Required"
