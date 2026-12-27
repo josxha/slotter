@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Bookings;
@@ -26,7 +27,7 @@ public sealed class EventServiceMinimumTests : BookingTestBase
 
     private static DateTime Wednesday => Monday.AddDays(2);
 
-    private static readonly EventLead TwoDays = new(2, EventLeadUnit.Days);
+    private static readonly EventLead TwoDays = new(2, TimeUnit.Days);
 
     private static readonly IReadOnlyDictionary<string, string?> NoAnswers = new Dictionary<string, string?>();
 
@@ -106,7 +107,7 @@ public sealed class EventServiceMinimumTests : BookingTestBase
         Problem(EventProblemCode.DeadlinePassed, EventFields.MinimumLead, await _events.SaveAsync(Admin, null, null, Input(), null));
         Problem(EventProblemCode.DeadlinePassed, EventFields.MinimumLead, await ChangeAsync(id, Input(minimum: 3)));
         Assert.True((await ChangeAsync(id, Input() with { Name = "3D printing basics" })).Succeeded);
-        Assert.True((await ChangeAsync(id, Input(minimum: 3, lead: new EventLead(1, EventLeadUnit.Hours)))).Succeeded);
+        Assert.True((await ChangeAsync(id, Input(minimum: 3, lead: new EventLead(1, TimeUnit.Hours)))).Succeeded);
         Assert.True((await ChangeAsync(id, Input(minimum: null))).Succeeded);
     }
 
@@ -231,7 +232,7 @@ public sealed class EventServiceMinimumTests : BookingTestBase
         Assert.Equal(EventStatus.Scheduled, (await EventAsync(id)).Status);
 
         // A new deadline is checked again.
-        Assert.True((await ChangeAsync(id, Input(lead: new EventLead(1, EventLeadUnit.Hours)))).Succeeded);
+        Assert.True((await ChangeAsync(id, Input(lead: new EventLead(1, TimeUnit.Hours)))).Succeeded);
         Assert.Null((await EventAsync(id)).MinimumCheckedAt);
         F.Time.SetLocal(At(Friday, "13:00"));
         Assert.Equal(1, await _events.CancelBelowMinimumAsync());

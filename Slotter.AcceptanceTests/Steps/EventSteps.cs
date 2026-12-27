@@ -1,3 +1,4 @@
+using Slotter.Time;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Reqnroll;
@@ -461,7 +462,7 @@ public sealed class EventSteps(SlotterDriver driver)
     public async Task CancelledAutomatically()
     {
         _eventId = await driver.CreateEventAsync(new EventInput("Workshop", null, driver.Day(4, 14), driver.Day(4, 16), 10, null,
-            await driver.AdminIdAsync(), [], new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, EventLeadUnit.Days))));
+            await driver.AdminIdAsync(), [], new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, TimeUnit.Days))));
         driver.Server.SetLocal(driver.Day(2, 14));
         Assert.Equal(1, await driver.WithAsync<EventService, int>(s => s.CancelBelowMinimumAsync()));
     }

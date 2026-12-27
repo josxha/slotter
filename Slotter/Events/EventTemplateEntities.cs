@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookables;
 using Slotter.Bookings;
 
@@ -47,7 +48,7 @@ public class EventTemplate : Localization.ITranslatable
 
     public int? MinimumLeadAmount { get; set; }
 
-    public EventLeadUnit? MinimumLeadUnit { get; set; }
+    public TimeUnit? MinimumLeadUnit { get; set; }
 
     public EventLead? MinimumLead => MinimumLeadAmount is { } amount && MinimumLeadUnit is { } unit ? new EventLead(amount, unit) : null;
 }

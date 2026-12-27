@@ -1,3 +1,4 @@
+using Slotter.Time;
 using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Identity;
@@ -166,12 +167,12 @@ public sealed class EventEditPageTests : PageTestContext
         await ChooseAsync(page, "All signed-in users can register");
         await FillAsync(page, "Minimum participants", "4");
         await FillAsync(page, "Deadline before the start", "2");
-        await SelectAsync(page, "Unit", "Hours");
+        await SelectAsync(page, "Unit", "hours");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         var saved = (await FindAsync("3D printing workshop"))!;
-        Assert.Equal((4, new EventLead(2, EventLeadUnit.Hours)), (saved.MinimumParticipants, saved.MinimumLead));
+        Assert.Equal((4, new EventLead(2, TimeUnit.Hours)), (saved.MinimumParticipants, saved.MinimumLead));
 
         var edit = Render(saved.Id);
         Assert.Equal("4", Field(edit, "Minimum participants").GetAttribute("value"));

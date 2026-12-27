@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookables;
 using Slotter.Localization;
 
@@ -80,7 +81,7 @@ public class Event : ITranslatable
     /// <summary>Amount of the deadline before the start; set together with <see cref="MinimumParticipants"/>.</summary>
     public int? MinimumLeadAmount { get; set; }
 
-    public EventLeadUnit? MinimumLeadUnit { get; set; }
+    public TimeUnit? MinimumLeadUnit { get; set; }
 
     /// <summary>UTC when the minimum was found reached at the deadline; the event is not checked again.</summary>
     public DateTime? MinimumCheckedAt { get; set; }

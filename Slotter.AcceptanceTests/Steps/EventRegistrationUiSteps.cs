@@ -1,3 +1,4 @@
+using Slotter.Time;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
@@ -382,9 +383,11 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         // The deadline fields appear once the server has the minimum, which a numeric field sends when it loses the focus.
         await minimumField.PressAsync("Tab");
         await SlotterDriver.FillAsync(fields.GetByLabel(driver.Text("Event_Field_MinimumLead")), amount.ToString(CultureInfo.InvariantCulture));
-        await fields.Locator(".mud-select").Filter(new() { Has = page.GetByTestId("minimum-lead-unit") }).First.ClickAsync();
-        var key = Enum.GetNames<EventLeadUnit>().Single(u => driver.Text($"Event_LeadUnit_{u}").Equals(unit, StringComparison.OrdinalIgnoreCase));
-        await page.GetByRole(AriaRole.Option, new() { Name = driver.Text($"Event_LeadUnit_{key}"), Exact = true }).ClickAsync();
+        var unitSelect = fields.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Field_Unit"), Exact = true });
+        await unitSelect.ClickAsync();
+        var key = Enum.GetNames<TimeUnit>().Single(u => driver.Text($"TimeUnit_{u}").Equals(unit, StringComparison.OrdinalIgnoreCase));
+        await page.GetByRole(AriaRole.Option, new() { Name = driver.Text($"TimeUnit_{key}"), Exact = true }).ClickAsync();
+        await Expect(unitSelect).ToHaveValueAsync(driver.Text($"TimeUnit_{key}"));
         await page.GetByTestId("save").ClickAsync();
         await Expect(page.GetByText(driver.Text("Event_Saved"), new() { Exact = true })).ToBeVisibleAsync();
     }
@@ -408,7 +411,7 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
     [Given(@"^""([^""]+)"" on Friday (\d\d:\d\d) has minimum (\d+) and deadline (\d+) days$")]
     public async Task EventWithMinimum(string name, string time, int minimum, int days) =>
         await EventAsync(name, At(time, 4), registration: new EventRegistrationInput(true, MinimumParticipants: minimum,
-            MinimumLead: new EventLead(days, EventLeadUnit.Days)));
+            MinimumLead: new EventLead(days, TimeUnit.Days)));
 
     [When(@"^""(\w+)"" opens the event(?: on Monday)?$")]
     public async Task OpensEvent(string userName) => await OpenAsync(userName, $"/events/{_eventId}");
@@ -421,7 +424,7 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
     public async Task DeadlinePassed(string name, int registered)
     {
         await EventAsync(name, At("14:00", 4), registration: new EventRegistrationInput(true, MinimumParticipants: registered,
-            MinimumLead: new EventLead(2, EventLeadUnit.Days)));
+            MinimumLead: new EventLead(2, TimeUnit.Days)));
         for (var i = 1; i <= registered; i++)
         {
             await UserAsync($"user{i}");

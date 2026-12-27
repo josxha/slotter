@@ -42,7 +42,7 @@ public static class EventFormat
 
     /// <summary>"2 days", "1 hour", "30 minutes".</summary>
     public static string Lead(EventLead lead, IStringLocalizer localizer) =>
-        localizer[$"Event_Lead_{lead.Unit}{(lead.Amount == 1 ? "_One" : "")}", lead.Amount];
+        localizer[$"Duration_{lead.Unit}_{(lead.Amount == 1 ? "One" : "Other")}", lead.Amount];
 
     /// <summary>The cancellation reason in the current culture; the fixed text for an automatic cancellation.</summary>
     public static string? CancellationReason(string? reason, bool automatic, IStringLocalizer localizer) =>

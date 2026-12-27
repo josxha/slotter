@@ -6138,36 +6138,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Event_MinimumLeadHelp" xml:space="preserve">
     <value>The minimum is checked this long before the start</value>
   </data>
-  <data name="Event_Field_MinimumLeadUnit" xml:space="preserve">
-    <value>Unit</value>
-  </data>
-  <data name="Event_LeadUnit_Minutes" xml:space="preserve">
-    <value>Minutes</value>
-  </data>
-  <data name="Event_LeadUnit_Hours" xml:space="preserve">
-    <value>Hours</value>
-  </data>
-  <data name="Event_LeadUnit_Days" xml:space="preserve">
-    <value>Days</value>
-  </data>
-  <data name="Event_Lead_Minutes" xml:space="preserve">
-    <value>{0} minutes</value>
-  </data>
-  <data name="Event_Lead_Minutes_One" xml:space="preserve">
-    <value>{0} minute</value>
-  </data>
-  <data name="Event_Lead_Hours" xml:space="preserve">
-    <value>{0} hours</value>
-  </data>
-  <data name="Event_Lead_Hours_One" xml:space="preserve">
-    <value>{0} hour</value>
-  </data>
-  <data name="Event_Lead_Days" xml:space="preserve">
-    <value>{0} days</value>
-  </data>
-  <data name="Event_Lead_Days_One" xml:space="preserve">
-    <value>{0} day</value>
-  </data>
   <data name="Event_MinimumNotReached" xml:space="preserve">
     <value>Minimum number of participants not reached</value>
   </data>

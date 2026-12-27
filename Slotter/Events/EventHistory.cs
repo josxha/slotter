@@ -1,3 +1,4 @@
+using Slotter.Time;
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Slotter.Bookings;
@@ -106,7 +107,7 @@ public static class EventHistory
         return parts.Length == 4 && parts[0] + ":" == MinimumPrefix
             && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
             && int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
-            && Enum.TryParse<EventLeadUnit>(parts[3], out var unit)
+            && Enum.TryParse<TimeUnit>(parts[3], out var unit)
             ? (minimum, new EventLead(amount, unit))
             : null;
     }

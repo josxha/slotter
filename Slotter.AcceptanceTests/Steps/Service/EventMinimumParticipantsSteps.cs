@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
@@ -19,7 +20,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 public sealed class EventMinimumParticipantsSteps(SlotterDriver driver, ServiceSteps service)
 {
     private const string Workshop = "3D printing workshop";
-    private static readonly EventLead TwoDays = new(2, EventLeadUnit.Days);
+    private static readonly EventLead TwoDays = new(2, TimeUnit.Days);
     private int? _event;
     private EventResult? _result;
 
@@ -96,14 +97,14 @@ public sealed class EventMinimumParticipantsSteps(SlotterDriver driver, ServiceS
 
     [When(@"^an authorized user saves ""([^""]+)"" with registration on, (\d+) places, minimum (\d+) and deadline (\d+) days$")]
     public async Task SavesWithMinimum(string name, int places, int minimum, int days) =>
-        await SaveAsync(await InputAsync(minimum, new EventLead(days, EventLeadUnit.Days), places) with { Name = name });
+        await SaveAsync(await InputAsync(minimum, new EventLead(days, TimeUnit.Days), places) with { Name = name });
 
     [Then(@"^the event has minimum (\d+) and deadline (\d+) days before the start$")]
     public async Task HasMinimum(int minimum, int days)
     {
         Assert.True(_result!.Succeeded, string.Join(", ", _result.Problems.Select(p => p.Code)));
         var ev = await GetAsync(_event!.Value);
-        Assert.Equal((minimum, new EventLead(days, EventLeadUnit.Days)), (ev.MinimumParticipants, ev.MinimumLead));
+        Assert.Equal((minimum, new EventLead(days, TimeUnit.Days)), (ev.MinimumParticipants, ev.MinimumLead));
     }
 
     [When(@"^an event is saved with (\d+) places and minimum (\d+)$")]
@@ -142,7 +143,7 @@ public sealed class EventMinimumParticipantsSteps(SlotterDriver driver, ServiceS
 
     [When(@"^an event Tuesday (\d\d:\d\d) is saved with minimum (\d+) and deadline (\d+) days$")]
     public async Task SavedTuesday(string time, int minimum, int days) =>
-        await SaveAsync(await InputAsync(minimum, new EventLead(days, EventLeadUnit.Days), start: service.At(time, 1)));
+        await SaveAsync(await InputAsync(minimum, new EventLead(days, TimeUnit.Days), start: service.At(time, 1)));
 
     [Given(@"^an event with minimum (\d+) whose deadline has passed with (\d+) registered participants$")]
     public async Task DeadlinePassed(int minimum, int registered)
@@ -165,7 +166,7 @@ public sealed class EventMinimumParticipantsSteps(SlotterDriver driver, ServiceS
 
     [Given(@"^""([^""]+)"" uses ""([^""]+)"" with minimum (\d+), deadline (\d+) days and (\d+) registered participants$")]
     public async Task UsesWithMinimum(string name, string resource, int minimum, int days, int registered) =>
-        await ArrangeAsync(await InputAsync(minimum, new EventLead(days, EventLeadUnit.Days),
+        await ArrangeAsync(await InputAsync(minimum, new EventLead(days, TimeUnit.Days),
             resources: [new EventResourceInput(await ResourceAsync(resource), EventResourceMode.Use, null)]) with { Name = name }, registered);
 
     [Given(@"^""(\w+)"" is registered for ""([^""]+)"" with minimum (\d+) and (\d+) registered participants$")]

@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookables;
 using Slotter.Events;
 
@@ -26,13 +27,13 @@ public class EventHistoryTests
         var ev = new Event
         {
             RegistrationEnabled = true, RegistrationAccess = EventRegistrationAccess.AllUsers, MinimumParticipants = 4, MinimumLeadAmount = 2,
-            MinimumLeadUnit = EventLeadUnit.Days,
+            MinimumLeadUnit = TimeUnit.Days,
         };
 
         var lines = EventHistory.RegistrationLines(ev, null);
 
         Assert.Equal(["on", "all", "minimum:4:2:Days"], lines);
-        Assert.Equal((4, new EventLead(2, EventLeadUnit.Days)), EventHistory.ParseMinimumLine(lines[2]));
+        Assert.Equal((4, new EventLead(2, TimeUnit.Days)), EventHistory.ParseMinimumLine(lines[2]));
         Assert.Null(EventHistory.ParseMinimumLine("minimum:x:2:Days"));
         Assert.Null(EventHistory.ParseMinimumLine("role:minimum"));
     }

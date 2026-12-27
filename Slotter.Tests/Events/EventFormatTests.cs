@@ -1,3 +1,4 @@
+using Slotter.Time;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -35,11 +36,11 @@ public sealed class EventFormatTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1, EventLeadUnit.Days, "en", "1 day")]
-    [InlineData(2, EventLeadUnit.Days, "en", "2 days")]
-    [InlineData(1, EventLeadUnit.Hours, "de", "1 Stunde")]
-    [InlineData(30, EventLeadUnit.Minutes, "de", "30 Minuten")]
-    public void Lead(int amount, EventLeadUnit unit, string culture, string expected)
+    [InlineData(1, TimeUnit.Days, "en", "1 day")]
+    [InlineData(2, TimeUnit.Days, "en", "2 days")]
+    [InlineData(1, TimeUnit.Hours, "de", "1 Stunde")]
+    [InlineData(30, TimeUnit.Minutes, "de", "30 Minuten")]
+    public void Lead(int amount, TimeUnit unit, string culture, string expected)
     {
         var ui = CultureInfo.CurrentUICulture;
         try

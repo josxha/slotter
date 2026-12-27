@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookings;
 using Slotter.Components.Shared;
 using Slotter.Events;
@@ -44,7 +45,7 @@ public sealed class EventFormModel
     /// <summary>Amount of the deadline before the start.</summary>
     public int? MinimumLeadAmount { get; set; }
 
-    public EventLeadUnit MinimumLeadUnit { get; set; } = EventLeadUnit.Days;
+    public TimeUnit MinimumLeadUnit { get; set; } = TimeUnit.Days;
 
     /// <summary>Budget of the event; templates have none.</summary>
     public int? BudgetId { get; set; }
@@ -98,7 +99,7 @@ public sealed class EventFormModel
     {
         MinimumParticipants = minimum;
         MinimumLeadAmount = lead?.Amount;
-        MinimumLeadUnit = lead?.Unit ?? EventLeadUnit.Days;
+        MinimumLeadUnit = lead?.Unit ?? TimeUnit.Days;
     }
 
     private static EventFormModel From(string name, string? description, IReadOnlyDictionary<string, ContentTranslation> translations, int? places, decimal? fee, BookingPerson? responsible,

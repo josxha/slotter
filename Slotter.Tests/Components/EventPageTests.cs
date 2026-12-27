@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Bunit;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
@@ -217,7 +218,7 @@ public sealed class EventPageTests : PageTestContext
     {
         var start = Monday.AddDays(4).AddHours(14);
         var input = new EventInput("3D printing workshop", null, start, start.AddHours(2), 8, null, _admin.Id, [],
-            new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, EventLeadUnit.Days)));
+            new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, TimeUnit.Days)));
         var id = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(User, null, null, input, null))).Id!.Value;
 
         var page = Render(id);

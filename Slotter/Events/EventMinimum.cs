@@ -1,24 +1,13 @@
+using Slotter.Time;
+
 namespace Slotter.Events;
 
-/// <summary>Unit of the deadline of a minimum number of participants.</summary>
-public enum EventLeadUnit
-{
-    Minutes,
-    Hours,
-    Days,
-}
-
 /// <summary>Deadline of a minimum number of participants: <see cref="Amount"/> <see cref="Unit"/>s before the start.</summary>
-public sealed record EventLead(int Amount, EventLeadUnit Unit)
+public sealed record EventLead(int Amount, TimeUnit Unit)
 {
     public const int MaxAmount = 999;
 
-    public TimeSpan Duration => Unit switch
-    {
-        EventLeadUnit.Days => TimeSpan.FromDays(Amount),
-        EventLeadUnit.Hours => TimeSpan.FromHours(Amount),
-        _ => TimeSpan.FromMinutes(Amount),
-    };
+    public TimeSpan Duration => TimeSpan.FromMinutes(TimeUnits.ToMinutes(Amount, Unit));
 }
 
 /// <summary>Rules of the minimum number of participants (spec event-minimum-participants); free of EF Core and UI.</summary>
@@ -37,7 +26,7 @@ public static class EventMinimum
     /// The deadline in UTC. Days count on the wall clock (2 days before Friday 14:00 is Wednesday 14:00 also across a daylight saving
     /// switch); minutes and hours count real time.
     /// </summary>
-    public static DateTime DeadlineUtc(DateTime start, EventLead lead, TimeZoneInfo zone) => lead.Unit == EventLeadUnit.Days
+    public static DateTime DeadlineUtc(DateTime start, EventLead lead, TimeZoneInfo zone) => lead.Unit == TimeUnit.Days
         ? ToUtc(start.AddDays(-lead.Amount), zone)
         : ToUtc(start, zone) - lead.Duration;
 

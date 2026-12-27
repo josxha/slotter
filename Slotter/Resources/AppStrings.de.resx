@@ -6138,36 +6138,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Event_MinimumLeadHelp" xml:space="preserve">
     <value>So lange vor dem Start wird die Mindestanzahl geprüft</value>
   </data>
-  <data name="Event_Field_MinimumLeadUnit" xml:space="preserve">
-    <value>Einheit</value>
-  </data>
-  <data name="Event_LeadUnit_Minutes" xml:space="preserve">
-    <value>Minuten</value>
-  </data>
-  <data name="Event_LeadUnit_Hours" xml:space="preserve">
-    <value>Stunden</value>
-  </data>
-  <data name="Event_LeadUnit_Days" xml:space="preserve">
-    <value>Tage</value>
-  </data>
-  <data name="Event_Lead_Minutes" xml:space="preserve">
-    <value>{0} Minuten</value>
-  </data>
-  <data name="Event_Lead_Minutes_One" xml:space="preserve">
-    <value>{0} Minute</value>
-  </data>
-  <data name="Event_Lead_Hours" xml:space="preserve">
-    <value>{0} Stunden</value>
-  </data>
-  <data name="Event_Lead_Hours_One" xml:space="preserve">
-    <value>{0} Stunde</value>
-  </data>
-  <data name="Event_Lead_Days" xml:space="preserve">
-    <value>{0} Tage</value>
-  </data>
-  <data name="Event_Lead_Days_One" xml:space="preserve">
-    <value>{0} Tag</value>
-  </data>
   <data name="Event_MinimumNotReached" xml:space="preserve">
     <value>Mindestanzahl an Teilnehmenden nicht erreicht</value>
   </data>
