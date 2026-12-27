@@ -20,4 +20,4 @@ The selection marks languages with missing translations, and in such a language 
 
 ## Rules
 
-[Content translations spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-content-translations/specs/content-translations/spec.md), [content translations UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-content-translations/specs/content-translations-ui/spec.md).
+[Content translations spec](https://github.com/josxha/slotter/blob/main/openspec/specs/content-translations/spec.md), [content translations UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/content-translations-ui/spec.md).
