@@ -5897,4 +5897,25 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Backups_Section_Projects" xml:space="preserve">
     <value>Projekte</value>
   </data>
+  <data name="Project_Charge_Income" xml:space="preserve">
+    <value>Einnahme</value>
+  </data>
+  <data name="Project_Charge_Event" xml:space="preserve">
+    <value>Veranstaltung {0}</value>
+  </data>
+  <data name="Project_Income" xml:space="preserve">
+    <value>Einnahmen</value>
+  </data>
+  <data name="Event_Field_Project" xml:space="preserve">
+    <value>Projekt</value>
+  </data>
+  <data name="Event_Field_ProjectHelp" xml:space="preserve">
+    <value>Ressourcenbuchungen der Veranstaltung gehen zum regulären Preis aufs Projekt; bezahlte Gebühren fließen in sein Budget.</value>
+  </data>
+  <data name="Event_Project_None" xml:space="preserve">
+    <value>Keins</value>
+  </data>
+  <data name="Event_Problem_Project" xml:space="preserve">
+    <value>Das Projekt kann die Veranstaltung nicht übernehmen.</value>
+  </data>
 </root>

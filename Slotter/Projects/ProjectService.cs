@@ -105,11 +105,18 @@ public enum ProjectChargeState
 
     /// <summary>The booking or registration was cancelled or the waiting-list entry ended: the amount no longer counts.</summary>
     Released,
+
+    /// <summary>A paid fee of an event on the project; adds to the budget.</summary>
+    Income,
 }
 
 /// <summary>A charged booking or registration on the project page.</summary>
 public sealed record ProjectChargeItem(DateTime Start, BookingPerson? User, int? BookingId, int? EventId, string Name, string? Purpose,
-    decimal Amount, ProjectChargeState State);
+    decimal Amount, ProjectChargeState State)
+{
+    /// <summary>For a booking of an event: the event's name, shown instead of a user.</summary>
+    public string? EventName { get; init; }
+}
 
 /// <param name="From">First day of the start, inclusive.</param>
 /// <param name="To">Last day of the start, inclusive.</param>
@@ -249,9 +256,21 @@ public sealed class ProjectService(
 
         var bookingList = await bookings.ToListAsync(ct);
         var registrationList = await registrations.ToListAsync(ct);
-        var people = await PeopleAsync(db, bookingList.Select(b => b.UserId).Concat(registrationList.Select(r => r.UserId)), ct);
+        var income = access == ProjectAccess.Member
+            ? []
+            : (await ProjectCharges.IncomeRegistrationsAsync(db, [id], ct)).Select(x => x.Registration)
+                .Where(r => (filter.UserId is null || r.UserId == filter.UserId) && (from is null || r.Event!.Start >= from) && (to is null || r.Event!.Start < to))
+                .ToList();
+        var eventIds = bookingList.Select(b => b.EventId).OfType<int>().Distinct().ToList();
+        var eventNames = await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+        var people = await PeopleAsync(db, bookingList.Select(b => b.UserId).Concat(registrationList.Select(r => r.UserId)).Concat(income.Select(r => r.UserId)), ct);
         var items = bookingList.Select(b => new ProjectChargeItem(b.Start, b.UserId is { } u ? people.GetValueOrDefault(u) : null, b.Id, null,
-                b.ResourceName, b.ProjectPurpose, b.Total, b.IsCancelled ? ProjectChargeState.Released : ProjectChargeState.Charged))
+                b.ResourceName, b.ProjectPurpose, b.Total, b.IsCancelled ? ProjectChargeState.Released : ProjectChargeState.Charged)
+                {
+                    EventName = b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
+                })
+            .Concat(income.Select(r => new ProjectChargeItem(r.Event!.Start, r.UserId is { } u ? people.GetValueOrDefault(u) : null, null, r.EventId,
+                r.Event.Name, null, r.Fee ?? 0m, ProjectChargeState.Income)))
             .Concat(registrationList.Select(r => new ProjectChargeItem(r.Event!.Start, r.UserId is { } u ? people.GetValueOrDefault(u) : null,
                 null, r.EventId, r.Event.Name, r.ProjectPurpose, r.Fee ?? 0m, r.Status switch
                 {
@@ -402,7 +421,7 @@ public sealed class ProjectService(
             }
 
             if (await db.Bookings.AnyAsync(b => b.ProjectId == id, ct) || await db.EventRegistrations.AnyAsync(r => r.ProjectId == id, ct)
-                || await db.Payments.AnyAsync(p => p.ProjectId == id, ct))
+                || await db.Payments.AnyAsync(p => p.ProjectId == id, ct) || await db.Events.AnyAsync(e => e.ProjectId == id, ct))
             {
                 return ProjectResult.Fail(ProjectProblemCode.HasCharges);
             }

@@ -5897,4 +5897,25 @@ the organizers removed you from the waiting list for this event.
   <data name="Backups_Section_Projects" xml:space="preserve">
     <value>Projects</value>
   </data>
+  <data name="Project_Charge_Income" xml:space="preserve">
+    <value>income</value>
+  </data>
+  <data name="Project_Charge_Event" xml:space="preserve">
+    <value>Event {0}</value>
+  </data>
+  <data name="Project_Income" xml:space="preserve">
+    <value>Income</value>
+  </data>
+  <data name="Event_Field_Project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Event_Field_ProjectHelp" xml:space="preserve">
+    <value>Resource bookings of the event are charged to the project at their regular price; paid fees flow into its budget.</value>
+  </data>
+  <data name="Event_Project_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Event_Problem_Project" xml:space="preserve">
+    <value>The project cannot take the event.</value>
+  </data>
 </root>

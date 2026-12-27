@@ -9,6 +9,7 @@
 @inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject LocalClock Clock
+@inject IOptions<AppOptions> App
 
 <AppPageTitle Title="@Title"/>
 
@@ -56,6 +57,18 @@ else if (loaded)
                 </MudStack>
             </Period>
         </EventFormFields>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudSelect T="int?" Value="model.ProjectId" ValueChanged="v => model.ProjectId = v" Label="@L["Event_Field_Project"]"
+                       HelperText="@L["Event_Field_ProjectHelp"]" Disabled="Locked" OnOpen="LoadProjectsAsync" ToStringFunc="ProjectText"
+                       Error="@HasError(EventFields.Project)" ErrorText="@ErrorText(EventFields.Project)" data-testid="event-project">
+                <MudSelectItem T="int?" Value="null">@L["Event_Project_None"]</MudSelectItem>
+                @foreach (var project in projects)
+                {
+                    <MudSelectItem T="int?" Value="project.Id">@ProjectText(project.Id)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudPaper>
 
         @foreach (var message in Messages(EventFields.General))
         {
@@ -225,6 +238,7 @@ else if (loaded)
             (endDate, endTime) = (end.Date, end.TimeOfDay);
         }
 
+        await LoadProjectsAsync();
         loaded = true;
     }
 
@@ -234,6 +248,23 @@ else if (loaded)
         (startDate, startTime) = (ev.Start.Date, ev.Start.TimeOfDay);
         (endDate, endTime) = (ev.End.Date, ev.End.TimeOfDay);
     }
+
+    private List<PaymentProject> projects = [];
+
+    /// <summary>Projects of the responsible user for the chosen start; reloaded when the list opens, as both can change.</summary>
+    private async Task LoadProjectsAsync()
+    {
+        projects = await Service.GetProjectChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? DateTime.Today, Id);
+        if (model.ProjectId is { } chosen && projects.All(p => p.Id != chosen) && current?.ProjectId == chosen && current.ProjectName is { } name)
+        {
+            projects.Add(new PaymentProject(chosen, name, 0m, true));
+        }
+    }
+
+    private string ProjectText(int? projectId) =>
+        projectId is null ? L["Event_Project_None"]
+        : projects.FirstOrDefault(p => p.Id == projectId) is { } p ? L["Payment_ProjectRemaining", p.Name, CurrencyFormat.Format(p.Remaining, App.Value.Currency)]
+        : current?.ProjectId == projectId ? current.ProjectName ?? "" : "";
 
     private string BackHref => Id is { } id ? ReturnLink.With($"events/{id}", ReturnUrl) : "events?tab=manage";
 
@@ -246,7 +277,7 @@ else if (loaded)
         var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
         var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
         return new EventInput(model.Name, model.Description, start, end, model.Places, model.Fee, model.Responsible?.Id, model.ResourceInputs(),
-            model.RegistrationInput());
+            model.RegistrationInput(), model.ProjectId);
     }
 
     private async Task SaveAsync()

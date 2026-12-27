@@ -44,6 +44,9 @@ public class Event
     /// <summary>Fee per participant in <c>App:Currency</c>; null = free. Charged by registration, not by this feature.</summary>
     public decimal? Fee { get; set; }
 
+    /// <summary>Project the event's bookings are charged to and its paid fees flow into (spec projects, "Events on a project").</summary>
+    public int? ProjectId { get; set; }
+
     /// <summary>Null after that account was deleted.</summary>
     public string? ResponsibleUserId { get; set; }
 

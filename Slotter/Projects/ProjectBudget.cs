@@ -11,9 +11,10 @@ public enum ProjectChargeProblem
 }
 
 /// <summary>The budget figures of a project. <see cref="Used"/>: charges; <see cref="Reserved"/>: waiting-list reservations.</summary>
-public sealed record ProjectBalance(decimal Budget, decimal Used, decimal Reserved)
+/// <param name="Income">Paid fees of registered participants of events on the project.</param>
+public sealed record ProjectBalance(decimal Budget, decimal Used, decimal Reserved, decimal Income = 0m)
 {
-    public decimal Remaining => Budget - Used - Reserved;
+    public decimal Remaining => Budget + Income - Used - Reserved;
 }
 
 /// <summary>Rules for charging a project (see spec projects). Free of EF Core so they can be unit-tested.</summary>

@@ -412,6 +412,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.ProjectPurpose).HasMaxLength(Slotter.Projects.Project.PurposeMaxLength);
             e.HasIndex(b => b.ProjectId);
         });
+        builder.Entity<Event>(e =>
+        {
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.ProjectId);
+        });
         builder.Entity<EventRegistration>(e =>
         {
             e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.Restrict);

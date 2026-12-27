@@ -20,6 +20,12 @@ public partial class AddProjects : Migration
 
         migrationBuilder.AddColumn<int>(
             name: "ProjectId",
+            table: "Events",
+            type: "integer",
+            nullable: true);
+
+        migrationBuilder.AddColumn<int>(
+            name: "ProjectId",
             table: "EventRegistrations",
             type: "integer",
             nullable: true);
@@ -141,6 +147,11 @@ public partial class AddProjects : Migration
             column: "ProjectId");
 
         migrationBuilder.CreateIndex(
+            name: "IX_Events_ProjectId",
+            table: "Events",
+            column: "ProjectId");
+
+        migrationBuilder.CreateIndex(
             name: "IX_EventRegistrations_ProjectId",
             table: "EventRegistrations",
             column: "ProjectId");
@@ -192,6 +203,14 @@ public partial class AddProjects : Migration
             onDelete: ReferentialAction.Restrict);
 
         migrationBuilder.AddForeignKey(
+            name: "FK_Events_Projects_ProjectId",
+            table: "Events",
+            column: "ProjectId",
+            principalTable: "Projects",
+            principalColumn: "Id",
+            onDelete: ReferentialAction.Restrict);
+
+        migrationBuilder.AddForeignKey(
             name: "FK_Payments_Projects_ProjectId",
             table: "Payments",
             column: "ProjectId",
@@ -212,6 +231,10 @@ public partial class AddProjects : Migration
             table: "EventRegistrations");
 
         migrationBuilder.DropForeignKey(
+            name: "FK_Events_Projects_ProjectId",
+            table: "Events");
+
+        migrationBuilder.DropForeignKey(
             name: "FK_Payments_Projects_ProjectId",
             table: "Payments");
 
@@ -229,6 +252,10 @@ public partial class AddProjects : Migration
             table: "Payments");
 
         migrationBuilder.DropIndex(
+            name: "IX_Events_ProjectId",
+            table: "Events");
+
+        migrationBuilder.DropIndex(
             name: "IX_EventRegistrations_ProjectId",
             table: "EventRegistrations");
 
@@ -239,6 +266,10 @@ public partial class AddProjects : Migration
         migrationBuilder.DropColumn(
             name: "ProjectId",
             table: "Payments");
+
+        migrationBuilder.DropColumn(
+            name: "ProjectId",
+            table: "Events");
 
         migrationBuilder.DropColumn(
             name: "ProjectId",

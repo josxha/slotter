@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227142207_AddProjects")]
+[Migration("20261227142914_AddProjects")]
 partial class AddProjects
 {
     /// <inheritdoc />
@@ -1290,6 +1290,9 @@ partial class AddProjects
                 b.Property<int?>("Places")
                     .HasColumnType("integer");
 
+                b.Property<int?>("ProjectId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("RegistrationAccess")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -1314,6 +1317,8 @@ partial class AddProjects
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CreatedById");
+
+                b.HasIndex("ProjectId");
 
                 b.HasIndex("ResponsibleUserId");
 
@@ -2286,6 +2291,11 @@ partial class AddProjects
                     .WithMany()
                     .HasForeignKey("CreatedById")
                     .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()

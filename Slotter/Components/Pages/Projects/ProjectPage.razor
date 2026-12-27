@@ -54,6 +54,10 @@ else
                 <tr><th>@L["Project_Field_Budget"]</th><td data-testid="budget">@Money(details.Balance.Budget)</td></tr>
                 <tr><th>@L["Project_Used"]</th><td data-testid="used">@Money(details.Balance.Used)</td></tr>
                 <tr><th>@L["Project_Reserved"]</th><td data-testid="reserved">@Money(details.Balance.Reserved)</td></tr>
+                @if (details.Balance.Income != 0)
+                {
+                    <tr><th>@L["Project_Income"]</th><td data-testid="income">@Money(details.Balance.Income)</td></tr>
+                }
                 <tr><th>@L["Project_Remaining"]</th><td data-testid="remaining">@Money(details.Balance.Remaining)</td></tr>
                 <tr><th>@L["Project_Field_MayOverdraw"]</th><td data-testid="may-overdraw">@(p.MayOverdraw ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
                 @if (details.Access != ProjectAccess.Member)
@@ -103,7 +107,7 @@ else
                     </HeaderContent>
                     <RowTemplate>
                         <MudTd DataLabel="@L["Project_Charge_Start"]">@context.Start.ToString("g")</MudTd>
-                        <MudTd DataLabel="@L["Project_Charge_User"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+                        <MudTd DataLabel="@L["Project_Charge_User"]">@(context.EventName is { } eventName ? L["Project_Charge_Event", eventName] : context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
                         <MudTd DataLabel="@L["Project_Charge_Item"]">
                             <MudLink Href="@(context.BookingId is { } b ? $"bookings/{b}" : $"events/{context.EventId}")">@context.Name</MudLink>
                             @if (context.State != ProjectChargeState.Charged)

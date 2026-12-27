@@ -106,6 +106,13 @@ else
                         <th>@L["Event_Field_Resources"]</th>
                         <td>@EventFormat.Resources(summary.Resources, L)</td>
                     </tr>
+                    @if (summary.ProjectName is { } projectName)
+                    {
+                        <tr data-testid="event-project">
+                            <th>@L["Event_Field_Project"]</th>
+                            <td><MudLink Href="@($"projects/{summary.ProjectId}")">@projectName</MudLink></td>
+                        </tr>
+                    }
                 }
                 @if (eventBookings.Count > 0)
                 {

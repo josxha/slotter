@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227142207_AddProjects";
+    public override string LastMigrationId => "20261227142914_AddProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1292,6 +1292,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("Places")
                     .HasColumnType("integer");
 
+                b.Property<int?>("ProjectId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("RegistrationAccess")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -1316,6 +1319,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CreatedById");
+
+                b.HasIndex("ProjectId");
 
                 b.HasIndex("ResponsibleUserId");
 
@@ -2288,6 +2293,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("CreatedById")
                     .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()

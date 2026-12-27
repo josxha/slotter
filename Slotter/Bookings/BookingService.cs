@@ -450,7 +450,7 @@ public sealed partial class BookingService(
     /// emailed. Returns the active bookings; the caller saves and commits.
     /// </summary>
     internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string actorId,
-        DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct)
+        DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct, int? projectId = null)
     {
         var existing = await db.Bookings
             .Include(b => b.Values)
@@ -522,7 +522,42 @@ public sealed partial class BookingService(
         }
 
         active.AddRange(added);
+        await ChargeEventBookingsAsync(db, active, projectId, actorId, ct);
         return active;
+    }
+
+    /// <summary>
+    /// Prices and charges the active bookings of an event (spec projects, "Charged bookings of events"): with a project the regular price of
+    /// the resource without options and a paid payment via the project; without one price 0, and a not-paid entry where a charge ends.
+    /// </summary>
+    private async Task ChargeEventBookingsAsync(ApplicationDbContext db, List<Booking> active, int? projectId, string actorId, CancellationToken ct)
+    {
+        var resourceIds = active.Select(b => b.ResourceId).Distinct().ToList();
+        var rates = projectId is null
+            ? new Dictionary<int, PriceRates>()
+            : await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id))
+                .ToDictionaryAsync(r => r.Id, r => PriceCalculator.Rates(r, []), ct);
+        foreach (var booking in active)
+        {
+            var rate = rates.GetValueOrDefault(booking.ResourceId);
+            (booking.PricePerHour, booking.PricePerDay) = projectId is null ? (0m, 0m) : (rate.PerHour, rate.PerDay);
+            if (booking.ProjectId == projectId)
+            {
+                continue;
+            }
+
+            var charged = projectId is not null && booking.Total > 0;
+            if (charged || booking.ProjectId is not null)
+            {
+                db.Payments.Add(new Payment
+                {
+                    BookingId = booking.Id, Status = charged ? PaymentStatus.Paid : PaymentStatus.NotPaid, At = clock.UtcNow, ById = actorId,
+                    ProjectId = charged ? projectId : null,
+                });
+            }
+
+            booking.ProjectId = charged ? projectId : null;
+        }
     }
 
     /// <summary>Records and emails the cancellations of <see cref="CancelForBlockedTimeAsync"/> after the commit.</summary>
