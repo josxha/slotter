@@ -17,6 +17,7 @@ Slotter describes what can be booked, when, and by whom, with a few concepts. Th
 | [Blocks](blocks.md) | Periods in which resources cannot be booked. | "Table saw" blocked for maintenance on Wednesday morning. |
 | [Events](events.md) | Introductions and workshops that use some resources and block others; users register for them or join a waiting list. | "Laser cutter introduction" with 5 places; participants get the role "Laser cutter" on completion. |
 | [Announcements](announcements.md) | Short notes on the home page. | "Resin sold out" for members until Friday. |
+| [Wiki](wiki.md) | Instructions and rules as pages, shown on the booking page of their resources. | "Laser cutter safety" for members, linked to "Laser cutter 60 W". |
 
 More pages:
 
@@ -48,6 +49,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | [Users](users.md) | Manage users |
 | [Roles](roles.md) | Manage roles |
 | [Announcements](announcements.md) | Manage announcements |
+| [Wiki](wiki.md) | None to read pages for everyone, signed-in users or your roles; "Manage wiki" to write |
 | [Email templates](email-templates.md) | Manage email templates |
 | [Event log](event-log.md) | View event log |
 | [Data cleanup](data-cleanup.md) | Clean up data |

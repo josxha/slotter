@@ -104,6 +104,14 @@ hide:
 
     [Announcements](features/announcements.md)
 
+-   **Wiki**
+
+    ---
+
+    Keep instructions and rules as pages; the booking page links those of the chosen resource.
+
+    [Wiki](features/wiki.md)
+
 -   **Translations**
 
     ---

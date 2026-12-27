@@ -18,13 +18,14 @@ Slotter shows a legal notice, privacy policy and terms of use when they are conf
 | Budgets | Name, description, owner, members, creator, budget, period; purpose of each charged booking or registration; change history with acting users and old and new values | Charging bookings and registrations to a budget | Deleted by a user with "Manage budgets" (only without charges); deleted accounts are removed as owner, member, creator and from the history |
 | Blocks | Reason, creator | Planning resource availability | Data cleanup |
 | Announcements | Title and text, audience, number of email recipients; no recipient list | Informing users | Deleted by an administrator |
+| Wiki pages | Title and content, audience; each version with its author and time | Instructions and rules for users | Deleted by a user with "Manage wiki" with all versions; deleted accounts are removed as author |
 | Event log | Time, acting user (id and name), affected record and its name, details such as changed fields, entered user name of failed sign-ins, sign-in method and reason, request id | Traceability of changes and sign-ins, security | `EventLog:RetentionDays` (default 90 days) or data cleanup; names of deleted accounts are removed |
 | Technical log | Errors and warnings, partly with user names or ids (see [Configuration → Technical log](configuration.md#technical-log)); Slotter writes no IP addresses to it | Operation, troubleshooting | 30 daily files, at most 100 MB each |
 | Statistics export | CSV file with the counted bookings of a period: resource, times, price, payment status, option, booking attribute and booking field values (select and checkbox) and the values of user attributes enabled for statistics (`Statistics`); no names, email addresses or notes. Created on request by users with "View statistics"; Slotter stores no copy | Evaluating resource use | Kept by whoever downloaded it |
 | Backups | Copies of the database tables above, without the technical log | Recovery | The schedule's retention or manual deletion ([Backups](backups.md)) |
 | Emails | Recipient address and name, content such as booking or event details and announcements | Confirmations, reminders, account emails | Slotter keeps no copy; the mail server keeps them according to its own rules |
 
-Free-text fields (notes, answers, reasons, announcements) contain whatever users enter.
+Free-text fields (notes, answers, reasons, announcements, wiki pages) contain whatever users enter.
 
 ## Cookies
 

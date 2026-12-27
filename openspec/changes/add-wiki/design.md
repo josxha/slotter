@@ -20,7 +20,7 @@
 ## Decisions
 
 ### Editor and storage: Radzen HTML editor, sanitized HTML
-Pages are edited with `RadzenHtmlEditor` and stored as sanitized HTML. The toolbar shows undo, redo, format block, bold, italic, underline, strikethrough, lists, link, unlink, remove format, table tools and source. The shared parts of `EmailBodyEditor` (loading the script and stylesheet, labels, focus handling) move into a reusable `FormattedTextEditor`; the email editor keeps its placeholder insertion on top.
+Pages are edited with `RadzenHtmlEditor` and stored as sanitized HTML. The toolbar shows undo, redo, format block, bold, italic, underline, strikethrough, lists, link, unlink, remove format, table tools and source. A separate `WikiContentEditor` wraps the editor with the wiki toolbar and reuses the editor texts of `EmailBodyEditor`; the email editor stays unchanged, since its focus handling exists only for placeholder insertion.
 
 Alternatives:
 - Markdown with an EasyMDE wrapper (PSC.Blazor.Components.MarkdownEditor, maintained) and Markdig: readable diffs and portable files, but a second editor dependency next to Radzen, and editors would have to learn the syntax, which decision 052 already rejected for email templates.
@@ -33,7 +33,7 @@ A `WikiHtml` sanitizer shares the configuration pattern of `EmailHtml`: allowlis
 ### Data model
 - `WikiPage`: Id, Title, Address (unique), ParentId (nullable, restrict delete), Audience, Content, PlainText, Version (concurrency token, incremented per save), UpdatedAt.
 - `WikiPageRole` (page, role; cascade on role delete), `WikiPageResource` (page, resource; cascade both ways).
-- `WikiPageVersion`: Id, PageId (cascade), Number, Title, Content, AuthorId (nullable, set null on account deletion via `IUserDeletionParticipant`), AuthorName, CreatedAt. The author name is shown; on account deletion it becomes "deleted user".
+- `WikiPageVersion`: Id, PageId (cascade), Number, Title, Content, AuthorId (nullable, foreign key to the account with `ON DELETE SET NULL`), CreatedAt. The history shows the author's current name; after the account is deleted it shows "deleted user". No `IUserDeletionParticipant` is needed.
 - Title uniqueness ignoring case through a unique index on `lower(title)`.
 
 ### Readability
@@ -49,7 +49,7 @@ The form keeps the page's `Version`; saving with a different stored value fails 
 Editors paste or type paths such as `/wiki/laser-cutter` in the link dialog. The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.
 
 ### Export
-- Markdown: ReverseMarkdown (MIT, maintained) converts the sanitized HTML with GitHub-flavoured tables; `u` tags are unwrapped. Wiki links (`/wiki/<address>`) are rewritten before conversion: to `<address>.md` inside the ZIP when the page is exported, else to `App:PublicUrl` + path. Files are served by minimal API endpoints (`/wiki/{address}/export.md`, `/wiki/export.zip`) that apply the same read check as the pages. The ZIP is flat (addresses are unique), with `index.md` as tree.
+- Markdown: ReverseMarkdown (MIT, maintained) converts the sanitized HTML with GitHub-flavoured tables; `u` tags are unwrapped. Wiki links (`/wiki/<address>`) are rewritten before conversion: to `<address>.md` inside the ZIP when the page is exported, else to `App:PublicUrl` + path; without `App:PublicUrl` the path stays as it is. Files are served by minimal API endpoints (`/wiki/{address}/export.md`, `/wiki/export.zip`) that apply the same read check as the pages. The ZIP is flat (addresses are unique), with `index.md` as tree.
 - PDF: a print stylesheet hides navigation and actions; "Print" calls `window.print()`. Browsers save PDFs from the print dialog.
 
 Alternatives for PDF: QuestPDF (Community licence is not an open source licence and limited by company revenue), headless Chromium on the server (large image, extra process). Hand-written HTML-to-Markdown conversion with AngleSharp: possible for the small allowlist, but tables and nested lists make it error-prone.
