@@ -99,17 +99,18 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Running_event_keeps_its_start_when_the_end_is_moved_before_it()
+    public async Task Stored_event_shows_a_fixed_period()
     {
         Clock.SetLocal(Monday.AddHours(12));
         var id = await EventAsync("Laser introduction", Monday.AddHours(13), Monday.AddHours(15));
-        Clock.SetLocal(Monday.AddHours(14));
         var page = Render(id);
 
-        await FillAsync(page, "End time", "12:00");
+        foreach (var label in new[] { "Start date", "Start time", "End date", "End time" })
+        {
+            Assert.True(Field(page, label).HasAttribute("readonly"), label);
+        }
 
-        Assert.Equal("13:00", Field(page, "Start time").GetAttribute("value"));
-        Assert.Equal("12:00", Field(page, "End time").GetAttribute("value"));
+        Assert.False(Field(Render(), "Start date").HasAttribute("readonly"));
     }
 
     [Fact]

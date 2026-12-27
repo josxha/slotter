@@ -3139,6 +3139,9 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Field_Instances" xml:space="preserve">
     <value>Instanzen</value>
   </data>
+  <data name="Event_Problem_PeriodFixed" xml:space="preserve">
+    <value>Der Termin einer Veranstaltung kann nach dem Anlegen nicht geändert werden.</value>
+  </data>
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>Der Beginn darf nicht in der Vergangenheit liegen.</value>
   </data>
@@ -3229,9 +3232,6 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
   <data name="Event_Problem_RegistrationsExist" xml:space="preserve">
     <value>Die Anmeldung kann nicht ausgeschaltet werden, solange Teilnehmende angemeldet sind.</value>
   </data>
-  <data name="Registration_Field_OldPeriod" xml:space="preserve">
-    <value>Bisheriger Zeitraum</value>
-  </data>
   <data name="Registration_Field_Participant" xml:space="preserve">
     <value>Teilnehmende Person</value>
   </data>
@@ -3301,19 +3301,6 @@ eine Veranstaltung, für die du angemeldet warst, wurde abgesagt. Deine Anmeldun
 {Details}</value>
   </data>
   <data name="Email_EventRegistrationEventCancelled_Action" xml:space="preserve">
-    <value>Veranstaltung anzeigen</value>
-  </data>
-  <data name="Email_EventMoved_Subject" xml:space="preserve">
-    <value>Veranstaltung verschoben: {EventName}</value>
-  </data>
-  <data name="Email_EventMoved_Body" xml:space="preserve">
-    <value>Hallo {RecipientName},
-
-eine Veranstaltung, für die du angemeldet bist, hat einen neuen Zeitraum. Deine Anmeldung bleibt bestehen.
-
-{Details}</value>
-  </data>
-  <data name="Email_EventMoved_Action" xml:space="preserve">
     <value>Veranstaltung anzeigen</value>
   </data>
   <data name="Email_EventReminder_Subject" xml:space="preserve">
@@ -4850,12 +4837,6 @@ Sichtbar: {Visible}</value>
   </data>
   <data name="EmailType_EventCancelled_Description" xml:space="preserve">
     <value>Wird an die verantwortliche Person gesendet, wenn eine Veranstaltung abgesagt wird.</value>
-  </data>
-  <data name="EmailType_EventMoved" xml:space="preserve">
-    <value>Veranstaltung verschoben</value>
-  </data>
-  <data name="EmailType_EventMoved_Description" xml:space="preserve">
-    <value>Wird an angemeldete Teilnehmende gesendet, wenn sich die Zeit einer Veranstaltung ändert.</value>
   </data>
   <data name="EmailType_EventReminder" xml:space="preserve">
     <value>Veranstaltungserinnerung</value>

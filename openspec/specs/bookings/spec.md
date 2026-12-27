@@ -210,8 +210,8 @@ A booking of an event SHALL contain one resource, the event period and a link to
 
 #### Scenario: Event moved
 - **GIVEN** the same event Monday 09:45–11:15
-- **WHEN** the event is moved to Tuesday 09:45–11:15
-- **THEN** its booking has the interval Tuesday 09:45–11:15 and a history entry "changed"
+- **WHEN** an authorized user tries to move the event to Tuesday 09:45–11:15
+- **THEN** its booking keeps the interval Monday 09:45–11:15
 
 #### Scenario: Responsible user without access
 - **GIVEN** "Laser cutter" is restricted to role "Laser" and "assistant" does not hold it

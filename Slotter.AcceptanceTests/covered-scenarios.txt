@@ -578,6 +578,7 @@ event-management-ui: Abort
 event-management-ui: Cancel from the list
 event-management-ui: Cancelled event
 event-management-ui: Default filter
+event-management-ui: Edit form
 event-management-ui: End before the start
 event-management-ui: Entry for participants
 event-management-ui: Entry shown
@@ -671,7 +672,6 @@ event-waiting-list: Cancellation and registration at the same moment
 event-waiting-list: Confirmation of joining
 event-waiting-list: Deactivated user skipped
 event-waiting-list: Event cancelled
-event-waiting-list: Event moved
 event-waiting-list: Event starts
 event-waiting-list: Fee kept from joining
 event-waiting-list: Join a full event
@@ -693,6 +693,7 @@ events: Book during an event
 events: Booking in the period
 events: Cancel an introduction
 events: Cancelled by someone else
+events: Change the end
 events: Changed in the meantime
 events: Create an introduction
 events: Deactivated account
@@ -702,6 +703,7 @@ events: End before start
 events: Ended event
 events: Event cancelled
 events: Event moved
+events: Event renamed
 events: Log a cancellation
 events: Log a new responsible user
 events: Machine out of order
