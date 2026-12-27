@@ -66,8 +66,7 @@ public sealed class StaticMenuTests : IAsyncLifetime
 
         Assert.Contains("Jane Doe", Button(appBar, "user-menu").TextContent);
         var menu = Popover(appBar, "user-menu");
-        // The first account is an administrator and may start a view.
-        Assert.Equal(["account/manage", "view-as"], menu.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["account/manage"], menu.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
         var form = Assert.Single(menu.QuerySelectorAll("form"));
         Assert.Equal("account/logout", form.GetAttribute("action"));
         Assert.NotNull(form.QuerySelector("button[type=submit]"));

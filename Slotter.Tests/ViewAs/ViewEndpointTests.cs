@@ -13,6 +13,9 @@ namespace Slotter.Tests.ViewAs;
 /// <summary>Start and end endpoints, the cookie check of views, blocked account pages and account activity through HTTP.</summary>
 public sealed class ViewEndpointTests : IAsyncLifetime
 {
+    /// <summary>The label of the "View as" button on the roles page.</summary>
+    private static readonly System.Text.RegularExpressions.Regex ViewAsButton = new(@">\s*View as\s*</span>");
+
     private readonly SlotterWebFactory _factory = new();
     private HttpClient _client = default!;
     private ApplicationUser _jdoe = default!;
@@ -148,10 +151,9 @@ public sealed class ViewEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Menu_page_and_user_form_offer_views_only_to_permitted_users()
+    public async Task Roles_page_view_page_and_user_form_offer_views_only_to_permitted_users()
     {
-        var home = await _client.GetStringAsync("/bookings");
-        Assert.Contains("href=\"view-as\"", home);
+        Assert.Matches(ViewAsButton, await _client.GetStringAsync("/roles"));
         var page = await _client.GetStringAsync("/view-as");
         Assert.Contains("data-testid=\"view-as-roles\"", page);
         Assert.Contains("data-testid=\"view-as-user\"", page);
@@ -161,13 +163,10 @@ public sealed class ViewEndpointTests : IAsyncLifetime
 
         using var jdoe = _factory.Client();
         await SlotterWebFactory.SignInAsync(jdoe, "jdoe");
-        Assert.DoesNotContain("href=\"view-as\"", await jdoe.GetStringAsync("/bookings"));
         Assert.Equal(HttpStatusCode.Redirect, (await jdoe.GetAsync("/view-as")).StatusCode);
 
         Assert.Equal(HttpStatusCode.Redirect, (await StartAsUserAsync(_jdoe.Id)).StatusCode);
-        var inView = await _client.GetStringAsync("/bookings");
-        Assert.DoesNotContain("href=\"view-as\"", inView);
-        Assert.Contains("data-testid=\"user-menu-view\"", inView);
+        Assert.Contains("data-testid=\"user-menu-view\"", await _client.GetStringAsync("/bookings"));
         Assert.Contains("This page is not available while viewing as someone else.", await _client.GetStringAsync("/view-as/not-available"));
     }
 

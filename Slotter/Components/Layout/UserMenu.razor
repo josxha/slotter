@@ -3,11 +3,8 @@
 @implements IDisposable
 
 @inject NavigationManager NavigationManager
-@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 @inject SignInModes Modes
-@inject IDialogService DialogService
 @using Slotter.ViewAs
-@using Microsoft.AspNetCore.Authorization
 
 @* Account menu at the right of the app bar. Interactive pages use a MudMenu; static SSR pages (account pages) the same
    entries in a StaticMenu. Sign-out is a form post, as Identity requires. The configured legal documents follow the account entries. *@
@@ -21,10 +18,6 @@
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
                     @ViewCaption(auth.User)
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
-                    @if (MayStartView(auth.User))
-                    {
-                        <MudMenuItem OnClick="OpenViewAsAsync" Icon="@Icons.Material.Filled.Visibility">@L["UserMenu_ViewAs"]</MudMenuItem>
-                    }
                     @LogoutForm
                     <LegalMenuItems/>
                 </ChildContent>
@@ -38,10 +31,6 @@
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
                     @ViewCaption(auth.User)
                     <StaticMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</StaticMenuItem>
-                    @if (MayStartView(auth.User))
-                    {
-                        <StaticMenuItem Href="view-as" Icon="@Icons.Material.Filled.Visibility">@L["UserMenu_ViewAs"]</StaticMenuItem>
-                    }
                     @LogoutForm
                     <LegalMenuItems Static="true"/>
                 </ChildContent>
@@ -97,9 +86,6 @@
           </MudText>
         : @<text></text>;
 
-    /// <summary>"View as" for users who may start a view; not inside a view. The dialog and the page check the permissions themselves.</summary>
-    private bool MayStartView(System.Security.Claims.ClaimsPrincipal user) => ViewClaims.Read(user) is null && mayView;
-
     /// <summary>Sign-out form as a full-width menu entry.</summary>
     private RenderFragment LogoutForm =>
         @<form action="account/logout" method="post">
@@ -109,21 +95,8 @@
                        StartIcon="@Icons.Material.Filled.Logout" Style="text-transform: none">@L["Nav_Logout"]</MudButton>
         </form>;
 
-    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
-
-    private Task OpenViewAsAsync() =>
-        DialogService.ShowAsync<Slotter.Components.Pages.ViewAs.ViewAsDialog>(L["ViewAs_Title"], new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
-
-    private bool mayView;
-
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        if (AuthState is not null)
-        {
-            var user = (await AuthState).User;
-            mayView = ViewClaims.Read(user) is null && (await Authorization.AuthorizeAsync(user, Permissions.ViewAsRolesOrUsers)).Succeeded;
-        }
-
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         NavigationManager.LocationChanged += OnLocationChanged;
     }

@@ -1,12 +1,12 @@
 @inject ViewService Views
 
-@* The forms that start a view as roles or as a user (view-as), on the view-as page and in the dialog of the user menu. Both post to
+@* The forms that start a view as roles or as a user (view-as), on the view-as page and in the dialog of the roles page. Both post to
    the view endpoints, which re-issue the sign-in cookie. *@
 
 @if (loaded)
 {
     <MudStack Spacing="4">
-        @if (mayViewAsRoles)
+        @if (Roles && mayViewAsRoles)
         {
             <MudPaper Class="pa-4" Outlined="true">
                 <form action="account/view-as/start" method="post" data-testid="view-as-roles">
@@ -36,7 +36,7 @@
                 </form>
             </MudPaper>
         }
-        @if (mayViewAsUsers)
+        @if (Users && mayViewAsUsers)
         {
             <MudPaper Class="pa-4" Outlined="true">
                 <form action="account/view-as/start" method="post" data-testid="view-as-user">
@@ -62,6 +62,12 @@
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>Show the form for a view as roles.</summary>
+    [Parameter] public bool Roles { get; set; } = true;
+
+    /// <summary>Show the form for a view as a user.</summary>
+    [Parameter] public bool Users { get; set; } = true;
 
     private System.Security.Claims.ClaimsPrincipal actor = new();
     private bool loaded;

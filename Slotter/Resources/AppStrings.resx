@@ -6189,9 +6189,6 @@ the organizers removed you from the waiting list for this event.
   <data name="ViewAs_NotAvailable" xml:space="preserve">
     <value>This page is not available while viewing as someone else.</value>
   </data>
-  <data name="UserMenu_ViewAs" xml:space="preserve">
-    <value>View as</value>
-  </data>
   <data name="ViewAs_Issue_NotPermitted" xml:space="preserve">
     <value>You may not start this view.</value>
   </data>

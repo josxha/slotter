@@ -80,18 +80,17 @@ public static class ViewAsDriver
         Assert.True(result.Succeeded, string.Join(", ", result.Errors));
     }
 
-    /// <summary>Opens "View as" from the user menu of the home page; returns the dialog.</summary>
+    /// <summary>Opens "View as" on the roles page; returns the dialog.</summary>
     public static async Task<ILocator> OpenViewAsDialogAsync(this SlotterDriver driver)
     {
-        var page = await driver.GotoAsync("/");
-        await page.Locator($".mud-appbar button[title='{driver.Text("UserMenu_Open")}']").ClickAsync();
-        await page.Locator(".mud-popover-open").GetByText(driver.Text("UserMenu_ViewAs"), new() { Exact = true }).ClickAsync();
+        var page = await driver.GotoAsync("/roles");
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("ViewAs_Title"), Exact = true }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog);
-        await Expect(dialog.GetByTestId("view-as-roles").Or(dialog.GetByTestId("view-as-user")).First).ToBeVisibleAsync();
+        await Expect(dialog.GetByTestId("view-as-roles")).ToBeVisibleAsync();
         return dialog;
     }
 
-    /// <summary>Starts a view through "View as" in the user menu: checks <paramref name="roles"/> and confirms.</summary>
+    /// <summary>Starts a view through "View as" on the roles page: checks <paramref name="roles"/> and confirms.</summary>
     public static async Task StartRolesViewOnPageAsync(this SlotterDriver driver, params string[] roles)
     {
         var page = await driver.PageAsync();

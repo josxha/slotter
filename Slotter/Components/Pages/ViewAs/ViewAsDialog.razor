@@ -1,9 +1,8 @@
-@* "View as" from the interactive user menu (view-as): the forms over the current page. Starting posts the form, which loads the home
-   page in the view; a rejected start opens the view-as page with the reason. *@
+@* "View as" on the roles page (view-as-ui): the role selection over the page. Starting posts the form, which loads the home page in
+   the view; a rejected start opens the view-as page with the reason. *@
 <MudDialog>
     <DialogContent>
-        <MudText Class="mb-4">@L["ViewAs_Intro"]</MudText>
-        <ViewAsForms/>
+        <ViewAsForms Users="false"/>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => MudDialog.Cancel()">@L["ViewAs_Cancel"]</MudButton>

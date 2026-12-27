@@ -21,7 +21,7 @@ Staff who set up roles, resources, opening hours and events cannot see what anot
 ### New Capabilities
 
 - `view-as`: rules for viewing Slotter as roles or as a user: permissions, eligibility, actions, hidden account pages, end conditions, start and end events.
-- `view-as-ui`: starting a view from the user menu and the user form, the banner, "End view", messages.
+- `view-as-ui`: starting a view from the roles page and the user form, the banner, "End view", messages.
 
 ### Modified Capabilities
 

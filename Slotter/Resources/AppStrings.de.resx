@@ -6189,9 +6189,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="ViewAs_NotAvailable" xml:space="preserve">
     <value>Diese Seite ist in einer Ansicht als jemand anderes nicht verfügbar.</value>
   </data>
-  <data name="UserMenu_ViewAs" xml:space="preserve">
-    <value>Ansicht als</value>
-  </data>
   <data name="ViewAs_Issue_NotPermitted" xml:space="preserve">
     <value>Sie dürfen diese Ansicht nicht starten.</value>
   </data>

@@ -25,7 +25,7 @@
 
 ## 5. UI
 
-- [x] 5.1 Add "View as" to the user menu with role multi-select and user search; verify with bUnit tests.
+- [x] 5.1 Add "View as" to the roles page with a role multi-select dialog; verify with bUnit tests.
 - [x] 5.2 Add "View as this user" to the user form; verify with bUnit tests.
 - [x] 5.3 Add the banner (always visible, "End view"), the view in the user menu and the status messages after an ended view (en, de); verify with bUnit tests.
 
@@ -33,7 +33,7 @@
 
 - [x] 6.1 Bind the steps of the new scenarios (`view-as`, `view-as-ui`, `user-management` account activity) and list them in `covered-scenarios.txt`; run only these scenarios locally.
 - [x] 6.2 Document views in `docs/features/roles.md` and `docs/features/users.md`, the event log entries in `docs/get-started/privacy.md`, a decision log entry, and the README / `docs/index.md` / `docs/features/index.md` feature lists; verify with the strict docs build.
-- [x] 6.3 Take screenshots (user menu dialog, banner) for the pull request.
+- [x] 6.3 Take screenshots (roles page dialog, banner) for the pull request.
 
 ## Workflow follow-up
 

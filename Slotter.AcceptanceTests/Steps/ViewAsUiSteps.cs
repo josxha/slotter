@@ -7,7 +7,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
 
-/// <summary>"View as" in the user menu and the user form, the view banner and its messages (view-as-ui), through the browser.</summary>
+/// <summary>"View as" on the roles page and in the user form, the view banner and its messages (view-as-ui), through the browser.</summary>
 [Binding]
 [Scope(Feature = "view-as-ui")]
 public sealed class ViewAsUiSteps(SlotterDriver driver)
@@ -30,25 +30,17 @@ public sealed class ViewAsUiSteps(SlotterDriver driver)
 
     // --- Start ---
 
-    [Given(@"^a user who holds every permission but not ""View as roles"" and not ""View as users""$")]
-    public Task UserWithoutViewPermissions() =>
-        driver.CreateUserAsync(AccountSteps.DefaultUser, Permissions.All.Except([Permissions.ViewAsRoles, Permissions.ViewAsUsers]).ToList());
+    [Given(@"^a user who holds every permission but not ""View as roles""$")]
+    public Task UserWithoutViewAsRoles() =>
+        driver.CreateUserAsync(AccountSteps.DefaultUser, Permissions.All.Except([Permissions.ViewAsRoles]).ToList());
 
-    [When(@"^the user opens the user menu$")]
-    public async Task OpensUserMenu()
-    {
-        await driver.SignInAsync(driver.Actor!);
-        await driver.GotoAsync("/");
-        await OpenUserMenuAsync();
-    }
-
-    /// <summary>The profile entry shows that the menu is open.</summary>
-    [Then(@"^it has no ""View as"" entry$")]
-    public async Task NoViewAsEntry()
+    /// <summary>The new role button shows that the page has loaded.</summary>
+    [Then(@"^it has no ""View as"" button$")]
+    public async Task NoViewAsButton()
     {
         var page = await driver.PageAsync();
-        await Expect(MenuEntry(page, driver.Text("UserMenu_Profile"))).ToBeVisibleAsync();
-        await Expect(MenuEntry(page, driver.Text("UserMenu_ViewAs"))).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = driver.Text("Role_List_New") })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("ViewAs_Title"), Exact = true })).ToHaveCountAsync(0);
     }
 
     [Given(@"^""(\w+)"" holds only ((?:""[^""]+""(?:, | and )?)+)$")]
@@ -62,7 +54,7 @@ public sealed class ViewAsUiSteps(SlotterDriver driver)
         await driver.CreateRoleAsync(second, [SlotterDriver.Permission(secondPermission)]);
     }
 
-    [When(@"^""(\w+)"" opens ""View as"" from the user menu$")]
+    [When(@"^""(\w+)"" chooses ""View as"" on `/roles`$")]
     public async Task OpensViewAs(string userName)
     {
         await driver.SignInAsync(userName);
@@ -80,7 +72,7 @@ public sealed class ViewAsUiSteps(SlotterDriver driver)
     [Given(@"^an administrator$")]
     public Task AnAdministrator() => AdministratorAsync();
 
-    [When(@"^the administrator selects roles ""([^""]+)"" and ""([^""]+)"" in ""View as"" and confirms$")]
+    [When(@"^the administrator selects roles ""([^""]+)"" and ""([^""]+)"" in ""View as"" on `/roles` and confirms$")]
     public async Task SelectsRoles(string first, string second)
     {
         await driver.RoleAsync(first);

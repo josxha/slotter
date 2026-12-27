@@ -4,23 +4,23 @@ How users start and end a view as roles or as a user and see that a view is acti
 
 ## ADDED Requirements
 
-### Requirement: Start a view from the user menu
-For users with "View as roles" or "View as users", the user menu SHALL offer "View as". It SHALL let the user choose roles or a user, depending on their permissions. Role selection SHALL allow several roles and offer only roles the user may view as (see `view-as`); `Signed-in users` SHALL NOT be offered because every view holds it. User selection SHALL search active accounts by name, user name and email.
+### Requirement: Start a view from the roles page
+For users with "View as roles", the roles page SHALL offer "View as". It SHALL let the user select one or more roles and offer only roles the user may view as (see `view-as`); `Signed-in users` SHALL NOT be offered because every view holds it.
 
 #### Scenario: Entry hidden without permission
-- **GIVEN** a user who holds every permission but not "View as roles" and not "View as users"
-- **WHEN** the user opens the user menu
-- **THEN** it has no "View as" entry
+- **GIVEN** a user who holds every permission but not "View as roles"
+- **WHEN** the user opens `/roles`
+- **THEN** it has no "View as" button
 
 #### Scenario: Only allowed roles offered
 - **GIVEN** "jdoe" holds only "View as roles", "Manage role members" and "View bookings"
 - **AND** role "Staff" holds "Manage opening hours" and role "Readers" holds "View bookings"
-- **WHEN** "jdoe" opens "View as" from the user menu
+- **WHEN** "jdoe" chooses "View as" on `/roles`
 - **THEN** "Readers" is offered and "Staff" is not
 
 #### Scenario: Start a view as two roles
 - **GIVEN** an administrator
-- **WHEN** the administrator selects roles "A" and "B" in "View as" and confirms
+- **WHEN** the administrator selects roles "A" and "B" in "View as" on `/roles` and confirms
 - **THEN** the home page is shown in the view as "A" and "B"
 
 ### Requirement: Start a view from the user form
