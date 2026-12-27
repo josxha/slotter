@@ -50,7 +50,7 @@ Organizers see all registrations with the answers and the waiting list. They mar
 
 ## Change, cancel and delete
 
-Start and end are fixed once an event is saved, because participants registered for that date. For a new date, cancel the event and create a new one, e.g. with **Copy**. Other changes update its bookings and blocks. Cancelling an event frees its resources and cancels all registrations. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
+Start and end are fixed once an event is saved, because participants registered for that date. Other changes update its bookings and blocks. Cancelling an event frees its resources and cancels all registrations. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
 
 ## Emails
 
