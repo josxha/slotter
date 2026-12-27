@@ -73,8 +73,11 @@ public enum EventProblemCode
     InstancesExceedResource,
     InstancesOutOfRange,
 
-    /// <summary>The start lies in the past and is new or changed.</summary>
+    /// <summary>The start of a new event lies in the past.</summary>
     StartInPast,
+
+    /// <summary>A change tried to move start or end of a stored event.</summary>
+    PeriodFixed,
 
     /// <summary>A used or blocked resource is not available; <see cref="EventProblem.Detail"/> says why.</summary>
     Resource,
@@ -325,8 +328,6 @@ public sealed class EventService(
         Dictionary<string, List<string>>? historyBefore = null;
         List<EventFieldChange> changedFields = [];
         string? previousResponsible = null;
-        (DateTime Start, DateTime End)? previousStart = null;
-        List<EventRegistration> moved = [];
         List<EventRegistration> closed = [];
         List<EventRegistration> promoted = [];
         List<Booking> cancelled;
@@ -382,12 +383,17 @@ public sealed class EventService(
                     return EventResult.Fail(EventProblemCode.ChangedMeanwhile);
                 }
 
+                // The period is fixed once saved: participants agreed to it. A new date means cancel and create a new event.
+                if (input.Start != loaded.Start || input.End != loaded.End)
+                {
+                    return EventResult.Fail(EventProblemCode.PeriodFixed, EventFields.Start);
+                }
+
                 await db.Entry(loaded).Collection(e => e.RegistrationRoles).LoadAsync(ct);
                 await db.Entry(loaded).Collection(e => e.CompletionRoles).LoadAsync(ct);
                 await db.Entry(loaded).Collection(e => e.Questions).LoadAsync(ct);
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
-                previousStart = (loaded.Start, loaded.End);
                 historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct), await ProjectNameAsync(db, loaded.ProjectId, ct));
             }
             else
@@ -395,8 +401,7 @@ public sealed class EventService(
                 entity = new Event { CreatedById = actorId, CreatedAt = clock.UtcNow, Status = EventStatus.Scheduled };
             }
 
-            // Like bookings: a past start only stays if it is unchanged, so no usage is created in the past.
-            if (input.Start < clock.Now && (id is null || input.Start != entity.Start))
+            if (id is null && input.Start < clock.Now)
             {
                 problems.Add(new EventProblem(EventProblemCode.StartInPast, EventFields.Start));
             }
@@ -475,12 +480,6 @@ public sealed class EventService(
                 promoted = await registrations.PromoteAsync(db, entity.Id, ct);
             }
 
-            // After promotion, so promoted users get only the promotion email and ended entries none about the move.
-            if (previousStart is { } before && (before.Start != entity.Start || before.End != entity.End))
-            {
-                moved = (await registrations.RescheduleAsync(db, entity.Id, entity.Start != before.Start, ct)).Except(promoted).ToList();
-            }
-
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -497,11 +496,6 @@ public sealed class EventService(
         }
 
         await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name, entity.Translations), ct);
-        if (previousStart is { } old && moved.Count > 0)
-        {
-            await registrationEmails.SendMovedAsync(entity, moved, old.Start, old.End, ct);
-        }
-
         await registrations.NotifyClosedAsync(actor, entity, closed, ct);
         await registrations.NotifyPromotedAsync(actor, promoted, ct);
 

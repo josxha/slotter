@@ -24,7 +24,7 @@ A booking with a total above 0 SHALL be "not paid" until a holder of "Book for o
 - **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"
 
 ### Requirement: Bookings of events
-A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless the event is on a project (see projects). It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless its event is on a project. It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"
@@ -33,8 +33,8 @@ A booking of an event SHALL have one resource, the event period, a link to the e
 
 #### Scenario: Event moved
 - **GIVEN** the same event Monday 09:45–11:15
-- **WHEN** the event is moved to Tuesday 09:45–11:15
-- **THEN** its booking has the interval Tuesday 09:45–11:15 and a history entry "changed"
+- **WHEN** an authorized user tries to move the event to Tuesday 09:45–11:15
+- **THEN** its booking keeps the interval Monday 09:45–11:15
 
 #### Scenario: Responsible user without access
 - **GIVEN** "Laser cutter" is restricted to role "Laser" and "assistant" does not hold it

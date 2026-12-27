@@ -51,13 +51,13 @@ else if (loaded)
                          SearchUsers="SearchUsersAsync" ResponsibleHelp="@L["Event_ResponsibleHelp"]" Changed="StateHasChanged">
             <Period>
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                    <MudDatePicker @bind-Date="StartDate" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                    <MudDatePicker @bind-Date="StartDate" ReadOnly="PeriodFixed" Label="@L["Blocked_StartDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
                                    Error="@HasError(EventFields.Start)" ErrorText="@ErrorText(EventFields.Start)" data-testid="start-date"/>
-                    <MudTimePicker @bind-Time="StartTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                    <MudTimePicker @bind-Time="StartTime" ReadOnly="PeriodFixed" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="start-time"/>
-                    <MudDatePicker @bind-Date="EndDate" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
+                    <MudDatePicker @bind-Date="EndDate" ReadOnly="PeriodFixed" Label="@L["Blocked_EndDate"]" Editable="true" Disabled="Locked" Style="max-width: 180px"
                                    Error="@HasError(EventFields.End)" ErrorText="@ErrorText(EventFields.End)" data-testid="end-date"/>
-                    <MudTimePicker @bind-Time="EndTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
+                    <MudTimePicker @bind-Time="EndTime" ReadOnly="PeriodFixed" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Disabled="Locked"
                                    Style="max-width: 140px" data-testid="end-time"/>
                 </MudStack>
             </Period>
@@ -172,20 +172,18 @@ else if (loaded)
         (startDate, startTime) = (date, time);
     }
 
-
     private void SetEnd(DateTime? date, TimeSpan? time)
     {
         if (Combine(startDate, startTime) is { } start && Combine(endDate, endTime) is { } end && Combine(date, time) is { } newEnd)
         {
-            // A running event keeps its start; the service rejects a changed start in the past, so the error stays at the end.
-            if (start >= Clock.Now)
-            {
-                var moved = EventDuration.MoveEnd(start, end, newEnd);
-                (startDate, startTime) = (moved.Start.Date, moved.Start.TimeOfDay);
-            }
+            var moved = EventDuration.MoveEnd(start, end, newEnd);
+            (startDate, startTime) = (moved.Start.Date, moved.Start.TimeOfDay);
         }
         (endDate, endTime) = (date, time);
     }
+
+    /// <summary>A stored event keeps its period; a new date means cancel and create a new event.</summary>
+    private bool PeriodFixed => Id is not null;
 
     private string Title => Id is null ? L["Event_Form_TitleNew"] : L["Event_Form_TitleEdit"];
 
