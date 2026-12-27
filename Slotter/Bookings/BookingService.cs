@@ -661,7 +661,9 @@ public sealed partial class BookingService(
         }
 
         var query = db.Bookings.AsNoTracking().Where(b => b.EventId == eventId && b.CancelledAt == null);
-        return await SummariesAsync(db, query.OrderBy(b => b.ResourceName).ThenBy(b => b.Id), ct);
+        // Sorted by the name shown, which may be a translation.
+        return (await SummariesAsync(db, query.OrderBy(b => b.Id), ct))
+            .OrderBy(b => b.Resource, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
@@ -1093,16 +1095,17 @@ public sealed partial class BookingService(
         current.Start == request.Start && current.End == request.End && current.ResourceId == request.ResourceId;
 
     private static List<BookingValue> Values(Plan plan) => plan.Values
-        .Select(v => new BookingValue
+        .Select(v => (Value: v, Option: plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!))
+        .Select(x => new BookingValue
         {
-            ValueId = v.Id,
-            OptionName = plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
-            OptionNameTranslations = Localized.NameSnapshot(plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!),
-            ValueName = v.Name,
-            ValueNameTranslations = Localized.NameSnapshot(v),
-            Price = v.Price,
-            PriceUnit = v.PriceUnit,
-            PriceMode = v.PriceMode,
+            ValueId = x.Value.Id,
+            OptionName = x.Option.Name,
+            OptionNameTranslations = Localized.NameSnapshot(x.Option),
+            ValueName = x.Value.Name,
+            ValueNameTranslations = Localized.NameSnapshot(x.Value),
+            Price = x.Value.Price,
+            PriceUnit = x.Value.PriceUnit,
+            PriceMode = x.Value.PriceMode,
         })
         .ToList();
 

@@ -85,7 +85,7 @@ else
     private async Task DeleteAsync(Announcement a)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["Ann_Delete_Title"], L["Ann_Delete_Confirm", a.Title], yesText: L["Common_Delete"], cancelText: L["Ann_Cancel"]);
+            L["Ann_Delete_Title"], L["Ann_Delete_Confirm", a.LocalName()], yesText: L["Common_Delete"], cancelText: L["Ann_Cancel"]);
         if (confirmed != true)
         {
             return;
@@ -94,7 +94,7 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, a.Id);
         if (result.Succeeded)
         {
-            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Ann_Deleted", a.Title]));
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Ann_Deleted", a.LocalName()]));
         }
         else
         {

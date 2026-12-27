@@ -93,7 +93,12 @@ else
 
     private string LanguageName => L[$"LanguageName_{Language!.Current}"];
 
-    private string? Hint => string.IsNullOrWhiteSpace(Value) ? null : L["FormLanguage_Hint", Value];
+    private const int HintLength = 60;
+
+    // The placeholder shows the whole content value; the hint stays on one line.
+    private string? Hint => string.IsNullOrWhiteSpace(Value)
+        ? ContentHelperText
+        : L["FormLanguage_Hint", Value.Length > HintLength ? $"{Value[..HintLength].TrimEnd()}…" : Value];
 
     private async Task SetTranslationAsync(string? text)
     {

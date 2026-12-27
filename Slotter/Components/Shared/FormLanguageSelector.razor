@@ -37,7 +37,8 @@
     /// <summary>Field keys with validation errors; translation fields end with their culture (e.g. <c>Name:de</c>).</summary>
     [Parameter] public IEnumerable<string> ErrorFields { get; set; } = [];
 
-    private List<string> ErrorCultures => ErrorFields.Select(TranslationRules.CultureOf).OfType<string>()
+    // Keys without a culture belong to the content language (e.g. a required or duplicate content name).
+    private List<string> ErrorCultures => ErrorFields.Select(f => TranslationRules.CultureOf(f) ?? Language.Content)
         .Where(c => c != Language.Current).Distinct().ToList();
 
     private bool HasErrors(string culture) => culture != Language.Current && ErrorCultures.Contains(culture);

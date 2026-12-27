@@ -121,4 +121,19 @@ public sealed class LocalizedTests
 
         Assert.Equal("Lasercutter (Kopie)", copy["de"].Name);
     }
+
+    [Fact]
+    public void Block_cause_of_an_event_names_the_event_in_the_ui_language()
+    {
+        var cause = new Slotter.BlockedTimes.BlockedTimeCause(new DateTime(2030, 1, 14), null, "Workshop",
+            new Dictionary<string, ContentTranslation> { ["de"] = new("Werkstatt") });
+
+        using (CultureScope.Use(System.Globalization.CultureInfo.GetCultureInfo("de")))
+        {
+            Assert.Equal("Werkstatt", cause.LocalReason);
+        }
+
+        Assert.Equal("Workshop", cause.LocalReason);
+        Assert.Equal("Maintenance", new Slotter.BlockedTimes.BlockedTimeCause(new DateTime(2030, 1, 14), null, "Maintenance").LocalReason);
+    }
 }

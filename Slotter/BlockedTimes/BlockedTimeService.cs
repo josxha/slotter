@@ -434,7 +434,7 @@ public sealed class BlockedTimeService(
             .OrderBy(b => b.Start).ThenBy(b => b.Id).ToListAsync(ct);
         var people = await PeopleAsync(db, list.Select(b => b.UserId), ct);
         return list.Select(b => new BlockedTimeConflict(b.Id, people.GetValueOrDefault(b.UserId ?? ""),
-            b.ResourceName, b.Start, b.End)).ToList();
+            BookingFormat.ResourceName(b), b.Start, b.End)).ToList();
     }
 
     /// <summary>

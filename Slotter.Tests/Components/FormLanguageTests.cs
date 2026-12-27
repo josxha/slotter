@@ -124,6 +124,17 @@ public sealed class FormLanguageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Content_language_error_is_marked_while_another_language_is_selected()
+    {
+        var page = RenderGroup();
+        await LanguageAsync(page, "German");
+        await FillAsync(page, "Name", "Drucker");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Errors in: English", page.Markup));
+    }
+
+    [Fact]
     public async Task Option_value_translations_are_saved_and_duplicated_with_the_copy_mark()
     {
         var page = RenderPage<ResourceOptionEdit>();

@@ -222,7 +222,7 @@ public sealed class UsageStatisticsService(
                 {
                     values[StatisticsDimension.KeyOf(DimensionKind.Option, option.Id.ToString(CultureInfo.InvariantCulture))] =
                         new BookingDimensionValue(value?.ValueName, value is null ? null
-                            : value.ValueNameTranslations.GetValueOrDefault(culture.TwoLetterISOLanguageName) ?? value.ValueName);
+                            : Localized.Pick(value.ValueName, value.ValueNameTranslations, culture.TwoLetterISOLanguageName));
                 }
             }
 

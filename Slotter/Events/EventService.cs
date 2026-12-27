@@ -481,7 +481,7 @@ public sealed class EventService(
                 EventHistory.LogChanges(changedFields), ct);
         }
 
-        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name), ct);
+        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name, entity.Translations), ct);
         if (previousStart is { } old && moved.Count > 0)
         {
             await registrationEmails.SendMovedAsync(entity, moved, old.Start, old.End, ct);
@@ -731,7 +731,6 @@ public sealed class EventService(
         return problems;
     }
 
-    /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
     /// <summary>Trimmed translations of name and description and their length problems at <c>Name:de</c>/<c>Description:de</c>.</summary>
     public static (Dictionary<string, Localization.ContentTranslation>, List<EventProblem>) NormalizeTranslations(
         IReadOnlyDictionary<string, Localization.ContentTranslation> translations, string contentLanguage)
@@ -742,6 +741,7 @@ public sealed class EventService(
             : new EventProblem(EventProblemCode.DescriptionTooLong, Localization.TranslationRules.Key(EventFields.Description, p.Culture))).ToList());
     }
 
+    /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
     public static List<EventProblem> Validate(EventInput input)
     {
         var problems = ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);

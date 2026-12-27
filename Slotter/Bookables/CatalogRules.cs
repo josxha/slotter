@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 namespace Slotter.Bookables;
 
 /// <summary>Validation of resource groups. No database access; name uniqueness is checked by the service.</summary>

@@ -73,7 +73,7 @@ public sealed class BookingEmailSender(
 
         if (blockedTime is not null)
         {
-            lines.Add($"{localizer["Email_BlockedTime"]}: {BlockedTimeFormat.Period(blockedTime.Start, blockedTime.End, localizer)}, {blockedTime.Reason}");
+            lines.Add($"{localizer["Email_BlockedTime"]}: {BlockedTimeFormat.Period(blockedTime.Start, blockedTime.End, localizer)}, {blockedTime.LocalReason}");
         }
 
         return string.Join("\n", lines);

@@ -51,9 +51,11 @@ public static class Localized
 
     /// <summary>A snapshot text in the current UI language: its translation from <paramref name="translations"/>, else <paramref name="value"/>.</summary>
     public static string Pick(string value, IReadOnlyDictionary<string, string>? translations) =>
-        translations is not null && translations.TryGetValue(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, out var t) && t.Length > 0
-            ? t
-            : value;
+        Pick(value, translations, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+
+    /// <summary>The translation of a snapshot into <paramref name="culture"/>, else <paramref name="value"/>.</summary>
+    public static string Pick(string value, IReadOnlyDictionary<string, string>? translations, string culture) =>
+        translations is not null && translations.TryGetValue(culture, out var t) && t.Length > 0 ? t : value;
 
     /// <summary>Deep copy, e.g. for copies of an item.</summary>
     public static Dictionary<string, ContentTranslation> Copy(Dictionary<string, ContentTranslation> translations) =>

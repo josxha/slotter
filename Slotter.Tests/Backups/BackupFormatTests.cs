@@ -276,4 +276,17 @@ public sealed class BackupFormatTests
         Assert.Equal("Laser cutter", upgraded.Row["Name"]!.GetValue<string>());
         Assert.Same(user, Assert.Single(upgrade.Upgrade(user)));
     }
+
+    [Fact]
+    public void Version_8_bookings_get_empty_snapshot_translations()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddContentTranslationsUpgrade);
+
+        var booking = Assert.Single(upgrade.Upgrade(new BackupRecord("Bookings", new JsonObject { ["ResourceName"] = "Laser cutter" })));
+        var value = Assert.Single(upgrade.Upgrade(new BackupRecord("BookingValues", new JsonObject { ["ValueName"] = "PLA" })));
+
+        Assert.Equal("{}", booking.Row["ResourceNameTranslations"]!.ToJsonString());
+        Assert.Null(booking.Row["Translations"]);
+        Assert.Equal(("{}", "{}"), (value.Row["OptionNameTranslations"]!.ToJsonString(), value.Row["ValueNameTranslations"]!.ToJsonString()));
+    }
 }

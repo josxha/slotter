@@ -658,7 +658,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
     }
 
-    /// <summary>Stores a list as JSON text.</summary>
     /// <summary>Stores translations of translatable content as one jsonb column (see <see cref="Localization.ITranslatable"/>).</summary>
     private static void ConfigureTranslations(ModelBuilder builder)
     {
@@ -674,6 +673,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<BookingValue>().Property(e => e.ValueNameTranslations).HasNameTranslations();
     }
 
+    /// <summary>Stores a list as JSON text.</summary>
     private static ValueConverter<List<T>, string> JsonListConverter<T>() => new(
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
         v => JsonSerializer.Deserialize<List<T>>(v, (JsonSerializerOptions?)null) ?? new List<T>());
