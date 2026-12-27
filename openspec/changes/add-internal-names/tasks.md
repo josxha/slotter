@@ -24,4 +24,4 @@
 
 - [x] 4.1 Unit and bUnit tests for the changed classes
 - [x] 4.2 Bind the new and changed acceptance scenarios, update `covered-scenarios.txt`
-- [ ] 4.3 Decision log entry; docs for resources, booking fields and statistics; screenshots for the PR
+- [x] 4.3 Decision log entry; docs for resources, booking fields and statistics; screenshots for the PR
