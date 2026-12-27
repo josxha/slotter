@@ -30,12 +30,7 @@ public sealed record ResourceSummary(
     int Instances,
     string DefaultSchedule,
     bool BookableByAll,
-    IReadOnlyList<string> AccessRoles,
-    ResourceOverrides Overrides = ResourceOverrides.None)
-{
-    /// <summary>True if the resource sets <paramref name="setting"/> itself instead of taking it from its group.</summary>
-    public bool Overridden(ResourceOverrides setting) => (Overrides & setting) == setting;
-}
+    IReadOnlyList<string> AccessRoles);
 
 public sealed record NamedItem<TId>(TId Id, string Name);
 
@@ -60,8 +55,7 @@ public sealed class ResourceService(
         return resources
             .Select(r => new ResourceSummary(r.Id, r.LocalName(), r.GroupId, r.Group?.LocalName(), r.Price, r.PriceUnit, r.Instances,
                 schedules.GetValueOrDefault(r.DefaultScheduleId, ""), r.BookableByAll,
-                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
-                r.Group is null ? ResourceOverrides.All : r.Overrides & ResourceOverrides.All))
+                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)

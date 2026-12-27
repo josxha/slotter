@@ -5717,9 +5717,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Res_Form_NoCancellation" xml:space="preserve">
     <value>users cannot cancel</value>
   </data>
-  <data name="Res_List_Overridden" xml:space="preserve">
-    <value>Set on the resource</value>
-  </data>
   <data name="Res_Err_GroupRequired" xml:space="preserve">
     <value>Select a group.</value>
   </data>

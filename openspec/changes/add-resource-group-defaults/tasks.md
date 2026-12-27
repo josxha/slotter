@@ -23,7 +23,7 @@
 
 - [x] 4.1 Shared settings components; group form with all defaults; resx en/de; verify with bUnit tests
 - [x] 4.2 Resource form: group required, "Overrides …" switches showing group values while off; resx en/de; verify with bUnit tests
-- [x] 4.3 Resource list marks overrides, no "without group"; calendar and statistics without "No group"; verify with bUnit tests
+- [x] 4.3 Resource list without "without group"; calendar and statistics without "No group"; verify with bUnit tests
 
 ## 5. Acceptance tests and docs
 

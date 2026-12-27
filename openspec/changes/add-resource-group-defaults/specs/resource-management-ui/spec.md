@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Resource list
-The resource page SHALL list all resources sorted by group name, then by name, with name, group, price with unit, number of instances, default schedule and booking access ("all" or the role names). Values a resource overrides SHALL be marked. The list SHALL be filterable by group.
+The resource page SHALL list all resources sorted by group name, then by name, with name, group, price with unit, number of instances, default schedule and booking access ("all" or the role names). The list SHALL be filterable by group.
 
 #### Scenario: List resources
 - **GIVEN** "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (group "Other")

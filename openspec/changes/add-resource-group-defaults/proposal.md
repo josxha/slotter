@@ -11,7 +11,7 @@ Resources in a group usually share their booking settings, but every setting can
 - A resource uses the group's values and can override each of them, like an option value overrides the resource: group → resource → option value. An override replaces the group's value; nothing is merged.
 - Changing a group default applies to every resource of the group without that override.
 - Resource form: switches "Overrides …" per setting, off by default; while off the group's value is shown. Group form: all defaults.
-- Resource list marks overridden values. "No group" disappears from the resource list, calendar and statistics.
+- "No group" disappears from the resource list, calendar and statistics.
 - Schedules and roles used by a group cannot be deleted.
 - Migration keeps the behavior of existing resources (see design.md).
 - Booking fields stay additive (group fields, then resource fields).

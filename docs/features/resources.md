@@ -6,7 +6,7 @@ Resources are what users book: machines, rooms, equipment. They are managed unde
 
 ## Settings of a resource
 
-A resource takes its booking settings from its [resource group](resource-groups.md). The form shows the group's value for each setting. Turning on **Overrides …** for a setting, e.g. "Overrides price", sets a value for this resource only; turning it off returns to the group's value. The list marks values that a resource overrides.
+A resource takes its booking settings from its [resource group](resource-groups.md). The form shows the group's value for each setting. Turning on **Overrides …** for a setting, e.g. "Overrides price", sets a value for this resource only; turning it off returns to the group's value.
 
 | Setting | Meaning |
 |---|---|

@@ -5717,9 +5717,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Res_Form_NoCancellation" xml:space="preserve">
     <value>Nutzer können nicht stornieren</value>
   </data>
-  <data name="Res_List_Overridden" xml:space="preserve">
-    <value>An der Ressource festgelegt</value>
-  </data>
   <data name="Res_Err_GroupRequired" xml:space="preserve">
     <value>Gruppe auswählen.</value>
   </data>

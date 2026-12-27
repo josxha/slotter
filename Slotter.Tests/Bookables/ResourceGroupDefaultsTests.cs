@@ -51,8 +51,6 @@ public sealed class ResourceGroupDefaultsTests : BookingTestBase
         Assert.Equal((6m, 60, Lab, ResourceOverrides.None), (inheriting.Price, inheriting.SlotMinutes, inheriting.DefaultScheduleId, inheriting.Overrides));
         var overriding = (await Resources.GetAsync(engraver))!;
         Assert.Equal((9m, 60, ResourceOverrides.Price), (overriding.Price, overriding.SlotMinutes, overriding.Overrides));
-        var list = await Resources.GetAllAsync();
-        Assert.Equal([false, true], list.Where(r => r.Id == cutter || r.Id == engraver).OrderBy(r => r.Id).Select(r => r.Overridden(ResourceOverrides.Price)));
     }
 
     [Fact]
