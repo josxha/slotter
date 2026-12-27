@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227160651_RemoveEventMovedTemplates";
+    public override string LastMigrationId => "20261227165113_RemoveEventMovedTemplates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -915,6 +915,31 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.HasKey("Id");
+
+                b.ToTable("BookingFields");
+            });
+
+        modelBuilder.Entity("Slotter.Bookings.BookingFieldAssignment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("FieldId")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Position")
                     .HasColumnType("integer");
 
@@ -927,24 +952,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("ResourceId")
                     .HasColumnType("integer");
 
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Url")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)");
-
                 b.HasKey("Id");
 
-                b.HasIndex("ResourceGroupId", "Position");
+                b.HasIndex("FieldId");
 
-                b.HasIndex("ResourceId", "Position");
+                b.HasIndex("ResourceGroupId", "FieldId")
+                    .IsUnique()
+                    .HasFilter("\"ResourceGroupId\" IS NOT NULL");
 
-                b.ToTable("BookingFields", t =>
+                b.HasIndex("ResourceId", "FieldId")
+                    .IsUnique()
+                    .HasFilter("\"ResourceId\" IS NOT NULL");
+
+                b.ToTable("BookingFieldAssignments", t =>
                     {
-                        t.HasCheckConstraint("CK_BookingFields_Owner", "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)");
+                        t.HasCheckConstraint("CK_BookingFieldAssignments_Owner", "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)");
                     });
             });
 
@@ -2165,17 +2187,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Slotter.Bookings.BookingField", b =>
+        modelBuilder.Entity("Slotter.Bookings.BookingFieldAssignment", b =>
             {
+                b.HasOne("Slotter.Bookings.BookingField", "Field")
+                    .WithMany()
+                    .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("Slotter.Bookables.ResourceGroup", null)
-                    .WithMany("BookingFields")
+                    .WithMany("FieldAssignments")
                     .HasForeignKey("ResourceGroupId")
                     .OnDelete(DeleteBehavior.Cascade);
 
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("BookingFields")
+                    .WithMany("FieldAssignments")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.Navigation("Field");
             });
 
         modelBuilder.Entity("Slotter.Bookings.BookingFieldValue", b =>
@@ -2465,7 +2495,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
-                b.Navigation("BookingFields");
+                b.Navigation("FieldAssignments");
 
                 b.Navigation("Options");
 
@@ -2476,7 +2506,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
             {
-                b.Navigation("BookingFields");
+                b.Navigation("FieldAssignments");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
