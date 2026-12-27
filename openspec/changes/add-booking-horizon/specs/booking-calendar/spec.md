@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Select a time in the grid
-In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, cover only free slots (open for the viewer, not ended, free instance of the resource), start within the booking horizon unless the viewer holds "Ignore booking horizon", and last at least the minimum duration from the start slot.
+In every row of a resource the viewer may book for themselves, the viewer SHALL select a time by clicking a slot or by dragging from a start slot to an end slot within the row. The selection SHALL follow the resource's slot grid, cover only free slots (open for the viewer, not ended, starting within the booking horizon unless the viewer holds "Ignore booking horizon", free instance of the resource) and last at least the minimum duration from the start slot.
 
 #### Scenario: Drag over free slots
 - **GIVEN** "Laser cutter" (slot 30) is free Monday 13:00–15:00 and "jdoe" may book it

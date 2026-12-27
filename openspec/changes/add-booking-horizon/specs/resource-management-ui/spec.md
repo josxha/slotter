@@ -32,7 +32,7 @@ An authorized user SHALL create and edit a group in one form with name, descript
 
 #### Scenario: Set the booking horizon of a group
 - **WHEN** the user opens "3D printing", enters the booking horizon 28 days and saves
-- **THEN** "3D printing" has the booking horizon 40320 minutes
+- **THEN** the group "3D printing" has the booking horizon 40320 minutes
 
 ### Requirement: Durations with unit
 The resource form SHALL take the slot length, minimum duration, buffer before, buffer after, cancellation deadline and booking horizon each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.

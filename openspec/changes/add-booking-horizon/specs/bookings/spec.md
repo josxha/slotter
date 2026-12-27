@@ -10,7 +10,7 @@ A booking SHALL be rejected if its start lies later than the current local time 
 
 #### Scenario: Start within the horizon
 - **GIVEN** "Laser cutter" with booking horizon 10080 minutes and it is Monday 09:00
-- **WHEN** "jdoe" books "Laser cutter" for Monday 08:00–10:00 next week
+- **WHEN** "jdoe" books "Laser cutter" for Friday 13:00–14:00
 - **THEN** the booking is saved
 
 #### Scenario: Unchanged start after the horizon was shortened
@@ -29,7 +29,7 @@ The permission catalog SHALL contain "Ignore booking horizon" in the category "B
 #### Scenario: Staff books beyond the horizon
 - **GIVEN** "Laser cutter" with booking horizon 10080 minutes and it is Monday 09:00; "assistant" holds "Book resources" and "Ignore booking horizon"
 - **WHEN** "assistant" books "Laser cutter" for Tuesday 13:00–14:00 next week
-- **THEN** the booking is saved with the warning "more than 7 days ahead"
+- **THEN** the booking is saved with the warning "can be booked at most 7 days ahead"
 
 #### Scenario: Book for others is limited
 - **GIVEN** "Laser cutter" with booking horizon 10080 minutes and it is Monday 09:00; "assistant" holds "Book for others" but not "Ignore booking horizon"
