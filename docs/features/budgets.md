@@ -28,4 +28,4 @@ The budget page shows the amount, the used and reserved amounts, income and the 
 
 ## Rules
 
-[Budgets spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-project-budgets/specs/budgets/spec.md), [budget pages spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-project-budgets/specs/budgets-ui/spec.md).
+[Budgets spec](https://github.com/josxha/slotter/blob/main/openspec/specs/budgets/spec.md), [budget pages spec](https://github.com/josxha/slotter/blob/main/openspec/specs/budgets-ui/spec.md).
