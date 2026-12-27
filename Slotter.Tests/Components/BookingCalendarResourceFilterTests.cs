@@ -105,6 +105,28 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
     }
 
     [Fact]
+    public async Task Arrow_opens_the_list_when_nothing_is_selected()
+    {
+        var page = Render();
+
+        await page.InvokeAsync(() => ResourceField(page).Closest(".mud-input")!.QuerySelector(".mud-input-adornment-end button")!
+            .ClickAsync(new MouseEventArgs()));
+
+        Popovers!.WaitForAssertion(() => Assert.NotEmpty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
+    }
+
+    [Fact]
+    public async Task Click_outside_closes_the_list()
+    {
+        var page = Render();
+        await OpenAsync(page);
+
+        await Popovers!.InvokeAsync(() => Popovers!.Find(".mud-overlay").ClickAsync(new MouseEventArgs()));
+
+        Popovers!.WaitForAssertion(() => Assert.Empty(Popovers!.FindAll(".mud-popover-open label.mud-checkbox")));
+    }
+
+    [Fact]
     public void Search_field_is_only_in_the_open_list()
     {
         var page = Render();
@@ -164,6 +186,7 @@ public sealed class BookingCalendarResourceFilterTests : PageTestContext
     [Theory]
     [InlineData("Enter")]
     [InlineData("ArrowDown")]
+    [InlineData(" ")]
     public async Task Keyboard_opens_the_list_and_Escape_closes_it(string key)
     {
         var page = Render();
