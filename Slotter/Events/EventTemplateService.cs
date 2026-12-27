@@ -155,8 +155,8 @@ public sealed class EventTemplateService(
             }
 
             // Like an event, but without responsible user: only added completion roles must be held by the saver.
-            problems.AddRange(await EventService.CompletionRoleProblemsAsync(db, actorId, null,
-                id is null ? [] : entity.CompletionRoles.Select(r => r.RoleId).ToHashSet(), false, registration, ct));
+            problems.AddRange(await EventService.CompletionRoleProblemsAsync(db, actorId, responsibleId: null,
+                storedRoles: id is null ? [] : entity.CompletionRoles.Select(r => r.RoleId).ToHashSet(), responsibleChanged: false, registration, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);

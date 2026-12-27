@@ -19,14 +19,14 @@ public sealed class BookingCompletionPageTests : PageTestContext
     {
         await base.InitializeAsync();
         await SignInAsync("admin", [.. Permissions.All]);
-        var camera = await ResourceAsync("Camera", r => r.BookingFields =
+        var camera = await ResourceAsync("Camera", r => r.FieldAssignments = TestFields.Assign(
         [
             new() { Label = "Feedback", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.User },
             new() { Label = "Condition", Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Both },
             new() { Label = "Parts returned", Type = BookingAttributeType.Checklist, Choices = ["Body", "Lens", "Charger"], Phase = BookingFieldPhase.Feedback,
                 FilledBy = BookingFieldFilledBy.Staff },
             new() { Label = "Defects", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
-        ]);
+        ]));
         _jdoe = await App.CreateUserAsync("jdoe", Permissions.BookResources);
         _desk = await App.CreateUserAsync("desk", Permissions.CompleteBookings);
         _booking = await BookAsync(_jdoe, camera, Monday.AddHours(13), Monday.AddHours(14));
@@ -42,7 +42,7 @@ public sealed class BookingCompletionPageTests : PageTestContext
 
     private async Task<Dictionary<string, string?>> ValuesAsync(params (string Label, string Value)[] values)
     {
-        var fields = await DbAsync(db => db.Resources.SelectMany(r => r.BookingFields).ToDictionaryAsync(f => f.Label, f => f.Id));
+        var fields = await DbAsync(db => db.BookingFields.ToDictionaryAsync(f => f.Label, f => f.Id));
         return values.ToDictionary(v => "field:" + fields[v.Label], v => (string?)v.Value);
     }
 
@@ -127,10 +127,10 @@ public sealed class BookingCompletionPageTests : PageTestContext
     [Fact]
     public async Task Shared_answer_is_optional_for_the_user_and_prefilled_for_staff()
     {
-        var laser = await ResourceAsync("Laser cutter", r => r.BookingFields =
+        var laser = await ResourceAsync("Laser cutter", r => r.FieldAssignments = TestFields.Assign(
         [
             new() { Label = "Condition", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Either },
-        ]);
+        ]));
         Clock.SetLocal(Monday.AddHours(9));
         _booking = await BookAsync(_jdoe, laser, Monday.AddHours(13), Monday.AddHours(14));
         Clock.SetLocal(Monday.AddHours(15));

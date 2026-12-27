@@ -145,8 +145,8 @@
 
     [Parameter] public IReadOnlyList<EventRoleChoice> Roles { get; set; } = [];
 
-    /// <summary>Active users for the responsible user field; needed when <see cref="ShowResponsible"/>.</summary>
-    [Parameter] public Func<string?, CancellationToken, Task<List<BookingPerson>>> SearchUsers { get; set; } = null!;
+    /// <summary>Active users for the responsible user field; no results if not set (templates show no such field).</summary>
+    [Parameter] public Func<string?, CancellationToken, Task<List<BookingPerson>>> SearchUsers { get; set; } = (_, _) => Task.FromResult(new List<BookingPerson>());
 
     /// <summary>False for templates, which have no responsible user.</summary>
     [Parameter] public bool ShowResponsible { get; set; } = true;

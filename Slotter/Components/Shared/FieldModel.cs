@@ -47,10 +47,10 @@ public sealed class FieldModel
         Url = f.Url, Phase = f.Phase, FilledBy = f.FilledBy,
     };
 
-    /// <summary>The field to save at <paramref name="position"/> (1-based); normalized and checked by <see cref="BookingFieldRules"/>.</summary>
-    public BookingField ToField(int position) => new()
+    /// <summary>The field to save; normalized and checked by <see cref="BookingFieldRules"/>.</summary>
+    public BookingField ToField() => new()
     {
-        Id = Id, Position = position, Label = Label ?? "", Type = Type, Required = Required, MaxLength = MaxLength, Choices = ChoiceList(),
+        Id = Id, Label = Label ?? "", Type = Type, Required = Required, MaxLength = MaxLength, Choices = ChoiceList(),
         Url = Url, Phase = Phase, FilledBy = FilledBy,
     };
 }

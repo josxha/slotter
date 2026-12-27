@@ -50,6 +50,9 @@ public static class EventTypes
         public const string OptionCreated = "OptionCreated";
         public const string OptionChanged = "OptionChanged";
         public const string OptionDeleted = "OptionDeleted";
+        public const string FieldCreated = "FieldCreated";
+        public const string FieldChanged = "FieldChanged";
+        public const string FieldDeleted = "FieldDeleted";
         public const string BlockedTimeCreated = "BlockedTimeCreated";
         public const string BlockedTimeChanged = "BlockedTimeChanged";
         public const string BlockedTimeDeleted = "BlockedTimeDeleted";

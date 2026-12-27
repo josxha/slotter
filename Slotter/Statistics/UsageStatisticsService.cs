@@ -51,7 +51,8 @@ public sealed class UsageStatisticsService(
     PermissionStore permissions,
     LocalClock clock,
     IOptionsMonitor<BookingsOptions> bookingOptions,
-    IOptions<UserAttributeOptions> userAttributes)
+    IOptions<UserAttributeOptions> userAttributes,
+    Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings> localizer)
 {
     /// <summary>Longest period in days (10 years).</summary>
     public const int MaxDays = 3653;
@@ -162,21 +163,46 @@ public sealed class UsageStatisticsService(
         var attributes = bookingOptions.CurrentValue.Attributes
             .Where(a => a.Type is BookingAttributeType.Select or BookingAttributeType.Checkbox).ToList();
 
-        var fields = await db.BookingFields.AsNoTracking()
-            .Where(f => (f.Type == BookingAttributeType.Select || f.Type == BookingAttributeType.Checkbox)
-                        && ((f.ResourceId != null && resourceIds.Contains(f.ResourceId.Value))
-                            || (f.ResourceGroupId != null && groupIds.Contains(f.ResourceGroupId.Value))))
-            .Select(f => new
+        var fieldAssignments = await db.BookingFieldAssignments.AsNoTracking()
+            .Where(a => (a.Field!.Type == BookingAttributeType.Select || a.Field.Type == BookingAttributeType.Checkbox)
+                        && ((a.ResourceId != null && resourceIds.Contains(a.ResourceId.Value))
+                            || (a.ResourceGroupId != null && groupIds.Contains(a.ResourceGroupId.Value))))
+            .Select(a => new
             {
-                f.Id, f.Label, f.Type, f.ResourceId, f.ResourceGroupId,
-                Owner = f.ResourceId != null ? db.Resources.Where(r => r.Id == f.ResourceId).Select(r => r.Name).First()
-                    : db.ResourceGroups.Where(g => g.Id == f.ResourceGroupId).Select(g => g.Name).First(),
-                OwnerTranslations = f.ResourceId != null ? db.Resources.Where(r => r.Id == f.ResourceId).Select(r => r.Translations).First()
-                    : db.ResourceGroups.Where(g => g.Id == f.ResourceGroupId).Select(g => g.Translations).First(),
+                a.FieldId, a.Field!.Label, a.Field.Type, a.ResourceId, a.ResourceGroupId,
+                Owner = a.ResourceId != null ? db.Resources.Where(r => r.Id == a.ResourceId).Select(r => r.Name).First()
+                    : db.ResourceGroups.Where(g => g.Id == a.ResourceGroupId).Select(g => g.Name).First(),
+                OwnerTranslations = a.ResourceId != null ? db.Resources.Where(r => r.Id == a.ResourceId).Select(r => r.Translations).First()
+                    : db.ResourceGroups.Where(g => g.Id == a.ResourceGroupId).Select(g => g.Translations).First(),
             })
             .ToListAsync(ct);
-        fields = fields.Select(f => f with { Owner = Localized.Name(f.Owner, f.OwnerTranslations, culture.TwoLetterISOLanguageName) }).ToList();
-        fields = fields.OrderBy(f => f.Owner, StringComparer.Create(culture, true)).ThenBy(f => f.Label, StringComparer.Create(culture, true)).ToList();
+        var comparer = StringComparer.Create(culture, true);
+        var fields = fieldAssignments.GroupBy(a => a.FieldId)
+            .Select(g => new
+            {
+                Id = g.Key, g.First().Label, g.First().Type,
+                ResourceIds = g.Where(a => a.ResourceId != null).Select(a => a.ResourceId!.Value).ToHashSet(),
+                GroupIds = g.Where(a => a.ResourceGroupId != null).Select(a => a.ResourceGroupId!.Value).ToHashSet(),
+                Owners = g.Select(a => Localized.Name(a.Owner, a.OwnerTranslations, culture.TwoLetterISOLanguageName)).Distinct().Order(comparer).ToList(),
+            })
+            .ToList();
+        // A shared field is one dimension; fields with the same label are told apart by the groups and resources using them.
+        var sameLabel = fields.GroupBy(f => f.Label, comparer).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(comparer);
+        var fieldLabels = fields.ToDictionary(f => f.Id, f => sameLabel.Contains(f.Label) ? $"{f.Label} ({string.Join(", ", f.Owners)})" : f.Label);
+        // Same label and the same owners: the type tells them apart, the id if that is the same too.
+        using var language = Slotter.Localization.CultureScope.Use(culture);
+        foreach (var group in fields.GroupBy(f => fieldLabels[f.Id], comparer).Where(g => g.Count() > 1).ToList())
+        {
+            foreach (var f in group)
+            {
+                var type = localizer[$"Event_QuestionType_{f.Type}"].Value;
+                fieldLabels[f.Id] = group.Count(o => o.Type == f.Type) > 1
+                    ? $"{fieldLabels[f.Id]} ({type}, {f.Id.ToString(CultureInfo.InvariantCulture)})"
+                    : $"{fieldLabels[f.Id]} ({type})";
+            }
+        }
+
+        fields = fields.OrderBy(f => fieldLabels[f.Id], comparer).ToList();
 
         var userDefinitions = userAttributes.Value.Attributes.Where(a => a.Statistics).ToList();
 
@@ -186,7 +212,7 @@ public sealed class UsageStatisticsService(
         dimensions.AddRange(attributes.Select(a => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Attribute, a.Key),
             DimensionKind.Attribute, a.LabelFor(culture), a.Type == BookingAttributeType.Checkbox)));
         dimensions.AddRange(fields.Select(f => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Field,
-            f.Id.ToString(CultureInfo.InvariantCulture)), DimensionKind.Field, $"{f.Label} ({f.Owner})", f.Type == BookingAttributeType.Checkbox)));
+            f.Id.ToString(CultureInfo.InvariantCulture)), DimensionKind.Field, fieldLabels[f.Id], f.Type == BookingAttributeType.Checkbox)));
         dimensions.AddRange(userDefinitions.Select(d => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.User, d.Key),
             DimensionKind.User, d.LabelFor(culture))));
 
@@ -240,8 +266,8 @@ public sealed class UsageStatisticsService(
             foreach (var field in fields)
             {
                 var answers = r.Fields.Where(f => f.FieldId == field.Id).ToList();
-                var applies = answers.Count > 0 || field.ResourceId == r.ResourceId
-                              || (field.ResourceGroupId is { } g && groupOf.GetValueOrDefault(r.ResourceId) == g);
+                var applies = answers.Count > 0 || field.ResourceIds.Contains(r.ResourceId)
+                              || (groupOf.GetValueOrDefault(r.ResourceId) is { } g && field.GroupIds.Contains(g));
                 if (applies)
                 {
                     // A field answered by both sides counts with the staff answer.

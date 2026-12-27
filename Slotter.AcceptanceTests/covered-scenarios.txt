@@ -318,9 +318,19 @@ booking-emails: Reminder switched off
 booking-emails: Reminder the day before
 booking-emails: Server was down at the reminder time
 booking-emails: Start moved
+booking-fields: Choice added
+booking-fields: Copy a field
+booking-fields: Field assigned twice
+booking-fields: Field in use
+booking-fields: Field of group and resource
 booking-fields: Field removed
 booking-fields: Group and resource fields
+booking-fields: List shows usage
+booking-fields: Log creation
 booking-fields: Required field missing
+booking-fields: Required in one group only
+booking-fields: Reuse a field
+booking-fields: Unused field
 booking-fields: Value changed by staff
 booking-fields: Value saved
 booking-ui: All sewing machines lend
@@ -889,6 +899,7 @@ resource-management-ui: Borrowed by the day
 resource-management-ui: Buffer shown in hours
 resource-management-ui: Cancel deletion
 resource-management-ui: Configured currency
+resource-management-ui: Create a field while editing a group
 resource-management-ui: Create an option while editing
 resource-management-ui: Day price shown in the form
 resource-management-ui: Dialog names bookings
@@ -900,6 +911,7 @@ resource-management-ui: Error in a closed value
 resource-management-ui: Existing overrides are on
 resource-management-ui: Filter by group
 resource-management-ui: German UI
+resource-management-ui: Leave the group form without saving
 resource-management-ui: Leave without saving
 resource-management-ui: List resources
 resource-management-ui: Move a value up
@@ -1055,12 +1067,14 @@ usage-statistics: Default period
 usage-statistics: Eleven departments
 usage-statistics: Export columns
 usage-statistics: Field of another group
+usage-statistics: Field shared by groups
 usage-statistics: Filter by department
 usage-statistics: Group sum
 usage-statistics: Hours and revenue
 usage-statistics: Invalid period
 usage-statistics: Period too long
 usage-statistics: Resource without booking access
+usage-statistics: Two fields with the same label
 usage-statistics: Unused resource
 usage-statistics: User attribute
 usage-statistics: User attribute not enabled for statistics

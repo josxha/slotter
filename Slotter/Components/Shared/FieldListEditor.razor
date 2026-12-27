@@ -1,12 +1,13 @@
 @using Slotter.Bookings
 @* Ordered list of questions or booking fields: label, type, required, choices, checklist items or maximum length, link and, for booking
-   fields, phase and who answers. Used by the event form (registration questions) and the resource and group forms (booking fields). *@
+   fields, phase and who answers. Used by the event form (registration questions), the booking field form and new fields in the resource
+   and group forms. *@
 @for (var i = 0; i < Fields.Count; i++)
 {
     var index = i;
     var f = Fields[index];
     var error = Error?.Invoke(index);
-    <MudPaper Class="pa-3" Outlined="true" data-testid="@TestId">
+    <MudPaper Class="@(ShowRowActions ? "pa-3" : "pa-0")" Outlined="ShowRowActions" Elevation="0" data-testid="@TestId">
         <MudStack Spacing="2">
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                 <MudTextField @bind-Value="f.Label" Label="@LabelText" MaxLength="MaxLabelLength" Disabled="Disabled" Class="flex-grow-1"
@@ -18,12 +19,12 @@
                         <MudSelectItem T="BookingAttributeType" Value="type">@L[$"Event_QuestionType_{type}"]</MudSelectItem>
                     }
                 </MudSelect>
-                @if (f.Type != BookingAttributeType.Checklist)
+                @if (WithRequired && f.Type != BookingAttributeType.Checklist)
                 {
                     <MudCheckBox T="bool" @bind-Value="f.Required" Label="@L["Event_Question_Required"]" Color="Color.Primary" Disabled="Disabled"
                                  data-testid="@($"{TestId}-required")"/>
                 }
-                @if (!Disabled)
+                @if (!Disabled && ShowRowActions)
                 {
                     <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="index == 0"
                                    OnClick="() => Move(index, -1)" aria-label="@L["Event_Question_Up"]"/>
@@ -75,7 +76,7 @@
         </MudStack>
     </MudPaper>
 }
-@if (!Disabled && Fields.Count < MaxCount)
+@if (!Disabled && ShowRowActions && Fields.Count < MaxCount)
 {
     <div>
         <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync" data-testid="@($"add-{TestId}")">
@@ -93,6 +94,12 @@
     [Parameter] public bool WithPhase { get; set; }
 
     [Parameter] public int MaxCount { get; set; } = 10;
+
+    /// <summary>Whether rows have "required"; off for a booking field of the central list, where groups and resources set it.</summary>
+    [Parameter] public bool WithRequired { get; set; } = true;
+
+    /// <summary>Whether rows can be moved, removed and added; off when the caller edits a single field and handles the row itself.</summary>
+    [Parameter] public bool ShowRowActions { get; set; } = true;
 
     [Parameter] public int MaxLabelLength { get; set; } = 200;
 

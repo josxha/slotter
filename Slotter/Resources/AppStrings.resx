@@ -5672,4 +5672,73 @@ the organizers removed you from the waiting list for this event.
   <data name="FormLanguage_Hint" xml:space="preserve">
     <value>Default: {0}</value>
   </data>
+  <data name="Nav_BookingFields" xml:space="preserve">
+    <value>Booking fields</value>
+  </data>
+  <data name="Field_List_Title" xml:space="preserve">
+    <value>Booking fields</value>
+  </data>
+  <data name="Field_List_New" xml:space="preserve">
+    <value>New booking field</value>
+  </data>
+  <data name="Field_List_Help" xml:space="preserve">
+    <value>Fields asked when booking or as feedback after the booking. Assign them to resource groups or resources in their forms; a change here applies everywhere the field is used.</value>
+  </data>
+  <data name="Field_List_Empty" xml:space="preserve">
+    <value>No booking fields yet.</value>
+  </data>
+  <data name="Field_Col_UsedBy" xml:space="preserve">
+    <value>Used by</value>
+  </data>
+  <data name="Field_UsedBy_None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Field_Delete_Title" xml:space="preserve">
+    <value>Delete booking field</value>
+  </data>
+  <data name="Field_Form_TitleNew" xml:space="preserve">
+    <value>New booking field</value>
+  </data>
+  <data name="Field_Form_TitleEdit" xml:space="preserve">
+    <value>Edit booking field</value>
+  </data>
+  <data name="Field_Form_NotFound" xml:space="preserve">
+    <value>Booking field not found.</value>
+  </data>
+  <data name="Field_Form_UsedBy" xml:space="preserve">
+    <value>Used by {0}. Changes apply to all of them.</value>
+  </data>
+  <data name="Field_Assigned" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="Field_New" xml:space="preserve">
+    <value>New booking field</value>
+  </data>
+  <data name="Field_Open" xml:space="preserve">
+    <value>Open booking field</value>
+  </data>
+  <data name="Field_NoneDefined" xml:space="preserve">
+    <value>No booking fields defined yet. Create one with "New booking field".</value>
+  </data>
+  <data name="Res_Err_FieldAssignedTwice" xml:space="preserve">
+    <value>The field is assigned twice.</value>
+  </data>
+  <data name="Res_Err_FieldNotChosen" xml:space="preserve">
+    <value>Choose a field.</value>
+  </data>
+  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+    <value>The booking field no longer exists. Reload the page.</value>
+  </data>
+  <data name="Res_Err_FieldInUse" xml:space="preserve">
+    <value>"{0}" cannot be deleted because these groups and resources use it: {1}.</value>
+  </data>
+  <data name="Event_Resources_FieldCreated" xml:space="preserve">
+    <value>{Actor} created booking field {Subject}.</value>
+  </data>
+  <data name="Event_Resources_FieldChanged" xml:space="preserve">
+    <value>{Actor} changed booking field {Subject}.</value>
+  </data>
+  <data name="Event_Resources_FieldDeleted" xml:space="preserve">
+    <value>{Actor} deleted booking field {Subject}.</value>
+  </data>
 </root>
