@@ -97,6 +97,14 @@ public class BookingSettings
 /// <see cref="OwnRoleSchedules"/>). The unmapped properties (<see cref="Price"/>, <see cref="SlotMinutes"/>, …) return the values
 /// that apply; the group is loaded with every query. Setting one stores it as own value and marks it as overridden.
 /// </summary>
+/// <summary>Kind of a resource: booked on its own, a set booked for one of its members, or a member of a set.</summary>
+public enum ResourceKind
+{
+    Single = 0,
+    Set = 1,
+    Member = 2,
+}
+
 public class Resource : ITranslatable
 {
     public const int NameMaxLength = 100;
@@ -120,8 +128,24 @@ public class Resource : ITranslatable
     /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
     public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
-    /// <summary>Number of parallel bookings.</summary>
+    /// <summary>
+    /// Number of parallel bookings: the number of members of a set, 1 otherwise. Kept by <see cref="ResourceService"/>; not entered.
+    /// </summary>
     public int Instances { get; set; } = 1;
+
+    public ResourceKind Kind { get; set; }
+
+    /// <summary>The set of a member; null for single resources and sets.</summary>
+    public int? SetId { get; set; }
+
+    public Resource? Set { get; set; }
+
+    /// <summary>Members of a set. Loaded only where needed.</summary>
+    public List<Resource> Members { get; set; } = [];
+
+    /// <summary>Members cannot be booked (their set is booked instead), nor can a set without members. See <see cref="ResourceQueries.Bookable"/>.</summary>
+    [NotMapped]
+    public bool IsBookable => Kind != ResourceKind.Member && Instances > 0;
 
     /// <summary>The group. Required when saving; null only in rows not yet upgraded (<see cref="ResourceOverrides.Unmigrated"/>).</summary>
     public int? GroupId { get; set; }
@@ -331,7 +355,10 @@ public class Resource : ITranslatable
         Name = name,
         Description = Description,
         Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
-        Instances = Instances,
+        // A copy of a set starts without members.
+        Instances = Kind == ResourceKind.Set ? 0 : 1,
+        Kind = Kind,
+        SetId = SetId,
         GroupId = GroupId,
         Group = Group,
         Overrides = Overrides,

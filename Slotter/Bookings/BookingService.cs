@@ -113,14 +113,20 @@ public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, i
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
-/// <summary>A blocked time that blocks all instances of one resource, as shown on the booking page.</summary>
-public sealed record BlockedTimeNotice(int ResourceId, string Resource, DateTime Start, DateTime? End, string Reason)
+/// <summary>
+/// A blocked time that blocks all instances of one resource, or one member of the set <see cref="ResourceId"/> (<see cref="Member"/>,
+/// <see cref="Resource"/> is then the member), as shown on the booking page.
+/// </summary>
+public sealed record BlockedTimeNotice(int ResourceId, string Resource, DateTime Start, DateTime? End, string Reason, bool Member = false)
 {
     /// <summary>The blocked time overlaps the interval from <paramref name="start"/> to <paramref name="end"/>.</summary>
     public bool Overlaps(DateTime start, DateTime end) => Start < end && (End is null || start < End);
 
-    /// <summary>The blocked time concerns <paramref name="resourceId"/>, the resource of the booking, and overlaps its interval.</summary>
-    public bool ConflictsWith(int resourceId, DateTime start, DateTime end) => ResourceId == resourceId && Overlaps(start, end);
+    /// <summary>
+    /// The blocked time concerns <paramref name="resourceId"/>, the resource of the booking, and overlaps its interval. A blocked member
+    /// leaves other instances of its set, so it never conflicts.
+    /// </summary>
+    public bool ConflictsWith(int resourceId, DateTime start, DateTime end) => !Member && ResourceId == resourceId && Overlaps(start, end);
 }
 
 public sealed record BookableResource(int Id, string Name, int? GroupId, string? Group, int SlotMinutes);
@@ -594,8 +600,8 @@ public sealed partial class BookingService(
 
     /// <summary>
     /// Blocked times of <paramref name="resourceIds"/> that overlap [<paramref name="from"/>, <paramref name="to"/>) and block all
-    /// instances, one entry per resource, by resource name and start. Shown on the booking page; a booking takes one instance, so a
-    /// blocked time of some instances leaves the resource bookable and is left out.
+    /// instances, one entry per resource, and blocked members of these resources, one entry per member, by name and start. Shown on the
+    /// booking page; a booking takes one instance, so a blocked time of some instances leaves the resource bookable and is left out.
     /// </summary>
     public async Task<List<BlockedTimeNotice>> GetBlockedTimesAsync(IReadOnlyCollection<int> resourceIds, DateTime from, DateTime to,
         CancellationToken ct = default)
@@ -603,16 +609,20 @@ public sealed partial class BookingService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var ids = resourceIds.Distinct().ToList();
         var rows = await db.BlockedTimeResources.AsNoTracking()
-            .Where(r => ids.Contains(r.ResourceId))
+            .Where(r => ids.Contains(r.ResourceId) || (r.Resource!.SetId != null && ids.Contains(r.Resource.SetId.Value)))
             .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id,
-                (r, b) => new { r.ResourceId, r.Resource!.Name, r.Resource.Translations, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason, b.EventId })
+                (r, b) => new
+                {
+                    r.ResourceId, r.Resource!.SetId, r.Resource.Name, r.Resource.Translations, r.Resource.Instances, Blocked = b.Instances, b.Start,
+                    b.End, b.Reason, b.EventId,
+                })
             .Where(x => x.Start < to && (x.End == null || from < x.End))
             .ToListAsync(ct);
         var eventNames = await BlockedTimeQueries.EventNamesAsync(db, rows.Select(x => x.EventId), ct);
         return rows
-            .Where(x => BlockedTimeConflicts.Blocked(x.Blocked, x.Instances) == x.Instances)
-            .Select(x => new BlockedTimeNotice(x.ResourceId, Localized.LocalName(x.Name, x.Translations), x.Start, x.End,
-                x.EventId is { } e ? eventNames.GetValueOrDefault(e, x.Reason) : x.Reason))
+            .Where(x => x.SetId is not null || BlockedTimeConflicts.Blocked(x.Blocked, x.Instances) == x.Instances)
+            .Select(x => new BlockedTimeNotice(x.SetId ?? x.ResourceId, Localized.LocalName(x.Name, x.Translations), x.Start, x.End,
+                x.EventId is { } e ? eventNames.GetValueOrDefault(e, x.Reason) : x.Reason, Member: x.SetId is not null))
             .OrderBy(n => n.Resource, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Start)
             .ToList();
     }
@@ -842,7 +852,7 @@ public sealed partial class BookingService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = await db.Resources.AsNoTracking().ToListAsync(ct);
+        var list = await db.Resources.AsNoTracking().Bookable().ToListAsync(ct);
         return list
             .Where(r => parties.OverrideAccess || BookingRules.HasAccess(r, parties.Target))
             .OrderBy(r => r.Group is null)
@@ -1024,7 +1034,7 @@ public sealed partial class BookingService(
             .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
-            await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), resource.Instances));
+            await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), id, resource.Instances));
         return new SlotResource(resource, schedules, booked, parties.Overrides);
     }
 
@@ -1141,7 +1151,7 @@ public sealed partial class BookingService(
         var blocked = unblocked
             ? []
             : await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, end, excludeId: null, ct);
-        existing.AddRange(BlockedTimeQueries.Intervals(blocked, resource.Instances));
+        existing.AddRange(BlockedTimeQueries.Intervals(blocked, resource.Id, resource.Instances));
         var conflicting = BookingConflicts.Check(resource.Instances, start, end, existing);
         if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
         {

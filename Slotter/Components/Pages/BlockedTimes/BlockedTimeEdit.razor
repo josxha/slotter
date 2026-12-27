@@ -28,25 +28,25 @@ else if (loaded)
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="3">
                 <div>
-                    <MudSelect T="int" SelectedValues="selected" SelectedValuesChanged="ResourcesChanged" MultiSelection="true" SelectAll="true" SelectAllText="@L["Blocked_AllResources"]"
+                    <MudSelect T="int" SelectedValues="selected" SelectedValuesChanged="ResourcesChanged" MultiSelection="true" Clearable="true"
                                Label="@L["Booking_Field_Resources"]" ToStringFunc="ResourceName"
                                Error="@HasError(BlockedTimeFields.Resources)" ErrorText="@ErrorText(BlockedTimeFields.Resources)" data-testid="resources">
                         @foreach (var resource in resources)
                         {
-                            <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
+                            @* Members follow their set. *@
+                            <MudSelectItem T="int" Value="resource.Id" Class="@(resource.SetId is null ? null : "pl-8")">@resource.Name</MudSelectItem>
                         }
                     </MudSelect>
-                    @if (groups.Count > 0)
-                    {
-                        <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
-                            <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
-                            @foreach (var group in groups)
-                            {
-                                var g = group;
-                                <MudChip T="int" Text="@g.Name" Variant="Variant.Outlined" OnClick="() => SelectGroup(g.Id)"/>
-                            }
-                        </MudStack>
-                    }
+                    @* Selecting all or a group selects single resources and sets; members are selected one by one. *@
+                    <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
+                        <MudChip T="int" Text="@L["Blocked_AllResources"]" Variant="Variant.Outlined" OnClick="SelectAll" data-testid="select-all"/>
+                        @foreach (var group in groups)
+                        {
+                            var g = group;
+                            <MudChip T="int" Text="@g.Name" Variant="Variant.Outlined" OnClick="() => SelectGroup(g.Id)"/>
+                        }
+                    </MudStack>
                 </div>
 
                 <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
@@ -212,7 +212,9 @@ else if (loaded)
     private string ResourceName(int id) => resources.FirstOrDefault(r => r.Id == id)?.Name ?? "";
 
     private void SelectGroup(int groupId) =>
-        ResourcesChanged(selected.Union(resources.Where(r => r.GroupId == groupId).Select(r => r.Id)));
+        ResourcesChanged(selected.Union(resources.Where(r => r.GroupId == groupId && r.SetId is null).Select(r => r.Id)));
+
+    private void SelectAll() => ResourcesChanged(selected.Union(resources.Where(r => r.SetId is null).Select(r => r.Id)));
 
     private void ResourcesChanged(IEnumerable<int> ids)
     {

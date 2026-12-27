@@ -37,25 +37,76 @@ else if (resource is not null)
                                        Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
                                        Sizing="InputSizing.Auto" MaxLength="Resource.DescriptionMaxLength" data-testid="description"/>
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="8">
-                        <MudSelect T="int?" Value="resource.GroupId" ValueChanged="SelectGroupAsync" Label="@L["Res_Form_Group"]" Required="true"
-                                   ToStringFunc="GroupName" HelperText="@L["Res_Form_GroupHelp"]" data-testid="group"
-                                   Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
-                            @foreach (var item in groups)
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="ResourceKind" @bind-Value="resource.Kind" Label="@L["Res_Form_Kind"]" ToStringFunc="KindName"
+                                   HelperText="@L[$"Res_Kind_{resource.Kind}_Help"]" data-testid="kind"
+                                   Error="@HasError(ResourceFields.Kind)" ErrorText="@ErrorText(ResourceFields.Kind)">
+                            @foreach (var kind in Enum.GetValues<ResourceKind>())
                             {
-                                <MudSelectItem T="int?" Value="item.Id">@item.Name</MudSelectItem>
+                                <MudSelectItem T="ResourceKind" Value="kind">@KindName(kind)</MudSelectItem>
                             }
                         </MudSelect>
                     </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudNumericField T="int" @bind-Value="resource.Instances" Label="@L["Res_Form_Instances"]" HelperText="@L["Res_Form_InstancesHelp"]"
-                                         Min="1" Max="Resource.MaxInstances"
-                                         Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
+                    <MudItem xs="12" sm="8">
+                        @if (IsMember)
+                        {
+                            <MudSelect T="int?" @bind-Value="resource.SetId" Label="@L["Res_Form_Set"]" Required="true" ToStringFunc="SetName"
+                                       HelperText="@L["Res_Form_SetHelp"]" data-testid="set"
+                                       Error="@HasError(ResourceFields.Set)" ErrorText="@ErrorText(ResourceFields.Set)">
+                                @foreach (var item in sets.Where(s => s.Id != resource.Id))
+                                {
+                                    <MudSelectItem T="int?" Value="item.Id">@item.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else
+                        {
+                            <MudSelect T="int?" Value="resource.GroupId" ValueChanged="SelectGroupAsync" Label="@L["Res_Form_Group"]" Required="true"
+                                       ToStringFunc="GroupName" HelperText="@L["Res_Form_GroupHelp"]" data-testid="group"
+                                       Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
+                                @foreach (var item in groups)
+                                {
+                                    <MudSelectItem T="int?" Value="item.Id">@item.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
                     </MudItem>
                 </MudGrid>
             </MudStack>
         </MudPaper>
 
+        @if (resource.Kind == ResourceKind.Set)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="members">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                    <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Members"]</MudText>
+                    @if (resource.Id != 0)
+                    {
+                        <MudButton StartIcon="@Icons.Material.Filled.Add" Href="@($"resources/new?set={resource.Id}")">@L["Res_Form_AddMember"]</MudButton>
+                    }
+                </MudStack>
+                @if (resource.Id == 0)
+                {
+                    <MudText>@L["Res_Form_MembersAfterSave"]</MudText>
+                }
+                else if (members.Count == 0)
+                {
+                    <MudText>@L["Res_Form_NoMembers"]</MudText>
+                }
+                else
+                {
+                    <MudStack Spacing="1">
+                        @foreach (var member in members)
+                        {
+                            <MudLink Href="@($"resources/{member.Id}")">@member.Name</MudLink>
+                        }
+                    </MudStack>
+                }
+            </MudPaper>
+        }
+
+        @if (!IsMember)
+        {
         <BookingSettingsEditor Model="settings" ForResource="true" Group="group" Roles="roles" ScheduleItems="schedules" Currency="@App.Value.Currency"
                                HasError="HasError" ErrorText="ErrorText" Messages="Messages" RowsRemoved="ClearRowErrors"/>
 
@@ -154,6 +205,7 @@ else if (resource is not null)
                                             OnRowsChanged="() => ClearFieldErrors()"/>
             </MudStack>
         </MudPaper>
+        }
 
         @foreach (var message in Messages(ResourceFields.General))
         {
@@ -174,12 +226,17 @@ else if (resource is not null)
 
     [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
 
+    /// <summary>The set a new member is added to.</summary>
+    [SupplyParameterFromQuery(Name = "set")] public int? Set { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private Resource? resource;
     private ResourceGroup? group;
     private SettingsModel settings = new();
     private List<NamedItem<int>> groups = [];
+    private List<NamedItem<int>> sets = [];
+    private List<NamedItem<int>> members = [];
     private List<NamedItem<int>> options = [];
     private List<NamedItem<string>> roles = [];
     private List<NamedItem<int>> schedules = [];
@@ -206,6 +263,7 @@ else if (resource is not null)
         schedules = await Service.GetSchedulesAsync();
         groups = await Service.GetGroupsAsync();
         options = await Service.GetOptionsAsync();
+        sets = await Service.GetSetsAsync();
         if (Id is { } id)
         {
             resource = await Service.GetAsync(id);
@@ -216,10 +274,16 @@ else if (resource is not null)
             resource = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], Resource.NameMaxLength),
                 n => CopyName.Of(n, L["Common_CopyName"], Resource.NameMaxLength));
         }
+        else if (Set is { } setId && sets.Any(s => s.Id == setId))
+        {
+            resource = new Resource { Kind = ResourceKind.Member, SetId = setId };
+        }
         else
         {
             resource = new Resource { GroupId = groups.Count == 1 ? groups[0].Id : null };
         }
+
+        members = resource is { Kind: ResourceKind.Set, Id: > 0 } ? await Service.GetMembersAsync(resource.Id) : [];
 
         group = resource?.GroupId is { } groupId ? await Service.GetGroupAsync(groupId) : null;
         settings = resource is null ? new() : SettingsModel.From(resource);
@@ -244,6 +308,14 @@ else if (resource is not null)
             settings.ApplyTo(resource!);
 
             resource!.FieldAssignments = fields.Select(f => f.ToAssignment()).ToList();
+            if (IsMember)
+            {
+                // A member has no booking settings; hidden values are not saved.
+                resource.Options = [];
+                resource.NewOptions = [];
+                resource.FieldAssignments = [];
+            }
+
             var result = await Service.SaveAsync((await AuthState).User, resource);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
@@ -253,7 +325,8 @@ else if (resource is not null)
             }
 
             Status.ShowOnNextPage(StatusMessage.Success(L["Res_Form_Saved"]));
-            Navigation.NavigateTo("resources");
+            // A member added from its set returns to the set.
+            Navigation.NavigateTo(Id is null && Set is not null && IsMember ? $"resources/{resource.SetId}" : "resources");
         }
         finally
         {
@@ -267,6 +340,12 @@ else if (resource is not null)
         group = id is { } groupId ? await Service.GetGroupAsync(groupId) : null;
         errors = errors.Where(e => e.Field != ResourceFields.Group).ToList();
     }
+
+    private bool IsMember => resource?.Kind == ResourceKind.Member;
+
+    private string KindName(ResourceKind kind) => L[$"Res_Kind_{kind}"];
+
+    private string SetName(int? id) => sets.FirstOrDefault(s => s.Id == id)?.Name ?? "";
 
     private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
 

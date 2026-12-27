@@ -30,7 +30,10 @@ public sealed record ResourceSummary(
     int Instances,
     string DefaultSchedule,
     bool BookableByAll,
-    IReadOnlyList<string> AccessRoles);
+    IReadOnlyList<string> AccessRoles,
+    ResourceKind Kind = ResourceKind.Single,
+    int? SetId = null,
+    string? Set = null);
 
 public sealed record NamedItem<TId>(TId Id, string Name);
 
@@ -43,23 +46,52 @@ public sealed class ResourceService(
     PermissionStore permissionStore,
     OpeningHoursService openingHours,
     IEventRecorder events,
-    IOptions<Configuration.AppOptions> app)
+    IOptions<Configuration.AppOptions> app,
+    Bookings.LocalClock clock)
 {
-    /// <summary>All resources sorted by group name, then by name, with the settings that apply.</summary>
+    /// <summary>
+    /// All resources sorted by group name, then by name, with the settings that apply; members follow their set, sorted by name.
+    /// </summary>
     public async Task<List<ResourceSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var resources = await db.Resources.AsNoTracking().AsSplitQuery().ToListAsync(ct);
         var schedules = await db.OpeningHoursSchedules.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, ct);
         var roles = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name ?? "", ct);
-        return resources
-            .Select(r => new ResourceSummary(r.Id, r.LocalName(), r.GroupId, r.Group?.LocalName(), r.Price, r.PriceUnit, r.Instances,
+        var names = resources.ToDictionary(r => r.Id, r => r.LocalName());
+        var summaries = resources
+            .Select(r => new ResourceSummary(r.Id, names[r.Id], r.GroupId, r.Group?.LocalName(), r.Price, r.PriceUnit, r.Instances,
                 schedules.GetValueOrDefault(r.DefaultScheduleId, ""), r.BookableByAll,
-                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                r.Kind, r.SetId, r.SetId is { } setId ? names.GetValueOrDefault(setId) : null))
+            .ToList();
+        var members = summaries.Where(r => r.SetId is not null).ToLookup(r => r.SetId);
+        return summaries.Where(r => r.SetId is null)
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .SelectMany(r => (IEnumerable<ResourceSummary>)[r, .. members[r.Id].OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)])
             .ToList();
+    }
+
+    /// <summary>Sets for the selection of a member's set, sorted by name.</summary>
+    public async Task<List<NamedItem<int>>> GetSetsAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var sets = (await db.Resources.AsNoTracking().IgnoreAutoIncludes().Where(r => r.Kind == ResourceKind.Set)
+                .Select(r => new { r.Id, r.Name, r.Translations }).ToListAsync(ct))
+            .Select(r => new NamedItem<int>(r.Id, Localized.LocalName(r.Name, r.Translations))).ToList();
+        return sets.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Members of a set, sorted by name.</summary>
+    public async Task<List<NamedItem<int>>> GetMembersAsync(int setId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var members = (await db.Resources.AsNoTracking().IgnoreAutoIncludes().Where(r => r.SetId == setId)
+                .Select(r => new { r.Id, r.Name, r.Translations }).ToListAsync(ct))
+            .Select(r => new NamedItem<int>(r.Id, Localized.LocalName(r.Name, r.Translations))).ToList();
+        return members.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>One resource with option assignments (options, values, value roles), own roles and role schedules and its group, or null.</summary>
@@ -137,6 +169,19 @@ public sealed class ResourceService(
         // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers. The group is read inside it, so
         // validation sees the group as it is saved and a concurrent group save sees this resource.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var existingKind = input.Id == 0
+            ? null
+            : await db.Resources.AsNoTracking().Where(r => r.Id == input.Id).Select(r => new { r.Kind, r.SetId }).FirstOrDefaultAsync(ct);
+        if (input.Id != 0 && existingKind is null)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
+        }
+
+        if (await KindProblemAsync(db, input, existingKind?.Kind, ct) is { } kindProblem)
+        {
+            return kindProblem;
+        }
+
         input.Group = input.GroupId is { } groupId ? await db.ResourceGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == groupId, ct) : null;
         if (input.GroupId is not null && input.Group is null)
         {
@@ -227,6 +272,9 @@ public sealed class ResourceService(
         }
 
         Copy(input, entity);
+        entity.Instances = input.Kind == ResourceKind.Set
+            ? input.Id == 0 ? 0 : await db.Resources.CountAsync(r => r.SetId == input.Id, ct)
+            : 1;
         db.BookingFieldAssignments.RemoveRange(Bookings.BookingFieldSync.Apply(input.FieldAssignments, entity.FieldAssignments));
         var createdFields = Bookings.BookingFieldService.NewFields(entity.FieldAssignments);
         // ResourceRules has trimmed and validated the new options.
@@ -239,6 +287,14 @@ public sealed class ResourceService(
         try
         {
             await db.SaveChangesAsync(ct);
+            if (input.Kind == ResourceKind.Set)
+            {
+                // Members belong to the group of their set.
+                await db.Resources.Where(r => r.SetId == entity.Id && r.GroupId != entity.GroupId)
+                    .ExecuteUpdateAsync(u => u.SetProperty(r => r.GroupId, entity.GroupId), ct);
+            }
+
+            await CountMembersAsync(db, [existingKind?.SetId, entity.SetId], ct);
             await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
@@ -291,6 +347,11 @@ public sealed class ResourceService(
             return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
         }
 
+        if (resource.Kind == ResourceKind.Set && await db.Resources.AnyAsync(r => r.SetId == id, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.SetHasMembers);
+        }
+
         if (beforeDelete is not null)
         {
             await beforeDelete(db);
@@ -308,6 +369,7 @@ public sealed class ResourceService(
 
         // The resource rows of blocked times go by cascade; a blocked time without resources is pointless.
         await db.BlockedTimes.Where(b => !b.Resources.Any()).ExecuteDeleteAsync(ct);
+        await CountMembersAsync(db, [resource.SetId], ct);
         await tx.CommitAsync(ct);
         await RecordAsync(actor, EventTypes.Resources.Deleted, resource);
         foreach (var blockedTime in blocked)
@@ -396,6 +458,66 @@ public sealed class ResourceService(
             MayIgnoreMinimumDuration: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreMinimumDuration, ct));
     }
 
+    /// <summary>
+    /// Applies the rules of <see cref="Resource.Kind"/> to <paramref name="input"/>: a member takes the group of its set and keeps no
+    /// booking settings; only members have a set. Error if the set is missing, the member has options or fields, the resource has
+    /// upcoming bookings and becomes a member, or a set with members changes its kind.
+    /// </summary>
+    private async Task<ResourceResult?> KindProblemAsync(ApplicationDbContext db, Resource input, ResourceKind? before, CancellationToken ct)
+    {
+        if (before == ResourceKind.Set && input.Kind != ResourceKind.Set && await db.Resources.AnyAsync(r => r.SetId == input.Id, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.SetHasMembers, ResourceFields.Kind);
+        }
+
+        if (input.Kind != ResourceKind.Member)
+        {
+            input.SetId = null;
+            return null;
+        }
+
+        var set = input.SetId is { } setId && setId != input.Id
+            ? await db.Resources.AsNoTracking().Where(r => r.Id == setId && r.Kind == ResourceKind.Set)
+                .Select(r => new { r.GroupId }).FirstOrDefaultAsync(ct)
+            : null;
+        if (set is null)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.SetRequired, ResourceFields.Set);
+        }
+
+        if (input.Options.Count > 0 || input.NewOptions.Count > 0)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.MemberSettings, ResourceFields.Options);
+        }
+
+        if (input.FieldAssignments.Count > 0)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.MemberSettings, ResourceFields.BookingFields);
+        }
+
+        if (before is not ResourceKind.Member && input.Id != 0
+            && await db.Bookings.AnyAsync(b => b.ResourceId == input.Id && b.CancelledAt == null && b.End > clock.Now, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.HasUpcomingBookings, ResourceFields.Kind);
+        }
+
+        input.GroupId = set.GroupId;
+        input.Overrides = ResourceOverrides.None;
+        input.OwnAccessRoles = [];
+        input.OwnRoleSchedules = [];
+        return null;
+    }
+
+    /// <summary>Sets <see cref="Resource.Instances"/> of the given sets to their number of members.</summary>
+    private static async Task CountMembersAsync(ApplicationDbContext db, IEnumerable<int?> setIds, CancellationToken ct)
+    {
+        foreach (var setId in setIds.OfType<int>().Distinct())
+        {
+            await db.Resources.Where(r => r.Id == setId)
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.Instances, r => db.Resources.Count(m => m.SetId == setId)), ct);
+        }
+    }
+
     /// <summary>Error if a referenced role, schedule, group or option does not exist, otherwise null.</summary>
     private static async Task<ResourceResult?> MissingReferenceAsync(ApplicationDbContext db, Resource input, CancellationToken ct)
     {
@@ -446,7 +568,8 @@ public sealed class ResourceService(
         to.NormalizedName = from.NormalizedName;
         to.Description = from.Description;
         to.Translations = from.Translations;
-        to.Instances = from.Instances;
+        to.Kind = from.Kind;
+        to.SetId = from.SetId;
         to.GroupId = from.GroupId;
         to.Overrides = from.Overrides & ResourceOverrides.All;
         to.Own = from.Own.Copy();

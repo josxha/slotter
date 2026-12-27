@@ -351,6 +351,53 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         Assert.Equal("All", notice.Reason);
     }
 
+    private async Task<List<int>> MembersAsync(int setId) => (await Resources.GetMembersAsync(setId)).Select(m => m.Id).ToList();
+
+    [Fact]
+    public async Task Blocked_member_takes_one_instance_of_its_set_once()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var right = (await MembersAsync(printer))[1];
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Broken nozzle", right));
+        await BlockAsync(Input(At(Monday, "12:00"), At(Monday, "14:00"), "Check", right));
+
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+        var second = await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "13:00"), At(Monday, "14:00"), printer));
+        Assert.Equal([BookingProblemCode.Blocked], Codes(second));
+
+        var notices = await Bookings.GetBlockedTimesAsync([printer], Monday, Monday.AddDays(7));
+        Assert.Equal([("Prusa MK4 2", "Broken nozzle"), ("Prusa MK4 2", "Check")], notices.Select(n => (n.Resource, n.Reason)));
+        Assert.All(notices, n => Assert.True(n.Member && n.ResourceId == printer && !n.ConflictsWith(printer, At(Monday, "13:00"), At(Monday, "14:00"))));
+    }
+
+    [Fact]
+    public async Task Member_and_set_blocked_together_block_the_whole_set()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var left = (await MembersAsync(printer))[0];
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Service", printer, left) with { Instances = 1 });
+
+        var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer));
+        Assert.Equal([BookingProblemCode.Blocked], Codes(result));
+    }
+
+    [Fact]
+    public async Task Block_of_a_member_conflicts_with_bookings_of_its_set()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var left = (await MembersAsync(printer))[0];
+        var first = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+        var second = await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+
+        var result = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "12:00"), At(Monday, "18:00"), "Broken", left));
+
+        Assert.Equal(2, result.ConflictCount);
+        Assert.Equal([first, second], (await ConflictsAsync(result.Id!.Value)).Order());
+    }
+
     [Fact]
     public async Task Concurrent_edit_is_rejected()
     {

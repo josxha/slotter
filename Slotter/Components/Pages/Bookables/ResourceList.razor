@@ -42,18 +42,36 @@ else
                  data-testid="resources">
         <Columns>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Name"]" SortBy="r => r.Name">
-                <CellTemplate><MudLink Href="@($"resources/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+                <CellTemplate>
+                    @* Members are indented below their set. *@
+                    <MudLink Href="@($"resources/{context.Item.Id}")" Class="@(context.Item.SetId is null ? null : "pl-6")">@context.Item.Name</MudLink>
+                    @if (context.Item.Kind == ResourceKind.Set)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">@L["Res_Kind_Set"]</MudChip>
+                    }
+                </CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Price"]" CellStyle="white-space: nowrap" SortBy="r => PriceRates.HourlyEquivalent(r.Price, r.PriceUnit)">
-                <CellTemplate>@PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)</CellTemplate>
+                <CellTemplate>
+                    @if (context.Item.SetId is null)
+                    {
+                        @PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)
+                    }
+                    else
+                    {
+                        @L["Res_List_MemberOf", context.Item.Set ?? ""]
+                    }
+                </CellTemplate>
             </TemplateColumn>
-            <PropertyColumn Property="r => r.Instances" Title="@L["Res_Col_Instances"]"/>
+            <TemplateColumn Sortable="true" Title="@L["Res_Col_Instances"]" SortBy="r => r.Instances">
+                <CellTemplate>@(context.Item.SetId is null ? context.Item.Instances : null)</CellTemplate>
+            </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Schedule"]" SortBy="r => r.DefaultSchedule">
-                <CellTemplate>@context.Item.DefaultSchedule</CellTemplate>
+                <CellTemplate>@(context.Item.SetId is null ? context.Item.DefaultSchedule : null)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Access"]" SortBy="r => ResourceText.Access(r, L)">
-                <CellTemplate>@ResourceText.Access(context.Item, L)</CellTemplate>
+                <CellTemplate>@(context.Item.SetId is null ? ResourceText.Access(context.Item, L) : null)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
                 <CellTemplate>

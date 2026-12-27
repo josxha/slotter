@@ -160,6 +160,20 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Member_is_blocked_but_not_used()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var left = (await Resources.GetMembersAsync(printer))[0].Id;
+
+        var used = await _service.SaveAsync(Admin, null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(left)), null);
+        Assert.Equal(EventProblemCode.Resource, Assert.Single(used.Problems).Code);
+
+        var blocked = await _service.SaveAsync(Admin, null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Block(left)), null);
+        Assert.Empty(blocked.Problems);
+    }
+
+    [Fact]
     public async Task One_resource_used_and_blocked_in_parts()
     {
         await InitAsync();

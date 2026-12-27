@@ -239,7 +239,7 @@ public sealed class EventService(
 {
     /// <summary>Violations of the booking rules that apply to used resources; slots, minimum duration and options do not.</summary>
     private static readonly HashSet<BookingViolation> UseViolations =
-        [BookingViolation.NoAccess, BookingViolation.SelfBookingNotAllowed, BookingViolation.OutsideOpeningHours, BookingViolation.UserNotFound];
+        [BookingViolation.NoAccess, BookingViolation.SelfBookingNotAllowed, BookingViolation.OutsideOpeningHours, BookingViolation.UserNotFound, BookingViolation.NotBookable];
 
     /// <summary>
     /// Events matching <paramref name="filter"/>; current and upcoming by start ascending, otherwise by start descending.

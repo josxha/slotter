@@ -407,14 +407,19 @@ public sealed class BlockedTimeService(
     private Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, BlockedTime stored, CancellationToken ct) =>
         ConflictIdsAsync(db, stored.Id, stored.Resources.Select(r => r.Resource!).ToList(), stored.Start, stored.End, stored.Instances, ct);
 
-    /// <summary>Ids of the bookings that conflict with the blocked time <paramref name="id"/> as given, over all its resources.</summary>
+    /// <summary>
+    /// Ids of the bookings that conflict with the blocked time <paramref name="id"/> as given, over all its resources. A member counts on
+    /// its set, once per set.
+    /// </summary>
     private async Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, int id, IEnumerable<Resource> resources, DateTime start,
         DateTime? end, int? instances, CancellationToken ct)
     {
+        var list = resources.ToList();
+        var resourceIds = list.Select(r => r.Id).ToList();
         var ids = new HashSet<int>();
-        foreach (var resource in resources)
+        foreach (var resource in list.DistinctBy(r => r.SetId ?? r.Id))
         {
-            ids.UnionWith(await ConflictingAsync(db, id, resource, start, end, instances, ct));
+            ids.UnionWith(await ConflictingAsync(db, id, null, resource, start, end, instances, ct, resourceIds));
         }
 
         return ids;
@@ -450,15 +455,32 @@ public sealed class BlockedTimeService(
     /// of events are never listed (they change only through their event) but occupy instances like blocked times, except those of
     /// <paramref name="eventId"/>.
     /// </summary>
+    /// <remarks>
+    /// For a member the bookings of its set are checked, with the member blocked once. <paramref name="blockResourceIds"/> are all
+    /// resources of the blocked time <paramref name="id"/> (default: <paramref name="resource"/>), so that a set and its members in one
+    /// blocked time count together.
+    /// </remarks>
     internal async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, int? eventId, Resource resource, DateTime start,
-        DateTime? end, int? blocked, CancellationToken ct)
+        DateTime? end, int? blocked, CancellationToken ct, IReadOnlyCollection<int>? blockResourceIds = null)
     {
         var now = clock.Now;
         var until = end ?? DateTime.MaxValue;
-        var intervals = BlockedTimeQueries.Intervals(
-            await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), resource.Instances);
-        intervals.AddRange(BlockedTimeConflicts.Intervals(id ?? 0, start, end, blocked, resource.Instances));
+        var blockIds = blockResourceIds ?? [resource.Id];
+        if (resource.SetId is { } setId)
+        {
+            resource = await db.Resources.AsNoTracking().FirstAsync(r => r.Id == setId, ct);
+        }
+
         var resourceId = resource.Id;
+        var memberIds = (await db.Resources.Where(r => r.SetId == resourceId).Select(r => r.Id).ToListAsync(ct)).ToHashSet();
+        var pending = new BlockedTime
+        {
+            Id = id ?? 0, Start = start, End = end, Instances = blocked,
+            Resources = blockIds.Where(r => r == resourceId || memberIds.Contains(r)).Select(r => new BlockedTimeResource { ResourceId = r }).ToList(),
+        };
+        var intervals = BlockedTimeQueries.Intervals(
+            [.. await BlockedTimeQueries.OverlappingAsync(db, resourceId, start, until, excludeId: id, ct), pending],
+            resourceId, resource.Instances, memberIds.Contains);
         var booked = await db.Bookings
             .Where(b => b.ResourceId == resourceId && b.CancelledAt == null && b.End > now && b.Start < until && start < b.End && (eventId == null || b.EventId != eventId))
             .Select(b => new { b.Id, b.Start, b.End, b.EventId })

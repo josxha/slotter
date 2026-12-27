@@ -371,6 +371,18 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public void Version_14_resources_become_single_resources_with_one_instance()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is ResourceSetsUpgrade);
+        var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1, ["Instances"] = 4 });
+        var booking = new BackupRecord("Bookings", new JsonObject { ["Id"] = 2 });
+
+        Assert.Equal(14, upgrade.FromVersion);
+        Assert.Equal("""{"Id":1,"Instances":1,"Kind":0,"SetId":null}""", Assert.Single(upgrade.Upgrade(resource)).Row.ToJsonString());
+        Assert.Same(booking, Assert.Single(upgrade.Upgrade(booking)));
+    }
+
+    [Fact]
     public void Field_names_are_cut_to_the_maximum_length_with_their_number()
     {
         var label = new string('x', 98) + " y";

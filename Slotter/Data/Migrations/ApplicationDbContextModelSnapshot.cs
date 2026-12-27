@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227203846_AddBudgets";
+    public override string LastMigrationId => "20261227231819_ResourceSets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -437,6 +437,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Instances")
                     .HasColumnType("integer");
 
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -454,6 +457,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("DefaultScheduleId");
 
+                b.Property<int?>("SetId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -468,6 +474,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("OwnDefaultScheduleId");
+
+                b.HasIndex("SetId");
 
                 b.ToTable("Resources");
             });
@@ -2193,6 +2201,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnDefaultScheduleId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("Slotter.Bookables.Resource", "Set")
+                    .WithMany("Members")
+                    .HasForeignKey("SetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.OwnsOne("Slotter.Bookables.BookingSettings", "Own", b1 =>
                     {
                         b1.Property<int>("ResourceId")
@@ -2251,6 +2264,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("Own")
                     .IsRequired();
+
+                b.Navigation("Set");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
@@ -2858,6 +2873,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
                 b.Navigation("FieldAssignments");
+
+                b.Navigation("Members");
 
                 b.Navigation("Options");
 

@@ -101,7 +101,7 @@ public sealed class UsageStatisticsService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var groups = (await db.ResourceGroups.AsNoTracking().Select(g => new { g.Id, g.Name, g.Translations }).ToListAsync(ct))
             .Select(g => (g.Id, Name: Localized.LocalName(g.Name, g.Translations))).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var resources = (await ResourcesAsync(db.Resources.AsNoTracking(), CultureInfo.CurrentUICulture, ct))
+        var resources = (await ResourcesAsync(db.Resources.AsNoTracking().Where(r => r.Kind != ResourceKind.Member), CultureInfo.CurrentUICulture, ct))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         return (groups, resources);
     }
@@ -134,7 +134,7 @@ public sealed class UsageStatisticsService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var scope = query.Scope ?? StatisticsScope.All;
-        var resourceQuery = db.Resources.AsNoTracking();
+        var resourceQuery = db.Resources.AsNoTracking().Where(r => r.Kind != ResourceKind.Member);
         if (scope.ResourceId is { } resourceId)
         {
             resourceQuery = resourceQuery.Where(r => r.Id == resourceId);

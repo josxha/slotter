@@ -1422,12 +1422,6 @@
   <data name="Res_Form_Price" xml:space="preserve">
     <value>Price</value>
   </data>
-  <data name="Res_Form_Instances" xml:space="preserve">
-    <value>Instances</value>
-  </data>
-  <data name="Res_Form_InstancesHelp" xml:space="preserve">
-    <value>Number of parallel bookings</value>
-  </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
     <value>Slot length</value>
   </data>
@@ -1529,9 +1523,6 @@
   </data>
   <data name="Res_Err_PriceInvalid" xml:space="preserve">
     <value>Enter a price of 0 or more with at most 2 decimal places.</value>
-  </data>
-  <data name="Res_Err_InstancesOutOfRange" xml:space="preserve">
-    <value>Enter a number from {0} to {1}.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
     <value>Enter {0} to {1} that divide a day evenly (e.g. 15 minutes, 2 hours, 1 day).</value>
@@ -6227,5 +6218,62 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="ViewAs_Issue_NotMember" xml:space="preserve">
     <value>The view would hold a role you can neither hold nor grant.</value>
+  </data>
+  <data name="Res_Form_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Res_Kind_Single" xml:space="preserve">
+    <value>Single resource</value>
+  </data>
+  <data name="Res_Kind_Set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Res_Kind_Member" xml:space="preserve">
+    <value>Member of a set</value>
+  </data>
+  <data name="Res_Kind_Single_Help" xml:space="preserve">
+    <value>Booked on its own</value>
+  </data>
+  <data name="Res_Kind_Set_Help" xml:space="preserve">
+    <value>Users book one of its members without choosing which</value>
+  </data>
+  <data name="Res_Kind_Member_Help" xml:space="preserve">
+    <value>Not bookable; one instance of its set</value>
+  </data>
+  <data name="Res_Form_Set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Res_Form_SetHelp" xml:space="preserve">
+    <value>Group, settings, options and access come from the set</value>
+  </data>
+  <data name="Res_Form_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Res_Form_AddMember" xml:space="preserve">
+    <value>Add member</value>
+  </data>
+  <data name="Res_Form_MembersAfterSave" xml:space="preserve">
+    <value>Save the set to add members.</value>
+  </data>
+  <data name="Res_Form_NoMembers" xml:space="preserve">
+    <value>No members yet. A set without members cannot be booked.</value>
+  </data>
+  <data name="Res_List_MemberOf" xml:space="preserve">
+    <value>Member of {0}</value>
+  </data>
+  <data name="Res_Err_SetRequired" xml:space="preserve">
+    <value>Select a set.</value>
+  </data>
+  <data name="Res_Err_SetHasMembers" xml:space="preserve">
+    <value>The set still has members.</value>
+  </data>
+  <data name="Res_Err_MemberSettings" xml:space="preserve">
+    <value>A member has no options or booking fields; its set has them.</value>
+  </data>
+  <data name="Res_Err_HasUpcomingBookings" xml:space="preserve">
+    <value>The resource has upcoming bookings and cannot become a member.</value>
+  </data>
+  <data name="Booking_Violation_NotBookable" xml:space="preserve">
+    <value>This resource cannot be booked.</value>
   </data>
 </root>

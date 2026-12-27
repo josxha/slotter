@@ -1422,12 +1422,6 @@
   <data name="Res_Form_Price" xml:space="preserve">
     <value>Preis</value>
   </data>
-  <data name="Res_Form_Instances" xml:space="preserve">
-    <value>Exemplare</value>
-  </data>
-  <data name="Res_Form_InstancesHelp" xml:space="preserve">
-    <value>Anzahl paralleler Buchungen</value>
-  </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
     <value>Zeitraster</value>
   </data>
@@ -1529,9 +1523,6 @@
   </data>
   <data name="Res_Err_PriceInvalid" xml:space="preserve">
     <value>Gib einen Preis ab 0 mit höchstens 2 Nachkommastellen ein.</value>
-  </data>
-  <data name="Res_Err_InstancesOutOfRange" xml:space="preserve">
-    <value>Gib eine Zahl von {0} bis {1} ein.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
     <value>Gib {0} bis {1} ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
@@ -6227,5 +6218,62 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="ViewAs_Issue_NotMember" xml:space="preserve">
     <value>Die Ansicht hätte eine Rolle, die Sie weder haben noch vergeben dürfen.</value>
+  </data>
+  <data name="Res_Form_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Res_Kind_Single" xml:space="preserve">
+    <value>Einzelne Ressource</value>
+  </data>
+  <data name="Res_Kind_Set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Res_Kind_Member" xml:space="preserve">
+    <value>Mitglied eines Sets</value>
+  </data>
+  <data name="Res_Kind_Single_Help" xml:space="preserve">
+    <value>Wird einzeln gebucht</value>
+  </data>
+  <data name="Res_Kind_Set_Help" xml:space="preserve">
+    <value>Nutzer buchen eines der Mitglieder, ohne es auszuwählen</value>
+  </data>
+  <data name="Res_Kind_Member_Help" xml:space="preserve">
+    <value>Nicht buchbar; eine Instanz des Sets</value>
+  </data>
+  <data name="Res_Form_Set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Res_Form_SetHelp" xml:space="preserve">
+    <value>Gruppe, Einstellungen, Optionen und Zugang kommen vom Set</value>
+  </data>
+  <data name="Res_Form_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Res_Form_AddMember" xml:space="preserve">
+    <value>Mitglied hinzufügen</value>
+  </data>
+  <data name="Res_Form_MembersAfterSave" xml:space="preserve">
+    <value>Speichere das Set, um Mitglieder hinzuzufügen.</value>
+  </data>
+  <data name="Res_Form_NoMembers" xml:space="preserve">
+    <value>Noch keine Mitglieder. Ein Set ohne Mitglieder kann nicht gebucht werden.</value>
+  </data>
+  <data name="Res_List_MemberOf" xml:space="preserve">
+    <value>Mitglied von {0}</value>
+  </data>
+  <data name="Res_Err_SetRequired" xml:space="preserve">
+    <value>Set auswählen.</value>
+  </data>
+  <data name="Res_Err_SetHasMembers" xml:space="preserve">
+    <value>Das Set hat noch Mitglieder.</value>
+  </data>
+  <data name="Res_Err_MemberSettings" xml:space="preserve">
+    <value>Ein Mitglied hat keine Varianten oder Buchungsfelder; diese hat sein Set.</value>
+  </data>
+  <data name="Res_Err_HasUpcomingBookings" xml:space="preserve">
+    <value>Die Ressource hat anstehende Buchungen und kann kein Mitglied werden.</value>
+  </data>
+  <data name="Booking_Violation_NotBookable" xml:space="preserve">
+    <value>Diese Ressource kann nicht gebucht werden.</value>
   </data>
 </root>
