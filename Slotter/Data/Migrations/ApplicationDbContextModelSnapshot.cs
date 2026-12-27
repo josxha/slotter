@@ -1652,9 +1652,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("RegistrationEnabled")
                     .HasColumnType("boolean");
 
-                b.Property<string>("ResponsibleUserId")
-                    .HasColumnType("text");
-
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -1662,8 +1659,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
-
-                b.HasIndex("ResponsibleUserId");
 
                 b.ToTable("EventTemplates");
             });
@@ -2370,14 +2365,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Resource");
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
-            {
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("ResponsibleUserId")
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>

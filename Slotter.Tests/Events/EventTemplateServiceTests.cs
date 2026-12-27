@@ -16,7 +16,7 @@ public sealed class EventTemplateServiceTests : BookingTestBase
     public EventTemplateServiceTests() => _service = Scope.ServiceProvider.GetRequiredService<EventTemplateService>();
 
     private static EventTemplateInput Input(string name = "Laser cutter introduction", int duration = 90, params EventResourceInput[] resources) =>
-        new(name, null, duration, null, null, null, resources);
+        new(name, null, duration, null, null, resources);
 
     private async Task<string> CreateRoleAsync(string name, params string[] permissions) =>
         (await F.Roles(Scope).SaveAsync(Admin, null, name, permissions)).Id!;
@@ -39,15 +39,15 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 4);
         var basics = await CreateRoleAsync("Basics");
         var question = new EventQuestionInput(" I passed the online quiz ", BookingAttributeType.Checkbox, true, Url: "https://example.org/quiz");
-        var input = new EventTemplateInput(" Laser cutter introduction ", "Bring shoes", 90, 5, 10m, Assistant.Id,
+        var input = new EventTemplateInput(" Laser cutter introduction ", "Bring shoes", 90, 5, 10m,
             [new(laser, EventResourceMode.Use, null), new(printer, EventResourceMode.Block, 2)],
             new EventRegistrationInput(true, EventRegistrationAccess.Roles, [basics], [], [question]));
 
         var id = await CreateAsync(input);
 
         var t = (await _service.GetAsync(Admin, id))!;
-        Assert.Equal(("Laser cutter introduction", "Bring shoes", 90, (int?)5, (decimal?)10m, "assistant"),
-            (t.Name, t.Description, t.DurationMinutes, t.Places, t.Fee, t.Responsible!.UserName));
+        Assert.Equal(("Laser cutter introduction", "Bring shoes", 90, (int?)5, (decimal?)10m),
+            (t.Name, t.Description, t.DurationMinutes, t.Places, t.Fee));
         Assert.Equal([("Laser cutter", EventResourceMode.Use, (int?)null), ("Prusa MK4", EventResourceMode.Block, 2)],
             t.Resources.Select(r => (r.Name, r.Mode, r.Instances)));
         Assert.Equal((true, EventRegistrationAccess.Roles, basics), (t.RegistrationEnabled, t.RegistrationAccess, Assert.Single(t.RegistrationRoleIds)));
@@ -63,7 +63,7 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var question = new EventQuestionInput("I passed the online quiz", BookingAttributeType.Checkbox, true);
-        var id = await CreateAsync(new EventTemplateInput("Laser cutter introduction", "Bring shoes", 90, 5, 10m, null,
+        var id = await CreateAsync(new EventTemplateInput("Laser cutter introduction", "Bring shoes", 90, 5, 10m,
             [new(laser, EventResourceMode.Use, 1)], new EventRegistrationInput(true, Questions: [question])));
         var template = (await _service.GetAsync(Admin, id))!;
         var start = new DateTime(2030, 1, 17, 9, 45, 0);
@@ -74,7 +74,6 @@ public sealed class EventTemplateServiceTests : BookingTestBase
             (input.Name, input.Description, input.End, input.Places, input.Fee, input.ResponsibleUserId));
         Assert.Equal(new EventResourceInput(laser, EventResourceMode.Use, 1), Assert.Single(input.Resources));
         Assert.Equal("I passed the online quiz", Assert.Single(input.Registration!.Questions!).Label);
-        Assert.Equal(Assistant.Id, (template with { Responsible = new BookingPerson(Assistant.Id, "assistant", null) }).NewEvent(start, Ben.Id).ResponsibleUserId);
     }
 
     [Theory]
@@ -92,27 +91,21 @@ public sealed class EventTemplateServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Checks_resources_responsible_user_and_registration_like_an_event()
+    public async Task Checks_resources_and_registration_like_an_event()
     {
         await InitAsync();
         var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 4);
-        await using (var db = await DbAsync())
-        {
-            await db.Users.Where(u => u.Id == Ben.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsDeactivated, true));
-        }
 
         Assert.Equal(EventProblemCode.InstancesExceedResource, Assert.Single((await _service.SaveAsync(Admin, null,
             Input("x", 60, new(printer, EventResourceMode.Use, 3), new(printer, EventResourceMode.Block, 2)))).Problems).Code);
         Assert.Equal(EventProblemCode.ResourceNotFound, Assert.Single((await _service.SaveAsync(Admin, null,
             Input("x", 60, new EventResourceInput(999, EventResourceMode.Use, null)))).Problems).Code);
-        Assert.Equal(EventProblemCode.ResponsibleNotFound, Assert.Single((await _service.SaveAsync(Admin, null,
-            Input() with { ResponsibleUserId = Ben.Id })).Problems).Code);
         Assert.Equal(EventProblemCode.AccessRolesRequired, Assert.Single((await _service.SaveAsync(Admin, null,
             Input() with { Registration = new EventRegistrationInput(true, EventRegistrationAccess.Roles) })).Problems).Code);
     }
 
     [Fact]
-    public async Task Completion_roles_must_be_held_by_the_saver_and_a_set_responsible_user()
+    public async Task Completion_roles_must_be_held_by_the_saver_only()
     {
         await InitAsync();
         var templates = await CreateRoleAsync("Template managers", Permissions.ManageEventTemplates);
@@ -122,9 +115,8 @@ public sealed class EventTemplateServiceTests : BookingTestBase
 
         Assert.Equal(EventProblemCode.CompletionRoleNotHeld, Assert.Single((await _service.SaveAsync(P(Assistant), null, input)).Problems).Code);
         await AddMemberAsync(laser, Assistant);
+        // Templates have no responsible user to check.
         Assert.True((await _service.SaveAsync(P(Assistant), null, input)).Succeeded);
-        Assert.Equal(EventProblemCode.CompletionRoleNotHeldByResponsible,
-            Assert.Single((await _service.SaveAsync(P(Assistant), null, input with { ResponsibleUserId = Ben.Id })).Problems).Code);
     }
 
     [Fact]
@@ -147,19 +139,14 @@ public sealed class EventTemplateServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Deactivated_responsible_user_counts_as_none()
+    public async Task New_event_from_a_template_has_the_creating_user_responsible()
     {
         await InitAsync();
-        var id = await CreateAsync(Input() with { ResponsibleUserId = Ben.Id });
-        await using (var db = await DbAsync())
-        {
-            await db.Users.Where(u => u.Id == Ben.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsDeactivated, true));
-        }
+        var id = await CreateAsync(Input());
 
         var template = (await _service.GetAsync(Admin, id))!;
 
-        Assert.Null(template.Responsible);
-        Assert.Equal(Assistant.Id, template.NewEvent(new DateTime(2030, 1, 17, 9, 45, 0), Assistant.Id).ResponsibleUserId);
+        Assert.Equal(Ben.Id, template.NewEvent(new DateTime(2030, 1, 17, 9, 45, 0), Ben.Id).ResponsibleUserId);
     }
 
     [Fact]
@@ -210,15 +197,16 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         Assert.Null(await _service.GetAllAsync(P(Jdoe)));
         Assert.Null(await _service.GetAsync(P(Jdoe), id));
 
-        // The choices of the template form are open to template managers.
+        // Role choices are open to template managers; user search is not, templates have no responsible user.
         var events = Scope.ServiceProvider.GetRequiredService<EventService>();
         Assert.NotEmpty(await events.GetRoleChoicesAsync(P(Ben)));
-        Assert.NotNull(await events.GetPersonAsync(P(Ben), Ben.Id));
+        Assert.Null(await events.GetPersonAsync(P(Ben), Ben.Id));
+        Assert.Empty(await events.SearchUsersAsync(P(Ben), "ben"));
         Assert.Empty(await events.GetRoleChoicesAsync(P(Jdoe)));
     }
 
     [Fact]
-    public async Task Deleting_resources_roles_and_accounts_removes_them_from_templates()
+    public async Task Deleting_resources_and_roles_removes_them_from_templates_and_accounts_are_not_blocked()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
@@ -226,7 +214,7 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         var advanced = await CreateRoleAsync("3D printing advanced");
         await AddMemberAsync(advanced, AdminUser);
         await AddMemberAsync(advanced, Ben);
-        var id = await CreateAsync(new EventTemplateInput("Advanced 3D printing", null, 120, null, null, Ben.Id,
+        var id = await CreateAsync(new EventTemplateInput("Advanced 3D printing", null, 120, null, null,
             [new(laser, EventResourceMode.Use, null), new(printer, EventResourceMode.Block, null)],
             new EventRegistrationInput(true, EventRegistrationAccess.Roles, [advanced], [advanced])));
 
@@ -238,7 +226,6 @@ public sealed class EventTemplateServiceTests : BookingTestBase
         Assert.Equal(["Laser cutter"], t.Resources.Select(r => r.Name));
         Assert.Empty(t.CompletionRoleIds);
         Assert.Empty(t.RegistrationRoleIds);
-        Assert.Null(t.Responsible);
     }
 
     private async Task<Slotter.Data.ApplicationDbContext> DbAsync() =>

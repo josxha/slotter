@@ -221,7 +221,7 @@ else if (loaded)
                 {
                     // A template's completion roles stay, so saving tells the user if they or the responsible user do not hold one.
                     var input = template.NewEvent(start, user.UserId());
-                    model = EventFormModel.From(input, template.Responsible ?? creator);
+                    model = EventFormModel.From(input, creator);
                     end = input.End;
                 }
             }

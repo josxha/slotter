@@ -137,8 +137,6 @@
     "Id",
     "Label",
     "MaxLength",
-    "Name",
-    "NormalizedName",
     "Phase",
     "Type",
     "Url"
@@ -289,7 +287,6 @@
     "Places",
     "RegistrationAccess",
     "RegistrationEnabled",
-    "ResponsibleUserId",
     "Translations"
   ],
   "Events": [
@@ -384,7 +381,6 @@
   ],
   "ResourceOptions": [
     "Description",
-    "DisplayName",
     "Id",
     "Name",
     "NormalizedName",

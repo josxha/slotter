@@ -54,12 +54,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new InternalNamesUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new InternalNamesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -352,14 +352,32 @@ public sealed class SharedBookingFieldsUpgrade : IBackupUpgrade
     }
 }
 
+/// <summary>Version 11 removes <c>EventTemplates.ResponsibleUserId</c>; templates of version 10 lose their responsible user.</summary>
+public sealed class RemoveEventTemplateResponsibleUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 10;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table != "EventTemplates")
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row.Remove("ResponsibleUserId");
+        return [record with { Row = row }];
+    }
+}
+
 /// <summary>
-/// Version 11 adds the optional display name of options (none) and the unique name of booking fields. The upgrade sees one row at a time,
+/// Version 12 adds the optional display name of options (none) and the unique name of booking fields. The upgrade sees one row at a time,
 /// so it cannot number fields with the same label as the database migration does; each field is named by its label followed by its id,
 /// e.g. "Paid by (12)".
 /// </summary>
 public sealed class InternalNamesUpgrade : IBackupUpgrade
 {
-    public int FromVersion => 10;
+    public int FromVersion => 11;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {

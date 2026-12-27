@@ -313,7 +313,7 @@ public sealed class ContentTranslationsSteps(SlotterDriver driver, ServiceSteps 
     public async Task TemplateWithGermanName(string name, string german)
     {
         var admin = await driver.AdministratorAsync();
-        var input = new EventTemplateInput(name, null, 90, null, null, null, []) { Translations = German(german) };
+        var input = new EventTemplateInput(name, null, 90, null, null, []) { Translations = German(german) };
         var result = await driver.WithAsync<EventTemplateService, EventResult>(s => s.SaveAsync(admin, null, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
         _template = result.Id;

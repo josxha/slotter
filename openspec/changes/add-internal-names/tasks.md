@@ -3,7 +3,7 @@
 - [x] 1.1 Add `ResourceOption.DisplayName` and `ShownName`; implement `ITranslatable.Name` as `ShownName`; copy keeps `DisplayName`
 - [x] 1.2 Add `BookingField.Name`/`NormalizedName` with unique index; copy appends "(copy)" to the name
 - [x] 1.3 EF migration and data step that fills field names from labels with " (2)" suffixes; unit test
-- [x] 1.4 Backup format 11 with upgrade from 10; unit tests
+- [x] 1.4 Backup format 12 with upgrade from 11; unit tests
 
 ## 2. Rules and services
 

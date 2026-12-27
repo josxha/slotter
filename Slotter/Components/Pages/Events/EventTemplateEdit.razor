@@ -31,8 +31,8 @@ else if (loaded)
 {
     <CascadingValue Value="language">
     <MudStack Spacing="4">
-        <EventFormFields Model="model" Problems="problems" Resources="resources" Groups="groups" Roles="roles" SearchUsers="SearchUsersAsync"
-                         ResponsibleRequired="false" ResponsibleHelp="@L["EventTemplate_ResponsibleHelp"]" Changed="StateHasChanged">
+        <EventFormFields Model="model" Problems="problems" Resources="resources" Groups="groups" Roles="roles"
+                         ShowResponsible="false" Changed="StateHasChanged">
             <Period>
                 <div style="max-width: 20rem" data-testid="duration">
                     <DurationField @bind-Minutes="duration" Label="@L["EventTemplate_Field_Duration"]" HelperText="@L["EventTemplate_DurationHelp"]"
@@ -126,15 +126,12 @@ else if (loaded)
 
     private bool IsMissing(string culture) => TranslationRules.MissingFields(model.Name, model.Description, model.Translations, culture).Any();
 
-    private async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
-        await Events.SearchUsersAsync((await AuthState).User, term, ct);
-
     private async Task SaveAsync()
     {
         saving = true;
         try
         {
-            var input = new EventTemplateInput(model.Name, model.Description, duration ?? 0, model.Places, model.Fee, model.Responsible?.Id,
+            var input = new EventTemplateInput(model.Name, model.Description, duration ?? 0, model.Places, model.Fee,
                 model.ResourceInputs(), model.RegistrationInput()) { Translations = model.Translations };
             var result = await Service.SaveAsync((await AuthState).User, Id, input);
             problems = result.Problems.ToList();

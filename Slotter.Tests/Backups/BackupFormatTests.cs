@@ -309,16 +309,38 @@ public sealed class BackupFormatTests
         Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
     }
 
-    /// <summary>Version 10 options get no display name; fields are named by their label and id, so names stay unique.</summary>
+    /// <summary>Version 10 templates lose their responsible user; other rows pass unchanged.</summary>
     [Fact]
-    public void Version_10_fields_get_a_unique_name_and_options_no_display_name()
+    public void Version_10_templates_lose_responsible_user()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is RemoveEventTemplateResponsibleUpgrade);
+        var template = new BackupRecord("EventTemplates", new JsonObject { ["Name"] = "Laser cutter introduction", ["ResponsibleUserId"] = "u1" });
+        var ev = new BackupRecord("Events", new JsonObject { ["ResponsibleUserId"] = "u1" });
+
+        Assert.Equal(10, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(template));
+        Assert.False(upgraded.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Equal("Laser cutter introduction", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.True(template.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Same(ev, Assert.Single(upgrade.Upgrade(ev)));
+    }
+
+    [Fact]
+    public void One_upgrade_per_older_version()
+    {
+        Assert.Equal(Enumerable.Range(1, BackupFormat.CurrentVersion - 1), BackupFormat.Upgrades.Select(u => u.FromVersion).Order());
+    }
+
+    /// <summary>Version 11 options get no display name; fields are named by their label and id, so names stay unique.</summary>
+    [Fact]
+    public void Version_11_fields_get_a_unique_name_and_options_no_display_name()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is InternalNamesUpgrade);
         var option = new BackupRecord("ResourceOptions", new JsonObject { ["Id"] = 3, ["Name"] = "Material" });
         var field = new BackupRecord("BookingFields", new JsonObject { ["Id"] = 7, ["Label"] = " Paid by " });
         var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
 
-        Assert.Equal(10, upgrade.FromVersion);
+        Assert.Equal(11, upgrade.FromVersion);
         Assert.Equal("""{"Id":3,"Name":"Material","DisplayName":null}""", Assert.Single(upgrade.Upgrade(option)).Row.ToJsonString());
         var upgraded = Assert.Single(upgrade.Upgrade(field)).Row;
         Assert.Equal(("Paid by (7)", "PAID BY (7)", " Paid by "),
