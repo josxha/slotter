@@ -3140,7 +3140,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Instanzen</value>
   </data>
   <data name="Event_Problem_PeriodFixed" xml:space="preserve">
-    <value>Der Termin einer Veranstaltung kann nicht geändert werden; sagen Sie sie ab und legen Sie eine neue an.</value>
+    <value>Der Termin einer Veranstaltung kann nach dem Anlegen nicht geändert werden.</value>
   </data>
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>Der Beginn darf nicht in der Vergangenheit liegen.</value>

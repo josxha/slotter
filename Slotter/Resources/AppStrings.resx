@@ -3140,7 +3140,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Instances</value>
   </data>
   <data name="Event_Problem_PeriodFixed" xml:space="preserve">
-    <value>The date of an event cannot be changed; cancel it and create a new one.</value>
+    <value>The date of an event cannot be changed once it is created.</value>
   </data>
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>The start must not be in the past.</value>

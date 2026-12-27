@@ -14,17 +14,17 @@ The start of an event SHALL NOT lie in the past when the event is created.
 - **THEN** the change is saved
 
 ### Requirement: Change an event
-An authorized user SHALL change every field of a scheduled event except start and end until its end. A change of start or end SHALL be rejected with "the date of an event cannot be changed; cancel it and create a new one". A change SHALL be checked like a new event, excluding the event itself, and SHALL list only the bookings that conflict because of it. A change SHALL be saved only if the event was not changed or cancelled since the user opened it.
+An authorized user SHALL change every field of a scheduled event except start and end until its end. A change of start or end SHALL be rejected with "the date of an event cannot be changed once it is created". A change SHALL be checked like a new event, excluding the event itself, and SHALL list only the bookings that conflict because of it. A change SHALL be saved only if the event was not changed or cancelled since the user opened it.
 
 #### Scenario: Move an event
 - **GIVEN** an event Monday 09:45–11:15 for "Laser cutter"
 - **WHEN** an authorized user tries to move it to Tuesday 09:45–11:15
-- **THEN** the change is rejected with "the date of an event cannot be changed; cancel it and create a new one"
+- **THEN** the change is rejected with "the date of an event cannot be changed once it is created"
 
 #### Scenario: Change the end
 - **GIVEN** an event Monday 09:45–11:15
 - **WHEN** an authorized user tries to change its end to 12:00
-- **THEN** the change is rejected with "the date of an event cannot be changed; cancel it and create a new one"
+- **THEN** the change is rejected with "the date of an event cannot be changed once it is created"
 
 #### Scenario: Ended event
 - **GIVEN** an event that ended yesterday
