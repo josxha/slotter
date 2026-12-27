@@ -24,7 +24,7 @@
 
 - [x] 5.1 Bind the steps of the new and changed scenarios, list them in `covered-scenarios.txt`, run them locally
 - [x] 5.2 Update `docs/features/events.md` (minimum participants, spec link to the change) and verify `zensical build --strict`
-- [ ] 5.3 Take screenshots of the form and event page for the pull request
+- [x] 5.3 Take screenshots of the form and event page for the pull request
 
 ## Workflow follow-up
 
