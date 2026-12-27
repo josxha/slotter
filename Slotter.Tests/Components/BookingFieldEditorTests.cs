@@ -72,6 +72,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
     [Fact]
     public async Task Checklist_turns_into_text_when_asked_when_booking_and_empty_label_is_rejected()
     {
+        await LabAsync();
         var page = RenderPage<ResourceGroupEdit>();
         page.WaitForElement("[data-testid='booking-fields']");
         await FillAsync(page, "Name", "Cameras");

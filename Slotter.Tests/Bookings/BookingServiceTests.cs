@@ -62,7 +62,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = laserRole });
         });
 
         var result = await Bookings.CreateAsync(P(Jdoe), Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), laser));
@@ -300,7 +300,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = laserRole });
         });
         var max = await F.CreateUserAsync("max");
 
@@ -690,7 +690,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = MemberRole });
         });
         await BookAsync(Anna, At(Monday, "12:00"), At(Monday, "17:00"), laser);
 
@@ -712,8 +712,8 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
-            r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = MemberRole });
+            r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
         });
 
         var forJdoe = (await Bookings.GetFreeStartsAsync(P(Assistant), [laser], 60, Monday, Monday, Jdoe.Id))[Monday];
@@ -744,7 +744,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = StaffRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = StaffRole });
         });
         var withoutAccess = (await Roles.SaveAsync(Admin, null, "Desk", [Permissions.BookForOthers, Permissions.BookWithoutAccess])).Id!;
         Assert.True((await Roles.AddMemberAsync(Admin, withoutAccess, Ben.Id)).Succeeded);
@@ -798,7 +798,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.EndRule = rule;
-            r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
+            r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = MemberRole, ScheduleId = eveningId });
         });
         await BookAsync(Anna, At(Monday, "13:00"), At(Monday, "14:00"), laser);
 
@@ -821,7 +821,7 @@ public sealed class BookingServiceTests() : BookingTestBase
         var bambu = await CreateResourceAsync("Bambu X1", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = StaffRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = StaffRole });
         });
         await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), mk4);
         await BookAsync(Anna, At(Monday, "15:00"), At(Monday, "16:00"), xl);

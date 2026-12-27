@@ -289,4 +289,23 @@ public sealed class BackupFormatTests
         Assert.Null(booking.Row["Translations"]);
         Assert.Equal(("{}", "{}"), (value.Row["OptionNameTranslations"]!.ToJsonString(), value.Row["ValueNameTranslations"]!.ToJsonString()));
     }
+
+    [Fact]
+    public void Version_9_resources_are_marked_for_the_settings_upgrade_and_groups_get_standard_defaults()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddResourceGroupDefaultsUpgrade);
+        var role = new BackupRecord("ResourceRoles", new JsonObject { ["ResourceId"] = 1, ["RoleId"] = "laser", ["Kind"] = "Access" });
+        var user = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(9, upgrade.FromVersion);
+        var resource = Assert.Single(upgrade.Upgrade(new BackupRecord("Resources", new JsonObject { ["Price"] = 5 })));
+        var group = Assert.Single(upgrade.Upgrade(new BackupRecord("ResourceGroups", new JsonObject { ["Name"] = "Lasers" })));
+        Assert.Equal(-1, resource.Row["Overrides"]!.GetValue<int>());
+        Assert.False(Assert.Single(upgrade.Upgrade(role)).Row.ContainsKey("Kind"));
+        Assert.Equal((30, "Hour", "WithinOpeningHours", 1440, true),
+            (group.Row["SlotMinutes"]!.GetValue<int>(), group.Row["PriceUnit"]!.GetValue<string>(), group.Row["EndRule"]!.GetValue<string>(),
+                group.Row["CancellationDeadlineMinutes"]!.GetValue<int>(), group.Row["BookableByAll"]!.GetValue<bool>()));
+        Assert.Null(group.Row["DefaultScheduleId"]);
+        Assert.Same(user, Assert.Single(upgrade.Upgrade(user)));
+    }
 }

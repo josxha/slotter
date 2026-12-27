@@ -1,3 +1,4 @@
+using Slotter.Tests.Bookables;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +31,7 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
 
     private async Task<int> GroupAsync(string name)
     {
-        var result = await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(Admin, new ResourceGroup { Name = name });
+        var result = await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = name });
         Assert.True(result.Succeeded);
         return result.Id!.Value;
     }
@@ -45,7 +46,7 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles = [new ResourceRole { RoleId = StaffRole, Kind = ResourceRoleKind.Access }];
+            r.OwnAccessRoles = [new ResourceRole { RoleId = StaffRole }];
         });
 
         var denied = await _statistics.GetAsync(P(Jdoe), new StatisticsQuery(), En);
@@ -120,10 +121,10 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         var one = await GetAsync(new StatisticsQuery(Week, Week.AddDays(6), new StatisticsScope(ResourceId: laser)));
         var (groups, resources) = await _statistics.ScopesAsync();
 
-        Assert.Equal([("3D printers", 5m), (null, 1m)], all.Groups.Select(g => (g.Name, g.Measures.Hours)));
+        Assert.Equal([("3D printers", 5m), (TestGroups.Name, 1m)], all.Groups.Select(g => (g.Name, g.Measures.Hours)));
         Assert.Equal(["Bambu X1", "Prusa MK4"], group.Resources.Select(r => r.Name));
         Assert.Equal("Laser cutter", Assert.Single(one.Resources).Name);
-        Assert.Equal(["3D printers"], groups.Select(g => g.Name));
+        Assert.Equal(["3D printers", TestGroups.Name], groups.Select(g => g.Name));
         Assert.Equal(["Bambu X1", "Laser cutter", "Prusa MK4"], resources.Select(r => r.Name));
     }
 

@@ -32,7 +32,7 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
     public async Task<ResourceGroup?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var group = await db.ResourceGroups.AsNoTracking().Include(g => g.BookingFields).FirstOrDefaultAsync(g => g.Id == id, ct);
+        var group = await db.ResourceGroups.AsNoTracking().Include(g => g.BookingFields).AsSplitQuery().FirstOrDefaultAsync(g => g.Id == id, ct);
         group?.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
         return group;
     }
@@ -64,6 +64,16 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
             return new ResourceResult([duplicate]);
         }
 
+        if (await MissingReferenceAsync(db, input, ct) is { } missing)
+        {
+            return missing;
+        }
+
+        if (input.Id != 0 && await BrokenResourcesAsync(db, input, ct) is { Count: > 0 } broken)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.GroupBreaksResources, ResourceFields.General, string.Join(", ", broken));
+        }
+
         ResourceGroup entity;
         if (input.Id == 0)
         {
@@ -84,6 +94,25 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
         entity.NormalizedName = input.NormalizedName;
         entity.Description = input.Description;
         entity.Translations = input.Translations;
+        entity.Defaults = input.Defaults.Copy();
+        entity.DefaultScheduleId = input.DefaultScheduleId;
+        // Sync instead of replace: a removed and re-added row with the same key would conflict in the change tracker.
+        entity.AccessRoles.RemoveAll(x => input.AccessRoles.All(r => r.RoleId != x.RoleId));
+        entity.AccessRoles.AddRange(input.AccessRoles.Where(r => entity.AccessRoles.All(x => x.RoleId != r.RoleId))
+            .Select(r => new ResourceGroupRole { RoleId = r.RoleId }).ToList());
+        entity.RoleSchedules.RemoveAll(x => input.RoleSchedules.All(r => r.RoleId != x.RoleId));
+        foreach (var rs in input.RoleSchedules)
+        {
+            if (entity.RoleSchedules.FirstOrDefault(x => x.RoleId == rs.RoleId) is { } target)
+            {
+                target.ScheduleId = rs.ScheduleId;
+            }
+            else
+            {
+                entity.RoleSchedules.Add(new ResourceGroupRoleSchedule { RoleId = rs.RoleId, ScheduleId = rs.ScheduleId });
+            }
+        }
+
         db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
         try
         {
@@ -140,6 +169,54 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
 
         await RecordAsync(actor, EventTypes.Resources.GroupDeleted, group);
         return new ResourceResult([]);
+    }
+
+    /// <summary>Error if a referenced role or schedule does not exist, otherwise null.</summary>
+    private static async Task<ResourceResult?> MissingReferenceAsync(ApplicationDbContext db, ResourceGroup input, CancellationToken ct)
+    {
+        var roleIds = input.AccessRoles.Select(r => r.RoleId).Concat(input.RoleSchedules.Select(r => r.RoleId)).Distinct().ToList();
+        if (await db.Roles.CountAsync(r => roleIds.Contains(r.Id), ct) != roleIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownRole);
+        }
+
+        var scheduleIds = input.RoleSchedules.Select(r => r.ScheduleId).Append(input.DefaultScheduleId ?? 0).Distinct().ToList();
+        if (await db.OpeningHoursSchedules.CountAsync(s => scheduleIds.Contains(s.Id), ct) != scheduleIds.Count)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.UnknownSchedule, ResourceFields.Schedule);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Names of resources of the group whose settings would become invalid with the new defaults, e.g. an own minimum duration that
+    /// is no multiple of a new slot length, or option values off the new slot grid.
+    /// </summary>
+    private static async Task<List<string>> BrokenResourcesAsync(ApplicationDbContext db, ResourceGroup input, CancellationToken ct)
+    {
+        var resources = await db.Resources.AsNoTracking().IgnoreAutoIncludes()
+            .Include(r => r.OwnAccessRoles).Include(r => r.OwnRoleSchedules)
+            .Include(r => r.Options).ThenInclude(a => a.Option!).ThenInclude(o => o.Values)
+            .Where(r => r.GroupId == input.Id)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        var broken = new List<string>();
+        foreach (var resource in resources.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            resource.Group = input;
+            var issues = new List<ResourceIssue>();
+            ResourceRules.ValidateSettings(resource.Applied(), resource.DefaultScheduleId, resource.AccessRoleIds.ToList(),
+                resource.RoleSchedules.Select(x => (x.RoleId, x.ScheduleId)).ToList(), issues);
+            var offGrid = resource.Options.Select(a => a.Option).OfType<ResourceOption>()
+                .SelectMany(o => ResourceRules.ValuesOffGrid(o, resource.SlotMinutes));
+            if (issues.Count > 0 || offGrid.Any())
+            {
+                broken.Add(resource.Name);
+            }
+        }
+
+        return broken;
     }
 
     private static ResourceResult InUse(ResourceGroup group, List<string> resources) =>

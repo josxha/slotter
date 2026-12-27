@@ -35,138 +35,28 @@ else if (resource is not null)
                 <TranslatableTextField @bind-Value="resource.Description" Translations="resource.Translations" Part="TranslatedPart.Description"
                                        Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
                                        Sizing="InputSizing.Auto" MaxLength="Resource.DescriptionMaxLength" data-testid="description"/>
-                <MudSelect T="int?" @bind-Value="resource.GroupId" Label="@L["Res_Form_Group"]" Clearable="true" ToStringFunc="GroupName"
-                           HelperText="@L["Res_Form_GroupHelp"]"
-                           Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
-                    @foreach (var group in groups)
-                    {
-                        <MudSelectItem T="int?" Value="group.Id">@group.Name</MudSelectItem>
-                    }
-                </MudSelect>
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="6" md="3">
-                        <PriceField @bind-Amount="resource.Price" @bind-Unit="resource.PriceUnit" Label="@L["Res_Form_Price"]"
-                                    Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>
+                    <MudItem xs="12" sm="8">
+                        <MudSelect T="int?" Value="resource.GroupId" ValueChanged="SelectGroupAsync" Label="@L["Res_Form_Group"]" Required="true"
+                                   ToStringFunc="GroupName" HelperText="@L["Res_Form_GroupHelp"]" data-testid="group"
+                                   Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
+                            @foreach (var item in groups)
+                            {
+                                <MudSelectItem T="int?" Value="item.Id">@item.Name</MudSelectItem>
+                            }
+                        </MudSelect>
                     </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
+                    <MudItem xs="12" sm="4">
                         <MudNumericField T="int" @bind-Value="resource.Instances" Label="@L["Res_Form_Instances"]" HelperText="@L["Res_Form_InstancesHelp"]"
                                          Min="1" Max="Resource.MaxInstances"
                                          Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
                     </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.SlotMinutes" MinutesChanged="m => resource.SlotMinutes = m ?? 0" EmptyValue="0"
-                                       Label="@L["Res_Form_SlotMinutes"]"
-                                       HelperText="@L["Res_Form_SlotMinutesHelp"]"
-                                       Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <DurationField @bind-Minutes="resource.MinDurationMinutes" EmptyUnit="SlotUnit" Label="@L["Res_Form_MinDuration"]"
-                                       HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
-                                       Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <DurationField @bind-Minutes="resource.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
-                                       HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true"
-                                       Error="@HasError(ResourceFields.CancellationDeadline)"
-                                       ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.BufferBeforeMinutes" MinutesChanged="m => resource.BufferBeforeMinutes = m ?? 0" EmptyValue="0"
-                                       Label="@L["Res_Form_BufferBefore"]" HelperText="@L["Res_Form_BufferBeforeHelp"]"
-                                       Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
-                    </MudItem>
-                    <MudItem xs="12" sm="6" md="3">
-                        <DurationField Minutes="resource.BufferAfterMinutes" MinutesChanged="m => resource.BufferAfterMinutes = m ?? 0" EmptyValue="0"
-                                       Label="@L["Res_Form_BufferAfter"]" HelperText="@L["Res_Form_BufferAfterHelp"]"
-                                       Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
-                    </MudItem>
                 </MudGrid>
             </MudStack>
         </MudPaper>
 
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_OpeningHours"]</MudText>
-            @if (schedules.Count == 0)
-            {
-                <MudAlert Severity="Severity.Warning" Class="mb-2">@L["Res_Form_NoSchedules"]</MudAlert>
-            }
-            <MudSelect T="int" @bind-Value="resource.DefaultScheduleId" Label="@L["Res_Form_DefaultSchedule"]" Required="true" ToStringFunc="ScheduleName"
-                       Error="@HasError(ResourceFields.Schedule)" ErrorText="@ErrorText(ResourceFields.Schedule)">
-                @foreach (var schedule in schedules)
-                {
-                    <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
-                }
-            </MudSelect>
-
-            <MudText Typo="Typo.subtitle1" Class="mt-4">@L["Res_Form_EndRule"]</MudText>
-            <MudRadioGroup T="EndRule" @bind-Value="resource.EndRule">
-                @foreach (var rule in Enum.GetValues<EndRule>())
-                {
-                    <div>
-                        <MudRadio T="EndRule" Value="rule" Color="Color.Primary">@ResourceText.EndRule(rule, L)</MudRadio>
-                        <MudText Typo="Typo.caption" Class="d-block ml-10">@ResourceText.EndRuleHelp(rule, L)</MudText>
-                    </div>
-                }
-            </MudRadioGroup>
-
-            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-4">
-                <MudText Typo="Typo.subtitle1" Class="flex-grow-1">@L["Res_Form_RoleSchedules"]</MudText>
-                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddRoleSchedule">@L["Res_Form_AddRoleSchedule"]</MudButton>
-            </MudStack>
-            <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Res_Form_RoleSchedulesHelp"]</MudText>
-            @for (var i = 0; i < resource.RoleSchedules.Count; i++)
-            {
-                var index = i;
-                var row = resource.RoleSchedules[i];
-                <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="5">
-                        <MudSelect T="string" @bind-Value="row.RoleId" Label="@L["Res_Form_Role"]" ToStringFunc="RoleName">
-                            @foreach (var role in roles)
-                            {
-                                <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="10" sm="6">
-                        <MudSelect T="int" @bind-Value="row.ScheduleId" Label="@L["Res_Form_Schedule"]" ToStringFunc="ScheduleName">
-                            @foreach (var schedule in schedules)
-                            {
-                                <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="2" sm="1" Class="d-flex align-center">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
-                                       OnClick="() => RemoveRoleSchedule(index)"/>
-                    </MudItem>
-                </MudGrid>
-                @foreach (var message in Messages(ResourceFields.RoleSchedule(index)))
-                {
-                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
-                }
-            }
-        </MudPaper>
-
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_Access"]</MudText>
-            <MudRadioGroup T="bool" @bind-Value="resource.BookableByAll">
-                <MudRadio T="bool" Value="true" Color="Color.Primary">@L["Res_Form_AccessAll"]</MudRadio>
-                <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_AccessRoles"]</MudRadio>
-            </MudRadioGroup>
-            @if (!resource.BookableByAll)
-            {
-                <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" @bind-SelectedValues="accessRoles"
-                           MultiSelectionTextFunc="@(_ => RoleNames(accessRoles))"
-                           Error="@HasError(ResourceFields.Access)" ErrorText="@ErrorText(ResourceFields.Access)">
-                    @foreach (var role in roles)
-                    {
-                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
-                    }
-                </MudSelect>
-            }
-
-            <MudText Typo="Typo.caption" Class="d-block mt-2">@L["Res_Form_AccessHelp"]</MudText>
-        </MudPaper>
+        <BookingSettingsEditor Model="settings" ForResource="true" Group="group" Roles="roles" ScheduleItems="schedules" Currency="@App.Value.Currency"
+                               HasError="HasError" ErrorText="ErrorText" Messages="Messages" RowsRemoved="ClearRowErrors"/>
 
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
@@ -287,7 +177,8 @@ else if (resource is not null)
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private Resource? resource;
-    private IReadOnlyCollection<string> accessRoles = [];
+    private ResourceGroup? group;
+    private SettingsModel settings = new();
     private List<NamedItem<int>> groups = [];
     private List<NamedItem<int>> options = [];
     private List<NamedItem<string>> roles = [];
@@ -325,10 +216,11 @@ else if (resource is not null)
         }
         else
         {
-            resource = new Resource { DefaultScheduleId = schedules.Count == 1 ? schedules[0].Id : 0 };
+            resource = new Resource { GroupId = groups.Count == 1 ? groups[0].Id : null };
         }
 
-        accessRoles = resource?.RoleIds(ResourceRoleKind.Access).ToList() ?? [];
+        group = resource?.GroupId is { } groupId ? await Service.GetGroupAsync(groupId) : null;
+        settings = resource is null ? new() : SettingsModel.From(resource);
         newOptions = new NewOptionRows(resource?.NewOptions ?? []);
         fields = resource?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
@@ -341,9 +233,7 @@ else if (resource is not null)
         try
         {
             newOptions.CommitAll();
-            resource!.Roles = (resource.BookableByAll ? [] : accessRoles)
-                .Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access })
-                .ToList();
+            settings.ApplyTo(resource!);
 
             resource!.BookingFields = fields.Select((f, i) => f.ToField(i + 1)).ToList();
             var result = await Service.SaveAsync((await AuthState).User, resource);
@@ -363,20 +253,16 @@ else if (resource is not null)
         }
     }
 
-    /// <summary>Empty for 0 (nothing selected yet).</summary>
-    private string ScheduleName(int id) => schedules.FirstOrDefault(s => s.Id == id)?.Name ?? "";
-
-    private string RoleName(string? id) => roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+    private async Task SelectGroupAsync(int? id)
+    {
+        resource!.GroupId = id;
+        group = id is { } groupId ? await Service.GetGroupAsync(groupId) : null;
+        errors = errors.Where(e => e.Field != ResourceFields.Group).ToList();
+    }
 
     private string GroupName(int? id) => groups.FirstOrDefault(g => g.Id == id)?.Name ?? "";
 
     private string OptionName(int id) => options.FirstOrDefault(o => o.Id == id)?.Name ?? "";
-
-    private string RoleNames(IEnumerable<string> ids) =>
-        string.Join(", ", roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
-
-    /// <summary>Unit of an empty minimum duration: the unit the slot length is shown in.</summary>
-    private TimeUnit SlotUnit => TimeUnits.Split(resource!.SlotMinutes).Unit;
 
     private bool IsMissing(string culture) =>
         TranslationRules.MissingFields(resource!.Name, resource.Description, resource.Translations, culture).Any();
@@ -391,14 +277,6 @@ else if (resource is not null)
     /// <summary>Row errors are keyed by list index; drop them when a list changes.</summary>
     private void ClearRowErrors(string prefix) =>
         errors = errors.Where(e => !e.Field.StartsWith(prefix, StringComparison.Ordinal)).ToList();
-
-    private void AddRoleSchedule() => resource!.RoleSchedules.Add(new ResourceRoleSchedule());
-
-    private void RemoveRoleSchedule(int index)
-    {
-        resource!.RoleSchedules.RemoveAt(index);
-        ClearRowErrors(ResourceFields.RoleSchedulePrefix);
-    }
 
     private void AddOption() => resource!.Options.Add(new ResourceOptionAssignment());
 

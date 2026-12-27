@@ -46,12 +46,14 @@ else
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Price"]" CellStyle="white-space: nowrap" SortBy="r => PriceRates.HourlyEquivalent(r.Price, r.PriceUnit)">
-                <CellTemplate>@PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)</CellTemplate>
+                <CellTemplate>@PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)@Marker(context.Item, ResourceOverrides.Price)</CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Instances" Title="@L["Res_Col_Instances"]"/>
-            <PropertyColumn Property="r => r.DefaultSchedule" Title="@L["Res_Col_Schedule"]"/>
+            <TemplateColumn Sortable="true" Title="@L["Res_Col_Schedule"]" SortBy="r => r.DefaultSchedule">
+                <CellTemplate>@context.Item.DefaultSchedule@Marker(context.Item, ResourceOverrides.OpeningHours)</CellTemplate>
+            </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Access"]" SortBy="r => ResourceText.Access(r, L)">
-                <CellTemplate>@ResourceText.Access(context.Item, L)</CellTemplate>
+                <CellTemplate>@ResourceText.Access(context.Item, L)@Marker(context.Item, ResourceOverrides.Access)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
                 <CellTemplate>
@@ -68,6 +70,12 @@ else
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>Marks a value the resource sets itself instead of taking it from its group.</summary>
+    private RenderFragment Marker(ResourceSummary resource, ResourceOverrides setting) => resource.Overridden(setting)
+        ? @<MudTooltip Text="@L["Res_List_Overridden"]"><MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" Class="ml-1"
+                                                                 aria-label="@L["Res_List_Overridden"]" data-testid="overridden"/></MudTooltip>
+        : @<text></text>;
 
     private List<ResourceSummary>? resources;
     private List<NamedItem<int>> groups = [];

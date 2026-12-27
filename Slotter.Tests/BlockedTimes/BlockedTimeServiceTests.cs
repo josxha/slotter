@@ -387,7 +387,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
     {
         await InitAsync();
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
-        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
+        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "3D printing" })).Id!.Value;
         var printer = await CreateResourceAsync("Prusa MK4", r => r.GroupId = printing);
         var laser = await CreateResourceAsync("Laser cutter");
         var past = await BlockAsync(Input(Monday.AddDays(-3), Monday.AddDays(-2), "Past", laser));

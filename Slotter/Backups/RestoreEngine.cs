@@ -175,6 +175,8 @@ public sealed class RestoreEngine
             }
         }
 
+        // Resources and groups of backups older than format 10 get group defaults and overrides.
+        await Bookables.ResourceSettingsUpgrade.RunAsync(_db, ct);
         return counts;
     }
 

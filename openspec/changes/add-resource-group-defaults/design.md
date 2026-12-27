@@ -18,17 +18,18 @@
 ## Decisions
 
 ### Shared settings type
-An EF Core owned type `BookingSettings` (price, price unit, slot minutes, minimum duration, end rule, cancellation deadline, buffer before/after, bookable by all, default schedule id) is used by `ResourceGroup` (all values required where the spec requires them) and by `Resource` (values only meaningful when overridden).
+An EF Core owned type `BookingSettings` (price, price unit, slot minutes, minimum duration, end rule, cancellation deadline, buffer before/after, bookable by all) is used by `ResourceGroup.Defaults` and `Resource.Own` (values only meaningful when overridden). Its columns keep the existing names. The default schedule stays a separate foreign key column on both tables (`ResourceGroup.DefaultScheduleId`, `Resource.OwnDefaultScheduleId` mapped to the old column `DefaultScheduleId`).
 Alternative: nullable columns on the resource meaning "inherit", as on option values. Rejected: minimum duration and cancellation deadline already use null as a value ("one slot", "cannot cancel").
 
 ### Override flags
 `Resource.Overrides` is a flags enum (`Price`, `SlotLength`, `MinDuration`, `EndRule`, `CancellationDeadline`, `Buffers`, `Access`, `OpeningHours`). Saving clears the values of settings that are not overridden, so no stale values remain.
 
 ### Roles and role schedules
-`ResourceGroupAccessRole` and `ResourceGroupRoleSchedule` mirror the resource tables. `ResourceRole.Kind` and `ResourceRoleKind` are removed (one value only). Resource access roles and role schedules exist only with the matching override.
+`ResourceGroupRole` and `ResourceGroupRoleSchedule` mirror the resource tables. `ResourceRole.Kind` and `ResourceRoleKind` are removed (one value only). Resource access roles and role schedules exist only with the matching override.
 
 ### Resolver
-`ResourceSettings.For(resource)` (pure, in `Slotter/Bookables`) needs the resource with its group, group roles and group role schedules loaded, and returns the values that apply plus which are overridden. `BookingRules`, `BookingCalendarService`, events, statistics, list and form use it. Queries that need rules include the group graph.
+Unmapped properties on `Resource` (`Price`, `SlotMinutes`, `BookableByAll`, `DefaultScheduleId`, `AccessRoleIds`, `RoleSchedules`, …) return the own value when the setting is overridden and the group's value otherwise; setting one stores it as own value and sets the flag. Readers keep their code. The group with its access roles and role schedules and the resource's own roles and role schedules are auto-included in every resource query. EF Core loads collections in split queries by default (`DatabaseOptions`): one joined query over these collections multiplied the rows and took about a second per list.
+Alternative: a separate `ResourceSettings.For(resource)` resolver called by every reader. Rejected: every reader would change and could forget the group.
 
 ### Validation
 One validator for `BookingSettings` (slot length, minimum duration, buffers on the slot grid, deadline range, price, roles when restricted, duplicate role schedules) runs for groups and for resource overrides. Resource-specific checks (options with booking rules, value slot length a multiple of the resource slot length) use the resolved slot length; saving a group re-checks its resources without slot length override.
@@ -41,7 +42,7 @@ The resource form uses the switch pattern of the option form ("Overrides …"). 
 2. For each group and each setting, the group default is the value most resources of the group use (ties: first resource by name). Opening hours compare default schedule and role schedules as a whole; access compares "all" or the role set as a whole.
 3. Resources with another value get the override flag; their values stay.
 4. Groups without resources get the standard defaults and the first schedule by name; if no schedule exists, a schedule "Default" without windows is created.
-Data steps run as SQL in the migration after the schema steps. Backup format version +1 with an upgrade step that applies the same rules in C#; both are tested with the same fixtures.
+The EF migration changes the schema and marks existing resources with `Overrides = -1`. `ResourceSettingsUpgrade` (C#) applies the steps above after the migrations and after every restore. The backup upgrade to format 10 marks resources the same way and gives groups the standard defaults, so restoring an older backup runs the same code. The database keeps `Resources.GroupId` and `ResourceGroups.DefaultScheduleId` nullable for these rows; validation requires both.
 
 ## Risks / Trade-offs
 

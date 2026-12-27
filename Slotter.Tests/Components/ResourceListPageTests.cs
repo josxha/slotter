@@ -33,6 +33,22 @@ public sealed class ResourceListPageTests : PageTestContext
             page.FindAll("tbody tr").Select(r => r.QuerySelector("td")!.TextContent.Trim())));
     }
 
+    [Fact]
+    public async Task Values_set_on_the_resource_are_marked()
+    {
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Plotters", Defaults = { BookableByAll = true } })).Id;
+        Assert.True((await WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(User, new Resource { Name = "Plotter", GroupId = group }))).Succeeded);
+        var page = RenderPage<ResourceList>();
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll("tbody tr").Count));
+
+        // Test resources set price, opening hours and access themselves.
+        Assert.Equal(3, RowElement(page, "Laser cutter").QuerySelectorAll("[data-testid='overridden']").Length);
+        Assert.Empty(RowElement(page, "Plotter").QuerySelectorAll("[data-testid='overridden']"));
+    }
+
+    private static AngleSharp.Dom.IElement RowElement(IRenderedComponent<ResourceList> page, string name) =>
+        page.FindAll("tbody tr").Single(r => r.TextContent.Contains(name));
+
     private static string Row(IRenderedComponent<ResourceList> page, string name) =>
         page.FindAll("tbody tr").Single(r => r.TextContent.Contains(name)).TextContent;
 }

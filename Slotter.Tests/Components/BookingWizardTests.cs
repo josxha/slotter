@@ -21,7 +21,7 @@ public sealed class BookingWizardTests : PageTestContext
     public async Task Any_of_a_group_offers_the_free_resources_and_books_the_chosen_one()
     {
         await SignInAsync("admin", [.. Permissions.All]);
-        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Id!.Value;
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Printers" })).Id!.Value;
         var mk4 = await ResourceAsync("Prusa MK4", r => (r.GroupId, r.SlotMinutes) = (group, 60));
         var xl = await ResourceAsync("Prusa XL", r => (r.GroupId, r.SlotMinutes, r.Price, r.PriceUnit) = (group, 60, 24m, PriceUnit.Day));
         await SignInAsync("jdoe", Permissions.BookResources);
@@ -181,7 +181,7 @@ public sealed class BookingWizardTests : PageTestContext
         await SignInAsync("admin", [.. Permissions.All]);
         var loan = (await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User,
             new ResourceOption { Name = "Loan", Values = [new ResourceOptionValue { Name = "Lending", SlotMinutes = 1440 }] }))).Id!.Value;
-        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Sewing" }))).Id!.Value;
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Sewing" })).Id!.Value;
         await ResourceAsync("Sewing machine 1", r =>
         {
             (r.GroupId, r.SlotMinutes) = (group, 60);
@@ -212,7 +212,7 @@ public sealed class BookingWizardTests : PageTestContext
         var bookingType = await BookingTypeAsync();
         var thread = (await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User,
             new ResourceOption { Name = "Thread", Values = [new ResourceOptionValue { Name = "Cotton" }] }))).Id!.Value;
-        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Sewing" }))).Id!.Value;
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Sewing" })).Id!.Value;
         await ResourceAsync("Sewing machine 1", r =>
         {
             (r.GroupId, r.SlotMinutes) = (group, 60);
@@ -246,7 +246,7 @@ public sealed class BookingWizardTests : PageTestContext
     public async Task Notice_of_a_group_resource_that_is_not_chosen_stays_information()
     {
         await SignInAsync("admin", [.. Permissions.All]);
-        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Id!.Value;
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Printers" })).Id!.Value;
         var mk4 = await ResourceAsync("Prusa MK4", r => (r.GroupId, r.SlotMinutes) = (group, 60));
         await ResourceAsync("Prusa XL", r => (r.GroupId, r.SlotMinutes) = (group, 60));
         await BlockAsync(mk4, Tuesday.AddHours(13), Tuesday.AddHours(14));

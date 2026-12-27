@@ -66,7 +66,7 @@ public sealed class BookingEditPageTests : PageTestContext
     [Fact]
     public async Task Other_resource_of_a_group_moves_times_to_its_grid()
     {
-        var group = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Id!.Value;
+        var group = (await SaveGroupAsync(new ResourceGroup { Name = "Printers" })).Id!.Value;
         var printer = await ResourceAsync("3D printer", r => (r.GroupId, r.SlotMinutes) = (group, 60));
         var id = await BookAsync(_ben, _laser, Tuesday.AddHours(13.5), Tuesday.AddHours(14.5));
         var page = Render(id);
@@ -93,7 +93,7 @@ public sealed class BookingEditPageTests : PageTestContext
         var cutter = await ResourceAsync("Plasma cutter", r => r.Options.Add(new ResourceOptionAssignment { OptionId = optionId }));
         var request = new BookingRequest(_ben.Id, Tuesday.AddHours(13), Tuesday.AddHours(14), cutter, [acrylic]);
         var id = (await WithAsync<BookingService, BookingResult>(s => s.CreateAsync(AccessControlFixture.Principal(_ben), request))).Id!.Value;
-        await DbAsync(db => db.Resources.Where(r => r.Id == cutter).ExecuteUpdateAsync(u => u.SetProperty(r => r.BookableByAll, false)));
+        await DbAsync(db => db.Resources.Where(r => r.Id == cutter).ExecuteUpdateAsync(u => u.SetProperty(r => r.Own.BookableByAll, false)));
         await SignInAsync("staff", [.. Permissions.All.Where(p => p != Permissions.BookWithoutAccess)]);
 
         var page = Render(id);

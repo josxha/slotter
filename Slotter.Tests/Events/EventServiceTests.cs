@@ -346,7 +346,7 @@ public sealed class EventServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = MemberRole });
         });
 
         var id = await CreateAsync(Input("x", At(Monday, "09:45"), At(Monday, "11:15"), Block(laser)));
@@ -361,7 +361,7 @@ public sealed class EventServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = MemberRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = MemberRole });
         });
 
         var result = await _service.SaveAsync(Admin, null, null, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Use(laser)), null);

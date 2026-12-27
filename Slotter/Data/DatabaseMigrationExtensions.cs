@@ -58,6 +58,11 @@ public static class DatabaseMigrationExtensions
             logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync(cts.Token);
             logger.LogInformation("Migrations applied");
+            if (await Bookables.ResourceSettingsUpgrade.RunAsync(db, cts.Token))
+            {
+                logger.LogInformation("Resource settings moved to group defaults");
+            }
+
             await db.EnsureInstanceSettingsAsync(cts.Token);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)

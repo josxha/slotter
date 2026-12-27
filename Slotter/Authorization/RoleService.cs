@@ -289,13 +289,18 @@ public sealed class RoleService(
     }
 
     /// <summary>
-    /// Names of resources (booking access, role schedule), option values ("Option: Value") and events that have not ended (registration
+    /// Names of resource groups and resources (booking access, role schedule), option values ("Option: Value") and events that have not ended (registration
     /// access, completion roles) that use the role.
     /// </summary>
     private async Task<List<string>> UsagesAsync(ApplicationDbContext db, string roleId, CancellationToken ct)
     {
+        var groups = await db.ResourceGroups
+            .Where(g => g.AccessRoles.Any(x => x.RoleId == roleId) || g.RoleSchedules.Any(x => x.RoleId == roleId))
+            .OrderBy(g => g.Name)
+            .Select(g => g.Name)
+            .ToListAsync(ct);
         var resources = await db.Resources
-            .Where(r => r.Roles.Any(x => x.RoleId == roleId) || r.RoleSchedules.Any(x => x.RoleId == roleId))
+            .Where(r => r.OwnAccessRoles.Any(x => x.RoleId == roleId) || r.OwnRoleSchedules.Any(x => x.RoleId == roleId))
             .OrderBy(r => r.Name)
             .Select(r => r.Name)
             .ToListAsync(ct);
@@ -311,7 +316,7 @@ public sealed class RoleService(
             .OrderBy(e => e.Start)
             .Select(e => e.Name)
             .ToListAsync(ct);
-        return [.. resources, .. values, .. eventList];
+        return [.. groups, .. resources, .. values, .. eventList];
     }
 
     /// <summary>

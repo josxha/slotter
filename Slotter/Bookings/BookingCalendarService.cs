@@ -78,7 +78,7 @@ public sealed class BookingCalendarService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = await new Filter(groupIds, resourceIds ?? []).Apply(db.Resources.AsNoTracking().Include(r => r.RoleSchedules))
+        var list = await new Filter(groupIds, resourceIds ?? []).Apply(db.Resources.AsNoTracking())
             .ToListAsync(ct);
         var schedules = new List<OpeningHoursSchedule>();
         foreach (var scheduleId in list.SelectMany(AllScheduleIds).Distinct())
@@ -154,7 +154,7 @@ public sealed class BookingCalendarService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var list = await filter.Apply(db.Resources.AsNoTracking()
-                .Include(r => r.Roles).Include(r => r.RoleSchedules).Include(r => r.Group))
+                )
             .AsSplitQuery()
             .ToListAsync(ct);
         list = list

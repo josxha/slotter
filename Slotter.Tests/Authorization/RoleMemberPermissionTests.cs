@@ -25,7 +25,7 @@ public sealed class RoleMemberPermissionTests : BookingTestBase
         await InitAsync();
         var ben = await GrantAsync("Member managers", Permissions.ManageRoleMembers, Permissions.ManageUsers);
         var plotter = await RoleAsync("Plotter");
-        await CreateResourceAsync("Plotter", r => { r.BookableByAll = false; r.Roles.Add(new ResourceRole { RoleId = plotter, Kind = ResourceRoleKind.Access }); });
+        await CreateResourceAsync("Plotter", r => { r.BookableByAll = false; r.OwnAccessRoles.Add(new ResourceRole { RoleId = plotter }); });
         var roles = F.Roles(Scope);
 
         Assert.Null(await roles.MemberChangeIssueAsync(ben, plotter));

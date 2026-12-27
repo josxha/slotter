@@ -12,12 +12,15 @@ public static class DatabaseOptions
     /// </summary>
     public static readonly Version IdentitySchema = IdentitySchemaVersions.Version2;
 
-    /// <summary>PostgreSQL with the <see cref="WriteLock"/>. Used by the app and the tests.</summary>
+    /// <summary>
+    /// PostgreSQL with the <see cref="WriteLock"/>. Used by the app and the tests. Collections are loaded in split queries: every resource
+    /// query loads the group with its access roles and role schedules (auto-included), which in one joined query multiplies the rows.
+    /// </summary>
     public static DbContextOptionsBuilder UseSlotterDatabase(this DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString).AddInterceptors(WriteLock.Interceptor);
+        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor);
 
     /// <inheritdoc cref="UseSlotterDatabase(DbContextOptionsBuilder, string)"/>
     public static DbContextOptionsBuilder<TContext> UseSlotterDatabase<TContext>(this DbContextOptionsBuilder<TContext> options, string connectionString)
         where TContext : DbContext =>
-        options.UseNpgsql(connectionString).AddInterceptors(WriteLock.Interceptor);
+        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor);
 }

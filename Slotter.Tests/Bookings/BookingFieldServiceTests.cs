@@ -338,7 +338,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     {
         await InitWithDeskAsync();
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
-        var saved = await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", BookingFields = [Text("Purpose")] });
+        var saved = await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "3D printing", BookingFields = [Text("Purpose")] });
         Assert.True(saved.Succeeded);
         var group = (await groups.GetAsync(saved.Id!.Value))!;
         var purposeId = group.BookingFields.Single().Id;
@@ -355,7 +355,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         var resource = (await Resources.GetAsync(printer))!;
         Assert.Equal(["Purpose", "Project", "Material colour"], BookingFieldRules.For(resource, BookingFieldPhase.Booking).Select(f => f.Label));
 
-        var invalid = await groups.SaveAsync(Admin, new ResourceGroup { Name = "Other", BookingFields = [Text(" ")] });
+        var invalid = await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "Other", BookingFields = [Text(" ")] });
         Assert.Equal([(ResourceIssueCodes.FieldLabelRequired, "BookingField[0]")], invalid.Errors.Select(e => (e.Code, e.Field)));
     }
 }

@@ -11,13 +11,15 @@ namespace Slotter.Tests.Components;
 public sealed class ResourceEditPageTests : PageTestContext
 {
     private int _existing;
+    private int _printers;
 
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
         await SignInAsync("admin", [.. Permissions.All]);
+        // In group "General"; sets price, slot length, opening hours and access itself.
         _existing = await ResourceAsync("Laser cutter");
-        Assert.True((await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }))).Succeeded);
+        _printers = (await SaveGroupAsync(new ResourceGroup { Name = "Printers", Defaults = { Price = 3m, BookableByAll = true } })).Id!.Value;
         Assert.True((await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User, new ResourceOption
         {
             Name = "Material",
@@ -32,37 +34,84 @@ public sealed class ResourceEditPageTests : PageTestContext
         return page;
     }
 
-    private Task<Resource> LoadAsync(string name) => DbAsync(db => db.Resources.Include(r => r.RoleSchedules).Include(r => r.Options)
-        .Include(r => r.Roles).Include(r => r.Group).SingleAsync(r => r.Name == name));
+    private Task<Resource> LoadAsync(string name) => DbAsync(db => db.Resources.Include(r => r.Options).SingleAsync(r => r.Name == name));
 
-    [Fact]
-    public async Task New_resource_with_group_role_schedule_option_and_access_roles_is_saved()
+    private static List<string> GroupValues(IRenderedComponent<ResourceEdit> page) =>
+        [.. page.FindAll("[data-testid='group-value']").Select(e => e.TextContent.Trim())];
+
+    /// <summary>A new resource in "Printers" with name "3D printer".</summary>
+    private async Task<IRenderedComponent<ResourceEdit>> NewPrinterAsync()
     {
         var page = Render();
         await FillAsync(page, "Name", "3D printer");
         await SelectAsync(page, "Group", "Printers");
+        page.WaitForAssertion(() => Assert.NotEmpty(GroupValues(page)));
+        return page;
+    }
+
+    [Fact]
+    public async Task New_resource_shows_the_group_values_and_saves_only_its_overrides()
+    {
+        var page = Render();
+        Assert.Contains("Select a group to see its settings.", page.Markup);
+        await FillAsync(page, "Name", "3D printer");
+        await SelectAsync(page, "Group", "Printers");
+
+        page.WaitForAssertion(() => Assert.Contains("Price: €3.00 / hour (from the group)", GroupValues(page)));
+        Assert.Contains("Default opening hours: Lab (from the group)", GroupValues(page));
+        Assert.Contains("Booking access: All users (from the group)", GroupValues(page));
+        await ChooseAsync(page, "Overrides opening hours");
         await ClickAsync(page, "Add");
         await SelectAsync(page, "Role", "admin-role");
         await SelectAsync(page, "Opening hours", "Lab");
         await ClickAsync(page, "Add option");
         await SelectAsync(page, "Option", "Material");
+        // Last: the multi-select stays open.
+        await ChooseAsync(page, "Overrides booking access");
         await ChooseAsync(page, "Holders of selected roles");
         await SelectAsync(page, "Roles", "admin-role");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
         var saved = await LoadAsync("3D printer");
-        Assert.Equal("Printers", saved.Group!.Name);
-        Assert.Single(saved.RoleSchedules);
+        Assert.Equal((_printers, ResourceOverrides.Access | ResourceOverrides.OpeningHours), (saved.GroupId, saved.Overrides));
+        Assert.Equal((3m, false, await LabAsync()), (saved.Price, saved.BookableByAll, saved.DefaultScheduleId));
+        Assert.Single(saved.OwnAccessRoles);
+        Assert.Single(saved.OwnRoleSchedules);
         Assert.Single(saved.Options);
-        Assert.False(saved.BookableByAll);
-        Assert.Single(saved.Roles);
+    }
+
+    [Fact]
+    public async Task Group_is_required()
+    {
+        var page = Render();
+        await FillAsync(page, "Name", "3D printer");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Select a group.", page.Markup));
+        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "3D printer")));
+    }
+
+    [Fact]
+    public async Task Turning_an_override_off_takes_the_group_value_again()
+    {
+        var page = Render(_existing);
+        await ChooseAsync(page, "Overrides price");
+        page.WaitForAssertion(() => Assert.Contains("Price: €0.00 / hour (from the group)", GroupValues(page)));
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await LoadAsync("Laser cutter");
+        Assert.False(saved.Overrides.HasFlag(ResourceOverrides.Price));
+        Assert.Equal((0m, 0m), (saved.Price, saved.Own.Price));
     }
 
     [Fact]
     public async Task Errors_are_shown_and_removed_rows_drop_theirs()
     {
-        var page = Render();
+        var page = await NewPrinterAsync();
+        await FillAsync(page, "Name", "");
+        await ChooseAsync(page, "Overrides opening hours");
         await ClickAsync(page, "Add");
         await ClickAsync(page, "Add option");
         await ClickAsync(page, "Save");
@@ -96,9 +145,11 @@ public sealed class ResourceEditPageTests : PageTestContext
     [Fact]
     public async Task Durations_are_entered_with_a_unit_and_saved_in_minutes()
     {
-        await DbAsync(db => db.Resources.Where(r => r.Id == _existing)
-            .ExecuteUpdateAsync(u => u.SetProperty(r => r.CancellationDeadlineMinutes, 1440).SetProperty(r => r.BufferAfterMinutes, 60)));
+        await DbAsync(db => db.Resources.Where(r => r.Id == _existing).ExecuteUpdateAsync(u => u
+            .SetProperty(r => r.Own.CancellationDeadlineMinutes, 1440).SetProperty(r => r.Own.BufferAfterMinutes, 60)
+            .SetProperty(r => r.Overrides, r => r.Overrides | ResourceOverrides.CancellationDeadline | ResourceOverrides.Buffers)));
         var page = Render(_existing);
+        await ChooseAsync(page, "Overrides minimum duration");
         Assert.Equal("1", Field(page, "Cancellation deadline").GetAttribute("value"));
         // The empty minimum duration starts in the unit of the slot length (30 minutes).
         Assert.Equal(["minutes", "minutes", "days", "minutes", "hours"], UnitTexts(page));
@@ -138,6 +189,7 @@ public sealed class ResourceEditPageTests : PageTestContext
     public async Task Cleared_fields_are_validated()
     {
         var page = Render(_existing);
+        await ChooseAsync(page, "Overrides cancellation deadline");
         await FillAsync(page, "Slot length", "");
         await FillAsync(page, "Cancellation deadline", "");
         await ClickAsync(page, "Save");
@@ -154,21 +206,20 @@ public sealed class ResourceEditPageTests : PageTestContext
         [.. page.FindAll(".duration-field [role='combobox']").Where(i => i.GetAttribute("aria-label") == "Unit").Select(i => i.GetAttribute("value") ?? "")];
 
     [Fact]
-    public async Task New_resource_starts_with_a_price_per_hour_and_takes_a_day_price()
+    public async Task Overridden_price_starts_with_the_group_price_and_takes_a_day_price()
     {
-        var page = Render();
-        Assert.Equal("0.00", Field(page, "Price").GetAttribute("value"));
+        var page = await NewPrinterAsync();
+        await ChooseAsync(page, "Overrides price");
+        Assert.Equal("3.00", Field(page, "Price").GetAttribute("value"));
         Assert.Equal("per hour", UnitText(page));
 
-        await FillAsync(page, "Name", "Sewing machine");
         await FillAsync(page, "Price", "20");
         await SelectAsync(page, "Unit", "per day", 0);
-        await ChooseAsync(page, "All signed-in users");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
-        var saved = await LoadAsync("Sewing machine");
-        Assert.Equal((20m, PriceUnit.Day), (saved.Price, saved.PriceUnit));
+        var saved = await LoadAsync("3D printer");
+        Assert.Equal((20m, PriceUnit.Day, ResourceOverrides.Price), (saved.Price, saved.PriceUnit, saved.Overrides));
     }
 
     [Theory]
@@ -215,13 +266,13 @@ public sealed class ResourceEditPageTests : PageTestContext
     [Fact]
     public async Task Invalid_price_is_shown_at_the_price_field()
     {
-        var page = Render();
-        await FillAsync(page, "Name", "Sewing machine");
+        var page = await NewPrinterAsync();
+        await ChooseAsync(page, "Overrides price");
         await FillAsync(page, "Price", "-1");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("mud-input-error", page.Find(".price-field .mud-input").ClassName));
-        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "Sewing machine")));
+        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "3D printer")));
     }
 
     private static string? UnitText(IRenderedComponent<ResourceEdit> page) =>

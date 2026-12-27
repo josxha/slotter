@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new AddResourceGroupDefaultsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -315,6 +315,47 @@ public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
         foreach (var column in columns)
         {
             row[column] = new JsonObject();
+        }
+
+        return [record with { Row = row }];
+    }
+}
+
+/// <summary>
+/// Version 10 moves booking settings to resource groups. Resources of version 9 are marked with
+/// <see cref="Slotter.Bookables.ResourceOverrides.Unmigrated"/>; <see cref="Slotter.Bookables.ResourceSettingsUpgrade"/> turns their values into
+/// group defaults and overrides after the restore. Groups get the standard defaults until then; access rows lose their kind.
+/// </summary>
+public sealed class AddResourceGroupDefaultsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 9;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        var row = record.Row.DeepClone().AsObject();
+        switch (record.Table)
+        {
+            case "Resources":
+                row["Overrides"] = (int)Slotter.Bookables.ResourceOverrides.Unmigrated;
+                break;
+            case "ResourceRoles":
+                row.Remove("Kind");
+                break;
+            case "ResourceGroups":
+                var defaults = new Slotter.Bookables.BookingSettings { BookableByAll = true };
+                row["Price"] = defaults.Price;
+                row["PriceUnit"] = defaults.PriceUnit.ToString();
+                row["SlotMinutes"] = defaults.SlotMinutes;
+                row["MinDurationMinutes"] = null;
+                row["EndRule"] = defaults.EndRule.ToString();
+                row["CancellationDeadlineMinutes"] = defaults.CancellationDeadlineMinutes;
+                row["BufferBeforeMinutes"] = defaults.BufferBeforeMinutes;
+                row["BufferAfterMinutes"] = defaults.BufferAfterMinutes;
+                row["BookableByAll"] = true;
+                row["DefaultScheduleId"] = null;
+                break;
+            default:
+                return [record];
         }
 
         return [record with { Row = row }];

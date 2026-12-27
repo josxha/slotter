@@ -752,7 +752,7 @@ public sealed partial class BookingService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = await db.Resources.AsNoTracking().Include(r => r.Roles).Include(r => r.Group).ToListAsync(ct);
+        var list = await db.Resources.AsNoTracking().ToListAsync(ct);
         return list
             .Where(r => parties.OverrideAccess || BookingRules.HasAccess(r, parties.Target))
             .OrderBy(r => r.Group is null)

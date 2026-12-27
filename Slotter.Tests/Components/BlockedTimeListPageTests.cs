@@ -18,7 +18,7 @@ public sealed class BlockedTimeListPageTests : PageTestContext
     {
         await base.InitializeAsync();
         await SignInAsync("admin", [.. Permissions.All]);
-        var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Printers" }));
+        var group = await SaveGroupAsync(new ResourceGroup { Name = "Printers" });
         _laser = await ResourceAsync("Laser cutter");
         _printer = await ResourceAsync("Printer", r => r.GroupId = group.Id);
     }

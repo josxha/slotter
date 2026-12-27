@@ -32,13 +32,71 @@ public enum PriceUnit
     Day,
 }
 
-public enum ResourceRoleKind
+/// <summary>Settings of a resource that a group sets as default (see <see cref="ResourceOverrides"/>).</summary>
+[Flags]
+public enum ResourceOverrides
 {
-    /// <summary>Holders have booking access: a booking may be made for them.</summary>
-    Access,
+    None = 0,
+    Price = 1,
+    SlotLength = 2,
+    MinDuration = 4,
+    EndRule = 8,
+    CancellationDeadline = 16,
+
+    /// <summary>Buffer before and after together.</summary>
+    Buffers = 32,
+
+    /// <summary>Bookable by all or the access roles.</summary>
+    Access = 64,
+
+    /// <summary>Default schedule and role schedules together.</summary>
+    OpeningHours = 128,
+
+    All = Price | SlotLength | MinDuration | EndRule | CancellationDeadline | Buffers | Access | OpeningHours,
+
+    /// <summary>
+    /// Marks rows stored before group defaults existed (migration or older backup); <see cref="ResourceSettingsUpgrade"/> replaces it.
+    /// All bits are set, so such a resource keeps its own settings until then.
+    /// </summary>
+    Unmigrated = -1,
 }
 
-/// <summary>A bookable resource (machine, room, introduction).</summary>
+/// <summary>Booking settings a group holds as defaults and a resource holds for the settings it overrides.</summary>
+public class BookingSettings
+{
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    public decimal Price { get; set; }
+
+    public PriceUnit PriceUnit { get; set; }
+
+    public int SlotMinutes { get; set; } = 30;
+
+    /// <summary>Minimum booking duration in minutes. Null = one slot.</summary>
+    public int? MinDurationMinutes { get; set; }
+
+    public EndRule EndRule { get; set; }
+
+    /// <summary>Minutes before the start until which users may cancel their own bookings. Null = users cannot cancel.</summary>
+    public int? CancellationDeadlineMinutes { get; set; } = Resource.DefaultCancellationDeadlineMinutes;
+
+    /// <summary>Minutes kept free before each booking (setup). 0 = none.</summary>
+    public int BufferBeforeMinutes { get; set; }
+
+    /// <summary>Minutes kept free after each booking (cooling, cleaning). 0 = none.</summary>
+    public int BufferAfterMinutes { get; set; }
+
+    /// <summary>True: every signed-in user has booking access. False: only holders of the access roles.</summary>
+    public bool BookableByAll { get; set; }
+
+    public BookingSettings Copy() => (BookingSettings)MemberwiseClone();
+}
+
+/// <summary>
+/// A bookable resource (machine, room, introduction). Its booking settings come from its <see cref="Group"/> unless
+/// <see cref="Overrides"/> marks them as its own (<see cref="Own"/>, <see cref="OwnDefaultScheduleId"/>, <see cref="OwnAccessRoles"/>,
+/// <see cref="OwnRoleSchedules"/>). The unmapped properties (<see cref="Price"/>, <see cref="SlotMinutes"/>, …) return the values
+/// that apply; the group is loaded with every query. Setting one stores it as own value and marks it as overridden.
+/// </summary>
 public class Resource : ITranslatable
 {
     public const int NameMaxLength = 100;
@@ -62,47 +120,30 @@ public class Resource : ITranslatable
     /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
     public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
-    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
-    public decimal Price { get; set; }
-
-    public PriceUnit PriceUnit { get; set; }
-
     /// <summary>Number of parallel bookings.</summary>
     public int Instances { get; set; } = 1;
 
-    public int SlotMinutes { get; set; } = 30;
-
-    /// <summary>Minimum booking duration in minutes. Null = one slot.</summary>
-    public int? MinDurationMinutes { get; set; }
-
-    /// <summary>Minutes kept free before each booking (setup). 0 = none.</summary>
-    public int BufferBeforeMinutes { get; set; }
-
-    /// <summary>Minutes kept free after each booking (cooling, cleaning). 0 = none.</summary>
-    public int BufferAfterMinutes { get; set; }
-
-    public int DefaultScheduleId { get; set; }
-
-    public OpeningHoursSchedule? DefaultSchedule { get; set; }
-
-    public EndRule EndRule { get; set; }
-
-    /// <summary>Minutes before the start until which users may cancel their own bookings. Null = users cannot cancel.</summary>
-    public int? CancellationDeadlineMinutes { get; set; } = DefaultCancellationDeadlineMinutes;
-
-    /// <summary>Group for ordering and filtering. Null = no group.</summary>
+    /// <summary>The group. Required when saving; null only in rows not yet upgraded (<see cref="ResourceOverrides.Unmigrated"/>).</summary>
     public int? GroupId { get; set; }
 
     public ResourceGroup? Group { get; set; }
 
-    /// <summary>True: every signed-in user has booking access. False: only holders of <see cref="ResourceRoleKind.Access"/> roles.</summary>
-    public bool BookableByAll { get; set; }
+    /// <summary>Settings taken from this resource instead of the group.</summary>
+    public ResourceOverrides Overrides { get; set; }
+
+    /// <summary>Own values; only those marked in <see cref="Overrides"/> apply.</summary>
+    public BookingSettings Own { get; set; } = new();
+
+    /// <summary>Own default schedule; set only with <see cref="ResourceOverrides.OpeningHours"/>.</summary>
+    public int? OwnDefaultScheduleId { get; set; }
+
+    /// <summary>Own access roles; used only with <see cref="ResourceOverrides.Access"/>.</summary>
+    public List<ResourceRole> OwnAccessRoles { get; set; } = [];
+
+    /// <summary>Own role schedules; used only with <see cref="ResourceOverrides.OpeningHours"/>.</summary>
+    public List<ResourceRoleSchedule> OwnRoleSchedules { get; set; } = [];
 
     public List<ResourceOptionAssignment> Options { get; set; } = [];
-
-    public List<ResourceRole> Roles { get; set; } = [];
-
-    public List<ResourceRoleSchedule> RoleSchedules { get; set; } = [];
 
     /// <summary>Options to create and assign (not required) when the resource is saved. Input only, not stored.</summary>
     [NotMapped]
@@ -111,44 +152,196 @@ public class Resource : ITranslatable
     /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingField.Position"/>.</summary>
     public List<BookingField> BookingFields { get; set; } = [];
 
+    /// <summary>True if the setting is taken from this resource: overridden, or no group is loaded.</summary>
+    public bool IsOwn(ResourceOverrides setting) => Group is null || (Overrides & setting) == setting;
+
+    private BookingSettings Source(ResourceOverrides setting) => IsOwn(setting) ? Own : Group!.Defaults;
+
+    private void SetOwn(ResourceOverrides setting, Action<BookingSettings> set)
+    {
+        set(Own);
+        Overrides |= setting;
+    }
+
+    /// <summary>Price per <see cref="PriceUnit"/>.</summary>
+    [NotMapped]
+    public decimal Price { get => Source(ResourceOverrides.Price).Price; set => SetOwn(ResourceOverrides.Price, s => s.Price = value); }
+
+    [NotMapped]
+    public PriceUnit PriceUnit { get => Source(ResourceOverrides.Price).PriceUnit; set => SetOwn(ResourceOverrides.Price, s => s.PriceUnit = value); }
+
+    [NotMapped]
+    public int SlotMinutes { get => Source(ResourceOverrides.SlotLength).SlotMinutes; set => SetOwn(ResourceOverrides.SlotLength, s => s.SlotMinutes = value); }
+
+    /// <summary>Minimum booking duration in minutes. Null = one slot.</summary>
+    [NotMapped]
+    public int? MinDurationMinutes
+    {
+        get => Source(ResourceOverrides.MinDuration).MinDurationMinutes;
+        set => SetOwn(ResourceOverrides.MinDuration, s => s.MinDurationMinutes = value);
+    }
+
+    /// <summary>Minutes kept free before each booking (setup). 0 = none.</summary>
+    [NotMapped]
+    public int BufferBeforeMinutes
+    {
+        get => Source(ResourceOverrides.Buffers).BufferBeforeMinutes;
+        set => SetOwn(ResourceOverrides.Buffers, s => s.BufferBeforeMinutes = value);
+    }
+
+    /// <summary>Minutes kept free after each booking (cooling, cleaning). 0 = none.</summary>
+    [NotMapped]
+    public int BufferAfterMinutes
+    {
+        get => Source(ResourceOverrides.Buffers).BufferAfterMinutes;
+        set => SetOwn(ResourceOverrides.Buffers, s => s.BufferAfterMinutes = value);
+    }
+
+    [NotMapped]
+    public EndRule EndRule { get => Source(ResourceOverrides.EndRule).EndRule; set => SetOwn(ResourceOverrides.EndRule, s => s.EndRule = value); }
+
+    /// <summary>Minutes before the start until which users may cancel their own bookings. Null = users cannot cancel.</summary>
+    [NotMapped]
+    public int? CancellationDeadlineMinutes
+    {
+        get => Source(ResourceOverrides.CancellationDeadline).CancellationDeadlineMinutes;
+        set => SetOwn(ResourceOverrides.CancellationDeadline, s => s.CancellationDeadlineMinutes = value);
+    }
+
+    /// <summary>True: every signed-in user has booking access. False: only holders of <see cref="AccessRoleIds"/>.</summary>
+    [NotMapped]
+    public bool BookableByAll { get => Source(ResourceOverrides.Access).BookableByAll; set => SetOwn(ResourceOverrides.Access, s => s.BookableByAll = value); }
+
+    /// <summary>Default schedule that applies; 0 if none is set.</summary>
+    [NotMapped]
+    public int DefaultScheduleId
+    {
+        get => (IsOwn(ResourceOverrides.OpeningHours) ? OwnDefaultScheduleId : Group!.DefaultScheduleId) ?? 0;
+        set
+        {
+            OwnDefaultScheduleId = value;
+            Overrides |= ResourceOverrides.OpeningHours;
+        }
+    }
+
+    /// <summary>Access roles that apply (meaningful when not <see cref="BookableByAll"/>).</summary>
+    [NotMapped]
+    public IEnumerable<string> AccessRoleIds =>
+        IsOwn(ResourceOverrides.Access) ? OwnAccessRoles.Select(r => r.RoleId) : Group!.AccessRoles.Select(r => r.RoleId);
+
+    /// <summary>Role schedules that apply.</summary>
+    [NotMapped]
+    public IReadOnlyList<ResourceRoleSchedule> RoleSchedules =>
+        IsOwn(ResourceOverrides.OpeningHours)
+            ? OwnRoleSchedules
+            : Group!.RoleSchedules.Select(r => new ResourceRoleSchedule { ResourceId = Id, RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList();
+
     public static string Normalize(string name) => name.Trim().ToUpperInvariant();
 
     public int EffectiveMinDurationMinutes => MinDurationMinutes ?? SlotMinutes;
 
-    public IEnumerable<string> RoleIds(ResourceRoleKind kind) => Roles.Where(r => r.Kind == kind).Select(r => r.RoleId);
+    /// <summary>The settings that apply, as one value.</summary>
+    public BookingSettings Applied() => new()
+    {
+        Price = Price,
+        PriceUnit = PriceUnit,
+        SlotMinutes = SlotMinutes,
+        MinDurationMinutes = MinDurationMinutes,
+        EndRule = EndRule,
+        CancellationDeadlineMinutes = CancellationDeadlineMinutes,
+        BufferBeforeMinutes = BufferBeforeMinutes,
+        BufferAfterMinutes = BufferAfterMinutes,
+        BookableByAll = BookableByAll,
+    };
 
-    /// <summary>Unsaved resource with all settings, options, roles and role schedules of this one, named <paramref name="name"/>.</summary>
+    /// <summary>
+    /// Clears own values of settings that are not overridden, so the stored row holds only what applies. Without a loaded group nothing
+    /// is cleared.
+    /// </summary>
+    public void ClearInherited()
+    {
+        if (Group is null)
+        {
+            return;
+        }
+
+        var defaults = new BookingSettings();
+        if (!Has(ResourceOverrides.Price))
+        {
+            Own.Price = defaults.Price;
+            Own.PriceUnit = defaults.PriceUnit;
+        }
+
+        if (!Has(ResourceOverrides.SlotLength))
+        {
+            Own.SlotMinutes = defaults.SlotMinutes;
+        }
+
+        if (!Has(ResourceOverrides.MinDuration))
+        {
+            Own.MinDurationMinutes = defaults.MinDurationMinutes;
+        }
+
+        if (!Has(ResourceOverrides.EndRule))
+        {
+            Own.EndRule = defaults.EndRule;
+        }
+
+        if (!Has(ResourceOverrides.CancellationDeadline))
+        {
+            Own.CancellationDeadlineMinutes = defaults.CancellationDeadlineMinutes;
+        }
+
+        if (!Has(ResourceOverrides.Buffers))
+        {
+            Own.BufferBeforeMinutes = defaults.BufferBeforeMinutes;
+            Own.BufferAfterMinutes = defaults.BufferAfterMinutes;
+        }
+
+        if (!Has(ResourceOverrides.Access))
+        {
+            Own.BookableByAll = defaults.BookableByAll;
+            OwnAccessRoles.Clear();
+        }
+        else if (Own.BookableByAll)
+        {
+            OwnAccessRoles.Clear();
+        }
+
+        if (!Has(ResourceOverrides.OpeningHours))
+        {
+            OwnDefaultScheduleId = null;
+            OwnRoleSchedules.Clear();
+        }
+    }
+
+    private bool Has(ResourceOverrides setting) => (Overrides & setting) == setting;
+
+    /// <summary>Unsaved resource with all settings, overrides, options, roles and role schedules of this one, named <paramref name="name"/>.</summary>
     public Resource CopyAsNew(string name, Func<string, string>? renameTranslation = null) => new()
     {
         Name = name,
         Description = Description,
         Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
-        Price = Price,
-        PriceUnit = PriceUnit,
         Instances = Instances,
-        SlotMinutes = SlotMinutes,
-        MinDurationMinutes = MinDurationMinutes,
-        BufferBeforeMinutes = BufferBeforeMinutes,
-        BufferAfterMinutes = BufferAfterMinutes,
-        DefaultScheduleId = DefaultScheduleId,
-        EndRule = EndRule,
-        CancellationDeadlineMinutes = CancellationDeadlineMinutes,
         GroupId = GroupId,
-        BookableByAll = BookableByAll,
+        Group = Group,
+        Overrides = Overrides,
+        Own = Own.Copy(),
+        OwnDefaultScheduleId = OwnDefaultScheduleId,
+        OwnAccessRoles = OwnAccessRoles.Select(r => new ResourceRole { RoleId = r.RoleId }).ToList(),
+        OwnRoleSchedules = OwnRoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
         Options = Options.Select(o => new ResourceOptionAssignment { OptionId = o.OptionId, Required = o.Required }).ToList(),
-        Roles = Roles.Select(r => new ResourceRole { RoleId = r.RoleId, Kind = r.Kind }).ToList(),
-        RoleSchedules = RoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
         BookingFields = BookingFields.OrderBy(f => f.Position).Select(f => f.CopyAsNew()).ToList(),
     };
 }
 
+/// <summary>Role whose holders have booking access to a resource that overrides the access.</summary>
 public class ResourceRole
 {
     public int ResourceId { get; set; }
 
     public string RoleId { get; set; } = "";
-
-    public ResourceRoleKind Kind { get; set; }
 }
 
 /// <summary>Schedule that applies to holders of a role in addition to the default schedule.</summary>
@@ -161,7 +354,7 @@ public class ResourceRoleSchedule
     public int ScheduleId { get; set; }
 }
 
-/// <summary>Group of resources for ordering and filtering. Carries no permissions or settings.</summary>
+/// <summary>Group of resources: orders and filters them and holds their booking defaults.</summary>
 public class ResourceGroup : ITranslatable
 {
     public const int NameMaxLength = 100;
@@ -178,8 +371,38 @@ public class ResourceGroup : ITranslatable
     /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
     public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
+    /// <summary>Booking defaults of the resources.</summary>
+    public BookingSettings Defaults { get; set; } = new() { BookableByAll = true };
+
+    /// <summary>Default schedule of the resources. Required when saving; null only in rows not yet upgraded.</summary>
+    public int? DefaultScheduleId { get; set; }
+
+    public OpeningHoursSchedule? DefaultSchedule { get; set; }
+
+    /// <summary>Roles with booking access when <see cref="BookingSettings.BookableByAll"/> is false.</summary>
+    public List<ResourceGroupRole> AccessRoles { get; set; } = [];
+
+    public List<ResourceGroupRoleSchedule> RoleSchedules { get; set; } = [];
+
     /// <summary>Fields of every resource of the group, asked before the resource's own fields.</summary>
     public List<BookingField> BookingFields { get; set; } = [];
+}
+
+public class ResourceGroupRole
+{
+    public int GroupId { get; set; }
+
+    public string RoleId { get; set; } = "";
+}
+
+/// <summary>Schedule that applies to holders of a role in addition to the group's default schedule.</summary>
+public class ResourceGroupRoleSchedule
+{
+    public int GroupId { get; set; }
+
+    public string RoleId { get; set; } = "";
+
+    public int ScheduleId { get; set; }
 }
 
 /// <summary>A choice offered when booking (e.g. "Material"), reusable across resources.</summary>

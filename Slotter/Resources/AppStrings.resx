@@ -1706,7 +1706,7 @@ If it was not you, you can ignore this email.</value>
     <value>Group</value>
   </data>
   <data name="Res_Form_GroupHelp" xml:space="preserve">
-    <value>Only for ordering and filtering.</value>
+    <value>Settings that are not overridden come from the group.</value>
   </data>
   <data name="Res_Form_AccessHelp" xml:space="preserve">
     <value>Users book themselves with the permission "Book resources"; staff with "Book for others" book for users with access.</value>
@@ -1781,7 +1781,7 @@ If it was not you, you can ignore this email.</value>
     <value>New group</value>
   </data>
   <data name="ResGroup_List_Help" xml:space="preserve">
-    <value>Groups order and filter the resource list. They grant no permissions.</value>
+    <value>Groups hold the booking settings of their resources and order the resource list. Resources override single settings.</value>
   </data>
   <data name="ResGroup_List_Empty" xml:space="preserve">
     <value>No resource groups yet.</value>
@@ -5665,5 +5665,56 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="FormLanguage_Hint" xml:space="preserve">
     <value>Default: {0}</value>
+  </data>
+  <data name="Res_Form_BookingRules" xml:space="preserve">
+    <value>Booking rules</value>
+  </data>
+  <data name="Res_Form_SelectGroup" xml:space="preserve">
+    <value>Select a group to see its settings.</value>
+  </data>
+  <data name="Res_Form_OverridesPrice" xml:space="preserve">
+    <value>Overrides price</value>
+  </data>
+  <data name="Res_Form_OverridesSlot" xml:space="preserve">
+    <value>Overrides slot length</value>
+  </data>
+  <data name="Res_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Overrides minimum duration</value>
+  </data>
+  <data name="Res_Form_OverridesEndRule" xml:space="preserve">
+    <value>Overrides end of booking</value>
+  </data>
+  <data name="Res_Form_OverridesCancellation" xml:space="preserve">
+    <value>Overrides cancellation deadline</value>
+  </data>
+  <data name="Res_Form_OverridesBuffers" xml:space="preserve">
+    <value>Overrides buffers</value>
+  </data>
+  <data name="Res_Form_OverridesAccess" xml:space="preserve">
+    <value>Overrides booking access</value>
+  </data>
+  <data name="Res_Form_OverridesOpeningHours" xml:space="preserve">
+    <value>Overrides opening hours</value>
+  </data>
+  <data name="Res_Form_GroupValue" xml:space="preserve">
+    <value>{0}: {1} (from the group)</value>
+  </data>
+  <data name="Res_Form_Buffers" xml:space="preserve">
+    <value>Buffers before / after</value>
+  </data>
+  <data name="Res_Form_OneSlot" xml:space="preserve">
+    <value>one slot</value>
+  </data>
+  <data name="Res_Form_NoCancellation" xml:space="preserve">
+    <value>users cannot cancel</value>
+  </data>
+  <data name="Res_List_Overridden" xml:space="preserve">
+    <value>Set on the resource</value>
+  </data>
+  <data name="Res_Err_GroupRequired" xml:space="preserve">
+    <value>Select a group.</value>
+  </data>
+  <data name="Res_Err_GroupBreaksResources" xml:space="preserve">
+    <value>These resources would get invalid settings: {0}. Change their overrides first.</value>
   </data>
 </root>

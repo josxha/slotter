@@ -3,7 +3,7 @@ namespace Slotter.Bookables;
 /// <summary>Validation of resource groups. No database access; name uniqueness is checked by the service.</summary>
 public static class ResourceGroupRules
 {
-    /// <summary>Trims and normalizes <paramref name="g"/> in place, then validates it.</summary>
+    /// <summary>Trims and normalizes <paramref name="g"/> in place (drops empty and duplicate access roles), then validates it with its booking defaults.</summary>
     public static List<ResourceIssue> NormalizeAndValidate(ResourceGroup g)
     {
         var issues = new List<ResourceIssue>();
@@ -16,6 +16,11 @@ public static class ResourceGroupRules
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, ResourceGroup.DescriptionMaxLength));
         }
 
+        g.AccessRoles = g.Defaults.BookableByAll
+            ? []
+            : g.AccessRoles.Where(x => !string.IsNullOrEmpty(x.RoleId)).DistinctBy(x => x.RoleId).ToList();
+        ResourceRules.ValidateSettings(g.Defaults, g.DefaultScheduleId ?? 0, g.AccessRoles.Select(r => r.RoleId).ToList(),
+            g.RoleSchedules.Select(x => (x.RoleId, x.ScheduleId)).ToList(), issues);
         issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(g.BookingFields)));
         return issues;
     }
