@@ -774,6 +774,32 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await page.Mouse.UpAsync();
     }
 
+    [Given(@"^""([^""]+)"" with booking horizon (\d+) minutes is free all day and it is Monday (\d\d:\d\d)$")]
+    public async Task FreeWithHorizon(string resource, int minutes, string time)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => r.BookingHorizonMinutes = minutes);
+        driver.Server.SetLocal(At(time));
+        _resource = resource;
+    }
+
+    [When(@"^""(\w+)"" clicks the slot (\d\d:\d\d) on (\w+) next week$")]
+    public async Task ClicksSlotNextWeek(string userName, string time, string day)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        }
+
+        var date = At("00:00", Service.ServiceSteps.Offset(day) + 7);
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync(Url(date, "day"));
+        await ExpectSelectableAsync(page);
+        var box = (await Slot(Rows(page, _resource!), date + TimeSpan.Parse(time, CultureInfo.InvariantCulture)).BoundingBoxAsync())!;
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        await page.Mouse.DownAsync();
+        await page.Mouse.UpAsync();
+    }
+
     [When(@"^""(\w+)"" presses the slot (\d\d:\d\d)$")]
     public async Task PressesSlot(string userName, string time) => await PressAsync(await OpenAsUserAsync(userName), time);
 
