@@ -60,12 +60,12 @@ else if (loaded)
                         @foreach (var resource in NamedResources)
                         {
                             var r = resource;
-                            <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="SelectedOf(r)"
+                            <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" CheckMark="true" Variant="Variant.Outlined" SelectedColor="Color.Secondary" SelectedValues="SelectedOf(r)"
                                         SelectedValuesChanged="ids => SelectInstances(r, ids)" aria-label="@r.Name">
                                 <MudText Typo="Typo.body2" Class="mr-2" Inline="true">@r.Name</MudText>
                                 @foreach (var instance in r.InstanceNames)
                                 {
-                                    <MudChip T="int" Value="instance.Id" Text="@instance.Name" Variant="Variant.Outlined"/>
+                                    <MudChip T="int" Value="instance.Id" Text="@instance.Name"/>
                                 }
                             </MudChipSet>
                         }
