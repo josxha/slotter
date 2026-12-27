@@ -22,7 +22,8 @@
 
         <MudAutocomplete T="BookingPerson" @bind-Value="Model.Responsible" Label="@L["Event_Field_Responsible"]" HelperText="@ResponsibleHelp"
                          SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
-                         DebounceInterval="300" Disabled="Locked" Required="ResponsibleRequired" Clearable="!ResponsibleRequired" data-testid="responsible"
+                         DebounceInterval="300" Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
+                         Disabled="Locked" Required="ResponsibleRequired" Clearable="!ResponsibleRequired" data-testid="responsible"
                          Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
     </MudStack>
 </MudPaper>

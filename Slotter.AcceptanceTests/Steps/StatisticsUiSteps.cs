@@ -174,10 +174,11 @@ public sealed class StatisticsUiSteps(SlotterDriver driver)
     public async Task TableShows(string first, string second, string group, int hours)
     {
         var page = await driver.PageAsync();
-        await Expect(Rows(page)).ToHaveCountAsync(2);
-        Assert.Equal([first, second], (await Rows(page).AllAsync()).Select(r => r.Locator("td").First.InnerTextAsync().Result.Trim()));
-        var sum = await CellsAsync(page.GetByTestId("statistics-sum"));
-        Assert.Equal((group, hours.ToString(driver.Culture)), (sum[0], sum[2]));
+        // Retrying assertions: the table may render again after the first rows appear, which empties a one-time snapshot.
+        await Expect(Rows(page).Locator("td:first-child")).ToHaveTextAsync([first, second]);
+        var sum = page.GetByTestId("statistics-sum").Locator("td, th");
+        await Expect(sum.Nth(0)).ToHaveTextAsync(group);
+        await Expect(sum.Nth(2)).ToHaveTextAsync(hours.ToString(driver.Culture));
     }
 
     // --- Charts ---
