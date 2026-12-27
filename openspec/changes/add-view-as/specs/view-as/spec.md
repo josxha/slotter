@@ -80,14 +80,6 @@ While a view is active, actions SHALL be allowed and checked with the permission
 - **WHEN** the administrator opens `/roles`
 - **THEN** the access denied page is shown
 
-### Requirement: Viewer named in events
-Every event recorded while a view is active SHALL name the viewer in its details, in addition to the actor. In a view as user the actor SHALL be the viewed user.
-
-#### Scenario: Booking in a view as user recorded
-- **GIVEN** an administrator "admin" views Slotter as "anna"
-- **WHEN** the administrator books "Laser cutter" for tomorrow
-- **THEN** the event of the booking has actor "anna" and names viewer "admin" in the details
-
 ### Requirement: Account pages hidden in a view
 While a view is active, the account pages (profile, email, password, sign-in methods, two-factor authentication, calendar subscription, personal data, delete account) SHALL NOT be shown; they SHALL show the hint that they are not available while viewing as someone else. Calendar subscription links of the viewed user SHALL NOT be shown anywhere.
 
@@ -98,13 +90,7 @@ While a view is active, the account pages (profile, email, password, sign-in met
 - **AND** no data of "anna" is shown on the page
 
 ### Requirement: End of a view
-A view SHALL end when the viewer ends it, signs out, after one hour, or at the next page request or render after it is no longer allowed: the viewer is deactivated, deleted or loses the view permission, the viewed user is deactivated, deleted or holds a permission the viewer does not hold, or a selected role is deleted. After the end the viewer SHALL use their own permissions again.
-
-#### Scenario: View expires
-- **GIVEN** an administrator started a view as "anna" one hour ago
-- **WHEN** the administrator opens `/bookings`
-- **THEN** the view has ended
-- **AND** the bookings of the administrator are listed
+A view SHALL end when the viewer ends it, signs out, or at the next page request or render after it is no longer allowed: the viewer is deactivated, deleted or loses the view permission, the viewed user is deactivated, deleted or holds a permission the viewer does not hold, or a selected role is deleted. After the end the viewer SHALL use their own permissions again.
 
 #### Scenario: Permission removed during a view
 - **GIVEN** "jdoe" holds "View as roles" through role "Role checkers" and views Slotter as role "Student assistant"
@@ -117,7 +103,7 @@ A view SHALL end when the viewer ends it, signs out, after one hour, or at the n
 - **THEN** the visitor is not signed in
 
 ### Requirement: View events
-The system SHALL record "view started" and "view ended" events (Information) with the viewer as actor and the viewed user as affected object or the selected roles in the details. "View ended" SHALL name the reason: ended, signed out, expired or no longer allowed.
+The system SHALL record "view started" and "view ended" events (Information) with the viewer as actor and the viewed user as affected object or the selected roles in the details. "View ended" SHALL name the reason: ended, signed out or no longer allowed.
 
 #### Scenario: View as user recorded
 - **WHEN** an administrator starts a view as "anna"

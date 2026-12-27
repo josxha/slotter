@@ -15,20 +15,19 @@
 ## 3. Start, end and validation
 
 - [ ] 3.1 Add POST endpoints to start and end a view (antiforgery, non-persistent cookie, full page load, return URL checked like sign-in); verify with `ViewEndpointTests` (`SlotterWebFactory`).
-- [ ] 3.2 Add `ViewValidator` in `OnValidatePrincipal` and in `IdentityRevalidatingAuthenticationStateProvider` (expiry, stamps, permissions, deactivation, deleted roles); verify with `ViewValidatorTests`.
+- [ ] 3.2 Add `ViewValidator` in `OnValidatePrincipal` and in `IdentityRevalidatingAuthenticationStateProvider` (stamps, permissions, deactivation, deleted roles); verify with `ViewValidatorTests`.
 - [ ] 3.3 Record "view started" and "view ended" (with reason) through `IEventRecorder` with resx templates (en, de); verify with `ViewServiceTests`.
 - [ ] 3.4 Record account activity for the viewer in `AccountActivityMiddleware`; verify with `AccountActivityTests`.
 
-## 4. Events and account pages
+## 4. Account pages
 
-- [ ] 4.1 Add the viewer to the details of events recorded in a view (`EventRecorder`), covered by the deleted-account name replacement; verify with `EventRecorderTests`.
-- [ ] 4.2 Block `/account/manage/**` and hide calendar feed links in a view; verify with `AccountPageGateMiddlewareTests`.
+- [ ] 4.1 Block `/account/manage/**` and hide calendar feed links in a view; verify with `AccountPageGateMiddlewareTests`.
 
 ## 5. UI
 
 - [ ] 5.1 Add "View as" to the user menu with role multi-select and user search; verify with bUnit tests.
 - [ ] 5.2 Add "View as this user" to the user form; verify with bUnit tests.
-- [ ] 5.3 Add the banner (always visible, time left, "End view"), the view in the user menu and the status messages after an ended view (en, de); verify with bUnit tests.
+- [ ] 5.3 Add the banner (always visible, "End view"), the view in the user menu and the status messages after an ended view (en, de); verify with bUnit tests.
 
 ## 6. Acceptance tests and docs
 

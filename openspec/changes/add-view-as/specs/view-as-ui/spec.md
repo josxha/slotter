@@ -32,7 +32,7 @@ The user form SHALL offer "View as this user" to users with "View as users" for 
 - **THEN** the home page is shown in the view as "anna"
 
 ### Requirement: View banner
-While a view is active, every page SHALL show at its top a banner that stays visible while scrolling and is clearly distinct from status messages. It SHALL show "Viewing as" with the viewed user's name or the selected role names, the time left until the view ends, and "End view". "End view" SHALL return to the open page with the viewer's own permissions. The user menu SHALL show "Viewing as" and the viewed name too.
+While a view is active, every page SHALL show at its top a banner that stays visible while scrolling and is clearly distinct from status messages. It SHALL show "Viewing as" with the viewed user's name or the selected role names and "End view". "End view" SHALL return to the open page with the viewer's own permissions. The user menu SHALL show "Viewing as" and the viewed name too.
 
 #### Scenario: Banner in a view as user
 - **GIVEN** an administrator views Slotter as Anna Smith
@@ -46,12 +46,12 @@ While a view is active, every page SHALL show at its top a banner that stays vis
 - **THEN** `/calendar` is shown without the banner
 
 ### Requirement: Messages after a view ends
-When a view ended because it expired or was no longer allowed, the next page SHALL show a status message naming the reason.
+When a view ended because it was no longer allowed, the next page SHALL show a status message naming the reason.
 
-#### Scenario: Expired view
-- **GIVEN** an administrator started a view as "anna" one hour ago
-- **WHEN** the administrator opens `/`
-- **THEN** the status message says that the view has ended after one hour
+#### Scenario: Viewed account deactivated
+- **GIVEN** an administrator views Slotter as "anna"
+- **WHEN** the account "anna" is deactivated and the administrator then opens `/`
+- **THEN** the status message says that the view has ended because it is no longer allowed
 
 ### Requirement: Localized view
 All texts of "View as", the banner and the messages SHALL be available in English and German.

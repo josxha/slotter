@@ -22,11 +22,10 @@ Services and pages identify the acting user by the `NameIdentifier` claim and re
 Starting a view re-issues the Identity cookie through `SignInManager` with a principal for the view; ending it re-issues the viewer's own principal. The view principal carries:
 
 - `slotter:viewer` – viewer id, and `slotter:viewer_stamp` – the viewer's security stamp (actor claim, as `act` in RFC 8693);
-- `slotter:view_expires` – UTC expiry (start + 1 h);
 - view as user: `NameIdentifier`, name and security stamp of the viewed user, so every service sees that user without changes;
 - view as roles: the viewer's own identity plus `slotter:view_roles` (role ids).
 
-The cookie is not persistent, whatever "remember me" was. Start and end are POST endpoints with antiforgery (like log-out), followed by a full page load, because a circuit keeps its authentication state.
+The cookie is not persistent, whatever "remember me" was, so a view also ends when the browser closes. There is no timeout (decided with the maintainer). Start and end are POST endpoints with antiforgery (like log-out), followed by a full page load, because a circuit keeps its authentication state.
 
 Alternative: keep the view in circuit state only (scoped service). Rejected: lost on reload, not available to static account pages and minimal endpoints, and every service would need it passed in.
 
@@ -34,7 +33,7 @@ Alternative: a separate cookie next to the Identity cookie. Rejected: two cookie
 
 ### Validation on every request and circuit revalidation
 
-A `ViewValidator` runs in the cookie's `OnValidatePrincipal` (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks expiry, the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), and that the roles still exist. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets the status message. In a circuit, failed revalidation forces a reload to the end endpoint.
+A `ViewValidator` runs in the cookie's `OnValidatePrincipal` (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), and that the roles still exist. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets the status message. In a circuit, failed revalidation forces a reload to the end endpoint.
 
 The check costs a few indexed queries per request; requests in a view are rare.
 
@@ -44,9 +43,9 @@ A scoped `CurrentView` (from `HttpContext` or the circuit's `AuthenticationState
 
 Alternative: give the view principal a synthetic user id. Rejected: bookings, registrations and the user menu would have no owner.
 
-### Actions allowed, viewer recorded
+### Actions allowed
 
-Actions run with the view's identity and roles; services need no change. `EventRecorder` adds the viewer (id and name, from `CurrentView`) to the details of every event recorded in a view, under a fixed key that the deleted-account name replacement covers. Emails go out as for the viewed user.
+Actions run with the view's identity and roles; services need no change. Events of actions in a view are recorded as by the viewed user; only "view started" and "view ended" name the viewer (decided with the maintainer: actions in a view are the viewer's responsibility). Emails go out as for the viewed user.
 
 Alternative: read-only views, enforced by an interceptor that rejects writes. Rejected (decided with the maintainer): more code (interceptor, bookkeeping exemptions, error handling on every page) for little gain, since a view never exceeds the viewer's own permissions and viewing as users is meant for administrators.
 
@@ -65,11 +64,11 @@ Alternative: read-only views, enforced by an interceptor that rejects writes. Re
 ## Risks / Trade-offs
 
 - [A service checks `UserRoles` of the current user directly and misses the view] → grep for `UserRoles` and `AdministratorId`; tests per affected service in a view as roles.
-- [Changes in the viewed user's name are mistaken for their own] → every event in a view names the viewer; "view started/ended" events bracket them.
-- [Stolen cookie in a view] → same exposure as the viewer's own cookie; the view expires after an hour and validates the viewer's stamp.
+- [Changes in the viewed user's name are mistaken for their own] → accepted; "view started" and "view ended" events show when a view was active.
+- [Stolen cookie in a view] → same exposure as the viewer's own cookie; the view validates the viewer's stamp.
 - [Personal data shown to staff] → permission split, eligibility rule, event log entry; listed in the privacy data inventory.
-- [Viewer forgets the view is active] → banner on every page that stays visible, view shown in the user menu, fixed 1 h expiry.
+- [Viewer forgets the view is active] → banner on every page that stays visible, view shown in the user menu; non-persistent cookie.
 
 ## Migration Plan
 
-No schema change. The new permissions are not granted to existing roles except `Administrator`, which holds every permission. Decision log entry for "views in the authentication cookie, viewer recorded in events".
+No schema change. The new permissions are not granted to existing roles except `Administrator`, which holds every permission. Decision log entry for "views in the authentication cookie".
