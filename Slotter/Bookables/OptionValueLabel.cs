@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Localization;
 using Slotter.Configuration;
+using Slotter.Localization;
 using Slotter.Resources;
 
 namespace Slotter.Bookables;
@@ -12,6 +13,6 @@ public static class OptionValueLabel
     /// </summary>
     public static string Format(ResourceOptionValue value, string isoCode, IStringLocalizer<AppStrings> l) =>
         value.Price == 0
-            ? value.Name
-            : $"{value.Name} ({(value.PriceMode == PriceMode.Adds && value.Price > 0 ? "+" : "")}{PriceFormat.Format(value.Price, value.PriceUnit, isoCode, l)})";
+            ? value.LocalName()
+            : $"{value.LocalName()} ({(value.PriceMode == PriceMode.Adds && value.Price > 0 ? "+" : "")}{PriceFormat.Format(value.Price, value.PriceUnit, isoCode, l)})";
 }

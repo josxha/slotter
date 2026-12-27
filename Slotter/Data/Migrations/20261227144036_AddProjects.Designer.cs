@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227142914_AddProjects")]
+[Migration("20261227144036_AddProjects")]
 partial class AddProjects
 {
     /// <inheritdoc />
@@ -211,6 +211,12 @@ partial class AddProjects
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
+
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.Property<DateOnly?>("VisibleFrom")
                     .HasColumnType("date");
@@ -474,6 +480,12 @@ partial class AddProjects
                 b.Property<int>("SlotMinutes")
                     .HasColumnType("integer");
 
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.HasKey("Id");
 
                 b.HasIndex("DefaultScheduleId");
@@ -508,6 +520,12 @@ partial class AddProjects
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.HasKey("Id");
 
                 b.HasIndex("NormalizedName")
@@ -537,6 +555,12 @@ partial class AddProjects
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
 
@@ -611,6 +635,12 @@ partial class AddProjects
 
                 b.Property<int?>("SlotMinutes")
                     .HasColumnType("integer");
+
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.Property<bool>("UsableByAll")
                     .HasColumnType("boolean");
@@ -749,6 +779,12 @@ partial class AddProjects
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<string>("ResourceNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
@@ -999,6 +1035,12 @@ partial class AddProjects
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("OptionNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<decimal>("Price")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
@@ -1020,6 +1062,12 @@ partial class AddProjects
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<string>("ValueNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
 
@@ -1312,6 +1360,12 @@ partial class AddProjects
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CancelledById");
@@ -1582,6 +1636,12 @@ partial class AddProjects
 
                 b.Property<string>("ResponsibleUserId")
                     .HasColumnType("text");
+
+                b.Property<string>("Translations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
 

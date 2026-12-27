@@ -58,6 +58,9 @@ public class Booking
     /// <summary>Name of the resource at booking time.</summary>
     public string ResourceName { get; set; } = "";
 
+    /// <summary>Translations of <see cref="ResourceName"/> at booking time, by culture.</summary>
+    public Dictionary<string, string> ResourceNameTranslations { get; set; } = [];
+
     /// <summary>Price per hour at booking time: hourly prices of the resource and the selected option values.</summary>
     public decimal PricePerHour { get; set; }
 
@@ -104,6 +107,12 @@ public class BookingValue
     public string OptionName { get; set; } = "";
 
     public string ValueName { get; set; } = "";
+
+    /// <summary>Translations of <see cref="OptionName"/> at booking time, by culture.</summary>
+    public Dictionary<string, string> OptionNameTranslations { get; set; } = [];
+
+    /// <summary>Translations of <see cref="ValueName"/> at booking time, by culture.</summary>
+    public Dictionary<string, string> ValueNameTranslations { get; set; } = [];
 
     /// <summary>Price per <see cref="PriceUnit"/>.</summary>
     public decimal Price { get; set; }

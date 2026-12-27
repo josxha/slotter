@@ -199,8 +199,8 @@ public sealed class EventRegistrationService(
         var list = await query.Include(e => e.RegistrationRoles).OrderBy(e => e.Start).ThenBy(e => e.Id).ToListAsync(ct);
         if (BookingAttributeRules.Clean(filter.Search) is { } search)
         {
-            list = list.Where(e => e.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                                   || (e.Description?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false)).ToList();
+            list = list.Where(e => e.LocalName().Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                                   || (e.LocalDescription()?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false)).ToList();
         }
 
         var ids = list.Select(e => e.Id).ToList();
@@ -211,7 +211,7 @@ public sealed class EventRegistrationService(
         return list
             .Where(e => EventRegistrationRules.CanView(State(e, counts.GetValueOrDefault(e.Id)),
                 user with { Registration = own.TryGetValue(e.Id, out var s) ? s : null }))
-            .Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
+            .Select(e => new EventOverviewItem(e.Id, e.LocalName(), e.Start, e.End, e.Fee, e.Places,
                 EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), own.TryGetValue(e.Id, out var s) ? s : null)
             {
                 Position = positions.TryGetValue(e.Id, out var position) ? position : null,
@@ -239,7 +239,7 @@ public sealed class EventRegistrationService(
         var counts = await ActiveCountsAsync(db, ids, ct);
         var own = await db.EventRegistrations.AsNoTracking().Where(r => r.UserId == userId && ids.Contains(r.EventId))
             .ToDictionaryAsync(r => r.EventId, r => r.Status, ct);
-        return list.Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
+        return list.Select(e => new EventOverviewItem(e.Id, e.LocalName(), e.Start, e.End, e.Fee, e.Places,
             e.RegistrationEnabled ? EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)) : null,
             own.TryGetValue(e.Id, out var s) ? s : null)).ToList();
     }
@@ -257,7 +257,7 @@ public sealed class EventRegistrationService(
                         && e.Start > now && e.Start < until)
             .OrderBy(e => e.Start).ThenBy(e => e.Id).ToListAsync(ct);
         var counts = await ActiveCountsAsync(db, list.Select(e => e.Id).ToList(), ct);
-        return list.Select(e => new EventOverviewItem(e.Id, e.Name, e.Start, e.End, e.Fee, e.Places,
+        return list.Select(e => new EventOverviewItem(e.Id, e.LocalName(), e.Start, e.End, e.Fee, e.Places,
             EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), null)).ToList();
     }
 
@@ -289,7 +289,7 @@ public sealed class EventRegistrationService(
         var now = clock.Now;
         var participants = user.CanManageEvents ? await ParticipantsAsync(db, id, ct) : [];
         var waiting = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Waiting, ct);
-        return new EventPageInfo(ev.Id, ev.Name, ev.Description, ev.Start, ev.End, ev.Fee, ev.Places,
+        return new EventPageInfo(ev.Id, ev.LocalName(), ev.LocalDescription(), ev.Start, ev.End, ev.Fee, ev.Places,
             EventRegistrationRules.FreePlaces(ev.Places, active), ev.Status, ev.CancellationReason, ev.Start <= now, ev.End <= now,
             ev.RegistrationEnabled, EventQuestions.Definitions(ev.Questions),
             own is null ? null : new OwnRegistration(own.Status, own.RegisteredAt, own.Fee, own.SendReminder, own.Answers, own.CancellationReason)
@@ -848,7 +848,7 @@ public sealed class EventRegistrationService(
             .OrderBy(r => r.Event!.Start).ThenBy(r => r.EventId)
             .Select(r => new
             {
-                Item = new MyRegistration(r.EventId, r.Event!.Name, r.Event.Start, r.Event.End, r.Status,
+                Item = new MyRegistration(r.EventId, r.Event!.LocalName(), r.Event.Start, r.Event.End, r.Status,
                     r.CancellationReason ?? (r.Event.Status == EventStatus.Cancelled ? r.Event.CancellationReason : null)),
                 Closed = r.Status == EventRegistrationStatus.WaitingEnded && r.CancelledById == null && r.CancellationReason == null
                          && r.Event.Status != EventStatus.Cancelled,

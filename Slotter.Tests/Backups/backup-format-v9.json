@@ -12,6 +12,7 @@
     "Pinned",
     "Text",
     "Title",
+    "Translations",
     "VisibleFrom",
     "VisibleUntil"
   ],
@@ -140,11 +141,13 @@
     "BookingId",
     "Id",
     "OptionName",
+    "OptionNameTranslations",
     "Price",
     "PriceMode",
     "PriceUnit",
     "ValueId",
-    "ValueName"
+    "ValueName",
+    "ValueNameTranslations"
   ],
   "Bookings": [
     "BookedById",
@@ -162,11 +165,10 @@
     "Note",
     "PricePerDay",
     "PricePerHour",
-    "ProjectId",
-    "ProjectPurpose",
     "ReminderSentAt",
     "ResourceId",
     "ResourceName",
+    "ResourceNameTranslations",
     "ScheduledAt",
     "SendReminder",
     "Start",
@@ -233,8 +235,6 @@
     "EventId",
     "Fee",
     "Id",
-    "ProjectId",
-    "ProjectPurpose",
     "RegisteredAt",
     "ReminderSentAt",
     "ScheduledAt",
@@ -283,7 +283,8 @@
     "Places",
     "RegistrationAccess",
     "RegistrationEnabled",
-    "ResponsibleUserId"
+    "ResponsibleUserId",
+    "Translations"
   ],
   "Events": [
     "CancellationReason",
@@ -298,12 +299,12 @@
     "Id",
     "Name",
     "Places",
-    "ProjectId",
     "RegistrationAccess",
     "RegistrationEnabled",
     "ResponsibleUserId",
     "Start",
-    "Status"
+    "Status",
+    "Translations"
   ],
   "OpeningHoursExceptionWindows": [
     "EndMinute",
@@ -341,39 +342,15 @@
     "ById",
     "EventRegistrationId",
     "Id",
-    "ProjectId",
     "Provider",
     "Status"
-  ],
-  "ProjectChanges": [
-    "ActorId",
-    "At",
-    "Fields",
-    "Id",
-    "Kind",
-    "ProjectId"
-  ],
-  "ProjectMembers": [
-    "ProjectId",
-    "UserId"
-  ],
-  "Projects": [
-    "Budget",
-    "CreatedAt",
-    "CreatedById",
-    "Description",
-    "FirstDay",
-    "Id",
-    "LastDay",
-    "MayOverdraw",
-    "Name",
-    "OwnerId"
   ],
   "ResourceGroups": [
     "Description",
     "Id",
     "Name",
-    "NormalizedName"
+    "NormalizedName",
+    "Translations"
   ],
   "ResourceOptionAssignments": [
     "OptionId",
@@ -396,13 +373,15 @@
     "PriceMode",
     "PriceUnit",
     "SlotMinutes",
+    "Translations",
     "UsableByAll"
   ],
   "ResourceOptions": [
     "Description",
     "Id",
     "Name",
-    "NormalizedName"
+    "NormalizedName",
+    "Translations"
   ],
   "ResourceRoleSchedules": [
     "ResourceId",
@@ -430,7 +409,8 @@
     "NormalizedName",
     "Price",
     "PriceUnit",
-    "SlotMinutes"
+    "SlotMinutes",
+    "Translations"
   ],
   "UserAttributeValues": [
     "Key",

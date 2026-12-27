@@ -94,6 +94,31 @@ public static class ResourceFields
 
     public static string BookingField(int index) => $"{BookingFieldPrefix}{index}]";
 
+    /// <summary>Field of a translation, e.g. <c>Name:de</c> or <c>Value[2]:de</c>.</summary>
+    public static string Translated(string field, string culture) => Localization.TranslationRules.Key(field, culture);
+
+    /// <summary>Translation problems as resource issues at the translated field.</summary>
+    public static IEnumerable<ResourceIssue> Issues(IEnumerable<Localization.TranslationProblem> problems, int nameMaxLength, int descriptionMaxLength) =>
+        problems.Select(p => p.Field == Localization.TranslationRules.NameField
+            ? new ResourceIssue(ResourceIssueCodes.NameTooLong, Translated(Name, p.Culture), nameMaxLength)
+            : new ResourceIssue(ResourceIssueCodes.DescriptionTooLong, Translated(Description, p.Culture), descriptionMaxLength));
+
+    /// <summary>Normalizes the translations of <paramref name="item"/> in place and returns their issues.</summary>
+    public static List<ResourceIssue> NormalizeTranslations(Dictionary<string, Localization.ContentTranslation> translations,
+        Action<Dictionary<string, Localization.ContentTranslation>> set, string contentLanguage, int nameMaxLength, int descriptionMaxLength)
+    {
+        var (clean, problems) = Localization.TranslationRules.Normalize(translations, contentLanguage, nameMaxLength, descriptionMaxLength);
+        set(clean);
+        return Issues(problems, nameMaxLength, descriptionMaxLength).ToList();
+    }
+
+    /// <summary>Issue for the first language in which <paramref name="item"/>'s shown name is taken by one of <paramref name="others"/>, or null.</summary>
+    public static ResourceIssue? DuplicateTranslation(Localization.ITranslatable item, IEnumerable<Localization.ITranslatable> others,
+        string contentLanguage, string field = Name) =>
+        Localization.TranslationRules.DuplicateNameCultures(item, others, contentLanguage) is [var culture, ..]
+            ? new ResourceIssue(ResourceIssueCodes.NameDuplicate, Translated(field, culture), Localization.Localized.Name(item, culture))
+            : null;
+
     /// <summary>Issues of booking field definitions as resource issues: list issues at <see cref="BookingFields"/>, row issues at the row.</summary>
     public static IEnumerable<ResourceIssue> Issues(IEnumerable<Bookings.BookingFieldIssue> issues) =>
         issues.Select(i => i.Index < 0

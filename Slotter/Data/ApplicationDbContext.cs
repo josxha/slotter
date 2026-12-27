@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
@@ -147,6 +148,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigurePayments(builder);
         ConfigureProjects(builder);
         ConfigureBackups(builder);
+        ConfigureTranslations(builder);
     }
 
     private static void ConfigureBackups(ModelBuilder builder)
@@ -722,6 +724,21 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
     }
 
+    /// <summary>Stores translations of translatable content as one jsonb column (see <see cref="Localization.ITranslatable"/>).</summary>
+    private static void ConfigureTranslations(ModelBuilder builder)
+    {
+        builder.Entity<Resource>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceGroup>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceOption>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceOptionValue>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Slotter.Announcements.Announcement>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Event>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<EventTemplate>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Booking>().Property(e => e.ResourceNameTranslations).HasNameTranslations();
+        builder.Entity<BookingValue>().Property(e => e.OptionNameTranslations).HasNameTranslations();
+        builder.Entity<BookingValue>().Property(e => e.ValueNameTranslations).HasNameTranslations();
+    }
+
     /// <summary>Stores a list as JSON text.</summary>
     private static ValueConverter<List<T>, string> JsonListConverter<T>() => new(
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
@@ -738,3 +755,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 public sealed class UnspecifiedDateTimeConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime>(
     v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
     v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified));
+
+internal static class TranslationPropertyExtensions
+{
+    /// <summary>Translated names of a snapshot (e.g. the resource name of a booking) as one jsonb column.</summary>
+    public static PropertyBuilder<Dictionary<string, string>> HasNameTranslations(this PropertyBuilder<Dictionary<string, string>> property) =>
+        property.HasJsonDictionary();
+
+    /// <summary>Translations of a translatable item (see <see cref="Localization.ITranslatable"/>) as one jsonb column.</summary>
+    public static PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> HasTranslations(
+        this PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> property) =>
+        property.HasJsonDictionary();
+
+    // Dictionaries compare by content, so EF Core detects changes; the default value lets the migration fill existing rows.
+    private static PropertyBuilder<Dictionary<string, T>> HasJsonDictionary<T>(this PropertyBuilder<Dictionary<string, T>> property) =>
+        property.HasConversion(
+                new ValueConverter<Dictionary<string, T>, string>(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<Dictionary<string, T>>(v, (JsonSerializerOptions?)null) ?? new()),
+                new ValueComparer<Dictionary<string, T>>(
+                    (a, b) => a!.Count == b!.Count && a.All(p => b.ContainsKey(p.Key) && Equals(b[p.Key], p.Value)),
+                    v => v.Aggregate(0, (hash, p) => hash ^ HashCode.Combine(p.Key, p.Value)),
+                    v => v.ToDictionary(p => p.Key, p => p.Value)))
+            .HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
+}

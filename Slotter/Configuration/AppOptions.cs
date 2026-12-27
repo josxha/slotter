@@ -23,6 +23,12 @@ public sealed class AppOptions
     /// <summary>Image file (PNG, ICO, SVG) used as browser tab icon instead of the Slotter icon. Relative to the content root.</summary>
     public string Favicon { get; set; } = "";
 
+    /// <summary>
+    /// Language of the values staff enter in translatable fields (resource names, event details …); one of the supported UI languages.
+    /// Other languages are stored as translations (see <see cref="Localization.ITranslatable"/>).
+    /// </summary>
+    public string ContentLanguage { get; set; } = Localization.LocalizationExtensions.DefaultCulture;
+
     /// <summary>Accent colour <c>#RRGGBB</c> replacing Slotter's blue; contrast to white at least 4.5:1. Empty: Slotter's blue.</summary>
     public string PrimaryColor { get; set; } = "";
 

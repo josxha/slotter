@@ -427,3 +427,10 @@ Format:
 - Context: `EFCoreSecondLevelCacheInterceptor` takes a keyed lock (AsyncKeyedLock 8.1.7) around computing the cache key and reading or storing a result (decision 027). Disposing the lock pool enumerates it without its lock, so a query that releases a lock while the app stops makes the shutdown throw (issue #195).
 - Decision: `EFLockMode.None`. The lock does not cover the database query, so it never prevented duplicate queries; it does not cover the cache clear of `QueryCacheInvalidator`, so it never prevented stale stores (accepted in 027); the cache and the library's dictionaries it guarded are thread-safe. The key computation used one lock key per result type, which serialized all intercepted queries.
 - Consequences: The lock pool is never used, so its disposal has nothing to race with. Two readers of the same query can store the same result twice; the later store wins.
+
+## 060 – Content translations in a jsonb column per table
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Staff enter names and descriptions of resources, groups, options, values, events, templates and announcements in one language; users with another UI language should see them translated (issue #129).
+- Decision: The existing columns hold the value in the content language `App:ContentLanguage`. Each of these tables gets a jsonb column `Translations` (culture → name and description) that loads, copies, deletes and backs up with its row. Bookings store the translations of their resource and option snapshots. Uniqueness per language is checked by the services inside the write transaction. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-content-translations/design.md).
+- Consequences: Uniqueness of translated names has no database index. Changing the content language later does not move texts. Translated texts cannot be searched in SQL; lists search in memory.

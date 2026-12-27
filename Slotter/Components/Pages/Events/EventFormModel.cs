@@ -1,6 +1,7 @@
 using Slotter.Bookings;
 using Slotter.Components.Shared;
 using Slotter.Events;
+using Slotter.Localization;
 
 namespace Slotter.Components.Pages.Events;
 
@@ -10,6 +11,9 @@ public sealed class EventFormModel
     public string? Name { get; set; }
 
     public string? Description { get; set; }
+
+    /// <summary>Translations of name and description by culture.</summary>
+    public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
     public int? Places { get; set; }
 
@@ -39,7 +43,7 @@ public sealed class EventFormModel
 
     public static EventFormModel From(EventSummary ev)
     {
-        var model = From(ev.Name, ev.Description, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
+        var model = From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
         model.ProjectId = ev.ProjectId;
         return model;
@@ -56,6 +60,7 @@ public sealed class EventFormModel
         {
             Name = input.Name,
             Description = input.Description,
+            Translations = new Dictionary<string, ContentTranslation>(input.Translations),
             Places = input.Places,
             Fee = input.Fee,
             Responsible = responsible,
@@ -71,15 +76,16 @@ public sealed class EventFormModel
     }
 
     public static EventFormModel From(EventTemplateSummary t) =>
-        From(t.Name, t.Description, t.Places, t.Fee, t.Responsible, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
+        From(t.Name, t.Description, t.Translations, t.Places, t.Fee, t.Responsible, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
             t.RegistrationRoleIds, t.CompletionRoleIds, t.Questions);
 
-    private static EventFormModel From(string name, string? description, int? places, decimal? fee, BookingPerson? responsible,
+    private static EventFormModel From(string name, string? description, IReadOnlyDictionary<string, ContentTranslation> translations, int? places, decimal? fee, BookingPerson? responsible,
         IReadOnlyList<EventResourceSummary> resources, bool registrationEnabled, EventRegistrationAccess access, IReadOnlyList<string> accessRoles,
         IReadOnlyList<string> completionRoles, IReadOnlyList<EventQuestion> questions) => new()
     {
         Name = name,
         Description = description,
+        Translations = new Dictionary<string, ContentTranslation>(translations),
         Places = places,
         Fee = fee,
         Responsible = responsible,

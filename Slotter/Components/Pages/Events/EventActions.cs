@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using System.Security.Claims;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
@@ -14,7 +15,7 @@ public sealed class EventActions(EventService service, IDialogService dialogs, S
     /// <summary>Asks for the reason and cancels; true if cancelled.</summary>
     public async Task<bool> CancelAsync(ClaimsPrincipal user, EventSummary ev)
     {
-        var parameters = new DialogParameters<CancelEventDialog> { { d => d.Name, ev.Name }, { d => d.Registered, ev.Registered } };
+        var parameters = new DialogParameters<CancelEventDialog> { { d => d.Name, ev.LocalName() }, { d => d.Registered, ev.Registered } };
         var dialog = await dialogs.ShowAsync<CancelEventDialog>(localizer["Event_Cancel_Title"], parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
         if (await dialog.Result is not { Canceled: false, Data: string reason })
@@ -32,7 +33,7 @@ public sealed class EventActions(EventService service, IDialogService dialogs, S
     public async Task<bool> DeleteAsync(ClaimsPrincipal user, EventSummary ev, bool leavesPage = false)
     {
         var confirmed = await dialogs.ShowMessageBoxAsync(localizer["Event_Delete_Title"],
-            localizer["Event_Delete_Confirm", ev.Name, BlockedTimeFormat.Period(ev.Start, ev.End, localizer)],
+            localizer["Event_Delete_Confirm", ev.LocalName(), BlockedTimeFormat.Period(ev.Start, ev.End, localizer)],
             yesText: localizer["Res_Delete"], cancelText: localizer["Res_Cancel"]);
         return confirmed == true && Report(await service.DeleteAsync(user, ev.Id), localizer["Event_Deleted"], leavesPage);
     }

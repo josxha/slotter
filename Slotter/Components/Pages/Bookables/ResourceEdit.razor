@@ -12,6 +12,10 @@
         <MudIconButton Href="resources" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
+    @if (resource is not null)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="errors.Select(e => e.Field)"/>
+    }
 </MudStack>
 <StatusArea/>
 
@@ -21,14 +25,16 @@
 }
 else if (resource is not null)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                <MudTextField @bind-Value="resource.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="Resource.NameMaxLength"
-                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="resource.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
-                              MaxLength="Resource.DescriptionMaxLength"
-                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+                <TranslatableTextField @bind-Value="resource.Name" Translations="resource.Translations" Field="@ResourceFields.Name"
+                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Name"]" Required="true" MaxLength="Resource.NameMaxLength"
+                                       data-testid="name"/>
+                <TranslatableTextField @bind-Value="resource.Description" Translations="resource.Translations" Part="TranslatedPart.Description"
+                                       Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
+                                       Sizing="InputSizing.Auto" MaxLength="Resource.DescriptionMaxLength" data-testid="description"/>
                 <MudSelect T="int?" @bind-Value="resource.GroupId" Label="@L["Res_Form_Group"]" Clearable="true" ToStringFunc="GroupName"
                            HelperText="@L["Res_Form_GroupHelp"]"
                            Error="@HasError(ResourceFields.Group)" ErrorText="@ErrorText(ResourceFields.Group)">
@@ -270,6 +276,7 @@ else if (resource is not null)
             <MudButton Href="resources">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -289,6 +296,7 @@ else if (resource is not null)
     private NewOptionRows newOptions = new([]);
     private List<FieldModel> fields = [];
     private bool notFound;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool saving;
 
     private string Title => Id is null ? L["Res_Form_TitleNew"] : L["Res_Form_TitleEdit"];
@@ -312,7 +320,8 @@ else if (resource is not null)
         }
         else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
         {
-            resource = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], Resource.NameMaxLength));
+            resource = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], Resource.NameMaxLength),
+                n => CopyName.Of(n, L["Common_CopyName"], Resource.NameMaxLength));
         }
         else
         {
@@ -323,6 +332,7 @@ else if (resource is not null)
         newOptions = new NewOptionRows(resource?.NewOptions ?? []);
         fields = resource?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
+        language = FormLanguage.Start(App.Value.ContentLanguage);
     }
 
     private async Task SaveAsync()
@@ -367,6 +377,9 @@ else if (resource is not null)
 
     /// <summary>Unit of an empty minimum duration: the unit the slot length is shown in.</summary>
     private TimeUnit SlotUnit => TimeUnits.Split(resource!.SlotMinutes).Unit;
+
+    private bool IsMissing(string culture) =>
+        TranslationRules.MissingFields(resource!.Name, resource.Description, resource.Translations, culture).Any();
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 

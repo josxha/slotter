@@ -1053,9 +1053,6 @@
   <data name="Role_Members_Add" xml:space="preserve">
     <value>Add user</value>
   </data>
-  <data name="Role_Members_AddHelp" xml:space="preserve">
-    <value>Search by user name, name or email (at least 2 characters).</value>
-  </data>
   <data name="Role_Members_NoResults" xml:space="preserve">
     <value>No matching users.</value>
   </data>
@@ -2471,6 +2468,9 @@ your booking was cancelled.
   <data name="Book_CannotChange" xml:space="preserve">
     <value>You cannot change this booking.</value>
   </data>
+  <data name="UserSearch_Placeholder" xml:space="preserve">
+    <value>Type a name or email</value>
+  </data>
   <data name="Book_For" xml:space="preserve">
     <value>Book for</value>
   </data>
@@ -2849,6 +2849,15 @@ your booking was cancelled.
   <data name="Calendar_Resources" xml:space="preserve">
     <value>Resources</value>
   </data>
+  <data name="Calendar_ResourceSearch" xml:space="preserve">
+    <value>Search resources</value>
+  </data>
+  <data name="Calendar_ResourceNoMatch" xml:space="preserve">
+    <value>No matching resources</value>
+  </data>
+  <data name="Calendar_ResourceClear" xml:space="preserve">
+    <value>Clear resources</value>
+  </data>
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Resource</value>
   </data>
@@ -3089,7 +3098,7 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
     <value>Empty = free.</value>
   </data>
   <data name="Event_ResponsibleHelp" xml:space="preserve">
-    <value>Search by name, user name or email. Used resources are booked for this user.</value>
+    <value>Used resources are booked for this user.</value>
   </data>
   <data name="Event_Conflicts_Help" xml:space="preserve">
     <value>These bookings overlap with the event. Keep them or cancel them; cancelled users get an email.</value>
@@ -5068,10 +5077,10 @@ Total: 12.00</value>
   <data name="EmailTemplates_Issue_UnknownType" xml:space="preserve">
     <value>Unknown email template or language.</value>
   </data>
-  <data name="EmailTemplates_Language_en" xml:space="preserve">
+  <data name="LanguageName_en" xml:space="preserve">
     <value>English</value>
   </data>
-  <data name="EmailTemplates_Language_de" xml:space="preserve">
+  <data name="LanguageName_de" xml:space="preserve">
     <value>German</value>
   </data>
   <data name="EmailEditor_Undo" xml:space="preserve">
@@ -5638,6 +5647,33 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
     <value>{Actor} turned off the calendar subscription.</value>
+  </data>
+  <data name="FormLanguage_Label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="FormLanguage_Content" xml:space="preserve">
+    <value>{0} (default)</value>
+  </data>
+  <data name="FormLanguage_Missing" xml:space="preserve">
+    <value>Missing translations: {0}</value>
+  </data>
+  <data name="FormLanguage_Errors" xml:space="preserve">
+    <value>Errors in: {0}</value>
+  </data>
+  <data name="FormLanguage_HasErrors" xml:space="preserve">
+    <value>Has errors</value>
+  </data>
+  <data name="FormLanguage_HasMissing" xml:space="preserve">
+    <value>Missing translations</value>
+  </data>
+  <data name="FormLanguage_FieldMissing" xml:space="preserve">
+    <value>No translation, the default is shown</value>
+  </data>
+  <data name="FormLanguage_Issue" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="FormLanguage_Hint" xml:space="preserve">
+    <value>Default: {0}</value>
   </data>
   <data name="PermissionCategory_Projects" xml:space="preserve">
     <value>Projects</value>
