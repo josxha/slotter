@@ -93,21 +93,23 @@ h1:focus {
     border: 0;
 }
 
-/* Formatted text of legal documents and wiki pages: MudBlazor resets the browser styles of headings, lists and tables. */
-.legal-document, .wiki-content { max-width: 860px; line-height: 1.6; }
-.legal-document > :first-child, .wiki-content > :first-child { margin-top: 0; }
-.legal-document h1, .legal-document h2, .legal-document h3, .legal-document h4, .wiki-content h1, .wiki-content h2, .wiki-content h3, .wiki-content h4 { margin: 1.5em 0 0.5em; line-height: 1.25; }
-.legal-document h1, .wiki-content h1 { font-size: 2rem; font-weight: 400; }
-.legal-document h2, .wiki-content h2 { font-size: 1.5rem; font-weight: 400; }
-.legal-document h3, .wiki-content h3 { font-size: 1.25rem; font-weight: 500; }
-.legal-document p, .legal-document ul, .legal-document ol, .legal-document table, .wiki-content p, .wiki-content ul, .wiki-content ol, .wiki-content table { margin: 0 0 1em; }
-.legal-document ul, .legal-document ol, .wiki-content ul, .wiki-content ol { padding-left: 1.5em; }
-.legal-document ul, .wiki-content ul { list-style: disc; }
-.legal-document ol, .wiki-content ol { list-style: decimal; }
-.legal-document a, .wiki-content a { color: var(--mud-palette-primary); text-decoration: underline; }
-.legal-document table, .wiki-content table { border-collapse: collapse; display: block; overflow-x: auto; }
-.legal-document th, .legal-document td, .wiki-content th, .wiki-content td { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
-
+/* Formatted text of legal documents, wiki pages and the wiki editor: MudBlazor resets the browser styles of headings, lists and
+   tables. */
+.legal-document, .wiki-content { max-width: 860px; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) { line-height: 1.6; }
+:is(.legal-document, .wiki-content) > :first-child { margin-top: 0; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(h1, h2, h3, h4) { margin: 1.5em 0 0.5em; line-height: 1.25; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h1 { font-size: 2rem; font-weight: 400; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h2 { font-size: 1.5rem; font-weight: 400; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h3 { font-size: 1.25rem; font-weight: 500; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(p, ul, ol, table, blockquote) { margin: 0 0 1em; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(ul, ol) { padding-left: 1.5em; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) ul { list-style: disc; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) ol { list-style: decimal; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) a { color: var(--mud-palette-primary); text-decoration: underline; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) blockquote { padding-left: 1em; border-left: 3px solid var(--mud-palette-lines-default); }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) table { border-collapse: collapse; display: block; overflow-x: auto; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(th, td) { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
 
 /* Printing a wiki page (also to PDF): only the page content, without navigation and actions. */
 @media print {
