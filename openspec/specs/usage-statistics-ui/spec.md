@@ -32,7 +32,7 @@ The page SHALL offer a from and a to date (default the last 30 days up to today)
 - **THEN** a message "The start date must not be after the end date" is shown
 
 ### Requirement: Table of measures
-The page SHALL show a table with one row per resource in the scope, grouped by resource group (groups sorted by name, "No group" last, resources by name), with number of bookings, booked hours and revenue. Each group SHALL have a sum row; the table SHALL end with a total row.
+The page SHALL show a table with one row per resource in the scope, grouped by resource group (groups sorted by name, resources by name), with number of bookings, booked hours and revenue. Each group SHALL have a sum row; the table SHALL end with a total row.
 
 #### Scenario: Rows and sums
 - **GIVEN** "Prusa MK4" with 3 booked hours and "Bambu X1" with 2 booked hours in group "3D printers"

@@ -46,4 +46,4 @@ Deleting a resource asks for confirmation and names the number of affected booki
 
 ## Rules
 
-[Resources spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-group-defaults/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-group-defaults/specs/resource-management-ui/spec.md).
+[Resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).

@@ -7,7 +7,7 @@ Defines bookable resources, their prices, who may book them for themselves or fo
 ## Requirements
 
 ### Requirement: Resource data
-A resource SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters), a price (≥ 0, at most 2 decimals, default 0) with the price unit "per hour" (default) or "per day", a number of instances (1–100, default 1), a slot length and an optional minimum booking duration.
+A resource SHALL have a name (required, at most 100 characters after trimming, unique case-insensitively), an optional description (at most 2000 characters), a number of instances (1–100, default 1), a price (≥ 0, at most 2 decimals) with the price unit "per hour" or "per day", a slot length and an optional minimum booking duration. Price, slot length and minimum duration SHALL come from the group unless overridden (see "Settings from the group").
 
 #### Scenario: Create a resource
 - **WHEN** an authorized user saves "Laser cutter" with price 5.00, 1 instance, slot length 30 minutes and default schedule "Lab"
@@ -20,6 +20,11 @@ A resource SHALL have a name (required, at most 100 characters after trimming, u
 #### Scenario: Price unit by default
 - **WHEN** an authorized user saves "Sewing machine" with price 2.00 and no price unit
 - **THEN** the resource "Sewing machine" has the price 2.00 per hour
+
+#### Scenario: Price from the group
+- **GIVEN** group "Sewing" with price 3.00 per hour
+- **WHEN** an authorized user saves "Sewing machine" in "Sewing" without overriding the price
+- **THEN** the resource "Sewing machine" has the price 3.00 per hour
 
 #### Scenario: Duplicate name
 - **GIVEN** a resource "Laser cutter"
@@ -56,14 +61,14 @@ The slot length SHALL be between 5 minutes and 1 day (1440 minutes) and divide 1
 - **THEN** only "not on a slot boundary" is reported
 
 ### Requirement: Default schedule
-Every resource SHALL reference exactly one opening hours schedule as its default schedule.
+Every resource SHALL have exactly one default schedule: its group's, or its own when it overrides the opening hours (see "Settings from the group"). A resource that overrides the opening hours SHALL reference its own default schedule.
 
 #### Scenario: Missing schedule
-- **WHEN** a resource is saved without a default schedule
+- **WHEN** a resource that overrides the opening hours is saved without a default schedule
 - **THEN** the save is rejected with a message at the schedule
 
 ### Requirement: Role schedules
-A resource SHALL have zero or more role schedules, each a pair of a role and a schedule, at most one per role. For a user, the applicable schedules of a resource SHALL be its default schedule plus the role schedules of all roles the user holds.
+A resource's role schedules SHALL be its group's, or its own when it overrides the opening hours: zero or more pairs of a role and a schedule, at most one per role. For a user, the applicable schedules of a resource SHALL be its default schedule plus its role schedules of all roles the user holds.
 
 #### Scenario: Role schedule applies to holders
 - **GIVEN** "Laser cutter" with default schedule "Lab" and role schedule "Staff" → "Building"
@@ -80,7 +85,7 @@ A resource SHALL have zero or more role schedules, each a pair of a role and a s
 - **THEN** the save is rejected with the message that the role is used twice
 
 ### Requirement: Booking access
-A resource SHALL be either bookable by all signed-in users or only by holders of at least one selected role. Holders of `Administrator` SHALL always have booking access. Saving a resource restricted to roles without any role SHALL be rejected.
+A resource SHALL be either bookable by all signed-in users or only by holders of at least one selected role, as set by its group or by its own override (see "Settings from the group"). Holders of `Administrator` SHALL always have booking access. Saving a resource restricted to roles without any role SHALL be rejected.
 
 #### Scenario: Bookable by all
 - **GIVEN** "Coffee machine" is bookable by all
@@ -120,7 +125,7 @@ The permission catalog SHALL contain "Book for others". A user holding it (throu
 - **THEN** "not allowed to book for others" is reported
 
 ### Requirement: Booking end relative to opening hours
-Each resource SHALL have one end rule: "within opening hours" (default; the whole interval lies inside one applicable schedule), "end may exceed opening hours" (only the start lies in an open window), or "end in a later opening window" (start and end lie in open windows of the same applicable schedule; closed time between is allowed).
+Each resource SHALL have one end rule, from its group unless overridden: "within opening hours" (default; the whole interval lies inside one applicable schedule), "end may exceed opening hours" (only the start lies in an open window), or "end in a later opening window" (start and end lie in open windows of the same applicable schedule; closed time between is allowed).
 
 #### Scenario: 3D printer runs past closing
 - **GIVEN** "3D printer" with rule "end may exceed opening hours" and schedule "Lab" open Monday 12:00–20:00
@@ -296,10 +301,11 @@ The permission catalog SHALL contain "Book without access". A user holding it an
 - **THEN** "not allowed to book for others" is reported
 
 ### Requirement: Cancellation deadline
-A resource SHALL have an optional cancellation deadline in minutes (0–525600) before the start until which users may cancel their own bookings. New resources SHALL default to 1440. An empty deadline SHALL mean that users cannot cancel their own bookings of this resource.
+A resource SHALL have an optional cancellation deadline in minutes (0–525600) before the start until which users may cancel their own bookings, from its group unless overridden. An empty deadline SHALL mean that users cannot cancel their own bookings of this resource.
 
 #### Scenario: Default for new resources
-- **WHEN** an authorized user creates a resource without changing the deadline
+- **GIVEN** group "Laser cutting" with cancellation deadline 1440 minutes
+- **WHEN** an authorized user creates a resource in "Laser cutting" without changing the deadline
 - **THEN** the resource has the cancellation deadline 1440 minutes
 
 #### Scenario: Deadline out of range
@@ -307,7 +313,7 @@ A resource SHALL have an optional cancellation deadline in minutes (0–525600) 
 - **THEN** the save is rejected with a message at the deadline
 
 ### Requirement: Buffer times
-A resource SHALL have a buffer before and a buffer after each booking in minutes (0–1440, default 0), on its slot grid. Buffers SHALL apply to bookings of the resource, including bookings of events, and SHALL NOT be checked against opening hours or blocks.
+A resource SHALL have a buffer before and a buffer after each booking in minutes (0–1440), on its slot grid, from its group unless overridden. Buffers SHALL apply to bookings of the resource, including bookings of events, and SHALL NOT be checked against opening hours or blocks.
 
 #### Scenario: Buffer not on the slot grid
 - **WHEN** a resource with slot length 30 is saved with buffer after 20
@@ -343,3 +349,44 @@ If a booking contains a value with booking rules, the duration SHALL be a multip
 - **GIVEN** the same resource
 - **WHEN** the interval Monday 14:00 to Tuesday 20:00 with "Lending" is checked
 - **THEN** "duration not a multiple of the slot length" is reported
+
+### Requirement: Settings from the group
+A resource SHALL use each group default (see resource-groups, "Group booking defaults") unless it overrides it. Overrides SHALL exist for: price with unit, slot length, minimum duration, end rule, cancellation deadline, buffers (before and after together), booking access, opening hours (default and role schedules together). An override SHALL replace the group's value; nothing SHALL be merged.
+
+#### Scenario: Access from the group
+- **GIVEN** group "Laser cutting" is restricted to role "Laser" and "Laser cutter" in that group does not override the access
+- **WHEN** access is checked for a user without "Laser"
+- **THEN** the result is "no permission for this resource"
+
+#### Scenario: Override the access
+- **GIVEN** group "Laser cutting" is restricted to role "Laser" and "Laser cutter" in that group overrides the access with all signed-in users
+- **WHEN** access is checked for any signed-in user
+- **THEN** the user may book it
+
+#### Scenario: Override the opening hours
+- **GIVEN** group "3D printing" with default schedule "Lab" and role schedule "Staff" → "Building"; "Prusa MK4" overrides the opening hours with default schedule "Workshop" and no role schedule
+- **WHEN** the applicable schedules of "Prusa MK4" for a holder of "Staff" are determined
+- **THEN** it is only "Workshop"
+
+### Requirement: Group changes apply
+Changing a group default SHALL apply to every resource of the group without that override. Turning an override off SHALL drop the resource's own value, so later changes of the group apply to it.
+
+#### Scenario: Group change applies
+- **GIVEN** "Prusa MK4" and "Bambu X1" in group "3D printing" with default schedule "Lab"; "Bambu X1" overrides the opening hours with "Workshop"
+- **WHEN** the default schedule of "3D printing" is changed to "Building"
+- **THEN** the default schedule of "Prusa MK4" is "Building" and that of "Bambu X1" is "Workshop"
+
+#### Scenario: Deadline change applies
+- **GIVEN** "Laser cutter" in group "Laser cutting" with cancellation deadline 1440 minutes
+- **WHEN** the cancellation deadline of "Laser cutting" is changed to 2880 minutes
+- **THEN** the resource has the cancellation deadline 2880 minutes
+
+#### Scenario: Slot length change applies
+- **GIVEN** "Prusa MK4" in group "3D printing" with slot length 30 minutes
+- **WHEN** the slot length of "3D printing" is changed to 60 minutes
+- **THEN** the resource has the slot length 60 minutes
+
+#### Scenario: Override turned off
+- **GIVEN** "Laser cutter" overrides the price with 6.00 per hour in group "Laser cutting" with price 5.00 per hour
+- **WHEN** the price override of "Laser cutter" is turned off and the price of "Laser cutting" is changed to 7.00 per hour
+- **THEN** the resource "Laser cutter" has the price 7.00 per hour

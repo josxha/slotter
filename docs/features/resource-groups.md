@@ -12,4 +12,4 @@ Every resource belongs to a group, e.g. "3D printing" or "Laser cutting". The gr
 
 ## Rules
 
-[Resource groups spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-group-defaults/specs/resource-groups/spec.md).
+[Resource groups spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-groups/spec.md).
