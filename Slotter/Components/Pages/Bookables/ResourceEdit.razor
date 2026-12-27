@@ -161,7 +161,7 @@ else if (resource is not null)
 
         <StatusArea Name="@StatusMessages.FormArea"/>
         <MudStack Row="true">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@L["Res_Form_Save"]</MudButton>
             <MudButton Href="resources">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
@@ -230,6 +230,12 @@ else if (resource is not null)
 
     private async Task SaveAsync()
     {
+        // A second click while saving is ignored. The button stays enabled: disabling it would move the focus away (see app-layout).
+        if (saving)
+        {
+            return;
+        }
+
         saving = true;
         try
         {
