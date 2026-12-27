@@ -6,11 +6,13 @@ Resources are what users book: machines, rooms, equipment. They are managed unde
 
 ## Settings of a resource
 
+A resource takes its booking settings from its [resource group](resource-groups.md). The form shows the group's value for each setting. Turning on **Overrides …** for a setting, e.g. "Overrides price", sets a value for this resource only; turning it off returns to the group's value. The list marks values that a resource overrides.
+
 | Setting | Meaning |
 |---|---|
-| Name and group | The name users see, and an optional [resource group](resource-groups.md). |
-| Price | Per hour or per day, in the instance currency. 0 for free resources. |
+| Name and group | The name users see, and the [resource group](resource-groups.md) it belongs to. |
 | Instances | How many identical units can be booked at the same time, e.g. 2 printers of the same model. |
+| Price | Per hour or per day, in the instance currency. 0 for free resources. |
 | Slot length | Bookings start and end on this grid, e.g. every 30 minutes. With 1 day the resource is lent by the day. |
 | Minimum duration | Shortest booking, e.g. 1 hour. |
 | Buffer before and after | Time kept free around each booking, e.g. for cleaning. |
@@ -20,6 +22,8 @@ Resources are what users book: machines, rooms, equipment. They are managed unde
 | Booking access | All signed-in users, or holders of selected roles. |
 | Options | [Options](resource-options.md) chosen when booking, e.g. "Material", optional or required. |
 | Booking fields | [Questions](booking-fields.md) asked when booking or as feedback. |
+
+Name, instances, options and booking fields belong to the resource; all other settings come from the group unless overridden.
 
 **Copy** on a resource starts a new resource with the same settings.
 
@@ -42,4 +46,4 @@ Deleting a resource asks for confirmation and names the number of affected booki
 
 ## Rules
 
-[Resources spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/resource-management-ui/spec.md).
+[Resources spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-group-defaults/specs/resources/spec.md), [resource management UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-resource-group-defaults/specs/resource-management-ui/spec.md).

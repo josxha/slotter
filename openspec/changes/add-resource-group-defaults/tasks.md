@@ -28,8 +28,8 @@
 ## 5. Acceptance tests and docs
 
 - [x] 5.1 Update bindings of changed scenarios, bind new ones, list them in `covered-scenarios.txt`; run only those locally
-- [ ] 5.2 Update `docs/features/resources.md`, `docs/features/resource-groups.md` and the update notes in `docs/get-started/` (breaking: group required); spec links to the change; verify `zensical build --strict`
-- [ ] 5.3 Decision log entry for group defaults with resource overrides
+- [x] 5.2 Update `docs/features/resources.md`, `docs/features/resource-groups.md` and the update notes in `docs/get-started/` (breaking: group required); spec links to the change; verify `zensical build --strict`
+- [x] 5.3 Decision log entry for group defaults with resource overrides
 - [ ] 5.4 Screenshots of group form, resource form and resource list to `pr-screenshots`
 
 ## Workflow follow-up
