@@ -6436,7 +6436,10 @@ the organizers removed you from the waiting list for this event.
     <value>The page was changed in the meantime. Open it again to see the changes.</value>
   </data>
   <data name="Wiki_Issue_HasChildren" xml:space="preserve">
-    <value>The page has {0} child page(s). Move or delete them first.</value>
+    <value>The page has {0} child pages. Move or delete them first.</value>
+  </data>
+  <data name="Wiki_Issue_HasChild" xml:space="preserve">
+    <value>The page has 1 child page. Move or delete it first.</value>
   </data>
   <data name="Wiki_Issue_NotFound" xml:space="preserve">
     <value>Page not found.</value>

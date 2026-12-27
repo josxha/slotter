@@ -9,7 +9,12 @@ namespace Slotter.Components.Pages.Wiki;
 public static class WikiText
 {
     public static string Issue(WikiIssue issue, IStringLocalizer<AppStrings> l) =>
-        issue.Code == WikiIssueCode.HasChildren ? l["Wiki_Issue_HasChildren", issue.Count] : l[$"Wiki_Issue_{issue.Code}"];
+        issue switch
+        {
+            { Code: WikiIssueCode.HasChildren, Count: 1 } => l["Wiki_Issue_HasChild"],
+            { Code: WikiIssueCode.HasChildren } => l["Wiki_Issue_HasChildren", issue.Count],
+            _ => l[$"Wiki_Issue_{issue.Code}"],
+        };
 
     public static string Author(string? name, IStringLocalizer<AppStrings> l) => name ?? l["Wiki_DeletedUser"];
 

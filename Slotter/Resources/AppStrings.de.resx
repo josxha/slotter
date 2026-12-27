@@ -6436,7 +6436,10 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Die Seite wurde zwischenzeitlich geändert. Öffnen Sie sie erneut, um die Änderungen zu sehen.</value>
   </data>
   <data name="Wiki_Issue_HasChildren" xml:space="preserve">
-    <value>Die Seite hat {0} Unterseite(n). Verschieben oder löschen Sie diese zuerst.</value>
+    <value>Die Seite hat {0} Unterseiten. Verschieben oder löschen Sie diese zuerst.</value>
+  </data>
+  <data name="Wiki_Issue_HasChild" xml:space="preserve">
+    <value>Die Seite hat 1 Unterseite. Verschieben oder löschen Sie diese zuerst.</value>
   </data>
   <data name="Wiki_Issue_NotFound" xml:space="preserve">
     <value>Seite nicht gefunden.</value>
