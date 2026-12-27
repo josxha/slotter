@@ -298,4 +298,45 @@ public sealed class ProjectPagesTests : PageTestContext
         var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, 999));
         page.WaitForAssertion(() => Assert.Contains("not found", page.Markup, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public async Task History_names_every_changed_field()
+    {
+        var id = await ProjectAsync();
+        var input = new ProjectInput("Drone frame", "Other text", _jdoe.Id, [_prof.Id], 600m, DateOnly.FromDateTime(Monday),
+            DateOnly.FromDateTime(Monday.AddMonths(7)), true);
+        Assert.True((await WithAsync<ProjectService, ProjectResult>(s => s.ChangeAsync(AccessControlFixture.Principal(_admin), id, input))).Succeeded);
+
+        var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='project-history']");
+        var history = page.Find("[data-testid='project-history']").TextContent;
+        foreach (var label in new[] { "Name", "Description", "Owner", "Members", "Budget", "Period", "May be overdrawn" })
+        {
+            Assert.Contains(label, history);
+        }
+    }
+
+    [Fact]
+    public async Task List_search_and_form_member_search()
+    {
+        await ProjectAsync();
+        await ProjectAsync("Solar boat");
+        var list = RenderPage<ProjectList>();
+        list.WaitForAssertion(() => Assert.Contains("Solar boat", list.Find("[data-testid='projects']").TextContent));
+        await TypeAsync(list, "Search", "drone");
+        list.WaitForAssertion(() => Assert.DoesNotContain("Solar boat", list.Find("[data-testid='projects']").TextContent));
+
+        var form = RenderPage<ProjectEdit>();
+        form.WaitForElement("[data-testid='project-name']");
+        var searches = form.FindComponents<MudBlazor.MudAutocomplete<BookingPerson>>();
+        Assert.Contains(await searches[0].Instance.SearchFunc!("prof", CancellationToken.None), p => p.Id == _prof.Id);
+        var found = (await searches[1].Instance.SearchFunc!("jdoe", CancellationToken.None)).Single(p => p.Id == _jdoe.Id);
+        await form.InvokeAsync(() => searches[1].Instance.ValueChanged.InvokeAsync(found));
+        form.WaitForAssertion(() => Assert.Contains("jdoe", form.Find("[data-testid='project-member-chips']").TextContent));
+        Assert.DoesNotContain(await searches[1].Instance.SearchFunc!("jdoe", CancellationToken.None), p => p.Id == _jdoe.Id);
+        var chips = form.FindComponent<MudBlazor.MudChipSet<string>>();
+        var chip = form.FindComponents<MudBlazor.MudChip<string>>().Single();
+        await form.InvokeAsync(() => chips.Instance.OnClose.InvokeAsync(chip.Instance));
+        form.WaitForAssertion(() => Assert.DoesNotContain("jdoe", form.Find("[data-testid='project-member-chips']").TextContent));
+    }
 }

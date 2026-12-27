@@ -412,4 +412,21 @@ public sealed class ProjectServiceTests : BookingTestBase
         var users = (await _projects.GetChargeUsersAsync(P(_prof), id))!;
         Assert.Contains(users, u => u.Id == Jdoe.Id);
     }
+
+    [Fact]
+    public async Task Long_texts_and_inactive_accounts_are_rejected()
+    {
+        await SetUpAsync();
+        await using (var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await db.Users.Where(u => u.Id == Ben.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.IsDeactivated, true));
+        }
+
+        var input = Input(members: [Ben]) with { Name = new string('x', Project.NameMaxLength + 1), Description = new string('x', Project.DescriptionMaxLength + 1), OwnerId = Ben.Id };
+        var problems = (await _projects.CreateAsync(Admin, input)).Problems.Select(p => (p.Code, p.Field)).ToList();
+        Assert.Contains((ProjectProblemCode.NameTooLong, ProjectFields.Name), problems);
+        Assert.Contains((ProjectProblemCode.DescriptionTooLong, ProjectFields.Description), problems);
+        Assert.Contains((ProjectProblemCode.UserInactive, ProjectFields.Owner), problems);
+        Assert.Contains((ProjectProblemCode.UserInactive, ProjectFields.Members), problems);
+    }
 }
