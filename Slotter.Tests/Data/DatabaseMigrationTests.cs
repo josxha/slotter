@@ -46,6 +46,32 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_without_pending_migrations_upgrades_resources_left_unconverted()
+    {
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            // As left by a start that stopped after the migration committed.
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var schedule = new Slotter.OpeningHours.OpeningHoursSchedule { Name = "Lab", NormalizedName = "LAB" };
+            db.OpeningHoursSchedules.Add(schedule);
+            await db.SaveChangesAsync();
+            db.Resources.Add(new Slotter.Bookables.Resource
+            {
+                Name = "Laser cutter", NormalizedName = "LASER CUTTER", Instances = 1, Overrides = Slotter.Bookables.ResourceOverrides.Unmigrated,
+                OwnDefaultScheduleId = schedule.Id, Own = { BookableByAll = true },
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using var check = _services.CreateAsyncScope();
+        var resource = await check.ServiceProvider.GetRequiredService<ApplicationDbContext>().Resources.SingleAsync();
+        Assert.Equal(("Other", Slotter.Bookables.ResourceOverrides.None), (resource.Group!.Name, resource.Overrides));
+    }
+
+    [Fact]
     public async Task Waits_for_the_migration_lock_until_the_timeout_and_frees_it_afterwards()
     {
         await using (var holder = new NpgsqlConnection(_database.ConnectionString))

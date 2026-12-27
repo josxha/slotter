@@ -46,7 +46,7 @@ public sealed class CatalogServiceTests : IDisposable
     {
         var r = ResourceRulesTests.Valid(name);
         r.DefaultScheduleId = _lab;
-        r.GroupId = groupId;
+        r.GroupId = groupId ?? await TestGroups.IdAsync(_scope.ServiceProvider);
         r.Options.AddRange(optionIds.Select(id => new ResourceOptionAssignment { OptionId = id }));
         var result = await _resources.SaveAsync(Admin, r);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
@@ -64,15 +64,15 @@ public sealed class CatalogServiceTests : IDisposable
     public async Task Groups_list_with_counts_and_reject_duplicates()
     {
         await InitAsync();
-        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
-        var cutting = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutting" })).Id!.Value;
+        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "3D printing" })).Id!.Value;
+        var cutting = (await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "Laser cutting" })).Id!.Value;
         await CreateResourceAsync("Prusa MK4", printing);
         await CreateResourceAsync("Bambu X1", printing);
         await CreateResourceAsync("Laser cutter", cutting);
 
         Assert.Equal([("3D printing", 2), ("Laser cutting", 1)], (await _groups.GetAllAsync()).Select(g => (g.Name, g.ResourceCount)));
 
-        var duplicate = await _groups.SaveAsync(Admin, new ResourceGroup { Name = " 3d PRINTING " });
+        var duplicate = await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = " 3d PRINTING " });
         Assert.Equal(ResourceIssueCodes.NameDuplicate, duplicate.Errors.Single().Code);
 
         var group = (await _groups.GetAsync(cutting))!;
@@ -86,8 +86,8 @@ public sealed class CatalogServiceTests : IDisposable
     {
         await InitAsync();
 
-        Assert.NotEmpty((await _groups.SaveAsync(Admin, new ResourceGroup { Name = " " })).Errors);
-        Assert.Equal(ResourceIssueCodes.GroupNotFound, Assert.Single((await _groups.SaveAsync(Admin, new ResourceGroup { Id = 999, Name = "x" })).Errors).Code);
+        Assert.NotEmpty((await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = " " })).Errors);
+        Assert.Equal(ResourceIssueCodes.GroupNotFound, Assert.Single((await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Id = 999, Name = "x" })).Errors).Code);
         Assert.Equal(ResourceIssueCodes.GroupNotFound, Assert.Single((await _groups.DeleteAsync(Admin, 999)).Errors).Code);
         Assert.Equal(ResourceIssueCodes.OptionNotFound,
             Assert.Single((await _options.SaveAsync(Admin, new ResourceOption { Id = 999, Name = "x", Values = [new ResourceOptionValue { Name = "a" }] })).Errors).Code);
@@ -98,8 +98,8 @@ public sealed class CatalogServiceTests : IDisposable
     public async Task Group_in_use_cannot_be_deleted()
     {
         await InitAsync();
-        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
-        var old = (await _groups.SaveAsync(Admin, new ResourceGroup { Name = "Old machines" })).Id!.Value;
+        var printing = (await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "3D printing" })).Id!.Value;
+        var old = (await _groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "Old machines" })).Id!.Value;
         await CreateResourceAsync("Prusa MK4", printing);
 
         var result = await _groups.DeleteAsync(Admin, printing);
@@ -186,6 +186,7 @@ public sealed class CatalogServiceTests : IDisposable
 
         var r = ResourceRulesTests.Valid("Printer");
         r.DefaultScheduleId = _lab;
+        r.GroupId = await TestGroups.IdAsync(_scope.ServiceProvider);
         r.Options.AddRange([new ResourceOptionAssignment { OptionId = pla.Id!.Value }, new ResourceOptionAssignment { OptionId = resin.Id!.Value }]);
         var both = await _resources.SaveAsync(Admin, r);
         Assert.Equal((ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options), (both.Errors.Single().Code, both.Errors.Single().Field));

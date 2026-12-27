@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
+using Slotter.Bookables;
 using Slotter.OpeningHours;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
@@ -525,10 +526,23 @@ public sealed class OpeningHoursSteps(SlotterDriver driver, ServiceSteps service
         Assert.Equal((DeleteIssueCodes.ScheduleInUse, $"{parent} | {child}"), (issue.Code, Args(issue)));
     }
 
+    /// <summary>The resource overrides the opening hours of its group, which uses other opening hours, so only the resource uses "Lab".</summary>
     [Given(@"^""([^""]+)"" uses ""Lab"" as default schedule$")]
     public async Task ResourceUses(string resource)
     {
-        await driver.CreateResourceAsync(resource);
+        var lab = await driver.ScheduleAsync();
+        var group = await driver.NewGroupAsync("Laser cutting");
+        group.DefaultScheduleId = await driver.CreateScheduleAsync(new OpeningHoursSchedule { Name = "Workshop" });
+        var result = await driver.WithAsync<ResourceGroupService, ResourceResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(), group));
+        Assert.True(result.Succeeded);
+        await driver.CreateResourceInGroupAsync(resource, result.Id!.Value, r => r.DefaultScheduleId = lab);
+        _id = lab;
+    }
+
+    [Given(@"^group ""([^""]+)"" uses ""Lab"" as default schedule$")]
+    public async Task GroupUses(string group)
+    {
+        await driver.GroupAsync(group);
         _id = driver.Schedule("Lab");
     }
 

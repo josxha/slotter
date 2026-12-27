@@ -66,7 +66,7 @@ public static class BookingRules
 {
     /// <summary>True if a booking may be made for <paramref name="user"/> (booking access).</summary>
     public static bool HasAccess(Resource resource, BookingParty user) =>
-        resource.BookableByAll || user.IsAdministrator || resource.RoleIds(ResourceRoleKind.Access).Any(user.RoleIds.Contains);
+        resource.BookableByAll || user.IsAdministrator || resource.AccessRoleIds.Any(user.RoleIds.Contains);
 
     /// <summary>True if <paramref name="user"/> may use <paramref name="value"/> (access to the resource is checked separately).</summary>
     public static bool MayUse(ResourceOptionValue value, BookingParty user) =>

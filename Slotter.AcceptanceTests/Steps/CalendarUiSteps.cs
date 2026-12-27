@@ -106,7 +106,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         var schedule = new OpeningHoursSchedule { Name = $"{role} Saturday" };
         schedule.WeeklyWindows.Add(Window(DayOfWeek.Saturday, start, end));
         var scheduleId = await driver.CreateScheduleAsync(schedule);
-        await driver.CreateResourceAsync(resource, configure: r => r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = scheduleId }]);
+        await driver.CreateResourceAsync(resource, configure: r => r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = scheduleId }]);
         await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
         _resource = resource;
     }
@@ -850,7 +850,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(resource, configure: r =>
         {
             r.EndRule = EndRule.WithinOpeningHours;
-            r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.UserRoleId(userName), ScheduleId = eveningId }];
+            r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = driver.UserRoleId(userName), ScheduleId = eveningId }];
         });
         _resource = resource;
         var page = await OpenAsUserAsync(userName);
@@ -1152,7 +1152,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await driver.CreateResourceAsync(resource, configure: r =>
         {
             r.DefaultScheduleId = scheduleId;
-            r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = roleScheduleId }];
+            r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = roleScheduleId }];
         });
         _resource = resource;
     }

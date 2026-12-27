@@ -26,8 +26,7 @@ public sealed class BookingFieldListPagesTests : PageTestContext
 
     private async Task GroupAsync(string name, int field)
     {
-        var result = await WithAsync<ResourceGroupService, ResourceResult>(s =>
-            s.SaveAsync(User, new ResourceGroup { Name = name, FieldAssignments = [new() { FieldId = field }] }));
+        var result = await SaveGroupAsync(new ResourceGroup { Name = name, FieldAssignments = [new() { FieldId = field }] });
         Assert.True(result.Succeeded);
     }
 

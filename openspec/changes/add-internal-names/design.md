@@ -1,6 +1,6 @@
 ## Context
 
-`ResourceOption` has `Name`, `NormalizedName` (unique index) and `Translations` (jsonb, decision 060) whose entries hold the translated name and description. Bookings snapshot `OptionName` and `OptionNameTranslations`; statistics match option values by `ValueId`, else by `OptionName`. `BookingField` has only `Label` (decision 061); statistics tell fields with the same label apart by owner names. Backup format is 11.
+`ResourceOption` has `Name`, `NormalizedName` (unique index) and `Translations` (jsonb, decision 060) whose entries hold the translated name and description. Bookings snapshot `OptionName` and `OptionNameTranslations`; statistics match option values by `ValueId`, else by `OptionName`. `BookingField` has only `Label` (decision 061); statistics tell fields with the same label apart by owner names. Backup format is 12.
 
 ## Goals / Non-Goals
 
@@ -39,8 +39,8 @@ Entries in `ResourceOption.Translations` keep their `Name` key; it now means the
 ### Migration of field names
 The EF migration adds `Name`/`NormalizedName` and fills them in a PL/pgSQL block in `Id` order: trimmed label, cut to 100 characters; a taken name gets " (2)", " (3)" … Then the unique index is created. Like the field merge of decision 061, this needs SQL; EF operations cannot loop over rows.
 
-### Backup format 12
-Adds `DisplayName` to options and `Name`/`NormalizedName` to booking fields. Upgrade 11 → 12 sets no display name. It sees one row at a time and cannot number fields with the same label, so it names each field "label (id)", e.g. "Paid by (12)"; administrators can rename them after a restore.
+### Backup format 13
+Adds `DisplayName` to options and `Name`/`NormalizedName` to booking fields. Upgrade 12 → 13 sets no display name and names fields like the migration: rows in `Id` order, a taken name gets " (2)", " (3)" … The upgrade keeps the names given while one backup is read, so a backup taken before the update matches the migrated fields on restore.
 
 ## Risks / Trade-offs
 

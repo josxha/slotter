@@ -129,13 +129,22 @@ public abstract class PageTestContext : IAsyncLifetime
         return await query(db);
     }
 
+    /// <summary>Id of opening hours "Lab" (Monday–Friday 12:00–18:00); created on first use.</summary>
+    protected async Task<int> LabAsync() => _lab ??= (await WithAsync<OpeningHoursService, OpeningHoursResult>(s =>
+        s.SaveAsync(User, new OpeningHoursSchedule { Name = "Lab" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "12:00", "18:00")))).Id!.Value;
+
+    /// <summary>Saves <paramref name="group"/>; without default opening hours it gets "Lab".</summary>
+    protected async Task<ResourceResult> SaveGroupAsync(ResourceGroup group)
+    {
+        group.DefaultScheduleId ??= await LabAsync();
+        return await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, group));
+    }
+
     /// <summary>Creates resource <paramref name="name"/>, bookable by all, with opening hours "Lab" (Monday–Friday 12:00–18:00).</summary>
     protected async Task<int> ResourceAsync(string name, Action<Resource>? configure = null)
     {
-        _lab ??= (await WithAsync<OpeningHoursService, OpeningHoursResult>(s =>
-            s.SaveAsync(User, new OpeningHoursSchedule { Name = "Lab" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "12:00", "18:00")))).Id!.Value;
-        var resource = ResourceRulesTests.Valid(name);
-        resource.DefaultScheduleId = _lab.Value;
+        var resource = ResourceRulesTests.Valid(name, await DbAsync(TestGroups.IdAsync));
+        resource.DefaultScheduleId = await LabAsync();
         resource.BookableByAll = true;
         configure?.Invoke(resource);
         var result = await WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(User, resource));
@@ -191,13 +200,17 @@ public abstract class PageTestContext : IAsyncLifetime
     protected static Task TypeAsync<TComponent>(IRenderedComponent<TComponent> cut, string label, string value) where TComponent : IComponent =>
         cut.InvokeAsync(() => Field(cut, label).InputAsync(new ChangeEventArgs { Value = value }));
 
-    /// <summary>Chooses the radio button or check box with the text <paramref name="text"/>; <paramref name="nth"/> as for <see cref="Field{TComponent}"/>.</summary>
+    /// <summary>Chooses the radio button, check box or switch with the text <paramref name="text"/>; <paramref name="nth"/> as for <see cref="Field{TComponent}"/>.</summary>
     protected static Task ChooseAsync<TComponent>(IRenderedComponent<TComponent> cut, string text, int? nth = null) where TComponent : IComponent
     {
         var labels = cut.FindAll("label").Where(l => l.QuerySelector("input[type='radio'], input[type='checkbox']") is not null
                                                      && l.TextContent.Trim() == text).ToList();
         var label = nth is { } n ? labels[n] : Assert.Single(labels);
-        return cut.InvokeAsync(() => label.QuerySelector("input")!.ClickAsync(new MouseEventArgs()));
+        var input = label.QuerySelector("input")!;
+        // Switches react to change events, check boxes and radio buttons to clicks.
+        return input.HasAttribute("blazor:onchange")
+            ? cut.InvokeAsync(() => input.ChangeAsync(new ChangeEventArgs { Value = !input.HasAttribute("checked") }))
+            : cut.InvokeAsync(() => input.ClickAsync(new MouseEventArgs()));
     }
 
     /// <summary>

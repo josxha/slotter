@@ -17,7 +17,7 @@ public sealed class ResourceGroupPagesTests : PageTestContext
 
     private async Task<int> GroupAsync(string name)
     {
-        var result = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = name }));
+        var result = await SaveGroupAsync(new ResourceGroup { Name = name });
         Assert.True(result.Succeeded);
         return result.Id!.Value;
     }
@@ -27,6 +27,8 @@ public sealed class ResourceGroupPagesTests : PageTestContext
     [Fact]
     public async Task New_and_edited_group_are_saved()
     {
+        // The only opening hours are preselected as default.
+        await LabAsync();
         var page = RenderPage<ResourceGroupEdit>();
         page.WaitForElement("input");
         await FillAsync(page, "Name", "Printers");
@@ -40,6 +42,26 @@ public sealed class ResourceGroupPagesTests : PageTestContext
         await ClickAsync(edit, "Save");
 
         await EventuallyAsync(async () => (await NamesAsync()).SequenceEqual(["3D printers"]));
+    }
+
+    [Fact]
+    public async Task New_group_saves_its_booking_defaults()
+    {
+        await LabAsync();
+        var page = RenderPage<ResourceGroupEdit>();
+        page.WaitForElement("input");
+        Assert.Equal("Lab", page.FindAll("[role='combobox']").Single(c => c.GetAttribute("aria-label") == "Default opening hours")
+            .Closest(".mud-input-control")!.QuerySelector("input")!.GetAttribute("value"));
+        await FillAsync(page, "Name", "Printers");
+        await FillAsync(page, "Price", "4");
+        await ChooseAsync(page, "Holders of selected roles");
+        await SelectAsync(page, "Roles", "admin-role");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resource-groups", Navigation.Uri));
+        var saved = await DbAsync(db => db.ResourceGroups.SingleAsync());
+        Assert.Equal((4m, false, await LabAsync()), (saved.Defaults.Price, saved.Defaults.BookableByAll, saved.DefaultScheduleId));
+        Assert.Single(saved.AccessRoles);
     }
 
     [Fact]

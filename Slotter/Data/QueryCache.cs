@@ -29,10 +29,13 @@ public sealed class QueryCacheOptions
 /// </summary>
 public static partial class QueryCache
 {
-    /// <summary>Catalog entities: resources, groups, options, opening hours and role names. Must not reference users.</summary>
+    /// <summary>
+    /// Catalog entities: resources, groups (with their owned booking settings), options, opening hours and role names. Must not reference users.
+    /// </summary>
     public static readonly IReadOnlyList<Type> CachedTypes =
     [
-        typeof(Resource), typeof(ResourceRole), typeof(ResourceRoleSchedule), typeof(ResourceGroup),
+        typeof(Resource), typeof(ResourceRole), typeof(ResourceRoleSchedule), typeof(ResourceGroup), typeof(ResourceGroupRole),
+        typeof(ResourceGroupRoleSchedule), typeof(BookingSettings),
         typeof(ResourceOption), typeof(ResourceOptionValue), typeof(ResourceOptionValueRole), typeof(ResourceOptionAssignment),
         typeof(OpeningHoursSchedule), typeof(WeeklyTimeWindow), typeof(OpeningHoursException), typeof(ExceptionTimeWindow),
         typeof(IdentityRole),

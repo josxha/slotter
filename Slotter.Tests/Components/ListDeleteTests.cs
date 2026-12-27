@@ -35,7 +35,7 @@ public sealed class ListDeleteTests : PageTestContext
     [Fact]
     public async Task Group_with_resources_is_not_deleted_and_the_reason_is_shown()
     {
-        var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "3D printing" }));
+        var group = await SaveGroupAsync(new ResourceGroup { Name = "3D printing" });
         await ResourceAsync("Prusa MK4", r => r.GroupId = group.Id);
         var page = RenderPage<ResourceGroupList>();
 

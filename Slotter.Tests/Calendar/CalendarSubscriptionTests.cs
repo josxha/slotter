@@ -119,7 +119,7 @@ public sealed class CalendarSubscriptionTests : IAsyncLifetime
             var schedule = new Slotter.OpeningHours.OpeningHoursSchedule { Name = "Lab" };
             db.OpeningHoursSchedules.Add(schedule);
             await db.SaveChangesAsync();
-            var resource = Slotter.Tests.Bookables.ResourceRulesTests.Valid("Laser cutter");
+            var resource = Slotter.Tests.Bookables.ResourceRulesTests.Valid("Laser cutter", null);
             resource.DefaultScheduleId = schedule.Id;
             db.Resources.Add(resource);
             await db.SaveChangesAsync();

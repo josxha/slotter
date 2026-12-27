@@ -49,7 +49,9 @@ else
                 <CellTemplate>@PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)</CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Instances" Title="@L["Res_Col_Instances"]"/>
-            <PropertyColumn Property="r => r.DefaultSchedule" Title="@L["Res_Col_Schedule"]"/>
+            <TemplateColumn Sortable="true" Title="@L["Res_Col_Schedule"]" SortBy="r => r.DefaultSchedule">
+                <CellTemplate>@context.Item.DefaultSchedule</CellTemplate>
+            </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Access"]" SortBy="r => ResourceText.Access(r, L)">
                 <CellTemplate>@ResourceText.Access(context.Item, L)</CellTemplate>
             </TemplateColumn>

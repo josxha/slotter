@@ -21,10 +21,11 @@ public class CopyAsNewTests
         {
             typeof(Resource),
             ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
-                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "FieldAssignments", "Translations"],
-            ["Id", "NormalizedName", "DefaultSchedule", "Group", "NewOptions"]
+                "CancellationDeadlineMinutes", "GroupId", "Group", "BookableByAll", "Overrides", "Own", "OwnDefaultScheduleId", "OwnAccessRoles", "OwnRoleSchedules", "Options",
+                "FieldAssignments", "Translations"],
+            ["Id", "NormalizedName", "NewOptions"]
         },
-        { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
+        { typeof(ResourceRole), ["RoleId"], ["ResourceId"] },
         { typeof(ResourceOptionAssignment), ["OptionId", "Required"], ["ResourceId", "Option"] },
         { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
         {
@@ -52,21 +53,33 @@ public class CopyAsNewTests
         {
             Id = 7,
             Name = "Laser",
-            Roles = [new ResourceRole { ResourceId = 7, RoleId = "r" }],
+            OwnAccessRoles = [new ResourceRole { ResourceId = 7, RoleId = "r" }],
             Options = [new ResourceOptionAssignment { ResourceId = 7, OptionId = 1 }],
-            RoleSchedules = [new ResourceRoleSchedule { ResourceId = 7, RoleId = "r", ScheduleId = 2 }],
+            OwnRoleSchedules = [new ResourceRoleSchedule { ResourceId = 7, RoleId = "r", ScheduleId = 2 }],
             FieldAssignments = [new Slotter.Bookings.BookingFieldAssignment { Id = 4, ResourceId = 7, FieldId = 3, Position = 1, Required = true }],
         };
 
         var copy = resource.CopyAsNew("Laser 2");
 
         Assert.Equal((0, "Laser 2"), (copy.Id, copy.Name));
-        Assert.Equal(0, copy.Roles.Single().ResourceId);
+        Assert.Equal(0, copy.OwnAccessRoles.Single().ResourceId);
         Assert.Equal(0, copy.Options.Single().ResourceId);
-        Assert.Equal(0, copy.RoleSchedules.Single().ResourceId);
-        Assert.NotSame(resource.Roles[0], copy.Roles[0]);
+        Assert.Equal(0, copy.OwnRoleSchedules.Single().ResourceId);
+        Assert.NotSame(resource.OwnAccessRoles[0], copy.OwnAccessRoles[0]);
         Assert.Equal((0, (int?)null, 3, 1, true), (copy.FieldAssignments[0].Id, copy.FieldAssignments[0].ResourceId, copy.FieldAssignments[0].FieldId,
             copy.FieldAssignments[0].Position, copy.FieldAssignments[0].Required));
+    }
+
+    [Fact]
+    public void Copy_keeps_the_group_and_the_overrides_with_their_values()
+    {
+        var group = new ResourceGroup { Id = 3, Name = "Lasers", Defaults = { Price = 4m } };
+        var resource = new Resource { Name = "Laser", GroupId = 3, Group = group, Overrides = ResourceOverrides.SlotLength, Own = { SlotMinutes = 60 } };
+
+        var copy = resource.CopyAsNew("Laser 2");
+
+        Assert.Equal((3, ResourceOverrides.SlotLength, 60, 4m), (copy.GroupId, copy.Overrides, copy.SlotMinutes, copy.Price));
+        Assert.NotSame(resource.Own, copy.Own);
     }
 
     [Fact]

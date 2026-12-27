@@ -1100,7 +1100,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         var hours = new Slotter.OpeningHours.OpeningHoursSchedule { Name = "Staff hours" };
         hours.WeeklyWindows.Add(Window(start, end));
         var scheduleId = await driver.CreateScheduleAsync(hours);
-        await ResourceAsync(resource, r => r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId("Staff"), ScheduleId = scheduleId }]);
+        await ResourceAsync(resource, r => r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId("Staff"), ScheduleId = scheduleId }]);
     }
 
     [Then(@"^the event's booking Monday (\d\d:\d\d)–(\d\d:\d\d) is saved$")]

@@ -207,6 +207,8 @@ public sealed class LayoutSteps(SlotterDriver driver)
     public async Task SavesGroup(string name)
     {
         _name = name;
+        // A group needs default opening hours; the form preselects the only ones.
+        await driver.ScheduleAsync();
         var page = await OpenAsAuthorizedAsync("/resource-groups/new");
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), name);
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save") }).ClickAsync();

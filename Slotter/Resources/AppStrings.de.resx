@@ -1706,7 +1706,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Gruppe</value>
   </data>
   <data name="Res_Form_GroupHelp" xml:space="preserve">
-    <value>Nur zum Ordnen und Filtern.</value>
+    <value>Nicht überschriebene Einstellungen kommen aus der Gruppe.</value>
   </data>
   <data name="Res_Form_AccessHelp" xml:space="preserve">
     <value>Nutzer buchen selbst mit dem Recht „Ressourcen buchen“; Personal mit „Für andere buchen“ bucht für Nutzer mit Zugang.</value>
@@ -1781,7 +1781,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Neue Gruppe</value>
   </data>
   <data name="ResGroup_List_Help" xml:space="preserve">
-    <value>Gruppen ordnen und filtern die Ressourcenliste. Sie vergeben keine Rechte.</value>
+    <value>Gruppen legen die Buchungseinstellungen ihrer Ressourcen fest und ordnen die Ressourcenliste. Ressourcen überschreiben einzelne Einstellungen.</value>
   </data>
   <data name="ResGroup_List_Empty" xml:space="preserve">
     <value>Noch keine Ressourcengruppen.</value>
@@ -5652,6 +5652,62 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="FormLanguage_Hint" xml:space="preserve">
     <value>Standard: {0}</value>
+  </data>
+  <data name="Res_Form_BookingRules" xml:space="preserve">
+    <value>Buchungsregeln</value>
+  </data>
+  <data name="Res_Form_SelectGroup" xml:space="preserve">
+    <value>Gruppe auswählen, um ihre Einstellungen zu sehen.</value>
+  </data>
+  <data name="Res_Form_OverridesPrice" xml:space="preserve">
+    <value>Überschreibt Preis</value>
+  </data>
+  <data name="Res_Form_OverridesSlot" xml:space="preserve">
+    <value>Überschreibt Zeitraster</value>
+  </data>
+  <data name="Res_Form_OverridesMinDuration" xml:space="preserve">
+    <value>Überschreibt Mindestdauer</value>
+  </data>
+  <data name="Res_Form_OverridesEndRule" xml:space="preserve">
+    <value>Überschreibt Buchungsende</value>
+  </data>
+  <data name="Res_Form_OverridesCancellation" xml:space="preserve">
+    <value>Überschreibt Stornofrist</value>
+  </data>
+  <data name="Res_Form_OverridesBuffers" xml:space="preserve">
+    <value>Überschreibt Pufferzeiten</value>
+  </data>
+  <data name="Res_Form_OverridesAccess" xml:space="preserve">
+    <value>Überschreibt Buchungszugang</value>
+  </data>
+  <data name="Res_Form_OverridesOpeningHours" xml:space="preserve">
+    <value>Überschreibt Öffnungszeiten</value>
+  </data>
+  <data name="Res_Form_GroupValue" xml:space="preserve">
+    <value>{0}: {1} (aus der Gruppe)</value>
+  </data>
+  <data name="Res_Form_Buffers" xml:space="preserve">
+    <value>Puffer davor / danach</value>
+  </data>
+  <data name="Res_Form_OneSlot" xml:space="preserve">
+    <value>ein Zeitraster</value>
+  </data>
+  <data name="Res_Form_NoCancellation" xml:space="preserve">
+    <value>Nutzer können nicht stornieren</value>
+  </data>
+  <data name="Res_Err_GroupRequired" xml:space="preserve">
+    <value>Gruppe auswählen.</value>
+  </data>
+  <data name="Res_Err_GroupBreaksResources" xml:space="preserve">
+    <value>Diese Ressourcen hätten dann ungültige Einstellungen: {0}. Zuerst ihre Überschreibungen ändern.</value>
+  </data>
+  <data name="Upgrade_OtherGroup" xml:space="preserve">
+    <value>Sonstige</value>
+    <comment>Group the update creates for resources without group.</comment>
+  </data>
+  <data name="Upgrade_DefaultSchedule" xml:space="preserve">
+    <value>Standard</value>
+    <comment>Opening hours the update creates when none exist.</comment>
   </data>
   <data name="Nav_BookingFields" xml:space="preserve">
     <value>Buchungsfelder</value>

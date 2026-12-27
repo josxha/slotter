@@ -137,8 +137,6 @@
     "Id",
     "Label",
     "MaxLength",
-    "Name",
-    "NormalizedName",
     "Phase",
     "Type",
     "Url"
@@ -350,11 +348,30 @@
     "Provider",
     "Status"
   ],
+  "ResourceGroupRoleSchedules": [
+    "GroupId",
+    "RoleId",
+    "ScheduleId"
+  ],
+  "ResourceGroupRoles": [
+    "GroupId",
+    "RoleId"
+  ],
   "ResourceGroups": [
+    "BookableByAll",
+    "BufferAfterMinutes",
+    "BufferBeforeMinutes",
+    "CancellationDeadlineMinutes",
+    "DefaultScheduleId",
     "Description",
+    "EndRule",
     "Id",
+    "MinDurationMinutes",
     "Name",
     "NormalizedName",
+    "Price",
+    "PriceUnit",
+    "SlotMinutes",
     "Translations"
   ],
   "ResourceOptionAssignments": [
@@ -383,7 +400,6 @@
   ],
   "ResourceOptions": [
     "Description",
-    "DisplayName",
     "Id",
     "Name",
     "NormalizedName",
@@ -395,7 +411,6 @@
     "ScheduleId"
   ],
   "ResourceRoles": [
-    "Kind",
     "ResourceId",
     "RoleId"
   ],
@@ -413,6 +428,7 @@
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
+    "Overrides",
     "Price",
     "PriceUnit",
     "SlotMinutes",

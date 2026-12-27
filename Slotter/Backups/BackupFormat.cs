@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new InternalNamesUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -372,7 +372,36 @@ public sealed class RemoveEventTemplateResponsibleUpgrade : IBackupUpgrade
 }
 
 /// <summary>
-/// Version 12 adds the optional display name of options (none) and the unique name of booking fields. Fields are named like the database
+/// Version 12 moves booking settings to resource groups. Resources of version 11 are marked with
+/// <see cref="Slotter.Bookables.ResourceOverrides.Unmigrated"/>; <see cref="Slotter.Bookables.ResourceSettingsUpgrade"/> turns their values into
+/// group defaults and overrides after the restore. Groups keep no settings columns: a restored group that matches an existing one keeps
+/// its settings, a new one gets the database defaults and no default schedule, which marks it for the upgrade. Access rows lose their kind.
+/// </summary>
+public sealed class AddResourceGroupDefaultsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 11;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        var row = record.Row.DeepClone().AsObject();
+        switch (record.Table)
+        {
+            case "Resources":
+                row["Overrides"] = (int)Slotter.Bookables.ResourceOverrides.Unmigrated;
+                break;
+            case "ResourceRoles":
+                row.Remove("Kind");
+                break;
+            default:
+                return [record];
+        }
+
+        return [record with { Row = row }];
+    }
+}
+
+/// <summary>
+/// Version 13 adds the optional display name of options (none) and the unique name of booking fields. Fields are named like the database
 /// migration names them: rows come in id order, and a name already given in this backup gets " (2)", " (3)" …, so a backup taken before the
 /// update matches the migrated fields. One instance serves one read.
 /// </summary>
@@ -380,7 +409,7 @@ public sealed class InternalNamesUpgrade : IBackupUpgrade
 {
     private readonly HashSet<string> _names = [];
 
-    public int FromVersion => 11;
+    public int FromVersion => 12;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {

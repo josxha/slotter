@@ -23,6 +23,7 @@ public sealed class ResourceServiceTests : IDisposable
     private readonly OpeningHoursService _openingHours;
     private ApplicationUser _admin = null!;
     private int _lab;
+    private int _group;
 
     public ResourceServiceTests()
     {
@@ -44,6 +45,7 @@ public sealed class ResourceServiceTests : IDisposable
     {
         _admin = await _f.CreateUserAsync("admin");
         _lab = await CreateScheduleAsync("Lab");
+        _group = await TestGroups.IdAsync(_scope.ServiceProvider);
     }
 
     private async Task<int> CreateScheduleAsync(string name)
@@ -63,10 +65,10 @@ public sealed class ResourceServiceTests : IDisposable
 
     private Resource New(string name, params string[] accessRoles)
     {
-        var r = ResourceRulesTests.Valid(name);
+        var r = ResourceRulesTests.Valid(name, _group);
         r.DefaultScheduleId = _lab;
         r.BookableByAll = accessRoles.Length == 0;
-        r.Roles.AddRange(accessRoles.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }));
+        r.OwnAccessRoles.AddRange(accessRoles.Select(id => new ResourceRole { RoleId = id }));
         return r;
     }
 
@@ -95,15 +97,15 @@ public sealed class ResourceServiceTests : IDisposable
         var staff = await CreateRoleAsync("Staff");
         var staffHours = await CreateScheduleAsync("Staff hours");
         var groups = _scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
-        var cutting = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutting" })).Id!.Value;
-        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing" })).Id!.Value;
+        var cutting = (await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "Laser cutting" })).Id!.Value;
+        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "3D printing" })).Id!.Value;
         var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", Price = 2m });
         var finish = await CreateOptionAsync("Finish", new ResourceOptionValue { Name = "Engraving" });
 
         var r = New("Laser cutter", laser);
         r.GroupId = cutting;
         r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
         var id = await SaveAsync(r);
         var printer = New("Prusa MK4");
         printer.Price = 1m;
@@ -126,11 +128,11 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.Equal(staffHours, reloaded.RoleSchedules.Single().ScheduleId);
 
         var list = await _service.GetAllAsync();
-        Assert.Equal(["Prusa MK4", "Laser cutter", "Coffee machine"], list.Select(x => x.Name));
-        Assert.Equal([ "3D printing", "Laser cutting", null ], list.Select(x => x.Group));
+        Assert.Equal(["Prusa MK4", "Coffee machine", "Laser cutter"], list.Select(x => x.Name));
+        Assert.Equal(["3D printing", TestGroups.Name, "Laser cutting"], list.Select(x => x.Group));
         Assert.True(list[0].BookableByAll);
-        Assert.Equal(["Laser"], list[1].AccessRoles);
-        Assert.Equal("Lab", list[1].DefaultSchedule);
+        Assert.Equal(["Laser"], list[2].AccessRoles);
+        Assert.Equal("Lab", list[2].DefaultSchedule);
 
         var events = (await _f.EventsAsync()).Where(e => e.Category == EventCategory.Resources).Select(e => e.Type)
             .Where(t => t is EventTypes.Resources.Created or EventTypes.Resources.Changed).ToList();
@@ -150,7 +152,7 @@ public sealed class ResourceServiceTests : IDisposable
         r.Instances = 2;
         r.MinDurationMinutes = 60;
         r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
         var id = await SaveAsync(r);
 
         var copyId = await SaveAsync((await _service.GetAsync(id))!.CopyAsNew("Laser cutter 2"));
@@ -160,10 +162,10 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.NotEqual(id, copyId);
         Assert.Equal(("Laser cutter", "Laser cutter 2"), (original.Name, copy.Name));
         Assert.Equal((5m, 2, 60, _lab), (copy.Price, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
-        Assert.Equal([laser], copy.RoleIds(ResourceRoleKind.Access));
+        Assert.Equal([laser], copy.AccessRoleIds);
         Assert.Equal([(material, true)], copy.Options.Select(o => (o.OptionId, o.Required)));
         Assert.Equal([(staff, staffHours)], copy.RoleSchedules.Select(s => (s.RoleId, s.ScheduleId)));
-        Assert.Equal([laser], original.RoleIds(ResourceRoleKind.Access));
+        Assert.Equal([laser], original.AccessRoleIds);
         Assert.Single(original.Options);
     }
 
@@ -383,7 +385,7 @@ public sealed class ResourceServiceTests : IDisposable
         var early = new OpeningHoursSchedule { Name = "Early", ParentScheduleId = building }.Open(DayOfWeek.Monday, "12:00", "13:00");
         var earlyId = (await _openingHours.SaveAsync(Admin, early)).Id!.Value;
         var r = New("Printer");
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = earlyId });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = earlyId });
         var id = await SaveAsync(r);
         var sam = await _f.CreateUserAsync("sam");
         Assert.True((await _roles.AddMemberAsync(Admin, staff, sam.Id)).Succeeded);
@@ -401,14 +403,15 @@ public sealed class ResourceServiceTests : IDisposable
         var staff = await CreateRoleAsync("Staff");
         var staffHours = await CreateScheduleAsync("Staff hours");
         var r = New("Printer");
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
         await SaveAsync(r);
         await SaveAsync(New("Laser cutter"));
 
         var labResult = await _openingHours.DeleteAsync(Admin, _lab);
         var issue = labResult.Errors.Single();
         Assert.Equal(DeleteIssueCodes.ScheduleUsedByResource, issue.Code);
-        Assert.Equal("Laser cutter, Printer", issue.Args[1]);
+        // The test group uses the first schedule too.
+        Assert.Equal("General, Laser cutter, Printer", issue.Args[1]);
         Assert.Equal(DeleteIssueCodes.ScheduleUsedByResource, (await _openingHours.DeleteAsync(Admin, staffHours)).Errors.Single().Code);
     }
 
@@ -421,7 +424,7 @@ public sealed class ResourceServiceTests : IDisposable
         var resin = await CreateRoleAsync("Resin trained");
         var unused = await CreateRoleAsync("Unused");
         var r = New("Laser cutter", laser);
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = _lab });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = _lab });
         await SaveAsync(r);
         await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Resin", UsableByAll = false, Roles = [new() { RoleId = resin }] });
 

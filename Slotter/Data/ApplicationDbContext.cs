@@ -500,18 +500,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(r => r.NormalizedName).HasMaxLength(Resource.NameMaxLength).IsRequired();
             e.HasIndex(r => r.NormalizedName).IsUnique();
             e.Property(r => r.Description).HasMaxLength(Resource.DescriptionMaxLength);
-            e.Property(r => r.Price).HasPrecision(9, 2);
-            e.Property(r => r.PriceUnit).HasConversion<string>().HasMaxLength(16);
-            e.Property(r => r.EndRule).HasConversion<string>().HasMaxLength(32);
-            // Existing rows get the default through the migration; no model default, so null (no self-cancellation) is stored as null.
-            e.HasOne(r => r.DefaultSchedule)
-                .WithMany()
-                .HasForeignKey(r => r.DefaultScheduleId)
-                .OnDelete(DeleteBehavior.Restrict);
+            e.Property(r => r.Overrides).HasConversion<int>();
+            e.OwnsOne(r => r.Own, ConfigureBookingSettings);
+            e.Navigation(r => r.Own).IsRequired();
+            e.Property(r => r.OwnDefaultScheduleId).HasColumnName("DefaultScheduleId");
+            e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(r => r.OwnDefaultScheduleId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(r => r.Group).WithMany().HasForeignKey(r => r.GroupId).OnDelete(DeleteBehavior.Restrict);
+            // The settings that apply come from the group; every query needs it.
+            e.Navigation(r => r.Group).AutoInclude();
             e.HasMany(r => r.Options).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(r => r.Roles).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(r => r.RoleSchedules).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.OwnAccessRoles).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.OwnRoleSchedules).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(r => r.OwnAccessRoles).AutoInclude();
+            e.Navigation(r => r.OwnRoleSchedules).AutoInclude();
         });
 
         builder.Entity<ResourceGroup>(e =>
@@ -521,6 +522,30 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(g => g.NormalizedName).HasMaxLength(ResourceGroup.NameMaxLength).IsRequired();
             e.HasIndex(g => g.NormalizedName).IsUnique();
             e.Property(g => g.Description).HasMaxLength(ResourceGroup.DescriptionMaxLength);
+            e.OwnsOne(g => g.Defaults, ConfigureBookingSettings);
+            e.Navigation(g => g.Defaults).IsRequired();
+            e.HasOne(g => g.DefaultSchedule).WithMany().HasForeignKey(g => g.DefaultScheduleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(g => g.AccessRoles).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(g => g.RoleSchedules).WithOne().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(g => g.AccessRoles).AutoInclude();
+            e.Navigation(g => g.RoleSchedules).AutoInclude();
+        });
+
+        builder.Entity<ResourceGroupRole>(e =>
+        {
+            e.ToTable("ResourceGroupRoles");
+            e.HasKey(x => new { x.GroupId, x.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.RoleId);
+        });
+
+        builder.Entity<ResourceGroupRoleSchedule>(e =>
+        {
+            e.ToTable("ResourceGroupRoleSchedules");
+            e.HasKey(x => new { x.GroupId, x.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.RoleId);
         });
 
         builder.Entity<ResourceOption>(e =>
@@ -568,8 +593,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<ResourceRole>(e =>
         {
             e.ToTable("ResourceRoles");
-            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
-            e.HasKey(x => new { x.ResourceId, x.RoleId, x.Kind });
+            e.HasKey(x => new { x.ResourceId, x.RoleId });
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.RoleId);
         });
@@ -582,6 +606,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.RoleId);
         });
+    }
+
+    /// <summary>Booking settings in the owner's table, one column per value without prefix.</summary>
+    private static void ConfigureBookingSettings<TOwner>(OwnedNavigationBuilder<TOwner, BookingSettings> s) where TOwner : class
+    {
+        s.Property(x => x.Price).HasColumnName("Price").HasPrecision(9, 2);
+        s.Property(x => x.PriceUnit).HasColumnName("PriceUnit").HasConversion<string>().HasMaxLength(16);
+        s.Property(x => x.SlotMinutes).HasColumnName("SlotMinutes");
+        s.Property(x => x.MinDurationMinutes).HasColumnName("MinDurationMinutes");
+        s.Property(x => x.EndRule).HasColumnName("EndRule").HasConversion<string>().HasMaxLength(32);
+        s.Property(x => x.CancellationDeadlineMinutes).HasColumnName("CancellationDeadlineMinutes");
+        s.Property(x => x.BufferBeforeMinutes).HasColumnName("BufferBeforeMinutes");
+        s.Property(x => x.BufferAfterMinutes).HasColumnName("BufferAfterMinutes");
+        s.Property(x => x.BookableByAll).HasColumnName("BookableByAll");
     }
 
     private static void ConfigureUserAttributes(ModelBuilder builder)

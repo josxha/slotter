@@ -309,6 +309,23 @@ public sealed class BackupFormatTests
         Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
     }
 
+    [Fact]
+    public void Version_11_resources_are_marked_for_the_settings_upgrade_and_groups_keep_no_settings()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddResourceGroupDefaultsUpgrade);
+        var role = new BackupRecord("ResourceRoles", new JsonObject { ["ResourceId"] = 1, ["RoleId"] = "laser", ["Kind"] = "Access" });
+        var user = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+        var group = new BackupRecord("ResourceGroups", new JsonObject { ["Name"] = "Lasers" });
+
+        Assert.Equal(11, upgrade.FromVersion);
+        var resource = Assert.Single(upgrade.Upgrade(new BackupRecord("Resources", new JsonObject { ["Price"] = 5 })));
+        Assert.Equal(-1, resource.Row["Overrides"]!.GetValue<int>());
+        Assert.False(Assert.Single(upgrade.Upgrade(role)).Row.ContainsKey("Kind"));
+        // A matching group keeps its settings on restore; a new one is upgraded after the restore.
+        Assert.Same(group, Assert.Single(upgrade.Upgrade(group)));
+        Assert.Same(user, Assert.Single(upgrade.Upgrade(user)));
+    }
+
     /// <summary>Version 10 templates lose their responsible user; other rows pass unchanged.</summary>
     [Fact]
     public void Version_10_templates_lose_responsible_user()
@@ -331,16 +348,16 @@ public sealed class BackupFormatTests
         Assert.Equal(Enumerable.Range(1, BackupFormat.CurrentVersion - 1), BackupFormat.Upgrades.Select(u => u.FromVersion).Order());
     }
 
-    /// <summary>Version 11 options get no display name; fields are named by their label, numbered like the migration within one read.</summary>
+    /// <summary>Version 12 options get no display name; fields are named by their label, numbered like the migration within one read.</summary>
     [Fact]
-    public void Version_11_fields_are_named_like_the_migration_and_options_get_no_display_name()
+    public void Version_12_fields_are_named_like_the_migration_and_options_get_no_display_name()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is InternalNamesUpgrade);
         var option = new BackupRecord("ResourceOptions", new JsonObject { ["Id"] = 3, ["Name"] = "Material" });
         var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
         BackupRecord Field(int id, string label) => new("BookingFields", new JsonObject { ["Id"] = id, ["Label"] = label });
 
-        Assert.Equal(11, upgrade.FromVersion);
+        Assert.Equal(12, upgrade.FromVersion);
         Assert.Equal("""{"Id":3,"Name":"Material","DisplayName":null}""", Assert.Single(upgrade.Upgrade(option)).Row.ToJsonString());
         var names = new[] { Field(7, " Paid by "), Field(8, "paid by"), Field(9, "Paid by (2)") }
             .Select(f => Assert.Single(upgrade.Upgrade(f)).Row)

@@ -34,7 +34,7 @@ public sealed partial class BookingUiSteps
             configure: r =>
             {
                 r.EndRule = EndRule.WithinOpeningHours;
-                r.RoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = scheduleId }];
+                r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = driver.RoleId(role), ScheduleId = scheduleId }];
             });
         _resource = resource;
     }
