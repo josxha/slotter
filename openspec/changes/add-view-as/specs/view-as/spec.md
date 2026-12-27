@@ -66,19 +66,27 @@ A view SHALL be started only if the viewer holds every permission of each select
 - **WHEN** "staff" starts a view as administrator "anna"
 - **THEN** the view is rejected
 
-### Requirement: Read-only view
-While a view is active, every change SHALL be rejected with the message that changes are not possible while viewing as someone else, and no email SHALL be sent because of the view. Ending the view, signing out and choosing the UI language for the current session SHALL stay possible; the language SHALL NOT be stored for the viewed account.
+### Requirement: Actions in a view
+While a view is active, actions SHALL be allowed and checked with the permissions and access of the view, as for the viewed user or a user who holds exactly the selected roles. In a view as user, changes SHALL be made in the viewed user's name, for example their own bookings, and emails SHALL be sent as if that user had acted.
 
-#### Scenario: Booking rejected
+#### Scenario: Book in a view as user
 - **GIVEN** an administrator views Slotter as "anna", who may book "Laser cutter"
 - **WHEN** the administrator books "Laser cutter" for tomorrow
-- **THEN** the booking is rejected with the message that changes are not possible while viewing as someone else
-- **AND** "anna" has no new booking
+- **THEN** "anna" has a booking of "Laser cutter" tomorrow
 
-#### Scenario: Management action rejected
-- **GIVEN** an administrator views Slotter as role "Staff", which holds "Manage opening hours"
-- **WHEN** the administrator saves changed opening hours
-- **THEN** the change is rejected and the opening hours stay unchanged
+#### Scenario: Action beyond the view rejected
+- **GIVEN** role "Staff" holds "Manage opening hours" but not "Manage roles"
+- **AND** an administrator views Slotter as role "Staff"
+- **WHEN** the administrator opens `/roles`
+- **THEN** the access denied page is shown
+
+### Requirement: Viewer named in events
+Every event recorded while a view is active SHALL name the viewer in its details, in addition to the actor. In a view as user the actor SHALL be the viewed user.
+
+#### Scenario: Booking in a view as user recorded
+- **GIVEN** an administrator "admin" views Slotter as "anna"
+- **WHEN** the administrator books "Laser cutter" for tomorrow
+- **THEN** the event of the booking has actor "anna" and names viewer "admin" in the details
 
 ### Requirement: Account pages hidden in a view
 While a view is active, the account pages (profile, email, password, sign-in methods, two-factor authentication, calendar subscription, personal data, delete account) SHALL NOT be shown; they SHALL show the hint that they are not available while viewing as someone else. Calendar subscription links of the viewed user SHALL NOT be shown anywhere.

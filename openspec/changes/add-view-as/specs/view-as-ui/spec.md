@@ -32,12 +32,13 @@ The user form SHALL offer "View as this user" to users with "View as users" for 
 - **THEN** the home page is shown in the view as "anna"
 
 ### Requirement: View banner
-While a view is active, every page SHALL show a banner with "Viewing as" and the viewed user's name or the selected role names, the hint that changes are not possible, and "End view". "End view" SHALL return to the page that was open with the viewer's own permissions. The user menu SHALL show the viewer's name.
+While a view is active, every page SHALL show at its top a banner that stays visible while scrolling and is clearly distinct from status messages. It SHALL show "Viewing as" with the viewed user's name or the selected role names, the time left until the view ends, and "End view". "End view" SHALL return to the open page with the viewer's own permissions. The user menu SHALL show "Viewing as" and the viewed name too.
 
 #### Scenario: Banner in a view as user
 - **GIVEN** an administrator views Slotter as Anna Smith
 - **WHEN** the administrator opens `/bookings`
 - **THEN** the banner shows "Viewing as Anna Smith" and "End view"
+- **AND** the user menu shows "Viewing as Anna Smith"
 
 #### Scenario: End the view
 - **GIVEN** an administrator views Slotter as role "Student assistant" on `/calendar`

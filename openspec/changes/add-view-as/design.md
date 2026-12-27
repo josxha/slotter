@@ -8,11 +8,10 @@ Services and pages identify the acting user by the `NameIdentifier` claim and re
 
 **Goals:**
 - One mechanism for both kinds of view; no code path in services needs to know about views except role resolution.
-- A view can never do more than the viewer: no extra permission, no write, no access to credentials of the viewed user.
+- A view can never do more than the viewer: no extra permission, no access to credentials of the viewed user.
 - Fail closed: if the view cannot be validated, it ends.
 
 **Non-Goals:**
-- Acting on behalf of a user (changes in their name). "Book for others" covers that and keeps the real actor.
 - Notifying the viewed user.
 - Views for API clients or calendar feeds.
 
@@ -45,17 +44,15 @@ A scoped `CurrentView` (from `HttpContext` or the circuit's `AuthenticationState
 
 Alternative: give the view principal a synthetic user id. Rejected: bookings, registrations and the user menu would have no owner.
 
-### Read-only enforced in the data layer
+### Actions allowed, viewer recorded
 
-A `ViewReadOnlyInterceptor` (save changes and non-query commands) throws `ViewReadOnlyException` when `CurrentView` is active, unless the context is flagged for bookkeeping (event recording, account activity of the viewer). Pages handle it like other rejected actions: the shared status message shows the read-only text. UI elements stay visible so the viewer sees the page as the viewed roles or user would.
+Actions run with the view's identity and roles; services need no change. `EventRecorder` adds the viewer (id and name, from `CurrentView`) to the details of every event recorded in a view, under a fixed key that the deleted-account name replacement covers. Emails go out as for the viewed user.
 
-Alternative: check in every service. Rejected: easy to miss one; the interceptor fails closed for code added later. Service checks would duplicate it.
-
-Emails are sent only after successful changes, so none is sent. The language selection stores the preference only outside a view.
+Alternative: read-only views, enforced by an interceptor that rejects writes. Rejected (decided with the maintainer): more code (interceptor, bookkeeping exemptions, error handling on every page) for little gain, since a view never exceeds the viewer's own permissions and viewing as users is meant for administrators.
 
 ### Account pages blocked
 
-`AccountPageGateMiddleware` (already gates account pages) returns the "not available in a view" page for `/account/manage/**` and the calendar feed link while a view is active. Personal data download and authenticator setup would otherwise show secrets of the viewed user.
+`AccountPageGateMiddleware` (already gates account pages) returns the "not available in a view" page for `/account/manage/**` and the calendar feed link while a view is active. Email and password changes, two-factor setup, personal data download and the feed link would otherwise allow a takeover of the viewed account or show its secrets.
 
 ### Account activity
 
@@ -68,11 +65,11 @@ Emails are sent only after successful changes, so none is sent. The language sel
 ## Risks / Trade-offs
 
 - [A service checks `UserRoles` of the current user directly and misses the view] → grep for `UserRoles` and `AdministratorId`; tests per affected service in a view as roles.
-- [A write path bypasses the interceptor (raw SQL, separate connection)] → there is no raw SQL outside migrations and backups; backup restore needs "Restore backups", which no view grants beyond the viewer, and is blocked by the interceptor too.
+- [Changes in the viewed user's name are mistaken for their own] → every event in a view names the viewer; "view started/ended" events bracket them.
 - [Stolen cookie in a view] → same exposure as the viewer's own cookie; the view expires after an hour and validates the viewer's stamp.
 - [Personal data shown to staff] → permission split, eligibility rule, event log entry; listed in the privacy data inventory.
-- [Viewer believes a change was saved] → read-only message on every rejected change, banner on every page.
+- [Viewer forgets the view is active] → banner on every page that stays visible, view shown in the user menu, fixed 1 h expiry.
 
 ## Migration Plan
 
-No schema change. The new permissions are not granted to existing roles except `Administrator`, which holds every permission. Decision log entry for "views in the authentication cookie, read-only in the data layer".
+No schema change. The new permissions are not granted to existing roles except `Administrator`, which holds every permission. Decision log entry for "views in the authentication cookie, viewer recorded in events".
