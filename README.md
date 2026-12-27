@@ -18,8 +18,8 @@ Documentation: https://josxha.github.io/slotter/
 - Roles with fine-grained permissions; the first account becomes administrator.
 - User management: create accounts with a password or an email invitation, deactivate and delete accounts. Users can only pass on permissions they hold.
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
-- Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups and reusable options such as materials.
-- Bookings of one resource in steps (a resource or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per resource, changes by staff, list of all bookings and change history per booking.
+- Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups that set these once for their resources, which can override them; reusable options such as materials.
+- Bookings of one resource in steps (a resource or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per group or resource, changes by staff, list of all bookings and change history per booking.
 - Booking fields defined once and assigned to resources or groups, asked when booking or as feedback after the booking (e.g. a checklist of returned parts); staff complete bookings.
 - Booking calendar: one day of all resources with bookings, blocks and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
 - Blocks: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.

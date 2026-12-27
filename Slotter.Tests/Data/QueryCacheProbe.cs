@@ -35,7 +35,8 @@ public sealed class QueryCacheProbe
     /// <summary>Fails if any stored query result read a table outside <see cref="QueryCache.CachedTypes"/>.</summary>
     public void AssertOnlyCatalogCached(IModel model)
     {
-        var cached = QueryCache.CachedTypes.Select(t => model.FindEntityType(t)!.GetTableName()!).ToHashSet();
+        // Owned types (booking settings) have one entity type per owner; all of them map to cached tables.
+        var cached = model.GetEntityTypes().Where(e => QueryCache.CachedTypes.Contains(e.ClrType)).Select(e => e.GetTableName()).OfType<string>().ToHashSet();
         var others = model.GetEntityTypes().Select(t => t.GetTableName()).OfType<string>().Where(t => !cached.Contains(t)).Distinct().ToList();
         var leaked = Stored.FirstOrDefault(sql => others.Any(t => sql.Contains($"\"{t}\"", StringComparison.Ordinal)));
         Assert.True(leaked is null, $"Query outside the catalog was cached: {leaked}");

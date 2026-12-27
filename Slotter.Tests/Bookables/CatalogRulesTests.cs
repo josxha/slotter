@@ -8,16 +8,16 @@ public class CatalogRulesTests
     [Fact]
     public void Group_is_normalized_and_validated()
     {
-        var g = new ResourceGroup { Name = "  3D printing ", Description = " " };
+        var g = new ResourceGroup { Name = "  3D printing ", Description = " ", DefaultScheduleId = 1 };
         Assert.Empty(ResourceGroupRules.NormalizeAndValidate(g));
         Assert.Equal("3D printing", g.Name);
         Assert.Equal("3D PRINTING", g.NormalizedName);
         Assert.Null(g.Description);
 
-        var bad = new ResourceGroup { Name = new string('x', ResourceGroup.NameMaxLength + 1), Description = new string('y', ResourceGroup.DescriptionMaxLength + 1) };
+        var bad = new ResourceGroup { Name = new string('x', ResourceGroup.NameMaxLength + 1), Description = new string('y', ResourceGroup.DescriptionMaxLength + 1), DefaultScheduleId = 1 };
         Assert.Equal([ResourceIssueCodes.NameTooLong, ResourceIssueCodes.DescriptionTooLong],
             ResourceGroupRules.NormalizeAndValidate(bad).Select(i => i.Code));
-        Assert.Equal([ResourceIssueCodes.NameRequired], ResourceGroupRules.NormalizeAndValidate(new ResourceGroup { Name = " " }).Select(i => i.Code));
+        Assert.Equal([ResourceIssueCodes.NameRequired], ResourceGroupRules.NormalizeAndValidate(new ResourceGroup { Name = " ", DefaultScheduleId = 1 }).Select(i => i.Code));
     }
 
     private static ResourceOption Material(params ResourceOptionValue[] values) => new() { Name = " Material ", Values = values.ToList() };

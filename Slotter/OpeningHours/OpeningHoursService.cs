@@ -219,13 +219,21 @@ public sealed class OpeningHoursService(
         events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.OpeningHours, type, EventActor.From(actor),
             new EventSubject(SubjectTypes.OpeningHoursSchedule, schedule.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), schedule.Name)));
 
-    /// <summary>Names of resources that use the schedule as default or role schedule.</summary>
-    private static async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, int scheduleId, CancellationToken ct) =>
-        await db.Resources
-            .Where(r => r.DefaultScheduleId == scheduleId || r.RoleSchedules.Any(rs => rs.ScheduleId == scheduleId))
+    /// <summary>Names of resource groups, then resources, that use the schedule as default or role schedule.</summary>
+    private static async Task<List<string>> ResourcesUsingAsync(ApplicationDbContext db, int scheduleId, CancellationToken ct)
+    {
+        var groups = await db.ResourceGroups
+            .Where(g => g.DefaultScheduleId == scheduleId || g.RoleSchedules.Any(rs => rs.ScheduleId == scheduleId))
+            .OrderBy(g => g.Name)
+            .Select(g => g.Name)
+            .ToListAsync(ct);
+        var resources = await db.Resources
+            .Where(r => r.OwnDefaultScheduleId == scheduleId || r.OwnRoleSchedules.Any(rs => rs.ScheduleId == scheduleId))
             .OrderBy(r => r.Name)
             .Select(r => r.Name)
             .ToListAsync(ct);
+        return [.. groups, .. resources];
+    }
 
     private static async Task<OpeningHoursSchedule?> LoadOneAsync(ApplicationDbContext db, int id, CancellationToken ct)
     {

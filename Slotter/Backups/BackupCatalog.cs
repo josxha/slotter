@@ -46,7 +46,7 @@ public static class BackupCatalog
         [BackupSection.Resources] =
         [
             new("OpeningHoursSchedules"), new("OpeningHoursWeeklyWindows"), new("OpeningHoursExceptions"), new("OpeningHoursExceptionWindows"),
-            new("ResourceGroups"), new("ResourceOptions"), new("ResourceOptionValues"), new("ResourceOptionValueRoles"),
+            new("ResourceGroups"), new("ResourceGroupRoles"), new("ResourceGroupRoleSchedules"), new("ResourceOptions"), new("ResourceOptionValues"), new("ResourceOptionValueRoles"),
             new("Resources"), new("ResourceRoles"), new("ResourceRoleSchedules"), new("ResourceOptionAssignments"), new("BookingFields"),
             new("BookingFieldAssignments"),
         ],

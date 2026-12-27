@@ -26,9 +26,11 @@ public sealed class CatalogSteps(SlotterDriver driver, ServiceSteps service)
         return driver.Principal(Assistant);
     }
 
+    /// <summary>A resource in group <see cref="SlotterDriver.DefaultGroup"/> that sets price, slot length, opening hours and access itself.</summary>
     public async Task<Resource> NewResourceAsync(string name) => new()
     {
         Name = name,
+        GroupId = await driver.GroupAsync(),
         Price = 5m,
         Instances = 1,
         SlotMinutes = 30,

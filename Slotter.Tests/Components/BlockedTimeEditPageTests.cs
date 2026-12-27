@@ -116,7 +116,7 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     [Fact]
     public async Task Group_selects_its_resources_and_instances_can_be_limited()
     {
-        var group = await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "Lasers" }));
+        var group = await SaveGroupAsync(new ResourceGroup { Name = "Lasers" });
         var second = await ResourceAsync("Second laser", r => { r.GroupId = group.Id; r.Instances = 2; });
         var page = Render();
 

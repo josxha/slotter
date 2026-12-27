@@ -176,7 +176,7 @@ The system SHALL decide whether a time interval (start inclusive, end exclusive,
 - **THEN** the result is "inside opening hours"
 
 ### Requirement: Delete only unused schedules
-The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent and no resource uses it as default or role schedule. Otherwise deletion SHALL be rejected and the dependent schedules and resources named.
+The system SHALL delete a schedule together with its windows and exceptions only if no other schedule uses it as parent and no resource group or resource override uses it as default or role schedule. Otherwise deletion SHALL be rejected and the dependent schedules, groups and resources named.
 
 #### Scenario: Delete unused schedule
 - **GIVEN** "Lab" is not the parent of any schedule and no resource uses it
@@ -192,6 +192,11 @@ The system SHALL delete a schedule together with its windows and exceptions only
 - **GIVEN** "Laser cutter" uses "Lab" as default schedule
 - **WHEN** a user deletes "Lab"
 - **THEN** the deletion is rejected with the message that "Laser cutter" uses "Lab"
+
+#### Scenario: Delete schedule used by a group rejected
+- **GIVEN** group "3D printing" uses "Lab" as default schedule
+- **WHEN** a user deletes "Lab"
+- **THEN** the deletion is rejected with the message that "3D printing" uses "Lab"
 
 ### Requirement: Exceptions on the same date
 Two exceptions of the same schedule SHALL cover a common date only if both define own windows and no window of one overlaps a window of the other. On such dates their windows SHALL add up and their reasons SHALL be returned comma-separated. A save that violates this SHALL be rejected with a message naming the conflicting exception.

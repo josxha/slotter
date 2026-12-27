@@ -112,7 +112,9 @@ public sealed class RestoreEngine
         }).ToList();
 
     /// <summary>Writes the plan with the given strategies. Run inside the caller's transaction; throws <see cref="RestoreRecordException"/>.</summary>
-    public async Task<IReadOnlyDictionary<BackupSection, int>> ApplyAsync(IReadOnlyDictionary<BackupSection, SectionStrategy> strategies, CancellationToken ct)
+    /// <param name="contentLanguage">Language of names the upgrade of older backups creates (<c>App:ContentLanguage</c>).</param>
+    public async Task<IReadOnlyDictionary<BackupSection, int>> ApplyAsync(IReadOnlyDictionary<BackupSection, SectionStrategy> strategies,
+        string contentLanguage, CancellationToken ct)
     {
         SectionStrategy Strategy(BackupSection s) => s == BackupSection.EventLog ? new SectionStrategy() : strategies.GetValueOrDefault(s) ?? new SectionStrategy();
         var counts = _sections.ToDictionary(s => s, _ => 0);
@@ -175,6 +177,8 @@ public sealed class RestoreEngine
             }
         }
 
+        // Resources and groups of backups older than format 10 get group defaults and overrides.
+        await Bookables.ResourceSettingsUpgrade.RunAsync(_db, contentLanguage, ct);
         return counts;
     }
 

@@ -43,6 +43,7 @@ access-control: Scheme differs behind a proxy
 access-control: Second account
 access-control: Union of permissions
 access-control: Visitor not signed in
+access-control: Role used by a group
 account-emails: Account without password
 account-emails: Confirmation link works
 account-emails: Confirmation request right after registration
@@ -888,6 +889,9 @@ opening-hours: Two open exceptions on one date
 opening-hours: Weekday without windows is closed
 opening-hours: Window split by parent
 opening-hours: Window until midnight
+opening-hours: Delete schedule used by a group rejected
+projects-ui: Edit without manage permission
+projects-ui: German project page
 projects: Budget changed
 projects: Budget exceeded
 projects: Cancelled booking releases its charge
@@ -918,8 +922,6 @@ projects: Reserved by a waiting-list entry
 projects: Responsible user without access to the project
 projects: Stranger
 projects: Waiting in vain
-projects-ui: Edit without manage permission
-projects-ui: German project page
 resource-groups: Assign a group
 resource-groups: Create a group
 resource-groups: Delete unused group
@@ -928,6 +930,12 @@ resource-groups: Group in use
 resource-groups: List groups
 resource-groups: Log creation
 resource-groups: No group
+resource-groups: Defaults of a new group
+resource-groups: Invalid slot length in a group
+resource-groups: Group restricted without role
+resource-groups: Group without schedule
+resource-groups: Same role twice in a group
+resource-groups: Default that breaks a resource
 resource-management-ui: Add a field to a resource
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
@@ -970,6 +978,11 @@ resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resource-management-ui: New group
+resource-management-ui: New resource shows group values
+resource-management-ui: Override the opening hours in the form
+resource-management-ui: Turn an override off in the form
+resource-management-ui: Set the opening hours of a group
 resource-options: Booking rules in the list
 resource-options: Create an option
 resource-options: Day price in the option list
@@ -1052,6 +1065,14 @@ resources: Value adds in another unit
 resources: Value replaces with another unit
 resources: Value slot length not a multiple of the resource slot length
 resources: Without book for others
+resources: Price from the group
+resources: Group change applies
+resources: Access from the group
+resources: Override the access
+resources: Override the opening hours
+resources: Deadline change applies
+resources: Slot length change applies
+resources: Override turned off
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal

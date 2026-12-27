@@ -442,6 +442,13 @@ Format:
 - Decision: Booking fields are stand-alone records. Groups and resources assign them through a table with position and "required", like options. The booking rules work on copies of the assigned fields that carry "required". The migration merges fields that are identical in label, type, length, choices, link, phase and answering side, and moves stored answers to the kept field. The backup upgrade from format 9 splits fields without merging. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-shared-booking-fields/design.md).
 - Consequences: Changing a field changes it for every group and resource. A field cannot be deleted while assigned. Statistic links that named a merged field id lose that breakdown.
 
+## 062 – Resource groups hold booking defaults, resources override them
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Booking settings (price, slot length, buffers, cancellation deadline, opening hours, access) were set on each resource, so resources of one group had to be kept in step by hand (issue #199).
+- Decision: Every resource belongs to a group. Group and resource store the settings in the same owned type `BookingSettings`; `Resource.Overrides` flags which settings the resource sets itself. Unmapped properties on `Resource` read the group's value unless the flag is set, so services and rules read resolved values without a separate resolver. Group, own access roles and own role schedules load through auto-includes; queries are split to keep these joins small. Existing data is converted in C# after the migration and after a restore: ungrouped resources go to a group "Other", each group gets the most common values of its resources, others become overrides. Backup format 12. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-resource-group-defaults/design.md).
+- Consequences: A resource cannot exist without a group. `ExecuteUpdate`, LINQ filters and projections must use the stored columns (`Own`, `Overrides`) or load the entity; reading a setting from a group that is not loaded throws. Split queries apply to every query; they can read rows from different moments outside a transaction. Changing a group changes all its resources that do not override the setting. The upgrade code runs against the current model and must keep working while format 9 backups can be restored.
+
 ## 063 – Project charges as columns, balance computed on read
 - Date: 2026-12-27
 - Status: Accepted

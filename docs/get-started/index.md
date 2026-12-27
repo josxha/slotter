@@ -51,6 +51,10 @@ If the start fails before migrating, the log names the reason and nothing was ch
     UPDATE "AspNetUsers" SET "Email" = NULL, "NormalizedEmail" = NULL WHERE "UserName" = 'jdoe';
     ```
 
+Some updates convert existing data after migrating:
+
+- Booking settings per group: resources without a group move into a new group "Other" (named in the content language). Each group takes the most common settings of its resources as its defaults; a resource that differs keeps its value as an override. Check the groups under Resources → Resource groups after the update.
+
 ## Logs
 
 - Business events (sign-ins, changes, delivery failures, errors) are in the [event log](../features/event-log.md).

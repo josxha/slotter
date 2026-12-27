@@ -364,7 +364,8 @@ public sealed class ProjectServiceTests : BookingTestBase
 
         await using (var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
         {
-            await db.Resources.Where(r => r.Id == laser).ExecuteUpdateAsync(u => u.SetProperty(r => r.Price, 0m));
+            (await db.Resources.SingleAsync(r => r.Id == laser)).Price = 0m;
+            await db.SaveChangesAsync();
         }
 
         var summary = (await _events.GetAsync(Admin, ev))!;

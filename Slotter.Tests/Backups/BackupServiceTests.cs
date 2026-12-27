@@ -179,8 +179,8 @@ public sealed class BackupServiceTests : BookingTestBase
         await InitAsync();
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
         Slotter.Bookings.BookingField PaidBy() => new() { Label = "Paid by", Type = Slotter.Bookings.BookingAttributeType.Select, Choices = ["Team", "Invoice"] };
-        var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
-        var wood = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
+        var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", DefaultScheduleId = Lab, FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
+        var wood = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", DefaultScheduleId = Lab, FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
         var backup = await CreateAsync(BackupSection.Resources);
         // Format 9: owner, position and "required" are columns of the field; there is no assignment table.
         var assignments = new Dictionary<int, JsonObject>();
@@ -302,6 +302,65 @@ public sealed class BackupServiceTests : BookingTestBase
         {
             Assert.Equal(2, (await db.Resources.SingleAsync(r => r.Id == laser)).Instances);
         }
+    }
+
+    [Fact]
+    public async Task Merge_restore_of_a_version_9_backup_keeps_the_settings_of_an_existing_group()
+    {
+        await InitAsync();
+        var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        var saved = await groups.SaveAsync(Admin, new ResourceGroup { Name = "Lasers", DefaultScheduleId = Lab, Defaults = { Price = 5m, BookableByAll = true } });
+        var group = saved.Id!.Value;
+        var cutter = (await Resources.SaveAsync(Admin, new Resource { Name = "Laser cutter", GroupId = group })).Id!.Value;
+        var engraver = (await Resources.SaveAsync(Admin, new Resource { Name = "Engraver", GroupId = group, Price = 9m })).Id!.Value;
+        var backup = await CreateAsync(BackupSection.Resources);
+        // Format 9: groups without settings (a changed description makes the group conflict), resources with all values of their own.
+        await RewriteAsync(backup, node =>
+        {
+            var row = node["row"]!.AsObject();
+            switch (node["table"]!.GetValue<string>())
+            {
+                case "ResourceGroups":
+                    foreach (var column in new[] { "Price", "PriceUnit", "SlotMinutes", "MinDurationMinutes", "EndRule", "CancellationDeadlineMinutes",
+                                 "BufferBeforeMinutes", "BufferAfterMinutes", "BookableByAll", "DefaultScheduleId" })
+                    {
+                        row.Remove(column);
+                    }
+
+                    row["Description"] = "From the backup";
+                    break;
+                case "Resources":
+                    row.Remove("Overrides");
+                    row["Price"] = row["Name"]!.GetValue<string>() == "Engraver" ? 9m : 5m;
+                    row["DefaultScheduleId"] = Lab;
+                    row["BookableByAll"] = true;
+                    row["CancellationDeadlineMinutes"] = 1440;
+                    break;
+                case "ResourceRoles":
+                    row["Kind"] = "Access";
+                    break;
+            }
+
+            return node["table"]!.GetValue<string>() is not ("ResourceGroupRoles" or "ResourceGroupRoleSchedules");
+        }, manifest =>
+        {
+            var node = JsonNode.Parse(manifest)!;
+            node["formatVersion"] = 9;
+            return node.ToJsonString();
+        });
+        await using (var db = await DbAsync())
+        {
+            await db.Resources.Where(r => r.Id == engraver).ExecuteUpdateAsync(s => s.SetProperty(r => r.Instances, 2));
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Resources], preferBackup: true));
+
+        var restored = (await groups.GetAsync(group))!;
+        Assert.Equal(("From the backup", 5m, (int?)Lab, true), (restored.Description, restored.Defaults.Price, restored.DefaultScheduleId, restored.Defaults.BookableByAll));
+        var inheriting = (await Resources.GetAsync(cutter))!;
+        Assert.Equal((5m, ResourceOverrides.None), (inheriting.Price, inheriting.Overrides));
+        var overriding = (await Resources.GetAsync(engraver))!;
+        Assert.Equal((9m, 1, ResourceOverrides.Price), (overriding.Price, overriding.Instances, overriding.Overrides));
     }
 
     [Fact]

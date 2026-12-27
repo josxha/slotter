@@ -18,6 +18,7 @@ public sealed class FormLanguageTests : PageTestContext
     {
         await base.InitializeAsync();
         await SignInAsync("admin", [.. Permissions.All]);
+        await LabAsync();
     }
 
     private static Dictionary<string, ContentTranslation> German(string? name, string? description = null) =>
@@ -25,8 +26,7 @@ public sealed class FormLanguageTests : PageTestContext
 
     private async Task<int> GroupAsync(string name, Dictionary<string, ContentTranslation>? translations = null, string? description = null)
     {
-        var result = await WithAsync<ResourceGroupService, ResourceResult>(s =>
-            s.SaveAsync(User, new ResourceGroup { Name = name, Description = description, Translations = translations ?? [] }));
+        var result = await SaveGroupAsync(new ResourceGroup { Name = name, Description = description, Translations = translations ?? [] });
         Assert.True(result.Succeeded);
         return result.Id!.Value;
     }

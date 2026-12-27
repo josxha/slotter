@@ -1,3 +1,4 @@
+using Slotter.Tests.Bookables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
@@ -21,7 +22,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         _calendar.GetDayAsync(P(user), date, groups);
 
     private async Task<int> GroupAsync(string name) =>
-        (await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(Admin, new ResourceGroup { Name = name })).Id!.Value;
+        (await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = name })).Id!.Value;
 
     [Fact]
     public async Task Rows_sorted_by_group_then_name_and_filtered_by_group()
@@ -37,9 +38,10 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var all = await DayAsync(Jdoe, Monday);
         var laser = await DayAsync(Jdoe, Monday, laserGroup);
 
-        Assert.Equal(["Bambu X1", "Prusa MK4", "Laser cutter", "Zeta"], all.Resources.Select(r => r.Name));
+        // "Zeta" is in group "General".
+        Assert.Equal(["Bambu X1", "Prusa MK4", "Zeta", "Laser cutter"], all.Resources.Select(r => r.Name));
         Assert.Equal(["Laser cutter"], laser.Resources.Select(r => r.Name));
-        Assert.Equal(["3D printing", "Laser"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
+        Assert.Equal(["3D printing", TestGroups.Name, "Laser"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
     }
 
     [Fact]
@@ -141,7 +143,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var lab = (await openingHours.GetAsync(Lab))!;
         lab.Color = ScheduleColor.Green;
         Assert.True((await openingHours.SaveAsync(Admin, lab)).Succeeded);
-        await CreateResourceAsync("Laser cutter", r => r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = staffId }));
+        await CreateResourceAsync("Laser cutter", r => r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = staffId }));
         await CreateResourceAsync("Prusa MK4", r => r.DefaultScheduleId = staffId);
         var building = new OpeningHoursSchedule { Name = "Building" }.OpenWeekdays(DayOfWeek.Monday, DayOfWeek.Friday, "08:00", "20:00");
         var buildingId = (await openingHours.SaveAsync(Admin, building)).Id!.Value;
@@ -311,7 +313,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.BookableByAll = false;
-            r.Roles.Add(new ResourceRole { RoleId = laserRole, Kind = ResourceRoleKind.Access });
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = laserRole });
         });
         await BookAsync(Anna, At(Monday, "14:00"), At(Monday, "15:00"), printer);
 
@@ -333,7 +335,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         var saturday = new OpeningHoursSchedule { Name = "Saturday" }.OpenWeekdays(DayOfWeek.Saturday, DayOfWeek.Saturday, "10:00", "14:00");
         var saturdayId = (await hours.SaveAsync(Admin, saturday)).Id!.Value;
         await CreateResourceAsync("Laser cutter",
-            r => r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = saturdayId }));
+            r => r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = StaffRole, ScheduleId = saturdayId }));
 
         var week = await _calendar.GetWeekAsync(P(Jdoe), Monday.AddDays(2), DayOfWeek.Monday, []);
 
@@ -406,7 +408,7 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Empty(reported);
 
         // Committed in a transaction: reported once on commit, and the query cache no longer serves the old group list.
-        Assert.Empty(await _calendar.GetGroupsAsync());
+        Assert.Equal([TestGroups.Name], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
         await using (var db = await factory.CreateDbContextAsync())
         {
             await using var transaction = await db.Database.BeginTransactionAsync();

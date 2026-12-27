@@ -114,8 +114,10 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         }
 
         await using var db = await driver.DbAsync();
-        await db.Resources.Where(r => r.Id == driver.Resource(Laser))
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Price, perHour).SetProperty(r => r.PriceUnit, Slotter.Bookables.PriceUnit.Hour));
+        var laser = await db.Resources.SingleAsync(r => r.Id == driver.Resource(Laser));
+        laser.Price = perHour;
+        laser.PriceUnit = Slotter.Bookables.PriceUnit.Hour;
+        await db.SaveChangesAsync();
     }
 
     /// <summary>The next free hour from 12:00 today; on later days once 18:00 is reached.</summary>

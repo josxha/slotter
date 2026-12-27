@@ -22,6 +22,7 @@ public sealed partial class BackupService(
     PermissionStore permissions,
     IEventRecorder events,
     IOptions<BackupOptions> options,
+    IOptions<Configuration.AppOptions> app,
     IHostEnvironment environment,
     LocalClock clock,
     IOptionsMonitor<EventLogOptions> eventLogOptions,
@@ -387,7 +388,7 @@ public sealed partial class BackupService(
                 await using var file = File.OpenRead(path);
                 var engine = await RestoreEngine.PlanAsync(db, modelProvider.Model, manifest, BackupFormat.ReadAsync(file, selected, ct), selected,
                     EventLogCutoff, ct);
-                counts = await engine.ApplyAsync(request.Strategies, ct);
+                counts = await engine.ApplyAsync(request.Strategies, app.Value.ContentLanguage, ct);
                 await engine.SaveOriginsAsync(ct);
                 if (await LockoutAsync(db, actorId, ct) is { } lockout)
                 {

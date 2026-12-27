@@ -41,7 +41,7 @@ public sealed class QueryCacheTests : IDisposable
 
     private async Task<int> CreateResourceAsync(string name, params int[] optionIds)
     {
-        var r = ResourceRulesTests.Valid(name);
+        var r = ResourceRulesTests.Valid(name, await TestGroups.IdAsync(_scope.ServiceProvider));
         r.DefaultScheduleId = _lab;
         r.Options.AddRange(optionIds.Select(id => new ResourceOptionAssignment { OptionId = id }));
         var result = await Get<ResourceService>().SaveAsync(Admin, r);
@@ -65,7 +65,8 @@ public sealed class QueryCacheTests : IDisposable
         // Closed under foreign keys: no cached table can reference an account or a user-owned row, whatever the column is called.
         using var scope = _f.Services.CreateScope();
         var model = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model;
-        var cached = QueryCache.CachedTypes.Select(t => model.FindEntityType(t)!).ToHashSet();
+        var cached = model.GetEntityTypes().Where(e => QueryCache.CachedTypes.Contains(e.ClrType)).ToHashSet();
+        Assert.All(QueryCache.CachedTypes, t => Assert.Contains(cached, e => e.ClrType == t));
         foreach (var type in cached)
         {
             foreach (var fk in type.GetForeignKeys())
@@ -100,7 +101,7 @@ public sealed class QueryCacheTests : IDisposable
             await using var db = await factory.CreateDbContextAsync();
             await db.Users.AsNoTracking().ToListAsync();
             await db.Bookings.AsNoTracking().Where(b => db.Resources.Any(r => r.Id == b.ResourceId)).ToListAsync();
-            await db.Resources.AsNoTracking().Where(r => r.Roles.Any(role => db.UserRoles.Any(ur => ur.RoleId == role.RoleId && ur.UserId == _admin.Id)))
+            await db.Resources.AsNoTracking().Where(r => r.OwnAccessRoles.Any(role => db.UserRoles.Any(ur => ur.RoleId == role.RoleId && ur.UserId == _admin.Id)))
                 .ToListAsync();
         }
 

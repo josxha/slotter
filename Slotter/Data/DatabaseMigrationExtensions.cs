@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Slotter.Data;
@@ -41,6 +42,8 @@ public static class DatabaseMigrationExtensions
             if (pending.Count == 0)
             {
                 logger.LogInformation("Database schema is up to date");
+                // Also on every later start: a start that stopped after the migration committed has not upgraded the data yet.
+                await UpgradeDataAsync(db, scope.ServiceProvider.GetRequiredService<IOptions<Configuration.AppOptions>>().Value.ContentLanguage, logger, cts.Token);
                 await db.EnsureInstanceSettingsAsync(cts.Token);
                 return;
             }
@@ -58,6 +61,8 @@ public static class DatabaseMigrationExtensions
             logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync(cts.Token);
             logger.LogInformation("Migrations applied");
+            await UpgradeDataAsync(db, scope.ServiceProvider.GetRequiredService<IOptions<Configuration.AppOptions>>().Value.ContentLanguage, logger, cts.Token);
+
             await db.EnsureInstanceSettingsAsync(cts.Token);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
@@ -137,5 +142,14 @@ public static class DatabaseMigrationExtensions
         // No command timeout: the wait for the lock is bounded by the caller's token.
         await using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = 0 };
         await command.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Converts data the migrations leave for C# code; a no-op when nothing is left.</summary>
+    private static async Task UpgradeDataAsync(ApplicationDbContext db, string contentLanguage, ILogger logger, CancellationToken ct)
+    {
+        if (await Bookables.ResourceSettingsUpgrade.RunAsync(db, contentLanguage, ct))
+        {
+            logger.LogInformation("Resource settings moved to group defaults");
+        }
     }
 }

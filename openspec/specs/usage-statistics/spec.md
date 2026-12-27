@@ -67,7 +67,7 @@ For each resource the statistics SHALL give the number of counted bookings, the 
 - **THEN** "Sewing machine" has 0 bookings, 0 booked hours and revenue 0.00
 
 ### Requirement: Sums per group and in total
-The statistics SHALL sum the measures of a resource group's resources for each group, of resources without group as "No group", and of all resources as total. Changing a resource's group SHALL move all its counted bookings to the new group.
+The statistics SHALL sum the measures of a resource group's resources for each group and of all resources as total. Changing a resource's group SHALL move all its counted bookings to the new group.
 
 #### Scenario: Group sum
 - **GIVEN** "Prusa MK4" with 3 booked hours and "Bambu X1" with 2 booked hours are in group "3D printers"

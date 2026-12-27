@@ -231,7 +231,7 @@ public sealed class ProjectPagesTests : PageTestContext
     {
         var project = await ProjectAsync();
         var booking = await ChargedBookingAsync(project, Monday.AddDays(1).AddHours(13));
-        await DbAsync(db => db.Resources.Where(r => r.Id == _laser).ExecuteUpdateAsync(u => u.SetProperty(r => r.Price, 0m)));
+        await DbAsync(async db => { (await db.Resources.SingleAsync(r => r.Id == _laser)).Price = 0m; return await db.SaveChangesAsync(); });
 
         var page = RenderPage<BookingEdit>(p => p.Add(x => x.Id, booking));
         page.WaitForElement("[role='combobox']");

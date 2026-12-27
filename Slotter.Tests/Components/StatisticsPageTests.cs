@@ -18,7 +18,7 @@ public sealed class StatisticsPageTests : PageTestContext
     {
         await base.InitializeAsync();
         _admin = await SignInAsync("admin", [.. Permissions.All]);
-        _printers = (await WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(User, new ResourceGroup { Name = "3D printers" }))).Id!.Value;
+        _printers = (await SaveGroupAsync(new ResourceGroup { Name = "3D printers" })).Id!.Value;
         var option = await WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(User, new ResourceOption
         {
             Name = "Nozzle", Values = [new ResourceOptionValue { Name = "0.4 mm" }, new ResourceOptionValue { Name = "0.6 mm" }],
@@ -64,7 +64,7 @@ public sealed class StatisticsPageTests : PageTestContext
         page.WaitForAssertion(() => Assert.Equal(
             ["Bambu X1|0|0|$0.00", "Prusa MK4|2|3|$15.00", "Laser cutter|1|1|$5.00"],
             Rows(page, "statistics-row").Select(r => r.Replace("€", "$"))));
-        Assert.Equal(["3D printers|2|3", "No group|1|1"], Rows(page, "statistics-sum").Select(r => string.Join("|", r.Split('|')[..3])));
+        Assert.Equal(["3D printers|2|3", "General|1|1"], Rows(page, "statistics-sum").Select(r => string.Join("|", r.Split('|')[..3])));
         Assert.StartsWith("Total|3|4", Rows(page, "statistics-total").Single());
         Assert.Equal(["Booked hours over time", "Booked hours per weekday", "Nozzle"],
             page.FindAll("[data-testid='statistics-chart']").Select(c => c.GetAttribute("data-title")!));

@@ -1,0 +1,241 @@
+@* Booking settings of a group (all inputs) or a resource (an "Overrides …" switch per setting; while off the group's value is shown). *@
+
+<MudPaper Class="pa-4" Outlined="true" data-testid="booking-rules">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_BookingRules"]</MudText>
+    @if (WaitsForGroup)
+    {
+        <MudText Typo="Typo.body2">@L["Res_Form_SelectGroup"]</MudText>
+    }
+    else
+    {
+        <MudStack Spacing="2">
+            @Setting(ResourceOverrides.Price, L["Res_Form_OverridesPrice"], L["Res_Form_Price"], GroupPrice,
+                @<PriceField @bind-Amount="Model.Values.Price" @bind-Unit="Model.Values.PriceUnit" Label="@L["Res_Form_Price"]"
+                             Error="@HasError(ResourceFields.Price)" ErrorText="@ErrorText(ResourceFields.Price)"/>)
+            @Setting(ResourceOverrides.SlotLength, L["Res_Form_OverridesSlot"], L["Res_Form_SlotMinutes"], GroupDuration(Group?.Defaults.SlotMinutes),
+                @<DurationField Minutes="Model.Values.SlotMinutes" MinutesChanged="m => Model.Values.SlotMinutes = m ?? 0" EmptyValue="0"
+                                Label="@L["Res_Form_SlotMinutes"]" HelperText="@L["Res_Form_SlotMinutesHelp"]"
+                                Error="@HasError(ResourceFields.SlotMinutes)" ErrorText="@ErrorText(ResourceFields.SlotMinutes)"/>)
+            @Setting(ResourceOverrides.MinDuration, L["Res_Form_OverridesMinDuration"], L["Res_Form_MinDuration"],
+                Group?.Defaults.MinDurationMinutes is { } groupMin ? ResourceText.Duration(groupMin, L) : L["Res_Form_OneSlot"],
+                @<DurationField @bind-Minutes="Model.Values.MinDurationMinutes" EmptyUnit="SlotUnit" Label="@L["Res_Form_MinDuration"]"
+                                HelperText="@L["Res_Form_MinDurationHelp"]" Clearable="true"
+                                Error="@HasError(ResourceFields.MinDuration)" ErrorText="@ErrorText(ResourceFields.MinDuration)"/>)
+            @Setting(ResourceOverrides.CancellationDeadline, L["Res_Form_OverridesCancellation"], L["Res_Form_CancellationDeadline"],
+                Group?.Defaults.CancellationDeadlineMinutes is { } groupDeadline ? ResourceText.Duration(groupDeadline, L) : L["Res_Form_NoCancellation"],
+                @<DurationField @bind-Minutes="Model.Values.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
+                                HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true"
+                                Error="@HasError(ResourceFields.CancellationDeadline)" ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>)
+            @Setting(ResourceOverrides.Buffers, L["Res_Form_OverridesBuffers"], L["Res_Form_Buffers"],
+                $"{GroupDuration(Group?.Defaults.BufferBeforeMinutes)} / {GroupDuration(Group?.Defaults.BufferAfterMinutes)}",
+                @<MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <DurationField Minutes="Model.Values.BufferBeforeMinutes" MinutesChanged="m => Model.Values.BufferBeforeMinutes = m ?? 0" EmptyValue="0"
+                                       Label="@L["Res_Form_BufferBefore"]" HelperText="@L["Res_Form_BufferBeforeHelp"]"
+                                       Error="@HasError(ResourceFields.BufferBefore)" ErrorText="@ErrorText(ResourceFields.BufferBefore)"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <DurationField Minutes="Model.Values.BufferAfterMinutes" MinutesChanged="m => Model.Values.BufferAfterMinutes = m ?? 0" EmptyValue="0"
+                                       Label="@L["Res_Form_BufferAfter"]" HelperText="@L["Res_Form_BufferAfterHelp"]"
+                                       Error="@HasError(ResourceFields.BufferAfter)" ErrorText="@ErrorText(ResourceFields.BufferAfter)"/>
+                    </MudItem>
+                </MudGrid>)
+        </MudStack>
+    }
+</MudPaper>
+
+<MudPaper Class="pa-4" Outlined="true" data-testid="opening-hours">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_OpeningHours"]</MudText>
+    @if (WaitsForGroup)
+    {
+        <MudText Typo="Typo.body2">@L["Res_Form_SelectGroup"]</MudText>
+    }
+    else
+    {
+        <MudStack Spacing="2">
+            @Setting(ResourceOverrides.OpeningHours, L["Res_Form_OverridesOpeningHours"], L["Res_Form_DefaultSchedule"], GroupHours, Schedules())
+            @Setting(ResourceOverrides.EndRule, L["Res_Form_OverridesEndRule"], L["Res_Form_EndRule"],
+                Group is null ? "" : ResourceText.EndRule(Group.Defaults.EndRule, L),
+                @<MudRadioGroup T="EndRule" @bind-Value="Model.Values.EndRule">
+                    @foreach (var rule in Enum.GetValues<EndRule>())
+                    {
+                        <div>
+                            <MudRadio T="EndRule" Value="rule" Color="Color.Primary">@ResourceText.EndRule(rule, L)</MudRadio>
+                            <MudText Typo="Typo.caption" Class="d-block ml-10">@ResourceText.EndRuleHelp(rule, L)</MudText>
+                        </div>
+                    }
+                </MudRadioGroup>)
+        </MudStack>
+    }
+</MudPaper>
+
+<MudPaper Class="pa-4" Outlined="true" data-testid="access">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_Access"]</MudText>
+    @if (WaitsForGroup)
+    {
+        <MudText Typo="Typo.body2">@L["Res_Form_SelectGroup"]</MudText>
+    }
+    else
+    {
+        @Setting(ResourceOverrides.Access, L["Res_Form_OverridesAccess"], L["Res_Form_Access"], GroupAccess,
+            @<div>
+                <MudRadioGroup T="bool" @bind-Value="Model.Values.BookableByAll">
+                    <MudRadio T="bool" Value="true" Color="Color.Primary">@L["Res_Form_AccessAll"]</MudRadio>
+                    <MudRadio T="bool" Value="false" Color="Color.Primary">@L["Res_Form_AccessRoles"]</MudRadio>
+                </MudRadioGroup>
+                @if (!Model.Values.BookableByAll)
+                {
+                    <MudSelect T="string" Label="@L["Res_Form_Roles"]" MultiSelection="true" SelectedValues="Model.AccessRoles"
+                               SelectedValuesChanged="v => Model.AccessRoles = v.ToList()"
+                               MultiSelectionTextFunc="@(_ => RoleNames(Model.AccessRoles))"
+                               Error="@HasError(ResourceFields.Access)" ErrorText="@ErrorText(ResourceFields.Access)">
+                        @foreach (var role in Roles)
+                        {
+                            <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+            </div>)
+        <MudText Typo="Typo.caption" Class="d-block mt-2">@L["Res_Form_AccessHelp"]</MudText>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public SettingsModel Model { get; set; } = null!;
+
+    /// <summary>True in the resource form: settings show an override switch.</summary>
+    [Parameter] public bool ForResource { get; set; }
+
+    /// <summary>The resource's group with its defaults (resource form only).</summary>
+    [Parameter] public ResourceGroup? Group { get; set; }
+
+    [Parameter] public List<NamedItem<string>> Roles { get; set; } = [];
+
+    [Parameter] public List<NamedItem<int>> ScheduleItems { get; set; } = [];
+
+    [Parameter] public string Currency { get; set; } = "";
+
+    [Parameter, EditorRequired] public Func<string, bool> HasError { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Func<string, string?> ErrorText { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Func<string, IEnumerable<string>> Messages { get; set; } = null!;
+
+    /// <summary>Called with the field prefix when rows of a list were removed, so their indexed errors can be cleared.</summary>
+    [Parameter] public EventCallback<string> RowsRemoved { get; set; }
+
+    private bool WaitsForGroup => ForResource && Group is null;
+
+    private RenderFragment Setting(ResourceOverrides setting, string switchLabel, string label, string groupValue, RenderFragment input) =>
+        @<div data-testid="@($"setting-{setting}")">
+            @if (ForResource)
+            {
+                <MudSwitch T="bool" Value="Model.IsOverridden(setting)" ValueChanged="on => Model.SetOverride(setting, on, Group)" Label="@switchLabel"
+                           Color="Color.Primary"/>
+                @if (Model.IsOverridden(setting))
+                {
+                    @input
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="ml-2" data-testid="group-value">@L["Res_Form_GroupValue", label, groupValue]</MudText>
+                }
+            }
+            else
+            {
+                @input
+            }
+        </div>;
+
+    private RenderFragment Schedules() =>
+        @<div>
+            @if (ScheduleItems.Count == 0)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mb-2">@L["Res_Form_NoSchedules"]</MudAlert>
+            }
+            <MudSelect T="int" @bind-Value="Model.DefaultScheduleId" Label="@L["Res_Form_DefaultSchedule"]" Required="true" ToStringFunc="ScheduleName"
+                       Error="@HasError(ResourceFields.Schedule)" ErrorText="@ErrorText(ResourceFields.Schedule)">
+                @foreach (var schedule in ScheduleItems)
+                {
+                    <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-4">
+                <MudText Typo="Typo.subtitle1" Class="flex-grow-1">@L["Res_Form_RoleSchedules"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => Model.RoleSchedules.Add(new RoleScheduleRow())">@L["Res_Form_AddRoleSchedule"]</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Res_Form_RoleSchedulesHelp"]</MudText>
+            @for (var i = 0; i < Model.RoleSchedules.Count; i++)
+            {
+                var index = i;
+                var row = Model.RoleSchedules[i];
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="5">
+                        <MudSelect T="string" @bind-Value="row.RoleId" Label="@L["Res_Form_Role"]" ToStringFunc="RoleName">
+                            @foreach (var role in Roles)
+                            {
+                                <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="10" sm="6">
+                        <MudSelect T="int" @bind-Value="row.ScheduleId" Label="@L["Res_Form_Schedule"]" ToStringFunc="ScheduleName">
+                            @foreach (var schedule in ScheduleItems)
+                            {
+                                <MudSelectItem T="int" Value="schedule.Id">@schedule.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="2" sm="1" Class="d-flex align-center">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Res_Delete"]"
+                                       OnClick="() => RemoveRoleScheduleAsync(index)"/>
+                    </MudItem>
+                </MudGrid>
+                @foreach (var message in Messages(ResourceFields.RoleSchedule(index)))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                }
+            }
+        </div>;
+
+    private async Task RemoveRoleScheduleAsync(int index)
+    {
+        Model.RoleSchedules.RemoveAt(index);
+        await RowsRemoved.InvokeAsync(ResourceFields.RoleSchedulePrefix);
+    }
+
+    private string GroupPrice => Group is null ? "" : PriceFormat.Format(Group.Defaults.Price, Group.Defaults.PriceUnit, Currency, L);
+
+    private string GroupDuration(int? minutes) => minutes is { } m ? ResourceText.Duration(m, L) : "";
+
+    private string GroupHours
+    {
+        get
+        {
+            if (Group is null)
+            {
+                return "";
+            }
+
+            var roles = Group.RoleSchedules.Select(r => $"{RoleName(r.RoleId)} → {ScheduleName(r.ScheduleId)}").ToList();
+            var main = ScheduleName(Group.DefaultScheduleId ?? 0);
+            return roles.Count == 0 ? main : $"{main}; {string.Join(", ", roles)}";
+        }
+    }
+
+    private string GroupAccess => Group is null ? ""
+        : Group.Defaults.BookableByAll ? L["Res_Access_All"] : RoleNames(Group.AccessRoles.Select(r => r.RoleId));
+
+    /// <summary>Unit of an empty minimum duration: the unit the slot length is shown in.</summary>
+    private TimeUnit SlotUnit => TimeUnits.Split(Model.IsOverridden(ResourceOverrides.SlotLength) || Group is null
+        ? Model.Values.SlotMinutes
+        : Group.Defaults.SlotMinutes).Unit;
+
+    /// <summary>Empty for 0 (nothing selected yet).</summary>
+    private string ScheduleName(int id) => ScheduleItems.FirstOrDefault(s => s.Id == id)?.Name ?? "";
+
+    private string RoleName(string? id) => Roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
+
+    private string RoleNames(IEnumerable<string> ids) =>
+        string.Join(", ", Roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name));
+}
