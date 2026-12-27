@@ -1,3 +1,5 @@
+using Slotter.Localization;
+
 namespace Slotter.Announcements;
 
 /// <summary>Who an announcement applies to.</summary>
@@ -14,7 +16,7 @@ public enum AnnouncementAudience
 }
 
 /// <summary>A note shown on the home page, e.g. "Closed on Friday".</summary>
-public class Announcement : Localization.ITranslatable
+public class Announcement : ITranslatable
 {
     public const int TitleMaxLength = 200;
     public const int TextMaxLength = 4000;
@@ -26,12 +28,12 @@ public class Announcement : Localization.ITranslatable
     /// <summary>Plain text; line breaks are kept.</summary>
     public string Text { get; set; } = "";
 
-    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
-    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
+    /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
+    public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
-    string Localization.ITranslatable.Name => Title;
+    string ITranslatable.Name => Title;
 
-    string? Localization.ITranslatable.Description => Text;
+    string? ITranslatable.Description => Text;
 
     /// <summary>First day shown (local); null = from creation.</summary>
     public DateOnly? VisibleFrom { get; set; }
@@ -60,7 +62,7 @@ public class Announcement : Localization.ITranslatable
     {
         Title = title,
         Text = Text,
-        Translations = Localization.Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
+        Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
         VisibleFrom = VisibleFrom,
         VisibleUntil = VisibleUntil,
         Pinned = Pinned,

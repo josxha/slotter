@@ -1,4 +1,5 @@
 using Slotter.Bookables;
+using Slotter.Localization;
 
 namespace Slotter.Events;
 
@@ -19,7 +20,7 @@ public enum EventResourceMode
 /// An event such as an introduction or a workshop. <see cref="Start"/> and <see cref="End"/> are local wall-clock times of the
 /// installation time zone (end exclusive); other timestamps are UTC.
 /// </summary>
-public class Event : Localization.ITranslatable
+public class Event : ITranslatable
 {
     /// <summary>Equals the blocked time reason limit: the name is the reason of the event's blocked times.</summary>
     public const int NameMaxLength = BlockedTimes.BlockedTime.ReasonMaxLength;
@@ -34,8 +35,8 @@ public class Event : Localization.ITranslatable
 
     public string? Description { get; set; }
 
-    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
-    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
+    /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
+    public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
 
     public DateTime Start { get; set; }
 

@@ -692,29 +692,24 @@ public sealed class UnspecifiedDateTimeConverter() : Microsoft.EntityFrameworkCo
 
 internal static class TranslationPropertyExtensions
 {
-    private static readonly ValueConverter<Dictionary<string, Localization.ContentTranslation>, string> Converter = new(
-        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-        v => JsonSerializer.Deserialize<Dictionary<string, Localization.ContentTranslation>>(v, (JsonSerializerOptions?)null) ?? new());
-
-    private static readonly ValueComparer<Dictionary<string, Localization.ContentTranslation>> Comparer = new(
-        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
-        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
-        v => v.ToDictionary(p => p.Key, p => p.Value));
-
-    private static readonly ValueConverter<Dictionary<string, string>, string> NameConverter = new(
-        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-        v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new());
-
-    private static readonly ValueComparer<Dictionary<string, string>> NameComparer = new(
-        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
-        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
-        v => v.ToDictionary(p => p.Key, p => p.Value));
-
     /// <summary>Translated names of a snapshot (e.g. the resource name of a booking) as one jsonb column.</summary>
     public static PropertyBuilder<Dictionary<string, string>> HasNameTranslations(this PropertyBuilder<Dictionary<string, string>> property) =>
-        property.HasConversion(NameConverter, NameComparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
+        property.HasJsonDictionary();
 
+    /// <summary>Translations of a translatable item (see <see cref="Localization.ITranslatable"/>) as one jsonb column.</summary>
     public static PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> HasTranslations(
         this PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> property) =>
-        property.HasConversion(Converter, Comparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
+        property.HasJsonDictionary();
+
+    // Dictionaries compare by content, so EF Core detects changes; the default value lets the migration fill existing rows.
+    private static PropertyBuilder<Dictionary<string, T>> HasJsonDictionary<T>(this PropertyBuilder<Dictionary<string, T>> property) =>
+        property.HasConversion(
+                new ValueConverter<Dictionary<string, T>, string>(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<Dictionary<string, T>>(v, (JsonSerializerOptions?)null) ?? new()),
+                new ValueComparer<Dictionary<string, T>>(
+                    (a, b) => a!.Count == b!.Count && a.All(p => b.ContainsKey(p.Key) && Equals(b[p.Key], p.Value)),
+                    v => v.Aggregate(0, (hash, p) => hash ^ HashCode.Combine(p.Key, p.Value)),
+                    v => v.ToDictionary(p => p.Key, p => p.Value)))
+            .HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
 }
