@@ -26,6 +26,13 @@ internal sealed class IdentityRevalidatingAuthenticationStateProvider(
     {
         // Get the user manager from a new scope to ensure it fetches fresh data
         await using var scope = scopeFactory.CreateAsyncScope();
+        if (Slotter.ViewAs.ViewClaims.Read(authenticationState.User) is not null)
+        {
+            // A view checks the viewer's stamp and its own rules; the next request ends it (ViewEndpoints.ValidatePrincipalAsync).
+            return await scope.ServiceProvider.GetRequiredService<Slotter.ViewAs.ViewService>()
+                .ValidateAsync(authenticationState.User, cancellationToken) is null;
+        }
+
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         return await ValidateSecurityStampAsync(userManager, authenticationState.User);
     }

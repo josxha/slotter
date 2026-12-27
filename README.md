@@ -15,7 +15,7 @@ Documentation: https://josxha.github.io/slotter/
 ## Features
 
 - Opening hours: weekly time windows, validity periods, exceptions such as holidays, parent schedules that limit child schedules.
-- Roles with fine-grained permissions; the first account becomes administrator.
+- Roles with fine-grained permissions; the first account becomes administrator. View Slotter as roles or as another user to check what they see.
 - User management: create accounts with a password or an email invitation, deactivate and delete accounts. Users can only pass on permissions they hold.
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
 - Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups that set these once for their resources, which can override them; reusable options such as materials.

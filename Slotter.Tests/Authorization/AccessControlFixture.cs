@@ -86,8 +86,10 @@ public sealed class AccessControlFixture : IDisposable
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.AddAuthorizationBuilder().AddPermissionPolicies();
         services.AddSingleton<TimeProvider>(Time);
+        services.AddScoped<Slotter.ViewAs.CurrentView>();
         services.AddScoped<PermissionStore>();
         services.AddScoped<PermissionCache>();
+        services.AddScoped<Slotter.ViewAs.ViewService>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<RoleService>();
         services.AddScoped<UserAdminService>();

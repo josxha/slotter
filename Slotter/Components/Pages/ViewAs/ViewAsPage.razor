@@ -1,0 +1,22 @@
+@page "/view-as"
+@attribute [Authorize(Policy = Permissions.ViewAsRolesOrUsers)]
+
+@* Starts a view as roles or as a user (view-as). Reached from the static user menu of account pages and after a rejected start, which
+   returns here with the reason; interactive pages open ViewAsDialog instead. *@
+
+<AppPageTitle Title="@L["ViewAs_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-2 break-words">@L["ViewAs_Title"]</MudText>
+<MudText Class="mb-4">@L["ViewAs_Intro"]</MudText>
+<StatusArea/>
+
+@if (Error is { Length: > 0 })
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" data-testid="view-as-error">@L[$"ViewAs_Issue_{Error}"]</MudAlert>
+}
+
+<ViewAsForms/>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+}

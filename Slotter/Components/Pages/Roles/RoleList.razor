@@ -2,11 +2,18 @@
 @inject RoleService Service
 @inject IDialogService DialogService
 @inject StatusMessages Status
+@inject Slotter.ViewAs.ViewService Views
 
 <AppPageTitle Title="@L["Role_List_Title"]"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
     <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Role_List_Title"]</MudText>
+    @if (viewAsRoles)
+    {
+        <MudButton OnClick="OpenViewAsAsync" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Visibility">
+            @L["ViewAs_Title"]
+        </MudButton>
+    }
     @if (manageRoles)
     {
         <MudButton Href="roles/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
@@ -63,12 +70,19 @@ else
     /// <summary>The user holds "Manage roles": create, copy and delete are offered.</summary>
     private bool manageRoles;
 
+    /// <summary>The user may start a view as roles (view-as): "View as" is offered.</summary>
+    private bool viewAsRoles;
+
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
         manageRoles = await Service.CanManageRolesAsync(user);
+        viewAsRoles = await Views.MayViewAsRolesAsync(user);
         roles = await Service.GetAllAsync(user);
     }
+
+    private Task OpenViewAsAsync() =>
+        DialogService.ShowAsync<Slotter.Components.Pages.ViewAs.ViewAsDialog>(L["ViewAs_Title"], new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
 
     private async Task DeleteAsync(RoleSummary role)
     {

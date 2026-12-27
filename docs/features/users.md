@@ -22,6 +22,7 @@ Search by user name, name, email or user attribute, and filter by status. The li
 | Send set-password email | Sends a link to set a new password. |
 | Set password | Sets a new password without email. |
 | Deactivate, Reactivate | Blocks or allows sign-in. |
+| View as this user | Shows Slotter as this user sees it, with "View as users" (see [View as roles or as a user](roles.md#view-as-roles-or-as-a-user)). |
 | Delete | Deletes the account. Past bookings and registrations are kept anonymized or deleted, as you choose. |
 
 Accounts from LDAP or an organization provider keep the data from there; it cannot be changed in Slotter.

@@ -6156,4 +6156,127 @@ the organizers removed you from the waiting list for this event.
   <data name="Event_Resources_EventCancelledAutomatically" xml:space="preserve">
     <value>The event {Subject} ({Interval}) was cancelled automatically: minimum number of participants not reached</value>
   </data>
+  <data name="Permission_ViewAsRoles" xml:space="preserve">
+    <value>View as roles</value>
+  </data>
+  <data name="Permission_ViewAsRoles_Description" xml:space="preserve">
+    <value>See everything with the permissions and access of one or more roles. Only roles whose permissions you hold.</value>
+  </data>
+  <data name="Permission_ViewAsUsers" xml:space="preserve">
+    <value>View as users</value>
+  </data>
+  <data name="Permission_ViewAsUsers_Description" xml:space="preserve">
+    <value>See and use everything as another user, including their bookings and personal data. Only users whose permissions you hold; administrators only by administrators.</value>
+  </data>
+  <data name="Event_Authentication_ViewAsRolesStarted" xml:space="preserve">
+    <value>{Actor} started a view as roles {Roles}.</value>
+  </data>
+  <data name="Event_Authentication_ViewAsUserStarted" xml:space="preserve">
+    <value>{Actor} started a view as {Subject}.</value>
+  </data>
+  <data name="Event_Authentication_ViewEnded" xml:space="preserve">
+    <value>The view of {Actor} ended: {Reason}.</value>
+  </data>
+  <data name="EventDetail_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="EventValue_ViewEndedByViewer" xml:space="preserve">
+    <value>ended by the viewer</value>
+  </data>
+  <data name="EventValue_ViewSignedOut" xml:space="preserve">
+    <value>signed out</value>
+  </data>
+  <data name="EventValue_ViewNoLongerAllowed" xml:space="preserve">
+    <value>no longer allowed</value>
+  </data>
+  <data name="ViewAs_Title" xml:space="preserve">
+    <value>View as</value>
+  </data>
+  <data name="ViewAs_Intro" xml:space="preserve">
+    <value>See pages as roles or another user see them. You act with the permissions of the view until you end it.</value>
+  </data>
+  <data name="ViewAs_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="ViewAs_RolesHelp" xml:space="preserve">
+    <value>Select one or more roles. The view also holds the role for all signed-in users.</value>
+  </data>
+  <data name="ViewAs_NoRoles" xml:space="preserve">
+    <value>No role you may view as.</value>
+  </data>
+  <data name="ViewAs_StartRoles" xml:space="preserve">
+    <value>View as roles</value>
+  </data>
+  <data name="ViewAs_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="ViewAs_UserHelp" xml:space="preserve">
+    <value>Select an active account whose permissions you hold.</value>
+  </data>
+  <data name="ViewAs_UserField" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="ViewAs_StartUser" xml:space="preserve">
+    <value>View as user</value>
+  </data>
+  <data name="ViewAs_ThisUser" xml:space="preserve">
+    <value>View as this user</value>
+  </data>
+  <data name="ViewAs_Banner" xml:space="preserve">
+    <value>Viewing as {0}</value>
+  </data>
+  <data name="ViewAs_BannerHint" xml:space="preserve">
+    <value>You act with these permissions.</value>
+  </data>
+  <data name="ViewAs_End" xml:space="preserve">
+    <value>End view</value>
+  </data>
+  <data name="ViewAs_EndedNoLongerAllowed" xml:space="preserve">
+    <value>Your view has ended because it is no longer allowed.</value>
+  </data>
+  <data name="ViewAs_NotAvailable_Title" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="ViewAs_NotAvailable" xml:space="preserve">
+    <value>This page is not available while viewing as someone else.</value>
+  </data>
+  <data name="ViewAs_Issue_NotPermitted" xml:space="preserve">
+    <value>You may not start this view.</value>
+  </data>
+  <data name="ViewAs_Issue_AlreadyInView" xml:space="preserve">
+    <value>End the current view first.</value>
+  </data>
+  <data name="ViewAs_Issue_NoRole" xml:space="preserve">
+    <value>Select at least one role.</value>
+  </data>
+  <data name="ViewAs_Issue_RoleNotFound" xml:space="preserve">
+    <value>A selected role no longer exists.</value>
+  </data>
+  <data name="ViewAs_Issue_ImplicitRole" xml:space="preserve">
+    <value>Every view holds the role for all signed-in users; select another role.</value>
+  </data>
+  <data name="ViewAs_Issue_AdministratorsOnly" xml:space="preserve">
+    <value>Only administrators can view as administrators.</value>
+  </data>
+  <data name="ViewAs_Issue_MissingPermissions" xml:space="preserve">
+    <value>The view would have permissions you do not hold.</value>
+  </data>
+  <data name="ViewAs_Issue_UserNotFound" xml:space="preserve">
+    <value>The user no longer exists.</value>
+  </data>
+  <data name="ViewAs_Issue_Deactivated" xml:space="preserve">
+    <value>The account is deactivated.</value>
+  </data>
+  <data name="ViewAs_Issue_OwnAccount" xml:space="preserve">
+    <value>You cannot view as yourself.</value>
+  </data>
+  <data name="ViewAs_Issue_ViewerInvalid" xml:space="preserve">
+    <value>Your account cannot start a view.</value>
+  </data>
+  <data name="ViewAs_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ViewAs_Issue_NotMember" xml:space="preserve">
+    <value>The view would hold a role you can neither hold nor grant.</value>
+  </data>
 </root>

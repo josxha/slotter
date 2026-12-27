@@ -123,3 +123,6 @@ h1:focus {
 
 /* Operator logos (App:Logo) can be wide; MudImage has no max-width parameter. Keeps room for the name and the menus. */
 .app-logo { max-width: min(200px, 35vw); object-fit: contain; }
+
+/* Banner of an active view (view-as): stays visible below the app bar while scrolling; MudAlert has no sticky parameter. */
+.view-banner { position: sticky; top: var(--mud-appbar-height); z-index: calc(var(--mud-zindex-appbar) - 1); }

@@ -1,0 +1,14 @@
+@* "View as" on the roles page (view-as-ui): the role selection over the page. Starting posts the form, which loads the home page in
+   the view; a rejected start opens the view-as page with the reason. *@
+<MudDialog>
+    <DialogContent>
+        <ViewAsForms Users="false"/>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["ViewAs_Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+}

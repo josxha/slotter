@@ -66,6 +66,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/account/login";
     options.LogoutPath = "/account/logout";
     options.AccessDeniedPath = "/account/access-denied";
+    // Security stamp check outside a view; checks and ends views (view-as).
+    options.Events.OnValidatePrincipal = Slotter.ViewAs.ViewEndpoints.ValidatePrincipalAsync;
 });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
@@ -94,7 +96,10 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 
 // Sessions of deactivated users (security stamp changed) end within this interval; see IdentityRevalidatingAuthenticationStateProvider.
-builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = IdentityRevalidatingAuthenticationStateProvider.Interval);
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+{
+    o.ValidationInterval = IdentityRevalidatingAuthenticationStateProvider.Interval;
+});
 
 builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();
 builder.Services.AddSingleton<LdapAuthenticator>();
@@ -107,8 +112,10 @@ builder.Services.AddSingleton<IUserAttributeSource, OidcAttributeSource>();
 
 builder.Services.AddAuthorizationBuilder().AddPermissionPolicies();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<Slotter.ViewAs.CurrentView>();
 builder.Services.AddScoped<PermissionStore>();
 builder.Services.AddScoped<PermissionCache>();
+builder.Services.AddScoped<Slotter.ViewAs.ViewService>();
 builder.Services.AddScoped<PageAccess>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<RoleService>();
@@ -217,6 +224,7 @@ app.MapRazorComponents<App>()
 
 // Add additional endpoints required by the Identity /account Razor components.
 app.MapAdditionalIdentityEndpoints();
+Slotter.ViewAs.ViewEndpoints.MapViewAsEndpoints(app);
 
 app.MapCultureEndpoints();
 app.MapBackupEndpoints();

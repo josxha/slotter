@@ -4,6 +4,7 @@
 
 @inject NavigationManager NavigationManager
 @inject SignInModes Modes
+@using Slotter.ViewAs
 
 @* Account menu at the right of the app bar. Interactive pages use a MudMenu; static SSR pages (account pages) the same
    entries in a StaticMenu. Sign-out is a form post, as Identity requires. The configured legal documents follow the account entries. *@
@@ -15,6 +16,7 @@
                 <ActivatorContent Context="menu">@Activator((menu, auth.User.DisplayName()))</ActivatorContent>
                 <ChildContent>
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
+                    @ViewCaption(auth.User)
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
                     @LogoutForm
                     <LegalMenuItems/>
@@ -27,6 +29,7 @@
                 <Label><span class="d-none d-sm-inline">@auth.User.DisplayName()</span></Label>
                 <ChildContent>
                     <MudText Typo="Typo.caption" Class="d-block px-4 pt-2 d-sm-none">@auth.User.DisplayName()</MudText>
+                    @ViewCaption(auth.User)
                     <StaticMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</StaticMenuItem>
                     @LogoutForm
                     <LegalMenuItems Static="true"/>
@@ -75,6 +78,13 @@
                     EndIcon="@Icons.Material.Filled.ArrowDropDown" title="@L["UserMenu_Open"]" Style="text-transform: none">
             <span class="d-none d-sm-inline">@a.Label</span>
         </MudButton>;
+
+    /// <summary>"Viewing as …" at the top of the menu while a view is active (view-as).</summary>
+    private RenderFragment ViewCaption(System.Security.Claims.ClaimsPrincipal user) => ViewClaims.Read(user) is { } view
+        ? @<MudText Typo="Typo.body2" Class="d-block px-4 pt-2" data-testid="user-menu-view">
+              @L["ViewAs_Banner", view.IsUserView ? user.DisplayName() ?? "" : string.Join(", ", view.RoleNames)]
+          </MudText>
+        : @<text></text>;
 
     /// <summary>Sign-out form as a full-width menu entry.</summary>
     private RenderFragment LogoutForm =>
