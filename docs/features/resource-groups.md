@@ -7,7 +7,7 @@ Every resource belongs to a group, e.g. "3D printing" or "Laser cutting". The gr
 - Booking access of a group is all signed-in users, or holders of selected roles.
 - Changing a group setting applies to every resource of the group that does not override it.
 - A resource can override single settings in the [resource form](resources.md).
-- A group can define [booking fields](booking-fields.md) that apply to all its resources.
+- A group can have [booking fields](booking-fields.md) assigned that apply to all its resources.
 - A group with resources cannot be deleted; the message names the resources.
 
 ## Rules

@@ -1,0 +1,80 @@
+@page "/booking-fields"
+@inject BookingFieldService Service
+@inject IDialogService DialogService
+@inject StatusMessages Status
+
+<AppPageTitle Title="@L["Field_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Field_List_Title"]</MudText>
+    <MudButton Href="booking-fields/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        @L["Field_List_New"]
+    </MudButton>
+</MudStack>
+<StatusArea/>
+<MudText Class="mb-4">@L["Field_List_Help"]</MudText>
+
+@if (fields is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (fields.Count == 0)
+{
+    <MudText>@L["Field_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="fields" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>@L["Field_Label"]</MudTh>
+            <MudTh>@L["Event_Question_Type"]</MudTh>
+            <MudTh>@L["Field_Phase"]</MudTh>
+            <MudTh>@L["Field_Col_UsedBy"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Field_Label"]">
+                <MudLink Href="@($"booking-fields/{context.Id}")">@context.Label</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Event_Question_Type"]">@L[$"Event_QuestionType_{context.Type}"]</MudTd>
+            <MudTd DataLabel="@L["Field_Phase"]">@BookingFieldText.Phase(context.Phase, context.FilledBy, L)</MudTd>
+            <MudTd DataLabel="@L["Field_Col_UsedBy"]" data-testid="used-by">@BookingFieldText.UsedBy(context, L)</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                <CopyButton Href="@($"booking-fields/new?copy={context.Id}")"/>
+                <MudIconButton Href="@($"booking-fields/{context.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                <MudIconButton OnClick="() => DeleteAsync(context)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                               aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<BookingFieldSummary>? fields;
+
+    protected override async Task OnInitializedAsync() => fields = await Service.GetAllAsync();
+
+    private async Task DeleteAsync(BookingFieldSummary field)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Field_Delete_Title"], L["Res_Delete_Confirm", field.Label], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, field.Id);
+        if (result.Succeeded)
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", field.Label]));
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ResourceText.Issue(e, L))));
+        }
+
+        fields = await Service.GetAllAsync();
+    }
+}

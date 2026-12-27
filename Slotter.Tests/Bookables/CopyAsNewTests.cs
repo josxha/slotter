@@ -22,7 +22,7 @@ public class CopyAsNewTests
             typeof(Resource),
             ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "Group", "BookableByAll", "Overrides", "Own", "OwnDefaultScheduleId", "OwnAccessRoles", "OwnRoleSchedules", "Options",
-                "BookingFields", "Translations"],
+                "FieldAssignments", "Translations"],
             ["Id", "NormalizedName", "NewOptions"]
         },
         { typeof(ResourceRole), ["RoleId"], ["ResourceId"] },
@@ -30,9 +30,10 @@ public class CopyAsNewTests
         { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
         {
             typeof(Slotter.Bookings.BookingField),
-            ["Position", "Label", "Type", "Required", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
-            ["Id", "ResourceId", "ResourceGroupId"]
+            ["Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
+            ["Id", "Required"]
         },
+        { typeof(Slotter.Bookings.BookingFieldAssignment), ["FieldId", "Position", "Required"], ["Id", "ResourceId", "ResourceGroupId", "Field"] },
         { typeof(ResourceOption), ["Name", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule", "Translations"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
@@ -55,7 +56,7 @@ public class CopyAsNewTests
             OwnAccessRoles = [new ResourceRole { ResourceId = 7, RoleId = "r" }],
             Options = [new ResourceOptionAssignment { ResourceId = 7, OptionId = 1 }],
             OwnRoleSchedules = [new ResourceRoleSchedule { ResourceId = 7, RoleId = "r", ScheduleId = 2 }],
-            BookingFields = [new Slotter.Bookings.BookingField { Id = 3, ResourceId = 7, Label = "Cost centre", Choices = ["a"] }],
+            FieldAssignments = [new Slotter.Bookings.BookingFieldAssignment { Id = 4, ResourceId = 7, FieldId = 3, Position = 1, Required = true }],
         };
 
         var copy = resource.CopyAsNew("Laser 2");
@@ -65,8 +66,8 @@ public class CopyAsNewTests
         Assert.Equal(0, copy.Options.Single().ResourceId);
         Assert.Equal(0, copy.OwnRoleSchedules.Single().ResourceId);
         Assert.NotSame(resource.OwnAccessRoles[0], copy.OwnAccessRoles[0]);
-        Assert.Equal((0, (int?)null, "Cost centre"), (copy.BookingFields[0].Id, copy.BookingFields[0].ResourceId, copy.BookingFields[0].Label));
-        Assert.NotSame(resource.BookingFields[0].Choices, copy.BookingFields[0].Choices);
+        Assert.Equal((0, (int?)null, 3, 1, true), (copy.FieldAssignments[0].Id, copy.FieldAssignments[0].ResourceId, copy.FieldAssignments[0].FieldId,
+            copy.FieldAssignments[0].Position, copy.FieldAssignments[0].Required));
     }
 
     [Fact]

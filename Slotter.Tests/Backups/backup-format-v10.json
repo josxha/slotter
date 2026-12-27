@@ -109,6 +109,14 @@
     "Id",
     "Kind"
   ],
+  "BookingFieldAssignments": [
+    "FieldId",
+    "Id",
+    "Position",
+    "Required",
+    "ResourceGroupId",
+    "ResourceId"
+  ],
   "BookingFieldValues": [
     "BookingId",
     "FieldId",
@@ -130,10 +138,6 @@
     "Label",
     "MaxLength",
     "Phase",
-    "Position",
-    "Required",
-    "ResourceGroupId",
-    "ResourceId",
     "Type",
     "Url"
   ],
@@ -345,30 +349,11 @@
     "Provider",
     "Status"
   ],
-  "ResourceGroupRoleSchedules": [
-    "GroupId",
-    "RoleId",
-    "ScheduleId"
-  ],
-  "ResourceGroupRoles": [
-    "GroupId",
-    "RoleId"
-  ],
   "ResourceGroups": [
-    "BookableByAll",
-    "BufferAfterMinutes",
-    "BufferBeforeMinutes",
-    "CancellationDeadlineMinutes",
-    "DefaultScheduleId",
     "Description",
-    "EndRule",
     "Id",
-    "MinDurationMinutes",
     "Name",
     "NormalizedName",
-    "Price",
-    "PriceUnit",
-    "SlotMinutes",
     "Translations"
   ],
   "ResourceOptionAssignments": [
@@ -408,6 +393,7 @@
     "ScheduleId"
   ],
   "ResourceRoles": [
+    "Kind",
     "ResourceId",
     "RoleId"
   ],
@@ -425,7 +411,6 @@
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
-    "Overrides",
     "Price",
     "PriceUnit",
     "SlotMinutes",

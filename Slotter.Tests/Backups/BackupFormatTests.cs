@@ -290,15 +290,34 @@ public sealed class BackupFormatTests
         Assert.Equal(("{}", "{}"), (value.Row["OptionNameTranslations"]!.ToJsonString(), value.Row["ValueNameTranslations"]!.ToJsonString()));
     }
 
+    /// <summary>Version 9 booking fields split into a field of the central list and its assignment; other rows pass unchanged.</summary>
     [Fact]
-    public void Version_9_resources_are_marked_for_the_settings_upgrade_and_groups_keep_no_settings()
+    public void Version_9_booking_fields_become_fields_with_an_assignment()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is SharedBookingFieldsUpgrade);
+        var field = new BackupRecord("BookingFields", new JsonObject
+        {
+            ["Id"] = 7, ["Label"] = "Paid by", ["ResourceId"] = null, ["ResourceGroupId"] = 2, ["Position"] = 3, ["Required"] = true,
+        });
+        var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(9, upgrade.FromVersion);
+        var records = upgrade.Upgrade(field).ToList();
+        Assert.Equal(["BookingFields", "BookingFieldAssignments"], records.Select(r => r.Table));
+        Assert.Equal("""{"Id":7,"Label":"Paid by"}""", records[0].Row.ToJsonString());
+        Assert.Equal("""{"Id":7,"FieldId":7,"ResourceId":null,"ResourceGroupId":2,"Position":3,"Required":true}""", records[1].Row.ToJsonString());
+        Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
+    }
+
+    [Fact]
+    public void Version_10_resources_are_marked_for_the_settings_upgrade_and_groups_keep_no_settings()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddResourceGroupDefaultsUpgrade);
         var role = new BackupRecord("ResourceRoles", new JsonObject { ["ResourceId"] = 1, ["RoleId"] = "laser", ["Kind"] = "Access" });
         var user = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
         var group = new BackupRecord("ResourceGroups", new JsonObject { ["Name"] = "Lasers" });
 
-        Assert.Equal(9, upgrade.FromVersion);
+        Assert.Equal(10, upgrade.FromVersion);
         var resource = Assert.Single(upgrade.Upgrade(new BackupRecord("Resources", new JsonObject { ["Price"] = 5 })));
         Assert.Equal(-1, resource.Row["Overrides"]!.GetValue<int>());
         Assert.False(Assert.Single(upgrade.Upgrade(role)).Row.ContainsKey("Kind"));

@@ -149,8 +149,8 @@ public class Resource : ITranslatable
     [NotMapped]
     public List<NewResourceOption> NewOptions { get; set; } = [];
 
-    /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingField.Position"/>.</summary>
-    public List<BookingField> BookingFields { get; set; } = [];
+    /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingFieldAssignment.Position"/>.</summary>
+    public List<BookingFieldAssignment> FieldAssignments { get; set; } = [];
 
     /// <summary>
     /// True if the setting is taken from this resource: overridden (rows not yet upgraded override everything), or the resource has
@@ -340,7 +340,8 @@ public class Resource : ITranslatable
         OwnAccessRoles = OwnAccessRoles.Select(r => new ResourceRole { RoleId = r.RoleId }).ToList(),
         OwnRoleSchedules = OwnRoleSchedules.Select(r => new ResourceRoleSchedule { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList(),
         Options = Options.Select(o => new ResourceOptionAssignment { OptionId = o.OptionId, Required = o.Required }).ToList(),
-        BookingFields = BookingFields.OrderBy(f => f.Position).Select(f => f.CopyAsNew()).ToList(),
+        FieldAssignments = FieldAssignments.OrderBy(a => a.Position)
+            .Select(a => new BookingFieldAssignment { FieldId = a.FieldId, Position = a.Position, Required = a.Required }).ToList(),
     };
 }
 
@@ -393,7 +394,7 @@ public class ResourceGroup : ITranslatable
     public List<ResourceGroupRoleSchedule> RoleSchedules { get; set; } = [];
 
     /// <summary>Fields of every resource of the group, asked before the resource's own fields.</summary>
-    public List<BookingField> BookingFields { get; set; } = [];
+    public List<BookingFieldAssignment> FieldAssignments { get; set; } = [];
 }
 
 public class ResourceGroupRole

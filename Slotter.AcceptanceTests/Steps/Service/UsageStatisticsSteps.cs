@@ -257,7 +257,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
             await driver.WithAsync<ResourceGroupService, ResourceResult>(async s =>
             {
                 var stored = (await s.GetAsync(id))!;
-                stored.BookingFields = [new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["A", "B"] }];
+                stored.FieldAssignments = [BookingFieldAssignment.New(new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["A", "B"] })];
                 var result = await s.SaveAsync(admin, stored);
                 Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
                 return result;
@@ -265,6 +265,66 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
             await ResourceAsync($"{name} resource", r => r.GroupId = id);
         }
     }
+
+    /// <summary>Select field <paramref name="label"/> with the choices "Invoice" and "Internal team", assigned to each group; each group gets "&lt;group&gt; resource".</summary>
+    private async Task<int> SharedFieldAsync(string label, params string[] groups)
+    {
+        var admin = await driver.AdministratorAsync();
+        var saved = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
+            s.SaveAsync(admin, new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["Invoice", "Internal team"] }));
+        Assert.True(saved.Succeeded, string.Join(", ", saved.Errors.Select(e => e.Code)));
+        foreach (var group in groups)
+        {
+            var id = await driver.GroupAsync(group);
+            await driver.WithAsync<ResourceGroupService, ResourceResult>(async s =>
+            {
+                var stored = (await s.GetAsync(id))!;
+                stored.FieldAssignments.Add(new BookingFieldAssignment { FieldId = saved.Id!.Value });
+                var result = await s.SaveAsync(admin, stored);
+                Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+                return result;
+            });
+            await ResourceAsync($"{group} resource", r => r.GroupId = id);
+        }
+
+        return saved.Id!.Value;
+    }
+
+    [Given(@"^the field ""([^""]+)"" is assigned to groups ""([^""]+)"" and ""([^""]+)"", and a booking of each group has ""\1"" = ""([^""]+)"" in the period$")]
+    public async Task SharedFieldBookings(string label, string group, string otherGroup, string value)
+    {
+        var field = await SharedFieldAsync(label, group, otherGroup);
+        await UserAsync("jdoe");
+        var day = 0;
+        foreach (var name in new[] { group, otherGroup })
+        {
+            var start = driver.Day(-7 + day++, 13);
+            var request = new BookingRequest(driver.User("jdoe").Id, start, start.AddHours(1), driver.Resource($"{name} resource"), [],
+                Fields: new Dictionary<string, string?> { [BookingFieldRules.KeyPrefix + field] = value });
+            BookingResult? result = null;
+            await driver.Server.AtAsync(start.AddDays(-1), async () =>
+                result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal("jdoe"), request)));
+            Assert.True(result!.Succeeded, string.Join(", ", result.Problems));
+        }
+    }
+
+    [Then(@"^""([^""]+)"" is one dimension with ""([^""]+)"" with (\d+) bookings$")]
+    public void OneDimension(string label, string value, int count)
+    {
+        var dimension = Assert.Single(Stats.Dimensions, d => d.Label == label);
+        Assert.Equal([(value, count)], Stats.Breakdowns[dimension.Key].Select(v => (v.Label ?? "", v.Bookings)));
+    }
+
+    [Given(@"^group ""([^""]+)"" has the field ""([^""]+)"" and group ""([^""]+)"" has another field ""\2""$")]
+    public async Task SameLabel(string group, string label, string otherGroup)
+    {
+        await SharedFieldAsync(label, group);
+        await SharedFieldAsync(label, otherGroup);
+    }
+
+    [Then(@"^the dimensions are ""([^""]+)"" and ""([^""]+)""$")]
+    public void Dimensions(string first, string second) =>
+        Assert.Equal([first, second], Stats.Dimensions.Where(d => d.Kind == DimensionKind.Field).Select(d => d.Label));
 
     [Given(@"^user attribute ""Student number"" that is not enabled for statistics$")]
     public async Task StudentNumber()

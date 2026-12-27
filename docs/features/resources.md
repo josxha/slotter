@@ -21,7 +21,7 @@ A resource takes its booking settings from its [resource group](resource-groups.
 | End of booking | Whether a booking must end within the opening hours, may run past closing (e.g. a print job), or may end in a later opening (e.g. a loan over the weekend). |
 | Booking access | All signed-in users, or holders of selected roles. |
 | Options | [Options](resource-options.md) chosen when booking, e.g. "Material", optional or required. |
-| Booking fields | [Questions](booking-fields.md) asked when booking or as feedback. |
+| Booking fields | [Questions](booking-fields.md) from the list of booking fields, asked when booking or as feedback. |
 
 Name, instances, options and booking fields belong to the resource; all other settings come from the group unless overridden.
 

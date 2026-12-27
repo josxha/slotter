@@ -51,14 +51,9 @@
     }
     @if (resourceList.Count > 0)
     {
-        <MudAutocomplete T="NamedItem<int>" @ref="resourceSearch" Value="null" ValueChanged="AddResourceAsync"
-                         SearchFunc="SearchResources" ToStringFunc="@(r => r?.Name)" Label="@L["Calendar_Resources"]" Dense="true"
-                         OpenOnFocus="true" Strict="false" MaxItems="null" Style="min-width: 14rem; max-width: 20rem" data-testid="calendar-resources"/>
-        @foreach (var resource in resourceList.Where(r => SelectedResources.Contains(r.Id)))
-        {
-            <MudChip T="int" Value="resource.Id" Text="@resource.Name" Variant="Variant.Outlined" Color="Color.Secondary"
-                     OnClose="() => RemoveResource(resource.Id)" data-testid="calendar-resource"/>
-        }
+        <SearchMultiSelect Items="resourceList" Selected="SelectedResources" SelectedChanged="ResourcesChanged" Label="@L["Calendar_Resources"]"
+                           SearchPlaceholder="@L["Calendar_ResourceSearch"]" NoMatchText="@L["Calendar_ResourceNoMatch"]"
+                           ClearLabel="@L["Calendar_ResourceClear"]" Style="min-width: 14rem; max-width: 20rem" TestId="calendar-resources"/>
     }
 </MudStack>
 
@@ -144,7 +139,6 @@ else
 
     private List<NamedItem<int>> groups = [];
     private List<NamedItem<int>> resourceList = [];
-    private MudAutocomplete<NamedItem<int>>? resourceSearch;
     private readonly HashSet<string> focusKeys = [];
     private List<CalendarDay>? days;
     private ElementReference root;
@@ -492,23 +486,7 @@ else
 
     private void GroupsChanged(IReadOnlyCollection<int>? ids) => Navigate(Shown, Week, ids ?? [], SelectedResources);
 
-    private Task<IEnumerable<NamedItem<int>>> SearchResources(string? text, CancellationToken ct) =>
-        Task.FromResult(resourceList
-            .Where(r => !SelectedResources.Contains(r.Id))
-            .Where(r => string.IsNullOrWhiteSpace(text) || r.Name.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase)));
-
-    private async Task AddResourceAsync(NamedItem<int>? resource)
-    {
-        if (resource is null)
-        {
-            return;
-        }
-
-        await resourceSearch!.ClearAsync();
-        Navigate(Shown, Week, SelectedGroups, [.. SelectedResources, resource.Id]);
-    }
-
-    private void RemoveResource(int id) => Navigate(Shown, Week, SelectedGroups, SelectedResources.Where(r => r != id).ToList());
+    private void ResourcesChanged(IReadOnlyCollection<int> ids) => Navigate(Shown, Week, SelectedGroups, ids);
 
     private void Navigate(DateTime date, bool week, IReadOnlyCollection<int> groupIds, IReadOnlyCollection<int> resourceIds)
     {

@@ -41,4 +41,16 @@ public sealed class EventsPageTests : PageTestContext
 
         Assert.Empty(page.FindAll("a[href='events/new']"));
     }
+
+    [Fact]
+    public async Task Overview_has_no_date_fields()
+    {
+        await SignInAsync("admin", Permissions.ManageEvents);
+        await ActAsAsync(await App.CreateUserAsync("ben", Permissions.BookResources));
+
+        var page = Render();
+
+        Assert.Empty(page.FindAll("[data-testid=filter-from], [data-testid=filter-to]"));
+        Assert.Single(page.FindAll("[data-testid=filter-search]"));
+    }
 }

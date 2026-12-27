@@ -59,6 +59,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<BookingField> BookingFields => Set<BookingField>();
 
+    public DbSet<BookingFieldAssignment> BookingFieldAssignments => Set<BookingFieldAssignment>();
+
     public DbSet<BookingFieldValue> BookingFieldValues => Set<BookingFieldValue>();
 
     public DbSet<BlockedTime> BlockedTimes => Set<BlockedTime>();
@@ -434,18 +436,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<BookingField>(e =>
         {
-            e.ToTable("BookingFields", t => t.HasCheckConstraint("CK_BookingFields_Owner",
-                "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)"));
+            e.ToTable("BookingFields");
+            e.Ignore(f => f.Required);
             e.Property(f => f.Label).HasMaxLength(BookingField.LabelMaxLength).IsRequired();
             e.Property(f => f.Type).HasConversion<string>().HasMaxLength(16);
             e.Property(f => f.Phase).HasConversion<string>().HasMaxLength(16);
             e.Property(f => f.FilledBy).HasConversion<string>().HasMaxLength(16);
             e.Property(f => f.Url).HasMaxLength(BookingField.UrlMaxLength);
             e.Property(f => f.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).IsRequired();
-            e.HasOne<Resource>().WithMany(r => r.BookingFields).HasForeignKey(f => f.ResourceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne<ResourceGroup>().WithMany(g => g.BookingFields).HasForeignKey(f => f.ResourceGroupId).OnDelete(DeleteBehavior.Cascade);
-            e.HasIndex(f => new { f.ResourceId, f.Position });
-            e.HasIndex(f => new { f.ResourceGroupId, f.Position });
+        });
+
+        // A field is deleted only while unassigned (BookingFieldService); the restricting key catches a concurrent assignment.
+        builder.Entity<BookingFieldAssignment>(e =>
+        {
+            e.ToTable("BookingFieldAssignments", t => t.HasCheckConstraint("CK_BookingFieldAssignments_Owner",
+                "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)"));
+            e.HasOne(a => a.Field).WithMany().HasForeignKey(a => a.FieldId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Resource>().WithMany(r => r.FieldAssignments).HasForeignKey(a => a.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ResourceGroup>().WithMany(g => g.FieldAssignments).HasForeignKey(a => a.ResourceGroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.ResourceId, a.FieldId }).IsUnique().HasFilter("\"ResourceId\" IS NOT NULL");
+            e.HasIndex(a => new { a.ResourceGroupId, a.FieldId }).IsUnique().HasFilter("\"ResourceGroupId\" IS NOT NULL");
+            e.HasIndex(a => a.FieldId);
         });
 
         // Answers keep label and value when the field changes or goes; keyed by booking and field, so they move with the booking.

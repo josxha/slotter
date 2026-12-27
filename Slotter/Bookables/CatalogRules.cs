@@ -21,7 +21,7 @@ public static class ResourceGroupRules
             : g.AccessRoles.Where(x => !string.IsNullOrEmpty(x.RoleId)).DistinctBy(x => x.RoleId).ToList();
         ResourceRules.ValidateSettings(g.Defaults, g.DefaultScheduleId ?? 0, g.AccessRoles.Select(r => r.RoleId).ToList(),
             g.RoleSchedules.Select(x => (x.RoleId, x.ScheduleId)).ToList(), issues);
-        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(g.BookingFields)));
+        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(g.FieldAssignments)));
         return issues;
     }
 

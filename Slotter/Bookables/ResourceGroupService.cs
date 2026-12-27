@@ -32,8 +32,9 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
     public async Task<ResourceGroup?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var group = await db.ResourceGroups.AsNoTracking().Include(g => g.BookingFields).AsSplitQuery().FirstOrDefaultAsync(g => g.Id == id, ct);
-        group?.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
+        var group = await db.ResourceGroups.AsNoTracking().Include(g => g.FieldAssignments).ThenInclude(a => a.Field)
+            .FirstOrDefaultAsync(g => g.Id == id, ct);
+        group?.FieldAssignments.Sort((a, b) => a.Position.CompareTo(b.Position));
         return group;
     }
 
@@ -74,6 +75,11 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
             return ResourceResult.Fail(ResourceIssueCodes.GroupBreaksResources, ResourceFields.General, string.Join(", ", broken));
         }
 
+        if (await Bookings.BookingFieldService.CheckAssignmentsAsync(db, input.FieldAssignments, ct) is { } missingField)
+        {
+            return missingField;
+        }
+
         ResourceGroup entity;
         if (input.Id == 0)
         {
@@ -82,7 +88,7 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
         }
         else
         {
-            if (await db.ResourceGroups.Include(g => g.BookingFields).FirstOrDefaultAsync(g => g.Id == input.Id, ct) is not { } existing)
+            if (await db.ResourceGroups.Include(g => g.FieldAssignments).FirstOrDefaultAsync(g => g.Id == input.Id, ct) is not { } existing)
             {
                 return ResourceResult.Fail(ResourceIssueCodes.GroupNotFound);
             }
@@ -113,7 +119,8 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
             }
         }
 
-        db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
+        db.BookingFieldAssignments.RemoveRange(Bookings.BookingFieldSync.Apply(input.FieldAssignments, entity.FieldAssignments));
+        var createdFields = Bookings.BookingFieldService.NewFields(entity.FieldAssignments);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -132,6 +139,7 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
             throw;
         }
 
+        await Bookings.BookingFieldService.RecordCreatedAsync(events, actor, createdFields);
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.GroupCreated : EventTypes.Resources.GroupChanged, entity);
         return new ResourceResult([], entity.Id);
     }

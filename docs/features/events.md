@@ -2,7 +2,9 @@
 
 An event, such as an introduction or a workshop, takes resources for a period. Resources it **uses** are booked for the event; resources it **blocks** cannot be booked meanwhile. Users can register for events. Every signed-in user finds them under **Events**; creating and managing events needs the permission "Manage events".
 
-![Event list with a running introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
+**Manage** filters by a period that starts today. Set "from" and "to" to see e.g. one month, or clear "from" to see past events.
+
+![Event list with an introduction, a workshop with fee and a cancelled event](../images/screenshots/events.png){ .screenshot }
 
 ## Register
 
