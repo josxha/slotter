@@ -29,7 +29,7 @@ public static class EmailPlaceholders
     [
         ("Accounts", [EmailTypes.ConfirmEmail, EmailTypes.PasswordReset, EmailTypes.PasswordResetCode, EmailTypes.Invitation, EmailTypes.RegistrationAttempt]),
         ("Bookings", [EmailTypes.BookingConfirmation, EmailTypes.BookingReminder, EmailTypes.BookingChanged, EmailTypes.BookingCancelled]),
-        ("Events", [EmailTypes.EventAssigned, EmailTypes.EventCancelled, EmailTypes.EventMoved, EmailTypes.EventReminder,
+        ("Events", [EmailTypes.EventAssigned, EmailTypes.EventCancelled, EmailTypes.EventReminder,
             EmailTypes.EventRegistered, EmailTypes.EventRegistrationNotice, EmailTypes.EventRegistrationCancelledNotice,
             EmailTypes.EventRegistrationRemoved, EmailTypes.EventRegistrationEventCancelled, EmailTypes.WaitingListJoined,
             EmailTypes.WaitingListPromoted, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved]),

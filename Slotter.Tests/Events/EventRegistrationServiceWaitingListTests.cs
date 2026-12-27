@@ -280,20 +280,6 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Moved_event_informs_waiting_users()
-    {
-        await InitAsync();
-        var id = await FullAsync();
-        await JoinAsync(Jdoe, id);
-        F.Emails.Sent.Clear();
-
-        Assert.True((await ChangeAsync(id, Input() with { Start = At(Tuesday, "14:00"), End = At(Tuesday, "16:00") })).Succeeded);
-
-        Assert.Equal(["anna@example.org", "jdoe@example.org"],
-            F.Emails.Sent.Where(m => m.Type == EmailTypes.EventMoved).Select(m => m.To.Address).Order());
-    }
-
-    [Fact]
     public async Task Managers_remove_entries_with_a_reason()
     {
         await InitAsync();
@@ -364,20 +350,6 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.Equal(RegistrationProblemCode.NoPlacesLeft, Assert.Single(result.Problems).Code);
         Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
         Assert.Contains(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted && m.To.Address == "jdoe@example.org");
-    }
-
-    [Fact]
-    public async Task Promoted_users_of_a_moved_event_get_only_the_promotion_email()
-    {
-        await InitAsync();
-        var id = await FullAsync();
-        await JoinAsync(Jdoe, id);
-        F.Emails.Sent.Clear();
-
-        Assert.True((await ChangeAsync(id, Input(places: 2) with { Start = At(Tuesday, "14:00"), End = At(Tuesday, "16:00") })).Succeeded);
-
-        Assert.Equal(["anna@example.org"], F.Emails.Sent.Where(m => m.Type == EmailTypes.EventMoved).Select(m => m.To.Address));
-        Assert.Single(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted && m.To.Address == "jdoe@example.org");
     }
 
     [Fact]

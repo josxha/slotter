@@ -1036,20 +1036,18 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     [Given(@"^the same event Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
     public Task SameEvent(string start, string end) => EventAsync("Laser cutter", "assistant", start, end);
 
-    [When(@"^the event is moved to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task EventMoved(string start, string end)
+    [When(@"^an authorized user tries to move the event to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task TriesToMoveEvent(string start, string end)
     {
         var result = await SaveEventAsync(_eventId, "Laser cutter", service.At(start, 1), service.At(end, 1), "assistant");
-        Assert.True(result.Succeeded, string.Join(", ", service.Texts(result.Problems)));
+        Assert.Contains(result.Problems, p => p.Code == EventProblemCode.PeriodFixed);
     }
 
-    [Then(@"^its booking has the interval Tuesday (\d\d:\d\d)–(\d\d:\d\d) and a history entry ""changed""$")]
-    public async Task EventBookingMoved(string start, string end)
+    [Then(@"^its booking keeps the interval Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task EventBookingKept(string start, string end)
     {
         var details = await DetailsAsync(await EventBookingAsync());
-        Assert.Equal(service.At(start, 1), details.Booking.Start);
-        Assert.Equal(service.At(end, 1), details.Booking.End);
-        Assert.Contains(details.History, h => h.Kind == BookingChangeKind.Changed);
+        Assert.Equal((service.At(start), service.At(end)), (details.Booking.Start, details.Booking.End));
     }
 
     [Given(@"^""([^""]+)"" is restricted to role ""(\w+)"" and ""(\w+)"" does not hold it$")]

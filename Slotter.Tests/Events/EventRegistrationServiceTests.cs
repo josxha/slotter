@@ -493,29 +493,17 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Event_moved_notifies_participants_and_schedules_the_reminder_again()
+    public async Task Moving_an_event_is_rejected_without_emails()
     {
         await InitAsync();
-        var reminders = F.Services.GetRequiredService<BookingReminderService>();
         var id = await CreateAsync(Input());
         await RegisterAsync(Jdoe, id);
-        await RegisterAsync(Anna, id, reminder: false);
-        F.Time.SetLocal(At(Monday, "13:00"));
-        Assert.Equal(1, await reminders.SendDueAsync());
-        Assert.Equal((EmailTypes.EventReminder, "jdoe@example.org"), (F.Emails.Sent[^1].Type, F.Emails.Sent[^1].To.Address));
-        Assert.Equal(0, await reminders.SendDueAsync());
         F.Emails.Sent.Clear();
 
-        Assert.True((await ChangeAsync(id, Input(start: At(Tuesday, "15:00")))).Succeeded);
+        var result = await ChangeAsync(id, Input(start: At(Tuesday, "15:00")));
 
-        Assert.Equal(["anna@example.org", "jdoe@example.org"], F.Emails.Sent.Where(m => m.Type == EmailTypes.EventMoved).Select(m => m.To.Address).Order());
-        Assert.Contains("Previous period: Tuesday, January 5, 2027, 1:00", F.Emails.Sent.First(m => m.Type == EmailTypes.EventMoved).TextBody); // registration language
-        // The reminder is due again one lead time before the new start.
-        F.Time.SetLocal(At(Monday, "14:59"));
-        Assert.Equal(0, await reminders.SendDueAsync());
-        F.Time.SetLocal(At(Monday, "15:00"));
-        Assert.Equal(1, await reminders.SendDueAsync());
-        Assert.Equal((EmailTypes.EventReminder, "jdoe@example.org"), (F.Emails.Sent[^1].Type, F.Emails.Sent[^1].To.Address));
+        Assert.Equal(EventProblemCode.PeriodFixed, Assert.Single(result.Problems).Code);
+        Assert.Empty(F.Emails.Sent);
     }
 
     [Fact]

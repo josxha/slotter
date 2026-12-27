@@ -50,11 +50,11 @@ Organizers see all registrations with the answers and the waiting list. They mar
 
 ## Change, cancel and delete
 
-Changing an event updates its bookings and blocks and informs the participants of a new period. Cancelling an event frees its resources and cancels all registrations. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
+Start and end are fixed once an event is saved, because participants registered for that date. For a new date, cancel the event and create a new one, e.g. with **Copy**. Other changes update its bookings and blocks. Cancelling an event frees its resources and cancels all registrations. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
 
 ## Emails
 
-Participants and people on the waiting list get emails on registration, removal, cancellation and changes of the period; participants also get a reminder before the start. The responsible user is informed about new registrations and cancellations, sees the event on their home page and opens its bookings from the event page.
+Participants and people on the waiting list get emails on registration, removal and cancellation; participants also get a reminder before the start. The responsible user is informed about new registrations and cancellations, sees the event on their home page and opens its bookings from the event page.
 
 ## Rules
 

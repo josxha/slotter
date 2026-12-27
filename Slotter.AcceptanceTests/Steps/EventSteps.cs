@@ -226,6 +226,30 @@ public sealed class EventSteps(SlotterDriver driver)
         await Expect(page.GetByLabel(driver.Text(timeLabel))).ToHaveValueAsync(time);
     }
 
+    [Given(@"^an event tomorrow (\d\d):(\d\d)–(\d\d):(\d\d)$")]
+    public async Task EventTomorrow(int startHour, int startMinute, int endHour, int endMinute)
+    {
+        await ResourcesAsync();
+        _eventId = await driver.CreateEventAsync("Workshop", Laser, driver.Day(1, startHour, startMinute), driver.Day(1, endHour, endMinute));
+    }
+
+    [When(@"^an authorized user opens the event's edit page$")]
+    public async Task OpensEditPage() => await OpenAsync($"/events/{_eventId}/edit");
+
+    [Then(@"^start and end cannot be changed$")]
+    public async Task PeriodReadOnly()
+    {
+        var page = await driver.PageAsync();
+        foreach (var label in new[] { "Blocked_StartDate", "Blocked_StartTime", "Blocked_EndDate", "Blocked_EndTime" })
+        {
+            await Expect(page.GetByLabel(driver.Text(label))).Not.ToBeEditableAsync();
+        }
+    }
+
+    [Then(@"^the hint ""(.+)"" is shown$")]
+    public async Task HintShown(string hint) =>
+        await Expect((await driver.PageAsync()).GetByTestId("period-fixed")).ToContainTextAsync(hint);
+
     [Then(@"^the form accepts both times without rounding$")]
     public async Task TimesAccepted()
     {
