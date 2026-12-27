@@ -633,6 +633,17 @@ public sealed class AccessControlSteps(SlotterDriver driver, ScenarioContext sce
         await driver.CreateResourceAsync(resource, accessRoles: [role]);
     }
 
+    [Given(@"^group ""([^""]+)"" is restricted to role ""(\w+)""$")]
+    public async Task GroupRestricted(string group, string role)
+    {
+        var roleId = await driver.CreateRoleAsync(role, []);
+        var g = await driver.NewGroupAsync(group);
+        (g.Defaults.BookableByAll, g.AccessRoles) = (false, [new Slotter.Bookables.ResourceGroupRole { RoleId = roleId }]);
+        var result = await driver.WithAsync<Slotter.Bookables.ResourceGroupService, Slotter.Bookables.ResourceResult>(
+            async s => await s.SaveAsync(await driver.AdministratorAsync(), g));
+        Assert.True(result.Succeeded);
+    }
+
     [Then(@"^the deletion is rejected with the message that ""([^""]+)"" uses ""([^""]+)""$")]
     public async Task UsedBy(string user, string role)
     {

@@ -34,10 +34,10 @@ public sealed class ContentTranslationServiceTests : BookingTestBase
         await CreateResourceAsync("Laser cutter", r => r.Translations = German("Lasercutter"));
         await CreateResourceAsync("Plotter");
 
-        var taken = ResourceRulesTests.Valid("Laser cutter 2");
+        var taken = ResourceRulesTests.Valid("Laser cutter 2", await TestGroups.IdAsync(Scope.ServiceProvider));
         taken.DefaultScheduleId = Lab;
         taken.Translations = German("lasercutter");
-        var untranslated = ResourceRulesTests.Valid("Cutting plotter");
+        var untranslated = ResourceRulesTests.Valid("Cutting plotter", await TestGroups.IdAsync(Scope.ServiceProvider));
         untranslated.DefaultScheduleId = Lab;
         untranslated.Translations = German("Plotter");
 
@@ -51,7 +51,7 @@ public sealed class ContentTranslationServiceTests : BookingTestBase
     public async Task Too_long_translation_is_rejected_at_the_German_field()
     {
         await InitAsync();
-        var r = ResourceRulesTests.Valid("Laser cutter");
+        var r = ResourceRulesTests.Valid("Laser cutter", await TestGroups.IdAsync(Scope.ServiceProvider));
         r.DefaultScheduleId = Lab;
         r.Translations = German(new string('x', Resource.NameMaxLength + 1));
 
@@ -65,9 +65,9 @@ public sealed class ContentTranslationServiceTests : BookingTestBase
     {
         await InitAsync();
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
-        Assert.True((await groups.SaveAsync(Admin, new ResourceGroup { Name = "Printers", Translations = German("Drucker") })).Succeeded);
+        Assert.True((await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "Printers", Translations = German("Drucker") })).Succeeded);
 
-        var issue = Assert.Single((await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printers", Translations = German("drucker") })).Errors);
+        var issue = Assert.Single((await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "3D printers", Translations = German("drucker") })).Errors);
 
         Assert.Equal((ResourceIssueCodes.NameDuplicate, "Name:de"), (issue.Code, issue.Field));
     }

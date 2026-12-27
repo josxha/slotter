@@ -15,7 +15,8 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
     private async Task<ResourceResult> SaveAsync(string name)
     {
         var actor = await catalog.ActorAsync();
-        return catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(actor, new ResourceGroup { Name = name }));
+        var group = await driver.NewGroupAsync(name);
+        return catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(actor, group));
     }
 
     private async Task<List<ResourceGroupSummary>> AllAsync() =>
@@ -66,12 +67,99 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
         Assert.Equal(await driver.GroupAsync(group), (await catalog.LoadResourceAsync(resource)).GroupId);
     }
 
-    [Then(@"^""([^""]+)"" belongs to no group$")]
-    public async Task NoGroup(string resource)
+    [Then(@"^the save is rejected with a message at the group$")]
+    public void NoGroup() => catalog.ExpectRejected(ResourceIssueCodes.GroupRequired, ResourceFields.Group);
+
+    // --- Booking defaults ---
+
+    private async Task SaveGroupAsync(Action<ResourceGroup> change)
+    {
+        var group = await driver.NewGroupAsync("3D printing");
+        change(group);
+        var actor = await catalog.ActorAsync();
+        catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(actor, group));
+    }
+
+    [When(@"^an authorized user saves the group ""([^""]+)"" with default schedule ""Lab"" and nothing else$")]
+    public async Task SavesWithSchedule(string name)
+    {
+        var lab = await driver.ScheduleAsync();
+        var actor = await catalog.ActorAsync();
+        catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s =>
+            s.SaveAsync(actor, new ResourceGroup { Name = name, DefaultScheduleId = lab }));
+    }
+
+    [Then(@"^""([^""]+)"" has price 0\.00 per hour, slot length 30 minutes, cancellation deadline 1440 minutes, buffers 0, access for all signed-in users and default schedule ""Lab""$")]
+    public async Task HasStandardDefaults(string name)
     {
         catalog.ExpectSaved();
-        Assert.Null((await catalog.LoadResourceAsync(resource)).GroupId);
+        var id = (await FindAsync(name))!.Id;
+        var group = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!;
+        var d = group.Defaults;
+        Assert.Equal((0m, PriceUnit.Hour, 30, (int?)1440, 0, 0, true, (int?)await driver.ScheduleAsync()),
+            (d.Price, d.PriceUnit, d.SlotMinutes, d.CancellationDeadlineMinutes, d.BufferBeforeMinutes, d.BufferAfterMinutes, d.BookableByAll, group.DefaultScheduleId));
+        Assert.Null(d.MinDurationMinutes);
+        Assert.Equal(EndRule.WithinOpeningHours, d.EndRule);
     }
+
+    [When(@"^a group is saved with slot length (\d+) minutes$")]
+    public Task SavedWithSlot(int minutes) => SaveGroupAsync(g => g.Defaults.SlotMinutes = minutes);
+
+    [Then(@"^the save is rejected because (\d+) does not divide 1440$")]
+    public void SlotRejected(int minutes)
+    {
+        Assert.NotEqual(0, 1440 % minutes);
+        catalog.ExpectRejected(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes);
+    }
+
+    [Given(@"^""([^""]+)"" in group ""([^""]+)"" with slot length (\d+) minutes overrides the minimum duration with (\d+) minutes$")]
+    public async Task OverridesMinimum(string resource, string group, int slot, int minimum)
+    {
+        var id = await driver.GroupAsync(group);
+        await ChangeAsync(id, g => g.Defaults.SlotMinutes = slot);
+        Assert.True(catalog.Result!.Succeeded);
+        await driver.CreateResourceInGroupAsync(resource, id, r => r.MinDurationMinutes = minimum);
+    }
+
+    [When(@"^the slot length of ""([^""]+)"" is changed to (\d+) minutes$")]
+    public async Task SlotChanged(string group, int minutes) => await ChangeAsync(await driver.GroupAsync(group), g => g.Defaults.SlotMinutes = minutes);
+
+    [Then(@"^the save is rejected with the message that ""([^""]+)"" no longer fits$")]
+    public void NoLongerFits(string resource) => catalog.ExpectRejected(ResourceIssueCodes.GroupBreaksResources, arg: resource);
+
+    private async Task ChangeAsync(int id, Action<ResourceGroup> change)
+    {
+        var group = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!;
+        change(group);
+        var actor = await catalog.ActorAsync();
+        catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(actor, group));
+    }
+
+    [When(@"^a group restricted to roles is saved without a role$")]
+    public Task RestrictedWithoutRole() => SaveGroupAsync(g => g.Defaults.BookableByAll = false);
+
+    [When(@"^a group is saved without a default schedule$")]
+    public Task WithoutSchedule() => SaveGroupAsync(g => g.DefaultScheduleId = null);
+
+    [When(@"^a group is saved with two role schedules for ""(\w+)""$")]
+    public async Task TwoRoleSchedules(string role)
+    {
+        var roleId = driver.HasRole(role) ? driver.RoleId(role) : await driver.CreateRoleAsync(role, []);
+        var lab = await driver.ScheduleAsync();
+        await SaveGroupAsync(g => g.RoleSchedules =
+        [
+            new ResourceGroupRoleSchedule { RoleId = roleId, ScheduleId = lab },
+            new ResourceGroupRoleSchedule { RoleId = roleId, ScheduleId = lab },
+        ]);
+    }
+
+    [Then(@"^the save is rejected with a message at the (access setting|schedule)$")]
+    public void RejectedAt(string field) => catalog.ExpectRejected(
+        field == "schedule" ? ResourceIssueCodes.ScheduleRequired : ResourceIssueCodes.AccessRoleRequired,
+        field == "schedule" ? ResourceFields.Schedule : ResourceFields.Access);
+
+    [Then(@"^the save is rejected with the message that the role is used twice$")]
+    public void RoleTwice() => catalog.ExpectRejected(ResourceIssueCodes.RoleScheduleDuplicate);
 
     [Given(@"^the group ""([^""]+)"" without resources$")]
     public Task Unused(string name) => driver.GroupAsync(name);
@@ -124,7 +212,7 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
             var id = await driver.GroupAsync(group);
             for (var i = 1; i <= count; i++)
             {
-                await driver.CreateResourceAsync($"{group} {i}", configure: r => r.GroupId = id);
+                await driver.CreateResourceInGroupAsync($"{group} {i}", id);
             }
         }
     }

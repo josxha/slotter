@@ -104,7 +104,9 @@ public sealed class BackupModel
                     Name = definition.Name,
                     Section = section,
                     Definition = definition,
-                    Columns = entity.GetProperties().Select(Column).Distinct().ToList(),
+                    // Owned types (e.g. booking settings) share the owner's table; their columns belong to it.
+                    Columns = model.GetEntityTypes().Where(e => e.GetTableName() == definition.Name && e.GetSchema() == entity.GetSchema())
+                        .SelectMany(e => e.GetProperties()).Select(Column).Distinct().ToList(),
                     PrimaryKey = key.Properties.Select(p => Column(p)).ToList(),
                     GeneratedKey = key.Properties.Count == 1 && key.Properties[0].ValueGenerated == Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAdd
                                    && key.Properties[0].ClrType != typeof(string),

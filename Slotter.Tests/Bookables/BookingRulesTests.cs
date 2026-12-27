@@ -23,7 +23,7 @@ public class BookingRulesTests
         r.Id = 1;
         r.DefaultScheduleId = Lab.Id;
         r.BookableByAll = false;
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.OwnAccessRoles.Add(new ResourceRole { RoleId = "laser" });
         return r;
     }
 
@@ -170,7 +170,7 @@ public class BookingRulesTests
     public void Role_schedule_extends_the_bookable_times()
     {
         var r = Laser();
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = Staff.Id });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = Staff.Id });
         var anna = User("anna", "laser");
         var sam = User("sam", "laser", "staff");
         Assert.Equal([BookingViolation.OutsideOpeningHours], Check(r, anna, anna, "09:00", "10:00"));
@@ -183,7 +183,7 @@ public class BookingRulesTests
     {
         var r = Laser();
         var morning = Schedule("Morning", 3).Open(DayOfWeek.Monday, "08:00", "12:00");
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "early", ScheduleId = morning.Id });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "early", ScheduleId = morning.Id });
         var schedules = new Dictionary<int, OpeningHoursSchedule>(Schedules) { [3] = morning };
         var eve = User("eve", "laser", "early");
         Assert.Equal([new BookingIssue(BookingViolation.OutsideOpeningHours)],
@@ -194,7 +194,7 @@ public class BookingRulesTests
     public void Booking_for_others_uses_schedules_of_the_target()
     {
         var r = Laser();
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = Staff.Id });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = Staff.Id });
         var staff = new BookingParty("staff-user", new HashSet<string> { "staff" }, false, MayBookForOthers: true);
         var anna = User("anna", "laser");
         Assert.Equal([BookingViolation.OutsideOpeningHours], Check(r, staff, anna, "09:00", "10:00"));

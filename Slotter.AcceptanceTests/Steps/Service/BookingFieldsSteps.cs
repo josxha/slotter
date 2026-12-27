@@ -153,8 +153,10 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     public async Task GroupAndResourceFields(string group, string groupField, string resource, string resourceField)
     {
         var admin = await driver.AdministratorAsync();
+        var newGroup = await driver.NewGroupAsync(group);
+        newGroup.FieldAssignments = [BookingFieldAssignment.New(Field(groupField))];
         var saved = await driver.WithAsync<ResourceGroupService, ResourceResult>(s =>
-            s.SaveAsync(admin, new ResourceGroup { Name = group, FieldAssignments = [BookingFieldAssignment.New(Field(groupField))] }));
+            s.SaveAsync(admin, newGroup));
         Assert.True(saved.Succeeded);
         await driver.CreateResourceAsync(resource, configure: r =>
         {

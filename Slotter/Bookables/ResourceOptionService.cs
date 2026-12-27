@@ -228,10 +228,10 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
     /// <summary>Resources using <paramref name="option"/> whose slot grid a value of it would leave (see <see cref="ResourceRules.ValuesOffGrid"/>).</summary>
     private static async Task<List<string>> OffGridAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
     {
+        // Whole entities: the slot length may come from the group, which a projection does not load.
         var users = await db.Resources.AsNoTracking()
             .Where(r => r.Options.Any(a => a.OptionId == option.Id))
             .OrderBy(r => r.Name)
-            .Select(r => new { r.Name, r.SlotMinutes })
             .ToListAsync(ct);
         return users.Where(r => ResourceRules.ValuesOffGrid(option, r.SlotMinutes).Count > 0).Select(r => r.Name).ToList();
     }

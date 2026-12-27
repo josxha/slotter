@@ -309,6 +309,23 @@ public sealed class BackupFormatTests
         Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
     }
 
+    [Fact]
+    public void Version_11_resources_are_marked_for_the_settings_upgrade_and_groups_keep_no_settings()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddResourceGroupDefaultsUpgrade);
+        var role = new BackupRecord("ResourceRoles", new JsonObject { ["ResourceId"] = 1, ["RoleId"] = "laser", ["Kind"] = "Access" });
+        var user = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+        var group = new BackupRecord("ResourceGroups", new JsonObject { ["Name"] = "Lasers" });
+
+        Assert.Equal(11, upgrade.FromVersion);
+        var resource = Assert.Single(upgrade.Upgrade(new BackupRecord("Resources", new JsonObject { ["Price"] = 5 })));
+        Assert.Equal(-1, resource.Row["Overrides"]!.GetValue<int>());
+        Assert.False(Assert.Single(upgrade.Upgrade(role)).Row.ContainsKey("Kind"));
+        // A matching group keeps its settings on restore; a new one is upgraded after the restore.
+        Assert.Same(group, Assert.Single(upgrade.Upgrade(group)));
+        Assert.Same(user, Assert.Single(upgrade.Upgrade(user)));
+    }
+
     /// <summary>Version 10 templates lose their responsible user; other rows pass unchanged.</summary>
     [Fact]
     public void Version_10_templates_lose_responsible_user()

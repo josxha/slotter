@@ -53,6 +53,13 @@ public sealed partial class ResourceSteps
     public async Task EnterDuration(string field, string value, string unit, string name)
     {
         var page = await OpenEditAsync(name);
+        await OverrideAsync(page, field switch
+        {
+            "cancellation deadline" => "Res_Form_OverridesCancellation",
+            "slot length" => "Res_Form_OverridesSlot",
+            "minimum duration" => "Res_Form_OverridesMinDuration",
+            _ => "Res_Form_OverridesBuffers",
+        });
         await SlotterDriver.FillAsync(NumberField(page, field), value);
         await UnitField(page, field).ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = UnitText(ParseUnit(unit)), Exact = true }).ClickAsync();
@@ -67,7 +74,7 @@ public sealed partial class ResourceSteps
     public async Task ChangePriceWithoutSaving(string name, string price)
     {
         _form = await OpenEditAsync(name);
-        await SlotterDriver.FillAsync(_form.GetByLabel(driver.Text("Res_Form_Price")), price);
+        await SlotterDriver.FillAsync(_form.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true }), price);
     }
 
     /// <summary>Uses the form a previous step opened, otherwise the form of the scenario's resource.</summary>
@@ -146,7 +153,7 @@ public sealed partial class ResourceSteps
     public async Task HasOptionAndPrice(string name, string option, decimal price)
     {
         var page = await OpenEditAsync(name);
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"))).ToHaveValueAsync(price.ToString("N2", driver.Culture));
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true })).ToHaveValueAsync(price.ToString("N2", driver.Culture));
         await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Res_Form_OptionRequired") })).Not.ToBeCheckedAsync();
     }
@@ -182,8 +189,20 @@ public sealed partial class ResourceSteps
         }
 
         var page = await OpenEditAsync(name);
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"))).ToHaveValueAsync(_values[name][1]);
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true })).ToHaveValueAsync(_values[name][1]);
         await Expect(page.GetByText(driver.Text("Res_Form_NoOptions"), new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>Turns on the override switch with the label of resx key <paramref name="key"/> unless it is on.</summary>
+    private async Task OverrideAsync(IPage page, string key)
+    {
+        var toggle = page.GetByLabel(driver.Text(key), new() { Exact = true });
+        if (!await toggle.IsCheckedAsync())
+        {
+            await toggle.CheckAsync();
+        }
+
+        await Expect(toggle).ToBeCheckedAsync();
     }
 
     private async Task ExpectDurationAsync(IPage page, string field, int value, TimeUnit unit)

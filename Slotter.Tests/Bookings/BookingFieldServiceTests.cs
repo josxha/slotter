@@ -26,7 +26,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
 
     private async Task<int> CreateGroupAsync(string name, params BookingFieldAssignment[] assignments)
     {
-        var result = await Groups.SaveAsync(Admin, new ResourceGroup { Name = name, FieldAssignments = [.. assignments] });
+        var result = await Groups.SaveAsync(Admin, new ResourceGroup { Name = name, DefaultScheduleId = Lab, FieldAssignments = [.. assignments] });
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return result.Id!.Value;
     }
@@ -152,12 +152,13 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         await InitAsync();
         var paidBy = await CreateFieldAsync(Select("Paid by", "Team"));
 
-        var missing = await Groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutters", FieldAssignments = [new() { FieldId = 999 }] });
+        var missing = await Groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutters", DefaultScheduleId = Lab, FieldAssignments = [new() { FieldId = 999 }] });
         Assert.Equal((ResourceIssueCodes.FieldNotFound, ResourceFields.BookingField(0)), (missing.Errors[0].Code, missing.Errors[0].Field));
 
         var twice = await Groups.SaveAsync(Admin, new ResourceGroup
         {
             Name = "Laser cutters",
+            DefaultScheduleId = Lab,
             FieldAssignments = [new() { FieldId = paidBy }, new() { FieldId = paidBy }],
         });
         Assert.Contains(twice.Errors, e => e.Code == ResourceIssueCodes.FieldAssignedTwice);

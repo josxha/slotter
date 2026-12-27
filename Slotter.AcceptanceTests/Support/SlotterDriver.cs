@@ -330,7 +330,13 @@ public sealed class SlotterDriver
     private readonly Dictionary<string, int> _groups = new();
     private readonly Dictionary<string, int> _options = new();
 
-    /// <summary>Resource group <paramref name="name"/>, created on first use.</summary>
+    /// <summary>Group of resources whose step names none.</summary>
+    public const string DefaultGroup = "General";
+
+    /// <summary>The group <see cref="DefaultGroup"/>.</summary>
+    public Task<int> GroupAsync() => GroupAsync(DefaultGroup);
+
+    /// <summary>Resource group <paramref name="name"/> with the standard defaults and opening hours "Lab", created on first use.</summary>
     public async Task<int> GroupAsync(string name)
     {
         if (_groups.TryGetValue(name, out var id))
@@ -339,11 +345,16 @@ public sealed class SlotterDriver
         }
 
         var admin = await AdminAsync();
+        var group = await NewGroupAsync(name);
         using var scope = Server.Services.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(admin, new ResourceGroup { Name = name });
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceGroupService>().SaveAsync(admin, group);
         Check(result.Succeeded, $"create group {name}");
         return _groups[name] = result.Id!.Value;
     }
+
+    /// <summary>A new group <paramref name="name"/>, bookable by all signed-in users, with opening hours "Lab".</summary>
+    public async Task<ResourceGroup> NewGroupAsync(string name) =>
+        new() { Name = name, DefaultScheduleId = await ScheduleAsync(), Defaults = { BookableByAll = true } };
 
     /// <summary>Resource option <paramref name="name"/> with the values "Standard" and "Premium" (+2.00 per hour), created on first use.</summary>
     public Task<int> OptionAsync(string name) =>
@@ -701,7 +712,10 @@ public sealed class SlotterDriver
         Permissions.All.SingleOrDefault(p => TextIn("en", $"Permission_{p}").Equals(name, StringComparison.OrdinalIgnoreCase))
         ?? throw new ArgumentException($"Unknown permission \"{name}\".");
 
-    /// <summary>Creates resource <paramref name="name"/> (1 instance, 30-minute slots, 5.00 per hour) open Monday–Friday 12:00–18:00.</summary>
+    /// <summary>
+    /// Creates resource <paramref name="name"/> in group <see cref="DefaultGroup"/> unless <paramref name="configure"/> sets a group. It
+    /// overrides 1 instance, 30-minute slots, 5.00 per hour and opening hours "Lab" (Monday–Friday 12:00–18:00).
+    /// </summary>
     /// <remarks>
     /// With <paramref name="accessFor"/> only these users (through the role of <see cref="CreateUserAsync"/>) may book it; an empty list
     /// leaves only a role "{name} access" without members.
@@ -727,10 +741,10 @@ public sealed class SlotterDriver
                 roleIds.Add(role.Id!);
             }
 
-            roles.AddRange(roleIds.Select(id => new ResourceRole { RoleId = id, Kind = ResourceRoleKind.Access }));
+            roles.AddRange(roleIds.Select(id => new ResourceRole { RoleId = id, }));
         }
 
-        roles.AddRange((accessRoles ?? []).Select(r => new ResourceRole { RoleId = RoleId(r), Kind = ResourceRoleKind.Access }));
+        roles.AddRange((accessRoles ?? []).Select(r => new ResourceRole { RoleId = RoleId(r), }));
 
         var resource = new Resource
         {
@@ -740,9 +754,26 @@ public sealed class SlotterDriver
             SlotMinutes = 30,
             DefaultScheduleId = await ScheduleAsync(),
             BookableByAll = accessFor is null && accessRoles is null,
-            Roles = roles,
+            OwnAccessRoles = roles,
         };
         configure?.Invoke(resource);
+        // Created only when no step chose a group, so that group lists show only the groups a scenario names.
+        resource.GroupId ??= await GroupAsync();
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
+        Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+        return _resources[name] = result.Id!.Value;
+    }
+
+    /// <summary>
+    /// Creates resource <paramref name="name"/> in group <paramref name="groupId"/>; it takes every setting from the group except those
+    /// <paramref name="configure"/> sets.
+    /// </summary>
+    public async Task<int> CreateResourceInGroupAsync(string name, int groupId, Action<Resource>? configure = null)
+    {
+        var admin = await AdminAsync();
+        var resource = new Resource { Name = name, GroupId = groupId };
+        configure?.Invoke(resource);
+        using var scope = Server.Services.CreateScope();
         var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
         Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
         return _resources[name] = result.Id!.Value;

@@ -4,9 +4,13 @@ namespace Slotter.Tests.Bookables;
 
 public class ResourceRulesTests
 {
-    internal static Resource Valid(string name = "Laser cutter") => new()
+    /// <summary>A valid resource that sets every setting itself; pass the id of an existing group when saving it.</summary>
+    /// <summary>A valid resource that sets its settings itself; its group (loaded, standard defaults) only counts for unset settings.</summary>
+    internal static Resource Valid(string name = "Laser cutter", int? groupId = 1) => new()
     {
         Name = name,
+        GroupId = groupId,
+        Group = groupId is { } id ? new ResourceGroup { Id = id, Name = "General", DefaultScheduleId = 1, Defaults = { BookableByAll = true } } : null,
         Price = 5m,
         Instances = 1,
         SlotMinutes = 30,
@@ -135,7 +139,7 @@ public class ResourceRulesTests
         r.BookableByAll = false;
         Assert.Equal([ResourceIssueCodes.AccessRoleRequired], Codes(r));
 
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.OwnAccessRoles.Add(new ResourceRole { RoleId = "laser" });
         Assert.Empty(Codes(r));
     }
 
@@ -143,24 +147,24 @@ public class ResourceRulesTests
     public void Access_roles_are_deduplicated_and_dropped_when_all_is_selected()
     {
         var r = Valid();
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.OwnAccessRoles.Add(new ResourceRole { RoleId = "laser" });
         Assert.Empty(Codes(r));
-        Assert.Empty(r.Roles);
+        Assert.Empty(r.OwnAccessRoles);
 
         r.BookableByAll = false;
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
-        r.Roles.Add(new ResourceRole { RoleId = "laser", Kind = ResourceRoleKind.Access });
+        r.OwnAccessRoles.Add(new ResourceRole { RoleId = "laser" });
+        r.OwnAccessRoles.Add(new ResourceRole { RoleId = "laser" });
         Assert.Empty(Codes(r));
-        Assert.Single(r.Roles);
+        Assert.Single(r.OwnAccessRoles);
     }
 
     [Fact]
     public void Role_schedule_needs_role_and_schedule_and_one_per_role()
     {
         var r = Valid();
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 2 });
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 3 });
-        r.RoleSchedules.Add(new ResourceRoleSchedule { RoleId = "", ScheduleId = 3 });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 2 });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "staff", ScheduleId = 3 });
+        r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = "", ScheduleId = 3 });
         var issues = ResourceRules.NormalizeAndValidate(r);
         Assert.Equal(
             [(ResourceIssueCodes.RoleScheduleDuplicate, ResourceFields.RoleSchedule(1)), (ResourceIssueCodes.RoleScheduleIncomplete, ResourceFields.RoleSchedule(2))],

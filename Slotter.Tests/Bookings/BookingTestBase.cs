@@ -89,7 +89,7 @@ public abstract class BookingTestBase : IDisposable
 
     protected async Task<int> CreateResourceAsync(string name, Action<Resource>? configure = null)
     {
-        var r = ResourceRulesTests.Valid(name);
+        var r = ResourceRulesTests.Valid(name, await TestGroups.IdAsync(Scope.ServiceProvider));
         r.DefaultScheduleId = Lab;
         r.BookableByAll = true;
         configure?.Invoke(r);

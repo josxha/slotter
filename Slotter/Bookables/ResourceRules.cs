@@ -27,6 +27,8 @@ public static class ResourceIssueCodes
     public const string ReplacingOptionsConflict = "ReplacingOptionsConflict";
     public const string UnknownOption = "UnknownOption";
     public const string UnknownGroup = "UnknownGroup";
+    public const string GroupRequired = "GroupRequired";
+    public const string GroupBreaksResources = "GroupBreaksResources";
     public const string GroupNotFound = "GroupNotFound";
     public const string GroupInUse = "GroupInUse";
     public const string OptionNotFound = "OptionNotFound";
@@ -146,8 +148,9 @@ public static class ResourceRules
         minutes is >= Resource.MinSlotMinutes and <= Resource.MaxSlotMinutes && 1440 % minutes == 0;
 
     /// <summary>
-    /// Normalizes <paramref name="r"/> in place (trims names, sets normalized names, removes duplicate roles and roles
-    /// hidden by "bookable by all"), then validates it. Name uniqueness is checked by the service.
+    /// Normalizes <paramref name="r"/> in place (trims names, sets normalized names, removes duplicate roles, clears own values that are
+    /// not overridden), then validates it with the values that apply. <see cref="Resource.Group"/> must be the group to save it in.
+    /// Name uniqueness is checked by the service.
     /// </summary>
     public static List<ResourceIssue> NormalizeAndValidate(Resource r)
     {
@@ -170,75 +173,22 @@ public static class ResourceRules
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, Resource.DescriptionMaxLength));
         }
 
-        if (!IsValidPrice(r.Price))
-        {
-            issues.Add(new(ResourceIssueCodes.PriceInvalid, ResourceFields.Price));
-        }
-
         if (r.Instances is < 1 or > Resource.MaxInstances)
         {
             issues.Add(new(ResourceIssueCodes.InstancesOutOfRange, ResourceFields.Instances, 1, Resource.MaxInstances));
         }
 
-        var slotValid = IsValidSlotLength(r.SlotMinutes);
-        if (!slotValid)
+        if (r.GroupId is null)
         {
-            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes,
-                TimeSpan.FromMinutes(Resource.MinSlotMinutes), TimeSpan.FromMinutes(Resource.MaxSlotMinutes)));
+            issues.Add(new(ResourceIssueCodes.GroupRequired, ResourceFields.Group));
         }
 
-        if (r.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % r.SlotMinutes != 0)))
-        {
-            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, TimeSpan.FromMinutes(r.SlotMinutes)));
-        }
-
-        foreach (var (minutes, field) in new[] { (r.BufferBeforeMinutes, ResourceFields.BufferBefore), (r.BufferAfterMinutes, ResourceFields.BufferAfter) })
-        {
-            if (minutes is < 0 or > Resource.MaxBufferMinutes || (slotValid && minutes % r.SlotMinutes != 0))
-            {
-                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, TimeSpan.FromMinutes(Resource.MaxBufferMinutes), TimeSpan.FromMinutes(r.SlotMinutes)));
-            }
-        }
-
-        if (r.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
-        {
-            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
-                TimeSpan.FromMinutes(Resource.MaxCancellationDeadlineMinutes)));
-        }
-
-        if (r.DefaultScheduleId <= 0)
-        {
-            issues.Add(new(ResourceIssueCodes.ScheduleRequired, ResourceFields.Schedule));
-        }
-
-        r.Roles = r.Roles
-            .Where(x => !string.IsNullOrEmpty(x.RoleId))
-            .DistinctBy(x => (x.RoleId, x.Kind))
-            .ToList();
-        if (!r.BookableByAll && !r.RoleIds(ResourceRoleKind.Access).Any())
-        {
-            issues.Add(new(ResourceIssueCodes.AccessRoleRequired, ResourceFields.Access));
-        }
-
-        if (r.BookableByAll)
-        {
-            r.Roles.RemoveAll(x => x.Kind == ResourceRoleKind.Access);
-        }
-
-        var seenRoles = new HashSet<string>();
-        for (var i = 0; i < r.RoleSchedules.Count; i++)
-        {
-            var rs = r.RoleSchedules[i];
-            if (string.IsNullOrEmpty(rs.RoleId) || rs.ScheduleId <= 0)
-            {
-                issues.Add(new(ResourceIssueCodes.RoleScheduleIncomplete, ResourceFields.RoleSchedule(i)));
-            }
-            else if (!seenRoles.Add(rs.RoleId))
-            {
-                issues.Add(new(ResourceIssueCodes.RoleScheduleDuplicate, ResourceFields.RoleSchedule(i)));
-            }
-        }
-
+        r.OwnAccessRoles = r.IsOwn(ResourceOverrides.Access) && r.BookableByAll
+            ? []
+            : r.OwnAccessRoles.Where(x => !string.IsNullOrEmpty(x.RoleId)).DistinctBy(x => x.RoleId).ToList();
+        r.ClearInherited();
+        ValidateSettings(r.Applied(), r.DefaultScheduleId, r.AccessRoleIds.ToList(),
+            r.RoleSchedules.Select(x => (x.RoleId, x.ScheduleId)).ToList(), issues);
         issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(r.FieldAssignments)));
 
         var seenOptions = new HashSet<int>();
@@ -257,6 +207,69 @@ public static class ResourceRules
 
         ValidateNewOptions(r, issues);
         return issues;
+    }
+
+    /// <summary>
+    /// Validates booking settings, the default schedule, access roles and role schedules: of a group, or the values that apply to a
+    /// resource. Values a resource takes from a valid group are valid alone, so issues come from its overrides or how they combine.
+    /// </summary>
+    public static void ValidateSettings(BookingSettings s, int defaultScheduleId, IReadOnlyCollection<string> accessRoleIds,
+        IReadOnlyList<(string RoleId, int ScheduleId)> roleSchedules, List<ResourceIssue> issues)
+    {
+        if (!IsValidPrice(s.Price))
+        {
+            issues.Add(new(ResourceIssueCodes.PriceInvalid, ResourceFields.Price));
+        }
+
+        var slotValid = IsValidSlotLength(s.SlotMinutes);
+        if (!slotValid)
+        {
+            issues.Add(new(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes,
+                TimeSpan.FromMinutes(Resource.MinSlotMinutes), TimeSpan.FromMinutes(Resource.MaxSlotMinutes)));
+        }
+
+        if (s.MinDurationMinutes is { } min && (min <= 0 || (slotValid && min % s.SlotMinutes != 0)))
+        {
+            issues.Add(new(ResourceIssueCodes.MinDurationInvalid, ResourceFields.MinDuration, TimeSpan.FromMinutes(s.SlotMinutes)));
+        }
+
+        foreach (var (minutes, field) in new[] { (s.BufferBeforeMinutes, ResourceFields.BufferBefore), (s.BufferAfterMinutes, ResourceFields.BufferAfter) })
+        {
+            if (minutes is < 0 or > Resource.MaxBufferMinutes || (slotValid && minutes % s.SlotMinutes != 0))
+            {
+                issues.Add(new(ResourceIssueCodes.BufferInvalid, field, TimeSpan.FromMinutes(Resource.MaxBufferMinutes), TimeSpan.FromMinutes(s.SlotMinutes)));
+            }
+        }
+
+        if (s.CancellationDeadlineMinutes is < 0 or > Resource.MaxCancellationDeadlineMinutes)
+        {
+            issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
+                TimeSpan.FromMinutes(Resource.MaxCancellationDeadlineMinutes)));
+        }
+
+        if (defaultScheduleId <= 0)
+        {
+            issues.Add(new(ResourceIssueCodes.ScheduleRequired, ResourceFields.Schedule));
+        }
+
+        if (!s.BookableByAll && accessRoleIds.Count == 0)
+        {
+            issues.Add(new(ResourceIssueCodes.AccessRoleRequired, ResourceFields.Access));
+        }
+
+        var seenRoles = new HashSet<string>();
+        for (var i = 0; i < roleSchedules.Count; i++)
+        {
+            var (roleId, scheduleId) = roleSchedules[i];
+            if (string.IsNullOrEmpty(roleId) || scheduleId <= 0)
+            {
+                issues.Add(new(ResourceIssueCodes.RoleScheduleIncomplete, ResourceFields.RoleSchedule(i)));
+            }
+            else if (!seenRoles.Add(roleId))
+            {
+                issues.Add(new(ResourceIssueCodes.RoleScheduleDuplicate, ResourceFields.RoleSchedule(i)));
+            }
+        }
     }
 
     /// <summary>

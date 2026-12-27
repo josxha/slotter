@@ -7,7 +7,7 @@ Day and week calendar of resources with bookings, blocks and free capacity, and 
 ## Requirements
 
 ### Requirement: Calendar page
-Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar`. Users who are not signed in SHALL be sent to sign in. The page SHALL show one day, by default today, or one week, with all resources as rows sorted by group (no group last), then name, and the hours of the day as columns.
+Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar`. Users who are not signed in SHALL be sent to sign in. The page SHALL show one day, by default today, or one week, with all resources as rows sorted by group, then name, and the hours of the day as columns.
 
 #### Scenario: Open the calendar
 - **GIVEN** "jdoe" holds no permission

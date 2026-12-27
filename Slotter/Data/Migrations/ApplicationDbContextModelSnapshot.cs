@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227172249_RemoveEventTemplateResponsible";
+    public override string LastMigrationId => "20261227173722_ResourceGroupDefaults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -427,37 +427,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<bool>("BookableByAll")
-                    .HasColumnType("boolean");
-
-                b.Property<int>("BufferAfterMinutes")
-                    .HasColumnType("integer");
-
-                b.Property<int>("BufferBeforeMinutes")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("CancellationDeadlineMinutes")
-                    .HasColumnType("integer");
-
-                b.Property<int>("DefaultScheduleId")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
-
-                b.Property<string>("EndRule")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
 
                 b.Property<int?>("GroupId")
                     .HasColumnType("integer");
 
                 b.Property<int>("Instances")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("MinDurationMinutes")
                     .HasColumnType("integer");
 
                 b.Property<string>("Name")
@@ -470,17 +447,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
-                b.Property<decimal>("Price")
-                    .HasPrecision(9, 2)
-                    .HasColumnType("numeric(9,2)");
-
-                b.Property<string>("PriceUnit")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<int>("SlotMinutes")
+                b.Property<int>("Overrides")
                     .HasColumnType("integer");
+
+                b.Property<int?>("OwnDefaultScheduleId")
+                    .HasColumnType("integer")
+                    .HasColumnName("DefaultScheduleId");
 
                 b.Property<string>("Translations")
                     .IsRequired()
@@ -490,12 +462,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("DefaultScheduleId");
-
                 b.HasIndex("GroupId");
 
                 b.HasIndex("NormalizedName")
                     .IsUnique();
+
+                b.HasIndex("OwnDefaultScheduleId");
 
                 b.ToTable("Resources");
             });
@@ -508,6 +480,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("DefaultScheduleId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
@@ -530,10 +505,47 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("DefaultScheduleId");
+
                 b.HasIndex("NormalizedName")
                     .IsUnique();
 
                 b.ToTable("ResourceGroups");
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRole", b =>
+            {
+                b.Property<int>("GroupId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("GroupId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("ResourceGroupRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRoleSchedule", b =>
+            {
+                b.Property<int>("GroupId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.Property<int>("ScheduleId")
+                    .HasColumnType("integer");
+
+                b.HasKey("GroupId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.HasIndex("ScheduleId");
+
+                b.ToTable("ResourceGroupRoleSchedules");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
@@ -678,11 +690,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RoleId")
                     .HasColumnType("text");
 
-                b.Property<string>("Kind")
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.HasKey("ResourceId", "RoleId", "Kind");
+                b.HasKey("ResourceId", "RoleId");
 
                 b.HasIndex("RoleId");
 
@@ -2027,20 +2035,177 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
-                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
-                    .WithMany()
-                    .HasForeignKey("DefaultScheduleId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("Slotter.Bookables.ResourceGroup", "Group")
                     .WithMany()
                     .HasForeignKey("GroupId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.Navigation("DefaultSchedule");
+                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
+                    .WithMany()
+                    .HasForeignKey("OwnDefaultScheduleId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.OwnsOne("Slotter.Bookables.BookingSettings", "Own", b1 =>
+                    {
+                        b1.Property<int>("ResourceId")
+                            .HasColumnType("integer");
+
+                        b1.Property<bool>("BookableByAll")
+                            .HasColumnType("boolean")
+                            .HasColumnName("BookableByAll");
+
+                        b1.Property<int>("BufferAfterMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BufferAfterMinutes");
+
+                        b1.Property<int>("BufferBeforeMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BufferBeforeMinutes");
+
+                        b1.Property<int?>("CancellationDeadlineMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("CancellationDeadlineMinutes");
+
+                        b1.Property<string>("EndRule")
+                            .IsRequired()
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)")
+                            .HasColumnName("EndRule");
+
+                        b1.Property<int?>("MinDurationMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("MinDurationMinutes");
+
+                        b1.Property<decimal>("Price")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("Price");
+
+                        b1.Property<string>("PriceUnit")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("PriceUnit");
+
+                        b1.Property<int>("SlotMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("SlotMinutes");
+
+                        b1.HasKey("ResourceId");
+
+                        b1.ToTable("Resources");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ResourceId");
+                    });
 
                 b.Navigation("Group");
+
+                b.Navigation("Own")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
+            {
+                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
+                    .WithMany()
+                    .HasForeignKey("DefaultScheduleId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.OwnsOne("Slotter.Bookables.BookingSettings", "Defaults", b1 =>
+                    {
+                        b1.Property<int>("ResourceGroupId")
+                            .HasColumnType("integer");
+
+                        b1.Property<bool>("BookableByAll")
+                            .HasColumnType("boolean")
+                            .HasColumnName("BookableByAll");
+
+                        b1.Property<int>("BufferAfterMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BufferAfterMinutes");
+
+                        b1.Property<int>("BufferBeforeMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BufferBeforeMinutes");
+
+                        b1.Property<int?>("CancellationDeadlineMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("CancellationDeadlineMinutes");
+
+                        b1.Property<string>("EndRule")
+                            .IsRequired()
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)")
+                            .HasColumnName("EndRule");
+
+                        b1.Property<int?>("MinDurationMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("MinDurationMinutes");
+
+                        b1.Property<decimal>("Price")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("Price");
+
+                        b1.Property<string>("PriceUnit")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("PriceUnit");
+
+                        b1.Property<int>("SlotMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("SlotMinutes");
+
+                        b1.HasKey("ResourceGroupId");
+
+                        b1.ToTable("ResourceGroups");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ResourceGroupId");
+                    });
+
+                b.Navigation("DefaultSchedule");
+
+                b.Navigation("Defaults")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRole", b =>
+            {
+                b.HasOne("Slotter.Bookables.ResourceGroup", null)
+                    .WithMany("AccessRoles")
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRoleSchedule", b =>
+            {
+                b.HasOne("Slotter.Bookables.ResourceGroup", null)
+                    .WithMany("RoleSchedules")
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
+                    .WithMany()
+                    .HasForeignKey("ScheduleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOptionAssignment", b =>
@@ -2087,7 +2252,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Slotter.Bookables.ResourceRole", b =>
             {
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("Roles")
+                    .WithMany("OwnAccessRoles")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -2102,7 +2267,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Slotter.Bookables.ResourceRoleSchedule", b =>
             {
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("RoleSchedules")
+                    .WithMany("OwnRoleSchedules")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -2486,14 +2651,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("Options");
 
-                b.Navigation("RoleSchedules");
+                b.Navigation("OwnAccessRoles");
 
-                b.Navigation("Roles");
+                b.Navigation("OwnRoleSchedules");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
             {
+                b.Navigation("AccessRoles");
+
                 b.Navigation("FieldAssignments");
+
+                b.Navigation("RoleSchedules");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>

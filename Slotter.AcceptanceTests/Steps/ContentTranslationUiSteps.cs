@@ -47,7 +47,8 @@ public sealed class ContentTranslationUiSteps(SlotterDriver driver, NavigationSt
     public async Task ContentLanguage(string language)
     {
         driver.Configure("App:ContentLanguage", SlotterDriver.CultureOf(language));
-        await driver.ScheduleAsync();
+        // A new resource needs a group; the form preselects the only one.
+        await driver.GroupAsync();
     }
 
     private async Task ResourceAsync(string name, Dictionary<string, ContentTranslation> translations, string? description = null)
@@ -74,8 +75,10 @@ public sealed class ContentTranslationUiSteps(SlotterDriver driver, NavigationSt
     public async Task GroupWithGermanName(string name, string german)
     {
         var admin = await driver.AdministratorAsync();
+        var newGroup = await driver.NewGroupAsync(name);
+        newGroup.Translations = German(german);
         var result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s =>
-            s.SaveAsync(admin, new ResourceGroup { Name = name, Translations = German(german) }));
+            s.SaveAsync(admin, newGroup));
         Assert.True(result.Succeeded);
         _forms[name] = $"/resource-groups/{result.Id}";
     }
@@ -95,8 +98,6 @@ public sealed class ContentTranslationUiSteps(SlotterDriver driver, NavigationSt
     {
         var page = await driver.PageAsync();
         await Name(page).FillAsync(name);
-        // A new resource needs access; the step is about the names.
-        await page.GetByLabel(driver.Text("Res_Form_AccessAll"), new() { Exact = true }).CheckAsync();
         await SwitchToAsync(page, "German");
         await Expect(Name(page)).ToHaveAttributeAsync("placeholder", name);
         await Name(page).FillAsync(german);
