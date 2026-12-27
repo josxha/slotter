@@ -14,7 +14,7 @@
 ## 3. UI
 
 - [ ] 3.1 Block form "selected" mode, block list column, search, copy (verify: bUnit block page tests)
-- [ ] 3.2 Calendar labels blocked entries of selected instances (verify: `CalendarLayoutTests`, bUnit calendar test)
+- [ ] 3.2 Booking page shows blocks of selected instances with names; calendar unchanged (verify: bUnit booking page test, `CalendarLayoutTests`)
 - [ ] 3.3 en and de resx for all new texts (verify: resx completeness test)
 
 ## 4. Backups

@@ -26,7 +26,7 @@ New `BlockedTimeInstance` (`BlockedTimeId`, `InstanceId` nullable FK set null, `
 - Alternative: one instance number per resource on `BlockedTimeResource`. Rejected: does not name instances.
 
 ### Counting blocked instances
-`BlockedTimeQueries` returns, per resource and moment, the distinct selected instance ids plus the sum of numbers, capped at `Instances`. The booking conflict check and the calendar keep using the resulting count. Selected entries carry the instance name to `CalendarLayout`, which places them like other blocked entries and labels them.
+`BlockedTimeQueries` returns, per resource and moment, the distinct selected instance ids plus the sum of numbers, capped at `Instances`. The booking conflict check and the calendar keep using the resulting count. `CalendarLayout` gets no instance names; the booking page notices get them from the block.
 
 ### Forms
 `ResourceFormModel` holds the instance list. Raising the count appends the next free numbers (skipping used names); lowering removes from the end; each row has a remove button. `BlockFormModel` gets a third instance mode "selected" with one multi-select of instance names per selected resource with several instances.
