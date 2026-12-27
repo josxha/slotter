@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Payment status
-A booking with a total above 0 and no project charge (see projects) SHALL be "not paid" until a holder of "Book for others" marks it as "paid"; they SHALL also set it back. Each change SHALL be kept with status, time and acting user, in the booking history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Other bookings SHALL have no payment status. Changing or cancelling a booking SHALL NOT change its payment status.
+A booking with a total above 0 SHALL be "not paid" until a holder of "Book for others" marks it "paid" (and back) or it is charged to a project ("paid via <project>", see projects). Each change SHALL be kept with status, time and acting user, in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Cancelling a booking or changing it apart from its project SHALL NOT change its payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00
@@ -21,4 +21,4 @@ A booking with a total above 0 and no project charge (see projects) SHALL be "no
 #### Scenario: Charged booking
 - **GIVEN** "jdoe" has a booking with total 12.00 charged to "Drone prototype"
 - **WHEN** "assistant" opens its details page
-- **THEN** no payment status is shown and "charged to Drone prototype" is shown
+- **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"

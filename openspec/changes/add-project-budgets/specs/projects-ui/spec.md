@@ -41,7 +41,7 @@ The navigation SHALL show "Projects" under the heading "Projects" to holders of 
 - **THEN** the access denied page is shown
 
 ### Requirement: Project page
-`/projects/{id}` SHALL show the project's data, the used and the remaining budget and whether it may be overdrawn. Holders of "Manage projects" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
+`/projects/{id}` SHALL show the project's data, the used, reserved and remaining budget and whether it may be overdrawn; for owners, members and creators without "Manage projects" read-only. Holders of "Manage projects" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
 
 #### Scenario: Overdrawn project
 - **GIVEN** "Drone prototype" with budget 500.00 has charges of 520.00 and may be overdrawn
@@ -49,7 +49,7 @@ The navigation SHALL show "Projects" under the heading "Projects" to holders of 
 - **THEN** the page shows used 520.00 and remaining -20.00
 
 ### Requirement: Charges on the project page
-The project page SHALL list the charges the user may see, newest start first: start, user, booking with resource or event with name (each linking to its page), purpose, amount and "cancelled" for released charges. It SHALL filter by user and by a first and last day of the start, and show the sum of the listed charges that are not cancelled.
+The project page SHALL list the charges the user may see, newest start first: start, user, booking with resource or event with name (each linking to its page), purpose, amount, "reserved" for waiting-list reservations and "cancelled" for released ones. It SHALL filter by user and by a first and last day of the start, and show the sum of the listed charges, without reserved and cancelled entries.
 
 #### Scenario: Filter by user and time
 - **GIVEN** "Drone prototype" has charges of "jdoe" in January and March and of "anna" in March
@@ -60,6 +60,11 @@ The project page SHALL list the charges the user may see, newest start first: st
 - **GIVEN** "jdoe" registered for "Laser cutter introduction" with fee 20.00 charged to "Drone prototype"
 - **WHEN** "prof" opens the project page
 - **THEN** the charge lists "Laser cutter introduction", "jdoe" and 20.00
+
+#### Scenario: Waiting-list reservation listed
+- **GIVEN** "jdoe" waits for "Laser cutter introduction" with fee 20.00 reserved on "Drone prototype"
+- **WHEN** "prof" opens the project page
+- **THEN** the entry lists "Laser cutter introduction", "jdoe", 20.00 and "reserved"
 
 ### Requirement: Localized project pages
 All texts of the project pages SHALL be available in English and German.

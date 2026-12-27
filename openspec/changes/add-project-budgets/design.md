@@ -16,13 +16,14 @@ Bookings store their total; event registrations store their fee at registration 
 
 ## Decisions
 
-### Charge as columns on booking and registration
-`Booking` and `EventRegistration` get `ProjectId` (nullable FK, restrict on delete) and `ProjectPurpose` (max 200). The amount is the booking total or the registration fee, already stored.
+### Charge: chosen project on the booking, payment row for "paid"
+`Booking` and `EventRegistration` get `ProjectId` (nullable FK, restrict on delete) and `ProjectPurpose` (max 200): the chosen payment source. A charge also writes a `Payment` row with status `Paid` and the new nullable `ProjectId`; the payment status logic (newest row) then shows "paid via <project>" without special cases. Removing a charge writes a `NotPaid` row. The amount is the booking total or the registration fee, already stored.
 - Alternative: a `ProjectCharges` table with its own amount. Rejected: the amount would duplicate the total and need updating on every booking change.
+- Alternative: project only on the payment row. Rejected: waiting-list reservations have no payment yet and still need the project.
 - Restrict on delete enforces "delete only without charges" in the database too.
 
 ### Used budget computed on read
-Used budget = sum of totals of non-cancelled charged bookings plus fees of registrations with status registered or waiting. Computed by one query per project (list page: grouped query). No cached balance column.
+Used budget = sum of totals of non-cancelled charged bookings plus fees of registered registrations with a project. Reserved = fees of waiting entries with a project. Computed by one query per project (list page: grouped query). No cached balance column.
 - Alternative: balance column updated on each charge. Rejected: every cancel, change, removal and account deletion path would have to update it.
 
 ### Budget check inside the saving transaction
@@ -38,10 +39,10 @@ The nav entry depends on data (owner, member, creator), not only on a permission
 `ProjectHistoryEntry` table like `EventHistory`: kind (created, changed), time, acting user, field changes as JSON via `FieldHistory`. Members are recorded as one field with the sorted list of user names. Deleting a project deletes its history; the event log keeps "project deleted".
 
 ### Payment marks and charges
-Charged bookings and registrations have no payment status. Existing `Payments` rows stay untouched when a charge is added later; the status display and the "mark as paid" action check `ProjectId` first. Removing a charge brings back the previous payment status (rows are kept).
+"Mark as paid / not paid" is refused while `ProjectId` is set. The payment choice is a list of sources ("Pay yourself", projects) so card payment and credit balances can be added as further sources later.
 
-### Waiting list counts
-Waiting-list entries keep their fee from joining and count against the budget from joining. Promotion therefore never fails for budget reasons.
+### Waiting-list reservations
+Waiting entries keep their fee and project from joining; they count as reserved. `WaitingListService` writes the `Payment` row when it promotes an entry, without a budget check. Ended, removed and cancelled entries drop out of the reserved sum by status.
 
 ### Deleted accounts
 `ProjectDeletionParticipant` removes memberships and nulls `OwnerId`/`CreatedById`. Charges follow their booking or registration (deleted or anonymized by the existing participants).
@@ -53,6 +54,7 @@ New section `projects` (tables projects, members, history) depending on `users`;
 
 - [Sum query on every charge] → One indexed query on `ProjectId`; projects have few charges.
 - [Members see remaining budget] → Intended, they need it to choose a project.
+- [Promotion can overdraw nothing] → The fee was reserved at joining; a later budget cut by a manager can make the remaining budget negative, which is accepted.
 - [Creator cannot fix typos] → Managers fix them; intended separation from the issue.
 - [Bookings and events sections now pull in projects] → Small extra data in backups.
 

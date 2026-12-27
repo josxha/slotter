@@ -65,7 +65,7 @@ Each project SHALL keep a history entry when it is created or changed, with time
 - **AND** the event log contains "project changed" naming "office" and "Drone prototype"
 
 ### Requirement: Who may charge a project
-A booking or registration SHALL be charged to a project only if the user it is for is the project's owner or a member, and the booking or event starts on a day within the project's period. Otherwise the save SHALL be rejected with "<project>: not available".
+A booking or registration SHALL be charged to a project only if the user it is for is the project's owner or a member, the project's period has not ended and the booking or event starts on a day within it. Otherwise the save SHALL be rejected with "<project>: not available".
 
 #### Scenario: Member books within the period
 - **GIVEN** "jdoe" is a member of "Drone prototype" with period 2027-01-01 to 2027-06-30
@@ -83,23 +83,33 @@ A booking or registration SHALL be charged to a project only if the user it is f
 - **THEN** the booking is rejected with "Drone prototype: not available"
 
 ### Requirement: Charge content
-A charge SHALL store the project, a purpose (1–200 characters, required) and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged.
+A charge SHALL store the project, a purpose (1–200 characters, required) and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged. A charge SHALL be a payment: the booking or registration SHALL be "paid via <project>" from the time of the charge, with the charging user.
 
 #### Scenario: Purpose missing
 - **GIVEN** "jdoe" is a member of "Drone prototype"
 - **WHEN** "jdoe" books "Laser cutter" with total 12.00, charges it to "Drone prototype" and leaves the purpose empty
 - **THEN** the booking is rejected with a message at the purpose
 
+#### Scenario: Charged booking is paid
+- **GIVEN** "jdoe" is a member of "Drone prototype"
+- **WHEN** "jdoe" books "Laser cutter" with total 12.00 and charges it to "Drone prototype" with purpose "Print prototype"
+- **THEN** the booking is "paid via Drone prototype"
+
 ### Requirement: Remaining budget
-The used budget of a project SHALL be the sum of the amounts of all charges whose booking is not cancelled or whose registration is registered or on the waiting list. The remaining budget SHALL be the budget minus the used budget.
+The used budget of a project SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The reserved budget SHALL be the sum of the fees of waiting-list entries reserved on the project (see "Waiting-list reservations"). The remaining budget SHALL be the budget minus the used and the reserved budget.
 
 #### Scenario: Cancelled booking releases its charge
 - **GIVEN** "Drone prototype" with budget 500.00 has charges of 100.00 and 50.00
 - **WHEN** the booking with 50.00 is cancelled
 - **THEN** "Drone prototype" shows used 100.00 and remaining 400.00
 
+#### Scenario: Reserved by a waiting-list entry
+- **GIVEN** "Drone prototype" with budget 500.00 has charges of 100.00
+- **WHEN** "jdoe" joins the waiting list of a workshop with fee 20.00 on "Drone prototype"
+- **THEN** "Drone prototype" shows used 100.00, reserved 20.00 and remaining 380.00
+
 ### Requirement: Budget limit
-A charge SHALL be rejected with "<project>: budget exceeded (remaining <amount>)" if the remaining budget after it would be below 0, unless the project may be overdrawn; then there SHALL be no lower limit. The check SHALL also hold for concurrent charges.
+A charge or reservation SHALL be rejected with "<project>: budget exceeded (remaining <amount>)" if the remaining budget after it would be below 0, unless the project may be overdrawn; then there SHALL be no lower limit. The check SHALL also hold for concurrent charges.
 
 #### Scenario: Budget exceeded
 - **GIVEN** "Drone prototype" has 10.00 remaining and may not be overdrawn
@@ -111,8 +121,21 @@ A charge SHALL be rejected with "<project>: budget exceeded (remaining <amount>)
 - **WHEN** "jdoe" books with total 12.00 and charges it to "Drone prototype"
 - **THEN** the booking is saved and "Drone prototype" shows remaining -2.00
 
+### Requirement: Waiting-list reservations
+Joining a waiting list on a project SHALL reserve the fee, checked like a charge. When the entry gets a place, the reservation SHALL become a charge without a new budget check. When the entry ends without a place, is removed or cancelled, the reservation SHALL be released.
+
+#### Scenario: Promoted from the waiting list
+- **GIVEN** "jdoe" waits for a workshop with fee 20.00 reserved on "Drone prototype"
+- **WHEN** a place becomes free and "jdoe" gets it
+- **THEN** the registration of "jdoe" is "paid via Drone prototype" and "Drone prototype" shows 20.00 more used and 20.00 less reserved
+
+#### Scenario: Waiting in vain
+- **GIVEN** "jdoe" waits for a workshop with fee 20.00 reserved on "Drone prototype"
+- **WHEN** the workshop starts and "jdoe" got no place
+- **THEN** "Drone prototype" no longer reserves the 20.00
+
 ### Requirement: Changing a charged booking
-When a charged booking is changed, its amount SHALL follow the recomputed total and the change SHALL be checked against the budget without the booking's previous amount. Holders of "Book for others" SHALL also change the project and the purpose or remove the charge; such changes SHALL be kept in the booking history.
+When a charged booking is changed, its amount SHALL follow the recomputed total and the change SHALL be checked against the budget without the booking's previous amount. Holders of "Book for others" SHALL also change the project and the purpose or remove the charge, which makes the booking "not paid"; such changes SHALL be kept in the booking history.
 
 #### Scenario: Longer booking within the budget
 - **GIVEN** "Drone prototype" has 10.00 remaining and a charged booking of 12.00
@@ -128,7 +151,7 @@ Changing a project's period, budget, owner or members SHALL NOT change or remove
 - **THEN** the booking is still charged to "Drone prototype"
 
 ### Requirement: Viewing a project
-Holders of "Manage projects", the owner and the creator SHALL view a project with all its charges and its history. Members SHALL view the project's data and budget and only their own charges. Others SHALL get "not found".
+Holders of "Manage projects", the owner and the creator SHALL view a project with all its charges and its history. Members SHALL view the project's data, budget and only their own charges. Only holders of "Manage projects" SHALL change anything on the project page. Others SHALL get "not found".
 
 #### Scenario: Member sees own charges only
 - **GIVEN** "jdoe" and "anna" are members of "Drone prototype" and each has a charged booking

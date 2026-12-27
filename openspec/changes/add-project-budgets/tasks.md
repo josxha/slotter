@@ -2,25 +2,25 @@
 
 ## 1. Model and permissions
 
-- [ ] 1.1 Add `Project`, `ProjectMember`, `ProjectHistoryEntry` and the `ProjectId`/`ProjectPurpose` columns on bookings and registrations with an EF Core migration; verify with `dotnet test Slotter.Tests` (full run, model change)
+- [ ] 1.1 Add `Project`, `ProjectMember`, `ProjectHistoryEntry`, the `ProjectId`/`ProjectPurpose` columns on bookings and registrations and `ProjectId` on payments with an EF Core migration; verify with `dotnet test Slotter.Tests` (full run, model change)
 - [ ] 1.2 Add permissions `CreateProjects`, `ManageProjects`, `AllowProjectOverdrafts`, category `Projects`, policy `CreateOrManageProjects` and resx keys (en, de); verify `PermissionsTests` and the permission catalog scenario
 
 ## 2. Projects domain and service
 
-- [ ] 2.1 Add `ProjectBudget` rules (availability by owner/member and period, remaining budget, overdraft) and verify with `ProjectBudgetTests`
+- [ ] 2.1 Add `ProjectBudget` rules (availability by owner/member and period, used/reserved/remaining budget, overdraft, selectable sources) and verify with `ProjectBudgetTests`
 - [ ] 2.2 Add `ProjectService` (create, change, delete, view, list, charges with user/time filter, history, event log entries `project created/changed/deleted`) and verify with `ProjectServiceTests`
 - [ ] 2.3 Add `ProjectDeletionParticipant` and verify with `ProjectDeletionParticipantTests`
 
 ## 3. Charging bookings and registrations
 
-- [ ] 3.1 Charge bookings on create and change (budget check in the saving transaction, history field for project and purpose, no payment status for charged bookings); verify with `BookingServiceTests` incl. a concurrent-charge test
-- [ ] 3.2 Charge registrations and waiting-list entries, replace the charge on registering again, block the payment mark for charged registrations; verify with `EventRegistrationServiceTests`
+- [ ] 3.1 Charge bookings on create and change (budget check in the saving transaction, history field for project and purpose, `Paid` payment row via the project, `NotPaid` when the charge is removed); verify with `BookingServiceTests` incl. a concurrent-charge test
+- [ ] 3.2 Charge registrations, reserve on waiting-list entries, charge on promotion, release when waiting ends, replace the charge on registering again, block the payment mark for charged registrations; verify with `EventRegistrationServiceTests` and `WaitingListServiceTests`
 
 ## 4. UI
 
 - [ ] 4.1 Project pages `/projects`, `/projects/new`, `/projects/{id}`, `/projects/{id}/edit` and the nav entry; verify with bUnit `ProjectPagesTests`
-- [ ] 4.2 "Charge to project" and "Purpose" on the booking page, edit form, details page and the payment filter of "All bookings"; verify with bUnit booking page tests
-- [ ] 4.3 "Charge to project" on the event page and the participant list; verify with bUnit event page tests
+- [ ] 4.2 "Payment" and "Purpose" on the booking page (projects without enough budget disabled) and edit form, "paid via" on details and lists, filter "paid via a project"; verify with bUnit booking page tests
+- [ ] 4.3 "Payment" on the event page, "reserved" while waiting, "paid via" in the participant list; verify with bUnit event page tests
 
 ## 5. Backups
 
