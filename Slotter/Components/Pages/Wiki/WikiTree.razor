@@ -1,0 +1,17 @@
+@* One level of the page tree; child pages are indented below their page. *@
+<MudList T="string" Dense="true" Class="@(Nested ? "pl-6 py-0" : "py-0")">
+    @foreach (var node in Nodes)
+    {
+        <MudListItem T="string" Href="@WikiText.Href(node.Page.Address)" Icon="@Icons.Material.Outlined.Article" Text="@node.Page.Title"/>
+        @if (node.Children.Count > 0)
+        {
+            <WikiTree Nodes="node.Children" Nested="true"/>
+        }
+    }
+</MudList>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<WikiTreeNode> Nodes { get; set; } = [];
+
+    [Parameter] public bool Nested { get; set; }
+}

@@ -138,6 +138,8 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<EventTemplateService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
+builder.Services.AddScoped<Slotter.Wiki.WikiService>();
+builder.Services.AddScoped<Slotter.Wiki.WikiExport>();
 builder.Services.AddScoped<Slotter.Budgets.BudgetService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
@@ -231,6 +233,7 @@ app.MapBackupEndpoints();
 app.MapBrandingEndpoints();
 app.MapStatisticsEndpoints();
 app.MapCalendarFeedEndpoints();
+app.MapWikiEndpoints();
 _ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();

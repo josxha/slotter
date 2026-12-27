@@ -1,0 +1,73 @@
+@page "/wiki"
+@inject WikiService Service
+
+<AppPageTitle Title="@L["Wiki_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Wiki_Title"]</MudText>
+    <MudButton Href="wiki/export.zip" download="wiki.zip" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Download" data-testid="wiki-export">
+        @L["Wiki_Export"]
+    </MudButton>
+    @if (manager)
+    {
+        <MudButton Href="wiki/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["Wiki_New"]</MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudTextField T="string" Value="term" ValueChanged="SearchAsync" Label="@L["Wiki_Search"]" Immediate="true" DebounceInterval="300"
+              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Class="mb-4" Style="max-width: 32rem"
+              data-testid="wiki-search"/>
+
+@if (tree is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (results is not null)
+{
+    @if (results.Count == 0)
+    {
+        <MudText data-testid="wiki-results">@L["Wiki_NoResults"]</MudText>
+    }
+    else
+    {
+        <MudList T="string" Dense="true" data-testid="wiki-results">
+            @foreach (var hit in results)
+            {
+                <MudListItem T="string" Href="@WikiText.Href(hit.Address)" Icon="@Icons.Material.Outlined.Article" Text="@hit.Title"/>
+            }
+        </MudList>
+    }
+}
+else if (tree.Count == 0)
+{
+    <MudText>@L["Wiki_Empty"]</MudText>
+}
+else
+{
+    <div data-testid="wiki-tree">
+        <WikiTree Nodes="tree"/>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private IReadOnlyList<WikiTreeNode>? tree;
+    private IReadOnlyList<WikiPageLink>? results;
+    private string? term;
+    private bool manager;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        manager = await Service.MayManageAsync(user);
+        tree = await Service.GetTreeAsync(user);
+    }
+
+    private async Task SearchAsync(string? value)
+    {
+        term = value;
+        results = string.IsNullOrWhiteSpace(value) ? null : await Service.SearchAsync((await AuthState).User, value);
+    }
+}

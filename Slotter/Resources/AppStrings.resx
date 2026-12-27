@@ -6228,4 +6228,274 @@ the organizers removed you from the waiting list for this event.
   <data name="ViewAs_Issue_NotMember" xml:space="preserve">
     <value>The view would hold a role you can neither hold nor grant.</value>
   </data>
+  <data name="Permission_ManageWiki" xml:space="preserve">
+    <value>Manage wiki</value>
+  </data>
+  <data name="Permission_ManageWiki_Description" xml:space="preserve">
+    <value>Create, change, restore and delete wiki pages; read all pages.</value>
+  </data>
+  <data name="EventCategory_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Event_Wiki_Created" xml:space="preserve">
+    <value>{Actor} created wiki page {Subject}.</value>
+  </data>
+  <data name="Event_Wiki_Changed" xml:space="preserve">
+    <value>{Actor} changed wiki page {Subject}.</value>
+  </data>
+  <data name="Event_Wiki_Restored" xml:space="preserve">
+    <value>{Actor} restored an older version of wiki page {Subject}.</value>
+  </data>
+  <data name="Event_Wiki_Deleted" xml:space="preserve">
+    <value>{Actor} deleted wiki page {Subject}.</value>
+  </data>
+  <data name="Backups_Section_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Nav_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Book_WikiPages" xml:space="preserve">
+    <value>Instructions:</value>
+  </data>
+  <data name="Wiki_Title" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Wiki_New" xml:space="preserve">
+    <value>New page</value>
+  </data>
+  <data name="Wiki_Export" xml:space="preserve">
+    <value>Export wiki</value>
+  </data>
+  <data name="Wiki_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Wiki_NoResults" xml:space="preserve">
+    <value>No page found.</value>
+  </data>
+  <data name="Wiki_Empty" xml:space="preserve">
+    <value>There are no pages yet.</value>
+  </data>
+  <data name="Wiki_NotFound" xml:space="preserve">
+    <value>Page not found.</value>
+  </data>
+  <data name="Wiki_BackToWiki" xml:space="preserve">
+    <value>Back to the wiki</value>
+  </data>
+  <data name="Wiki_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Wiki_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Wiki_DownloadMarkdown" xml:space="preserve">
+    <value>Download as Markdown</value>
+  </data>
+  <data name="Wiki_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Wiki_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Wiki_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Wiki_LastChanged" xml:space="preserve">
+    <value>Last changed on {0}</value>
+  </data>
+  <data name="Wiki_ChildPages" xml:space="preserve">
+    <value>Pages below</value>
+  </data>
+  <data name="Wiki_Delete_Title" xml:space="preserve">
+    <value>Delete page</value>
+  </data>
+  <data name="Wiki_Delete_Confirm" xml:space="preserve">
+    <value>Delete the page "{0}" with all its versions?</value>
+  </data>
+  <data name="Wiki_Deleted" xml:space="preserve">
+    <value>Page "{0}" deleted.</value>
+  </data>
+  <data name="Wiki_DeletedUser" xml:space="preserve">
+    <value>deleted user</value>
+  </data>
+  <data name="Wiki_Form_TitleNew" xml:space="preserve">
+    <value>New page</value>
+  </data>
+  <data name="Wiki_Form_TitleEdit" xml:space="preserve">
+    <value>Edit page</value>
+  </data>
+  <data name="Wiki_Form_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Wiki_Form_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Wiki_Form_AddressHelp" xml:space="preserve">
+    <value>Part of the link to the page: lowercase letters, digits and hyphens. It cannot be changed later.</value>
+  </data>
+  <data name="Wiki_Form_Parent" xml:space="preserve">
+    <value>Parent page</value>
+  </data>
+  <data name="Wiki_Form_Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Wiki_Form_ContentHelp" xml:space="preserve">
+    <value>Link to another page with its address, e.g. /wiki/laser-cutter.</value>
+  </data>
+  <data name="Wiki_Form_Audience" xml:space="preserve">
+    <value>Who may read the page</value>
+  </data>
+  <data name="Wiki_Form_AudienceHelp" xml:space="preserve">
+    <value>Pages below a page are readable only for those who may read that page, too.</value>
+  </data>
+  <data name="Wiki_Form_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Wiki_Form_Resources" xml:space="preserve">
+    <value>Linked resources</value>
+  </data>
+  <data name="Wiki_Form_ResourcesHelp" xml:space="preserve">
+    <value>The booking page shows a link to this page for these resources.</value>
+  </data>
+  <data name="Wiki_Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Wiki_Form_Saved" xml:space="preserve">
+    <value>Page saved.</value>
+  </data>
+  <data name="Wiki_Form_HasErrors" xml:space="preserve">
+    <value>Please correct the marked fields.</value>
+  </data>
+  <data name="Wiki_Audience_Everyone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="Wiki_Audience_Everyone_Help" xml:space="preserve">
+    <value>also visitors who are not signed in</value>
+  </data>
+  <data name="Wiki_Audience_SignedIn" xml:space="preserve">
+    <value>All signed-in users</value>
+  </data>
+  <data name="Wiki_Audience_Roles" xml:space="preserve">
+    <value>Selected roles</value>
+  </data>
+  <data name="Wiki_History_Title" xml:space="preserve">
+    <value>Version history</value>
+  </data>
+  <data name="Wiki_History_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Wiki_History_Time" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Wiki_History_Author" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="Wiki_History_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Wiki_History_RestoreConfirm" xml:space="preserve">
+    <value>Restore version {0}? It is saved as the newest version.</value>
+  </data>
+  <data name="Wiki_History_Restored" xml:space="preserve">
+    <value>Version {0} restored.</value>
+  </data>
+  <data name="Wiki_History_VersionBy" xml:space="preserve">
+    <value>Version {0}, saved on {1} by {2}</value>
+  </data>
+  <data name="Wiki_History_VersionNotFound" xml:space="preserve">
+    <value>Version not found.</value>
+  </data>
+  <data name="Wiki_Issue_TitleRequired" xml:space="preserve">
+    <value>The title is required.</value>
+  </data>
+  <data name="Wiki_Issue_TitleTooLong" xml:space="preserve">
+    <value>The title can have at most 200 characters.</value>
+  </data>
+  <data name="Wiki_Issue_TitleTaken" xml:space="preserve">
+    <value>The title is already in use.</value>
+  </data>
+  <data name="Wiki_Issue_AddressInvalid" xml:space="preserve">
+    <value>Use 1–100 lowercase letters, digits and single hyphens, starting and ending with a letter or digit; "new" is not allowed.</value>
+  </data>
+  <data name="Wiki_Issue_AddressTaken" xml:space="preserve">
+    <value>The address is already in use.</value>
+  </data>
+  <data name="Wiki_Issue_ContentTooLong" xml:space="preserve">
+    <value>The content is too long.</value>
+  </data>
+  <data name="Wiki_Issue_ParentCycle" xml:space="preserve">
+    <value>A page cannot be placed below itself or one of its pages below.</value>
+  </data>
+  <data name="Wiki_Issue_ParentNotFound" xml:space="preserve">
+    <value>The parent page no longer exists.</value>
+  </data>
+  <data name="Wiki_Issue_RolesRequired" xml:space="preserve">
+    <value>Choose at least one role.</value>
+  </data>
+  <data name="Wiki_Issue_ChangedMeanwhile" xml:space="preserve">
+    <value>The page was changed in the meantime. Open it again to see the changes.</value>
+  </data>
+  <data name="Wiki_Issue_HasChildren" xml:space="preserve">
+    <value>The page has {0} child page(s). Move or delete them first.</value>
+  </data>
+  <data name="Wiki_Issue_NotFound" xml:space="preserve">
+    <value>Page not found.</value>
+  </data>
+  <data name="Wiki_Issue_NotAllowed" xml:space="preserve">
+    <value>You may not change the wiki.</value>
+  </data>
+  <data name="WikiEditor_Table" xml:space="preserve">
+    <value>Table</value>
+  </data>
+  <data name="WikiEditor_TableRows" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="WikiEditor_TableColumns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="WikiEditor_TableHeaderRow" xml:space="preserve">
+    <value>Header row</value>
+  </data>
+  <data name="WikiEditor_TableOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="WikiEditor_TableCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="WikiEditor_TableInsertRowAbove" xml:space="preserve">
+    <value>Insert row above</value>
+  </data>
+  <data name="WikiEditor_TableInsertRowBelow" xml:space="preserve">
+    <value>Insert row below</value>
+  </data>
+  <data name="WikiEditor_TableInsertColumnLeft" xml:space="preserve">
+    <value>Insert column left</value>
+  </data>
+  <data name="WikiEditor_TableInsertColumnRight" xml:space="preserve">
+    <value>Insert column right</value>
+  </data>
+  <data name="WikiEditor_TableDeleteRow" xml:space="preserve">
+    <value>Delete row</value>
+  </data>
+  <data name="WikiEditor_TableDeleteColumn" xml:space="preserve">
+    <value>Delete column</value>
+  </data>
+  <data name="WikiEditor_TableDeleteTable" xml:space="preserve">
+    <value>Delete table</value>
+  </data>
+  <data name="WikiEditor_TableMergeRight" xml:space="preserve">
+    <value>Merge with cell to the right</value>
+  </data>
+  <data name="WikiEditor_TableMergeDown" xml:space="preserve">
+    <value>Merge with cell below</value>
+  </data>
+  <data name="WikiEditor_TableSplitCell" xml:space="preserve">
+    <value>Split cell</value>
+  </data>
+  <data name="WikiEditor_TableEdit" xml:space="preserve">
+    <value>Table properties</value>
+  </data>
+  <data name="WikiEditor_TableUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
 </root>

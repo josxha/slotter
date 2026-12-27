@@ -1,0 +1,189 @@
+@page "/wiki/new"
+@page "/wiki/{Address}/edit"
+@attribute [Authorize(Policy = Permissions.ManageWiki)]
+@inject WikiService Service
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Heading"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@BackHref" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Wiki_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Heading</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Info">@L["Wiki_NotFound"]</MudAlert>
+}
+else if (model is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField T="string" Value="model.Title" ValueChanged="TitleChanged" Label="@L["Wiki_Form_Title"]" Required="true"
+                              MaxLength="WikiPage.TitleMaxLength" Error="@HasError(WikiFields.Title)" ErrorText="@ErrorText(WikiFields.Title)"
+                              Immediate="true" data-testid="wiki-title"/>
+                @if (model.Id == 0)
+                {
+                    <MudTextField T="string" Value="model.Address" ValueChanged="AddressChanged" Label="@L["Wiki_Form_Address"]"
+                                  HelperText="@L["Wiki_Form_AddressHelp"]" MaxLength="WikiPage.AddressMaxLength" Immediate="true"
+                                  Error="@HasError(WikiFields.Address)" ErrorText="@ErrorText(WikiFields.Address)" data-testid="wiki-address"/>
+                }
+                <MudSelect T="int?" @bind-Value="model.ParentId" Label="@L["Wiki_Form_Parent"]" Clearable="true"
+                           ToStringFunc="@(id => parents.FirstOrDefault(p => p.Id == id)?.Title ?? "")"
+                           Error="@HasError(WikiFields.Parent)" ErrorText="@ErrorText(WikiFields.Parent)" Style="max-width: 32rem" data-testid="wiki-parent">
+                    @foreach (var parent in parents)
+                    {
+                        <MudSelectItem T="int?" Value="parent.Id">@parent.Title</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <WikiContentEditor @bind-Value="model.Content" Label="@L["Wiki_Form_Content"]" HelperText="@L["Wiki_Form_ContentHelp"]"
+                               Error="@HasError(WikiFields.Content)" ErrorText="@ErrorText(WikiFields.Content)"/>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6">@L["Wiki_Form_Audience"]</MudText>
+            <MudRadioGroup T="WikiAudience" @bind-Value="model.Audience">
+                <MudRadio Value="WikiAudience.Everyone" Color="Color.Primary">
+                    @L["Wiki_Audience_Everyone"] <MudText Typo="Typo.caption" Inline="true">(@L["Wiki_Audience_Everyone_Help"])</MudText>
+                </MudRadio>
+                <MudRadio Value="WikiAudience.SignedIn" Color="Color.Primary">@L["Wiki_Audience_SignedIn"]</MudRadio>
+                <MudRadio Value="WikiAudience.Roles" Color="Color.Primary">@L["Wiki_Audience_Roles"]</MudRadio>
+            </MudRadioGroup>
+            @if (model.Audience == WikiAudience.Roles)
+            {
+                <MudSelect T="string" Label="@L["Wiki_Form_Roles"]" MultiSelection="true" SelectedValues="SelectedRoles"
+                           SelectedValuesChanged="RolesChanged" ToStringFunc="@(id => roles.FirstOrDefault(r => r.Id == id)?.Name ?? id)"
+                           Error="@HasError(WikiFields.Roles)" ErrorText="@ErrorText(WikiFields.Roles)" Style="max-width: 32rem" data-testid="wiki-roles">
+                    @foreach (var role in roles)
+                    {
+                        <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <MudText Typo="Typo.caption" Class="d-block mt-2">@L["Wiki_Form_AudienceHelp"]</MudText>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudSelect T="string" Label="@L["Wiki_Form_Resources"]" HelperText="@L["Wiki_Form_ResourcesHelp"]" MultiSelection="true"
+                       SelectedValues="SelectedResources" SelectedValuesChanged="ResourcesChanged"
+                       ToStringFunc="@(id => resources.FirstOrDefault(r => r.Id == id)?.Name ?? id)" Style="max-width: 32rem" data-testid="wiki-resources">
+                @foreach (var resource in resources)
+                {
+                    <MudSelectItem T="string" Value="resource.Id">@resource.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudPaper>
+
+        @foreach (var message in Messages(WikiFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <StatusArea Name="@StatusMessages.FormArea"/>
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Wiki_Form_Save"]</MudButton>
+            <MudButton Href="@BackHref">@L["Wiki_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public string? Address { get; set; }
+
+    [SupplyParameterFromQuery(Name = "parent")] public int? Parent { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private WikiPage? model;
+    private IReadOnlyList<WikiPageLink> parents = [];
+    private IReadOnlyList<WikiChoice> roles = [];
+    private IReadOnlyList<WikiChoice> resources = [];
+    private List<WikiIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+    private bool addressEdited;
+
+    private string Heading => Address is null ? L["Wiki_Form_TitleNew"] : L["Wiki_Form_TitleEdit"];
+
+    private string BackHref => Address is null ? "wiki" : WikiText.Href(Address);
+
+    private IReadOnlyCollection<string> SelectedRoles => model?.Roles.Select(r => r.RoleId).ToList() ?? [];
+
+    private IReadOnlyCollection<string> SelectedResources =>
+        model?.Resources.Select(r => r.ResourceId.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList() ?? [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        notFound = false;
+        errors = [];
+        addressEdited = false;
+        if (Address is { } address)
+        {
+            model = await Service.GetForEditAsync(address);
+            notFound = model is null;
+        }
+        else
+        {
+            model = new WikiPage { ParentId = Parent };
+        }
+
+        parents = await Service.GetParentChoicesAsync(model?.Id ?? 0);
+        roles = await Service.GetRoleChoicesAsync();
+        resources = await Service.GetResourceChoicesAsync();
+    }
+
+    private void TitleChanged(string value)
+    {
+        model!.Title = value;
+        if (model.Id == 0 && !addressEdited)
+        {
+            model.Address = string.IsNullOrWhiteSpace(value) ? "" : WikiRules.AddressFrom(value);
+        }
+    }
+
+    private void AddressChanged(string value)
+    {
+        model!.Address = value;
+        addressEdited = true;
+    }
+
+    private void RolesChanged(IEnumerable<string> ids) => model!.Roles = ids.Select(id => new WikiPageRole { RoleId = id }).ToList();
+
+    private void ResourcesChanged(IEnumerable<string> ids) =>
+        model!.Resources = ids.Select(id => new WikiPageResource { ResourceId = int.Parse(id, System.Globalization.CultureInfo.InvariantCulture) }).ToList();
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, model!);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Wiki_Form_HasErrors"]));
+                return;
+            }
+
+            Status.ShowOnNextPage(StatusMessage.Success(L["Wiki_Form_Saved"]));
+            Navigation.NavigateTo(WikiText.Href(result.Address!));
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => errors.Where(e => e.Field == field).Select(e => WikiText.Issue(e, L));
+}
