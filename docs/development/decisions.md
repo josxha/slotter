@@ -413,3 +413,10 @@ Format:
 - Context: Statistics count bookings per resource and group and break them down by options, booking attributes and fields, and user attributes (issue #62). These values live in different tables and as snapshots on the booking.
 - Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
 - Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.
+
+## 059 – Content translations in a jsonb column per table
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Staff enter names and descriptions of resources, groups, options, values, events, templates and announcements in one language; users with another UI language should see them translated (issue #129).
+- Decision: The existing columns hold the value in the content language `App:ContentLanguage`. Each of these tables gets a jsonb column `Translations` (culture → name and description) that loads, copies, deletes and backs up with its row. Bookings store the translations of their resource and option snapshots. Uniqueness per language is checked by the services inside the write transaction. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-content-translations/design.md).
+- Consequences: Uniqueness of translated names has no database index. Changing the content language later does not move texts. Translated texts cannot be searched in SQL; lists search in memory.

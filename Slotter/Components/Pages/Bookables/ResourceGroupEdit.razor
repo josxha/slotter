@@ -29,7 +29,8 @@ else if (group is not null)
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
                 <TranslatableTextField @bind-Value="group.Name" Translations="group.Translations" Field="@ResourceFields.Name"
-                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"/>
+                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"
+                                       data-testid="name"/>
                 <TranslatableTextField @bind-Value="group.Description" Translations="group.Translations" Part="TranslatedPart.Description"
                                        Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
                                        Sizing="InputSizing.Auto" MaxLength="ResourceGroup.DescriptionMaxLength"/>

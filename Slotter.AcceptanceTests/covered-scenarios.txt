@@ -456,6 +456,27 @@ calendar-feed: Read without signing in
 calendar-feed: Reset link
 calendar-feed: Responsible and registered
 calendar-feed: Turned off
+content-translations: Unsupported content language
+content-translations: Add a German translation
+content-translations: Translation too long
+content-translations: Translation of a required field without value
+content-translations: Translated event page
+content-translations: Fallback to the content language
+content-translations: Email in the recipient's language
+content-translations: Blocked by a translated event
+content-translations: Event log entry
+content-translations: Translation equals another name
+content-translations: Translation equals a name without translation
+content-translations: Search a German name
+content-translations: Event from a template
+content-translations-ui: Form starts in the content language
+content-translations-ui: Enter a German name
+content-translations-ui: Content-language value as hint
+content-translations-ui: Clear a translation
+content-translations-ui: Name already used in German
+content-translations-ui: Missing German description
+content-translations-ui: Nothing missing
+content-translations-ui: Copy an announcement
 data-cleanup-ui: Cancelled cleanup
 data-cleanup-ui: Confirmed cleanup
 data-cleanup-ui: Count follows the cutoff

@@ -29,6 +29,7 @@ nav = [
     "features/blocks.md",
     "features/events.md",
     "features/announcements.md",
+    "features/translations.md",
     "features/email-templates.md",
     "features/users.md",
     "features/statistics.md",

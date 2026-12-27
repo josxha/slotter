@@ -25,6 +25,7 @@ More pages:
 - [Accounts and sign-in](sign-in.md): local accounts, LDAP and organization accounts, legal notice, privacy policy and terms of use.
 - [Users](users.md): manage accounts.
 - [Email templates](email-templates.md): adapt the emails Slotter sends.
+- [Translations](translations.md): names and descriptions in every UI language.
 - [Statistics](statistics.md): usage of resources, with filters and CSV export.
 - [Event log](event-log.md): who changed what.
 - [Data cleanup](data-cleanup.md): remove old personal data.
