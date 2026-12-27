@@ -124,9 +124,9 @@ public sealed class RegistrationEmailSender(
             }
 
             lines.AddRange(registration.Answers.Select(a => $"{a.Label}: {EventAnswerFormat.Text(a, localizer)}"));
-            if (type is EmailTypes.EventRegistered or EmailTypes.WaitingListPromoted && !string.IsNullOrWhiteSpace(ev.Description))
+            if (type is EmailTypes.EventRegistered or EmailTypes.WaitingListPromoted && !string.IsNullOrWhiteSpace(ev.LocalDescription()))
             {
-                lines.Add($"{localizer["Event_Field_Description"]}:\n{ev.Description}");
+                lines.Add($"{localizer["Event_Field_Description"]}:\n{ev.LocalDescription()}");
             }
         }
 
@@ -165,7 +165,7 @@ public sealed class RegistrationEmailSender(
         var values = new Dictionary<string, string>
         {
             ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email!,
-            ["EventName"] = ev.Name,
+            ["EventName"] = ev.LocalName(),
             ["Interval"] = BlockedTimeFormat.Period(ev.Start, ev.End, localizer),
             ["Details"] = string.Join("\n", lines),
         };
@@ -175,7 +175,7 @@ public sealed class RegistrationEmailSender(
 
     private List<string> EventLines(Event ev) =>
     [
-        $"{localizer["Event_Field_Name"]}: {ev.Name}",
+        $"{localizer["Event_Field_Name"]}: {ev.LocalName()}",
         $"{localizer["Event_Field_Period"]}: {BlockedTimeFormat.Period(ev.Start, ev.End, localizer)}",
     ];
 }

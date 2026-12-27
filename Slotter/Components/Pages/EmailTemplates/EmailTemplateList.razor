@@ -50,7 +50,7 @@ else
                                     var isCustom = customized.Contains((context, culture));
                                     <MudChip T="string" Size="Size.Small" Variant="@(isCustom ? Variant.Filled : Variant.Outlined)"
                                              Color="@(isCustom ? Color.Primary : Color.Default)" data-testid="@($"state-{context}-{culture}")">
-                                        @L["EmailTemplates_LanguageState", L[$"EmailTemplates_Language_{culture}"], isCustom ? L["EmailTemplates_Customized"] : L["EmailTemplates_Default"]]
+                                        @L["EmailTemplates_LanguageState", L[$"LanguageName_{culture}"], isCustom ? L["EmailTemplates_Customized"] : L["EmailTemplates_Default"]]
                                     </MudChip>
                                 }
                             </MudStack>

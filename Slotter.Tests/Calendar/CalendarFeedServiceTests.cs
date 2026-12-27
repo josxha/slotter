@@ -21,7 +21,7 @@ public sealed class CalendarFeedServiceTests : BookingTestBase
     {
         var sp = Scope.ServiceProvider;
         _feeds = new CalendarFeedService(sp.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(), sp.GetRequiredService<LocalClock>(),
-            Options.Create(_options), sp.GetRequiredService<IEventRecorder>());
+            Options.Create(_options), sp.GetRequiredService<IEventRecorder>(), Options.Create(new Slotter.Configuration.AppOptions()));
         _events = sp.GetRequiredService<EventService>();
         _registrations = sp.GetRequiredService<EventRegistrationService>();
     }
@@ -43,6 +43,26 @@ public sealed class CalendarFeedServiceTests : BookingTestBase
         var feed = await _feeds.GetFeedAsync(token!);
         Assert.NotNull(feed);
         return feed.Items.ToList();
+    }
+
+    [Fact]
+    public async Task Items_are_named_in_the_owners_preferred_language_else_in_the_content_language()
+    {
+        await InitAsync();
+        var input = new EventInput("Laser cutter introduction", null, At(Monday.AddDays(3), "14:00"), At(Monday.AddDays(3), "16:00"), 5, null,
+            Assistant.Id, [], new EventRegistrationInput(true))
+        {
+            Translations = new Dictionary<string, Slotter.Localization.ContentTranslation> { ["de"] = new("Einführung Lasercutter") },
+        };
+        Assert.True((await _events.SaveAsync(Admin, null, null, input, null)).Succeeded);
+
+        Assert.Equal("Laser cutter introduction", Assert.Single(await ItemsAsync(Assistant)).Name);
+        await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await db.Users.Where(u => u.Id == Assistant.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.PreferredCulture, "de"));
+        }
+
+        Assert.Equal("Einführung Lasercutter", Assert.Single(await ItemsAsync(Assistant)).Name);
     }
 
     [Fact]

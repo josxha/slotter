@@ -30,9 +30,9 @@ else
 {
     <MudDataGrid T="EventSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true" data-testid="events">
         <Columns>
-            <TemplateColumn Sortable="true" Title="@L["Event_Field_Name"]" SortBy="e => e.Name">
+            <TemplateColumn Sortable="true" Title="@L["Event_Field_Name"]" SortBy="e => e.LocalName()">
                 <CellTemplate>
-                    <MudLink Href="@($"events/{context.Item.Id}")">@context.Item.Name</MudLink>
+                    <MudLink Href="@($"events/{context.Item.Id}")">@context.Item.LocalName()</MudLink>
                     @if (context.Item.IsRunning)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">@L["Blocked_Running"]</MudChip>

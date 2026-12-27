@@ -145,7 +145,7 @@ public sealed partial class BookingService(
             }
 
             var rates = PriceCalculator.Rates(Resource, Values);
-            return new BookingPriceLine(Resource.Id, Resource.Name, rates,
+            return new BookingPriceLine(Resource.Id, Resource.LocalName(), rates,
                 end > start ? BookingPrice.For(rates.PerHour, rates.PerDay, start, end) : 0m);
         }
     }
@@ -193,6 +193,7 @@ public sealed partial class BookingService(
         {
             ResourceId = plan.Resource!.Id,
             ResourceName = plan.Resource.Name,
+            ResourceNameTranslations = Localized.NameSnapshot(plan.Resource),
             PricePerHour = rates.PerHour,
             PricePerDay = rates.PerDay,
             UserId = request.UserId,
@@ -462,7 +463,7 @@ public sealed partial class BookingService(
         }
 
         var added = new List<Booking>();
-        var names = await db.Resources.AsNoTracking().Where(r => counts.Keys.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Name, ct);
+        var names = await db.Resources.AsNoTracking().Where(r => counts.Keys.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
         var culture = CultureInfo.CurrentUICulture.Name;
         foreach (var (resourceId, count) in counts)
         {
@@ -479,7 +480,8 @@ public sealed partial class BookingService(
                     Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
                     EventId = eventId,
                     ResourceId = resourceId,
-                    ResourceName = names[resourceId],
+                    ResourceName = names[resourceId].Name,
+                    ResourceNameTranslations = Localized.NameSnapshot(names[resourceId]),
                     PricePerHour = 0,
                 });
             }
@@ -521,12 +523,14 @@ public sealed partial class BookingService(
         var rows = await db.BlockedTimeResources.AsNoTracking()
             .Where(r => ids.Contains(r.ResourceId))
             .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id,
-                (r, b) => new { r.ResourceId, r.Resource!.Name, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason })
+                (r, b) => new { r.ResourceId, r.Resource!.Name, r.Resource.Translations, r.Resource.Instances, Blocked = b.Instances, b.Start, b.End, b.Reason, b.EventId })
             .Where(x => x.Start < to && (x.End == null || from < x.End))
             .ToListAsync(ct);
+        var eventNames = await BlockedTimeQueries.EventNamesAsync(db, rows.Select(x => x.EventId), ct);
         return rows
             .Where(x => BlockedTimeConflicts.Blocked(x.Blocked, x.Instances) == x.Instances)
-            .Select(x => new BlockedTimeNotice(x.ResourceId, x.Name, x.Start, x.End, x.Reason))
+            .Select(x => new BlockedTimeNotice(x.ResourceId, Localized.LocalName(x.Name, x.Translations), x.Start, x.End,
+                x.EventId is { } e ? eventNames.GetValueOrDefault(e, x.Reason) : x.Reason))
             .OrderBy(n => n.Resource, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Start)
             .ToList();
     }
@@ -657,7 +661,9 @@ public sealed partial class BookingService(
         }
 
         var query = db.Bookings.AsNoTracking().Where(b => b.EventId == eventId && b.CancelledAt == null);
-        return await SummariesAsync(db, query.OrderBy(b => b.ResourceName).ThenBy(b => b.Id), ct);
+        // Sorted by the name shown, which may be a translation.
+        return (await SummariesAsync(db, query.OrderBy(b => b.Id), ct))
+            .OrderBy(b => b.Resource, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
@@ -724,7 +730,7 @@ public sealed partial class BookingService(
         var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
         var payments = await PaymentQueries.LatestOfBookingsAsync(db, bookings.Where(b => b.Total > 0).Select(b => b.Id).ToList(), ct);
         return bookings
-            .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.ResourceName,
+            .Select(b => new BookingSummary(b.Id, b.Start, b.End, BookingFormat.ResourceName(b),
                 people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total,
                 links.GetValueOrDefault(b.EventId ?? 0),
                 b.Total > 0 ? payments.GetValueOrDefault(b.Id)?.Status ?? PaymentStatus.NotPaid : null))
@@ -750,9 +756,9 @@ public sealed partial class BookingService(
         return list
             .Where(r => parties.OverrideAccess || BookingRules.HasAccess(r, parties.Target))
             .OrderBy(r => r.Group is null)
-            .ThenBy(r => r.Group?.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(r => new BookableResource(r.Id, r.Name, r.GroupId, r.Group?.Name, r.SlotMinutes))
+            .ThenBy(r => r.Group?.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+            .Select(r => new BookableResource(r.Id, r.LocalName(), r.GroupId, r.Group?.LocalName(), r.SlotMinutes))
             .ToList();
     }
 
@@ -871,7 +877,7 @@ public sealed partial class BookingService(
         var slots = await SlotItemAsync(actor, forUserId, candidateIds, start.Date, end, ruleValueId, ct);
         return slots is null
             ? []
-            : BookingSlots.FreeCandidates(slots, start, end, clock.Now).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            : BookingSlots.FreeCandidates(slots, start, end, clock.Now).OrderBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
@@ -999,7 +1005,7 @@ public sealed partial class BookingService(
             }
             else
             {
-                (issue.Warning ? warnings : problems).Add(new(BookingProblemCode.ResourceRule, resource.Name, issue, BookingFields.Resource));
+                (issue.Warning ? warnings : problems).Add(new(BookingProblemCode.ResourceRule, resource.LocalName(), issue, BookingFields.Resource));
             }
         }
 
@@ -1050,18 +1056,19 @@ public sealed partial class BookingService(
         if (conflicting.FirstOrDefault(c => c.BlockedTimeId is not null) is { BlockedTimeId: { } blockedId })
         {
             var block = blocked.First(b => b.Id == blockedId);
-            problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.Name,
-                Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: block.Reason));
+            var reasons = await BlockedTimeQueries.ReasonsAsync(db, [block], ct);
+            problems.Add(new(block.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.LocalName(),
+                Field: BookingFields.Interval, From: block.Start, To: block.End, Reason: reasons[block.Id]));
         }
         else if (conflicting.FirstOrDefault(c => c.EventId is not null) is { EventId: { } eventId })
         {
             var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId, ct);
-            problems.Add(new(BookingProblemCode.UsedByEvent, resource.Name, Field: BookingFields.Interval, From: ev.Start, To: ev.End,
-                Reason: ev.Name));
+            problems.Add(new(BookingProblemCode.UsedByEvent, resource.LocalName(), Field: BookingFields.Interval, From: ev.Start, To: ev.End,
+                Reason: ev.LocalName()));
         }
         else if (conflicting.Count > 0)
         {
-            problems.Add(new(BookingProblemCode.Conflict, resource.Name, Field: BookingFields.Interval,
+            problems.Add(new(BookingProblemCode.Conflict, resource.LocalName(), Field: BookingFields.Interval,
                 From: conflicting.Min(c => c.Start), To: conflicting.Max(c => c.End)));
         }
         else if (!unblocked && BookingConflicts.CheckBuffers(resource.Instances, resource.BufferBeforeMinutes, resource.BufferAfterMinutes,
@@ -1070,7 +1077,7 @@ public sealed partial class BookingService(
             var (first, last) = (buffered.Min(c => c.Start), buffered.Max(c => c.End));
             // Ends before the conflicting bookings: their buffer before is hit, otherwise their buffer after.
             var before = end <= first;
-            var problem = new BookingProblem(BookingProblemCode.BufferConflict, resource.Name, Field: BookingFields.Interval,
+            var problem = new BookingProblem(BookingProblemCode.BufferConflict, resource.LocalName(), Field: BookingFields.Interval,
                 From: first, To: last,
                 Until: before ? null : last.AddMinutes(resource.BufferAfterMinutes),
                 BufferFrom: before ? first.AddMinutes(-resource.BufferBeforeMinutes) : null);
@@ -1088,14 +1095,17 @@ public sealed partial class BookingService(
         current.Start == request.Start && current.End == request.End && current.ResourceId == request.ResourceId;
 
     private static List<BookingValue> Values(Plan plan) => plan.Values
-        .Select(v => new BookingValue
+        .Select(v => (Value: v, Option: plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!))
+        .Select(x => new BookingValue
         {
-            ValueId = v.Id,
-            OptionName = plan.Resource!.Options.Select(a => a.Option).First(o => o?.Id == v.OptionId)!.Name,
-            ValueName = v.Name,
-            Price = v.Price,
-            PriceUnit = v.PriceUnit,
-            PriceMode = v.PriceMode,
+            ValueId = x.Value.Id,
+            OptionName = x.Option.Name,
+            OptionNameTranslations = Localized.NameSnapshot(x.Option),
+            ValueName = x.Value.Name,
+            ValueNameTranslations = Localized.NameSnapshot(x.Value),
+            Price = x.Value.Price,
+            PriceUnit = x.Value.PriceUnit,
+            PriceMode = x.Value.PriceMode,
         })
         .ToList();
 
@@ -1114,6 +1124,7 @@ public sealed partial class BookingService(
 
         booking.ResourceId = plan.Resource!.Id;
         booking.ResourceName = plan.Resource.Name;
+        booking.ResourceNameTranslations = Localized.NameSnapshot(plan.Resource);
         (booking.PricePerHour, booking.PricePerDay) = PriceCalculator.Rates(plan.Resource, plan.Values);
         booking.Values.Clear();
         booking.Values.AddRange(Values(plan));
@@ -1180,7 +1191,7 @@ public sealed partial class BookingService(
         var list = ids.OfType<int>().Distinct().ToList();
         return list.Count == 0
             ? []
-            : await db.Events.AsNoTracking().Where(e => list.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.Name), ct);
+            : await db.Events.AsNoTracking().Where(e => list.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.LocalName()), ct);
     }
 
     private static async Task<Dictionary<string, BookingPerson>> PeopleAsync(ApplicationDbContext db, IEnumerable<string?> ids,

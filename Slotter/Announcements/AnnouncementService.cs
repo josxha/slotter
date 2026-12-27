@@ -1,3 +1,5 @@
+using Slotter.Localization;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +36,8 @@ public sealed class AnnouncementService(
     PermissionStore permissions,
     LocalClock clock,
     IEventRecorder events,
-    AnnouncementEmailSender emails)
+    AnnouncementEmailSender emails,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>Announcements that apply to <paramref name="viewer"/> today, in display order. Visitors who are not signed in see audience "Everyone".</summary>
     public async Task<List<ShownAnnouncement>> GetShownAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
@@ -52,7 +55,7 @@ public sealed class AnnouncementService(
             .Where(a => roleIds != null || a.Audience == AnnouncementAudience.Everyone)
             .ToListAsync(ct);
         return AnnouncementRules.Order(candidates.Where(a => AnnouncementRules.IsVisible(a, today) && AnnouncementRules.AppliesTo(a, roleIds)))
-            .Select(a => new ShownAnnouncement(a.Id, a.Title, a.Text, AnnouncementRules.Since(a), a.Pinned, AnnouncementRules.IsNew(a, today)))
+            .Select(a => new ShownAnnouncement(a.Id, a.LocalName(), a.LocalDescription()!, AnnouncementRules.Since(a), a.Pinned, AnnouncementRules.IsNew(a, today)))
             .ToList();
     }
 
@@ -90,6 +93,7 @@ public sealed class AnnouncementService(
         }
 
         var issues = AnnouncementRules.NormalizeAndValidate(input);
+        issues.AddRange(AnnouncementRules.NormalizeTranslations(input, app.Value.ContentLanguage));
         if (input.Id != 0)
         {
             email = null;
@@ -131,6 +135,7 @@ public sealed class AnnouncementService(
 
         entity.Title = input.Title;
         entity.Text = input.Text;
+        entity.Translations = input.Translations;
         entity.VisibleFrom = input.VisibleFrom;
         entity.VisibleUntil = input.VisibleUntil;
         entity.Pinned = input.Pinned;

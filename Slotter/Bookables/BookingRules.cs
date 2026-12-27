@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Slotter.OpeningHours;
 
 namespace Slotter.Bookables;
@@ -145,7 +146,7 @@ public static class BookingRules
 
             if (rules.Value?.SlotMinutes is not null && (end - start).Ticks % TimeSpan.FromMinutes(rules.Step).Ticks != 0)
             {
-                violations.Add(new(BookingViolation.DurationNotMultipleOfStep, rules.Value.Name));
+                violations.Add(new(BookingViolation.DurationNotMultipleOfStep, rules.Value.LocalName()));
             }
 
             if ((end - start).TotalMinutes < rules.MinDuration)
@@ -191,11 +192,11 @@ public static class BookingRules
             var count = selected.Count(v => v.OptionId == option.Id);
             if (count > 1)
             {
-                violations.Add(new(BookingViolation.OptionValueTwice, option.Name));
+                violations.Add(new(BookingViolation.OptionValueTwice, option.LocalName()));
             }
             else if (count == 0 && assignment.Required)
             {
-                violations.Add(new(BookingViolation.OptionRequired, option.Name));
+                violations.Add(new(BookingViolation.OptionRequired, option.LocalName()));
             }
         }
 
@@ -203,7 +204,7 @@ public static class BookingRules
         {
             violations.AddRange(selected
                 .Where(v => !MayUse(v, target))
-                .Select(v => new BookingIssue(BookingViolation.OptionValueNoPermission, v.Name)));
+                .Select(v => new BookingIssue(BookingViolation.OptionValueNoPermission, v.LocalName())));
         }
     }
 

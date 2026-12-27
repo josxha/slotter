@@ -18,6 +18,7 @@
                         <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
                                          HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe"
                                          MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Required="true"
+                                         Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
                                          RequiredError="@L["Book_ForRequired"]" data-testid="book-for"/>
                     </div>
                     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Person" OnClick="ForMeAsync"
@@ -622,7 +623,7 @@
     private static IEnumerable<(string Option, string Value)> ChosenValues(BookingResourceInput input) =>
         input.Resource.Options
             .Where(a => a.Option is not null)
-            .SelectMany(a => a.Option!.Values.Where(v => input.Values.GetValueOrDefault(a.OptionId) == v.Id).Select(v => (a.Option.Name, v.Name)));
+            .SelectMany(a => a.Option!.Values.Where(v => input.Values.GetValueOrDefault(a.OptionId) == v.Id).Select(v => (a.Option.LocalName(), v.LocalName())));
 
     /// <summary>Disabled: not loaded or without free start time.</summary>
     private bool IsDayDisabled(DateTime date) => free.GetValueOrDefault(date.Date) is not { Count: > 0 };

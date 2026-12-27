@@ -1,3 +1,5 @@
+using Slotter.Localization;
+
 namespace Slotter.Announcements;
 
 /// <summary>Who an announcement applies to.</summary>
@@ -14,7 +16,7 @@ public enum AnnouncementAudience
 }
 
 /// <summary>A note shown on the home page, e.g. "Closed on Friday".</summary>
-public class Announcement
+public class Announcement : ITranslatable
 {
     public const int TitleMaxLength = 200;
     public const int TextMaxLength = 4000;
@@ -25,6 +27,13 @@ public class Announcement
 
     /// <summary>Plain text; line breaks are kept.</summary>
     public string Text { get; set; } = "";
+
+    /// <summary>Translations into languages other than the content language (see <see cref="ITranslatable"/>).</summary>
+    public Dictionary<string, ContentTranslation> Translations { get; set; } = [];
+
+    string ITranslatable.Name => Title;
+
+    string? ITranslatable.Description => Text;
 
     /// <summary>First day shown (local); null = from creation.</summary>
     public DateOnly? VisibleFrom { get; set; }
@@ -49,10 +58,11 @@ public class Announcement
     public int? EmailRecipients { get; set; }
 
     /// <summary>Unsaved copy with all values; roles are copied by id.</summary>
-    public Announcement CopyAsNew(string title) => new()
+    public Announcement CopyAsNew(string title, Func<string, string>? renameTranslation = null) => new()
     {
         Title = title,
         Text = Text,
+        Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
         VisibleFrom = VisibleFrom,
         VisibleUntil = VisibleUntil,
         Pinned = Pinned,

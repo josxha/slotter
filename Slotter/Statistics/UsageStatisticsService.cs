@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -97,10 +98,10 @@ public sealed class UsageStatisticsService(
     public async Task<(List<(int Id, string Name)> Groups, List<StatisticsResource> Resources)> ScopesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var groups = (await db.ResourceGroups.AsNoTracking().OrderBy(g => g.Name).Select(g => new { g.Id, g.Name }).ToListAsync(ct))
-            .Select(g => (g.Id, g.Name)).ToList();
-        var resources = await db.Resources.AsNoTracking().OrderBy(r => r.Name)
-            .Select(r => new StatisticsResource(r.Id, r.Name, r.GroupId, r.Group == null ? null : r.Group.Name)).ToListAsync(ct);
+        var groups = (await db.ResourceGroups.AsNoTracking().Select(g => new { g.Id, g.Name, g.Translations }).ToListAsync(ct))
+            .Select(g => (g.Id, Name: Localized.LocalName(g.Name, g.Translations))).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var resources = (await ResourcesAsync(db.Resources.AsNoTracking(), CultureInfo.CurrentUICulture, ct))
+            .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         return (groups, resources);
     }
 
@@ -142,17 +143,17 @@ public sealed class UsageStatisticsService(
             resourceQuery = resourceQuery.Where(r => r.GroupId == groupId);
         }
 
-        var resources = await resourceQuery
-            .Select(r => new StatisticsResource(r.Id, r.Name, r.GroupId, r.Group == null ? null : r.Group.Name)).ToListAsync(ct);
+        var resources = await ResourcesAsync(resourceQuery, culture, ct);
         var resourceIds = resources.Select(r => r.Id).ToList();
         var groupIds = resources.Where(r => r.GroupId != null).Select(r => r.GroupId!.Value).Distinct().ToList();
         var groupOf = resources.ToDictionary(r => r.Id, r => r.GroupId);
 
         // Dimensions
         var assignments = await db.ResourceOptionAssignments.AsNoTracking().Where(a => resourceIds.Contains(a.ResourceId))
-            .Select(a => new { a.ResourceId, a.OptionId, a.Option!.Name }).ToListAsync(ct);
-        var options = assignments.GroupBy(a => a.OptionId).Select(g => (Id: g.Key, g.First().Name))
-            .OrderBy(o => o.Name, StringComparer.Create(culture, true)).ToList();
+            .Select(a => new { a.ResourceId, a.OptionId, a.Option!.Name, a.Option.Translations }).ToListAsync(ct);
+        var options = assignments.GroupBy(a => a.OptionId)
+            .Select(g => (Id: g.Key, g.First().Name, Label: Localized.Name(g.First().Name, g.First().Translations, culture.TwoLetterISOLanguageName)))
+            .OrderBy(o => o.Label, StringComparer.Create(culture, true)).ToList();
         var optionIds = options.Select(o => o.Id).ToList();
         var optionOfValue = await db.ResourceOptionValues.AsNoTracking().Where(v => optionIds.Contains(v.OptionId))
             .ToDictionaryAsync(v => v.Id, v => v.OptionId, ct);
@@ -170,15 +171,18 @@ public sealed class UsageStatisticsService(
                 f.Id, f.Label, f.Type, f.ResourceId, f.ResourceGroupId,
                 Owner = f.ResourceId != null ? db.Resources.Where(r => r.Id == f.ResourceId).Select(r => r.Name).First()
                     : db.ResourceGroups.Where(g => g.Id == f.ResourceGroupId).Select(g => g.Name).First(),
+                OwnerTranslations = f.ResourceId != null ? db.Resources.Where(r => r.Id == f.ResourceId).Select(r => r.Translations).First()
+                    : db.ResourceGroups.Where(g => g.Id == f.ResourceGroupId).Select(g => g.Translations).First(),
             })
             .ToListAsync(ct);
+        fields = fields.Select(f => f with { Owner = Localized.Name(f.Owner, f.OwnerTranslations, culture.TwoLetterISOLanguageName) }).ToList();
         fields = fields.OrderBy(f => f.Owner, StringComparer.Create(culture, true)).ThenBy(f => f.Label, StringComparer.Create(culture, true)).ToList();
 
         var userDefinitions = userAttributes.Value.Attributes.Where(a => a.Statistics).ToList();
 
         var dimensions = new List<StatisticsDimension>();
         dimensions.AddRange(options.Select(o => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Option,
-            o.Id.ToString(CultureInfo.InvariantCulture)), DimensionKind.Option, o.Name)));
+            o.Id.ToString(CultureInfo.InvariantCulture)), DimensionKind.Option, o.Label)));
         dimensions.AddRange(attributes.Select(a => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Attribute, a.Key),
             DimensionKind.Attribute, a.LabelFor(culture), a.Type == BookingAttributeType.Checkbox)));
         dimensions.AddRange(fields.Select(f => new StatisticsDimension(StatisticsDimension.KeyOf(DimensionKind.Field,
@@ -195,7 +199,7 @@ public sealed class UsageStatisticsService(
             .Select(b => new
             {
                 b.Id, b.ResourceId, b.Start, b.End, b.PricePerHour, b.PricePerDay, b.UserId,
-                Values = b.Values.Select(v => new { v.ValueId, v.OptionName, v.ValueName }).ToList(),
+                Values = b.Values.Select(v => new { v.ValueId, v.OptionName, v.ValueName, v.ValueNameTranslations }).ToList(),
                 Attributes = b.Attributes.Select(a => new { a.Key, a.Value, a.ValueLabel }).ToList(),
                 Fields = b.FieldValues.Where(f => f.FieldId != null).Select(f => new { f.FieldId, f.Value, f.GivenBy }).ToList(),
             })
@@ -217,7 +221,8 @@ public sealed class UsageStatisticsService(
                 if (value is not null || assigned.Contains((r.ResourceId, option.Id)))
                 {
                     values[StatisticsDimension.KeyOf(DimensionKind.Option, option.Id.ToString(CultureInfo.InvariantCulture))] =
-                        new BookingDimensionValue(value?.ValueName, value?.ValueName);
+                        new BookingDimensionValue(value?.ValueName, value is null ? null
+                            : Localized.Pick(value.ValueName, value.ValueNameTranslations, culture.TwoLetterISOLanguageName));
                 }
             }
 
@@ -257,5 +262,18 @@ public sealed class UsageStatisticsService(
         }).ToList();
 
         return (null, new Data(from, to, resources, bookings, dimensions));
+    }
+
+    /// <summary>Resources of <paramref name="query"/> with names of resource and group in <paramref name="culture"/>.</summary>
+    private static async Task<List<StatisticsResource>> ResourcesAsync(IQueryable<Bookables.Resource> query, CultureInfo culture, CancellationToken ct)
+    {
+        var language = culture.TwoLetterISOLanguageName;
+        var rows = await query.Select(r => new
+        {
+            r.Id, r.Name, r.Translations, r.GroupId, GroupName = r.Group == null ? null : r.Group.Name,
+            GroupTranslations = r.Group == null ? null : r.Group.Translations,
+        }).ToListAsync(ct);
+        return rows.Select(r => new StatisticsResource(r.Id, Localized.Name(r.Name, r.Translations, language), r.GroupId,
+            r.GroupName is null ? null : Localized.Name(r.GroupName, r.GroupTranslations ?? [], language))).ToList();
     }
 }

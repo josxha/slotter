@@ -13,6 +13,10 @@
         <MudIconButton Href="resource-options" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
+    @if (option is not null)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="errors.Select(e => e.Field)"/>
+    }
 </MudStack>
 <StatusArea/>
 
@@ -22,15 +26,16 @@
 }
 else if (option is not null)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                <MudTextField @bind-Value="option.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
-                              HelperText="@L["ResOpt_Form_NameHelp"]"
-                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="option.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
-                              MaxLength="ResourceOption.DescriptionMaxLength"
-                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+                <TranslatableTextField @bind-Value="option.Name" Translations="option.Translations" Field="@ResourceFields.Name"
+                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
+                                       ContentHelperText="@L["ResOpt_Form_NameHelp"]" data-testid="name"/>
+                <TranslatableTextField @bind-Value="option.Description" Translations="option.Translations" Part="TranslatedPart.Description"
+                                       Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
+                                       Sizing="InputSizing.Auto" MaxLength="ResourceOption.DescriptionMaxLength" data-testid="description"/>
             </MudStack>
         </MudPaper>
 
@@ -47,7 +52,7 @@ else if (option is not null)
                 <ItemRenderer>
                     @{ var index = valueRows.IndexOf(context); }
                     <OptionValuePanel Row="context" Index="index" Count="valueRows.Rows.Count" Open="valueRows.IsOpen(context)" Roles="roles"
-                                      Errors="errors" HasErrors="RowHasErrors(index)" OnToggle="() => ToggleValue(context)" OnMove="delta => MoveValue(index, index + delta)"
+                                      Errors="errors" HasErrors="RowHasErrors(index)" OnToggle="() => ToggleValue(context)" TranslationChanged="StateHasChanged" OnMove="delta => MoveValue(index, index + delta)"
                                       OnDuplicate="() => DuplicateValue(index)" OnRemove="() => RemoveValue(index)"/>
                 </ItemRenderer>
             </MudDropContainer>
@@ -68,6 +73,7 @@ else if (option is not null)
             <MudButton Href="resource-options">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -83,6 +89,7 @@ else if (option is not null)
     private List<NamedItem<string>> roles = [];
     private List<ResourceIssue> errors = [];
     private bool notFound;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool saving;
 
     private string Title => Id is null ? L["ResOpt_Form_TitleNew"] : L["ResOpt_Form_TitleEdit"];
@@ -102,7 +109,8 @@ else if (option is not null)
         }
         else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
         {
-            option = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], ResourceOption.NameMaxLength));
+            option = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], ResourceOption.NameMaxLength),
+                n => CopyName.Of(n, L["Common_CopyName"], ResourceOption.NameMaxLength));
         }
         else
         {
@@ -111,6 +119,7 @@ else if (option is not null)
 
         valueRows = new OptionValueRows(option?.Values ?? []);
         errors = [];
+        language = FormLanguage.Start(App.Value.ContentLanguage);
     }
 
     private async Task SaveAsync()
@@ -143,6 +152,10 @@ else if (option is not null)
         }
     }
 
+    private bool IsMissing(string culture) =>
+        TranslationRules.MissingFields(option!.Name, option.Description, option.Translations, culture).Any()
+        || valueRows.Rows.Any(r => TranslationRules.MissingFields(r.Value.Name, null, r.Value.Translations, culture, hasDescription: false).Any());
+
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 
     private string? ErrorText(string field) => string.Join(" ", Messages(field));
@@ -161,7 +174,8 @@ else if (option is not null)
     private void AddValue() => Changed(valueRows.Add);
 
     private void DuplicateValue(int index) =>
-        Changed(() => valueRows.Duplicate(index, CopyName.Of(valueRows.Rows[index].Value.Name, L["Common_CopyName"], ResourceOptionValue.NameMaxLength)));
+        Changed(() => valueRows.Duplicate(index, CopyName.Of(valueRows.Rows[index].Value.Name, L["Common_CopyName"], ResourceOptionValue.NameMaxLength),
+            n => CopyName.Of(n, L["Common_CopyName"], ResourceOptionValue.NameMaxLength)));
 
     private void MoveValue(int index, int to) => Changed(() => valueRows.Move(index, to));
 

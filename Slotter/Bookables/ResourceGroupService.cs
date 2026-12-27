@@ -1,3 +1,5 @@
+using Slotter.Localization;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -12,15 +14,18 @@ public sealed record ResourceGroupSummary(int Id, string Name, string? Descripti
 /// <summary>
 /// Manages resource groups. Pages guard access with <see cref="Permissions.ManageResources"/>; changes are recorded in the event log.
 /// </summary>
-public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events)
+public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>All groups sorted by name, with the number of resources.</summary>
     public async Task<List<ResourceGroupSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var rows = await db.ResourceGroups.AsNoTracking()
-            .Select(g => new ResourceGroupSummary(g.Id, g.Name, g.Description, db.Resources.Count(r => r.GroupId == g.Id)))
-            .ToListAsync(ct);
+        var rows = (await db.ResourceGroups.AsNoTracking()
+            .Select(g => new { Group = g, Count = db.Resources.Count(r => r.GroupId == g.Id) })
+            .ToListAsync(ct))
+            .Select(x => new ResourceGroupSummary(x.Group.Id, x.Group.LocalName(), x.Group.LocalDescription(), x.Count))
+            .ToList();
         return rows.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -36,15 +41,27 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, ResourceGroup input, CancellationToken ct = default)
     {
         var issues = ResourceGroupRules.NormalizeAndValidate(input);
+        issues.AddRange(ResourceFields.NormalizeTranslations(input.Translations, t => input.Translations = t, app.Value.ContentLanguage,
+            ResourceGroup.NameMaxLength, ResourceGroup.DescriptionMaxLength));
         if (issues.Count > 0)
         {
             return new ResourceResult(issues);
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await IsDuplicateAsync(db, input, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+        }
+
+        var others = await db.ResourceGroups.AsNoTracking().Where(g => g.Id != input.Id)
+            .Select(g => new ResourceGroup { Name = g.Name, Translations = g.Translations }).ToListAsync(ct);
+        if (ResourceFields.DuplicateTranslation(input, others, app.Value.ContentLanguage) is { } duplicate)
+        {
+            return new ResourceResult([duplicate]);
         }
 
         ResourceGroup entity;
@@ -66,14 +83,17 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
         entity.Name = input.Name;
         entity.NormalizedName = input.NormalizedName;
         entity.Description = input.Description;
+        entity.Translations = input.Translations;
         db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
         try
         {
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {
             // A concurrent insert of the same name hit the unique index.
+            await tx.RollbackAsync(ct);
             await using var check = await dbFactory.CreateDbContextAsync(ct);
             if (await IsDuplicateAsync(check, input, ct))
             {
