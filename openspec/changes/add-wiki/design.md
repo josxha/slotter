@@ -15,6 +15,7 @@
 **Non-Goals:**
 - Side-by-side diff of versions.
 - Full-text index; the expected number of pages is small (hundreds).
+- PDF files generated on the server; importing Markdown.
 
 ## Decisions
 
@@ -27,16 +28,16 @@ Alternatives:
 - Toast UI Editor: Markdown and WYSIWYG, but no release from February 2023 to November 2026 and JS interop only.
 
 ### Sanitizer
-A `KnowledgeBaseHtml` sanitizer shares the configuration pattern of `EmailHtml`: allowlist of the formatting tags plus `table`, `thead`, `tbody`, `tr`, `th`, `td`; attribute `href` only (plus `colspan`, `rowspan` on cells). Links keep absolute `http`, `https`, `mailto` targets and paths starting with exactly one `/`; others keep their text only. Content is sanitized when saved and again when rendered, so a later stricter allowlist applies to stored pages too. Plain text for search is derived with AngleSharp and stored in a column next to the HTML.
+A `WikiHtml` sanitizer shares the configuration pattern of `EmailHtml`: allowlist of the formatting tags plus `table`, `thead`, `tbody`, `tr`, `th`, `td`; attribute `href` only (plus `colspan`, `rowspan` on cells). Links keep absolute `http`, `https`, `mailto` targets and paths starting with exactly one `/`; others keep their text only. Content is sanitized when saved and again when rendered, so a later stricter allowlist applies to stored pages too. Plain text for search is derived with AngleSharp and stored in a column next to the HTML.
 
 ### Data model
-- `KnowledgeBasePage`: Id, Title, Address (unique), ParentId (nullable, restrict delete), Audience, Content, PlainText, Version (concurrency token, incremented per save), UpdatedAt.
-- `KnowledgeBasePageRole` (page, role; cascade on role delete), `KnowledgeBasePageResource` (page, resource; cascade both ways).
-- `KnowledgeBasePageVersion`: Id, PageId (cascade), Number, Title, Content, AuthorId (nullable, set null on account deletion via `IUserDeletionParticipant`), AuthorName, CreatedAt. The author name is shown; on account deletion it becomes "deleted user".
+- `WikiPage`: Id, Title, Address (unique), ParentId (nullable, restrict delete), Audience, Content, PlainText, Version (concurrency token, incremented per save), UpdatedAt.
+- `WikiPageRole` (page, role; cascade on role delete), `WikiPageResource` (page, resource; cascade both ways).
+- `WikiPageVersion`: Id, PageId (cascade), Number, Title, Content, AuthorId (nullable, set null on account deletion via `IUserDeletionParticipant`), AuthorName, CreatedAt. The author name is shown; on account deletion it becomes "deleted user".
 - Title uniqueness ignoring case through a unique index on `lower(title)`.
 
 ### Readability
-`KnowledgeBaseAccess` loads id, parent and audience of all pages once per request and computes readable ids top-down (a page is readable when its audience matches and its parent is readable). The navigation entry, tree, search, booking page links and page view use it. Holders of the permission skip the check.
+`WikiAccess` loads id, parent and audience of all pages once per request and computes readable ids top-down (a page is readable when its audience matches and its parent is readable). The navigation entry, tree, search, booking page links and page view use it. Holders of the permission skip the check.
 
 ### Search
 Case-insensitive `ILIKE` over title and `PlainText`, filtered by readable ids, title hits first. Enough for the expected volume; a PostgreSQL full-text index can be added later without spec change.
@@ -45,10 +46,16 @@ Case-insensitive `ILIKE` over title and `PlainText`, filtered by readable ids, t
 The form keeps the page's `Version`; saving with a different stored value fails with the "changed in the meantime" message. Save and version insert run in one transaction under `WriteLock`.
 
 ### Links between pages
-Editors paste or type paths such as `/knowledge-base/laser-cutter` in the link dialog. The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.
+Editors paste or type paths such as `/wiki/laser-cutter` in the link dialog. The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.
+
+### Export
+- Markdown: ReverseMarkdown (MIT, maintained) converts the sanitized HTML with GitHub-flavoured tables; `u` tags are unwrapped. Wiki links (`/wiki/<address>`) are rewritten before conversion: to `<address>.md` inside the ZIP when the page is exported, else to `App:PublicUrl` + path. Files are served by minimal API endpoints (`/wiki/{address}/export.md`, `/wiki/export.zip`) that apply the same read check as the pages. The ZIP is flat (addresses are unique), with `index.md` as tree.
+- PDF: a print stylesheet hides navigation and actions; "Print" calls `window.print()`. Browsers save PDFs from the print dialog.
+
+Alternatives for PDF: QuestPDF (Community licence is not an open source licence and limited by company revenue), headless Chromium on the server (large image, extra process). Hand-written HTML-to-Markdown conversion with AngleSharp: possible for the small allowlist, but tables and nested lists make it error-prone.
 
 ### Backups
-New section `KnowledgeBase` (pages, roles, resources, versions), format version +1; older backups upgrade with an empty section. Restore orders parents before children.
+New section `Wiki` (pages, roles, resources, versions), format version +1; older backups upgrade with an empty section. Restore orders parents before children.
 
 ## Risks / Trade-offs
 

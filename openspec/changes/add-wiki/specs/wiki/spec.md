@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Page data
-A knowledge base page SHALL have a title (required, at most 200 characters after trimming, unique ignoring case), an address, formatted content (at most 200,000 characters), an optional parent page, an audience and zero or more linked resources.
+A wiki page SHALL have a title (required, at most 200 characters after trimming, unique ignoring case), an address, formatted content (at most 200,000 characters), an optional parent page, an audience and zero or more linked resources.
 
 #### Scenario: Missing title
 - **WHEN** a user saves a page without title
@@ -13,7 +13,7 @@ A knowledge base page SHALL have a title (required, at most 200 characters after
 - **THEN** the save is rejected with the message that the title is already in use
 
 ### Requirement: Page address
-The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, and be unique. A new page SHALL get its address from the title unless the user enters one. The address SHALL NOT change after the page is created, so links to it keep working.
+The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new`. A new page SHALL get its address from the title unless the user enters one. The address SHALL NOT change after the page is created, so links to it keep working.
 
 #### Scenario: Address from the title
 - **WHEN** a user creates the page "Laser cutter: Safety rules" without address
@@ -21,6 +21,10 @@ The address SHALL consist of lowercase letters, digits and single hyphens, 1–1
 
 #### Scenario: Invalid address
 - **WHEN** a user creates a page with the address `Laser Cutter`
+- **THEN** the save is rejected with a message at the address
+
+#### Scenario: Reserved address
+- **WHEN** a user creates a page with the address `new`
 - **THEN** the save is rejected with a message at the address
 
 #### Scenario: Address kept after renaming
@@ -36,8 +40,8 @@ Content SHALL support paragraphs, line breaks, headings, bold, italic, underline
 - **THEN** the stored content contains the bold "Wear goggles" and no script
 
 #### Scenario: Link to another page kept
-- **WHEN** a page with a link to `/knowledge-base/laser-cutter` and text "Laser cutter" is saved
-- **THEN** the stored content links "Laser cutter" to `/knowledge-base/laser-cutter`
+- **WHEN** a page with a link to `/wiki/laser-cutter` and text "Laser cutter" is saved
+- **THEN** the stored content links "Laser cutter" to `/wiki/laser-cutter`
 
 #### Scenario: Unsafe link target removed
 - **WHEN** a page with a link to `javascript:alert(1)` and text "Click" is saved
@@ -56,7 +60,7 @@ A page MAY have a parent page. A page SHALL NOT be its own parent or the parent 
 - **THEN** the save is rejected with a message at the parent page
 
 ### Requirement: Page audience
-The audience SHALL be one of "Everyone" (also visitors who are not signed in), "All signed-in users" or "Selected roles"; with "Selected roles" at least one role SHALL be chosen. A user SHALL be able to read a page when its audience includes the user and its parent page, if any, is readable. Holders of "Manage knowledge base" SHALL read every page.
+The audience SHALL be one of "Everyone" (also visitors who are not signed in), "All signed-in users" or "Selected roles"; with "Selected roles" at least one role SHALL be chosen. A user SHALL be able to read a page when its audience includes the user and its parent page, if any, is readable. Holders of "Manage wiki" SHALL read every page.
 
 #### Scenario: Role page hidden
 - **GIVEN** a page for role "Staff"
@@ -69,7 +73,7 @@ The audience SHALL be one of "Everyone" (also visitors who are not signed in), "
 - **THEN** the sign-in page is shown
 
 ### Requirement: Deleted roles in audiences
-Deleting a role SHALL remove it from page audiences; a page without remaining roles SHALL be readable only by holders of "Manage knowledge base".
+Deleting a role SHALL remove it from page audiences; a page without remaining roles SHALL be readable only by holders of "Manage wiki".
 
 #### Scenario: Last role deleted
 - **GIVEN** a page only for role "Staff"
@@ -128,6 +132,27 @@ A page MAY be linked to resources. Deleting a resource SHALL remove its links. F
 - **WHEN** "jdoe" without "Staff" asks for the pages of "Laser cutter"
 - **THEN** only "Laser cutter safety" is offered
 
+### Requirement: Export a page as Markdown
+Exporting a page SHALL produce a Markdown file named `<address>.md` that starts with the title as top-level heading, followed by the content with its headings, emphasis, strikethrough, lists, quotes, tables and links. Underlined text SHALL be kept as plain text. Links to wiki pages SHALL become absolute links on the instance URL `App:PublicUrl`.
+
+#### Scenario: Page as Markdown
+- **GIVEN** a page "Laser cutter" with address `laser-cutter` for everyone whose content contains a bold "Wear goggles"
+- **WHEN** "jdoe" exports "Laser cutter" as Markdown
+- **THEN** the file `laser-cutter.md` starts with "# Laser cutter" and contains "**Wear goggles**"
+
+### Requirement: Export the wiki
+Exporting the wiki SHALL produce a ZIP file with one Markdown file per page the user may read, as for a single page, and an `index.md` listing these pages as a tree with links to their files. Links to exported pages SHALL point to their files; links to other wiki pages SHALL be absolute links on the instance URL.
+
+#### Scenario: Only readable pages
+- **GIVEN** the pages "Laser cutter" for everyone and "Staff area" for role "Staff"
+- **WHEN** "jdoe" without "Staff" exports the wiki
+- **THEN** the ZIP file contains `index.md` and `laser-cutter.md` and no file for "Staff area"
+
+#### Scenario: Links between exported pages
+- **GIVEN** the pages "Machines" and "Laser cutter" for everyone, "Machines" links to `/wiki/laser-cutter`
+- **WHEN** "jdoe" exports the wiki
+- **THEN** `machines.md` links to `laser-cutter.md`
+
 ### Requirement: Delete a page
 Deleting a page SHALL delete its versions and resource links. Deleting a page that has child pages SHALL be rejected with a message naming the number of child pages. Links to the page in other pages SHALL stay and lead to a "page not found" notice.
 
@@ -149,9 +174,9 @@ Creating, changing, restoring and deleting a page SHALL be recorded in the event
 
 #### Scenario: Created
 - **WHEN** an authorized user creates the page "Laser cutter safety"
-- **THEN** the event log contains "Knowledge base page created" with "Laser cutter safety"
+- **THEN** the event log contains "Wiki page created" with "Laser cutter safety"
 
 #### Scenario: Restored
 - **GIVEN** the page "Laser cutter" with two versions
 - **WHEN** an authorized user restores the first version
-- **THEN** the event log contains "Knowledge base page restored" with "Laser cutter"
+- **THEN** the event log contains "Wiki page restored" with "Laser cutter"
