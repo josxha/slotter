@@ -56,7 +56,7 @@ public sealed class EmailTemplateUiSteps(SlotterDriver driver, NavigationSteps n
     public async Task SavedAndCustomized()
     {
         var page = await driver.PageAsync();
-        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("EmailTemplates_Saved"));
+        await Expect(SlotterDriver.StatusMessages(page)).ToContainTextAsync(driver.Text("EmailTemplates_Saved"));
         await Expect(State(page)).ToHaveTextAsync(driver.Text("EmailTemplates_Customized"));
     }
 

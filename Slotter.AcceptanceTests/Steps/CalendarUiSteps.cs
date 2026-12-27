@@ -859,7 +859,7 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
     public async Task NotBookable()
     {
         var page = await driver.PageAsync();
-        await Expect(page.Locator(".mud-snackbar")).ToContainTextAsync(driver.Text("Calendar_NotBookable", Interval("17:30", "18:30")));
+        await Expect(SlotterDriver.StatusMessages(page, "calendar")).ToContainTextAsync(driver.Text("Calendar_NotBookable", Interval("17:30", "18:30")));
         await Expect(page).ToHaveURLAsync(new Regex("/calendar\\?"));
     }
 

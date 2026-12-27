@@ -1,7 +1,7 @@
 @page "/resource-options"
 @inject ResourceOptionService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject IOptions<AppOptions> App
 
 <AppPageTitle Title="@L["ResOpt_List_Title"]"/>
@@ -12,6 +12,7 @@
         @L["ResOpt_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 <MudText Class="mb-4">@L["ResOpt_List_Help"]</MudText>
 
 @if (options is null)
@@ -81,11 +82,11 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, option.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["Res_Deleted", option.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", option.Name]));
         }
         else
         {
-            result.Errors.ToList().ForEach(e => Snackbar.Add(ResourceText.Issue(e, L), Severity.Error));
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ResourceText.Issue(e, L))));
         }
 
         options = await Service.GetAllAsync();

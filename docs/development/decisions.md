@@ -365,6 +365,13 @@ Format:
 - Decision: Conflicts are not stored. `BlockedTimeService.GetConflictsAsync` computes them from the stored blocked time with the instance check of 026 (all blocked times and bookings, at every moment of the blocked time). `SaveAsync` saves without choices and returns the number of conflicts. `CancelConflictingAsync` checks the conflict and cancels one booking in one transaction. Events keep the keep-or-cancel dialog. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-19-save-blocks-without-conflict-choice/design.md).
 - Consequences: The block page runs the conflict query per resource on every load. Nobody is reminded of conflicts outside the block's page.
 
+## 051 – Status messages instead of toasts
+- Date: 2026-12-22
+- Status: Accepted
+- Context: MudBlazor snackbars disappear after a few seconds, are not announced to screen readers and appear far from the action (issue #77, WCAG 2.2.1 and 4.1.3).
+- Decision: A scoped `StatusMessages` service holds the messages of the last action and the area they target. `StatusArea` components render them as dismissible `MudAlert`s: a page area below each page title, a form area next to the save buttons, a calendar area above the grid, and a layout fallback. Each area keeps a `role="alert"` region for errors and a `role="status"` region for success and warnings in the DOM at all times. A new action replaces the messages; `ShowOnNextPage` keeps them for one navigation; opening another path clears them. Errors and warnings out of view are scrolled into view; focus does not move. Supersedes the snackbar provider part of 044: `PageTestContext` renders no snackbar provider and registers `StatusMessages` instead. Rules: [app-layout spec](https://github.com/josxha/slotter/blob/main/openspec/specs/app-layout/spec.md). Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-26-accessible-status-messages/design.md).
+- Consequences: `ISnackbar` is no longer used; a test fails if a type injects it and another if a page has no `StatusArea`. Pages choose an area per message. bUnit tests read the messages through `PageTestContext.StatusMessages()`, which returns only those of the last action.
+
 ## 052 – Email templates edited with Radzen's HTML editor, stored as sanitized HTML
 - Date: 2026-12-23
 - Status: Accepted
@@ -414,7 +421,14 @@ Format:
 - Decision: The service loads the counted bookings of the period with their values in one split query; a pure calculator computes table, charts and filters in memory. No table and no migration. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-24-add-usage-statistics/design.md).
 - Consequences: Memory and load time grow with the number of bookings in the period. Saved statistics pages need a later change.
 
-## 059 – Content translations in a jsonb column per table
+## 059 – No lock in the query cache
+- Date: 2026-12-26
+- Status: Accepted
+- Context: `EFCoreSecondLevelCacheInterceptor` takes a keyed lock (AsyncKeyedLock 8.1.7) around computing the cache key and reading or storing a result (decision 027). Disposing the lock pool enumerates it without its lock, so a query that releases a lock while the app stops makes the shutdown throw (issue #195).
+- Decision: `EFLockMode.None`. The lock does not cover the database query, so it never prevented duplicate queries; it does not cover the cache clear of `QueryCacheInvalidator`, so it never prevented stale stores (accepted in 027); the cache and the library's dictionaries it guarded are thread-safe. The key computation used one lock key per result type, which serialized all intercepted queries.
+- Consequences: The lock pool is never used, so its disposal has nothing to race with. Two readers of the same query can store the same result twice; the later store wins.
+
+## 060 – Content translations in a jsonb column per table
 - Date: 2026-12-27
 - Status: Accepted
 - Context: Staff enter names and descriptions of resources, groups, options, values, events, templates and announcements in one language; users with another UI language should see them translated (issue #129).

@@ -281,7 +281,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await Expect(page.GetByText(driver.Text("Book_Details"), new() { Exact = true })).ToHaveCountAsync(0);
         await Expect(StartButton(page, At("12:00"))).ToBeVisibleAsync();
         await Expect(StartButton(page, At(taken))).ToHaveCountAsync(0);
-        await Expect(page.Locator(".mud-alert-text-error, .mud-snackbar")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".mud-alert-text-error")).ToHaveCountAsync(0);
         await Expect(page).ToHaveURLAsync(new Regex("/book$"));
     }
 

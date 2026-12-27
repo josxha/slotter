@@ -109,7 +109,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
         page.WaitForElement("[data-testid='feedback-form']");
         await FillAsync(page, "Condition", "Fine");
         await ClickAsync(page, "Save feedback");
-        page.WaitForAssertion(() => Assert.Contains("Feedback saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Feedback saved.", StatusMessages()));
         Assert.Equal("Fine", (await DbAsync(db => db.BookingFieldValues.SingleAsync(v => v.BookingId == id))).Value);
 
         var admin = await DbAsync(db => db.Users.SingleAsync(u => u.UserName == "admin"));
@@ -127,7 +127,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
         await ClickAsync(dialogs, "Complete");
         await open;
 
-        Assert.Contains("Booking completed.", Snackbars());
+        Assert.Contains("Booking completed.", StatusMessages());
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == id && b.CompletedAt != null)));
     }
 }

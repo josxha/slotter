@@ -67,7 +67,7 @@ public sealed class ResourceEditPageTests : PageTestContext
         await ClickAsync(page, "Add option");
         await ClickAsync(page, "Save");
 
-        Assert.Contains("Not saved. Correct the marked errors.", Snackbars());
+        Assert.Contains("Not saved. Correct the marked errors.", StatusMessages());
         page.WaitForAssertion(() => Assert.True(page.FindAll(".mud-alert").Count >= 2));
         var alerts = page.FindAll(".mud-alert").Count;
         await page.InvokeAsync(() => page.FindAll("button[aria-label='Delete']")[1].ClickAsync(new()));

@@ -82,7 +82,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/events/templates", Navigation.Uri));
-        Assert.Contains("Event template saved.", Snackbars());
+        Assert.Contains("Event template saved.", StatusMessages());
         var saved = (await FindAsync("Laser cutter introduction"))!;
         Assert.Equal((120, (string?)null, _laser), (saved.DurationMinutes, saved.ResponsibleUserId, Assert.Single(saved.Resources).ResourceId));
     }
@@ -110,7 +110,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await FillAsync(page, "Name", "Laser refresher");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event template saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event template saved.", StatusMessages()));
         Assert.Equal(90, (await FindAsync("Laser refresher"))!.DurationMinutes);
     }
 
@@ -133,7 +133,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await FillAsync(page, "Name", "Laser cutter refresher");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event template saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event template saved.", StatusMessages()));
         Assert.Equal(2, await DbAsync(db => db.EventTemplates.CountAsync()));
         Assert.Equal(90, (await FindAsync("Laser cutter refresher"))!.DurationMinutes);
     }
@@ -166,7 +166,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         var page = RenderForm();
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event template saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event template saved.", StatusMessages()));
         var saved = (await FindAsync("Laser cutter introduction"))!;
         Assert.Equal((90, "I passed the online quiz"), (saved.DurationMinutes, Assert.Single(saved.Questions).Label));
     }
@@ -199,7 +199,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await FillAsync(page, "Places", "8");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
         var saved = await DbAsync(db => db.Events.Include(e => e.Resources).AsNoTracking().SingleAsync());
         Assert.Equal((User.UserId(), (int?)8, _laser), (saved.ResponsibleUserId, saved.Places, Assert.Single(saved.Resources).ResourceId));
     }
@@ -218,7 +218,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await FillAsync(page, "Start time", "13:00");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
         Assert.Empty(await DbAsync(db => db.Events.ToListAsync()));
     }
 
@@ -260,7 +260,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
 
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.Contains("Event template saved.", Snackbars()));
+        page.WaitForAssertion(() => Assert.Contains("Event template saved.", StatusMessages()));
         var blocked = Assert.Single((await FindAsync("Printing course"))!.Resources);
         Assert.Equal((printer, EventResourceMode.Block, (int?)null), (blocked.ResourceId, blocked.Mode, blocked.Instances));
     }
@@ -277,7 +277,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         await delete;
 
         page.WaitForAssertion(() => Assert.Contains("No event templates yet.", page.Markup));
-        Assert.Contains("Event not found.", Snackbars());
+        Assert.Contains("Event not found.", StatusMessages());
     }
 
     private static Task SwitchAsync<T>(IRenderedComponent<T> page, string label, bool on) where T : Microsoft.AspNetCore.Components.IComponent

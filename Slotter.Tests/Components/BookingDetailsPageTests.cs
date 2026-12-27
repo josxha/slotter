@@ -87,7 +87,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
         await AnswerDialogAsync("Cancel booking");
         await cancel;
 
-        Assert.Contains("Booking cancelled.", Snackbars());
+        Assert.Contains("Booking cancelled.", StatusMessages());
         page.WaitForAssertion(() => Assert.Contains("Cancelled on", page.Markup));
         Assert.True(await DbAsync(db => db.Bookings.AnyAsync(b => b.Id == id && b.CancelledAt != null)));
     }
@@ -103,7 +103,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
         await AnswerDialogAsync("Cancel booking");
         await cancel;
 
-        Assert.Contains("Booking cancelled.", Snackbars());
+        Assert.Contains("Booking cancelled.", StatusMessages());
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
 
         await ClickAsync(page, "Mark as paid");
 
-        Assert.Contains("Booking not found.", Snackbars());
+        Assert.Contains("Booking not found.", StatusMessages());
         Assert.False(await DbAsync(db => db.Payments.AnyAsync()));
     }
 

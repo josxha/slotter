@@ -1,7 +1,7 @@
 @page "/opening-hours"
 @inject OpeningHoursService Service
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 
 <AppPageTitle Title="@L["OH_List_Title"]"/>
 
@@ -11,6 +11,7 @@
         @L["OH_List_New"]
     </MudButton>
 </MudStack>
+<StatusArea/>
 
 @if (schedules is null)
 {
@@ -70,15 +71,12 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, schedule.Id);
         if (result.Succeeded)
         {
-            Snackbar.Add(L["OH_Deleted", schedule.Name], Severity.Success);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["OH_Deleted", schedule.Name]));
             schedules = await Service.GetAllAsync();
         }
         else
         {
-            foreach (var error in result.Errors)
-            {
-                Snackbar.Add(OpeningHoursText.Issue(error, L), Severity.Error);
-            }
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(OpeningHoursText.Issue(e, L))));
         }
     }
 }

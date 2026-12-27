@@ -3,7 +3,7 @@
 @inject UserAdminService Service
 @inject RoleService RoleService
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject UserAttributeCatalog Attributes
 @using System.Globalization
@@ -20,6 +20,7 @@
         <MudChip T="string" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
     }
 </MudStack>
+<StatusArea/>
 
 @if (notFound)
 {
@@ -282,9 +283,9 @@ else if (loaded)
                     return;
                 }
 
-                Snackbar.Add(L["User_Form_Created", input.UserName], Severity.Success);
-                ShowEmailResult(result.EmailSent, input.Email);
-                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+                Status.ShowOnNextPage(new[] { StatusMessage.Success(L["User_Form_Created", input.UserName]) }
+                    .Concat(EmailResult(result.EmailSent, input.Email))
+                    .Concat(result.Issues.Select(i => StatusMessage.Error(UserText.Issue(i, L)))));
                 Navigation.NavigateTo("users");
             }
             else
@@ -296,7 +297,7 @@ else if (loaded)
                     return;
                 }
 
-                Snackbar.Add(L["User_Form_Saved", input.UserName], Severity.Success);
+                Status.ShowOnNextPage(StatusMessage.Success(L["User_Form_Saved", input.UserName]));
                 Navigation.NavigateTo("users");
             }
         }
@@ -306,17 +307,16 @@ else if (loaded)
         }
     }
 
-    private void ShowEmailResult(bool? sent, string email)
+    private IEnumerable<StatusMessage> EmailResult(bool? sent, string email) => sent switch
     {
-        if (sent == true)
-        {
-            Snackbar.Add(L["User_EmailSent", email], Severity.Success);
-        }
-        else if (sent == false)
-        {
-            Snackbar.Add(L["User_EmailFailed", email], Severity.Warning);
-        }
-    }
+        true => [StatusMessage.Success(L["User_EmailSent", email])],
+        false => [StatusMessage.Warning(L["User_EmailFailed", email])],
+        null => [],
+    };
+
+    // Results of the account actions go to the page area: the actions panel has no form of its own.
+    private void ShowIssuesOnPage(UserResult result) =>
+        Status.Show(StatusMessages.PageArea, result.Issues.Select(i => StatusMessage.Error(UserText.Issue(i, L))));
 
     private async Task SendSetPasswordEmailAsync()
     {
@@ -326,11 +326,11 @@ else if (loaded)
             var result = await Service.SendSetPasswordEmailAsync((await AuthState).User, Id!);
             if (result.Succeeded)
             {
-                ShowEmailResult(result.EmailSent, details!.Input.Email);
+                Status.Show(StatusMessages.PageArea, EmailResult(result.EmailSent, details!.Input.Email));
             }
             else
             {
-                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+                ShowIssuesOnPage(result);
             }
         }
         finally
@@ -355,7 +355,7 @@ else if (loaded)
             var result = await Service.SetPasswordAsync((await AuthState).User, Id!, newPassword);
             if (result.Succeeded)
             {
-                Snackbar.Add(L["User_PasswordSet", details.Input.UserName], Severity.Success);
+                Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["User_PasswordSet", details.Input.UserName]));
                 return;
             }
 
@@ -381,12 +381,12 @@ else if (loaded)
             var result = await Service.SetDeactivatedAsync((await AuthState).User, Id!, deactivate);
             if (result.Succeeded)
             {
-                Snackbar.Add(L[deactivate ? "User_Deactivated" : "User_Reactivated", details!.Input.UserName], Severity.Success);
+                Status.Show(StatusMessages.PageArea, StatusMessage.Success(L[deactivate ? "User_Deactivated" : "User_Reactivated", details!.Input.UserName]));
                 await LoadAsync();
             }
             else
             {
-                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+                ShowIssuesOnPage(result);
             }
         }
         finally
@@ -412,12 +412,12 @@ else if (loaded)
             var result = await Service.DeleteAsync((await AuthState).User, Id!, deleteOwnedData);
             if (result.Succeeded)
             {
-                Snackbar.Add(L["User_Deleted", userName], Severity.Success);
+                Status.ShowOnNextPage(StatusMessage.Success(L["User_Deleted", userName]));
                 Navigation.NavigateTo("users");
             }
             else
             {
-                result.Issues.ToList().ForEach(i => Snackbar.Add(UserText.Issue(i, L), Severity.Error));
+                ShowIssuesOnPage(result);
             }
         }
         finally
