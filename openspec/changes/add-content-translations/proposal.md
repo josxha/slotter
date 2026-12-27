@@ -16,7 +16,7 @@ Content that staff enter (resource names, event details, announcements) is store
 - Names that must be unique (resources, groups, options, values of an option) are unique per language, on the names shown in that language.
 - Search and sorting use the text shown in the current language.
 - Copies and events created from templates take over the translations.
-- Forms show the content-language value and one translation per other language, and show which translations are missing.
+- Forms get a language selection that starts with the content language. In another language, translatable fields edit that language's translation and show the content-language value as hint; clearing a field removes the translation. Other fields stay as they are. Languages and fields with missing translations are marked. This keeps forms the same size for any number of languages.
 - Event log entries and stored histories keep the text they were written with.
 
 Not in this change: booking fields and event questions (follow-up), highlighting untranslated content in lists, text that users enter (booking notes, answers; shown as entered). Email templates are already stored per language.
@@ -25,7 +25,7 @@ Not in this change: booking fields and event questions (follow-up), highlighting
 
 ### New Capabilities
 - `content-translations`: content language setting, translatable fields, which text is shown in which language, uniqueness, search and sorting, copies.
-- `content-translations-ui`: translation inputs in the forms of resources, groups, options, announcements, events and event templates, and the mark for missing translations.
+- `content-translations-ui`: form language selection in the forms of resources, groups, options, announcements, events and event templates, editing translations, and the marks for missing translations.
 
 ### Modified Capabilities
 None. Existing requirements name fields such as "the resource name" or "the event name"; `content-translations` defines which language of the field is shown, so their text stays valid.

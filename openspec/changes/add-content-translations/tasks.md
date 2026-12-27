@@ -18,7 +18,7 @@
 
 ## 4. Forms
 
-- [ ] 4.1 Add the `TranslationFields` component with missing-translation summary; use it in the forms of resources, groups, options (incl. values), announcements, events and event templates; resx en/de. Verify: bUnit tests of the six forms.
+- [ ] 4.1 Add `FormLanguageSelector` and `TranslatableTextField` (hint with content-language value, empty = no translation, missing marks); use them in the forms of resources, groups, options (incl. values), announcements, events and event templates; resx en/de. Verify: `TranslatableTextFieldTests` and bUnit tests of the six forms.
 
 ## 5. Acceptance tests
 
