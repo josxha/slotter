@@ -33,12 +33,12 @@ else if (loaded)
                           data-testid="project-description" Error="@HasError(ProjectFields.Description)" ErrorText="@ErrorText(ProjectFields.Description)"/>
             <MudAutocomplete T="BookingPerson" @bind-Value="owner" Label="@L["Project_Field_Owner"]" HelperText="@L["Project_Field_OwnerHelp"]"
                              SearchFunc="SearchOwnerAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength" DebounceInterval="300"
-                             Required="true" data-testid="project-owner" Error="@HasError(ProjectFields.Owner)" ErrorText="@ErrorText(ProjectFields.Owner)"/>
+                             Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" Required="true" data-testid="project-owner" Error="@HasError(ProjectFields.Owner)" ErrorText="@ErrorText(ProjectFields.Owner)"/>
             <div>
                 <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Project_Field_Members"]" HelperText="@L["Project_Field_MembersHelp"]"
                                  SearchFunc="SearchMembersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddMember" Clearable="true"
                                  MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
-                                 AdornmentIcon="@Icons.Material.Filled.PersonAdd" data-testid="project-members"
+                                 Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="project-members"
                                  Error="@HasError(ProjectFields.Members)" ErrorText="@ErrorText(ProjectFields.Members)"/>
                 <MudChipSet T="string" AllClosable="true" OnClose="RemoveMember" data-testid="project-member-chips">
                     @foreach (var member in members)
