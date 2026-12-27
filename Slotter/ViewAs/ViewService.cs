@@ -19,6 +19,7 @@ public static class ViewIssues
     public const string ImplicitRole = "ImplicitRole";
     public const string AdministratorsOnly = "AdministratorsOnly";
     public const string MissingPermissions = "MissingPermissions";
+    public const string NotMember = "NotMember";
     public const string UserNotFound = "UserNotFound";
     public const string Deactivated = "Deactivated";
     public const string OwnAccount = "OwnAccount";
@@ -73,8 +74,11 @@ public sealed class ViewService(
         var rolePermissions = await RolePermissionsAsync(db, ids, ct);
         var own = await permissions.GetOwnPermissionsAsync(actorId, ct);
         var admin = await permissions.IsOwnAdministratorAsync(actorId, ct);
+        var member = (await db.UserRoles.Where(ur => ur.UserId == actorId).Select(ur => ur.RoleId).ToListAsync(ct)).ToHashSet();
+        var grants = admin || own.Contains(Permissions.ManageRoleMembers);
+        // As in MembershipIssueAsync: RoleIssue covers the permissions, so a role is offered to members and to those who may grant it.
         return roles
-            .Where(r => RoleIssue(r.Id, rolePermissions, own, admin) is null)
+            .Where(r => RoleIssue(r.Id, rolePermissions, own, admin) is null && (grants || member.Contains(r.Id)))
             .Select(r => new ViewRoleChoice(r.Id, r.Name ?? r.Id))
             .OrderBy(r => !BuiltInRoles.IsBuiltIn(r.Id))
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -260,9 +264,43 @@ public sealed class ViewService(
             return await permissions.IsOwnAdministratorAsync(viewerId, ct) ? null : ViewIssues.AdministratorsOnly;
         }
 
-        return RoleRules.CanPassOn(await permissions.GetOwnPermissionsAsync(viewerId, ct), await permissions.GetOwnPermissionsAsync(userId, ct))
-            ? null
-            : ViewIssues.MissingPermissions;
+        var own = await permissions.GetOwnPermissionsAsync(viewerId, ct);
+        if (!RoleRules.CanPassOn(own, await permissions.GetOwnPermissionsAsync(userId, ct)))
+        {
+            return ViewIssues.MissingPermissions;
+        }
+
+        // Roles also grant access without permissions (resources, option values, events, announcements).
+        var roleIds = await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId).ToListAsync(ct);
+        return await MembershipIssueAsync(db, viewerId, own, false, roleIds, ct);
+    }
+
+    /// <summary>
+    /// A view holds roles only if the viewer could hold them: as a member, or with "Manage role members" and every permission of the
+    /// role, the rule for adding members. Administrators may view as every role.
+    /// </summary>
+    private async Task<string?> MembershipIssueAsync(ApplicationDbContext db, string viewerId, IReadOnlySet<string> own, bool admin,
+        IReadOnlyCollection<string> roleIds, CancellationToken ct)
+    {
+        if (admin || roleIds.Count == 0)
+        {
+            return null;
+        }
+
+        var member = await db.UserRoles.Where(ur => ur.UserId == viewerId && roleIds.Contains(ur.RoleId)).Select(ur => ur.RoleId).ToListAsync(ct);
+        if (member.Count == roleIds.Count)
+        {
+            return null;
+        }
+
+        if (!own.Contains(Permissions.ManageRoleMembers))
+        {
+            return ViewIssues.NotMember;
+        }
+
+        var others = roleIds.Except(member).ToList();
+        var rolePermissions = await RolePermissionsAsync(db, others, ct);
+        return others.All(id => RoleRules.CanPassOn(own, RoleRules.FilterPermissions(rolePermissions[id]))) ? null : ViewIssues.NotMember;
     }
 
     private async Task<string?> RolesIssueAsync(string viewerId, IReadOnlyCollection<string> roleIds, CancellationToken ct)
@@ -281,7 +319,8 @@ public sealed class ViewService(
         var rolePermissions = await RolePermissionsAsync(db, roleIds, ct);
         var own = await permissions.GetOwnPermissionsAsync(viewerId, ct);
         var admin = await permissions.IsOwnAdministratorAsync(viewerId, ct);
-        return roleIds.Select(id => RoleIssue(id, rolePermissions, own, admin)).FirstOrDefault(issue => issue is not null);
+        return roleIds.Select(id => RoleIssue(id, rolePermissions, own, admin)).FirstOrDefault(issue => issue is not null)
+               ?? await MembershipIssueAsync(db, viewerId, own, admin, roleIds, ct);
     }
 
     private static string? RoleIssue(string roleId, ILookup<string, string> rolePermissions, IReadOnlySet<string> own, bool admin) =>

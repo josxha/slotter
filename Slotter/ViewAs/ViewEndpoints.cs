@@ -64,7 +64,9 @@ public static class ViewEndpoints
 
             await context.SignInAsync(IdentityConstants.ApplicationScheme, viewer,
                 new AuthenticationProperties { IsPersistent = view?.ViewerPersistent ?? false });
-            return Results.LocalRedirect($"~/{returnUrl}");
+            // The banner posts the base-relative path of the open page; anything else returns to the home page.
+            var path = (returnUrl ?? "").TrimStart('/', '\\');
+            return Results.LocalRedirect(path.Contains('\\') ? "~/" : $"~/{path}");
         });
 
         return endpoints;

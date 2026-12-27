@@ -51,9 +51,9 @@ public sealed class ViewAsUiSteps(SlotterDriver driver)
         await Expect(MenuEntry(page, driver.Text("UserMenu_ViewAs"))).ToHaveCountAsync(0);
     }
 
-    [Given(@"^""(\w+)"" holds only ""([^""]+)"" and ""([^""]+)""$")]
-    public Task HoldsOnly(string userName, string first, string second) =>
-        driver.CreateUserAsync(userName, [SlotterDriver.Permission(first), SlotterDriver.Permission(second)]);
+    [Given(@"^""(\w+)"" holds only ((?:""[^""]+""(?:, | and )?)+)$")]
+    public Task HoldsOnly(string userName, string permissions) =>
+        driver.CreateUserAsync(userName, [.. Regex.Matches(permissions, @"""([^""]+)""").Select(m => SlotterDriver.Permission(m.Groups[1].Value))]);
 
     [Given(@"^role ""([^""]+)"" holds ""([^""]+)"" and role ""([^""]+)"" holds ""([^""]+)""$")]
     public async Task TwoRoles(string first, string firstPermission, string second, string secondPermission)
@@ -66,16 +66,13 @@ public sealed class ViewAsUiSteps(SlotterDriver driver)
     public async Task OpensViewAs(string userName)
     {
         await driver.SignInAsync(userName);
-        await driver.GotoAsync("/");
-        var page = await OpenUserMenuAsync();
-        await MenuEntry(page, driver.Text("UserMenu_ViewAs")).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/view-as$"));
+        await driver.OpenViewAsDialogAsync();
     }
 
     [Then(@"^""([^""]+)"" is offered and ""([^""]+)"" is not$")]
     public async Task RoleOffered(string offered, string hidden)
     {
-        var form = (await driver.PageAsync()).GetByTestId("view-as-roles");
+        var form = (await driver.PageAsync()).GetByRole(AriaRole.Dialog).GetByTestId("view-as-roles");
         await Expect(form.GetByText(offered, new() { Exact = true })).ToBeVisibleAsync();
         await Expect(form.GetByText(hidden, new() { Exact = true })).ToHaveCountAsync(0);
     }

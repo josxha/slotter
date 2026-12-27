@@ -85,7 +85,7 @@ public sealed class ViewServiceTests : BookingTestBase
     public async Task View_as_roles_needs_the_permission_and_the_roles_permissions()
     {
         await InitAsync();
-        await GrantAsync(Ben, "Role checkers", Permissions.ViewAsRoles, Permissions.ViewBookings);
+        await GrantAsync(Ben, "Role checkers", Permissions.ViewAsRoles, Permissions.ManageRoleMembers, Permissions.ViewBookings);
         var readers = await RoleAsync("Readers", Permissions.ViewBookings);
         var hours = await RoleAsync("Hours", Permissions.ManageOpeningHours);
         var ben = P(Ben);
@@ -161,7 +161,7 @@ public sealed class ViewServiceTests : BookingTestBase
     {
         await InitAsync();
         var admin = await MakeAdminAsync();
-        await GrantAsync(Ben, "Role checkers", Permissions.ViewAsRoles, Permissions.ViewAsUsers, Permissions.BookResources);
+        await GrantAsync(Ben, "Role checkers", Permissions.ViewAsRoles, Permissions.ViewAsUsers, Permissions.ManageRoleMembers, Permissions.BookResources);
         var checkers = (await F.Roles(Scope).GetAllAsync(admin)).Single(r => r.Name == "Role checkers").Id;
         var readers = await RoleAsync("Readers", Permissions.BookResources);
         var roleView = (await Views.StartAsRolesAsync(P(Ben), [readers], false)).Principal!;
@@ -178,11 +178,11 @@ public sealed class ViewServiceTests : BookingTestBase
         Assert.Null(await Views.ValidateAsync(roleView));
 
         // The viewer loses the view permission.
-        Assert.True((await F.Roles(Scope).SaveAsync(admin, checkers, "Role checkers", [Permissions.ViewAsUsers, Permissions.BookResources])).Succeeded);
+        Assert.True((await F.Roles(Scope).SaveAsync(admin, checkers, "Role checkers", [Permissions.ViewAsUsers, Permissions.ManageRoleMembers, Permissions.BookResources])).Succeeded);
         Assert.Equal(ViewIssues.NotPermitted, await Views.ValidateAsync(roleView));
 
         // A selected role is deleted.
-        Assert.True((await F.Roles(Scope).SaveAsync(admin, checkers, "Role checkers", [Permissions.ViewAsRoles, Permissions.BookResources])).Succeeded);
+        Assert.True((await F.Roles(Scope).SaveAsync(admin, checkers, "Role checkers", [Permissions.ViewAsRoles, Permissions.ManageRoleMembers, Permissions.BookResources])).Succeeded);
         Assert.True((await F.Roles(Scope).DeleteAsync(admin, readers)).Succeeded);
         Assert.Equal(ViewIssues.RoleNotFound, await Views.ValidateAsync(roleView));
 
@@ -222,19 +222,46 @@ public sealed class ViewServiceTests : BookingTestBase
     }
 
     [Fact]
-    public void Claims_are_copied_to_a_renewed_principal()
+    public void Claims_carry_the_view()
     {
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "viewer")], "Test");
         ViewClaims.Add(identity, "viewer", "stamp", true, [("r1", "Role 1")]);
-        var renewed = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "viewer")], "Test"));
 
-        ViewClaims.Copy(new ClaimsPrincipal(identity), renewed);
-
-        var view = ViewClaims.Read(renewed)!;
+        var view = ViewClaims.Read(new ClaimsPrincipal(identity))!;
         Assert.Equal(["r1"], view.RoleIds);
         Assert.Equal(["Role 1"], view.RoleNames);
         Assert.Equal("stamp", view.ViewerStamp);
         Assert.True(view.ViewerPersistent);
+        Assert.False(view.IsUserView);
+        var user = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "anna")], "Test");
+        ViewClaims.Add(user, "viewer", null, false, []);
+        Assert.Equal("anna", ViewClaims.Read(new ClaimsPrincipal(user))!.ViewedUserId);
         Assert.Null(ViewClaims.Read(new ClaimsPrincipal()));
+    }
+
+    [Fact]
+    public async Task A_view_holds_only_roles_the_viewer_could_hold()
+    {
+        await InitAsync();
+        await GrantAsync(Ben, "Role checkers", Permissions.ViewAsRoles, Permissions.ViewAsUsers, Permissions.BookResources);
+        var laser = await RoleAsync("Laser");
+        var ben = P(Ben);
+
+        // Not a member and may not add members: the role is neither offered nor accepted, nor a user who holds it.
+        Assert.DoesNotContain("Laser", (await Views.RoleChoicesAsync(ben)).Select(c => c.Name));
+        Assert.Equal(ViewIssues.NotMember, (await Views.StartAsRolesAsync(ben, [laser], false)).Issue);
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, laser, Anna.Id)).Succeeded);
+        Assert.Equal(ViewIssues.NotMember, (await Views.StartAsUserAsync(ben, Anna.Id, false)).Issue);
+
+        // As a member.
+        Assert.True((await F.Roles(Scope).AddMemberAsync(Admin, laser, Ben.Id)).Succeeded);
+        Assert.Contains("Laser", (await Views.RoleChoicesAsync(ben)).Select(c => c.Name));
+        var view = (await Views.StartAsRolesAsync(ben, [laser], false)).Principal!;
+        Assert.Null(await Views.ValidateAsync(view));
+        Assert.Null((await Views.StartAsUserAsync(ben, Anna.Id, false)).Issue);
+
+        // Membership removed during the view.
+        Assert.True((await F.Roles(Scope).RemoveMemberAsync(Admin, laser, Ben.Id)).Succeeded);
+        Assert.Equal(ViewIssues.NotMember, await Views.ValidateAsync(view));
     }
 }

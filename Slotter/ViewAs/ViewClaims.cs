@@ -30,13 +30,17 @@ public static class ViewClaims
     public const string ViewerStamp = "slotter:viewer_stamp";
     public const string ViewerPersistent = "slotter:viewer_persistent";
 
+    /// <summary>Kind of the view: <see cref="KindRoles"/> or <see cref="KindUser"/>.</summary>
+    public const string Kind = "slotter:view_kind";
+
+    public const string KindRoles = "roles";
+    public const string KindUser = "user";
+
     /// <summary>One claim per selected role id in a view as roles.</summary>
     public const string Role = "slotter:view_role";
 
     /// <summary>One claim per selected role name, in the order of <see cref="Role"/>.</summary>
     public const string RoleName = "slotter:view_role_name";
-
-    private static readonly string[] All = [Viewer, ViewerStamp, ViewerPersistent, Role, RoleName];
 
     /// <summary>The view carried by <paramref name="principal"/>, or null outside a view.</summary>
     public static ActiveView? Read(ClaimsPrincipal? principal)
@@ -47,12 +51,11 @@ public static class ViewClaims
         }
 
         var roleIds = principal.FindAll(Role).Select(c => c.Value).ToList();
-        var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
         return new ActiveView(
             viewer,
             principal.FindFirstValue(ViewerStamp),
             principal.FindFirstValue(ViewerPersistent) == "true",
-            roleIds.Count == 0 && userId != viewer ? userId : null,
+            principal.FindFirstValue(Kind) == KindUser ? principal.FindFirstValue(ClaimTypes.NameIdentifier) : null,
             roleIds,
             principal.FindAll(RoleName).Select(c => c.Value).ToList());
     }
@@ -62,6 +65,7 @@ public static class ViewClaims
         IReadOnlyList<(string Id, string Name)> roles)
     {
         identity.AddClaim(new Claim(Viewer, viewerId));
+        identity.AddClaim(new Claim(Kind, roles.Count == 0 ? KindUser : KindRoles));
         if (viewerStamp is not null)
         {
             identity.AddClaim(new Claim(ViewerStamp, viewerStamp));
@@ -72,20 +76,6 @@ public static class ViewClaims
         {
             identity.AddClaim(new Claim(Role, id));
             identity.AddClaim(new Claim(RoleName, name));
-        }
-    }
-
-    /// <summary>Copies the claims of a view from <paramref name="from"/> to <paramref name="to"/>, e.g. when the principal is refreshed.</summary>
-    public static void Copy(ClaimsPrincipal from, ClaimsPrincipal to)
-    {
-        if (to.Identity is not ClaimsIdentity identity)
-        {
-            return;
-        }
-
-        foreach (var claim in from.Claims.Where(c => All.Contains(c.Type)))
-        {
-            identity.AddClaim(new Claim(claim.Type, claim.Value));
         }
     }
 }

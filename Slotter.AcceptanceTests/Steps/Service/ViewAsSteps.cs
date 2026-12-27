@@ -84,6 +84,30 @@ public sealed class ViewAsSteps(SlotterDriver driver)
         await driver.UpdateUserAsync(userName, u => u.IsDeactivated = true);
     }
 
+    [Given(@"^""(\w+)"" holds ""([^""]+)"" and is (a|not a) member of role ""([^""]+)"", which holds no permission$")]
+    public async Task MemberOfRoleWithoutPermissions(string userName, string permission, string membership, string role)
+    {
+        await driver.CreateUserAsync(userName, [SlotterDriver.Permission(permission)], act: false);
+        await driver.CreateRoleAsync(role, [], membership == "a" ? [userName] : []);
+    }
+
+    [Given(@"^""(\w+)"" holds ""([^""]+)"" and ""(\w+)"" is a member of role ""([^""]+)"", which holds no permission$")]
+    public async Task OtherMemberOfRole(string userName, string permission, string member, string role)
+    {
+        await driver.CreateUserAsync(userName, [SlotterDriver.Permission(permission)], act: false);
+        await driver.CreateRoleAsync(role, [], member);
+    }
+
+    [When(@"^""(\w+)"" starts a view as ""(\w+)""$")]
+    public Task StartsUserView(string userName, string viewed) => StartUserAsync(userName, viewed);
+
+    [Then(@"^the view is started$")]
+    public async Task Started()
+    {
+        Assert.Equal("/", _startedAt);
+        Assert.Equal(_startedBefore + 1, await StartedEventsAsync());
+    }
+
     [Then(@"^the view is rejected$")]
     public async Task Rejected()
     {
@@ -138,10 +162,10 @@ public sealed class ViewAsSteps(SlotterDriver driver)
         await driver.ViewAsRolesAsync(await AdminAsync(), role);
     }
 
-    [Given(@"^""(\w+)"" holds ""View as roles"" through role ""([^""]+)"" and views Slotter as role ""([^""]+)""$")]
+    [Given(@"^""(\w+)"" holds ""View as roles"" and ""Manage role members"" through role ""([^""]+)"" and views Slotter as role ""([^""]+)""$")]
     public async Task HoldsThroughRoleAndViews(string userName, string checkers, string role)
     {
-        await driver.CreateRoleAsync(checkers, [Permissions.ViewAsRoles], userName);
+        await driver.CreateRoleAsync(checkers, [Permissions.ViewAsRoles, Permissions.ManageRoleMembers], userName);
         await driver.ViewAsRolesAsync(userName, role);
     }
 

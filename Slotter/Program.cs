@@ -99,16 +99,6 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(o =>
 {
     o.ValidationInterval = IdentityRevalidatingAuthenticationStateProvider.Interval;
-    // Keeps the claims of a view (view-as) when the principal is renewed.
-    o.OnRefreshingPrincipal = context =>
-    {
-        if (context.CurrentPrincipal is { } current && context.NewPrincipal is { } renewed)
-        {
-            Slotter.ViewAs.ViewClaims.Copy(current, renewed);
-        }
-
-        return Task.CompletedTask;
-    };
 });
 
 builder.Services.AddSingleton<ILdapDirectory, LdapDirectory>();

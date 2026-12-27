@@ -5,7 +5,7 @@ How users start and end a view as roles or as a user and see that a view is acti
 ## ADDED Requirements
 
 ### Requirement: Start a view from the user menu
-For users with "View as roles" or "View as users", the user menu SHALL offer "View as". It SHALL let the user choose roles or a user, depending on their permissions. Role selection SHALL allow several roles and offer only roles the user may view as; `Signed-in users` SHALL NOT be offered because every view holds it. User selection SHALL search active accounts by name, user name and email.
+For users with "View as roles" or "View as users", the user menu SHALL offer "View as". It SHALL let the user choose roles or a user, depending on their permissions. Role selection SHALL allow several roles and offer only roles the user may view as (see `view-as`); `Signed-in users` SHALL NOT be offered because every view holds it. User selection SHALL search active accounts by name, user name and email.
 
 #### Scenario: Entry hidden without permission
 - **GIVEN** a user who holds every permission but not "View as roles" and not "View as users"
@@ -13,7 +13,7 @@ For users with "View as roles" or "View as users", the user menu SHALL offer "Vi
 - **THEN** it has no "View as" entry
 
 #### Scenario: Only allowed roles offered
-- **GIVEN** "jdoe" holds only "View as roles" and "View bookings"
+- **GIVEN** "jdoe" holds only "View as roles", "Manage role members" and "View bookings"
 - **AND** role "Staff" holds "Manage opening hours" and role "Readers" holds "View bookings"
 - **WHEN** "jdoe" opens "View as" from the user menu
 - **THEN** "Readers" is offered and "Staff" is not

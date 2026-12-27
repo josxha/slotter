@@ -1236,7 +1236,10 @@ view-as: Permissions of several roles
 view-as: Profile in a view
 view-as: Restricted resource
 view-as: Role with more permissions
+view-as: Role without permissions held
+view-as: Role without permissions not held
 view-as: Sign out during a view
+view-as: User with a role not held
 view-as: View as an administrator
 view-as: View as user recorded
 view-as: Without permission

@@ -6225,4 +6225,10 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="ViewAs_Issue_ViewerInvalid" xml:space="preserve">
     <value>Ihr Konto kann keine Ansicht starten.</value>
   </data>
+  <data name="ViewAs_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="ViewAs_Issue_NotMember" xml:space="preserve">
+    <value>Die Ansicht hätte eine Rolle, die Sie weder haben noch vergeben dürfen.</value>
+  </data>
 </root>

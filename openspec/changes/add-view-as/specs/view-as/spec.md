@@ -66,6 +66,24 @@ A view SHALL be started only if the viewer holds every permission of each select
 - **WHEN** "staff" starts a view as administrator "anna"
 - **THEN** the view is rejected
 
+### Requirement: No view with roles not held
+Roles also grant access without permissions. A view SHALL hold a role (a selected role, or a role of the viewed user other than `Signed-in users`) only if the viewer is a member of it or may add members to it: holds "Manage role members" and every permission of the role. Members of `Administrator` SHALL view as every role.
+
+#### Scenario: Role without permissions not held
+- **GIVEN** "jdoe" holds "View as roles" and is not a member of role "Laser", which holds no permission
+- **WHEN** "jdoe" starts a view as role "Laser"
+- **THEN** the view is rejected
+
+#### Scenario: Role without permissions held
+- **GIVEN** "jdoe" holds "View as roles" and is a member of role "Laser", which holds no permission
+- **WHEN** "jdoe" starts a view as role "Laser"
+- **THEN** the view is started
+
+#### Scenario: User with a role not held
+- **GIVEN** "jdoe" holds "View as users" and "anna" is a member of role "Laser", which holds no permission
+- **WHEN** "jdoe" starts a view as "anna"
+- **THEN** the view is rejected
+
 ### Requirement: Actions in a view
 While a view is active, actions SHALL be allowed and checked with the permissions and access of the view, as for the viewed user or a user who holds exactly the selected roles. In a view as user, changes SHALL be made in the viewed user's name, for example their own bookings, and emails SHALL be sent as if that user had acted.
 
@@ -90,10 +108,10 @@ While a view is active, the account pages (profile, email, password, sign-in met
 - **AND** no data of "anna" is shown on the page
 
 ### Requirement: End of a view
-A view SHALL end when the viewer ends it, signs out, or at the next page request or render after it is no longer allowed: the viewer is deactivated, deleted or loses the view permission, the viewed user is deactivated, deleted or holds a permission the viewer does not hold, or a selected role is deleted. After the end the viewer SHALL use their own permissions again.
+A view SHALL end when the viewer ends it, signs out, or at the next page request or render after it is no longer allowed: the viewer is deactivated, deleted or loses the view permission, the viewed user is deactivated, deleted or holds a permission the viewer does not hold, the view holds a role the viewer may no longer hold, or a selected role is deleted. After the end the viewer SHALL use their own permissions again.
 
 #### Scenario: Permission removed during a view
-- **GIVEN** "jdoe" holds "View as roles" through role "Role checkers" and views Slotter as role "Student assistant"
+- **GIVEN** "jdoe" holds "View as roles" and "Manage role members" through role "Role checkers" and views Slotter as role "Student assistant"
 - **WHEN** "View as roles" is removed from "Role checkers" and "jdoe" then opens `/`
 - **THEN** the view has ended
 

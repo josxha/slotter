@@ -6225,4 +6225,10 @@ the organizers removed you from the waiting list for this event.
   <data name="ViewAs_Issue_ViewerInvalid" xml:space="preserve">
     <value>Your account cannot start a view.</value>
   </data>
+  <data name="ViewAs_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ViewAs_Issue_NotMember" xml:space="preserve">
+    <value>The view would hold a role you can neither hold nor grant.</value>
+  </data>
 </root>

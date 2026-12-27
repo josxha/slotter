@@ -33,7 +33,7 @@ Alternative: a separate cookie next to the Identity cookie. Rejected: two cookie
 
 ### Validation on every request and circuit revalidation
 
-`ViewService.ValidateAsync` runs in the cookie's `OnValidatePrincipal` (`ViewEndpoints.ValidatePrincipalAsync`) (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), and that the roles still exist. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets a short-lived cookie for the message on the next page. In a circuit, failed revalidation and the banner's check on navigation force a full reload, so the cookie check ends the view.
+`ViewService.ValidateAsync` runs in the cookie's `OnValidatePrincipal` (`ViewEndpoints.ValidatePrincipalAsync`) (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), that the viewer could hold each role of the view (member, or "Manage role members" plus `CanPassOn`, as `RoleService.AddMemberAsync`; administrators always), and that the roles still exist. Roles without permissions grant access to resources, option values, events and announcements, so permissions alone are not enough. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets a short-lived cookie for the message on the next page. In a circuit, failed revalidation and the banner's check on navigation force a full reload, so the cookie check ends the view.
 
 The check costs a few indexed queries per request; requests in a view are rare.
 
@@ -68,6 +68,9 @@ Alternative: read-only views, enforced by an interceptor that rejects writes. Re
 - [Stolen cookie in a view] → same exposure as the viewer's own cookie; the view validates the viewer's stamp.
 - [Personal data shown to staff] → permission split, eligibility rule, event log entry; listed in the privacy data inventory.
 - [Viewer forgets the view is active] → banner on every page that stays visible, view shown in the user menu; non-persistent cookie.
+- [Other open tabs keep the principal of their circuit after a view starts or ends] → accepted; HTTP requests use the new cookie at once, a circuit keeps its principal until it reloads. Both principals stay within the viewer's permissions, and the banner shows which one a tab uses.
+- [Requests in a view cost about 6–8 queries for the check] → accepted for a tool used by few people for a short time.
+- [Concurrent requests that find a view no longer allowed record "view ended" more than once] → accepted; the entries are identical.
 
 ## Migration Plan
 

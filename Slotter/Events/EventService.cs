@@ -654,7 +654,8 @@ public sealed class EventService(
         var actorId = UserId(actor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = (await db.Roles.AsNoTracking().ToListAsync(ct)).Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).ToList();
-        var held = await permissions.RoleIdsOfAsync(actorId, ct);
+        // Real membership, as the save checks it; a view as roles does not change which completion roles may be granted.
+        var held = await db.RoleIdsOfAsync(actorId, ct);
         return roles
             .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) && held.Contains(r.Id)))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)

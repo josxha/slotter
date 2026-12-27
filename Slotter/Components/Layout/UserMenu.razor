@@ -5,6 +5,7 @@
 @inject NavigationManager NavigationManager
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 @inject SignInModes Modes
+@inject IDialogService DialogService
 @using Slotter.ViewAs
 @using Microsoft.AspNetCore.Authorization
 
@@ -22,7 +23,7 @@
                     <MudMenuItem Href="account/manage" Icon="@Icons.Material.Filled.Person">@L["UserMenu_Profile"]</MudMenuItem>
                     @if (MayStartView(auth.User))
                     {
-                        <MudMenuItem Href="view-as" Icon="@Icons.Material.Filled.Visibility">@L["UserMenu_ViewAs"]</MudMenuItem>
+                        <MudMenuItem OnClick="OpenViewAsAsync" Icon="@Icons.Material.Filled.Visibility">@L["UserMenu_ViewAs"]</MudMenuItem>
                     }
                     @LogoutForm
                     <LegalMenuItems/>
@@ -96,7 +97,7 @@
           </MudText>
         : @<text></text>;
 
-    /// <summary>"View as" for users who may start a view; not inside a view. The page checks the permissions itself.</summary>
+    /// <summary>"View as" for users who may start a view; not inside a view. The dialog and the page check the permissions themselves.</summary>
     private bool MayStartView(System.Security.Claims.ClaimsPrincipal user) => ViewClaims.Read(user) is null && mayView;
 
     /// <summary>Sign-out form as a full-width menu entry.</summary>
@@ -109,6 +110,9 @@
         </form>;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Task OpenViewAsAsync() =>
+        DialogService.ShowAsync<Slotter.Components.Pages.ViewAs.ViewAsDialog>(L["ViewAs_Title"], new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
 
     private bool mayView;
 
