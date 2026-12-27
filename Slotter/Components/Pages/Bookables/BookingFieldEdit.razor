@@ -1,0 +1,112 @@
+@page "/booking-fields/new"
+@page "/booking-fields/{Id:int}"
+@using Slotter.Components.Shared
+@inject BookingFieldService Service
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="booking-fields" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Field_Form_NotFound"]</MudAlert>
+}
+else if (field is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <FieldListEditor Fields="[field]" WithPhase="true" WithRequired="false" ShowRowActions="false" MaxCount="1"
+                             MaxLabelLength="BookingField.LabelMaxLength" MaxTextLength="BookingField.MaxTextLength" MaxUrlLength="BookingField.UrlMaxLength"
+                             TestId="booking-field" Error="_ => ErrorText(ResourceFields.BookingField(0))" LabelText="@L["Field_Label"]" AddText=""
+                             UrlHelp="@L["Field_UrlHelp"]"/>
+        </MudPaper>
+
+        @if (usage is { } used && (used.Groups.Count > 0 || used.Resources.Count > 0))
+        {
+            <MudAlert Severity="Severity.Info" data-testid="used-by">@L["Field_Form_UsedBy", BookingFieldText.UsedBy(used, L)]</MudAlert>
+        }
+
+        @foreach (var message in Messages(ResourceFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <StatusArea Name="@StatusMessages.FormArea"/>
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="booking-fields">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private FieldModel? field;
+    private BookingFieldSummary? usage;
+    private List<ResourceIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Field_Form_TitleNew"] : L["Field_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is { } id)
+        {
+            var stored = await Service.GetAsync(id);
+            notFound = stored is null;
+            field = stored is { } s ? FieldModel.From(s.Field) : null;
+            usage = stored?.Summary;
+        }
+        else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
+        {
+            field = FieldModel.From(source.Field.CopyAsNew(CopyName.Of(source.Field.Label, L["Common_CopyName"], BookingField.LabelMaxLength)));
+        }
+        else
+        {
+            field = new FieldModel { Type = BookingAttributeType.Text };
+        }
+
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var input = field!.ToField();
+            input.Id = Id ?? 0;
+            var result = await Service.SaveAsync((await AuthState).User, input);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
+                return;
+            }
+
+            Status.ShowOnNextPage(StatusMessage.Success(L["Res_Form_Saved"]));
+            Navigation.NavigateTo("booking-fields");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private string? ErrorText(string key) => Messages(key).ToList() is { Count: > 0 } list ? string.Join(" ", list) : null;
+
+    private IEnumerable<string> Messages(string key) =>
+        errors.Where(e => e.Field == key).Select(e => ResourceText.Issue(e, L));
+}

@@ -109,6 +109,14 @@
     "Id",
     "Kind"
   ],
+  "BookingFieldAssignments": [
+    "FieldId",
+    "Id",
+    "Position",
+    "Required",
+    "ResourceGroupId",
+    "ResourceId"
+  ],
   "BookingFieldValues": [
     "BookingId",
     "FieldId",
@@ -130,10 +138,6 @@
     "Label",
     "MaxLength",
     "Phase",
-    "Position",
-    "Required",
-    "ResourceGroupId",
-    "ResourceId",
     "Type",
     "Url"
   ],
@@ -165,8 +169,6 @@
     "Note",
     "PricePerDay",
     "PricePerHour",
-    "ProjectId",
-    "ProjectPurpose",
     "ReminderSentAt",
     "ResourceId",
     "ResourceName",
@@ -237,8 +239,6 @@
     "EventId",
     "Fee",
     "Id",
-    "ProjectId",
-    "ProjectPurpose",
     "RegisteredAt",
     "ReminderSentAt",
     "ScheduledAt",
@@ -303,7 +303,6 @@
     "Id",
     "Name",
     "Places",
-    "ProjectId",
     "RegistrationAccess",
     "RegistrationEnabled",
     "ResponsibleUserId",
@@ -347,33 +346,8 @@
     "ById",
     "EventRegistrationId",
     "Id",
-    "ProjectId",
     "Provider",
     "Status"
-  ],
-  "ProjectChanges": [
-    "ActorId",
-    "At",
-    "Fields",
-    "Id",
-    "Kind",
-    "ProjectId"
-  ],
-  "ProjectMembers": [
-    "ProjectId",
-    "UserId"
-  ],
-  "Projects": [
-    "Budget",
-    "CreatedAt",
-    "CreatedById",
-    "Description",
-    "FirstDay",
-    "Id",
-    "LastDay",
-    "MayOverdraw",
-    "Name",
-    "OwnerId"
   ],
   "ResourceGroups": [
     "Description",

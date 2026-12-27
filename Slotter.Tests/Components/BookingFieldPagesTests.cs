@@ -19,13 +19,13 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
 
-    private static List<BookingField> Fields() =>
+    private static List<BookingFieldAssignment> Fields() => TestFields.Assign(
     [
         new() { Label = "Purpose", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Booking },
         new() { Label = "Material", Type = BookingAttributeType.Select, Choices = ["PLA", "PETG"], Phase = BookingFieldPhase.Booking },
         new() { Label = "Returned with", Type = BookingAttributeType.Checklist, Choices = ["Battery", "Charger"], Phase = BookingFieldPhase.Feedback,
             FilledBy = BookingFieldFilledBy.Both },
-    ];
+    ]);
 
     private static async Task<int> ScheduleAsync(ApplicationDbContext db)
     {
@@ -42,9 +42,9 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var g = new ResourceGroup { Name = "Cameras", BookingFields = Fields() };
+            var g = new ResourceGroup { Name = "Cameras", FieldAssignments = Fields() };
             db.ResourceGroups.Add(g);
-            var r = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), BookingFields = Fields() };
+            var r = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), FieldAssignments = Fields() };
             db.Resources.Add(r);
             await db.SaveChangesAsync();
             (resource, group) = (r.Id, g.Id);
@@ -55,10 +55,9 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
         foreach (var html in new[] { await admin.GetStringAsync($"/resources/{resource}"), await admin.GetStringAsync($"/resource-groups/{group}") })
         {
             Assert.Contains("data-testid=\"booking-fields\"", html);
-            Assert.Equal(3, html.Split("data-testid=\"booking-field-label\"").Length - 1);
-            Assert.Contains("data-testid=\"booking-field-filled-by\"", html);
-            Assert.Contains("Battery", html);
-            Assert.Contains("PETG", html);
+            Assert.Equal(3, html.Split("data-testid=\"booking-field-select\"").Length - 1);
+            Assert.Contains("Returned with", html);
+            Assert.Contains("Material", html);
         }
     }
 
@@ -73,7 +72,7 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var user = await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByNameAsync("jdoe");
-            var resource = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), BookableByAll = true, BookingFields = Fields() };
+            var resource = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), BookableByAll = true, FieldAssignments = Fields() };
             db.Resources.Add(resource);
             await db.SaveChangesAsync();
             var start = DateTime.Now.Date.AddDays(-2).AddHours(10);
@@ -86,7 +85,7 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
                 [
                     new BookingFieldValue
                     {
-                        FieldId = resource.BookingFields[0].Id, Label = "Purpose", Type = BookingAttributeType.Text, Value = "Field trip",
+                        FieldId = resource.FieldAssignments[0].Field!.Id, Label = "Purpose", Type = BookingAttributeType.Text, Value = "Field trip",
                         Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.User, GivenBy = BookingFieldGiver.User, GivenById = user.Id,
                     },
                 ],

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
@@ -44,6 +45,8 @@ public sealed class EventManageListTests : PageTestContext
 
         var page = RenderPage<EventManageList>();
         page.WaitForElement("tbody tr");
+        Assert.Equal(Monday.ToString("d", CultureInfo.CurrentCulture), Field(page, "From").GetAttribute("value"));
+        Assert.True(string.IsNullOrEmpty(Field(page, "To").GetAttribute("value")));
         Assert.Equal(2, Rows(page).Count());
         Assert.Contains(Rows(page), r => r.Contains("Running course") && r.Contains("Running"));
 
@@ -59,7 +62,12 @@ public sealed class EventManageListTests : PageTestContext
         await cancel;
         page.WaitForAssertion(() => Assert.Contains(Rows(page), r => r.Contains("New course") && r.Contains("Room needed")));
 
-        await SelectAsync(page, "Period", "Past");
+        await FillAsync(page, "To", Monday.AddDays(1).ToString("d", CultureInfo.CurrentCulture));
+        page.WaitForAssertion(() => Assert.Equal(2, Rows(page).Count()));
+        Assert.DoesNotContain(Rows(page), r => r.Contains("Cancelled course"));
+
+        await FillAsync(page, "From", "");
+        await FillAsync(page, "To", Monday.AddDays(-1).ToString("d", CultureInfo.CurrentCulture));
         page.WaitForAssertion(() => Assert.Contains("Old course", Assert.Single(Rows(page))));
         var delete = ClickAsync(page, "Delete");
         await AnswerDialogAsync("Delete");

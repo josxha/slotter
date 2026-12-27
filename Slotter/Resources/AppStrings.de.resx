@@ -5954,4 +5954,73 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Event_Problem_Project" xml:space="preserve">
     <value>Das Projekt kann die Veranstaltung nicht übernehmen.</value>
   </data>
+  <data name="Nav_BookingFields" xml:space="preserve">
+    <value>Buchungsfelder</value>
+  </data>
+  <data name="Field_List_Title" xml:space="preserve">
+    <value>Buchungsfelder</value>
+  </data>
+  <data name="Field_List_New" xml:space="preserve">
+    <value>Neues Buchungsfeld</value>
+  </data>
+  <data name="Field_List_Help" xml:space="preserve">
+    <value>Felder, die beim Buchen oder als Rückmeldung nach der Buchung abgefragt werden. Sie werden im Formular von Ressourcengruppen oder Ressourcen zugewiesen; eine Änderung hier gilt überall, wo das Feld verwendet wird.</value>
+  </data>
+  <data name="Field_List_Empty" xml:space="preserve">
+    <value>Noch keine Buchungsfelder.</value>
+  </data>
+  <data name="Field_Col_UsedBy" xml:space="preserve">
+    <value>Verwendet von</value>
+  </data>
+  <data name="Field_UsedBy_None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Field_Delete_Title" xml:space="preserve">
+    <value>Buchungsfeld löschen</value>
+  </data>
+  <data name="Field_Form_TitleNew" xml:space="preserve">
+    <value>Neues Buchungsfeld</value>
+  </data>
+  <data name="Field_Form_TitleEdit" xml:space="preserve">
+    <value>Buchungsfeld bearbeiten</value>
+  </data>
+  <data name="Field_Form_NotFound" xml:space="preserve">
+    <value>Buchungsfeld nicht gefunden.</value>
+  </data>
+  <data name="Field_Form_UsedBy" xml:space="preserve">
+    <value>Verwendet von {0}. Änderungen gelten für alle.</value>
+  </data>
+  <data name="Field_Assigned" xml:space="preserve">
+    <value>Feld</value>
+  </data>
+  <data name="Field_New" xml:space="preserve">
+    <value>Neues Buchungsfeld</value>
+  </data>
+  <data name="Field_Open" xml:space="preserve">
+    <value>Buchungsfeld öffnen</value>
+  </data>
+  <data name="Field_NoneDefined" xml:space="preserve">
+    <value>Noch keine Buchungsfelder angelegt. Mit „Neues Buchungsfeld“ eines anlegen.</value>
+  </data>
+  <data name="Res_Err_FieldAssignedTwice" xml:space="preserve">
+    <value>Das Feld ist doppelt zugeordnet.</value>
+  </data>
+  <data name="Res_Err_FieldNotChosen" xml:space="preserve">
+    <value>Ein Feld auswählen.</value>
+  </data>
+  <data name="Res_Err_FieldNotFound" xml:space="preserve">
+    <value>Das Buchungsfeld gibt es nicht mehr. Die Seite neu laden.</value>
+  </data>
+  <data name="Res_Err_FieldInUse" xml:space="preserve">
+    <value>„{0}“ kann nicht gelöscht werden, weil diese Gruppen und Ressourcen es verwenden: {1}.</value>
+  </data>
+  <data name="Event_Resources_FieldCreated" xml:space="preserve">
+    <value>{Actor} hat das Buchungsfeld {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Resources_FieldChanged" xml:space="preserve">
+    <value>{Actor} hat das Buchungsfeld {Subject} geändert.</value>
+  </data>
+  <data name="Event_Resources_FieldDeleted" xml:space="preserve">
+    <value>{Actor} hat das Buchungsfeld {Subject} gelöscht.</value>
+  </data>
 </root>

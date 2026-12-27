@@ -48,6 +48,7 @@ public static class BackupCatalog
             new("OpeningHoursSchedules"), new("OpeningHoursWeeklyWindows"), new("OpeningHoursExceptions"), new("OpeningHoursExceptionWindows"),
             new("ResourceGroups"), new("ResourceOptions"), new("ResourceOptionValues"), new("ResourceOptionValueRoles"),
             new("Resources"), new("ResourceRoles"), new("ResourceRoleSchedules"), new("ResourceOptionAssignments"), new("BookingFields"),
+            new("BookingFieldAssignments"),
         ],
         [BackupSection.Projects] = [new("Projects"), new("ProjectMembers"), new("ProjectChanges")],
         [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],

@@ -34,8 +34,8 @@ public enum BookingFieldGiver
 }
 
 /// <summary>
-/// A field of a resource (<see cref="ResourceId"/>) or a resource group (<see cref="ResourceGroupId"/>); exactly one is set. Checked like a
-/// booking attribute (see <see cref="BookingFieldRules.Definition"/>).
+/// A booking field of the central list, assigned to groups and resources by <see cref="BookingFieldAssignment"/>. Checked like a booking
+/// attribute (see <see cref="BookingFieldRules.Definition"/>).
 /// </summary>
 public class BookingField
 {
@@ -48,18 +48,14 @@ public class BookingField
 
     public int Id { get; set; }
 
-    public int? ResourceId { get; set; }
-
-    public int? ResourceGroupId { get; set; }
-
-    /// <summary>1-based order on the form.</summary>
-    public int Position { get; set; }
-
     public string Label { get; set; } = "";
 
     public BookingAttributeType Type { get; set; } = BookingAttributeType.Text;
 
-    /// <summary>Never set for <see cref="BookingAttributeType.Checklist"/>: unchecked items are missing parts, not a missing answer.</summary>
+    /// <summary>
+    /// Not stored: set from the assignment on the copies <see cref="BookingFieldRules.For"/> returns. Never set for
+    /// <see cref="BookingAttributeType.Checklist"/>: unchecked items are missing parts, not a missing answer.
+    /// </summary>
     public bool Required { get; set; }
 
     /// <summary>For <see cref="BookingAttributeType.Text"/>.</summary>
@@ -75,19 +71,57 @@ public class BookingField
     /// <summary>Only for <see cref="BookingFieldPhase.Feedback"/>.</summary>
     public BookingFieldFilledBy FilledBy { get; set; }
 
-    /// <summary>Unsaved copy for "copy as new".</summary>
-    public BookingField CopyAsNew() => new()
+    /// <summary>Unsaved copy with the same data.</summary>
+    public BookingField CopyAsNew(string label) => new()
     {
-        Position = Position,
-        Label = Label,
+        Label = label,
         Type = Type,
-        Required = Required,
         MaxLength = MaxLength,
         Choices = [.. Choices],
         Url = Url,
         Phase = Phase,
         FilledBy = FilledBy,
     };
+
+    /// <summary>Copy that keeps the id, with <see cref="Required"/> set; not tracked by any context.</summary>
+    public BookingField WithRequired(bool required) => new()
+    {
+        Id = Id,
+        Label = Label,
+        Type = Type,
+        Required = required && Type != BookingAttributeType.Checklist,
+        MaxLength = MaxLength,
+        Choices = Choices,
+        Url = Url,
+        Phase = Phase,
+        FilledBy = FilledBy,
+    };
+}
+
+/// <summary>
+/// A field assigned to a resource (<see cref="ResourceId"/>) or a resource group (<see cref="ResourceGroupId"/>); exactly one is set. A new
+/// field is saved with the assignment when <see cref="Field"/> is a new <see cref="BookingField"/>.
+/// </summary>
+public class BookingFieldAssignment
+{
+    public int Id { get; set; }
+
+    public int FieldId { get; set; }
+
+    public BookingField? Field { get; set; }
+
+    public int? ResourceId { get; set; }
+
+    public int? ResourceGroupId { get; set; }
+
+    /// <summary>1-based order on the form.</summary>
+    public int Position { get; set; }
+
+    /// <summary>Never set for a checklist.</summary>
+    public bool Required { get; set; }
+
+    /// <summary>Assignment that creates <paramref name="field"/> when saved, required as <see cref="BookingField.Required"/> says.</summary>
+    public static BookingFieldAssignment New(BookingField field) => new() { Field = field, Required = field.Required };
 }
 
 /// <summary>

@@ -169,6 +169,75 @@ public sealed class BackupServiceTests : BookingTestBase
         }
     }
 
+    /// <summary>
+    /// A format 9 backup taken before the update had a field per group. After the update merged them, a restore brings the merged-away
+    /// field back as an unassigned field; the groups keep the merged field unless the backup is preferred.
+    /// </summary>
+    [Fact]
+    public async Task Format_9_backup_restores_merged_fields_as_separate_fields()
+    {
+        await InitAsync();
+        var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        Slotter.Bookings.BookingField PaidBy() => new() { Label = "Paid by", Type = Slotter.Bookings.BookingAttributeType.Select, Choices = ["Team", "Invoice"] };
+        var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
+        var wood = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
+        var backup = await CreateAsync(BackupSection.Resources);
+        // Format 9: owner, position and "required" are columns of the field; there is no assignment table.
+        var assignments = new Dictionary<int, JsonObject>();
+        await RewriteAsync(backup, node =>
+        {
+            if (node["table"]!.GetValue<string>() == "BookingFieldAssignments")
+            {
+                assignments[node["row"]!["FieldId"]!.GetValue<int>()] = node["row"]!.AsObject();
+                return false;
+            }
+
+            return true;
+        });
+        await RewriteAsync(backup, node =>
+        {
+            if (node["table"]!.GetValue<string>() == "BookingFields")
+            {
+                var row = node["row"]!.AsObject();
+                var assignment = assignments[row["Id"]!.GetValue<int>()];
+                foreach (var column in new[] { "ResourceId", "ResourceGroupId", "Position", "Required" })
+                {
+                    row[column] = assignment[column]?.DeepClone();
+                }
+            }
+
+            return true;
+        }, manifest =>
+        {
+            var node = JsonNode.Parse(manifest)!;
+            node["formatVersion"] = 9;
+            return node.ToJsonString();
+        });
+        // The update merges the two identical fields into the first.
+        int kept, merged;
+        await using (var db = await DbAsync())
+        {
+            (kept, merged) = (await db.BookingFields.MinAsync(f => f.Id), await db.BookingFields.MaxAsync(f => f.Id));
+            await db.BookingFieldAssignments.Where(a => a.FieldId == merged).ExecuteUpdateAsync(s => s.SetProperty(a => a.FieldId, kept));
+            await db.BookingFields.Where(f => f.Id == merged).ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Resources]));
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal(2, await db.BookingFields.CountAsync());
+            Assert.Equal([kept, kept], await db.BookingFieldAssignments.OrderBy(a => a.ResourceGroupId).Select(a => a.FieldId).ToListAsync());
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Resources], preferBackup: true));
+        await using (var db = await DbAsync())
+        {
+            var fieldOfWood = await db.BookingFieldAssignments.Where(a => a.ResourceGroupId == wood).Select(a => a.FieldId).SingleAsync();
+            Assert.NotEqual(kept, fieldOfWood);
+            Assert.Equal(kept, await db.BookingFieldAssignments.Where(a => a.ResourceGroupId == printers).Select(a => a.FieldId).SingleAsync());
+        }
+    }
+
     private async Task<int> BlockAsync(int resource, DateTime start, string reason)
     {
         var result = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>()

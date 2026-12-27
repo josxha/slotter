@@ -120,6 +120,7 @@ builder.Services.AddScoped<OpeningHoursService>();
 builder.Services.AddScoped<ResourceService>();
 builder.Services.AddScoped<ResourceGroupService>();
 builder.Services.AddScoped<ResourceOptionService>();
+builder.Services.AddScoped<Slotter.Bookings.BookingFieldService>();
 builder.Services.AddSingleton<LocalClock>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<BookingCalendarService>();

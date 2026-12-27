@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227144036_AddProjects")]
+[Migration("20261227165158_AddProjects")]
 partial class AddProjects
 {
     /// <inheritdoc />
@@ -922,6 +922,31 @@ partial class AddProjects
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.HasKey("Id");
+
+                b.ToTable("BookingFields");
+            });
+
+        modelBuilder.Entity("Slotter.Bookings.BookingFieldAssignment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("FieldId")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Position")
                     .HasColumnType("integer");
 
@@ -934,24 +959,21 @@ partial class AddProjects
                 b.Property<int?>("ResourceId")
                     .HasColumnType("integer");
 
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<string>("Url")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)");
-
                 b.HasKey("Id");
 
-                b.HasIndex("ResourceGroupId", "Position");
+                b.HasIndex("FieldId");
 
-                b.HasIndex("ResourceId", "Position");
+                b.HasIndex("ResourceGroupId", "FieldId")
+                    .IsUnique()
+                    .HasFilter("\"ResourceGroupId\" IS NOT NULL");
 
-                b.ToTable("BookingFields", t =>
+                b.HasIndex("ResourceId", "FieldId")
+                    .IsUnique()
+                    .HasFilter("\"ResourceId\" IS NOT NULL");
+
+                b.ToTable("BookingFieldAssignments", t =>
                     {
-                        t.HasCheckConstraint("CK_BookingFields_Owner", "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)");
+                        t.HasCheckConstraint("CK_BookingFieldAssignments_Owner", "(\"ResourceId\" IS NULL) <> (\"ResourceGroupId\" IS NULL)");
                     });
             });
 
@@ -2294,17 +2316,25 @@ partial class AddProjects
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Slotter.Bookings.BookingField", b =>
+        modelBuilder.Entity("Slotter.Bookings.BookingFieldAssignment", b =>
             {
+                b.HasOne("Slotter.Bookings.BookingField", "Field")
+                    .WithMany()
+                    .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("Slotter.Bookables.ResourceGroup", null)
-                    .WithMany("BookingFields")
+                    .WithMany("FieldAssignments")
                     .HasForeignKey("ResourceGroupId")
                     .OnDelete(DeleteBehavior.Cascade);
 
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("BookingFields")
+                    .WithMany("FieldAssignments")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.Navigation("Field");
             });
 
         modelBuilder.Entity("Slotter.Bookings.BookingFieldValue", b =>
@@ -2651,7 +2681,7 @@ partial class AddProjects
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
-                b.Navigation("BookingFields");
+                b.Navigation("FieldAssignments");
 
                 b.Navigation("Options");
 
@@ -2662,7 +2692,7 @@ partial class AddProjects
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
             {
-                b.Navigation("BookingFields");
+                b.Navigation("FieldAssignments");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>

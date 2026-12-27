@@ -290,4 +290,23 @@ public sealed class BackupFormatTests
         Assert.Null(booking.Row["Translations"]);
         Assert.Equal(("{}", "{}"), (value.Row["OptionNameTranslations"]!.ToJsonString(), value.Row["ValueNameTranslations"]!.ToJsonString()));
     }
+
+    /// <summary>Version 9 booking fields split into a field of the central list and its assignment; other rows pass unchanged.</summary>
+    [Fact]
+    public void Version_9_booking_fields_become_fields_with_an_assignment()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is SharedBookingFieldsUpgrade);
+        var field = new BackupRecord("BookingFields", new JsonObject
+        {
+            ["Id"] = 7, ["Label"] = "Paid by", ["ResourceId"] = null, ["ResourceGroupId"] = 2, ["Position"] = 3, ["Required"] = true,
+        });
+        var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(9, upgrade.FromVersion);
+        var records = upgrade.Upgrade(field).ToList();
+        Assert.Equal(["BookingFields", "BookingFieldAssignments"], records.Select(r => r.Table));
+        Assert.Equal("""{"Id":7,"Label":"Paid by"}""", records[0].Row.ToJsonString());
+        Assert.Equal("""{"Id":7,"FieldId":7,"ResourceId":null,"ResourceGroupId":2,"Position":3,"Required":true}""", records[1].Row.ToJsonString());
+        Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
+    }
 }

@@ -28,7 +28,7 @@
 
 ## 5. Backups
 
-- [x] 5.1 Add backup section `projects`, dependencies and format version; verify with `BackupServiceTests` (round trip with projects) and `BackupFormatTests` (format version 10)
+- [x] 5.1 Add backup section `projects`, dependencies and format version; verify with `BackupServiceTests` (round trip with projects) and `BackupFormatTests` (format version 11)
 
 ## 6. Acceptance tests and docs
 

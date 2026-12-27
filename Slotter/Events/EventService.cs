@@ -156,14 +156,11 @@ public sealed record EventResult(IReadOnlyList<EventProblem> Problems, IReadOnly
     public static EventResult Fail(EventProblemCode code, string field = EventFields.General) => new([new EventProblem(code, field)], []);
 }
 
-public enum EventPeriod
-{
-    CurrentAndUpcoming,
-    Past,
-    All,
-}
-
-public sealed record EventListFilter(EventPeriod Period = EventPeriod.CurrentAndUpcoming, bool ShowCancelled = false);
+/// <summary>
+/// Filter of the management list: events overlapping <paramref name="From"/>–<paramref name="To"/> (whole days). Null means no limit,
+/// unlike <see cref="EventOverviewFilter"/>, where a null From means today.
+/// </summary>
+public sealed record EventListFilter(DateOnly? From = null, DateOnly? To = null, bool ShowCancelled = false);
 
 /// <param name="ResourceInstances">Instances of the resource.</param>
 public sealed record EventResourceSummary(int ResourceId, string Name, EventResourceMode Mode, int? Instances, int ResourceInstances);
@@ -253,20 +250,25 @@ public sealed class EventService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var now = clock.Now;
         var query = db.Events.AsNoTracking();
         if (!filter.ShowCancelled)
         {
             query = query.Where(e => e.Status == EventStatus.Scheduled);
         }
 
-        query = filter.Period switch
+        if (filter.From is { } from)
         {
-            EventPeriod.CurrentAndUpcoming => query.Where(e => e.End > now).OrderBy(e => e.Start).ThenBy(e => e.Id),
-            EventPeriod.Past => query.Where(e => e.End <= now).OrderByDescending(e => e.Start).ThenByDescending(e => e.Id),
-            _ => query.OrderByDescending(e => e.Start).ThenByDescending(e => e.Id),
-        };
-        return await SummariesAsync(db, query, ct);
+            var start = from.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(e => e.End > start);
+        }
+
+        if (filter.To is { } to)
+        {
+            var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            query = query.Where(e => e.Start < end);
+        }
+
+        return await SummariesAsync(db, query.OrderBy(e => e.Start).ThenBy(e => e.Id), ct);
     }
 
     /// <summary>The event, or null if it does not exist or the actor lacks permission.</summary>

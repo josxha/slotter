@@ -24,28 +24,27 @@ public sealed class BookingFieldRulesTests
     private static readonly Localizer L = new();
 
     private static BookingField Field(int id, string label, BookingAttributeType type = BookingAttributeType.Text,
-        BookingFieldPhase phase = BookingFieldPhase.Booking, BookingFieldFilledBy by = BookingFieldFilledBy.User, int position = 1,
-        params string[] choices) =>
-        new() { Id = id, Label = label, Type = type, Phase = phase, FilledBy = by, Position = position, Choices = [.. choices] };
+        BookingFieldPhase phase = BookingFieldPhase.Booking, BookingFieldFilledBy by = BookingFieldFilledBy.User, params string[] choices) =>
+        new() { Id = id, Label = label, Type = type, Phase = phase, FilledBy = by, Choices = [.. choices] };
+
+    private static BookingFieldAssignment Assigned(BookingField field, int position = 1, bool required = false) =>
+        new() { FieldId = field.Id, Field = field, Position = position, Required = required };
 
     private static List<string> Codes(IEnumerable<BookingFieldIssue> issues) => issues.Select(i => $"{i.Index}:{i.Code}").ToList();
 
     [Fact]
-    public void Valid_fields_are_normalized_and_numbered()
+    public void Valid_fields_are_normalized()
     {
-        List<BookingField> fields =
-        [
-            new() { Label = " Cost centre ", Type = BookingAttributeType.Text, MaxLength = 20, Url = " ", Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.Both },
-            new() { Label = "Parts", Type = BookingAttributeType.Checklist, Required = true, MaxLength = 5, Choices = [" Body ", "", "Lens"], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
-            new() { Label = "Ok", Type = BookingAttributeType.Checkbox, Choices = ["x"], Phase = BookingFieldPhase.Feedback },
-        ];
+        var text = new BookingField { Label = " Cost centre ", Type = BookingAttributeType.Text, MaxLength = 20, Url = " ", Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.Both };
+        var parts = new BookingField { Label = "Parts", Type = BookingAttributeType.Checklist, MaxLength = 5, Choices = [" Body ", "", "Lens"], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff };
+        var ok = new BookingField { Label = "Ok", Type = BookingAttributeType.Checkbox, Choices = ["x"], Phase = BookingFieldPhase.Feedback };
 
-        Assert.Empty(BookingFieldRules.NormalizeAndValidate(fields));
+        Assert.All(new[] { text, parts, ok }, f => Assert.Empty(BookingFieldRules.NormalizeAndValidate(f)));
 
-        Assert.Equal((1, "Cost centre", (string?)null, BookingFieldFilledBy.User, 20), (fields[0].Position, fields[0].Label, fields[0].Url, fields[0].FilledBy, fields[0].MaxLength));
-        Assert.Equal((2, false, BookingAttributeDefinition.DefaultMaxLength), (fields[1].Position, fields[1].Required, fields[1].MaxLength));
-        Assert.Equal(["Body", "Lens"], fields[1].Choices);
-        Assert.Empty(fields[2].Choices);
+        Assert.Equal(("Cost centre", (string?)null, BookingFieldFilledBy.User, 20), (text.Label, text.Url, text.FilledBy, text.MaxLength));
+        Assert.Equal(BookingAttributeDefinition.DefaultMaxLength, parts.MaxLength);
+        Assert.Equal(["Body", "Lens"], parts.Choices);
+        Assert.Empty(ok.Choices);
     }
 
     [Fact]
@@ -65,15 +64,34 @@ public sealed class BookingFieldRulesTests
         Assert.Equal(
             ["0:FieldLabelRequired", "1:FieldLabelTooLong", "1:FieldMaxLengthOutOfRange", "2:FieldTypeInvalid", "3:FieldChoicesInvalid",
                 "4:FieldChoicesInvalid", "5:FieldUrlInvalid", "6:FieldTypeInvalid"],
-            Codes(BookingFieldRules.NormalizeAndValidate(fields)));
+            Codes(BookingFieldRules.NormalizeAndValidate(fields.Select(BookingFieldAssignment.New).ToList())));
+    }
+
+    [Fact]
+    public void Assignments_are_numbered_and_checked()
+    {
+        var parts = Field(2, "Parts", BookingAttributeType.Checklist, BookingFieldPhase.Feedback);
+        List<BookingFieldAssignment> assignments =
+        [
+            Assigned(Field(1, "Purpose"), position: 9),
+            Assigned(parts, required: true),
+            new() { FieldId = 1 },
+            new() { FieldId = 0 },
+            BookingFieldAssignment.New(new BookingField { Label = " New ", Required = true }),
+        ];
+
+        Assert.Equal(["2:FieldAssignedTwice", "3:FieldNotChosen"], Codes(BookingFieldRules.NormalizeAndValidate(assignments)));
+        Assert.Equal([1, 2, 3, 4, 5], assignments.Select(a => a.Position));
+        Assert.False(assignments[1].Required);
+        Assert.Equal(("New", true), (assignments[4].Field!.Label, assignments[4].Required));
     }
 
     [Fact]
     public void More_than_the_maximum_is_rejected_for_the_list()
     {
-        var fields = Enumerable.Range(0, BookingField.MaxCount + 1).Select(i => new BookingField { Label = $"F{i}" }).ToList();
+        var assignments = Enumerable.Range(1, BookingField.MaxCount + 1).Select(i => Assigned(Field(i, $"F{i}"))).ToList();
 
-        Assert.Equal(["-1:FieldsTooMany"], Codes(BookingFieldRules.NormalizeAndValidate(fields)));
+        Assert.Equal(["-1:FieldsTooMany"], Codes(BookingFieldRules.NormalizeAndValidate(assignments)));
     }
 
     [Fact]
@@ -87,13 +105,31 @@ public sealed class BookingFieldRulesTests
     [Fact]
     public void Group_fields_come_first()
     {
-        var group = new ResourceGroup { Id = 1, BookingFields = [Field(1, "Purpose", position: 2), Field(2, "Project", position: 1), Field(3, "Defects", phase: BookingFieldPhase.Feedback)] };
-        var printer = new Resource { Id = 10, Group = group, BookingFields = [Field(4, "Material colour")] };
-        var single = new Resource { Id = 12, BookingFields = [Field(6, "Room")] };
+        var group = new ResourceGroup
+        {
+            Id = 1,
+            FieldAssignments = [Assigned(Field(1, "Purpose"), 2), Assigned(Field(2, "Project"), 1), Assigned(Field(3, "Defects", phase: BookingFieldPhase.Feedback))],
+        };
+        var printer = new Resource { Id = 10, Group = group, FieldAssignments = [Assigned(Field(4, "Material colour"))] };
+        var single = new Resource { Id = 12, FieldAssignments = [Assigned(Field(6, "Room"))] };
 
         Assert.Equal(["Project", "Purpose", "Material colour"], BookingFieldRules.For(printer, BookingFieldPhase.Booking).Select(f => f.Label));
         Assert.Equal(["Defects"], BookingFieldRules.For(printer, BookingFieldPhase.Feedback).Select(f => f.Label));
         Assert.Equal(["Room"], BookingFieldRules.For(single, BookingFieldPhase.Booking).Select(f => f.Label));
+    }
+
+    [Fact]
+    public void A_field_of_group_and_resource_is_asked_once_and_required_if_either_is()
+    {
+        var paidBy = Field(1, "Paid by", BookingAttributeType.Select, choices: ["Invoice"]);
+        var group = new ResourceGroup { Id = 1, FieldAssignments = [Assigned(paidBy, 1), Assigned(Field(2, "Purpose"), 2)] };
+        var printer = new Resource { Id = 10, Group = group, FieldAssignments = [Assigned(Field(3, "Colour")), Assigned(paidBy, 2, required: true)] };
+
+        var fields = BookingFieldRules.For(printer, BookingFieldPhase.Booking);
+
+        Assert.Equal([("Paid by", true), ("Purpose", false), ("Colour", false)], fields.Select(f => (f.Label, f.Required)));
+        Assert.False(paidBy.Required);
+        Assert.NotSame(paidBy, fields[0]);
     }
 
     [Fact]
@@ -337,10 +373,14 @@ public sealed class BookingFieldRulesTests
     [Fact]
     public void Sync_keeps_ids_adds_new_and_removes_others()
     {
-        List<BookingField> stored = [Field(1, "Keep"), Field(2, "Remove")];
-        BookingFieldSync.Apply([Field(1, "Kept", position: 2), Field(0, "New", position: 1)], stored);
+        List<BookingFieldAssignment> stored = [new() { Id = 5, FieldId = 1, Position = 1 }, new() { Id = 6, FieldId = 2, Position = 2 }];
+        var created = new BookingField { Label = "New" };
+        var removed = BookingFieldSync.Apply(
+            [new() { FieldId = 1, Position = 2, Required = true }, new() { Field = created, Position = 1 }, new() { FieldId = 3, Position = 3 }], stored);
 
-        Assert.Equal([(1, "Kept", 2), (0, "New", 1)], stored.Select(f => (f.Id, f.Label, f.Position)));
+        Assert.Equal([6], removed.Select(a => a.Id));
+        Assert.Equal([(5, 1, 2, true), (0, 0, 1, false), (0, 3, 3, false)], stored.Select(a => (a.Id, a.FieldId, a.Position, a.Required)));
+        Assert.Same(created, stored[1].Field);
     }
 
     [Fact]

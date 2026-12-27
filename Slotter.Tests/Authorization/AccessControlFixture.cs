@@ -106,6 +106,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Bookables.ResourceService>();
         services.AddScoped<Slotter.Bookables.ResourceGroupService>();
         services.AddScoped<Slotter.Bookables.ResourceOptionService>();
+        services.AddScoped<Slotter.Bookings.BookingFieldService>();
         services.AddSingleton<IOptionsMonitor<BookingsOptions>>(new StaticOptionsMonitor<BookingsOptions>(Bookings));
         services.AddSingleton<IOptionsMonitor<EmailOptions>>(new StaticOptionsMonitor<EmailOptions>(Email));
         services.AddSingleton<IOptionsMonitor<AppOptions>>(new StaticOptionsMonitor<AppOptions>(App));

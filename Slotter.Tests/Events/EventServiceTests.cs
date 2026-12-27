@@ -629,12 +629,25 @@ public sealed class EventServiceTests : BookingTestBase
         var cancelled = await CreateAsync(Input("Cancelled", At(Wednesday, "12:00"), At(Wednesday, "13:00")));
         Assert.True((await CancelAsync(cancelled, "r")).Succeeded);
         F.Time.SetLocal(At(Monday, "11:00"));
+        var monday = DateOnly.FromDateTime(Monday);
+        var tuesday = monday.AddDays(1);
 
-        Assert.Equal([running, later], (await _service.GetAllAsync(Admin, new EventListFilter()))!.Select(e => e.Id));
+        Assert.Equal([past, running, later], (await _service.GetAllAsync(Admin, new EventListFilter()))!.Select(e => e.Id));
         Assert.True((await _service.GetAsync(Admin, running))!.IsRunning);
-        Assert.Equal([running, later, cancelled], (await _service.GetAllAsync(Admin, new EventListFilter(ShowCancelled: true)))!.Select(e => e.Id));
-        Assert.Equal([past], (await _service.GetAllAsync(Admin, new EventListFilter(EventPeriod.Past)))!.Select(e => e.Id));
-        Assert.Equal([later, running, past], (await _service.GetAllAsync(Admin, new EventListFilter(EventPeriod.All)))!.Select(e => e.Id));
+        Assert.Equal([later, cancelled], (await _service.GetAllAsync(Admin, new EventListFilter(tuesday, null, ShowCancelled: true)))!.Select(e => e.Id));
+        Assert.Equal([past, running], (await _service.GetAllAsync(Admin, new EventListFilter(null, monday)))!.Select(e => e.Id));
+        Assert.Equal([later], (await _service.GetAllAsync(Admin, new EventListFilter(tuesday, tuesday)))!.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task List_includes_event_started_before_the_range()
+    {
+        await InitAsync();
+        var multiDay = await CreateAsync(Input("Multi-day", At(Monday, "12:00"), At(Wednesday, "10:00")));
+        var tuesday = DateOnly.FromDateTime(Tuesday);
+
+        Assert.Equal([multiDay], (await _service.GetAllAsync(Admin, new EventListFilter(tuesday, tuesday)))!.Select(e => e.Id));
+        Assert.Empty((await _service.GetAllAsync(Admin, new EventListFilter(tuesday.AddDays(2), null)))!);
     }
 
     [Fact]

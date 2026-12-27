@@ -86,14 +86,14 @@ public sealed class ResourceService(
             .Include(r => r.Options).ThenInclude(a => a.Option!).ThenInclude(o => o.Values).ThenInclude(v => v.Roles)
             .Include(r => r.Roles)
             .Include(r => r.RoleSchedules)
-            .Include(r => r.BookingFields)
-            .Include(r => r.Group!).ThenInclude(g => g.BookingFields)
+            .Include(r => r.FieldAssignments).ThenInclude(a => a.Field)
+            .Include(r => r.Group!).ThenInclude(g => g.FieldAssignments).ThenInclude(a => a.Field)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
         if (resource is not null)
         {
-            resource.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
-            resource.Group?.BookingFields.Sort((a, b) => a.Position.CompareTo(b.Position));
+            resource.FieldAssignments.Sort((a, b) => a.Position.CompareTo(b.Position));
+            resource.Group?.FieldAssignments.Sort((a, b) => a.Position.CompareTo(b.Position));
             resource.Options = resource.Options.OrderBy(a => a.Option?.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach (var option in resource.Options.Select(a => a.Option).OfType<ResourceOption>())
             {
@@ -178,6 +178,11 @@ public sealed class ResourceService(
             return duplicateOption;
         }
 
+        if (await Bookings.BookingFieldService.CheckAssignmentsAsync(db, input.FieldAssignments, ct) is { } missingField)
+        {
+            return missingField;
+        }
+
         var optionIds = input.Options.Select(o => o.OptionId).ToList();
         var assigned = await db.ResourceOptions.AsNoTracking().Include(o => o.Values)
             .Where(o => optionIds.Contains(o.Id)).ToListAsync(ct);
@@ -209,7 +214,7 @@ public sealed class ResourceService(
                 .Include(r => r.Options)
                 .Include(r => r.Roles)
                 .Include(r => r.RoleSchedules)
-                .Include(r => r.BookingFields)
+                .Include(r => r.FieldAssignments)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(r => r.Id == input.Id, ct);
             if (existing is null)
@@ -221,7 +226,8 @@ public sealed class ResourceService(
         }
 
         Copy(input, entity);
-        db.BookingFields.RemoveRange(Bookings.BookingFieldSync.Apply(input.BookingFields, entity.BookingFields));
+        db.BookingFieldAssignments.RemoveRange(Bookings.BookingFieldSync.Apply(input.FieldAssignments, entity.FieldAssignments));
+        var createdFields = Bookings.BookingFieldService.NewFields(entity.FieldAssignments);
         // ResourceRules has trimmed and validated the new options.
         var created = input.NewOptions.Select(n => n.ToOption()).ToList();
         foreach (var option in created)
@@ -262,6 +268,7 @@ public sealed class ResourceService(
             await events.RecordAsync(ResourceOptionService.OptionEvent(actor, EventTypes.Resources.OptionCreated, option));
         }
 
+        await Bookings.BookingFieldService.RecordCreatedAsync(events, actor, createdFields);
         await RecordAsync(actor, input.Id == 0 ? EventTypes.Resources.Created : EventTypes.Resources.Changed, entity);
         return new ResourceResult([], entity.Id);
     }
