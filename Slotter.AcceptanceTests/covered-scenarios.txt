@@ -114,9 +114,11 @@ app-layout: German unit
 app-layout: Home page heading
 app-layout: Invalid colour format
 app-layout: Language after signing out
+app-layout: Logo without name
 app-layout: Logo without tab icon
 app-layout: Message stays
 app-layout: Missing logo file
+app-layout: Name next to the logo
 app-layout: No documents configured
 app-layout: No product name on management pages
 app-layout: Opening hours until midnight

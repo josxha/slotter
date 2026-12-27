@@ -76,6 +76,18 @@ public sealed class BrandingSteps(SlotterDriver driver)
     [Then(@"^the page header shows the Slotter logo$")]
     public async Task SlotterLogo() => await Expect(await HeaderLogoAsync()).ToHaveAttributeAsync("src", "images/logo.png");
 
+    [Then(@"^the page header shows ""([^""]+)""$")]
+    public async Task HeaderShows(string text) =>
+        await Expect((await driver.PageAsync()).Locator(".mud-appbar").GetByText(text, new() { Exact = true })).ToBeVisibleAsync();
+
+    [Then(@"^the page header does not show ""([^""]+)""$")]
+    public async Task HeaderDoesNotShow(string text)
+    {
+        var header = (await driver.PageAsync()).Locator(".mud-appbar");
+        await Expect(header.Locator("img")).ToBeVisibleAsync();
+        await Expect(header).Not.ToContainTextAsync(text);
+    }
+
     [Then(@"^the browser tab icon is the configured icon$")]
     public async Task ConfiguredIcon()
     {
