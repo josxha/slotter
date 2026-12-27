@@ -5,6 +5,8 @@ using Slotter.Bookings;
 using Slotter.Components.Pages.Bookings;
 using Slotter.Components.Pages.Projects;
 using Slotter.Data;
+using Slotter.Events;
+using Slotter.Components.Pages.Events;
 using Slotter.Projects;
 using Slotter.Tests.Authorization;
 
@@ -174,5 +176,126 @@ public sealed class ProjectPagesTests : PageTestContext
     {
         var cut = RenderPage<PaymentChoice>();
         Assert.Empty(cut.FindAll("[data-testid='payment-source']"));
+    }
+
+    private async Task<int> FeeEventAsync(int? project = null, ApplicationUser? responsible = null)
+    {
+        var start = Monday.AddDays(1).AddHours(13);
+        var input = new EventInput("Drone workshop", null, start, start.AddHours(2), 8, project is null ? 20m : null, (responsible ?? _admin).Id,
+            project is null ? [] : [new EventResourceInput(_laser, EventResourceMode.Use, null)], new EventRegistrationInput(true), project);
+        var result = await WithAsync<EventService, EventResult>(s => s.SaveAsync(AccessControlFixture.Principal(_admin), null, null, input, null));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        return result.Id!.Value;
+    }
+
+    [Fact]
+    public async Task Member_registers_and_charges_the_fee_to_a_project()
+    {
+        var project = await ProjectAsync();
+        var ev = await FeeEventAsync();
+        UseOnRendererSide<EventActions>();
+        await ActAsAsync(_jdoe);
+
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, ev));
+        page.WaitForElement("[data-testid='payment-source']");
+        await SelectAsync(page, "Payment", "Drone prototype (€500.00 left)");
+        page.WaitForElement("[data-testid='payment-purpose']");
+        await FillAsync(page, "Purpose", "Training");
+        await ClickAsync(page, "Register");
+
+        await EventuallyAsync(async () => await DbAsync(db => db.EventRegistrations.AnyAsync(r => r.EventId == ev && r.ProjectId == project)));
+        page.WaitForAssertion(() => Assert.Contains("paid via Drone prototype", page.Markup));
+    }
+
+    [Fact]
+    public async Task Event_form_shows_and_removes_the_project()
+    {
+        var project = await ProjectAsync();
+        await WithAsync<ProjectService, ProjectResult>(s => s.ChangeAsync(AccessControlFixture.Principal(_admin), project,
+            new ProjectInput("Drone prototype", "Funded project", _prof.Id, [_jdoe.Id, _admin.Id], 500m, DateOnly.FromDateTime(Monday.AddDays(-7)),
+                DateOnly.FromDateTime(Monday.AddMonths(6)), false)));
+        var ev = await FeeEventAsync(project);
+        UseOnRendererSide<EventActions>();
+
+        var page = RenderPage<EventEdit>(p => p.Add(x => x.Id, ev));
+        page.WaitForElement("[data-testid='event-project']");
+        page.WaitForAssertion(() => Assert.Contains("Drone prototype", page.Find("[data-testid='event-project']").OuterHtml + page.Find("[data-testid='event-project']").Closest(".mud-input-control")!.OuterHtml));
+        await SelectAsync(page, "Project", "None");
+        await ClickAsync(page, "Save");
+
+        await EventuallyAsync(async () => await DbAsync(db => db.Events.Where(e => e.Id == ev).Select(e => e.ProjectId).SingleAsync()) == null);
+    }
+
+    [Fact]
+    public async Task Edit_form_ends_the_charge_when_the_total_drops_to_zero()
+    {
+        var project = await ProjectAsync();
+        var booking = await ChargedBookingAsync(project, Monday.AddDays(1).AddHours(13));
+        await DbAsync(db => db.Resources.Where(r => r.Id == _laser).ExecuteUpdateAsync(u => u.SetProperty(r => r.Price, 0m)));
+
+        var page = RenderPage<BookingEdit>(p => p.Add(x => x.Id, booking));
+        page.WaitForElement("[role='combobox']");
+        page.WaitForAssertion(() => Assert.Contains("The booking is possible.", page.Markup));
+        Assert.Empty(page.FindAll("[data-testid='payment-source']"));
+        await SelectAsync(page, "End", "14:30");
+        page.WaitForAssertion(() => Assert.Contains("The booking is possible.", page.Markup));
+        await ClickAsync(page, "Save changes");
+
+        await EventuallyAsync(async () => await DbAsync(db => db.Bookings.Where(b => b.Id == booking).Select(b => b.ProjectId).SingleAsync()) == null);
+    }
+
+    [Fact]
+    public async Task Manager_creates_a_project_after_fixing_the_name()
+    {
+        var page = RenderPage<ProjectEdit>();
+        page.WaitForElement("[data-testid='project-name']");
+        await FillAsync(page, "Budget", "100");
+        await ClickAsync(page, "Save");
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".mud-input-error")));
+
+        await FillAsync(page, "Name", "Solar boat");
+        await page.InvokeAsync(() => page.FindComponents<MudBlazor.MudAutocomplete<BookingPerson>>()[0].Instance.ValueChanged
+            .InvokeAsync(new BookingPerson(_prof.Id, "prof", null)));
+        var dates = page.FindComponents<MudBlazor.MudDatePicker>();
+        await page.InvokeAsync(() => dates[0].Instance.DateChanged.InvokeAsync(Monday));
+        await page.InvokeAsync(() => dates[1].Instance.DateChanged.InvokeAsync(Monday.AddMonths(3)));
+        await ClickAsync(page, "Save");
+
+        await EventuallyAsync(async () => await DbAsync(db => db.Projects.AnyAsync(p => p.Name == "Solar boat" && p.OwnerId == _prof.Id && p.Budget == 100m)));
+    }
+
+    [Fact]
+    public async Task Project_without_charges_is_deleted_from_its_page()
+    {
+        var id = await ProjectAsync();
+        var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='delete']");
+        var delete = ClickAsync(page, "Delete");
+        await AnswerDialogAsync("Delete");
+        await delete;
+
+        page.WaitForAssertion(() => Assert.EndsWith("/projects", Navigation.Uri));
+        Assert.False(await DbAsync(db => db.Projects.AnyAsync()));
+    }
+
+    [Fact]
+    public async Task Owner_filters_charges_by_user_and_cannot_open_bookings_of_others()
+    {
+        var id = await ProjectAsync();
+        await ChargedBookingAsync(id, Monday.AddDays(1).AddHours(13));
+        await ActAsAsync(_prof);
+
+        var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("[data-testid='charges']");
+        Assert.Empty(page.Find("[data-testid='charges']").QuerySelectorAll("a"));
+        await SelectAsync(page, "User", "jdoe");
+        page.WaitForAssertion(() => Assert.Equal("€5.00", page.Find("[data-testid='charges-sum']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task Unknown_project_shows_not_found()
+    {
+        var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, 999));
+        page.WaitForAssertion(() => Assert.Contains("not found", page.Markup, StringComparison.OrdinalIgnoreCase));
     }
 }

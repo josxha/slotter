@@ -263,7 +263,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
 
     [Then(@"^the save is rejected with a message at the (period|budget)$")]
     public void RejectedAt(string field) =>
-        ExpectProjectRejected(field == "period" ? ProjectProblemCode.PeriodInvalid : ProjectProblemCode.BudgetNegative,
+        ExpectProjectRejected(field == "period" ? ProjectProblemCode.PeriodInvalid : ProjectProblemCode.BudgetInvalid,
             field == "period" ? ProjectFields.Period : ProjectFields.Budget);
 
     // --- Creating and managing ---
@@ -639,6 +639,28 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         Assert.Equal(Project(project), (await BookingAsync(_booking!.Value)).ProjectId);
         await ExpectPaidViaAsync(project, bookingId: _booking);
         Assert.Equal(12m, (await BalanceAsync(project)).Used);
+    }
+
+    [Given(@"^""(\w+)"" has a booking on (\d{4}-\d\d-\d\d) charged to ""([^""]+)"" with period (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$")]
+    public async Task BookingOnInPeriod(string userName, string day, string name, string first, string last)
+    {
+        await MemberWithPeriod(userName, name, first, last);
+        await BooksOn(userName, day, name);
+        Assert.True(_bookingResult!.Succeeded, string.Join(", ", _bookingResult.Problems.Select(p => $"{p.Code} {p.Reason}")));
+    }
+
+    [When(@"^""(\w+)"" moves the booking to (\d{4}-\d\d-\d\d)$")]
+    public async Task MovesBooking(string actor, string day)
+    {
+        await UserAsync(actor, Permissions.BookForOthers, Permissions.ViewBookings);
+        var booking = await BookingAsync(_booking!.Value);
+        var start = Day(day).ToDateTime(TimeOnly.FromDateTime(booking.Start));
+        var request = new BookingRequest(booking.UserId!, start, start + (booking.End - booking.Start), booking.ResourceId, [], booking.Note,
+            ProjectId: booking.ProjectId, ProjectPurpose: booking.ProjectPurpose);
+        BookingResult? result = null;
+        await ActAsync(async () => result = await driver.WithAsync<BookingService, BookingResult>(s =>
+            s.ChangeAsync(driver.Principal(actor), booking.Id, booking.ChangedAt, request)));
+        _bookingResult = result;
     }
 
     // --- Events on a project ---

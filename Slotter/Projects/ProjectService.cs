@@ -21,7 +21,8 @@ public enum ProjectProblemCode
 
     /// <summary>The owner or a new member does not exist or is deactivated.</summary>
     UserInactive,
-    BudgetNegative,
+    /// <summary>Below 0 or more than 2 decimals.</summary>
+    BudgetInvalid,
     PeriodInvalid,
 
     /// <summary>"May be overdrawn" set or changed without "Allow project overdrafts".</summary>
@@ -116,6 +117,9 @@ public sealed record ProjectChargeItem(DateTime Start, BookingPerson? User, int?
 {
     /// <summary>For a booking of an event: the event's name, shown instead of a user.</summary>
     public string? EventName { get; init; }
+
+    /// <summary>Whether the viewer may open the booking page; bookings of events and registrations link to the event.</summary>
+    public bool CanOpen { get; init; } = true;
 }
 
 /// <param name="From">First day of the start, inclusive.</param>
@@ -263,11 +267,14 @@ public sealed class ProjectService(
                 .ToList();
         var eventIds = bookingList.Select(b => b.EventId).OfType<int>().Distinct().ToList();
         var eventNames = await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+        var opensAll = await permissions.HasPermissionAsync(userId, Permissions.ViewBookings, ct)
+                       || await permissions.HasPermissionAsync(userId, Permissions.CompleteBookings, ct);
         var people = await PeopleAsync(db, bookingList.Select(b => b.UserId).Concat(registrationList.Select(r => r.UserId)).Concat(income.Select(r => r.UserId)), ct);
-        var items = bookingList.Select(b => new ProjectChargeItem(b.Start, b.UserId is { } u ? people.GetValueOrDefault(u) : null, b.Id, null,
+        var items = bookingList.Select(b => new ProjectChargeItem(b.Start, b.UserId is { } u ? people.GetValueOrDefault(u) : null, b.Id, b.EventId,
                 b.ResourceName, b.ProjectPurpose, b.Total, b.IsCancelled ? ProjectChargeState.Released : ProjectChargeState.Charged)
                 {
                     EventName = b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
+                    CanOpen = b.EventId is not null || opensAll || b.UserId == userId,
                 })
             .Concat(income.Select(r => new ProjectChargeItem(r.Event!.Start, r.UserId is { } u ? people.GetValueOrDefault(u) : null, null, r.EventId,
                 r.Event.Name, null, r.Fee ?? 0m, ProjectChargeState.Income)))
@@ -471,7 +478,7 @@ public sealed class ProjectService(
 
         if (input.Budget < 0 || decimal.Round(input.Budget, 2) != input.Budget)
         {
-            problems.Add(new(ProjectProblemCode.BudgetNegative, ProjectFields.Budget));
+            problems.Add(new(ProjectProblemCode.BudgetInvalid, ProjectFields.Budget));
         }
 
         if (input.LastDay < input.FirstDay)

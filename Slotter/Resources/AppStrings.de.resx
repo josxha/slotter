@@ -5918,7 +5918,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Project_Problem_UserInactive" xml:space="preserve">
     <value>Der Nutzer ist nicht aktiv.</value>
   </data>
-  <data name="Project_Problem_BudgetNegative" xml:space="preserve">
+  <data name="Project_Problem_BudgetInvalid" xml:space="preserve">
     <value>Das Budget muss mindestens 0 sein und darf höchstens 2 Nachkommastellen haben.</value>
   </data>
   <data name="Project_Problem_PeriodInvalid" xml:space="preserve">

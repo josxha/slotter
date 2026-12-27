@@ -251,6 +251,11 @@ public sealed partial class BookingService(
         }
 
         await RecordAsync(actor, EventTypes.Bookings.Created, booking, null, ct);
+        if (booking.ProjectId is not null)
+        {
+            await RecordPaymentAsync(actor, booking, PaymentStatus.Paid, ct);
+        }
+
         await NotifyAsync(EmailTypes.BookingConfirmation, booking, actorId, ct);
         return new BookingResult([], booking.Id, plan.Warnings);
     }
@@ -320,6 +325,11 @@ public sealed partial class BookingService(
         }
 
         await RecordAsync(actor, EventTypes.Bookings.Changed, booking, fields.Select(f => f.Field).ToList(), ct);
+        if (fields.Any(f => f.Field == BookingFields.Project))
+        {
+            await RecordPaymentAsync(actor, booking, booking.ProjectId is null ? PaymentStatus.NotPaid : PaymentStatus.Paid, ct);
+        }
+
         await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
         return new BookingResult([], booking.Id, plan.Warnings);
     }
@@ -411,10 +421,14 @@ public sealed partial class BookingService(
             await tx.CommitAsync(ct);
         }
 
-        await RecordAsync(actor, EventTypes.Bookings.PaymentChanged, booking, null,
-            new Dictionary<string, string> { [EventDetailKeys.Payment] = status.ToString() }, ct);
+        await RecordPaymentAsync(actor, booking, status, ct);
         return new BookingResult([], id);
     }
+
+    /// <summary>Records "booking payment changed" with the new status, also for charges set or removed with a project.</summary>
+    private Task RecordPaymentAsync(ClaimsPrincipal actor, Booking booking, PaymentStatus status, CancellationToken ct) =>
+        RecordAsync(actor, EventTypes.Bookings.PaymentChanged, booking, null,
+            new Dictionary<string, string> { [EventDetailKeys.Payment] = status.ToString() }, ct);
 
     /// <summary>
     /// Cancels <paramref name="ids"/> for a blocked time in the caller's transaction, without deadline or permission checks, and adds
@@ -543,11 +557,12 @@ public sealed partial class BookingService(
         {
             var rate = rates.GetValueOrDefault(booking.ResourceId);
             (booking.PricePerHour, booking.PricePerDay) = projectId is null ? (0m, 0m) : (rate.PerHour, rate.PerDay);
-            if (booking.ProjectId == projectId)
+            if (booking.ProjectId == projectId && (projectId is null || booking.Total > 0))
             {
                 continue;
             }
 
+            // A new or other project, no project any more, or a total that dropped to 0.
             var charged = projectId is not null && booking.Total > 0;
             if (charged || booking.ProjectId is not null)
             {
@@ -1300,7 +1315,7 @@ public sealed partial class BookingService(
 
     /// <summary>
     /// Problems of the requested project charge: purpose, a total above 0, availability and budget (checked against the balance without
-    /// <paramref name="current"/>). A charge left unchanged on a changed booking is checked only for the budget when its amount grew.
+    /// <paramref name="current"/>). A project kept on a changed booking needs only the start in its period and, if the amount grew, the budget.
     /// </summary>
     private async Task<List<BookingProblem>> ProjectProblemsAsync(ApplicationDbContext db, BookingRequest request, decimal total, Booking? current,
         CancellationToken ct)
@@ -1310,43 +1325,9 @@ public sealed partial class BookingService(
             return [];
         }
 
-        var problems = new List<BookingProblem>();
-        var purpose = ProjectBudget.CleanPurpose(request.ProjectPurpose);
-        if (purpose is null)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.PurposeRequired, Field: BookingFields.ProjectPurpose));
-        }
-        else if (purpose.Length > Project.PurposeMaxLength)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.PurposeTooLong, Field: BookingFields.ProjectPurpose));
-        }
-
-        if (total <= 0)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.NotChargeable, Field: BookingFields.Project));
-            return problems;
-        }
-
-        var (project, balance, problem) = await ProjectCharges.CheckAsync(db, projectId, request.UserId, DateOnly.FromDateTime(request.Start),
-            DateOnly.FromDateTime(clock.Now), total, ct, excludeBookingId: current?.Id);
-        if (problem == ProjectChargeProblem.NotAvailable && current?.ProjectId == projectId && project is not null)
-        {
-            // Keeping the project of a changed booking: the period or membership may have changed since; only the budget counts.
-            problem = ProjectBudget.Fits(project, balance!, total) || total <= current.Total ? null : ProjectChargeProblem.BudgetExceeded;
-        }
-
-        switch (problem)
-        {
-            case ProjectChargeProblem.NotAvailable:
-                problems.Add(new BookingProblem(BookingProblemCode.ProjectNotAvailable, Field: BookingFields.Project, Reason: project?.Name ?? ""));
-                break;
-            case ProjectChargeProblem.BudgetExceeded:
-                problems.Add(new BookingProblem(BookingProblemCode.ProjectBudgetExceeded, Field: BookingFields.Project, Reason: project!.Name,
-                    Amount: balance!.Remaining));
-                break;
-        }
-
-        return problems;
+        var kept = current?.ProjectId == projectId ? current!.Total : (decimal?)null;
+        return await ProjectCharges.ProblemsAsync(db, projectId, request.ProjectPurpose, true, request.UserId, request.Start,
+            DateOnly.FromDateTime(clock.Now), total, ct, kept, excludeBookingId: current?.Id);
     }
 
     /// <summary>

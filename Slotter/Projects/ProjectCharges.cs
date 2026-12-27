@@ -37,10 +37,11 @@ public static class ProjectCharges
             .Select(r => new { ProjectId = r.ProjectId!.Value, r.Fee, r.Status })
             .ToListAsync(ct);
         var income = await IncomeAsync(db, ids, ct);
+        var used = bookings.GroupBy(b => b.ProjectId).ToDictionary(g => g.Key, g => g.Sum(b => BookingPrice.For(b.PricePerHour, b.PricePerDay, b.Start, b.End)));
+        var fees = registrations.ToLookup(r => (r.ProjectId, r.Status), r => r.Fee ?? 0m);
         return budgets.ToDictionary(p => p.Key, p => new ProjectBalance(p.Value,
-            bookings.Where(b => b.ProjectId == p.Key).Sum(b => BookingPrice.For(b.PricePerHour, b.PricePerDay, b.Start, b.End))
-            + registrations.Where(r => r.ProjectId == p.Key && r.Status == EventRegistrationStatus.Registered).Sum(r => r.Fee ?? 0m),
-            registrations.Where(r => r.ProjectId == p.Key && r.Status == EventRegistrationStatus.Waiting).Sum(r => r.Fee ?? 0m),
+            used.GetValueOrDefault(p.Key) + fees[(p.Key, EventRegistrationStatus.Registered)].Sum(),
+            fees[(p.Key, EventRegistrationStatus.Waiting)].Sum(),
             income.GetValueOrDefault(p.Key)));
     }
 
@@ -65,7 +66,7 @@ public static class ProjectCharges
     /// </summary>
     public static async Task<(Project? Project, ProjectBalance? Balance, ProjectChargeProblem? Problem)> CheckAsync(ApplicationDbContext db,
         int projectId, string userId, DateOnly startDay, DateOnly today, decimal amount, CancellationToken ct,
-        int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null)
+        int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null, decimal? keptAmount = null)
     {
         var project = await db.Projects.AsNoTracking().Include(p => p.Members).FirstOrDefaultAsync(p => p.Id == projectId, ct);
         if (project is null)
@@ -74,7 +75,55 @@ public static class ProjectCharges
         }
 
         var balance = (await BalancesAsync(db, [projectId], ct, excludeBookingId, excludeRegistrationId, excludeEventId))[projectId];
-        return (project, balance, ProjectBudget.Check(project, balance, userId, startDay, today, amount));
+        return (project, balance, keptAmount is { } kept
+            ? ProjectBudget.CheckKept(project, balance, startDay, amount, kept)
+            : ProjectBudget.Check(project, balance, userId, startDay, today, amount));
+    }
+
+    /// <summary>
+    /// Problems of a charge of <paramref name="amount"/> to <paramref name="projectId"/>, as booking problems at the project and purpose
+    /// fields: the purpose (unless <paramref name="purposeRequired"/> is false), an amount above 0 (only with a purpose), availability and
+    /// budget. <paramref name="keptAmount"/>: the project is kept on a change that charged this amount before (see
+    /// <see cref="ProjectBudget.CheckKept"/>). Parameters <paramref name="excludeBookingId"/> etc. as in <see cref="BalancesAsync"/>.
+    /// </summary>
+    public static async Task<List<BookingProblem>> ProblemsAsync(ApplicationDbContext db, int projectId, string? purpose, bool purposeRequired,
+        string userId, DateTime start, DateOnly today, decimal amount, CancellationToken ct, decimal? keptAmount = null,
+        int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null)
+    {
+        var problems = new List<BookingProblem>();
+        if (purposeRequired)
+        {
+            var cleaned = ProjectBudget.CleanPurpose(purpose);
+            if (cleaned is null)
+            {
+                problems.Add(new BookingProblem(BookingProblemCode.PurposeRequired, Field: BookingFields.ProjectPurpose));
+            }
+            else if (cleaned.Length > Project.PurposeMaxLength)
+            {
+                problems.Add(new BookingProblem(BookingProblemCode.PurposeTooLong, Field: BookingFields.ProjectPurpose));
+            }
+
+            if (amount <= 0)
+            {
+                problems.Add(new BookingProblem(BookingProblemCode.NotChargeable, Field: BookingFields.Project));
+                return problems;
+            }
+        }
+
+        var (project, balance, problem) = await CheckAsync(db, projectId, userId, DateOnly.FromDateTime(start), today, amount, ct,
+            excludeBookingId, excludeRegistrationId, excludeEventId, keptAmount);
+        switch (problem)
+        {
+            case ProjectChargeProblem.NotAvailable:
+                problems.Add(new BookingProblem(BookingProblemCode.ProjectNotAvailable, Field: BookingFields.Project, Reason: project?.Name ?? ""));
+                break;
+            case ProjectChargeProblem.BudgetExceeded:
+                problems.Add(new BookingProblem(BookingProblemCode.ProjectBudgetExceeded, Field: BookingFields.Project, Reason: project!.Name,
+                    Amount: balance!.Remaining));
+                break;
+        }
+
+        return problems;
     }
 
     /// <summary>

@@ -5918,7 +5918,7 @@ the organizers removed you from the waiting list for this event.
   <data name="Project_Problem_UserInactive" xml:space="preserve">
     <value>The user is not active.</value>
   </data>
-  <data name="Project_Problem_BudgetNegative" xml:space="preserve">
+  <data name="Project_Problem_BudgetInvalid" xml:space="preserve">
     <value>The budget must be 0 or more with at most 2 decimals.</value>
   </data>
   <data name="Project_Problem_PeriodInvalid" xml:space="preserve">

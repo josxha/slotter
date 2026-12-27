@@ -6,6 +6,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Email;
 using Slotter.Events;
+using Slotter.Projects;
 using Slotter.History;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -774,6 +775,61 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         await IntroductionAsync();
         await SaveAsync("admin", _event, await CurrentInputAsync(_event!.Value));
         ExpectSaved();
+    }
+
+    // --- Projects ---
+
+    private int? _project;
+
+    [Given(@"^""(\w+)"" is a member of ""([^""]+)""$")]
+    public async Task ProjectMember(string userName, string project)
+    {
+        var admin = await driver.AdministratorAsync();
+        var input = new ProjectInput(project, null, await driver.AdminIdAsync(), [await UserAsync(userName)], 500m, DateOnly.FromDateTime(driver.Day(0, 0)),
+            DateOnly.FromDateTime(driver.Day(365, 0)), false);
+        var result = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(admin, input));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _project = result.Id;
+    }
+
+    [When(@"^an event with responsible ""(\w+)"" is saved on ""([^""]+)""$")]
+    public async Task SavedOnProject(string responsible, string project)
+    {
+        var input = await InputAsync(service.At("13:00", 1), service.At("14:00", 1), responsible);
+        await SaveAsync("admin", null, input with { ProjectId = _project });
+        ExpectSaved();
+    }
+
+    [Then(@"^the event is on ""([^""]+)""$")]
+    public async Task EventOnProject(string project)
+    {
+        var ev = (await GetAsync(_event!.Value))!;
+        Assert.Equal((_project, project), (ev.ProjectId, ev.ProjectName));
+    }
+
+    [Given(@"^the event is on ""([^""]+)""$")]
+    public async Task EventIsOnProject(string project)
+    {
+        await ProjectMember("assistant", project);
+        await SavedOnProject("assistant", project);
+    }
+
+    [When(@"^""(\w+)"" removes the project$")]
+    public async Task RemovesProject(string actor)
+    {
+        await SaveAsync(actor, _event, await CurrentInputAsync(_event!.Value));
+        ExpectSaved();
+    }
+
+    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field project, old value ""([^""]+)"" and no new value$")]
+    public async Task ProjectHistory(string actor, string project)
+    {
+        var entry = (await HistoryAsync()).First();
+        Assert.Equal((EventChangeKind.Changed, actor), (entry.Kind, entry.Actor!.UserName));
+        var field = Assert.Single(entry.Fields);
+        Assert.Equal(EventHistory.Project, field.Field);
+        Assert.Equal([project], field.Before);
+        Assert.Empty(field.After);
     }
 
     [Then(@"^no history entry is added$")]

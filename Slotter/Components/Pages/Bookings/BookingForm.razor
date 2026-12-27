@@ -332,6 +332,13 @@
         paymentProjects = Booking.UserId is { } bookingUser
             ? await Service.GetPaymentProjectsAsync(bookingUser, request.Start, check.Total, Booking.Id)
             : [];
+        if (paymentProjects.Count == 0 && PaymentChoice.ProjectIdOf(paymentChoice) is not null)
+        {
+            // The total dropped to 0: the payment field is hidden, so the charge ends and the user pays nothing.
+            paymentChoice = PaymentChoice.Self;
+            request = BuildRequest(user.UserId())!;
+            check = await Service.CheckChangeAsync(user, Booking.Id, request);
+        }
     }
 
     private async Task SaveAsync()

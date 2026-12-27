@@ -1010,36 +1010,8 @@ public sealed class EventRegistrationService(
             return [];
         }
 
-        var problems = new List<BookingProblem>();
-        var purpose = ProjectBudget.CleanPurpose(charge.Purpose);
-        if (purpose is null)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.PurposeRequired, Field: BookingFields.ProjectPurpose));
-        }
-        else if (purpose.Length > Project.PurposeMaxLength)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.PurposeTooLong, Field: BookingFields.ProjectPurpose));
-        }
-
-        if (ev.Fee is not > 0)
-        {
-            problems.Add(new BookingProblem(BookingProblemCode.NotChargeable, Field: BookingFields.Project));
-        }
-        else
-        {
-            var (project, balance, problem) = await ProjectCharges.CheckAsync(db, projectId, userId, DateOnly.FromDateTime(ev.Start),
-                DateOnly.FromDateTime(clock.Now), ev.Fee.Value, ct, excludeRegistrationId: registrationId);
-            if (problem == ProjectChargeProblem.NotAvailable)
-            {
-                problems.Add(new BookingProblem(BookingProblemCode.ProjectNotAvailable, Field: BookingFields.Project, Reason: project?.Name ?? ""));
-            }
-            else if (problem == ProjectChargeProblem.BudgetExceeded)
-            {
-                problems.Add(new BookingProblem(BookingProblemCode.ProjectBudgetExceeded, Field: BookingFields.Project, Reason: project!.Name,
-                    Amount: balance!.Remaining));
-            }
-        }
-
+        var problems = await ProjectCharges.ProblemsAsync(db, projectId, charge.Purpose, true, userId, ev.Start, DateOnly.FromDateTime(clock.Now),
+            ev.Fee ?? 0m, ct, excludeRegistrationId: registrationId);
         return problems.Select(p => new RegistrationProblem(RegistrationProblemCode.Project, p.Field, p)).ToList();
     }
 

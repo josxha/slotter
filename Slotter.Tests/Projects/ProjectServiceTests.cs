@@ -87,7 +87,7 @@ public sealed class ProjectServiceTests : BookingTestBase
     {
         await SetUpAsync();
         var invalid = await _projects.CreateAsync(Admin, Input(budget: -1m) with { Name = " ", OwnerId = null, LastDay = Day(Monday.AddDays(-1)) });
-        Assert.Equivalent(new[] { ProjectProblemCode.NameRequired, ProjectProblemCode.OwnerRequired, ProjectProblemCode.BudgetNegative, ProjectProblemCode.PeriodInvalid },
+        Assert.Equivalent(new[] { ProjectProblemCode.NameRequired, ProjectProblemCode.OwnerRequired, ProjectProblemCode.BudgetInvalid, ProjectProblemCode.PeriodInvalid },
             invalid.Problems.Select(p => p.Code));
         Assert.Equal(ProjectProblemCode.OverdraftNotAllowed,
             Assert.Single((await _projects.CreateAsync(P(_creator), Input(mayOverdraw: true))).Problems).Code);
@@ -291,5 +291,125 @@ public sealed class ProjectServiceTests : BookingTestBase
         var details = (await _projects.GetAsync(Admin, id))!;
         Assert.Null(details.Project.OwnerId);
         Assert.Empty(details.Project.Members);
+    }
+
+    [Fact]
+    public async Task Concurrent_charges_do_not_exceed_the_budget()
+    {
+        await SetUpAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var printer = await CreateResourceAsync("Printer");
+        var id = await CreateProjectAsync(Input(budget: 5m, members: [Jdoe, Anna]));
+
+        async Task<BookingResult> BookInOwnScopeAsync(ApplicationUser user, int resource)
+        {
+            using var scope = F.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<BookingService>().CreateAsync(P(user), Charged(user, At(Monday, "13:00"), resource, id));
+        }
+
+        var results = await Task.WhenAll(BookInOwnScopeAsync(Jdoe, laser), BookInOwnScopeAsync(Anna, printer));
+        Assert.Single(results, r => r.Succeeded);
+        Assert.Contains(results.Single(r => !r.Succeeded).Problems, p => p.Code == BookingProblemCode.ProjectBudgetExceeded);
+        Assert.Equal(0m, (await BalanceAsync(id)).Remaining);
+    }
+
+    [Fact]
+    public async Task Kept_project_needs_the_start_in_its_period_but_not_the_membership()
+    {
+        await SetUpAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateProjectAsync(Input());
+        var booking = await BookAsync(Jdoe, Charged(Jdoe, At(Monday, "13:00"), laser, id));
+        Assert.Contains(await F.EventsAsync(), e => e.Type == EventTypes.Bookings.PaymentChanged);
+        Assert.True((await _projects.ChangeAsync(Admin, id, Input(members: [Anna]))).Succeeded);
+
+        var later = await ChangeAsync(Assistant, booking, Charged(Jdoe, At(Monday, "14:00"), laser, id));
+        Assert.True(later.Succeeded, string.Join(", ", later.Problems.Select(p => p.Code)));
+        var outside = await ChangeAsync(Assistant, booking, Charged(Jdoe, At(Monday.AddMonths(7), "14:00"), laser, id));
+        var problem = Assert.Single(outside.Problems);
+        Assert.Equal((BookingProblemCode.ProjectNotAvailable, "Drone prototype"), (problem.Code, problem.Reason));
+
+        var removed = await ChangeAsync(Assistant, booking, new BookingRequest(Jdoe.Id, At(Monday, "14:00"), At(Monday, "15:00"), laser, []));
+        Assert.True(removed.Succeeded);
+        Assert.Equal(PaymentStatus.NotPaid, (await PaymentsAsync(p => p.BookingId == booking)).Last().Status);
+        Assert.Equal(2, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Bookings.PaymentChanged));
+    }
+
+    [Fact]
+    public async Task Registering_again_without_a_project_ends_the_charge()
+    {
+        await SetUpAsync();
+        var id = await CreateProjectAsync(Input());
+        var ev = (await _events.SaveAsync(Admin, null, null, new EventInput("Workshop", null, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "15:00"),
+            null, 20m, Assistant.Id, [], new EventRegistrationInput(true)), null)).Id!.Value;
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(id, "Training"))).Succeeded);
+        Assert.True((await _registrations.CancelOwnAsync(P(Jdoe), ev)).Succeeded);
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true)).Succeeded);
+
+        var own = (await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!;
+        Assert.Null(own.Project);
+        Assert.Equal(new ProjectBalance(500m, 0m, 0m), await BalanceAsync(id));
+    }
+
+    [Fact]
+    public async Task Event_bookings_without_a_price_are_no_longer_charged()
+    {
+        await SetUpAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateProjectAsync(Input(members: [Assistant]));
+        var input = new EventInput("Drone workshop", null, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "15:00"), null, null, Assistant.Id,
+            [new EventResourceInput(laser, EventResourceMode.Use, null)], null, id);
+        var ev = (await _events.SaveAsync(Admin, null, null, input, null)).Id!.Value;
+        Assert.Equal(10m, (await BalanceAsync(id)).Used);
+
+        await using (var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await db.Resources.Where(r => r.Id == laser).ExecuteUpdateAsync(u => u.SetProperty(r => r.Price, 0m));
+        }
+
+        var summary = (await _events.GetAsync(Admin, ev))!;
+        var saved = await _events.SaveAsync(Admin, ev, summary.ChangedAt, input with { Name = "Drone workshop 2" }, null);
+        Assert.True(saved.Succeeded, string.Join(", ", saved.Problems.Select(p => p.Code)));
+        var booking = Assert.Single(await Bookings.GetEventBookingsAsync(Admin, ev));
+        Assert.Null(booking.PaidVia);
+        Assert.Equal(0m, (await BalanceAsync(id)).Used);
+        Assert.Contains((await _events.GetHistoryAsync(Admin, ev))!, h => h.Fields.Any(f => f.Field == EventHistory.Name));
+    }
+
+    [Fact]
+    public async Task Project_change_is_in_the_event_history()
+    {
+        await SetUpAsync();
+        var id = await CreateProjectAsync(Input(members: [Assistant]));
+        var input = new EventInput("Drone workshop", null, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "15:00"), null, null, Assistant.Id, [], null, id);
+        var ev = (await _events.SaveAsync(Admin, null, null, input, null)).Id!.Value;
+        var summary = (await _events.GetAsync(Admin, ev))!;
+        Assert.True((await _events.SaveAsync(Admin, ev, summary.ChangedAt, input with { ProjectId = null }, null)).Succeeded);
+
+        var field = Assert.Single((await _events.GetHistoryAsync(Admin, ev))!.First().Fields);
+        Assert.Equal((EventHistory.Project, "Drone prototype"), (field.Field, Assert.Single(field.Before)));
+        Assert.Empty(field.After);
+    }
+
+    [Fact]
+    public async Task Unknown_and_foreign_projects_are_not_found()
+    {
+        await SetUpAsync();
+        var id = await CreateProjectAsync(Input());
+        Assert.Null(await _projects.GetAsync(P(Ben), id));
+        Assert.Null(await _projects.GetAsync(Admin, id + 100));
+        Assert.Null(await _projects.GetChargesAsync(P(Ben), id, new ProjectChargeFilter()));
+        Assert.Null(await _projects.GetChargeUsersAsync(P(Jdoe), id));
+        Assert.Equal(ProjectProblemCode.NotFound, Assert.Single((await _projects.ChangeAsync(Admin, id + 100, Input())).Problems).Code);
+        Assert.Equal(ProjectProblemCode.NotFound, Assert.Single((await _projects.DeleteAsync(Admin, id + 100)).Problems).Code);
+        Assert.Equal(ProjectProblemCode.NotAllowed, Assert.Single((await _projects.DeleteAsync(P(Jdoe), id)).Problems).Code);
+        Assert.Equal(ProjectProblemCode.NotAllowed, Assert.Single((await _projects.CreateAsync(P(Jdoe), Input())).Problems).Code);
+
+        Assert.Equal(["Drone prototype"], (await _projects.ListAsync(Admin, false, "drone")).Select(p => p.Name));
+        Assert.Empty(await _projects.ListAsync(Admin, false, "boat"));
+        Assert.Empty(await _projects.ListAsync(P(Ben), true, null));
+        Assert.Contains(await _projects.SearchUsersAsync("prof"), u => u.Id == _prof.Id);
+        var users = (await _projects.GetChargeUsersAsync(P(_prof), id))!;
+        Assert.Contains(users, u => u.Id == Jdoe.Id);
     }
 }

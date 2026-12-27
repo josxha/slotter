@@ -386,7 +386,7 @@ public sealed class EventService(
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
                 previousStart = (loaded.Start, loaded.End);
-                historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct));
+                historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct), await ProjectNameAsync(db, loaded.ProjectId, ct));
             }
             else
             {
@@ -456,7 +456,7 @@ public sealed class EventService(
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
             await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct, entity.ProjectId);
-            var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct));
+            var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct), await ProjectNameAsync(db, entity.ProjectId, ct));
             if (historyBefore is null)
             {
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Created, []));
@@ -1134,10 +1134,13 @@ public sealed class EventService(
     private static Dictionary<int, int?> Occupied(IEnumerable<EventResourceInput> resources) =>
         resources.GroupBy(r => r.ResourceId).ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().Instances : g.Sum(r => r.Instances));
 
+    private static async Task<string?> ProjectNameAsync(ApplicationDbContext db, int? projectId, CancellationToken ct) =>
+        projectId is { } id ? (await ProjectCharges.NamesAsync(db, [id], ct)).GetValueOrDefault(id) : null;
+
     /// <summary>
     /// Problems of the event's project (spec projects, "Events on a project"): the responsible user may charge it for the start, and the
-    /// regular price of the used resources fits the budget without the event's current bookings. An unchanged project is only checked for
-    /// the budget.
+    /// regular price of the used resources fits the budget without the event's current bookings. A project kept with the same responsible
+    /// user needs only the start in its period and the budget (see <see cref="ProjectBudget.CheckKept"/>).
     /// </summary>
     private async Task<List<EventProblem>> ProjectProblemsAsync(ApplicationDbContext db, Event? current, EventInput input, string responsibleId,
         Dictionary<int, Resource> byId, CancellationToken ct)
@@ -1155,28 +1158,9 @@ public sealed class EventService(
             cost += BlockedTimeConflicts.Blocked(used.Instances, resource.Instances) * BookingPrice.For(rates.PerHour, rates.PerDay, input.Start, input.End);
         }
 
-        var (project, balance, problem) = await ProjectCharges.CheckAsync(db, projectId, responsibleId, DateOnly.FromDateTime(input.Start),
-            DateOnly.FromDateTime(clock.Now), cost, ct, excludeEventId: current?.Id);
-        if (problem == ProjectChargeProblem.NotAvailable && current?.ProjectId == projectId && project is not null && balance is not null)
-        {
-            problem = ProjectBudget.Fits(project, balance, cost) ? null : ProjectChargeProblem.BudgetExceeded;
-        }
-
-        return problem switch
-        {
-            ProjectChargeProblem.NotAvailable =>
-            [
-                new EventProblem(EventProblemCode.Project, EventFields.Project,
-                    Detail: new BookingProblem(BookingProblemCode.ProjectNotAvailable, Field: BookingFields.Project, Reason: project?.Name ?? "")),
-            ],
-            ProjectChargeProblem.BudgetExceeded =>
-            [
-                new EventProblem(EventProblemCode.Project, EventFields.Project,
-                    Detail: new BookingProblem(BookingProblemCode.ProjectBudgetExceeded, Field: BookingFields.Project, Reason: project!.Name,
-                        Amount: balance!.Remaining)),
-            ],
-            _ => [],
-        };
+        var problems = await ProjectCharges.ProblemsAsync(db, projectId, null, false, responsibleId, input.Start, DateOnly.FromDateTime(clock.Now),
+            cost, ct, current?.ProjectId == projectId && current.ResponsibleUserId == responsibleId ? 0m : null, excludeEventId: current?.Id);
+        return problems.Select(p => new EventProblem(EventProblemCode.Project, EventFields.Project, Detail: p)).ToList();
     }
 
     /// <summary>

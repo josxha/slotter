@@ -691,6 +691,7 @@ events: End before start
 events: Ended event
 events: Event cancelled
 events: Event moved
+events: Event saved with a project
 events: Log a cancellation
 events: Log a new responsible user
 events: Machine out of order
@@ -701,6 +702,7 @@ events: New booking before confirming
 events: Odd times
 events: Own event
 events: Printer blocked during a workshop
+events: Project changed
 events: Question added
 events: Resource deleted
 events: Resource deleted (2)
@@ -878,6 +880,7 @@ projects: Budget changed
 projects: Budget exceeded
 projects: Cancelled booking releases its charge
 projects: Charged booking is paid
+projects: Charged booking moved after the period
 projects: Create a project
 projects: Creator cannot change
 projects: Delete a project with charges

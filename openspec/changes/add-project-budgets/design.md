@@ -23,26 +23,26 @@ Bookings store their total; event registrations store their fee at registration 
 - Restrict on delete enforces "delete only without charges" in the database too.
 
 ### Used budget computed on read
-Used budget = sum of totals of non-cancelled charged bookings plus fees of registered registrations with a project. Reserved = fees of waiting entries with a project. Computed by one query per project (list page: grouped query). No cached balance column.
+Used budget = sum of totals of non-cancelled charged bookings plus fees of registered registrations with a project. Reserved = fees of waiting entries with a project. Computed by `ProjectCharges.BalancesAsync` for one or many projects with one query per table, grouped in memory; income = paid fees of registered participants of events on the project. No cached balance column.
 - Alternative: balance column updated on each charge. Rejected: every cancel, change, removal and account deletion path would have to update it.
 
 ### Budget check inside the saving transaction
-`ProjectBudget.Check(project, userId, start, amount, excludedBookingId)` (domain, no EF) returns the problems "not available" or "budget exceeded". The booking and registration services load the project and the used sum inside the transaction that saves, after `WriteLock` is taken, so two concurrent charges cannot both pass. Problems are reported like other booking problems (`BookingProblem`), with the project name.
+`ProjectBudget.Check(project, balance, userId, startDay, today, amount)` (domain, no EF) returns "not available" or "budget exceeded"; `ProjectBudget.CheckKept` is used when a changed booking, or an event with the same responsible user, keeps its project: only the start within the period and, if the amount grew, the budget count. `ProjectCharges.ProblemsAsync` maps both to `BookingProblem`s (purpose, amount, project) for the booking, registration and event services; the balance passed in leaves out the item being changed. The booking and registration services load the project and the used sum inside the transaction that saves, after `WriteLock` is taken, so two concurrent charges cannot both pass. Problems are reported like other booking problems (`BookingProblem`), with the project name.
 
 ### Permissions and categories
 New permissions `CreateProjects`, `ManageProjects`, `AllowProjectOverdrafts` in a new category `Projects`. `ProjectService` checks them; pages use `[Authorize]` for `/projects/new` (Create or Manage, policy `CreateOrManageProjects`) and `/projects/{id}/edit` (`ManageProjects`). `/projects` and `/projects/{id}` need only sign-in; the service decides visibility ("not found").
 
 ### Navigation entry for members
-The nav entry depends on data (owner, member, creator), not only on a permission. `NavMenu` asks `ProjectService.HasVisibleProjectsAsync(userId)` (cached per circuit) in addition to the permission check.
+The nav entry depends on data (owner, member, creator), not only on a permission. `NavMenu` asks `ProjectService.HasOwnProjectsAsync(userId)` (owner, member or creator; one indexed query per render of the menu, not cached, so a new membership shows without signing in again) in addition to the permission check.
 
 ### Project history
-`ProjectHistoryEntry` table like `EventHistory`: kind (created, changed), time, acting user, field changes as JSON via `FieldHistory`. Members are recorded as one field with the sorted list of user names. Deleting a project deletes its history; the event log keeps "project deleted".
+`ProjectChanges` table (entity `ProjectChange`) like the event history: kind (created, changed), time, acting user, field changes as JSON (`ProjectHistory`). Owner and members are recorded as user ids, shown with the current name, so deleted accounts leave no name. Deleting a project deletes its history; the event log keeps "project deleted".
 
 ### Payment marks and charges
 "Mark as paid / not paid" is refused while `ProjectId` is set. The payment choice is a list of sources ("Pay yourself", projects) so card payment and credit balances can be added as further sources later.
 
 ### Waiting-list reservations
-Waiting entries keep their fee and project from joining; they count as reserved. `WaitingListService` writes the `Payment` row when it promotes an entry, without a budget check. Ended, removed and cancelled entries drop out of the reserved sum by status.
+Waiting entries keep their fee and project from joining; they count as reserved. `EventRegistrationService.PromoteAsync` writes the paid `Payment` row via the project when it promotes an entry, without a budget check. Ended, removed and cancelled entries drop out of the reserved sum by status.
 
 ### Deleted accounts
 `ProjectDeletionParticipant` removes memberships and nulls `OwnerId`/`CreatedById`. Charges follow their booking or registration (deleted or anonymized by the existing participants).

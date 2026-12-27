@@ -47,6 +47,20 @@ public static class ProjectBudget
         return Fits(project, balance, amount) ? null : ProjectChargeProblem.BudgetExceeded;
     }
 
+    /// <summary>
+    /// The problem of keeping <paramref name="project"/> on a changed booking or event: membership and an ended period no longer count,
+    /// but the start must still lie in the period. The budget counts only when the amount grew beyond <paramref name="keptAmount"/>.
+    /// </summary>
+    public static ProjectChargeProblem? CheckKept(Project project, ProjectBalance balance, DateOnly startDay, decimal amount, decimal keptAmount)
+    {
+        if (startDay < project.FirstDay || startDay > project.LastDay)
+        {
+            return ProjectChargeProblem.NotAvailable;
+        }
+
+        return Fits(project, balance, amount) || amount <= keptAmount ? null : ProjectChargeProblem.BudgetExceeded;
+    }
+
     /// <summary>The purpose cleaned of surrounding white space; null if empty.</summary>
     public static string? CleanPurpose(string? purpose) => string.IsNullOrWhiteSpace(purpose) ? null : purpose.Trim();
 }

@@ -109,7 +109,14 @@ else
                         <MudTd DataLabel="@L["Project_Charge_Start"]">@context.Start.ToString("g")</MudTd>
                         <MudTd DataLabel="@L["Project_Charge_User"]">@(context.EventName is { } eventName ? L["Project_Charge_Event", eventName] : context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
                         <MudTd DataLabel="@L["Project_Charge_Item"]">
-                            <MudLink Href="@(context.BookingId is { } b ? $"bookings/{b}" : $"events/{context.EventId}")">@context.Name</MudLink>
+                            @if (context.CanOpen)
+                            {
+                                <MudLink Href="@(context.BookingId is { } b && context.EventId is null ? $"bookings/{b}" : $"events/{context.EventId}")">@context.Name</MudLink>
+                            }
+                            else
+                            {
+                                @context.Name
+                            }
                             @if (context.State != ProjectChargeState.Charged)
                             {
                                 <MudChip T="string" Size="Size.Small" Class="ml-2" data-testid="charge-state">@L[$"Project_Charge_{context.State}"]</MudChip>

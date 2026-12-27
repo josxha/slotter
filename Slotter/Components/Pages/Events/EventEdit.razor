@@ -10,7 +10,6 @@
 @inject IOptions<AppOptions> App
 @inject NavigationManager Navigation
 @inject LocalClock Clock
-@inject IOptions<AppOptions> App
 
 <AppPageTitle Title="@Title"/>
 
@@ -265,7 +264,7 @@ else if (loaded)
     /// <summary>Projects of the responsible user for the chosen start; reloaded when the list opens, as both can change.</summary>
     private async Task LoadProjectsAsync()
     {
-        projects = await Service.GetProjectChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? DateTime.Today, Id);
+        projects = await Service.GetProjectChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? Clock.Now, Id);
         if (model.ProjectId is { } chosen && projects.All(p => p.Id != chosen) && current?.ProjectId == chosen && current.ProjectName is { } name)
         {
             projects.Add(new PaymentProject(chosen, name, 0m, true));
