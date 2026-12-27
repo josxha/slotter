@@ -664,7 +664,7 @@ public sealed class EventService(
     /// <summary>The user <paramref name="userId"/> for the responsible user field; null if missing or without permission.</summary>
     public async Task<BookingPerson?> GetPersonAsync(ClaimsPrincipal actor, string userId, CancellationToken ct = default)
     {
-        if (!await MayManageOrTemplatesAsync(actor, ct))
+        if (!await MayManageAsync(actor, ct))
         {
             return null;
         }
@@ -676,7 +676,7 @@ public sealed class EventService(
     /// <summary>Active users for the responsible user field (see <see cref="UserSearch"/>); empty without permission.</summary>
     public async Task<List<BookingPerson>> SearchUsersAsync(ClaimsPrincipal actor, string? term, CancellationToken ct = default)
     {
-        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await MayManageOrTemplatesAsync(actor, ct))
+        if (UserSearch.NormalizeTerm(term) is not { } normalized || !await MayManageAsync(actor, ct))
         {
             return [];
         }
@@ -1258,7 +1258,7 @@ public sealed class EventService(
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
 
-    /// <summary>For the choices of the event and the event template form.</summary>
+    /// <summary>For the role choices of the event and the event template form.</summary>
     private async Task<bool> MayManageOrTemplatesAsync(ClaimsPrincipal actor, CancellationToken ct) =>
         actor.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
         && (await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct)

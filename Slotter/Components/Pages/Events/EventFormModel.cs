@@ -76,7 +76,7 @@ public sealed class EventFormModel
     }
 
     public static EventFormModel From(EventTemplateSummary t) =>
-        From(t.Name, t.Description, t.Translations, t.Places, t.Fee, t.Responsible, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
+        From(t.Name, t.Description, t.Translations, t.Places, t.Fee, null, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
             t.RegistrationRoleIds, t.CompletionRoleIds, t.Questions);
 
     private static EventFormModel From(string name, string? description, IReadOnlyDictionary<string, ContentTranslation> translations, int? places, decimal? fee, BookingPerson? responsible,

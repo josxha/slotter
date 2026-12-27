@@ -19,9 +19,9 @@ public sealed class EventTemplatePagesTests : PageTestContext
         _laser = await ResourceAsync("Laser cutter");
     }
 
-    private async Task<int> TemplateAsync(string name, int duration = 90, EventRegistrationInput? registration = null, string? responsible = null)
+    private async Task<int> TemplateAsync(string name, int duration = 90, EventRegistrationInput? registration = null)
     {
-        var input = new EventTemplateInput(name, "About lasers", duration, 5, null, responsible,
+        var input = new EventTemplateInput(name, "About lasers", duration, 5, null,
             [new EventResourceInput(_laser, EventResourceMode.Use, null)], registration);
         var result = await WithAsync<EventTemplateService, EventResult>(s => s.SaveAsync(User, null, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
@@ -72,9 +72,10 @@ public sealed class EventTemplatePagesTests : PageTestContext
     }
 
     [Fact]
-    public async Task New_template_is_saved_with_duration_and_without_responsible_user()
+    public async Task New_template_is_saved_with_duration_and_has_no_responsible_user()
     {
         var page = RenderForm();
+        Assert.Empty(page.FindAll("[data-testid='responsible']"));
         await FillAsync(page, "Name", "Laser cutter introduction");
         await FillAsync(page, "Duration", "2");
         await SelectAsync(page, "Uses", "Laser cutter");
@@ -84,7 +85,7 @@ public sealed class EventTemplatePagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.EndsWith("/events/templates", Navigation.Uri));
         Assert.Contains("Event template saved.", StatusMessages());
         var saved = (await FindAsync("Laser cutter introduction"))!;
-        Assert.Equal((120, (string?)null, _laser), (saved.DurationMinutes, saved.ResponsibleUserId, Assert.Single(saved.Resources).ResourceId));
+        Assert.Equal((120, _laser), (saved.DurationMinutes, Assert.Single(saved.Resources).ResourceId));
     }
 
     [Fact]

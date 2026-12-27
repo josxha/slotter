@@ -309,4 +309,26 @@ public sealed class BackupFormatTests
         Assert.Equal("""{"Id":7,"FieldId":7,"ResourceId":null,"ResourceGroupId":2,"Position":3,"Required":true}""", records[1].Row.ToJsonString());
         Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
     }
+
+    /// <summary>Version 10 templates lose their responsible user; other rows pass unchanged.</summary>
+    [Fact]
+    public void Version_10_templates_lose_responsible_user()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is RemoveEventTemplateResponsibleUpgrade);
+        var template = new BackupRecord("EventTemplates", new JsonObject { ["Name"] = "Laser cutter introduction", ["ResponsibleUserId"] = "u1" });
+        var ev = new BackupRecord("Events", new JsonObject { ["ResponsibleUserId"] = "u1" });
+
+        Assert.Equal(10, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(template));
+        Assert.False(upgraded.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Equal("Laser cutter introduction", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.True(template.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Same(ev, Assert.Single(upgrade.Upgrade(ev)));
+    }
+
+    [Fact]
+    public void One_upgrade_per_older_version()
+    {
+        Assert.Equal(Enumerable.Range(1, BackupFormat.CurrentVersion - 1), BackupFormat.Upgrades.Select(u => u.FromVersion).Order());
+    }
 }

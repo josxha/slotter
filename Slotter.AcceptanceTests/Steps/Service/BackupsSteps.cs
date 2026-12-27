@@ -181,7 +181,7 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
     {
         var laser = await driver.CreateResourceAsync("Laser cutter");
         var admin = await driver.AdministratorAsync();
-        var input = new Events.EventTemplateInput(name, "Safety first", 90, 5, 12.5m, null,
+        var input = new Events.EventTemplateInput(name, "Safety first", 90, 5, 12.5m,
             [new Events.EventResourceInput(laser, Events.EventResourceMode.Use, null)],
             new Events.EventRegistrationInput(true, Questions: [new Events.EventQuestionInput("I passed the online quiz", Bookings.BookingAttributeType.Checkbox, true)]));
         var result = await driver.WithAsync<Events.EventTemplateService, Events.EventResult>(s => s.SaveAsync(admin, null, input));

@@ -15,7 +15,7 @@ The permission catalog SHALL contain "Manage event templates". Only its holders 
 - **THEN** the event is saved
 
 ### Requirement: Event template data
-An event template SHALL have the data of an event (see events, "Event data", "Used and blocked resources"; event-registration, "Registration settings", "Registration questions") with the same limits, except start and end: a duration instead (1 minute to 365 days) and an optional responsible user. Template names SHALL NOT be unique.
+An event template SHALL have the data of an event (see events, "Event data", "Used and blocked resources"; event-registration, "Registration settings", "Registration questions") with the same limits, except start, end and responsible user: a duration instead of start and end (1 minute to 365 days) and no responsible user. Template names SHALL NOT be unique.
 
 #### Scenario: Save an introduction template
 - **WHEN** an authorized user saves the template "Laser cutter introduction" with duration 90 minutes, 5 places, using "Laser cutter", registration for all signed-in users and the required checkbox question "I passed the online quiz"
@@ -26,7 +26,7 @@ An event template SHALL have the data of an event (see events, "Event data", "Us
 - **THEN** the save is rejected with a message at the duration
 
 ### Requirement: Template checks
-Saving a template SHALL check its fields like an event (see events, event-registration), except the booking rules of used resources, availability of resources, conflicting bookings and the start; these are checked when an event is created. Completion roles added by a save SHALL be held by the user who saves the template; the responsible user, if set, SHALL be an active account that holds all of them.
+Saving a template SHALL check its fields like an event (see events, event-registration), except the booking rules of used resources, availability of resources, conflicting bookings, the start and the responsible user; these are checked when an event is created. Completion roles added by a save SHALL be held by the user who saves the template.
 
 #### Scenario: Completion role the template manager does not hold
 - **GIVEN** "assistant" holds "Manage event templates" but not the role "Laser"
@@ -34,10 +34,10 @@ Saving a template SHALL check its fields like an event (see events, event-regist
 - **THEN** the save is rejected with a message at the completion roles
 
 ### Requirement: Create an event from a template
-An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. Without responsible user in the template, or if that account is deactivated, the creating user SHALL be responsible. The user SHALL change any value before saving. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
+An event created from a template SHALL start with all values of the template; its end SHALL be the start plus the duration. The creating user SHALL be responsible. The user SHALL change any value before saving, the responsible user included. The event SHALL be checked like any new event, completion roles and used resources included. Later changes of the template SHALL NOT change existing events.
 
 #### Scenario: Next introduction
-- **GIVEN** the template "Laser cutter introduction" with duration 90 minutes using "Laser cutter" and no responsible user
+- **GIVEN** the template "Laser cutter introduction" with duration 90 minutes using "Laser cutter"
 - **WHEN** "assistant" creates an event from it starting Thursday 09:45
 - **THEN** a scheduled event "Laser cutter introduction" Thursday 09:45–11:15 using "Laser cutter" with responsible "assistant" exists
 
@@ -62,7 +62,7 @@ An event created from a template SHALL start with all values of the template; it
 - **THEN** the event still has 5 places
 
 ### Requirement: Templates of deleted resources, roles and accounts
-Deleting a resource SHALL remove it from all templates. Deleting a role SHALL remove it from the registration access and completion roles of all templates. Deleting an account SHALL remove it as responsible user from all templates. Templates SHALL NOT block these deletions.
+Deleting a resource SHALL remove it from all templates. Deleting a role SHALL remove it from the registration access and completion roles of all templates. Templates SHALL NOT block these deletions or the deletion of an account.
 
 #### Scenario: Role deleted
 - **GIVEN** the template "Advanced 3D printing" has completion role "3D printing advanced"

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227165158_AddProjects";
+    public override string LastMigrationId => "20261227173706_AddProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1658,9 +1658,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("RegistrationEnabled")
                     .HasColumnType("boolean");
 
-                b.Property<string>("ResponsibleUserId")
-                    .HasColumnType("text");
-
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -1668,8 +1665,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
-
-                b.HasIndex("ResponsibleUserId");
 
                 b.ToTable("EventTemplates");
             });
@@ -2494,14 +2489,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Resource");
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
-            {
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("ResponsibleUserId")
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>
