@@ -1109,4 +1109,3 @@ event-management-ui: Default period shown
 event-management-ui: Events of a period
 event-management-ui: Past events
 event-management-ui: Running event stays listed
-event-registration-ui: Default period shown

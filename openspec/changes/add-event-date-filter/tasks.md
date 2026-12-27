@@ -6,9 +6,9 @@
 
 ## 2. Participant overview
 
-- [x] 2.1 `EventsPage.razor`: "from" defaults to today; verify with a bUnit test
-- [x] 2.2 Bind "Default period shown" (event-registration-ui) and list it in `covered-scenarios.txt`; run it locally
+- [x] 2.1 `EventsPage.razor`: remove the "from" and "to" fields; verify with a bUnit test that the overview has no date fields
+- [x] 2.2 Remove the binding scope and `covered-scenarios.txt` entry of the dropped scenario; run the event-registration-ui overview scenarios locally
 
 ## 3. Documentation
 
-- [x] 3.1 `docs/features/events.md`: mention the period filter of both lists; check with the docs build
+- [x] 3.1 `docs/features/events.md`: mention the period filter of "Manage"; check with the docs build

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bunit;
 using Slotter.Authorization;
 using Slotter.Components.Pages.Events;
@@ -44,14 +43,14 @@ public sealed class EventsPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task From_shows_today()
+    public async Task Overview_has_no_date_fields()
     {
         await SignInAsync("admin", Permissions.ManageEvents);
         await ActAsAsync(await App.CreateUserAsync("ben", Permissions.BookResources));
 
         var page = Render();
 
-        Assert.Equal(Monday.ToString("d", CultureInfo.CurrentCulture), Field(page, "From").GetAttribute("value"));
-        Assert.True(string.IsNullOrEmpty(Field(page, "To").GetAttribute("value")));
+        Assert.Empty(page.FindAll("[data-testid=filter-from], [data-testid=filter-to]"));
+        Assert.Single(page.FindAll("[data-testid=filter-search]"));
     }
 }

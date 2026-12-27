@@ -5,10 +5,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
 
-/// <summary>The period filter of both event lists.</summary>
+/// <summary>The period filter of the view "Manage".</summary>
 [Binding]
 [Scope(Feature = "event-management-ui")]
-[Scope(Feature = "event-registration-ui")]
 public sealed class EventFilterSteps(SlotterDriver driver)
 {
     [Then(@"^the filter ""from"" shows today and the filter ""to"" is empty$")]
