@@ -2849,6 +2849,15 @@ deine Buchung wurde storniert.
   <data name="Calendar_Resources" xml:space="preserve">
     <value>Ressourcen</value>
   </data>
+  <data name="Calendar_ResourceSearch" xml:space="preserve">
+    <value>Ressourcen suchen</value>
+  </data>
+  <data name="Calendar_ResourceNoMatch" xml:space="preserve">
+    <value>Keine passenden Ressourcen</value>
+  </data>
+  <data name="Calendar_ResourceClear" xml:space="preserve">
+    <value>Ressourcen leeren</value>
+  </data>
   <data name="Calendar_Resource" xml:space="preserve">
     <value>Ressource</value>
   </data>

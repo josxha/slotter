@@ -1,0 +1,110 @@
+@using Slotter.Bookables
+@* Multi-select field with checkboxes and a search box in its list. MudSelect cannot hold the search box: while its list is open it
+   takes the focus back, so typing would go to its type-ahead. *@
+<div class="relative" style="@Style" @onkeydown="FieldKeyDown">
+    <MudTextField T="string" Value="@Text" ReadOnly="true" Label="@Label" Margin="Margin.Dense" Class="cursor-pointer"
+                  Adornment="Adornment.End" AdornmentIcon="@(Selected.Count > 0 ? Icons.Material.Filled.Clear : Icons.Material.Filled.ArrowDropDown)"
+                  AdornmentAriaLabel="@(Selected.Count > 0 ? ClearLabel : null)" OnAdornmentClick="AdornmentClickAsync" @onclick="Open"
+                  role="combobox" aria-expanded="@(open ? "true" : "false")" aria-haspopup="dialog" data-testid="@TestId"/>
+    <MudPopover Open="open" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" RelativeWidth="DropdownWidth.Relative"
+                MaxHeight="360" Paper="true">
+        @if (open)
+        {
+            <div @onkeydown="ListKeyDown">
+                <MudTextField T="string" @bind-Value="query" Immediate="true" Placeholder="@SearchPlaceholder" AutoFocus="true"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Dense" Class="px-4 pb-2"/>
+                @if (Matching().Any())
+                {
+                    <MudStack Spacing="0" Class="px-3 pb-2" role="group" aria-label="@Label">
+                        @foreach (var item in Matching())
+                        {
+                            <MudCheckBox @key="item.Id" T="bool" Value="Selected.Contains(item.Id)" ValueChanged="v => ToggleAsync(item.Id, v)" Label="@item.Name"
+                                         Dense="true"/>
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="px-4 py-2">@NoMatchText</MudText>
+                }
+            </div>
+        }
+    </MudPopover>
+    <MudOverlay Visible="open" OnClick="Close" LockScroll="false"/>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<NamedItem<int>> Items { get; set; } = [];
+
+    /// <summary>Selected ids; ids without an item are ignored.</summary>
+    [Parameter] public IReadOnlyCollection<int> Selected { get; set; } = [];
+
+    /// <summary>Raised with the selected ids in the order of <see cref="Items"/>.</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<int>> SelectedChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? SearchPlaceholder { get; set; }
+
+    [Parameter] public string? NoMatchText { get; set; }
+
+    [Parameter] public string? ClearLabel { get; set; }
+
+    [Parameter] public string? Style { get; set; }
+
+    [Parameter] public string? TestId { get; set; }
+
+    private bool open;
+    private string? query;
+
+    private string Text => string.Join(", ", Items.Where(i => Selected.Contains(i.Id)).Select(i => i.Name));
+
+    /// <summary>Items whose name contains the search text. Selected items hidden by the search stay selected.</summary>
+    private IEnumerable<NamedItem<int>> Matching() =>
+        Items.Where(i => string.IsNullOrWhiteSpace(query) || i.Name.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>A newly opened list starts without search.</summary>
+    private void Open()
+    {
+        if (!open)
+        {
+            query = null;
+            open = true;
+        }
+    }
+
+    private void Close() => open = false;
+
+    private async Task AdornmentClickAsync()
+    {
+        if (Selected.Count > 0)
+        {
+            await ChangedAsync([]);
+        }
+        else
+        {
+            Open();
+        }
+    }
+
+    private Task ChangedAsync(IReadOnlyCollection<int> ids) => SelectedChanged.InvokeAsync(ids);
+
+    private Task ToggleAsync(int id, bool selected) =>
+        ChangedAsync(Items.Select(i => i.Id).Where(i => i == id ? selected : Selected.Contains(i)).ToList());
+
+    private void FieldKeyDown(KeyboardEventArgs e)
+    {
+        if (!open && e.Key is "Enter" or "ArrowDown" or " ")
+        {
+            Open();
+        }
+    }
+
+    private void ListKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            Close();
+        }
+    }
+}
