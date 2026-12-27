@@ -27,14 +27,14 @@ else
 {
     <MudTable Items="options" Hover="true" Dense="true">
         <HeaderContent>
-            <MudTh>@L["Res_Col_Name"]</MudTh>
+            <MudTh>@L["Field_Name"]</MudTh>
             <MudTh>@L["ResOpt_Col_DisplayName"]</MudTh>
             <MudTh>@L["ResOpt_Col_Values"]</MudTh>
             <MudTh>@L["ResGroup_Col_Resources"]</MudTh>
             <MudTh></MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="@L["Res_Col_Name"]">
+            <MudTd DataLabel="@L["Field_Name"]">
                 <MudLink Href="@($"resource-options/{context.Id}")">@context.Name</MudLink>
             </MudTd>
             <MudTd DataLabel="@L["ResOpt_Col_DisplayName"]" data-testid="display-name">@context.DisplayName</MudTd>

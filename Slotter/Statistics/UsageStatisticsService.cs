@@ -227,7 +227,9 @@ public sealed class UsageStatisticsService(
             var values = new Dictionary<string, BookingDimensionValue>();
             foreach (var option in options)
             {
-                var value = r.Values.FirstOrDefault(v => v.ValueId is { } id && optionOfValue.TryGetValue(id, out var of) ? option.Ids.Contains(of)
+                // By value id; by the stored option name only where the value was deleted.
+                var value = r.Values.FirstOrDefault(v => v.ValueId is { } id
+                    ? optionOfValue.TryGetValue(id, out var of) && option.Ids.Contains(of)
                     : option.StoredNames.Contains(v.OptionName));
                 if (value is not null || option.Ids.Any(id => assigned.Contains((r.ResourceId, id))))
                 {

@@ -49,11 +49,12 @@ public class CatalogRulesTests
         var resin = new ResourceOption { Name = "Material (resin)", DisplayName = "Resin" };
         Assert.Null(ResourceRules.ShownNameConflict([pla, resin]));
 
-        Assert.Equal("Material", ResourceRules.ShownNameConflict([pla, new ResourceOption { Name = " material " }]));
+        Assert.Equal(new ShownNameClash("Material", "en"), ResourceRules.ShownNameConflict([pla, new ResourceOption { Name = " material " }]));
 
         pla.Translations["de"] = new Slotter.Localization.ContentTranslation("Werkstoff");
         resin.Translations["de"] = new Slotter.Localization.ContentTranslation("werkstoff");
-        Assert.Equal("Werkstoff", ResourceRules.ShownNameConflict([pla, resin]));
+        var clash = ResourceRules.ShownNameConflict([pla, resin]);
+        Assert.Equal(("Werkstoff", "de", "Deutsch"), (clash!.Name, clash.Culture, clash.Language));
     }
 
     [Fact]

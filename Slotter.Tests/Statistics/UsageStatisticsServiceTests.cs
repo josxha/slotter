@@ -178,6 +178,15 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), prusa, material.Values.Single(v => v.Name == "PLA").Id));
         await BookAsync(Anna, Request(Anna, At(Monday, "13:00"), At(Monday, "15:00"), mini, noTpu.Values.Single().Id));
         await BookAsync(Jdoe, Request(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), prusa, material.Values.Single(v => v.Name == "TPU").Id));
+        // A booking of an option no resource uses any more counts nowhere, although it was shown as "Material" too.
+        var old = await CreateOptionAsync("Material (old)", new ResourceOptionValue { Name = "PLA" });
+        old.DisplayName = "Material";
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, old)).Succeeded);
+        var ender = await CreateResourceAsync("Ender", r => r.Options = [new ResourceOptionAssignment { OptionId = old.Id }]);
+        await BookAsync(Jdoe, Request(Jdoe, At(Monday, "16:00"), At(Monday, "17:00"), ender, old.Values.Single().Id));
+        var stored = (await Resources.GetAsync(ender))!;
+        stored.Options.Clear();
+        Assert.True((await Resources.SaveAsync(Admin, stored)).Succeeded);
 
         var stats = await GetAsync();
 

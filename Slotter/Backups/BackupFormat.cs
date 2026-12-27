@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -58,8 +57,8 @@ public static class BackupFormat
 
     public const string ManifestEntry = "manifest.json";
 
-    /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new InternalNamesUpgrade()];
+    /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new InternalNamesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -113,6 +112,7 @@ public static class BackupFormat
     {
         await using var zip = await OpenAsync(input, ct);
         var manifest = await ReadManifestAsync(zip, ct);
+        var upgrades = Upgrades;
         foreach (var section in manifest.Sections)
         {
             var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
@@ -140,6 +140,7 @@ public static class BackupFormat
     {
         await using var zip = await OpenAsync(input, ct);
         var manifest = await ReadManifestAsync(zip, ct);
+        var upgrades = Upgrades;
         foreach (var section in manifest.Sections.Where(s => sections.Contains(s.Name)))
         {
             var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
@@ -159,7 +160,7 @@ public static class BackupFormat
                     records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
                     for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
                     {
-                        var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                        var upgrade = upgrades.Single(u => u.FromVersion == version);
                         records = records.SelectMany(upgrade.Upgrade).ToList();
                     }
                 }
@@ -371,12 +372,14 @@ public sealed class RemoveEventTemplateResponsibleUpgrade : IBackupUpgrade
 }
 
 /// <summary>
-/// Version 12 adds the optional display name of options (none) and the unique name of booking fields. The upgrade sees one row at a time,
-/// so it cannot number fields with the same label as the database migration does; each field is named by its label followed by its id,
-/// e.g. "Paid by (12)".
+/// Version 12 adds the optional display name of options (none) and the unique name of booking fields. Fields are named like the database
+/// migration names them: rows come in id order, and a name already given in this backup gets " (2)", " (3)" …, so a backup taken before the
+/// update matches the migrated fields. One instance serves one read.
 /// </summary>
 public sealed class InternalNamesUpgrade : IBackupUpgrade
 {
+    private readonly HashSet<string> _names = [];
+
     public int FromVersion => 11;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
@@ -392,9 +395,8 @@ public sealed class InternalNamesUpgrade : IBackupUpgrade
             case "BookingFields":
             {
                 var row = record.Row.DeepClone().AsObject();
-                var suffix = $" ({row["Id"]!.GetValue<int>().ToString(CultureInfo.InvariantCulture)})";
-                var label = (row["Label"]?.GetValue<string>() ?? "").Trim();
-                var name = label[..Math.Min(label.Length, Bookings.BookingField.NameMaxLength - suffix.Length)].TrimEnd() + suffix;
+                var name = Bookings.BookingFieldNames.Unique(row["Label"]?.GetValue<string>() ?? "", _names);
+                _names.Add(Bookables.Resource.Normalize(name));
                 row["Name"] = name;
                 row["NormalizedName"] = Bookables.Resource.Normalize(name);
                 return [record with { Row = row }];

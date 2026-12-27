@@ -112,13 +112,13 @@ public sealed class BookingFieldEditorTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Contains("Enter a label.", page.Markup));
         Assert.Contains("Enter a name.", page.Markup);
-        await FillAsync(page, "Internal name", "Purpose");
+        // The name of a new field follows its label.
         await FillAsync(page, "Label", "Purpose");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.DoesNotContain("/resource-groups/new", Navigation.Uri));
         var field = await DbAsync(db => db.BookingFields.SingleAsync());
-        Assert.Equal(("Purpose", BookingAttributeType.Text, BookingFieldPhase.Booking), (field.Label, field.Type, field.Phase));
+        Assert.Equal(("Purpose", "Purpose", BookingAttributeType.Text, BookingFieldPhase.Booking), (field.Name, field.Label, field.Type, field.Phase));
     }
 
     [Fact]

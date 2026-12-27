@@ -38,7 +38,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
 
-        await FillAsync(page, "Name", "Finish");
+        await FillAsync(page, "Internal name", "Finish");
         await FillAsync(page, "Value", "Matt");
         await ClickAsync(page, "Save");
 
@@ -57,7 +57,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Not saved. Correct the marked errors.", StatusMessages()));
-        Assert.Contains("mud-input-error", Field(page, "Name").Closest(".mud-input-control")!.InnerHtml);
+        Assert.Contains("mud-input-error", Field(page, "Internal name").Closest(".mud-input-control")!.InnerHtml);
         Assert.Empty(await WithAsync<ResourceOptionService, List<ResourceOptionSummary>>(s => s.GetAllAsync()));
     }
 
@@ -66,7 +66,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
     {
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
-        await FillAsync(page, "Name", "Finish");
+        await FillAsync(page, "Internal name", "Finish");
         await FillAsync(page, "Value", "Gloss");
 
         await ClickAsync(page, "Add value");
@@ -105,8 +105,8 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
 
-        Assert.Equal("Material (copy)", Field(page, "Name").GetAttribute("value"));
-        await FillAsync(page, "Name", "Material (large)");
+        Assert.Equal("Material (copy)", Field(page, "Internal name").GetAttribute("value"));
+        await FillAsync(page, "Internal name", "Material (large)");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resource-options", Navigation.Uri));
@@ -123,7 +123,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         await SwitchAsync(page, "Overrides price");
         Assert.Equal("per hour", page.Find("[role='combobox'][aria-label='Unit']").GetAttribute("value"));
 
-        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Internal name", "Booking type");
         await FillAsync(page, "Value", "Lending");
         await FillAsync(page, "Price", "5");
         await SelectAsync(page, "Unit", "per day", 0);
@@ -150,7 +150,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
 
-        await FillAsync(page, "Name", "Material");
+        await FillAsync(page, "Internal name", "Material");
         await FillAsync(page, "Value", "Any");
         await ClickAsync(page, "Save");
 
@@ -194,7 +194,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
     {
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
-        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Internal name", "Booking type");
         await FillAsync(page, "Value", "Lending");
         await SwitchAsync(page, "Overrides slot length");
         await FillAsync(page, "Slot length", "24");
@@ -215,7 +215,7 @@ public sealed class ResourceOptionPagesTests : PageTestContext
     {
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
-        await FillAsync(page, "Name", "Booking type");
+        await FillAsync(page, "Internal name", "Booking type");
         await FillAsync(page, "Value", "Lending");
         await SwitchAsync(page, "Overrides slot length");
         await FillAsync(page, "Slot length", "25");

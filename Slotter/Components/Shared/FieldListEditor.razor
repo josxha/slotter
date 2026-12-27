@@ -16,7 +16,7 @@
                               Disabled="Disabled" data-testid="@($"{TestId}-name")" Error="@(nameError is { Length: > 0 })" ErrorText="@nameError"/>
             }
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                <MudTextField @bind-Value="f.Label" Label="@LabelText" MaxLength="MaxLabelLength" Disabled="Disabled" Class="flex-grow-1"
+                <MudTextField T="string" Value="f.Label" ValueChanged="l => LabelChanged(f, l)" Label="@LabelText" MaxLength="MaxLabelLength" Disabled="Disabled" Class="flex-grow-1"
                               data-testid="@($"{TestId}-label")" Error="@(error is { Length: > 0 })" ErrorText="@error"/>
                 <MudSelect T="BookingAttributeType" Value="f.Type" ValueChanged="t => TypeChanged(f, t)" Label="@L["Event_Question_Type"]"
                            Disabled="Disabled" Style="max-width: 10rem" data-testid="@($"{TestId}-type")">
@@ -121,6 +121,17 @@
 
     /// <summary>Booking fields: a name field before the label.</summary>
     [Parameter] public bool WithName { get; set; }
+
+    /// <summary>The name of a new field follows the label while it is empty or equal to it, so a field with a unique label needs one text.</summary>
+    private static void LabelChanged(FieldModel field, string? label)
+    {
+        if (field.Id == 0 && (string.IsNullOrEmpty(field.Name) || field.Name == field.Label))
+        {
+            field.Name = label;
+        }
+
+        field.Label = label;
+    }
 
     /// <summary>Error text of the name of the row at an index, or null.</summary>
     [Parameter] public Func<int, string?>? NameError { get; set; }

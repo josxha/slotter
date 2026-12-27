@@ -965,6 +965,7 @@ resource-options: Values in the saved order
 resource-options: Two options with the same display name
 resource-options: Display name in the option list
 resource-options: Copy keeps the display name
+resource-options: Copy of an option without display name
 resource-options: Booking page shows the display name
 resource-options: Option without display name
 resource-options: Stored name

@@ -5732,10 +5732,10 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Bezeichnung</value>
   </data>
   <data name="Res_Err_OptionShownNameDuplicate" xml:space="preserve">
-    <value>Zwei Varianten werden als „{0}“ angezeigt.</value>
+    <value>Zwei Varianten werden als „{0}“ angezeigt ({1}).</value>
   </data>
   <data name="Res_Err_OptionShownNameConflict" xml:space="preserve">
-    <value>Eine andere Variante von {0} wird mit demselben Namen angezeigt.</value>
+    <value>Bei {0} wird eine andere Variante mit demselben Namen angezeigt.</value>
   </data>
   <data name="Res_Err_FieldNameRequired" xml:space="preserve">
     <value>Name eingeben.</value>

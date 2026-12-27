@@ -188,7 +188,7 @@ public sealed class ResourceService(
             .Where(o => optionIds.Contains(o.Id)).ToListAsync(ct);
         if (ResourceRules.ShownNameConflict([.. assigned, .. input.NewOptions.Select(n => n.ToOption())]) is { } shown)
         {
-            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options, shown);
+            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options, shown.Name, shown.Language);
         }
 
         if (ResourceRules.ReplacingOptionsConflict(assigned) is { Count: > 0 } conflict)

@@ -41,7 +41,7 @@ Users with "Manage resources" SHALL list options sorted by name with their displ
 - **THEN** "Material (no TPU)" is listed with the display name "Material"
 
 ### Requirement: Copy an option
-The option list SHALL offer "copy" for every option. It SHALL open the new option form filled with the display name, the description and all values with their prices, price modes and roles, and the name followed by "(copy)". Nothing SHALL be saved until the user saves the form.
+The option list SHALL offer "copy" for every option. It SHALL open the new option form filled with the display name (the option's name if it has none), the description and all values with their prices, price modes and roles, and the name followed by "(copy)". Nothing SHALL be saved until the user saves the form.
 
 #### Scenario: Similar material list
 - **GIVEN** an option "Material" with the values "Acrylic" and "Wood"
@@ -52,6 +52,11 @@ The option list SHALL offer "copy" for every option. It SHALL open the new optio
 - **GIVEN** an option "Material" with the display name "Filament"
 - **WHEN** the user chooses "copy" and saves
 - **THEN** "Material (copy)" exists with the display name "Filament"
+
+#### Scenario: Copy of an option without display name
+- **GIVEN** an option "Material" without display name
+- **WHEN** the user chooses "copy" and saves
+- **THEN** "Material (copy)" exists with the display name "Material"
 
 ## ADDED Requirements
 

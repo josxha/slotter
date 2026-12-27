@@ -30,7 +30,7 @@ else if (option is not null)
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                <MudTextField @bind-Value="option.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
+                <MudTextField @bind-Value="option.Name" Label="@L["Field_Name"]" Required="true" MaxLength="ResourceOption.NameMaxLength"
                               HelperText="@L["ResOpt_Form_NameHelp"]" Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"
                               data-testid="name"/>
                 <TranslatableTextField @bind-Value="option.DisplayName" Fallback="@option.Name" Translations="option.Translations" Field="@ResourceFields.DisplayName"

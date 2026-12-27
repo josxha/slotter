@@ -204,7 +204,7 @@ public sealed partial class ResourceSteps
         await driver.ActAsync();
         var page = await driver.GotoAsync($"/resource-options/{driver.Option(name)}");
         // The form renders the option after loading it; input before that is overwritten.
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"), new() { Exact = true })).ToHaveValueAsync(name);
+        await Expect(page.GetByLabel(driver.Text("Field_Name"), new() { Exact = true })).ToHaveValueAsync(name);
         return page;
     }
 

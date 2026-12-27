@@ -171,3 +171,22 @@ public class BookingFieldValue
     /// <summary>The user who answered. Null after that account was deleted.</summary>
     public string? GivenById { get; set; }
 }
+
+/// <summary>Names for fields that have none yet: the trimmed label, numbered " (2)", " (3)" … where taken (spec "Names of existing fields").</summary>
+public static class BookingFieldNames
+{
+    /// <summary>The first name from <paramref name="label"/> whose normalized form <paramref name="taken"/> does not contain.</summary>
+    public static string Unique(string label, ISet<string> taken)
+    {
+        var trimmed = label.Trim();
+        var root = trimmed[..Math.Min(trimmed.Length, BookingField.NameMaxLength)].TrimEnd();
+        var name = root;
+        for (var i = 2; taken.Contains(Bookables.Resource.Normalize(name)); i++)
+        {
+            var suffix = $" ({i.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+            name = root[..Math.Min(root.Length, BookingField.NameMaxLength - suffix.Length)].TrimEnd() + suffix;
+        }
+
+        return name;
+    }
+}

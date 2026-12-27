@@ -221,7 +221,7 @@ public class ResourceOption : ITranslatable
     public ResourceOption CopyAsNew(string name) => new()
     {
         Name = name,
-        DisplayName = DisplayName,
+        DisplayName = DisplayName ?? Name,
         Description = Description,
         Translations = Localized.Copy(Translations),
         Values = Values.Select((v, i) => new ResourceOptionValue

@@ -12,7 +12,7 @@ The page starts with the last 30 days. Change **From** and **To** for another pe
 
 - **Booked hours over time**: per day, week or month, depending on the length of the period.
 - **Booked hours per weekday**: Monday to Sunday.
-- **Breakdown**: booked hours by the values of one choice, e.g. the material of an [option](resource-options.md), a select or checkbox [booking field](booking-fields.md) or a user attribute such as a department. User attributes appear only if the operator [enabled them for statistics](../get-started/configuration.md#user-attributes).
+- **Breakdown**: booked hours by the values of one choice, e.g. the material of an [option](resource-options.md) (options shown with the same name count together), a select or checkbox [booking field](booking-fields.md) or a user attribute such as a department. User attributes appear only if the operator [enabled them for statistics](../get-started/configuration.md#user-attributes).
 
 Each chart lists its values as a table below it.
 

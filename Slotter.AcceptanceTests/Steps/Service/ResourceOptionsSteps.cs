@@ -451,7 +451,7 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
         return id;
     }
 
-    [Given(@"^the option ""([^""]+)"" without display name$")]
+    [Given(@"^(?:the|an) option ""([^""]+)"" without display name$")]
     public async Task OptionWithoutDisplayName(string name) => await OptionWithDisplayNameAsync(name, null);
 
     [Given(@"^(?:the|an) option ""([^""]+)"" with the display name ""([^""]+)""$")]

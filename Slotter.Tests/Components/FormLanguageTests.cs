@@ -139,7 +139,7 @@ public sealed class FormLanguageTests : PageTestContext
     {
         var page = RenderPage<ResourceOptionEdit>();
         page.WaitForElement("input");
-        await FillAsync(page, "Name", "Material");
+        await FillAsync(page, "Internal name", "Material");
         await FillAsync(page, "Value", "PLA");
         await LanguageAsync(page, "German");
         await FillAsync(page, "Value", "PLA-Kunststoff");

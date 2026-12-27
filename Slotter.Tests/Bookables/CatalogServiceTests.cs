@@ -188,8 +188,8 @@ public sealed class CatalogServiceTests : IDisposable
         r.DefaultScheduleId = _lab;
         r.Options.AddRange([new ResourceOptionAssignment { OptionId = pla.Id!.Value }, new ResourceOptionAssignment { OptionId = resin.Id!.Value }]);
         var both = await _resources.SaveAsync(Admin, r);
-        Assert.Equal((ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options, "Material"),
-            (both.Errors.Single().Code, both.Errors.Single().Field, both.Errors.Single().Args.Single()));
+        Assert.Equal((ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options), (both.Errors.Single().Code, both.Errors.Single().Field));
+        Assert.Equal(["Material", "English"], both.Errors.Single().Args.Select(a => a.ToString()));
 
         await CreateResourceAsync("Prusa MK4", null, pla.Id!.Value, finish);
         var option = (await _options.GetAsync(finish))!;
@@ -197,6 +197,13 @@ public sealed class CatalogServiceTests : IDisposable
         var renamed = await _options.SaveAsync(Admin, option);
         Assert.Equal((ResourceIssueCodes.OptionShownNameConflict, ResourceFields.DisplayName, "Prusa MK4"),
             (renamed.Errors.Single().Code, renamed.Errors.Single().Field, renamed.Errors.Single().Args.Single()));
+
+        // A clash of a translation is reported at that translation.
+        option = (await _options.GetAsync(finish))!;
+        option.Translations["de"] = new Slotter.Localization.ContentTranslation(" MATERIAL");
+        var translated = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.OptionShownNameConflict, $"{ResourceFields.DisplayName}:de"),
+            (translated.Errors.Single().Code, translated.Errors.Single().Field));
     }
 
     [Fact]

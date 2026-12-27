@@ -237,6 +237,52 @@ public sealed class BackupServiceTests : BookingTestBase
         }
     }
 
+    /// <summary>
+    /// A format 11 backup taken before the update has fields without names and options without display names. The upgrade names the fields
+    /// as the migration did, so the backup matches the migrated data, in this instance and in another one.
+    /// </summary>
+    [Fact]
+    public async Task Format_11_backup_matches_the_migrated_field_names()
+    {
+        await InitAsync();
+        var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        Slotter.Bookings.BookingField Purpose(string name, int maxLength) =>
+            new() { Name = name, Label = "Purpose", Type = Slotter.Bookings.BookingAttributeType.Text, MaxLength = maxLength };
+        await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", FieldAssignments = TestFields.Assign(Purpose("Purpose", 100)) });
+        await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", FieldAssignments = TestFields.Assign(Purpose("Purpose (2)", 200)) });
+        await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>()
+            .SaveAsync(Admin, new ResourceOption { Name = "Material", Values = [new ResourceOptionValue { Name = "PLA" }] });
+        var backup = await CreateAsync(BackupSection.Resources);
+        await RewriteAsync(backup, node =>
+        {
+            var row = node["row"]!.AsObject();
+            switch (node["table"]!.GetValue<string>())
+            {
+                case "BookingFields":
+                    row.Remove("Name");
+                    row.Remove("NormalizedName");
+                    break;
+                case "ResourceOptions":
+                    row.Remove("DisplayName");
+                    break;
+            }
+
+            return true;
+        }, manifest =>
+        {
+            var node = JsonNode.Parse(manifest)!;
+            node["formatVersion"] = 11;
+            return node.ToJsonString();
+        });
+
+        var preview = await PreviewAsync(backup, BackupSection.Resources);
+        Assert.Equal((0, 0), (preview.New, preview.Conflicting));
+
+        await BecomeOtherInstanceAsync();
+        preview = await PreviewAsync(backup, BackupSection.Resources);
+        Assert.Equal((0, 0), (preview.New, preview.Conflicting));
+    }
+
     private async Task<int> BlockAsync(int resource, DateTime start, string reason)
     {
         var result = await Scope.ServiceProvider.GetRequiredService<BlockedTimeService>()

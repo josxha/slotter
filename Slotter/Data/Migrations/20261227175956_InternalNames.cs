@@ -33,7 +33,8 @@ public partial class InternalNames : Migration
             nullable: false,
             defaultValue: "");
 
-        // Name = trimmed label (at most 100 characters); taken names get " (2)", " (3)" … in id order (see BookingFieldNames.Assign).
+        // Name = trimmed label (at most 100 characters); taken names get " (2)", " (3)" … in id order, as BookingFieldNames.Unique does for
+        // older backups. UPPER follows the database collation; with the default UTF-8 locale it matches Resource.Normalize (ToUpperInvariant).
         migrationBuilder.Sql("""
             DO $$
             DECLARE
@@ -43,7 +44,7 @@ public partial class InternalNames : Migration
                 i INT;
             BEGIN
                 FOR f IN SELECT "Id", "Label" FROM "BookingFields" ORDER BY "Id" LOOP
-                    base := LEFT(BTRIM(f."Label"), 100);
+                    base := RTRIM(LEFT(BTRIM(f."Label"), 100));
                     candidate := base;
                     i := 2;
                     WHILE EXISTS (SELECT 1 FROM "BookingFields" WHERE "NormalizedName" = UPPER(candidate)) LOOP

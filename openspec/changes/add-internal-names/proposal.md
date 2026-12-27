@@ -8,7 +8,7 @@ Option names must be unique, and users see them when booking. To offer different
 
 - An option gets an optional **display name**, shown to users, translatable and not unique. Its **name** becomes the internal name: unique, shown only in administration, no longer translatable. Without display name the name is shown to users.
 - Existing option name translations become translations of the display name, so users see the same texts as before.
-- Copying an option keeps the display name; only the name gets "(copy)".
+- Copying an option keeps the display name (the name, if there is none), so the copy looks like the original to users; only the name gets "(copy)".
 - A resource cannot have two options that users would see with the same display name.
 - A booking field gets a required **name**: internal, unique, shown only in administration. Its label stays the text users see. Existing fields get their label as name, made unique with a number.
 - Statistics: options with the same display name form one dimension; booking field dimensions are named by the field name instead of the label plus group and resource names.

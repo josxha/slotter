@@ -85,7 +85,12 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
 
         if (input.Id != 0 && await ShownNameConflictAsync(db, input, ct) is { Count: > 0 } shownConflict)
         {
-            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameConflict, ResourceFields.DisplayName, string.Join(", ", shownConflict));
+            // At the translation that clashes, else at the display name (also when the option is shown by its name).
+            var culture = shownConflict[0].Clash.Culture;
+            var field = input.Translations.TryGetValue(culture, out var t) && !string.IsNullOrEmpty(t.Name)
+                ? $"{ResourceFields.DisplayName}:{culture}"
+                : ResourceFields.DisplayName;
+            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameConflict, field, string.Join(", ", shownConflict.Select(c => c.Resource)));
         }
 
         var roleIds = input.Values.SelectMany(v => v.Roles).Select(r => r.RoleId).Distinct().ToList();
@@ -226,7 +231,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .ToListAsync(ct);
 
     /// <summary>Resources using <paramref name="option"/> on which another option would be shown with the same name.</summary>
-    private static async Task<List<string>> ShownNameConflictAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
+    private static async Task<List<(string Resource, ShownNameClash Clash)>> ShownNameConflictAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
     {
         var resources = await db.Resources.AsNoTracking()
             .Where(r => r.Options.Any(a => a.OptionId == option.Id))
@@ -239,7 +244,8 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
                     .ToList(),
             })
             .ToListAsync(ct);
-        return resources.Where(r => ResourceRules.ShownNameConflict([option, .. r.Others]) is not null).Select(r => r.Name).ToList();
+        return resources.Select(r => (r.Name, Clash: ResourceRules.ShownNameConflict([option, .. r.Others])))
+            .Where(r => r.Clash is not null).Select(r => (r.Name, r.Clash!)).ToList();
     }
 
     /// <summary>Resources using <paramref name="option"/> whose slot grid a value of it would leave (see <see cref="ResourceRules.ValuesOffGrid"/>).</summary>

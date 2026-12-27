@@ -314,17 +314,17 @@ public static class ResourceRules
                 .ToList();
 
     /// <summary>
-    /// The name shown for two of <paramref name="options"/> in the same supported language (case-insensitive, trimmed), or null. Users could
-    /// not tell such options apart when booking.
+    /// The name shown for two of <paramref name="options"/> in the same supported language (case-insensitive, trimmed), with that language,
+    /// or null. Users could not tell such options apart when booking.
     /// </summary>
-    public static string? ShownNameConflict(IReadOnlyCollection<ResourceOption> options)
+    public static ShownNameClash? ShownNameConflict(IReadOnlyCollection<ResourceOption> options)
     {
         foreach (var culture in Localization.LocalizationExtensions.SupportedCultures)
         {
             var duplicate = options.GroupBy(o => Resource.Normalize(Localization.Localized.Name(o, culture))).FirstOrDefault(g => g.Count() > 1);
             if (duplicate is not null)
             {
-                return Localization.Localized.Name(duplicate.First(), culture);
+                return new ShownNameClash(Localization.Localized.Name(duplicate.First(), culture), culture);
             }
         }
 
@@ -364,4 +364,11 @@ public static class PriceCalculator
         decimal Sum(PriceUnit unit) => Math.Max(0, prices.Where(p => p.PriceUnit == unit).Sum(p => p.Price));
         return new PriceRates(Sum(PriceUnit.Hour), Sum(PriceUnit.Day));
     }
+}
+
+/// <summary>Two options shown as <paramref name="Name"/> in <paramref name="Culture"/> (see <see cref="ResourceRules.ShownNameConflict"/>).</summary>
+public sealed record ShownNameClash(string Name, string Culture)
+{
+    /// <summary>The language in its own name, e.g. "Deutsch", so messages name it in any UI language.</summary>
+    public string Language => System.Globalization.CultureInfo.GetCultureInfo(Culture).NativeName;
 }

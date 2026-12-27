@@ -5732,10 +5732,10 @@ the organizers removed you from the waiting list for this event.
     <value>Display name</value>
   </data>
   <data name="Res_Err_OptionShownNameDuplicate" xml:space="preserve">
-    <value>Two options are shown as "{0}".</value>
+    <value>Two options are shown as "{0}" ({1}).</value>
   </data>
   <data name="Res_Err_OptionShownNameConflict" xml:space="preserve">
-    <value>Another option of {0} is shown with the same name.</value>
+    <value>On {0}, another option is shown with the same name.</value>
   </data>
   <data name="Res_Err_FieldNameRequired" xml:space="preserve">
     <value>Enter a name.</value>
