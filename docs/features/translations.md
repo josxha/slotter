@@ -6,7 +6,8 @@ Staff enter names and descriptions once in the content language of the instance 
 
 ## What can be translated
 
-- Resources, resource groups, options and their values: name and description.
+- Resources and resource groups: name and description.
+- Options: display name and description; option values: name.
 - Events and event templates: name and description. Events created from a template and copies keep the translations.
 - Announcements: title and text.
 

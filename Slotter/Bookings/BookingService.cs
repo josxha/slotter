@@ -96,7 +96,8 @@ public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string
 public sealed record BookingPayment(PaymentStatus Status, DateTime? At, BookingPerson? By, string? Project = null);
 
 /// <summary>A project offered as payment source with its remaining budget; <see cref="Selectable"/> is false if it cannot take the total.</summary>
-public sealed record PaymentProject(int Id, string Name, decimal Remaining, bool Selectable);
+public sealed record PaymentProject(int Id, string Name, decimal Remaining, bool Selectable,
+    ProjectPurposeMode PurposeMode = ProjectPurposeMode.Required);
 
 /// <summary>The event a booking belongs to.</summary>
 public sealed record EventLink(int Id, string Name);
@@ -238,6 +239,7 @@ public sealed partial class BookingService(
                 return new BookingResult(conflicts);
             }
 
+            booking.ProjectPurpose = await ProjectCharges.StoredPurposeAsync(db, booking.ProjectId, booking.ProjectPurpose, ct);
             db.Bookings.Add(booking);
             await db.SaveChangesAsync(ct);
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Created));
@@ -311,6 +313,7 @@ public sealed partial class BookingService(
             var before = BookingHistory.Snapshot(booking, localizer);
             var (oldProject, oldPurpose) = (booking.ProjectId, booking.ProjectPurpose);
             Apply(booking, request, plan, actorId);
+            booking.ProjectPurpose = await ProjectCharges.StoredPurposeAsync(db, booking.ProjectId, booking.ProjectPurpose, ct);
             fields = BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer));
             fields.AddRange(await ChargeChangesAsync(db, booking, oldProject, oldPurpose, actorId, ct));
             if (fields.Count == 0)
@@ -1186,7 +1189,7 @@ public sealed partial class BookingService(
         .Select(x => new BookingValue
         {
             ValueId = x.Value.Id,
-            OptionName = x.Option.Name,
+            OptionName = x.Option.ShownName,
             OptionNameTranslations = Localized.NameSnapshot(x.Option),
             ValueName = x.Value.Name,
             ValueNameTranslations = Localized.NameSnapshot(x.Value),
@@ -1301,14 +1304,15 @@ public sealed partial class BookingService(
         var today = DateOnly.FromDateTime(clock.Now);
         var available = await ProjectCharges.AvailableAsync(db, userId, ProjectSpan.Of(start, end), today, ct, bookingId);
         var result = available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
-            ProjectBudget.Fits(a.Project, a.Balance, total))).ToList();
+            ProjectBudget.Fits(a.Project, a.Balance, total), a.Project.PurposeMode)).ToList();
         if (bookingId is { } id && await db.Bookings.AsNoTracking().Where(b => b.Id == id).Select(b => b.ProjectId).FirstOrDefaultAsync(ct) is { } current
             && result.All(p => p.Id != current))
         {
             // The current project stays visible in the edit form even if it is no longer available; it cannot be chosen again.
-            var name = (await ProjectCharges.NamesAsync(db, [current], ct)).GetValueOrDefault(current) ?? "";
+            var project = await db.Projects.AsNoTracking().Where(p => p.Id == current).Select(p => new { p.Name, p.PurposeMode }).FirstOrDefaultAsync(ct);
             var balance = (await ProjectCharges.BalancesAsync(db, [current], ct, excludeBookingId: id)).GetValueOrDefault(current);
-            result.Add(new PaymentProject(current, name, balance?.Remaining ?? 0m, false));
+            result.Add(new PaymentProject(current, project?.Name ?? "", balance?.Remaining ?? 0m, false,
+                project?.PurposeMode ?? ProjectPurposeMode.Required));
         }
 
         return result;

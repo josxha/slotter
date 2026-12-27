@@ -25,7 +25,7 @@ public sealed class BookingFieldRulesTests
 
     private static BookingField Field(int id, string label, BookingAttributeType type = BookingAttributeType.Text,
         BookingFieldPhase phase = BookingFieldPhase.Booking, BookingFieldFilledBy by = BookingFieldFilledBy.User, params string[] choices) =>
-        new() { Id = id, Label = label, Type = type, Phase = phase, FilledBy = by, Choices = [.. choices] };
+        new() { Id = id, Name = label, Label = label, Type = type, Phase = phase, FilledBy = by, Choices = [.. choices] };
 
     private static BookingFieldAssignment Assigned(BookingField field, int position = 1, bool required = false) =>
         new() { FieldId = field.Id, Field = field, Position = position, Required = required };
@@ -35,9 +35,9 @@ public sealed class BookingFieldRulesTests
     [Fact]
     public void Valid_fields_are_normalized()
     {
-        var text = new BookingField { Label = " Cost centre ", Type = BookingAttributeType.Text, MaxLength = 20, Url = " ", Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.Both };
-        var parts = new BookingField { Label = "Parts", Type = BookingAttributeType.Checklist, MaxLength = 5, Choices = [" Body ", "", "Lens"], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff };
-        var ok = new BookingField { Label = "Ok", Type = BookingAttributeType.Checkbox, Choices = ["x"], Phase = BookingFieldPhase.Feedback };
+        var text = new BookingField { Name = " Cost centre ", Label = " Cost centre ", Type = BookingAttributeType.Text, MaxLength = 20, Url = " ", Phase = BookingFieldPhase.Booking, FilledBy = BookingFieldFilledBy.Both };
+        var parts = new BookingField { Name = "Parts", Label = "Parts", Type = BookingAttributeType.Checklist, MaxLength = 5, Choices = [" Body ", "", "Lens"], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff };
+        var ok = new BookingField { Name = "Ok", Label = "Ok", Type = BookingAttributeType.Checkbox, Choices = ["x"], Phase = BookingFieldPhase.Feedback };
 
         Assert.All(new[] { text, parts, ok }, f => Assert.Empty(BookingFieldRules.NormalizeAndValidate(f)));
 
@@ -52,18 +52,19 @@ public sealed class BookingFieldRulesTests
     {
         List<BookingField> fields =
         [
-            new() { Label = " " },
-            new() { Label = new string('x', BookingField.LabelMaxLength + 1), Type = BookingAttributeType.Text, MaxLength = 0 },
-            new() { Label = "Parts", Type = BookingAttributeType.Checklist, Choices = ["Body"], Phase = BookingFieldPhase.Booking },
-            new() { Label = "Pick", Type = BookingAttributeType.Select, Choices = ["a", "a"] },
-            new() { Label = "Items", Type = BookingAttributeType.Checklist, Phase = BookingFieldPhase.Feedback },
-            new() { Label = "Link", Url = "ftp://example.org" },
-            new() { Label = "Phase", Phase = (BookingFieldPhase)7 },
+            new() { Name = " ", Label = " " },
+            new() { Name = new string('x', BookingField.NameMaxLength + 1), Label = new string('x', BookingField.LabelMaxLength + 1), Type = BookingAttributeType.Text, MaxLength = 0 },
+            new() { Name = "Parts", Label = "Parts", Type = BookingAttributeType.Checklist, Choices = ["Body"], Phase = BookingFieldPhase.Booking },
+            new() { Name = "Pick", Label = "Pick", Type = BookingAttributeType.Select, Choices = ["a", "a"] },
+            new() { Name = "Items", Label = "Items", Type = BookingAttributeType.Checklist, Phase = BookingFieldPhase.Feedback },
+            new() { Name = "Link", Label = "Link", Url = "ftp://example.org" },
+            new() { Name = "Phase", Label = "Phase", Phase = (BookingFieldPhase)7 },
+            new() { Name = " pick", Label = "Pick 2" },
         ];
 
         Assert.Equal(
-            ["0:FieldLabelRequired", "1:FieldLabelTooLong", "1:FieldMaxLengthOutOfRange", "2:FieldTypeInvalid", "3:FieldChoicesInvalid",
-                "4:FieldChoicesInvalid", "5:FieldUrlInvalid", "6:FieldTypeInvalid"],
+            ["0:FieldNameRequired", "0:FieldLabelRequired", "1:FieldNameTooLong", "1:FieldLabelTooLong", "1:FieldMaxLengthOutOfRange", "2:FieldTypeInvalid",
+                "3:FieldChoicesInvalid", "4:FieldChoicesInvalid", "5:FieldUrlInvalid", "6:FieldTypeInvalid", "7:FieldNameDuplicate"],
             Codes(BookingFieldRules.NormalizeAndValidate(fields.Select(BookingFieldAssignment.New).ToList())));
     }
 
@@ -77,7 +78,7 @@ public sealed class BookingFieldRulesTests
             Assigned(parts, required: true),
             new() { FieldId = 1 },
             new() { FieldId = 0 },
-            BookingFieldAssignment.New(new BookingField { Label = " New ", Required = true }),
+            BookingFieldAssignment.New(new BookingField { Name = " New ", Label = " New ", Required = true }),
         ];
 
         Assert.Equal(["2:FieldAssignedTwice", "3:FieldNotChosen"], Codes(BookingFieldRules.NormalizeAndValidate(assignments)));
@@ -97,9 +98,12 @@ public sealed class BookingFieldRulesTests
     [Fact]
     public void Resource_issues_name_the_row_or_the_list()
     {
-        var issues = ResourceFields.Issues([new BookingFieldIssue(-1, "A"), new BookingFieldIssue(2, "B")]).ToList();
+        var issues = ResourceFields.Issues([new BookingFieldIssue(-1, "A"), new BookingFieldIssue(2, "B"),
+            new BookingFieldIssue(3, ResourceIssueCodes.FieldNameDuplicate, "Paid by")]).ToList();
 
-        Assert.Equal([(ResourceFields.BookingFields, "A"), ("BookingField[2]", "B")], issues.Select(i => (i.Field, i.Code)));
+        Assert.Equal([(ResourceFields.BookingFields, "A"), ("BookingField[2]", "B"), ("BookingField[3].Name", ResourceIssueCodes.FieldNameDuplicate)],
+            issues.Select(i => (i.Field, i.Code)));
+        Assert.Equal(["Paid by"], issues[2].Args);
     }
 
     [Fact]
@@ -374,7 +378,7 @@ public sealed class BookingFieldRulesTests
     public void Sync_keeps_ids_adds_new_and_removes_others()
     {
         List<BookingFieldAssignment> stored = [new() { Id = 5, FieldId = 1, Position = 1 }, new() { Id = 6, FieldId = 2, Position = 2 }];
-        var created = new BookingField { Label = "New" };
+        var created = new BookingField { Name = "New", Label = "New" };
         var removed = BookingFieldSync.Apply(
             [new() { FieldId = 1, Position = 2, Required = true }, new() { Field = created, Position = 1 }, new() { FieldId = 3, Position = 3 }], stored);
 

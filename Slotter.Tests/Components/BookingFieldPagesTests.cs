@@ -19,11 +19,11 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
 
-    private static List<BookingFieldAssignment> Fields() => TestFields.Assign(
+    private static List<BookingFieldAssignment> Fields(string owner) => TestFields.Assign(
     [
-        new() { Label = "Purpose", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Booking },
-        new() { Label = "Material", Type = BookingAttributeType.Select, Choices = ["PLA", "PETG"], Phase = BookingFieldPhase.Booking },
-        new() { Label = "Returned with", Type = BookingAttributeType.Checklist, Choices = ["Battery", "Charger"], Phase = BookingFieldPhase.Feedback,
+        new() { Name = $"Purpose ({owner})", Label = "Purpose", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Booking },
+        new() { Name = $"Material ({owner})", Label = "Material", Type = BookingAttributeType.Select, Choices = ["PLA", "PETG"], Phase = BookingFieldPhase.Booking },
+        new() { Name = $"Returned with ({owner})", Label = "Returned with", Type = BookingAttributeType.Checklist, Choices = ["Battery", "Charger"], Phase = BookingFieldPhase.Feedback,
             FilledBy = BookingFieldFilledBy.Both },
     ]);
 
@@ -42,9 +42,9 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var g = new ResourceGroup { Name = "Cameras", FieldAssignments = Fields() };
+            var g = new ResourceGroup { Name = "Cameras", FieldAssignments = Fields("group") };
             db.ResourceGroups.Add(g);
-            var r = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), FieldAssignments = Fields() };
+            var r = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), FieldAssignments = Fields("resource") };
             db.Resources.Add(r);
             await db.SaveChangesAsync();
             (resource, group) = (r.Id, g.Id);
@@ -72,7 +72,7 @@ public sealed class BookingFieldPagesTests : IAsyncLifetime
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var user = await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByNameAsync("jdoe");
-            var resource = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), BookableByAll = true, FieldAssignments = Fields() };
+            var resource = new Resource { Name = "Camera", DefaultScheduleId = await ScheduleAsync(db), BookableByAll = true, FieldAssignments = Fields("resource") };
             db.Resources.Add(resource);
             await db.SaveChangesAsync();
             var start = DateTime.Now.Date.AddDays(-2).AddHours(10);

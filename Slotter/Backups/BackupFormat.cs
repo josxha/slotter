@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     public const string ManifestEntry = "manifest.json";
 
-    /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new AddProjectsUpgrade()];
+    /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddProjectsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -112,6 +112,7 @@ public static class BackupFormat
     {
         await using var zip = await OpenAsync(input, ct);
         var manifest = await ReadManifestAsync(zip, ct);
+        var upgrades = Upgrades;
         foreach (var section in manifest.Sections)
         {
             var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
@@ -139,6 +140,7 @@ public static class BackupFormat
     {
         await using var zip = await OpenAsync(input, ct);
         var manifest = await ReadManifestAsync(zip, ct);
+        var upgrades = Upgrades;
         foreach (var section in manifest.Sections.Where(s => sections.Contains(s.Name)))
         {
             var entry = zip.GetEntry(SectionEntry(section.Name)) ?? throw Damaged();
@@ -158,7 +160,7 @@ public static class BackupFormat
                     records = [new BackupRecord(node["table"]!.GetValue<string>(), node["row"]!.AsObject())];
                     for (var version = manifest.FormatVersion; version < CurrentVersion; version++)
                     {
-                        var upgrade = Upgrades.Single(u => u.FromVersion == version);
+                        var upgrade = upgrades.Single(u => u.FromVersion == version);
                         records = records.SelectMany(upgrade.Upgrade).ToList();
                     }
                 }
@@ -398,10 +400,46 @@ public sealed class AddResourceGroupDefaultsUpgrade : IBackupUpgrade
     }
 }
 
-/// <summary>Version 12 → 13: projects; bookings, registrations and payments got nullable project columns that restore as null.</summary>
+/// <summary>
+/// Version 13 adds the optional display name of options (none) and the unique name of booking fields. Fields are named like the database
+/// migration names them: rows come in id order, and a name already given in this backup gets " (2)", " (3)" …, so a backup taken before the
+/// update matches the migrated fields. One instance serves one read.
+/// </summary>
+public sealed class InternalNamesUpgrade : IBackupUpgrade
+{
+    private readonly HashSet<string> _names = [];
+
+    public int FromVersion => 12;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        switch (record.Table)
+        {
+            case "ResourceOptions":
+            {
+                var row = record.Row.DeepClone().AsObject();
+                row["DisplayName"] = null;
+                return [record with { Row = row }];
+            }
+            case "BookingFields":
+            {
+                var row = record.Row.DeepClone().AsObject();
+                var name = Bookings.BookingFieldNames.Unique(row["Label"]?.GetValue<string>() ?? "", _names);
+                _names.Add(Bookables.Resource.Normalize(name));
+                row["Name"] = name;
+                row["NormalizedName"] = Bookables.Resource.Normalize(name);
+                return [record with { Row = row }];
+            }
+            default:
+                return [record];
+        }
+    }
+}
+
+/// <summary>Version 13 → 14: projects; bookings, registrations and payments got nullable project columns that restore as null.</summary>
 public sealed class AddProjectsUpgrade : IBackupUpgrade
 {
-    public int FromVersion => 12;
+    public int FromVersion => 13;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

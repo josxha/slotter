@@ -1,7 +1,8 @@
+@using Slotter.Projects
 @inject IOptions<AppOptions> App
 
 @* "Payment" and "Purpose" (spec booking-ui, "Payment choice on the booking page"): pay yourself or one of the projects the user may
-   charge. Projects without enough budget are listed but disabled. Shown only when at least one project is available. *@
+   charge. Projects without enough budget are listed but disabled. The purpose is asked as the chosen project's setting says. Shown only when at least one project is available. *@
 @if (Projects.Count > 0)
 {
     <MudStack Spacing="2">
@@ -13,9 +14,10 @@
                 <MudSelectItem T="string" Value="@ValueOf(project.Id)" Disabled="!project.Selectable">@Text(project)</MudSelectItem>
             }
         </MudSelect>
-        @if (ProjectIdOf(Choice) is not null)
+        @if (Chosen is { PurposeMode: not ProjectPurposeMode.None } chosen)
         {
-            <MudTextField T="string" Value="Purpose" ValueChanged="PurposeChangedAsync" Label="@L["Payment_Purpose"]" Required="true"
+            <MudTextField T="string" Value="Purpose" ValueChanged="PurposeChangedAsync" Label="@L["Payment_Purpose"]"
+                          Required="@(chosen.PurposeMode == ProjectPurposeMode.Required)"
                           HelperText="@L["Payment_PurposeHelp"]" MaxLength="Slotter.Projects.Project.PurposeMaxLength" Disabled="Disabled"
                           Error="@(PurposeError is not null)" ErrorText="@PurposeError" data-testid="payment-purpose"/>
         }
@@ -56,6 +58,8 @@
         && int.TryParse(choice.AsSpan(ProjectPrefix.Length), System.Globalization.CultureInfo.InvariantCulture, out var id)
             ? id
             : null;
+
+    private PaymentProject? Chosen => ProjectIdOf(Choice) is { } id ? Projects.FirstOrDefault(p => p.Id == id) : null;
 
     private string Text(string? choice) =>
         choice == Self ? L["Payment_Self"] : Projects.FirstOrDefault(p => ValueOf(p.Id) == choice) is { } project ? Text(project) : "";

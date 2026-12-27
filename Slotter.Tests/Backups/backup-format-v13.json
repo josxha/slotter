@@ -137,6 +137,8 @@
     "Id",
     "Label",
     "MaxLength",
+    "Name",
+    "NormalizedName",
     "Phase",
     "Type",
     "Url"
@@ -169,8 +171,6 @@
     "Note",
     "PricePerDay",
     "PricePerHour",
-    "ProjectId",
-    "ProjectPurpose",
     "ReminderSentAt",
     "ResourceId",
     "ResourceName",
@@ -241,8 +241,6 @@
     "EventId",
     "Fee",
     "Id",
-    "ProjectId",
-    "ProjectPurpose",
     "RegisteredAt",
     "ReminderSentAt",
     "ScheduledAt",
@@ -306,7 +304,6 @@
     "Id",
     "Name",
     "Places",
-    "ProjectId",
     "RegistrationAccess",
     "RegistrationEnabled",
     "ResponsibleUserId",
@@ -350,33 +347,8 @@
     "ById",
     "EventRegistrationId",
     "Id",
-    "ProjectId",
     "Provider",
     "Status"
-  ],
-  "ProjectChanges": [
-    "ActorId",
-    "At",
-    "Fields",
-    "Id",
-    "Kind",
-    "ProjectId"
-  ],
-  "ProjectMembers": [
-    "ProjectId",
-    "UserId"
-  ],
-  "Projects": [
-    "Budget",
-    "CreatedAt",
-    "CreatedById",
-    "Description",
-    "FirstDay",
-    "Id",
-    "LastDay",
-    "MayOverdraw",
-    "Name",
-    "OwnerId"
   ],
   "ResourceGroupRoleSchedules": [
     "GroupId",
@@ -430,6 +402,7 @@
   ],
   "ResourceOptions": [
     "Description",
+    "DisplayName",
     "Id",
     "Name",
     "NormalizedName",

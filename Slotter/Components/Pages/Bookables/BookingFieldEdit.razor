@@ -23,7 +23,8 @@ else if (field is not null)
         <MudPaper Class="pa-4" Outlined="true">
             <FieldListEditor Fields="[field]" WithPhase="true" WithRequired="false" ShowRowActions="false" MaxCount="1"
                              MaxLabelLength="BookingField.LabelMaxLength" MaxTextLength="BookingField.MaxTextLength" MaxUrlLength="BookingField.UrlMaxLength"
-                             TestId="booking-field" Error="_ => ErrorText(ResourceFields.BookingField(0))" LabelText="@L["Field_Label"]" AddText=""
+                             TestId="booking-field" WithName="true" Error="_ => ErrorText(ResourceFields.BookingField(0))"
+                             NameError="_ => ErrorText(ResourceFields.BookingFieldName(0))" LabelText="@L["Field_Label"]" AddText=""
                              UrlHelp="@L["Field_UrlHelp"]"/>
         </MudPaper>
 
@@ -71,7 +72,7 @@ else if (field is not null)
         }
         else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
         {
-            field = FieldModel.From(source.Field.CopyAsNew(CopyName.Of(source.Field.Label, L["Common_CopyName"], BookingField.LabelMaxLength)));
+            field = FieldModel.From(source.Field.CopyAsNew(CopyName.Of(source.Field.Name, L["Common_CopyName"], BookingField.NameMaxLength)));
         }
         else
         {

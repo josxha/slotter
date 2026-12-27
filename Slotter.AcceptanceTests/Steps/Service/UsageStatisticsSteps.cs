@@ -257,7 +257,7 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
             await driver.WithAsync<ResourceGroupService, ResourceResult>(async s =>
             {
                 var stored = (await s.GetAsync(id))!;
-                stored.FieldAssignments = [BookingFieldAssignment.New(new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["A", "B"] })];
+                stored.FieldAssignments = [BookingFieldAssignment.New(new BookingField { Name = label, Label = label, Type = BookingAttributeType.Select, Choices = ["A", "B"] })];
                 var result = await s.SaveAsync(admin, stored);
                 Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
                 return result;
@@ -267,11 +267,14 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
     }
 
     /// <summary>Select field <paramref name="label"/> with the choices "Invoice" and "Internal team", assigned to each group; each group gets "&lt;group&gt; resource".</summary>
-    private async Task<int> SharedFieldAsync(string label, params string[] groups)
+    private Task<int> SharedFieldAsync(string label, params string[] groups) => NamedFieldAsync(label, label, groups);
+
+    /// <summary>Like <see cref="SharedFieldAsync(string, string[])"/>, with the name <paramref name="name"/>.</summary>
+    private async Task<int> NamedFieldAsync(string name, string label, params string[] groups)
     {
         var admin = await driver.AdministratorAsync();
         var saved = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
-            s.SaveAsync(admin, new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["Invoice", "Internal team"] }));
+            s.SaveAsync(admin, new BookingField { Name = name, Label = label, Type = BookingAttributeType.Select, Choices = ["Invoice", "Internal team"] }));
         Assert.True(saved.Succeeded, string.Join(", ", saved.Errors.Select(e => e.Code)));
         foreach (var group in groups)
         {
@@ -315,11 +318,48 @@ public sealed class UsageStatisticsSteps(SlotterDriver driver)
         Assert.Equal([(value, count)], Stats.Breakdowns[dimension.Key].Select(v => (v.Label ?? "", v.Bookings)));
     }
 
-    [Given(@"^group ""([^""]+)"" has the field ""([^""]+)"" and group ""([^""]+)"" has another field ""\2""$")]
-    public async Task SameLabel(string group, string label, string otherGroup)
+    [Given(@"^group ""([^""]+)"" has the field ""([^""]+)"" and group ""([^""]+)"" has the field ""([^""]+)"", both with the label ""([^""]+)""$")]
+    public async Task SameLabel(string group, string name, string otherGroup, string otherName, string label)
     {
-        await SharedFieldAsync(label, group);
-        await SharedFieldAsync(label, otherGroup);
+        await NamedFieldAsync(name, label, group);
+        await NamedFieldAsync(otherName, label, otherGroup);
+    }
+
+    private readonly List<(string Resource, int Option)> _optionResources = [];
+
+    [Given(@"^""([^""]+)"" uses the option ""([^""]+)"" and ""([^""]+)"" uses the option ""([^""]+)"" with the display name ""([^""]+)""$")]
+    public async Task OptionsWithSameShownName(string resource, string option, string otherResource, string otherOption, string displayName)
+    {
+        foreach (var (r, o, shown) in new[] { (resource, option, (string?)null), (otherResource, otherOption, displayName) })
+        {
+            var id = await driver.OptionAsync(o, new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "PETG" });
+            if (shown is not null)
+            {
+                var admin = await driver.AdministratorAsync();
+                await driver.WithAsync<ResourceOptionService, ResourceResult>(async s =>
+                {
+                    var stored = (await s.GetAsync(id))!;
+                    stored.DisplayName = shown;
+                    var result = await s.SaveAsync(admin, stored);
+                    Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+                    return result;
+                });
+            }
+
+            await ResourceAsync(r, x => x.Options = [new ResourceOptionAssignment { OptionId = id }]);
+            _optionResources.Add((r, id));
+        }
+    }
+
+    [Given(@"^a booking of each has ""([^""]+)"" in the period$")]
+    public async Task BookingOfEach(string value)
+    {
+        var day = 0;
+        foreach (var (resource, option) in _optionResources)
+        {
+            var values = (await driver.WithAsync<ResourceOptionService, ResourceOption?>(s => s.GetAsync(option)))!.Values;
+            await BookAsync(resource, 1, day: day++, values: [values.Single(v => v.Name == value).Id]);
+        }
     }
 
     [Then(@"^the dimensions are ""([^""]+)"" and ""([^""]+)""$")]

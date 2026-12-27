@@ -64,7 +64,8 @@ public partial class AddProjects : Migration
                 Budget = table.Column<decimal>(type: "numeric(11,2)", precision: 11, scale: 2, nullable: false),
                 FirstDay = table.Column<DateOnly>(type: "date", nullable: false),
                 LastDay = table.Column<DateOnly>(type: "date", nullable: false),
-                MayOverdraw = table.Column<bool>(type: "boolean", nullable: false)
+                MayOverdraw = table.Column<bool>(type: "boolean", nullable: false),
+                PurposeMode = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false)
             },
             constraints: table =>
             {

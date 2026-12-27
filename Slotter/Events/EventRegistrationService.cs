@@ -364,7 +364,7 @@ public sealed class EventRegistrationService(
 
         var available = await ProjectCharges.AvailableAsync(db, userId, ProjectSpan.Of(ev.Start, ev.End), DateOnly.FromDateTime(clock.Now), ct);
         return available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
-            ProjectBudget.Fits(a.Project, a.Balance, ev.Fee.Value))).ToList();
+            ProjectBudget.Fits(a.Project, a.Balance, ev.Fee.Value), a.Project.PurposeMode)).ToList();
     }
 
     private async Task<RegistrationResult> EnterAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?> answers,
@@ -443,7 +443,7 @@ public sealed class EventRegistrationService(
             registration.CompletedById = null;
             registration.Answers = EventQuestions.Answers(loaded.Questions, answers);
             registration.ProjectId = charge?.ProjectId;
-            registration.ProjectPurpose = charge?.ProjectId is null ? null : ProjectBudget.CleanPurpose(charge.Purpose);
+            registration.ProjectPurpose = await ProjectCharges.StoredPurposeAsync(db, charge?.ProjectId, charge?.Purpose, ct);
             if (existing is null)
             {
                 db.EventRegistrations.Add(registration);

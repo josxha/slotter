@@ -155,7 +155,10 @@ else
                             @if (own.Project is { } ownProject)
                             {
                                 <tr data-testid="own-payment"><th>@L["Payment_Source"]</th><td>@L["Payment_PaidVia", ownProject]</td></tr>
-                                <tr><th>@L["Payment_Purpose"]</th><td>@own.Purpose</td></tr>
+                                @if (own.Purpose is { } ownPurpose)
+                                {
+                                    <tr><th>@L["Payment_Purpose"]</th><td>@ownPurpose</td></tr>
+                                }
                             }
                         }
                         @foreach (var answer in own.Answers)
@@ -180,7 +183,7 @@ else
                 </MudAlert>
                 @if (waiting.Project is { } waitingProject)
                 {
-                    <MudText Class="mt-2" data-testid="own-payment">@L["Payment_ReservedOn", waitingProject] · @waiting.Purpose</MudText>
+                    <MudText Class="mt-2" data-testid="own-payment">@L["Payment_ReservedOn", waitingProject]@(waiting.Purpose is { } waitingPurpose ? $" · {waitingPurpose}" : "")</MudText>
                 }
                 @if (info.CanLeaveWaitingList)
                 {

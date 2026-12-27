@@ -55,7 +55,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     private Task ActAsync(Func<Task> action) => _in2027 ? driver.Server.AtAsync(In2027, action) : action();
 
     private async Task<int> ProjectAsync(string name, decimal budget = 500m, IReadOnlyList<string>? members = null, DateOnly? first = null,
-        DateOnly? last = null, bool mayOverdraw = false, string? creator = null)
+        DateOnly? last = null, bool mayOverdraw = false, string? creator = null, ProjectPurposeMode purposeMode = ProjectPurposeMode.Required)
     {
         var owner = await UserAsync("prof");
         var memberIds = new List<string>();
@@ -65,7 +65,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         }
 
         var input = new ProjectInput(name, null, owner, memberIds, budget, first ?? new DateOnly(2030, 1, 1), last ?? new DateOnly(2030, 12, 31),
-            mayOverdraw);
+            mayOverdraw, purposeMode);
         var actor = creator is null ? await driver.AdministratorAsync() : driver.Principal(creator);
         var result = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(actor, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
@@ -81,7 +81,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
 
     private static ProjectInput InputOf(Project project) =>
         new(project.Name, project.Description, project.OwnerId, project.Members.Select(m => m.UserId).ToList(), project.Budget, project.FirstDay,
-            project.LastDay, project.MayOverdraw);
+            project.LastDay, project.MayOverdraw, project.PurposeMode);
 
     private async Task<ProjectResult> ChangeAsync(string actor, string name, Func<ProjectInput, ProjectInput> change)
     {
@@ -455,6 +455,17 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
 
     [Given(@"^""(\w+)"" is a member of ""([^""]+)""$")]
     public Task Member(string userName, string name) => ProjectAsync(name, members: [userName]);
+
+    [Given(@"^""(\w+)"" is a member of ""([^""]+)"" with purpose setting ""(required|optional|none)""$")]
+    public Task MemberWithPurposeSetting(string userName, string name, string setting) =>
+        ProjectAsync(name, members: [userName], purposeMode: Enum.Parse<ProjectPurposeMode>(setting, ignoreCase: true));
+
+    [Then(@"^the booking is charged to ""([^""]+)"" without purpose$")]
+    public async Task ChargedWithoutPurpose(string project)
+    {
+        await SavedAndCharged(project);
+        Assert.Null((await BookingAsync(_booking!.Value)).ProjectPurpose);
+    }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" with total (\d+\.\d\d), charges it to ""([^""]+)"" and leaves the purpose empty$")]
     public Task BooksWithoutPurpose(string userName, string total, string project) =>

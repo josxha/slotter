@@ -1832,7 +1832,7 @@ If it was not you, you can ignore this email.</value>
     <value>Option not found.</value>
   </data>
   <data name="ResOpt_Form_NameHelp" xml:space="preserve">
-    <value>E.g. "Material".</value>
+    <value>Unique, shown only in administration, e.g. "Material (no TPU)".</value>
   </data>
   <data name="ResOpt_Form_Values" xml:space="preserve">
     <value>Values</value>
@@ -5853,6 +5853,21 @@ the organizers removed you from the waiting list for this event.
   <data name="Project_Field_MayOverdrawHelp" xml:space="preserve">
     <value>Charges are accepted even if the budget is used up.</value>
   </data>
+  <data name="Project_Field_PurposeMode" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="Project_Field_PurposeModeHelp" xml:space="preserve">
+    <value>Whether a charge asks what the budget is used for.</value>
+  </data>
+  <data name="Project_PurposeMode_Required" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Project_PurposeMode_Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Project_PurposeMode_None" xml:space="preserve">
+    <value>Not asked</value>
+  </data>
   <data name="Project_Remaining" xml:space="preserve">
     <value>Remaining</value>
   </data>
@@ -6056,5 +6071,38 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Event_Resources_FieldDeleted" xml:space="preserve">
     <value>{Actor} deleted booking field {Subject}.</value>
+  </data>
+  <data name="ResOpt_Form_DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="ResOpt_Form_DisplayNameHelp" xml:space="preserve">
+    <value>Shown to users. Empty: the name is shown.</value>
+  </data>
+  <data name="ResOpt_Col_DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Res_Err_OptionShownNameDuplicate" xml:space="preserve">
+    <value>Two options are shown as "{0}" ({1}).</value>
+  </data>
+  <data name="Res_Err_OptionShownNameConflict" xml:space="preserve">
+    <value>On {0}, another option is shown with the same name.</value>
+  </data>
+  <data name="Res_Err_FieldNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Res_Err_FieldNameTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_FieldNameDuplicate" xml:space="preserve">
+    <value>The name "{0}" is already used.</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Internal name</value>
+  </data>
+  <data name="Field_NameHelp" xml:space="preserve">
+    <value>Unique, shown only in administration.</value>
+  </data>
+  <data name="Field_Col_Label" xml:space="preserve">
+    <value>Label</value>
   </data>
 </root>

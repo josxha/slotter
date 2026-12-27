@@ -42,6 +42,7 @@ public static class ProjectFields
     public const string Budget = ProjectHistory.Budget;
     public const string Period = ProjectHistory.Period;
     public const string MayOverdraw = ProjectHistory.MayOverdraw;
+    public const string PurposeMode = ProjectHistory.PurposeMode;
 }
 
 public sealed record ProjectProblem(ProjectProblemCode Code, string Field = ProjectFields.General);
@@ -62,7 +63,8 @@ public sealed record ProjectInput(
     decimal Budget,
     DateOnly FirstDay,
     DateOnly LastDay,
-    bool MayOverdraw);
+    bool MayOverdraw,
+    ProjectPurposeMode PurposeMode = ProjectPurposeMode.Required);
 
 /// <summary>What the viewer may see of a project.</summary>
 public enum ProjectAccess
@@ -518,6 +520,7 @@ public sealed class ProjectService(
         project.FirstDay = input.FirstDay;
         project.LastDay = input.LastDay;
         project.MayOverdraw = input.MayOverdraw;
+        project.PurposeMode = Enum.IsDefined(input.PurposeMode) ? input.PurposeMode : ProjectPurposeMode.Required;
         var ids = input.MemberIds.Distinct().ToHashSet();
         project.Members.RemoveAll(m => !ids.Contains(m.UserId));
         foreach (var id in ids.Where(id => project.Members.All(m => m.UserId != id)))

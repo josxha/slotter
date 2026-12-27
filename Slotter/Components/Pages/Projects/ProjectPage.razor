@@ -59,6 +59,7 @@ else
                     <tr><th>@L["Project_Income"]</th><td data-testid="income">@Money(details.Balance.Income)</td></tr>
                 }
                 <tr><th>@L["Project_Remaining"]</th><td data-testid="remaining">@Money(details.Balance.Remaining)</td></tr>
+                <tr><th>@L["Project_Field_PurposeMode"]</th><td data-testid="purpose-mode">@ProjectText.PurposeMode(p.PurposeMode, L)</td></tr>
                 <tr><th>@L["Project_Field_MayOverdraw"]</th><td data-testid="may-overdraw">@(p.MayOverdraw ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
                 @if (details.Access != ProjectAccess.Member)
                 {
@@ -219,10 +220,11 @@ else
 
     private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
 
-    /// <summary>Stored history lines as shown: users by name, the period as one line, the flag as yes/no.</summary>
+    /// <summary>Stored history lines as shown: users by name, the period as one line, the purpose setting by its label, the flag as yes/no.</summary>
     private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
     {
         ProjectHistory.Owner or ProjectHistory.Members => lines.Select(id => details!.People.GetValueOrDefault(id)?.Display ?? (string)L["Booking_DeletedUser"]).ToList(),
+        ProjectHistory.PurposeMode => lines.Select(l => Enum.TryParse<ProjectPurposeMode>(l, out var mode) ? ProjectText.PurposeMode(mode, L) : l).ToList(),
         ProjectHistory.MayOverdraw => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
         _ => lines,
     };

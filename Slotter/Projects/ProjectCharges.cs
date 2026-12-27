@@ -82,23 +82,25 @@ public static class ProjectCharges
 
     /// <summary>
     /// Problems of a charge of <paramref name="amount"/> to <paramref name="projectId"/>, as booking problems at the project and purpose
-    /// fields: the purpose (unless <paramref name="purposeRequired"/> is false), an amount above 0 (only with a purpose), availability and
+    /// fields: the purpose as the project's <see cref="Project.PurposeMode"/> asks and an amount above 0 (both only for a charge
+    /// <paramref name="withPurpose"/>, not for event bookings), availability and
     /// budget. <paramref name="keptAmount"/>: the project is kept on a change that charged this amount before (see
     /// <see cref="ProjectBudget.CheckKept"/>). Parameters <paramref name="excludeBookingId"/> etc. as in <see cref="BalancesAsync"/>.
     /// </summary>
-    public static async Task<List<BookingProblem>> ProblemsAsync(ApplicationDbContext db, int projectId, string? purpose, bool purposeRequired,
+    public static async Task<List<BookingProblem>> ProblemsAsync(ApplicationDbContext db, int projectId, string? purpose, bool withPurpose,
         string userId, DateTime start, DateTime end, DateOnly today, decimal amount, CancellationToken ct, decimal? keptAmount = null,
         int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null)
     {
         var problems = new List<BookingProblem>();
-        if (purposeRequired)
+        if (withPurpose)
         {
-            var cleaned = ProjectBudget.CleanPurpose(purpose);
-            if (cleaned is null)
+            var mode = await PurposeModeAsync(db, projectId, ct);
+            var cleaned = mode == ProjectPurposeMode.None ? null : ProjectBudget.CleanPurpose(purpose);
+            if (cleaned is null && mode == ProjectPurposeMode.Required)
             {
                 problems.Add(new BookingProblem(BookingProblemCode.PurposeRequired, Field: BookingFields.ProjectPurpose));
             }
-            else if (cleaned.Length > Project.PurposeMaxLength)
+            else if (cleaned?.Length > Project.PurposeMaxLength)
             {
                 problems.Add(new BookingProblem(BookingProblemCode.PurposeTooLong, Field: BookingFields.ProjectPurpose));
             }
@@ -125,6 +127,13 @@ public static class ProjectCharges
 
         return problems;
     }
+
+    /// <summary>The purpose to store for a charge to <paramref name="projectId"/>: none without a project or with purpose setting "none".</summary>
+    public static async Task<string?> StoredPurposeAsync(ApplicationDbContext db, int? projectId, string? purpose, CancellationToken ct) =>
+        projectId is { } id && await PurposeModeAsync(db, id, ct) != ProjectPurposeMode.None ? ProjectBudget.CleanPurpose(purpose) : null;
+
+    private static Task<ProjectPurposeMode> PurposeModeAsync(ApplicationDbContext db, int projectId, CancellationToken ct) =>
+        db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.PurposeMode).FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// Projects <paramref name="userId"/> owns or is a member of whose period has not ended on <paramref name="today"/> and contains

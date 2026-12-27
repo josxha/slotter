@@ -1,4 +1,5 @@
 using Slotter.Localization;
+using Slotter.Bookables;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -51,8 +52,7 @@ public sealed class UsageStatisticsService(
     PermissionStore permissions,
     LocalClock clock,
     IOptionsMonitor<BookingsOptions> bookingOptions,
-    IOptions<UserAttributeOptions> userAttributes,
-    Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings> localizer)
+    IOptions<UserAttributeOptions> userAttributes)
 {
     /// <summary>Longest period in days (10 years).</summary>
     public const int MaxDays = 3653;
@@ -150,15 +150,22 @@ public sealed class UsageStatisticsService(
         var groupOf = resources.ToDictionary(r => r.Id, r => r.GroupId);
 
         // Dimensions
-        var assignments = await db.ResourceOptionAssignments.AsNoTracking().Where(a => resourceIds.Contains(a.ResourceId))
-            .Select(a => new { a.ResourceId, a.OptionId, a.Option!.Name, a.Option.Translations }).ToListAsync(ct);
-        var options = assignments.GroupBy(a => a.OptionId)
-            .Select(g => (Id: g.Key, g.First().Name, Label: Localized.Name(g.First().Name, g.First().Translations, culture.TwoLetterISOLanguageName)))
+        var assignments = (await db.ResourceOptionAssignments.AsNoTracking().Where(a => resourceIds.Contains(a.ResourceId))
+                .Select(a => new { a.ResourceId, a.OptionId, a.Option!.Name, a.Option.DisplayName, a.Option.Translations }).ToListAsync(ct))
+            .Select(a => (a.ResourceId, Option: new ResourceOption { Id = a.OptionId, Name = a.Name, DisplayName = a.DisplayName, Translations = a.Translations }))
+            .ToList();
+        // Options shown with the same name in the content language are one dimension, keyed by their lowest id.
+        var options = assignments.Select(a => a.Option).DistinctBy(o => o.Id)
+            .GroupBy(o => Resource.Normalize(o.ShownName))
+            .Select(g => g.OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Id).ToList())
+            .Select(g => (Id: g.Min(o => o.Id), Ids: g.Select(o => o.Id).ToHashSet(),
+                StoredNames: g.SelectMany(o => (IEnumerable<string>)[o.ShownName, o.Name]).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                Label: Localized.Name(g[0], culture.TwoLetterISOLanguageName)))
             .OrderBy(o => o.Label, StringComparer.Create(culture, true)).ToList();
-        var optionIds = options.Select(o => o.Id).ToList();
+        var optionIds = options.SelectMany(o => o.Ids).ToList();
         var optionOfValue = await db.ResourceOptionValues.AsNoTracking().Where(v => optionIds.Contains(v.OptionId))
             .ToDictionaryAsync(v => v.Id, v => v.OptionId, ct);
-        var assigned = assignments.Select(a => (a.ResourceId, a.OptionId)).ToHashSet();
+        var assigned = assignments.Select(a => (a.ResourceId, a.Option.Id)).ToHashSet();
 
         var attributes = bookingOptions.CurrentValue.Attributes
             .Where(a => a.Type is BookingAttributeType.Select or BookingAttributeType.Checkbox).ToList();
@@ -167,42 +174,20 @@ public sealed class UsageStatisticsService(
             .Where(a => (a.Field!.Type == BookingAttributeType.Select || a.Field.Type == BookingAttributeType.Checkbox)
                         && ((a.ResourceId != null && resourceIds.Contains(a.ResourceId.Value))
                             || (a.ResourceGroupId != null && groupIds.Contains(a.ResourceGroupId.Value))))
-            .Select(a => new
-            {
-                a.FieldId, a.Field!.Label, a.Field.Type, a.ResourceId, a.ResourceGroupId,
-                Owner = a.ResourceId != null ? db.Resources.Where(r => r.Id == a.ResourceId).Select(r => r.Name).First()
-                    : db.ResourceGroups.Where(g => g.Id == a.ResourceGroupId).Select(g => g.Name).First(),
-                OwnerTranslations = a.ResourceId != null ? db.Resources.Where(r => r.Id == a.ResourceId).Select(r => r.Translations).First()
-                    : db.ResourceGroups.Where(g => g.Id == a.ResourceGroupId).Select(g => g.Translations).First(),
-            })
+            .Select(a => new { a.FieldId, a.Field!.Name, a.Field.Type, a.ResourceId, a.ResourceGroupId })
             .ToListAsync(ct);
         var comparer = StringComparer.Create(culture, true);
+        // A shared field is one dimension, named by the field's unique name.
         var fields = fieldAssignments.GroupBy(a => a.FieldId)
             .Select(g => new
             {
-                Id = g.Key, g.First().Label, g.First().Type,
+                Id = g.Key, g.First().Name, g.First().Type,
                 ResourceIds = g.Where(a => a.ResourceId != null).Select(a => a.ResourceId!.Value).ToHashSet(),
                 GroupIds = g.Where(a => a.ResourceGroupId != null).Select(a => a.ResourceGroupId!.Value).ToHashSet(),
-                Owners = g.Select(a => Localized.Name(a.Owner, a.OwnerTranslations, culture.TwoLetterISOLanguageName)).Distinct().Order(comparer).ToList(),
             })
+            .OrderBy(f => f.Name, comparer)
             .ToList();
-        // A shared field is one dimension; fields with the same label are told apart by the groups and resources using them.
-        var sameLabel = fields.GroupBy(f => f.Label, comparer).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(comparer);
-        var fieldLabels = fields.ToDictionary(f => f.Id, f => sameLabel.Contains(f.Label) ? $"{f.Label} ({string.Join(", ", f.Owners)})" : f.Label);
-        // Same label and the same owners: the type tells them apart, the id if that is the same too.
-        using var language = Slotter.Localization.CultureScope.Use(culture);
-        foreach (var group in fields.GroupBy(f => fieldLabels[f.Id], comparer).Where(g => g.Count() > 1).ToList())
-        {
-            foreach (var f in group)
-            {
-                var type = localizer[$"Event_QuestionType_{f.Type}"].Value;
-                fieldLabels[f.Id] = group.Count(o => o.Type == f.Type) > 1
-                    ? $"{fieldLabels[f.Id]} ({type}, {f.Id.ToString(CultureInfo.InvariantCulture)})"
-                    : $"{fieldLabels[f.Id]} ({type})";
-            }
-        }
-
-        fields = fields.OrderBy(f => fieldLabels[f.Id], comparer).ToList();
+        var fieldLabels = fields.ToDictionary(f => f.Id, f => f.Name);
 
         var userDefinitions = userAttributes.Value.Attributes.Where(a => a.Statistics).ToList();
 
@@ -242,9 +227,11 @@ public sealed class UsageStatisticsService(
             var values = new Dictionary<string, BookingDimensionValue>();
             foreach (var option in options)
             {
-                var value = r.Values.FirstOrDefault(v => v.ValueId is { } id ? optionOfValue.GetValueOrDefault(id) == option.Id
-                    : string.Equals(v.OptionName, option.Name, StringComparison.OrdinalIgnoreCase));
-                if (value is not null || assigned.Contains((r.ResourceId, option.Id)))
+                // By value id; by the stored option name only where the value was deleted.
+                var value = r.Values.FirstOrDefault(v => v.ValueId is { } id
+                    ? optionOfValue.TryGetValue(id, out var of) && option.Ids.Contains(of)
+                    : option.StoredNames.Contains(v.OptionName));
+                if (value is not null || option.Ids.Any(id => assigned.Contains((r.ResourceId, id))))
                 {
                     values[StatisticsDimension.KeyOf(DimensionKind.Option, option.Id.ToString(CultureInfo.InvariantCulture))] =
                         new BookingDimensionValue(value?.ValueName, value is null ? null

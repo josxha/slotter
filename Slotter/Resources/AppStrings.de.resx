@@ -1832,7 +1832,7 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Variante nicht gefunden.</value>
   </data>
   <data name="ResOpt_Form_NameHelp" xml:space="preserve">
-    <value>Z. B. „Material“.</value>
+    <value>Eindeutig, nur in der Verwaltung sichtbar, z. B. „Material (ohne TPU)“.</value>
   </data>
   <data name="ResOpt_Form_Values" xml:space="preserve">
     <value>Ausprägungen</value>
@@ -5853,6 +5853,21 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Project_Field_MayOverdrawHelp" xml:space="preserve">
     <value>Belastungen werden auch angenommen, wenn das Budget aufgebraucht ist.</value>
   </data>
+  <data name="Project_Field_PurposeMode" xml:space="preserve">
+    <value>Verwendung</value>
+  </data>
+  <data name="Project_Field_PurposeModeHelp" xml:space="preserve">
+    <value>Ob bei einer Belastung gefragt wird, wofür das Budget genutzt wird.</value>
+  </data>
+  <data name="Project_PurposeMode_Required" xml:space="preserve">
+    <value>Pflicht</value>
+  </data>
+  <data name="Project_PurposeMode_Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Project_PurposeMode_None" xml:space="preserve">
+    <value>Nicht abgefragt</value>
+  </data>
   <data name="Project_Remaining" xml:space="preserve">
     <value>Verbleibend</value>
   </data>
@@ -6056,5 +6071,38 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Event_Resources_FieldDeleted" xml:space="preserve">
     <value>{Actor} hat das Buchungsfeld {Subject} gelöscht.</value>
+  </data>
+  <data name="ResOpt_Form_DisplayName" xml:space="preserve">
+    <value>Bezeichnung</value>
+  </data>
+  <data name="ResOpt_Form_DisplayNameHelp" xml:space="preserve">
+    <value>Sehen Nutzer. Leer: Der Name wird angezeigt.</value>
+  </data>
+  <data name="ResOpt_Col_DisplayName" xml:space="preserve">
+    <value>Bezeichnung</value>
+  </data>
+  <data name="Res_Err_OptionShownNameDuplicate" xml:space="preserve">
+    <value>Zwei Varianten werden als „{0}“ angezeigt ({1}).</value>
+  </data>
+  <data name="Res_Err_OptionShownNameConflict" xml:space="preserve">
+    <value>Bei {0} wird eine andere Variante mit demselben Namen angezeigt.</value>
+  </data>
+  <data name="Res_Err_FieldNameRequired" xml:space="preserve">
+    <value>Name eingeben.</value>
+  </data>
+  <data name="Res_Err_FieldNameTooLong" xml:space="preserve">
+    <value>Höchstens {0} Zeichen.</value>
+  </data>
+  <data name="Res_Err_FieldNameDuplicate" xml:space="preserve">
+    <value>Der Name „{0}“ ist bereits vergeben.</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Interner Name</value>
+  </data>
+  <data name="Field_NameHelp" xml:space="preserve">
+    <value>Eindeutig, nur in der Verwaltung sichtbar.</value>
+  </data>
+  <data name="Field_Col_Label" xml:space="preserve">
+    <value>Bezeichnung</value>
   </data>
 </root>

@@ -12,7 +12,7 @@ Users with "Create projects" create a project with name, description, owner, mem
 
 ## Paying with a project
 
-When a booking has a price and the user may charge at least one running project, the booking form asks for **Payment**: pay yourself or one of these projects, with its remaining budget. A project without enough budget is listed but cannot be chosen. With a project, a **Purpose** is required, e.g. "Print prototype". The booking then counts as paid via the project.
+When a booking has a price and the user may charge at least one running project, the booking form asks for **Payment**: pay yourself or one of these projects, with its remaining budget. A project without enough budget is listed but cannot be chosen. With a project, the form asks for a **Purpose**, e.g. "Print prototype": each project sets whether it is required, optional or not asked. The booking then counts as paid via the project.
 
 Registrations for events with a fee work the same way. On the waiting list, the fee is reserved on the project; it is charged when the user gets a place and released if the user waits in vain.
 

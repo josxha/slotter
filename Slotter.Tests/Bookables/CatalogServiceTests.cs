@@ -174,6 +174,40 @@ public sealed class CatalogServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Options_with_the_same_display_name_may_exist_but_not_on_one_resource()
+    {
+        await InitAsync();
+        var pla = await _options.SaveAsync(Admin, new ResourceOption { Name = "Material (PLA)", DisplayName = "Material", Values = [new() { Name = "PLA" }] });
+        var resin = await _options.SaveAsync(Admin, new ResourceOption { Name = "Material (resin)", DisplayName = "Material", Values = [new() { Name = "Resin" }] });
+        var finish = await CreateOptionAsync("Finish", new ResourceOptionValue { Name = "Matte" });
+        Assert.True(pla.Succeeded && resin.Succeeded);
+        Assert.Equal([("Finish", null), ("Material (PLA)", "Material"), ("Material (resin)", "Material")],
+            (await _options.GetAllAsync()).Select(o => (o.Name, o.DisplayName)));
+
+        var r = ResourceRulesTests.Valid("Printer");
+        r.DefaultScheduleId = _lab;
+        r.GroupId = await TestGroups.IdAsync(_scope.ServiceProvider);
+        r.Options.AddRange([new ResourceOptionAssignment { OptionId = pla.Id!.Value }, new ResourceOptionAssignment { OptionId = resin.Id!.Value }]);
+        var both = await _resources.SaveAsync(Admin, r);
+        Assert.Equal((ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options), (both.Errors.Single().Code, both.Errors.Single().Field));
+        Assert.Equal(["Material", "English"], both.Errors.Single().Args.Select(a => a.ToString()));
+
+        await CreateResourceAsync("Prusa MK4", null, pla.Id!.Value, finish);
+        var option = (await _options.GetAsync(finish))!;
+        option.DisplayName = "material";
+        var renamed = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.OptionShownNameConflict, ResourceFields.DisplayName, "Prusa MK4"),
+            (renamed.Errors.Single().Code, renamed.Errors.Single().Field, renamed.Errors.Single().Args.Single()));
+
+        // A clash of a translation is reported at that translation.
+        option = (await _options.GetAsync(finish))!;
+        option.Translations["de"] = new Slotter.Localization.ContentTranslation(" MATERIAL");
+        var translated = await _options.SaveAsync(Admin, option);
+        Assert.Equal((ResourceIssueCodes.OptionShownNameConflict, $"{ResourceFields.DisplayName}:de"),
+            (translated.Errors.Single().Code, translated.Errors.Single().Field));
+    }
+
+    [Fact]
     public async Task Option_in_use_cannot_be_deleted()
     {
         await InitAsync();

@@ -56,6 +56,13 @@ else if (loaded)
                 <MudDatePicker @bind-Date="lastDay" Label="@L["Project_Field_LastDay"]" Editable="true" Required="true" Style="max-width: 14rem"
                                data-testid="project-last-day" Error="@HasError(ProjectFields.Period)" ErrorText="@ErrorText(ProjectFields.Period)"/>
             </MudStack>
+            <MudSelect T="ProjectPurposeMode" @bind-Value="purposeMode" Label="@L["Project_Field_PurposeMode"]" HelperText="@L["Project_Field_PurposeModeHelp"]"
+                       ToStringFunc="@(m => ProjectText.PurposeMode(m, L))" Style="max-width: 20rem" data-testid="project-purpose-mode">
+                @foreach (var mode in Enum.GetValues<ProjectPurposeMode>())
+                {
+                    <MudSelectItem T="ProjectPurposeMode" Value="mode">@ProjectText.PurposeMode(mode, L)</MudSelectItem>
+                }
+            </MudSelect>
             @if (canSetOverdraft)
             {
                 <div>
@@ -90,6 +97,7 @@ else if (loaded)
     private DateTime? firstDay;
     private DateTime? lastDay;
     private bool mayOverdraw;
+    private ProjectPurposeMode purposeMode = ProjectPurposeMode.Required;
     private IReadOnlyList<ProjectProblem> problems = [];
     private MudAutocomplete<BookingPerson>? memberSearch;
 
@@ -120,7 +128,7 @@ else if (loaded)
         }
 
         var p = details.Project;
-        (name, savedName, description, budget, mayOverdraw) = (p.Name, p.Name, p.Description, p.Budget, p.MayOverdraw);
+        (name, savedName, description, budget, mayOverdraw, purposeMode) = (p.Name, p.Name, p.Description, p.Budget, p.MayOverdraw, p.PurposeMode);
         owner = details.Owner;
         members = details.Members.ToList();
         firstDay = p.FirstDay.ToDateTime(TimeOnly.MinValue);
@@ -167,7 +175,7 @@ else if (loaded)
         try
         {
             var input = new ProjectInput(name, description, owner?.Id, members.Select(m => m.Id).ToList(), budget,
-                DateOnly.FromDateTime(firstDay.Value), DateOnly.FromDateTime(lastDay.Value), mayOverdraw);
+                DateOnly.FromDateTime(firstDay.Value), DateOnly.FromDateTime(lastDay.Value), mayOverdraw, purposeMode);
             var user = (await AuthState).User;
             var result = Id is null ? await Service.CreateAsync(user, input) : await Service.ChangeAsync(user, Id.Value, input);
             problems = result.Problems;

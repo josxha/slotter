@@ -174,6 +174,39 @@ public sealed class ContentTranslationsSteps(SlotterDriver driver, ServiceSteps 
     [Then(@"^the event is shown as ""([^""]+)""$")]
     public void EventShownAs(string name) => Assert.Equal(name, _shown);
 
+    // --- Option display names ---
+
+    private int? _option;
+
+    [Given(@"^the option ""([^""]+)"" has the display name ""([^""]+)"" and the German display name ""([^""]+)""$")]
+    public async Task OptionWithGermanDisplayName(string name, string displayName, string german)
+    {
+        var admin = await driver.AdministratorAsync();
+        var result = await driver.WithAsync<ResourceOptionService, ResourceResult>(s => s.SaveAsync(admin, new ResourceOption
+        {
+            Name = name, DisplayName = displayName, Translations = German(german), Values = [new ResourceOptionValue { Name = "PLA" }],
+        }));
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        _option = result.Id;
+    }
+
+    [Given(@"^""([^""]+)"" uses the option$")]
+    public async Task UsesOption(string resource) =>
+        await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = _option!.Value }]);
+
+    /// <summary>The booking page labels each option of the resource with its name in the UI language.</summary>
+    [When(@"^""jdoe"" selects ""([^""]+)"" on the booking page$")]
+    public async Task SelectsOnBookingPage(string resource)
+    {
+        await JdoeAsync();
+        var loaded = await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource)));
+        using var scope = CultureScope.Use(CultureInfo.GetCultureInfo(_ui));
+        _shown = Assert.Single(loaded!.Options).Option!.LocalName();
+    }
+
+    [Then(@"^the option is shown as ""([^""]+)""$")]
+    public void OptionShownAs(string name) => Assert.Equal(name, _shown);
+
     [When(@"^""jdoe"" opens the resource selection$")]
     public async Task OpensResourceSelection()
     {

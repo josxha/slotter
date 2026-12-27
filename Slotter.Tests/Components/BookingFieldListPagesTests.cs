@@ -19,7 +19,7 @@ public sealed class BookingFieldListPagesTests : PageTestContext
     private async Task<int> FieldAsync(string label)
     {
         var result = await WithAsync<BookingFieldService, ResourceResult>(s =>
-            s.SaveAsync(User, new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = ["Team", "Cost centre"] }));
+            s.SaveAsync(User, new BookingField { Name = label, Label = label, Type = BookingAttributeType.Select, Choices = ["Team", "Cost centre"] }));
         Assert.True(result.Succeeded);
         return result.Id!.Value;
     }
@@ -78,6 +78,7 @@ public sealed class BookingFieldListPagesTests : PageTestContext
     {
         var page = RenderPage<BookingFieldEdit>();
         page.WaitForElement("input");
+        await FillAsync(page, "Internal name", "Purpose");
         await FillAsync(page, "Label", "Purpose");
         await ClickAsync(page, "Save");
         page.WaitForAssertion(() => Assert.EndsWith("/booking-fields", Navigation.Uri));
@@ -102,8 +103,8 @@ public sealed class BookingFieldListPagesTests : PageTestContext
         copy.WaitForElement("input");
         await ClickAsync(copy, "Save");
         await EventuallyAsync(async () => await DbAsync(db => db.BookingFields.CountAsync()) == 2);
-        var labels = await DbAsync(db => db.BookingFields.OrderBy(f => f.Id).Select(f => f.Label).ToListAsync());
-        Assert.Equal(["Paid by", "Paid by (copy)"], labels);
+        var fields = await DbAsync(db => db.BookingFields.OrderBy(f => f.Id).Select(f => new { f.Name, f.Label }).ToListAsync());
+        Assert.Equal([("Paid by", "Paid by"), ("Paid by (copy)", "Paid by")], fields.Select(f => (f.Name, f.Label)));
 
         var missing = RenderPage<BookingFieldEdit>(p => p.Add(x => x.Id, 999));
         missing.WaitForAssertion(() => Assert.Contains("Booking field not found.", missing.Markup));

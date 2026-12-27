@@ -10,6 +10,8 @@ public static class ProjectText
 
     public static string Problem(ProjectProblem problem, IStringLocalizer l) => l[$"Project_Problem_{problem.Code}"];
 
+    public static string PurposeMode(ProjectPurposeMode mode, IStringLocalizer l) => l[$"Project_PurposeMode_{mode}"];
+
     public static string FieldLabel(string field, IStringLocalizer l) => field switch
     {
         ProjectHistory.Name => l["Project_Field_Name"],
@@ -19,6 +21,7 @@ public static class ProjectText
         ProjectHistory.Budget => l["Project_Field_Budget"],
         ProjectHistory.Period => l["Project_Field_Period"],
         ProjectHistory.MayOverdraw => l["Project_Field_MayOverdraw"],
+        ProjectHistory.PurposeMode => l["Project_Field_PurposeMode"],
         _ => field,
     };
 }

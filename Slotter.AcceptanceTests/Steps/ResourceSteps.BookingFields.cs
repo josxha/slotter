@@ -18,7 +18,7 @@ public sealed partial class ResourceSteps
     {
         var admin = await driver.AdministratorAsync();
         var result = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
-            s.SaveAsync(admin, new BookingField { Label = label, Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Booking }));
+            s.SaveAsync(admin, new BookingField { Name = label, Label = label, Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Booking }));
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
     }
 
@@ -33,6 +33,44 @@ public sealed partial class ResourceSteps
         await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
         await row.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Event_Question_Required") }).CheckAsync();
         await SaveSuccessfullyAsync(page);
+    }
+
+    private List<string> _sameLabel = [];
+
+    [Given(@"^the fields ""([^""]+)"" and ""([^""]+)"" both with the label ""([^""]+)""$")]
+    public async Task FieldsWithSameLabel(string first, string second, string label)
+    {
+        var admin = await driver.AdministratorAsync();
+        foreach (var name in new[] { first, second })
+        {
+            var result = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
+                s.SaveAsync(admin, new BookingField { Name = name, Label = label, Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Booking }));
+            Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        }
+
+        _sameLabel = [first, second];
+        _sameLabelText = label;
+    }
+
+    private string _sameLabelText = "";
+
+    [When(@"^the user opens the field choice in the form of ""([^""]+)""$")]
+    public async Task OpensFieldChoice(string name)
+    {
+        var page = await OpenEditAsync(name);
+        await page.GetByTestId("add-booking-field").ClickAsync();
+        await page.GetByTestId("booking-field").Last.GetByLabel(driver.Text("Field_Assigned"), new() { Exact = true }).ClickAsync();
+    }
+
+    [Then(@"^both fields are offered by their names$")]
+    public async Task OfferedByNames()
+    {
+        var page = await driver.PageAsync();
+        foreach (var name in _sameLabel)
+        {
+            var option = $"{name} – {_sameLabelText} ({driver.Text("Event_QuestionType_Text")}, {driver.Text("Field_Phase_Booking")})";
+            await Expect(page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true })).ToBeVisibleAsync();
+        }
     }
 
     /// <summary>A member of the resource's access role opens the booking page for tomorrow 13:00–14:00, which shows the details step.</summary>
@@ -98,6 +136,7 @@ public sealed partial class ResourceSteps
         _groupForm = await OpenGroupAsync(group);
         await _groupForm.GetByTestId("new-booking-field-add").ClickAsync();
         var row = _groupForm.GetByTestId("booking-field").Last;
+        await SlotterDriver.FillAsync(row.GetByLabel(driver.Text("Field_Name"), new() { Exact = true }), label);
         await SlotterDriver.FillAsync(row.GetByLabel(driver.Text("Field_Label"), new() { Exact = true }), label);
         return row;
     }

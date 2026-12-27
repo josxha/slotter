@@ -35,7 +35,18 @@ public class Project
     /// <summary>No lower limit for the remaining budget.</summary>
     public bool MayOverdraw { get; set; }
 
+    /// <summary>Whether a charge asks for a purpose.</summary>
+    public ProjectPurposeMode PurposeMode { get; set; } = ProjectPurposeMode.Required;
+
     public List<ProjectMember> Members { get; set; } = [];
+}
+
+/// <summary>Whether a charge to a project asks for a purpose (spec projects, "Purpose of a charge").</summary>
+public enum ProjectPurposeMode
+{
+    Required,
+    Optional,
+    None,
 }
 
 /// <summary>A user who may charge the project.</summary>

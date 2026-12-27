@@ -382,6 +382,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(p => p.Name).HasMaxLength(Slotter.Projects.Project.NameMaxLength).IsRequired();
             e.Property(p => p.Description).HasMaxLength(Slotter.Projects.Project.DescriptionMaxLength);
             e.Property(p => p.Budget).HasPrecision(11, 2);
+            e.Property(p => p.PurposeMode).HasConversion<string>().HasMaxLength(16);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(p => p.Members).WithOne().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
@@ -503,6 +504,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.ToTable("BookingFields");
             e.Ignore(f => f.Required);
+            e.Property(f => f.Name).HasMaxLength(BookingField.NameMaxLength).IsRequired();
+            e.Property(f => f.NormalizedName).HasMaxLength(BookingField.NameMaxLength).IsRequired();
+            e.HasIndex(f => f.NormalizedName).IsUnique();
             e.Property(f => f.Label).HasMaxLength(BookingField.LabelMaxLength).IsRequired();
             e.Property(f => f.Type).HasConversion<string>().HasMaxLength(16);
             e.Property(f => f.Phase).HasConversion<string>().HasMaxLength(16);
@@ -617,6 +621,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(o => o.Name).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
             e.Property(o => o.NormalizedName).HasMaxLength(ResourceOption.NameMaxLength).IsRequired();
             e.HasIndex(o => o.NormalizedName).IsUnique();
+            e.Property(o => o.DisplayName).HasMaxLength(ResourceOption.NameMaxLength);
+            e.Ignore(o => o.ShownName);
             e.Property(o => o.Description).HasMaxLength(ResourceOption.DescriptionMaxLength);
             e.HasMany(o => o.Values).WithOne().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
             e.Ignore(o => o.HasReplacingValue);

@@ -23,6 +23,41 @@ public class CatalogRulesTests
     private static ResourceOption Material(params ResourceOptionValue[] values) => new() { Name = " Material ", Values = values.ToList() };
 
     [Fact]
+    public void Display_name_is_trimmed_optional_and_limited()
+    {
+        var blank = Material(new ResourceOptionValue { Name = "PLA" });
+        blank.DisplayName = " ";
+        Assert.Empty(ResourceOptionRules.NormalizeAndValidate(blank));
+        Assert.Null(blank.DisplayName);
+        Assert.Equal("Material", blank.ShownName);
+
+        var shown = Material(new ResourceOptionValue { Name = "PLA" });
+        shown.DisplayName = " Filament ";
+        Assert.Empty(ResourceOptionRules.NormalizeAndValidate(shown));
+        Assert.Equal(("Material", "Filament"), (shown.Name, shown.ShownName));
+
+        var tooLong = Material(new ResourceOptionValue { Name = "PLA" });
+        tooLong.DisplayName = new string('x', ResourceOption.NameMaxLength + 1);
+        Assert.Equal([(ResourceIssueCodes.NameTooLong, ResourceFields.DisplayName)],
+            ResourceOptionRules.NormalizeAndValidate(tooLong).Select(i => (i.Code, i.Field)));
+    }
+
+    [Fact]
+    public void Shown_names_conflict_in_any_language()
+    {
+        var pla = new ResourceOption { Name = "Material (PLA)", DisplayName = "Material" };
+        var resin = new ResourceOption { Name = "Material (resin)", DisplayName = "Resin" };
+        Assert.Null(ResourceRules.ShownNameConflict([pla, resin]));
+
+        Assert.Equal(new ShownNameClash("Material", "en"), ResourceRules.ShownNameConflict([pla, new ResourceOption { Name = " material " }]));
+
+        pla.Translations["de"] = new Slotter.Localization.ContentTranslation("Werkstoff");
+        resin.Translations["de"] = new Slotter.Localization.ContentTranslation("werkstoff");
+        var clash = ResourceRules.ShownNameConflict([pla, resin]);
+        Assert.Equal(("Werkstoff", "de", "Deutsch"), (clash!.Name, clash.Culture, clash.Language));
+    }
+
+    [Fact]
     public void Valid_option_is_normalized()
     {
         var o = Material(new ResourceOptionValue { Name = " PLA ", Price = 0.5m }, new ResourceOptionValue { Name = "rPLA" });

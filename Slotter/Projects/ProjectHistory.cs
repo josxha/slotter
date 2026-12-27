@@ -16,11 +16,12 @@ public static class ProjectHistory
     public const string Budget = "Budget";
     public const string Period = "Period";
     public const string MayOverdraw = "MayOverdraw";
+    public const string PurposeMode = "PurposeMode";
 
     public const string DayFormat = "yyyy-MM-dd";
 
     /// <summary>Fields compared on change, in display order.</summary>
-    public static readonly IReadOnlyList<string> Fields = [Name, Description, Owner, Members, Budget, Period, MayOverdraw];
+    public static readonly IReadOnlyList<string> Fields = [Name, Description, Owner, Members, Budget, Period, PurposeMode, MayOverdraw];
 
     public static Dictionary<string, List<string>> Snapshot(Project project) => new()
     {
@@ -30,6 +31,7 @@ public static class ProjectHistory
         [Members] = project.Members.Select(m => m.UserId).Order(StringComparer.Ordinal).ToList(),
         [Budget] = [project.Budget.ToString("0.00", CultureInfo.InvariantCulture)],
         [Period] = [project.FirstDay.ToString(DayFormat, CultureInfo.InvariantCulture), project.LastDay.ToString(DayFormat, CultureInfo.InvariantCulture)],
+        [PurposeMode] = [project.PurposeMode.ToString()],
         [MayOverdraw] = [project.MayOverdraw ? "true" : "false"],
     };
 

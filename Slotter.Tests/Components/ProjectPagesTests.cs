@@ -88,9 +88,11 @@ public sealed class ProjectPagesTests : PageTestContext
         Assert.Contains("jdoe", page.Find("[data-testid='project-member-chips']").TextContent);
 
         await FillAsync(page, "Budget", "650");
+        await SelectAsync(page, "Purpose", "Optional");
         await ClickAsync(page, "Save");
 
         await EventuallyAsync(async () => await DbAsync(db => db.Projects.Where(p => p.Id == id).Select(p => p.Budget).SingleAsync()) == 650m);
+        Assert.Equal(ProjectPurposeMode.Optional, await DbAsync(db => db.Projects.Where(p => p.Id == id).Select(p => p.PurposeMode).SingleAsync()));
         Assert.EndsWith($"/projects/{id}", Navigation.Uri);
     }
 
@@ -169,6 +171,21 @@ public sealed class ProjectPagesTests : PageTestContext
         Assert.Equal(PaymentChoice.ValueOf(1), choice);
         Assert.Equal(1, PaymentChoice.ProjectIdOf(choice));
         Assert.Null(PaymentChoice.ProjectIdOf(PaymentChoice.Self));
+    }
+
+    [Theory]
+    [InlineData(ProjectPurposeMode.Required, true, true)]
+    [InlineData(ProjectPurposeMode.Optional, true, false)]
+    [InlineData(ProjectPurposeMode.None, false, false)]
+    public void Payment_choice_asks_for_the_purpose_as_the_project_says(ProjectPurposeMode mode, bool shown, bool required)
+    {
+        var cut = RenderPage<PaymentChoice>(p => p
+            .Add(x => x.Projects, [new PaymentProject(1, "Drone prototype", 400m, true, mode)])
+            .Add(x => x.Choice, PaymentChoice.ValueOf(1)));
+
+        var fields = cut.FindComponents<MudBlazor.MudTextField<string>>();
+        Assert.Equal(shown, fields.Count == 1);
+        Assert.Equal(required, fields.Any(f => f.Instance.Required));
     }
 
     [Fact]
@@ -304,13 +321,13 @@ public sealed class ProjectPagesTests : PageTestContext
     {
         var id = await ProjectAsync();
         var input = new ProjectInput("Drone frame", "Other text", _jdoe.Id, [_prof.Id], 600m, DateOnly.FromDateTime(Monday),
-            DateOnly.FromDateTime(Monday.AddMonths(7)), true);
+            DateOnly.FromDateTime(Monday.AddMonths(7)), true, ProjectPurposeMode.None);
         Assert.True((await WithAsync<ProjectService, ProjectResult>(s => s.ChangeAsync(AccessControlFixture.Principal(_admin), id, input))).Succeeded);
 
         var page = RenderPage<ProjectPage>(p => p.Add(x => x.Id, id));
         page.WaitForElement("[data-testid='project-history']");
         var history = page.Find("[data-testid='project-history']").TextContent;
-        foreach (var label in new[] { "Name", "Description", "Owner", "Members", "Budget", "Period", "May be overdrawn" })
+        foreach (var label in new[] { "Name", "Description", "Owner", "Members", "Budget", "Period", "Purpose", "May be overdrawn" })
         {
             Assert.Contains(label, history);
         }
@@ -322,6 +339,8 @@ public sealed class ProjectPagesTests : PageTestContext
 
         page.WaitForAssertion(() => Assert.Contains("jdoe", page.Find("[data-testid='project-history']").TextContent));
         Assert.Contains("Yes", page.Find("[data-testid='project-history']").TextContent);
+        Assert.Contains("Not asked", page.Find("[data-testid='project-history']").TextContent);
+        Assert.Equal("Not asked", page.Find("[data-testid='purpose-mode']").TextContent);
     }
 
     [Fact]

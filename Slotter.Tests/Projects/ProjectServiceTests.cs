@@ -167,6 +167,46 @@ public sealed class ProjectServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Purpose_setting_decides_whether_a_purpose_is_asked_and_stored()
+    {
+        await SetUpAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var optional = await CreateProjectAsync(Input() with { Name = "Optional", PurposeMode = ProjectPurposeMode.Optional });
+        var none = await CreateProjectAsync(Input() with { Name = "Without purpose", PurposeMode = ProjectPurposeMode.None });
+
+        var empty = await BookAsync(Jdoe, Charged(Jdoe, At(Monday, "13:00"), laser, optional, " "));
+        Assert.Contains((await Bookings.CreateAsync(P(Jdoe), Charged(Jdoe, At(Monday, "15:00"), laser, optional, new string('x', 201)))).Problems,
+            p => p.Code == BookingProblemCode.PurposeTooLong);
+        var dropped = await BookAsync(Jdoe, Charged(Jdoe, At(Monday, "15:00"), laser, none, new string('x', 201)));
+        Assert.Equal([null, null], await PurposesAsync(empty, dropped));
+
+        var changed = await ChangeAsync(Assistant, dropped, Charged(Jdoe, At(Monday, "16:00"), laser, optional, "Print prototype"));
+        Assert.True(changed.Succeeded, string.Join(", ", changed.Problems.Select(p => p.Code)));
+        Assert.Equal("Print prototype", (await PurposesAsync(dropped))[0]);
+
+        var projects = await Bookings.GetPaymentProjectsAsync(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), 5m);
+        Assert.Equal([ProjectPurposeMode.Optional, ProjectPurposeMode.None], projects.Select(p => p.PurposeMode));
+
+        var ev = (await _events.SaveAsync(Admin, null, null, new EventInput("Workshop", null, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "15:00"),
+            null, 20m, Assistant.Id, [], new EventRegistrationInput(true)), null)).Id!.Value;
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(none, "Training"))).Succeeded);
+        Assert.Null((await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!.Purpose);
+
+        Assert.True((await _projects.ChangeAsync(Admin, none, Input() with { Name = "Without purpose", PurposeMode = (ProjectPurposeMode)9 })).Succeeded);
+        var details = (await _projects.GetAsync(Admin, none))!;
+        Assert.Equal(ProjectPurposeMode.Required, details.Project.PurposeMode);
+        var change = Assert.Single(details.History[0].Fields);
+        Assert.Equal((ProjectHistory.PurposeMode, "None", "Required"), (change.Field, Assert.Single(change.Before), Assert.Single(change.After)));
+    }
+
+    private async Task<List<string?>> PurposesAsync(params int[] bookings)
+    {
+        await using var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        var purposes = await db.Bookings.AsNoTracking().Where(b => bookings.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.ProjectPurpose);
+        return bookings.Select(b => purposes[b]).ToList();
+    }
+
+    [Fact]
     public async Task Overdraft_allows_a_negative_remaining_budget()
     {
         await SetUpAsync();

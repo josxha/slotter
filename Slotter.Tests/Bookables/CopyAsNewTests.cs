@@ -30,11 +30,11 @@ public class CopyAsNewTests
         { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
         {
             typeof(Slotter.Bookings.BookingField),
-            ["Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
-            ["Id", "Required"]
+            ["Name", "Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
+            ["Id", "NormalizedName", "Required"]
         },
         { typeof(Slotter.Bookings.BookingFieldAssignment), ["FieldId", "Position", "Required"], ["Id", "ResourceId", "ResourceGroupId", "Field"] },
-        { typeof(ResourceOption), ["Name", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
+        { typeof(ResourceOption), ["Name", "DisplayName", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule", "Translations"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
         { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles", "Translations"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
@@ -96,5 +96,17 @@ public class CopyAsNewTests
 
         Assert.Equal((20m, PriceUnit.Day), (resource.CopyAsNew("Copy").Price, resource.CopyAsNew("Copy").PriceUnit));
         Assert.Equal((5m, PriceUnit.Day, PriceMode.Replaces), (value.Price, value.PriceUnit, value.PriceMode));
+    }
+
+    /// <summary>The copy is shown like the original in every language: without a display name, the original's name becomes it.</summary>
+    [Fact]
+    public void Copy_of_an_option_is_shown_like_the_original()
+    {
+        var plain = new ResourceOption { Name = "Material", Translations = { ["de"] = new Slotter.Localization.ContentTranslation("Werkstoff") } };
+        var named = new ResourceOption { Name = "Material (no TPU)", DisplayName = "Filament" };
+
+        var copy = plain.CopyAsNew("Material (copy)");
+        Assert.Equal(("Material (copy)", "Material", "Werkstoff"), (copy.Name, copy.ShownName, Slotter.Localization.Localized.Name(copy, "de")));
+        Assert.Equal("Filament", named.CopyAsNew("Material (no TPU) (copy)").ShownName);
     }
 }
