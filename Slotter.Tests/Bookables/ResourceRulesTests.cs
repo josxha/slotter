@@ -5,10 +5,12 @@ namespace Slotter.Tests.Bookables;
 public class ResourceRulesTests
 {
     /// <summary>A valid resource that sets every setting itself; pass the id of an existing group when saving it.</summary>
+    /// <summary>A valid resource that sets its settings itself; its group (loaded, standard defaults) only counts for unset settings.</summary>
     internal static Resource Valid(string name = "Laser cutter", int? groupId = 1) => new()
     {
         Name = name,
         GroupId = groupId,
+        Group = groupId is { } id ? new ResourceGroup { Id = id, Name = "General", DefaultScheduleId = 1, Defaults = { BookableByAll = true } } : null,
         Price = 5m,
         Instances = 1,
         SlotMinutes = 30,

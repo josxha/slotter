@@ -889,6 +889,39 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         await InGroupAsync(resource, id, r => r.DefaultScheduleId = workshop);
     }
 
+    [Given(@"^""([^""]+)"" in group ""([^""]+)"" with cancellation deadline (\d+) minutes$")]
+    public async Task InGroupWithDeadline(string resource, string group, int minutes) =>
+        await InGroupAsync(resource, await GroupAsync(group, g => g.Defaults.CancellationDeadlineMinutes = minutes));
+
+    [When(@"^the cancellation deadline of ""([^""]+)"" is changed to (\d+) minutes$")]
+    public Task DeadlineChanged(string group, int minutes) => GroupAsync(group, g => g.Defaults.CancellationDeadlineMinutes = minutes);
+
+    [Given(@"^""([^""]+)"" in group ""([^""]+)"" with slot length (\d+) minutes$")]
+    public async Task InGroupWithSlot(string resource, string group, int minutes) =>
+        await InGroupAsync(resource, await GroupAsync(group, g => g.Defaults.SlotMinutes = minutes));
+
+    [When(@"^the slot length of ""([^""]+)"" is changed to (\d+) minutes$")]
+    public Task SlotChanged(string group, int minutes) => GroupAsync(group, g => g.Defaults.SlotMinutes = minutes);
+
+    [Then(@"^the resource has the slot length (\d+) minutes$")]
+    public async Task HasSlot(int minutes) => Assert.Equal(minutes, (await LoadAsync(_resource!)).SlotMinutes);
+
+    [Given(@"^""([^""]+)"" overrides the price with (\d+\.\d\d) per hour in group ""([^""]+)"" with price (\d+\.\d\d) per hour$")]
+    public async Task OverridesPrice(string resource, decimal own, string group, decimal groupPrice)
+    {
+        var id = await GroupAsync(group, g => (g.Defaults.Price, g.Defaults.PriceUnit) = (groupPrice, PriceUnit.Hour));
+        await InGroupAsync(resource, id, r => (r.Price, r.PriceUnit) = (own, PriceUnit.Hour));
+    }
+
+    [When(@"^the price override of ""([^""]+)"" is turned off and the price of ""([^""]+)"" is changed to (\d+\.\d\d) per hour$")]
+    public async Task OverrideOff(string resource, string group, decimal price)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        loaded.Overrides &= ~ResourceOverrides.Price;
+        Assert.True((await SaveAsync(loaded)).Succeeded);
+        await GroupAsync(group, g => g.Defaults.Price = price);
+    }
+
     [When(@"^the applicable schedules of ""([^""]+)"" for a holder of ""(\w+)"" are determined$")]
     public async Task ApplicableOfResource(string resource, string role)
     {

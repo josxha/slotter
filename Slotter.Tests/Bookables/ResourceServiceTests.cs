@@ -410,7 +410,8 @@ public sealed class ResourceServiceTests : IDisposable
         var labResult = await _openingHours.DeleteAsync(Admin, _lab);
         var issue = labResult.Errors.Single();
         Assert.Equal(DeleteIssueCodes.ScheduleUsedByResource, issue.Code);
-        Assert.Equal("Laser cutter, Printer", issue.Args[1]);
+        // The test group uses the first schedule too.
+        Assert.Equal("General, Laser cutter, Printer", issue.Args[1]);
         Assert.Equal(DeleteIssueCodes.ScheduleUsedByResource, (await _openingHours.DeleteAsync(Admin, staffHours)).Errors.Single().Code);
     }
 

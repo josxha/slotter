@@ -152,8 +152,16 @@ public class Resource : ITranslatable
     /// <summary>Fields asked when booking this resource or as feedback, by <see cref="BookingField.Position"/>.</summary>
     public List<BookingField> BookingFields { get; set; } = [];
 
-    /// <summary>True if the setting is taken from this resource: overridden, or no group is loaded.</summary>
-    public bool IsOwn(ResourceOverrides setting) => Group is null || (Overrides & setting) == setting;
+    /// <summary>
+    /// True if the setting is taken from this resource: overridden (rows not yet upgraded override everything), or the resource has
+    /// no group yet (unsaved input).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The setting comes from the group, but the group was not loaded, e.g. in a projection.</exception>
+    public bool IsOwn(ResourceOverrides setting) =>
+        (Overrides & setting) == setting
+        || Group is null && (GroupId is null
+            ? true
+            : throw new InvalidOperationException($"Resource {Id} takes {setting} from group {GroupId}, which is not loaded."));
 
     private BookingSettings Source(ResourceOverrides setting) => IsOwn(setting) ? Own : Group!.Defaults;
 

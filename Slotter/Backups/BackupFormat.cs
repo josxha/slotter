@@ -324,7 +324,8 @@ public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
 /// <summary>
 /// Version 10 moves booking settings to resource groups. Resources of version 9 are marked with
 /// <see cref="Slotter.Bookables.ResourceOverrides.Unmigrated"/>; <see cref="Slotter.Bookables.ResourceSettingsUpgrade"/> turns their values into
-/// group defaults and overrides after the restore. Groups get the standard defaults until then; access rows lose their kind.
+/// group defaults and overrides after the restore. Groups keep no settings columns: a restored group that matches an existing one keeps
+/// its settings, a new one gets the database defaults and no default schedule, which marks it for the upgrade. Access rows lose their kind.
 /// </summary>
 public sealed class AddResourceGroupDefaultsUpgrade : IBackupUpgrade
 {
@@ -340,19 +341,6 @@ public sealed class AddResourceGroupDefaultsUpgrade : IBackupUpgrade
                 break;
             case "ResourceRoles":
                 row.Remove("Kind");
-                break;
-            case "ResourceGroups":
-                var defaults = new Slotter.Bookables.BookingSettings { BookableByAll = true };
-                row["Price"] = defaults.Price;
-                row["PriceUnit"] = defaults.PriceUnit.ToString();
-                row["SlotMinutes"] = defaults.SlotMinutes;
-                row["MinDurationMinutes"] = null;
-                row["EndRule"] = defaults.EndRule.ToString();
-                row["CancellationDeadlineMinutes"] = defaults.CancellationDeadlineMinutes;
-                row["BufferBeforeMinutes"] = defaults.BufferBeforeMinutes;
-                row["BufferAfterMinutes"] = defaults.BufferAfterMinutes;
-                row["BookableByAll"] = true;
-                row["DefaultScheduleId"] = null;
                 break;
             default:
                 return [record];

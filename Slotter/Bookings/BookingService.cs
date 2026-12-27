@@ -1183,8 +1183,9 @@ public sealed partial class BookingService(
             .FirstOrDefaultAsync(b => b.Id == id, ct);
 
     /// <summary>Cancellation deadline of the booked resource; null if it has none or was deleted meanwhile.</summary>
-    private static Task<int?> DeadlineAsync(ApplicationDbContext db, Booking booking, CancellationToken ct) =>
-        db.Resources.Where(r => r.Id == booking.ResourceId).Select(r => r.CancellationDeadlineMinutes).FirstOrDefaultAsync(ct);
+    private static async Task<int?> DeadlineAsync(ApplicationDbContext db, Booking booking, CancellationToken ct) =>
+        // The deadline may come from the group, which loads only with the entity (a projection skips includes).
+        (await db.Resources.AsNoTracking().FirstOrDefaultAsync(r => r.Id == booking.ResourceId, ct))?.CancellationDeadlineMinutes;
 
     private static async Task<Dictionary<int, EventLink>> EventLinksAsync(ApplicationDbContext db, IEnumerable<int?> ids, CancellationToken ct)
     {

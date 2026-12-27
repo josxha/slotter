@@ -49,7 +49,11 @@ The EF migration changes the schema and marks existing resources with `Overrides
 - [Readers keep using raw resource fields] → Resource fields move into the owned type and are only read through the resolver; search for the old property names.
 - [Migration picks a default that differs from what staff expect] → Behavior is unchanged; staff can change group defaults and drop overrides afterwards.
 - [Large diff touching the same forms as draft PR 190] → The PR merged second resolves conflicts.
+- [A query projects a resolved property, so the group is not loaded] → `Resource.IsOwn` throws when a setting comes from a group that is not loaded; projections load the entity instead.
+- [Global split queries change every query, and split queries outside a transaction can read rows from different moments] → Accepted: joins over the auto-included group collections made resource lists slow; writes run in transactions, lists tolerate a concurrent change.
+- [`ResourceSettingsUpgrade` runs against the current model] → It has to keep working as `Resource` changes, for as long as format 9 backups can be restored; its tests cover that.
+- [An older backup restored into a migrated database] → Format 9 group rows carry no settings, so a matching group keeps its settings and only new groups are upgraded.
 
 ## Migration Plan
 
-Deploy with the migration; take a backup before (no downgrade). Rollback = restore the backup on the previous version.
+Deploy with the migration; take a backup before. `Down` throws: there is no downgrade. Rollback = restore the backup on the previous version.

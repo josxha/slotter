@@ -1,3 +1,8 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: Resource belongs to at most one group`
+- TO: `### Requirement: Resource belongs to exactly one group`
+
 ## MODIFIED Requirements
 
 ### Requirement: Resource group data
@@ -12,7 +17,7 @@ A resource group SHALL have a name (required, at most 100 characters after trimm
 - **WHEN** a group " 3d PRINTING " is saved
 - **THEN** the save is rejected with the message that the name is already used
 
-### Requirement: Resource belongs to at most one group
+### Requirement: Resource belongs to exactly one group
 A resource SHALL belong to exactly one group. Saving a resource without a group SHALL be rejected with a message at the group.
 
 #### Scenario: Assign a group
@@ -35,6 +40,14 @@ A group SHALL hold these defaults for its resources: price with unit (default 0 
 #### Scenario: Invalid slot length in a group
 - **WHEN** a group is saved with slot length 25 minutes
 - **THEN** the save is rejected because 25 does not divide 1440
+
+### Requirement: Group defaults fit its resources
+Saving a group SHALL be rejected, naming the resources, if a resource of the group would break a rule of resources with the new defaults and its own overrides.
+
+#### Scenario: Default that breaks a resource
+- **GIVEN** "Prusa MK4" in group "3D printing" with slot length 30 minutes overrides the minimum duration with 90 minutes
+- **WHEN** the slot length of "3D printing" is changed to 60 minutes
+- **THEN** the save is rejected with the message that "Prusa MK4" no longer fits
 
 ### Requirement: Group booking access
 A group's booking access SHALL be all signed-in users (default) or holders of at least one selected role. Saving a group restricted to roles without any role SHALL be rejected with a message at the access setting.

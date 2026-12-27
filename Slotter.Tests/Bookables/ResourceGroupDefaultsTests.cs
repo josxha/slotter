@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
 using Slotter.Bookables;
+using Slotter.Bookings;
 using Slotter.OpeningHours;
 using Slotter.Tests.Bookings;
 
@@ -52,6 +53,61 @@ public sealed class ResourceGroupDefaultsTests : BookingTestBase
         Assert.Equal((9m, 60, ResourceOverrides.Price), (overriding.Price, overriding.SlotMinutes, overriding.Overrides));
         var list = await Resources.GetAllAsync();
         Assert.Equal([false, true], list.Where(r => r.Id == cutter || r.Id == engraver).OrderBy(r => r.Id).Select(r => r.Overridden(ResourceOverrides.Price)));
+    }
+
+    [Fact]
+    public async Task Cancellation_deadline_of_the_group_applies_to_an_inheriting_resource()
+    {
+        await InitAsync();
+        var group = await GroupAsync(g => g.Defaults.CancellationDeadlineMinutes = 2880);
+        var cutter = await InheritingAsync("Laser cutter", group);
+        var wednesday = Monday.AddDays(2);
+        var id = await BookAsync(Jdoe, At(wednesday, "13:00"), At(wednesday, "14:00"), cutter);
+        F.Time.SetLocal(At(Monday, "14:00"));
+
+        var late = await Bookings.CancelAsync(P(Jdoe), id);
+
+        Assert.Equal([new BookingProblem(BookingProblemCode.CancellationDeadlinePassed, From: At(Monday, "13:00"))], late.Problems);
+    }
+
+    [Fact]
+    public async Task Option_values_are_checked_against_the_slot_length_of_the_group()
+    {
+        await InitAsync();
+        var options = Scope.ServiceProvider.GetRequiredService<ResourceOptionService>();
+        var bookingType = await CreateOptionAsync("Booking type", new ResourceOptionValue { Name = "Lending", SlotMinutes = 120 });
+        var group = await GroupAsync(g => g.Defaults.SlotMinutes = 60);
+        await InheritingAsync("Sewing machine", group, r => r.Options.Add(new ResourceOptionAssignment { OptionId = bookingType.Id }));
+
+        bookingType.Values[0].SlotMinutes = 90;
+        var result = await options.SaveAsync(Admin, bookingType);
+
+        Assert.Equal((ResourceIssueCodes.OptionSlotNotMultiple, "Sewing machine"), (result.Errors.Single().Code, result.Errors.Single().Args[0]));
+    }
+
+    [Fact]
+    public async Task Turning_an_override_off_drops_the_own_value()
+    {
+        await InitAsync();
+        var group = await GroupAsync(g => g.Defaults.Price = 5m);
+        var cutter = await InheritingAsync("Laser cutter", group, r => r.Price = 6m);
+        var resource = (await Resources.GetAsync(cutter))!;
+
+        resource.Overrides &= ~ResourceOverrides.Price;
+        Assert.True((await Resources.SaveAsync(Admin, resource)).Succeeded);
+
+        var saved = (await Resources.GetAsync(cutter))!;
+        Assert.Equal((5m, ResourceOverrides.None, 0m), (saved.Price, saved.Overrides, saved.Own.Price));
+    }
+
+    [Fact]
+    public void Setting_from_a_group_that_is_not_loaded_throws()
+    {
+        var resource = new Resource { Name = "Laser cutter", GroupId = 3 };
+
+        Assert.Throws<InvalidOperationException>(() => resource.SlotMinutes);
+        Assert.Equal(30, new Resource { Name = "New", Own = { SlotMinutes = 30 } }.SlotMinutes);
+        Assert.Equal(45, new Resource { GroupId = 3, Overrides = ResourceOverrides.Unmigrated, Own = { SlotMinutes = 45 } }.SlotMinutes);
     }
 
     [Fact]

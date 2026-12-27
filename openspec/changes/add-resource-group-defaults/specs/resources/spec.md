@@ -120,12 +120,7 @@ A resource SHALL have a buffer before and a buffer after each booking in minutes
 ## ADDED Requirements
 
 ### Requirement: Settings from the group
-A resource SHALL use each group default (see resource-groups, "Group booking defaults") unless it overrides it. Overrides SHALL exist for: price with unit, slot length, minimum duration, end rule, cancellation deadline, buffers (before and after together), booking access, opening hours (default and role schedules together). An override SHALL replace the group's value; nothing SHALL be merged. Changing a group default SHALL apply to every resource of the group without that override.
-
-#### Scenario: Group change applies
-- **GIVEN** "Prusa MK4" and "Bambu X1" in group "3D printing" with default schedule "Lab"; "Bambu X1" overrides the opening hours with "Workshop"
-- **WHEN** the default schedule of "3D printing" is changed to "Building"
-- **THEN** the default schedule of "Prusa MK4" is "Building" and that of "Bambu X1" is "Workshop"
+A resource SHALL use each group default (see resource-groups, "Group booking defaults") unless it overrides it. Overrides SHALL exist for: price with unit, slot length, minimum duration, end rule, cancellation deadline, buffers (before and after together), booking access, opening hours (default and role schedules together). An override SHALL replace the group's value; nothing SHALL be merged.
 
 #### Scenario: Access from the group
 - **GIVEN** group "Laser cutting" is restricted to role "Laser" and "Laser cutter" in that group does not override the access
@@ -141,3 +136,26 @@ A resource SHALL use each group default (see resource-groups, "Group booking def
 - **GIVEN** group "3D printing" with default schedule "Lab" and role schedule "Staff" → "Building"; "Prusa MK4" overrides the opening hours with default schedule "Workshop" and no role schedule
 - **WHEN** the applicable schedules of "Prusa MK4" for a holder of "Staff" are determined
 - **THEN** it is only "Workshop"
+
+### Requirement: Group changes apply
+Changing a group default SHALL apply to every resource of the group without that override. Turning an override off SHALL drop the resource's own value, so later changes of the group apply to it.
+
+#### Scenario: Group change applies
+- **GIVEN** "Prusa MK4" and "Bambu X1" in group "3D printing" with default schedule "Lab"; "Bambu X1" overrides the opening hours with "Workshop"
+- **WHEN** the default schedule of "3D printing" is changed to "Building"
+- **THEN** the default schedule of "Prusa MK4" is "Building" and that of "Bambu X1" is "Workshop"
+
+#### Scenario: Deadline change applies
+- **GIVEN** "Laser cutter" in group "Laser cutting" with cancellation deadline 1440 minutes
+- **WHEN** the cancellation deadline of "Laser cutting" is changed to 2880 minutes
+- **THEN** the resource has the cancellation deadline 2880 minutes
+
+#### Scenario: Slot length change applies
+- **GIVEN** "Prusa MK4" in group "3D printing" with slot length 30 minutes
+- **WHEN** the slot length of "3D printing" is changed to 60 minutes
+- **THEN** the resource has the slot length 60 minutes
+
+#### Scenario: Override turned off
+- **GIVEN** "Laser cutter" overrides the price with 6.00 per hour in group "Laser cutting" with price 5.00 per hour
+- **WHEN** the price override of "Laser cutter" is turned off and the price of "Laser cutting" is changed to 7.00 per hour
+- **THEN** the resource "Laser cutter" has the price 7.00 per hour

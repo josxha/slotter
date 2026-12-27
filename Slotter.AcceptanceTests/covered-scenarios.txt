@@ -889,6 +889,7 @@ resource-groups: Invalid slot length in a group
 resource-groups: Group restricted without role
 resource-groups: Group without schedule
 resource-groups: Same role twice in a group
+resource-groups: Default that breaks a resource
 resource-management-ui: Add a field to a resource
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
@@ -1021,6 +1022,9 @@ resources: Group change applies
 resources: Access from the group
 resources: Override the access
 resources: Override the opening hours
+resources: Deadline change applies
+resources: Slot length change applies
+resources: Override turned off
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal

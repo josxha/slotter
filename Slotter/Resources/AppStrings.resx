@@ -5717,4 +5717,12 @@ the organizers removed you from the waiting list for this event.
   <data name="Res_Err_GroupBreaksResources" xml:space="preserve">
     <value>These resources would get invalid settings: {0}. Change their overrides first.</value>
   </data>
+  <data name="Upgrade_OtherGroup" xml:space="preserve">
+    <value>Other</value>
+    <comment>Group the update creates for resources without group.</comment>
+  </data>
+  <data name="Upgrade_DefaultSchedule" xml:space="preserve">
+    <value>Default</value>
+    <comment>Opening hours the update creates when none exist.</comment>
+  </data>
 </root>

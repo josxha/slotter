@@ -140,6 +140,9 @@ public sealed class ResourceService(
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers. The group is read inside it, so
+        // validation sees the group as it is saved and a concurrent group save sees this resource.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         input.Group = input.GroupId is { } groupId ? await db.ResourceGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == groupId, ct) : null;
         if (input.GroupId is not null && input.Group is null)
         {
@@ -154,8 +157,6 @@ public sealed class ResourceService(
             return new ResourceResult(issues);
         }
 
-        // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers.
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);

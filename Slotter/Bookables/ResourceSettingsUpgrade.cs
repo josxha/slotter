@@ -1,6 +1,9 @@
+using System.Globalization;
+using System.Resources;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Data;
 using Slotter.OpeningHours;
+using Slotter.Resources;
 
 namespace Slotter.Bookables;
 
@@ -8,20 +11,30 @@ namespace Slotter.Bookables;
 /// Turns resources stored before groups held booking defaults (<see cref="ResourceOverrides.Unmigrated"/>, from the migration or an
 /// older backup) into group defaults and overrides without changing what applies to them:
 /// <list type="number">
-/// <item>Resources without group go into a new group "Other".</item>
+/// <item>Resources without group go into a new group "Other" (in the content language).</item>
 /// <item>A group without default schedule takes, per setting, the value most of these resources use (ties: first resource by name).
 /// Opening hours compare default and role schedules together, access compares "all" or the role set.</item>
 /// <item>Each resource overrides the settings in which it differs from its group.</item>
-/// <item>A group still without default schedule takes the first schedule by name; without any schedule, a new schedule "Default".</item>
+/// <item>A group still without default schedule takes the first schedule by name; without any schedule, a new schedule "Default" (in the content language).</item>
 /// </list>
 /// </summary>
 public static class ResourceSettingsUpgrade
 {
-    public const string OtherGroupName = "Other";
-    public const string DefaultScheduleName = "Default";
+    private static readonly ResourceManager Strings = new(typeof(AppStrings).FullName!, typeof(AppStrings).Assembly);
 
-    /// <summary>Runs the upgrade if any resource or group needs it; returns whether something changed.</summary>
-    public static async Task<bool> RunAsync(ApplicationDbContext db, CancellationToken ct = default)
+    /// <summary>Name of the group for resources without group, in <paramref name="contentLanguage"/>.</summary>
+    public static string OtherGroupName(string contentLanguage) => Text("Upgrade_OtherGroup", contentLanguage);
+
+    /// <summary>Name of the schedule created when none exists, in <paramref name="contentLanguage"/>.</summary>
+    public static string DefaultScheduleName(string contentLanguage) => Text("Upgrade_DefaultSchedule", contentLanguage);
+
+    private static string Text(string key, string culture) => Strings.GetString(key, CultureInfo.GetCultureInfo(culture))!;
+
+    /// <summary>
+    /// Runs the upgrade if any resource or group needs it; returns whether something changed. Names it creates are in
+    /// <paramref name="contentLanguage"/> (<c>App:ContentLanguage</c>).
+    /// </summary>
+    public static async Task<bool> RunAsync(ApplicationDbContext db, string contentLanguage, CancellationToken ct = default)
     {
         var legacy = await db.Resources.IgnoreAutoIncludes()
             .Include(r => r.OwnAccessRoles).Include(r => r.OwnRoleSchedules)
@@ -37,7 +50,7 @@ public static class ResourceSettingsUpgrade
         legacy = legacy.OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
         if (legacy.Any(r => r.GroupId is null))
         {
-            var other = new ResourceGroup { Name = UniqueName(groups), Description = null };
+            var other = new ResourceGroup { Name = UniqueName(groups, OtherGroupName(contentLanguage)), Description = null };
             other.NormalizedName = Resource.Normalize(other.Name);
             db.ResourceGroups.Add(other);
             groups.Add(other);
@@ -59,9 +72,14 @@ public static class ResourceSettingsUpgrade
             {
                 SetDefaults(group, members);
             }
+            else
+            {
+                // A restored group of an older backup without resources of that backup.
+                group.Defaults = new BookingSettings { BookableByAll = true };
+            }
         }
 
-        var fallback = groups.Any(g => g.DefaultScheduleId is null) ? await FallbackScheduleAsync(db, ct) : null;
+        var fallback = groups.Any(g => g.DefaultScheduleId is null) ? await FallbackScheduleAsync(db, DefaultScheduleName(contentLanguage), ct) : null;
         foreach (var group in groups.Where(g => g.DefaultScheduleId is null))
         {
             group.DefaultSchedule = fallback;
@@ -77,19 +95,19 @@ public static class ResourceSettingsUpgrade
         return true;
     }
 
-    private static string UniqueName(List<ResourceGroup> groups)
+    private static string UniqueName(List<ResourceGroup> groups, string baseName)
     {
         var used = groups.Select(g => g.NormalizedName).ToHashSet();
-        var name = OtherGroupName;
+        var name = baseName;
         for (var i = 2; used.Contains(Resource.Normalize(name)); i++)
         {
-            name = $"{OtherGroupName} ({i})";
+            name = $"{baseName} ({i})";
         }
 
         return name;
     }
 
-    private static async Task<OpeningHoursSchedule> FallbackScheduleAsync(ApplicationDbContext db, CancellationToken ct)
+    private static async Task<OpeningHoursSchedule> FallbackScheduleAsync(ApplicationDbContext db, string name, CancellationToken ct)
     {
         var schedules = await db.OpeningHoursSchedules.ToListAsync(ct);
         if (schedules.OrderBy(s => s.Name, StringComparer.Ordinal).FirstOrDefault() is { } first)
@@ -97,7 +115,7 @@ public static class ResourceSettingsUpgrade
             return first;
         }
 
-        var schedule = new OpeningHoursSchedule { Name = DefaultScheduleName, NormalizedName = Resource.Normalize(DefaultScheduleName) };
+        var schedule = new OpeningHoursSchedule { Name = name, NormalizedName = Resource.Normalize(name) };
         db.OpeningHoursSchedules.Add(schedule);
         return schedule;
     }

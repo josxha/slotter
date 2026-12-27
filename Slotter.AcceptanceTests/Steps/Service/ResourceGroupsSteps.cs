@@ -112,6 +112,29 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
         catalog.ExpectRejected(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes);
     }
 
+    [Given(@"^""([^""]+)"" in group ""([^""]+)"" with slot length (\d+) minutes overrides the minimum duration with (\d+) minutes$")]
+    public async Task OverridesMinimum(string resource, string group, int slot, int minimum)
+    {
+        var id = await driver.GroupAsync(group);
+        await ChangeAsync(id, g => g.Defaults.SlotMinutes = slot);
+        Assert.True(catalog.Result!.Succeeded);
+        await driver.CreateResourceInGroupAsync(resource, id, r => r.MinDurationMinutes = minimum);
+    }
+
+    [When(@"^the slot length of ""([^""]+)"" is changed to (\d+) minutes$")]
+    public async Task SlotChanged(string group, int minutes) => await ChangeAsync(await driver.GroupAsync(group), g => g.Defaults.SlotMinutes = minutes);
+
+    [Then(@"^the save is rejected with the message that ""([^""]+)"" no longer fits$")]
+    public void NoLongerFits(string resource) => catalog.ExpectRejected(ResourceIssueCodes.GroupBreaksResources, arg: resource);
+
+    private async Task ChangeAsync(int id, Action<ResourceGroup> change)
+    {
+        var group = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!;
+        change(group);
+        var actor = await catalog.ActorAsync();
+        catalog.Result = await driver.WithAsync<ResourceGroupService, ResourceResult>(s => s.SaveAsync(actor, group));
+    }
+
     [When(@"^a group restricted to roles is saved without a role$")]
     public Task RestrictedWithoutRole() => SaveGroupAsync(g => g.Defaults.BookableByAll = false);
 

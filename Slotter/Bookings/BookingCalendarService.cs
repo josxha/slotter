@@ -153,10 +153,7 @@ public sealed class BookingCalendarService(
         var mayManageBlocks = party.IsAdministrator || await permissions.HasPermissionAsync(userId, Permissions.ManageBlockedTimes, ct);
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = await filter.Apply(db.Resources.AsNoTracking()
-                )
-            .AsSplitQuery()
-            .ToListAsync(ct);
+        var list = await filter.Apply(db.Resources.AsNoTracking()).ToListAsync(ct);
         list = list
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group?.LocalName(), StringComparer.CurrentCultureIgnoreCase)

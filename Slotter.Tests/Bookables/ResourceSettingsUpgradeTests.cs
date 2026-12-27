@@ -67,12 +67,12 @@ public sealed class ResourceSettingsUpgradeTests : IDisposable
 
         await using (var db = await DbAsync())
         {
-            Assert.True(await ResourceSettingsUpgrade.RunAsync(db));
+            Assert.True(await ResourceSettingsUpgrade.RunAsync(db, "en"));
         }
 
         var resources = await ResourcesAsync();
         var group = resources[0].Group!;
-        Assert.Equal(ResourceSettingsUpgrade.OtherGroupName, group.Name);
+        Assert.Equal("Other", group.Name);
         Assert.All(resources, r => Assert.Equal(group.Id, r.GroupId));
         Assert.Equal((5m, true, (int?)lab), (group.Defaults.Price, group.Defaults.BookableByAll, group.DefaultScheduleId));
         Assert.Equal([ResourceOverrides.None, ResourceOverrides.Price | ResourceOverrides.Access | ResourceOverrides.OpeningHours, ResourceOverrides.None],
@@ -87,7 +87,7 @@ public sealed class ResourceSettingsUpgradeTests : IDisposable
 
         await using (var db = await DbAsync())
         {
-            Assert.False(await ResourceSettingsUpgrade.RunAsync(db));
+            Assert.False(await ResourceSettingsUpgrade.RunAsync(db, "en"));
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class ResourceSettingsUpgradeTests : IDisposable
 
         await using (var db = await DbAsync())
         {
-            Assert.True(await ResourceSettingsUpgrade.RunAsync(db));
+            Assert.True(await ResourceSettingsUpgrade.RunAsync(db, "en"));
         }
 
         await using (var db = await DbAsync())
@@ -139,13 +139,20 @@ public sealed class ResourceSettingsUpgradeTests : IDisposable
 
         await using (var db = await DbAsync())
         {
-            Assert.True(await ResourceSettingsUpgrade.RunAsync(db));
+            Assert.True(await ResourceSettingsUpgrade.RunAsync(db, "en"));
         }
 
         await using (var db = await DbAsync())
         {
             var group = await db.ResourceGroups.AsNoTracking().Include(g => g.DefaultSchedule).SingleAsync();
-            Assert.Equal(ResourceSettingsUpgrade.DefaultScheduleName, group.DefaultSchedule!.Name);
+            Assert.Equal(ResourceSettingsUpgrade.DefaultScheduleName("en"), group.DefaultSchedule!.Name);
         }
+    }
+
+    [Fact]
+    public void Created_names_are_in_the_content_language()
+    {
+        Assert.Equal(("Sonstige", "Standard"), (ResourceSettingsUpgrade.OtherGroupName("de"), ResourceSettingsUpgrade.DefaultScheduleName("de")));
+        Assert.Equal(("Other", "Default"), (ResourceSettingsUpgrade.OtherGroupName("en"), ResourceSettingsUpgrade.DefaultScheduleName("en")));
     }
 }
