@@ -49,7 +49,7 @@ Staff with "Book for others" can change their own bookings and, with "View booki
 
 ## Payment status
 
-Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid, e.g. after payment at the desk. The status shows in the lists and the history.
+Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid, e.g. after payment at the desk. The status shows in the lists and the history. Bookings charged to a [budget](budgets.md) count as paid via the budget.
 
 ## Emails
 

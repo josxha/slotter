@@ -710,6 +710,7 @@ events: Ended event
 events: Event cancelled
 events: Event moved
 events: Event renamed
+events: Event saved with a budget
 events: Log a cancellation
 events: Log a new responsible user
 events: Machine out of order
@@ -720,6 +721,7 @@ events: New booking before confirming
 events: Odd times
 events: Own event
 events: Printer blocked during a workshop
+events: Budget changed
 events: Question added
 events: Resource deleted
 events: Resource deleted (2)
@@ -894,6 +896,41 @@ opening-hours: Weekday without windows is closed
 opening-hours: Window split by parent
 opening-hours: Window until midnight
 opening-hours: Delete schedule used by a group rejected
+budgets-ui: Edit without manage permission
+budgets-ui: German budget page
+budgets: Amount changed
+budgets: Booking runs past the last day
+budgets: Budget exceeded
+budgets: Budget without purpose
+budgets: Cancelled booking releases its charge
+budgets: Charged booking is paid
+budgets: Charged booking moved after the period
+budgets: Create a budget
+budgets: Creator cannot change
+budgets: Delete a budget with charges
+budgets: Event bookings charged
+budgets: Event without budget
+budgets: Income of an event
+budgets: Longer booking within the budget
+budgets: Manager raises the amount
+budgets: Member books within the period
+budgets: Member removed
+budgets: Member sees own charges only
+budgets: Negative amount
+budgets: Not a member
+budgets: Optional purpose left empty
+budgets: Outside the period
+budgets: Overdraft without permission
+budgets: Overdrawn budget
+budgets: Owner deleted
+budgets: Period ends before it starts
+budgets: Permissions offered
+budgets: Promoted from the waiting list
+budgets: Purpose missing
+budgets: Reserved by a waiting-list entry
+budgets: Responsible user without access to the budget
+budgets: Stranger
+budgets: Waiting in vain
 resource-groups: Assign a group
 resource-groups: Create a group
 resource-groups: Delete unused group

@@ -73,10 +73,22 @@ public static class Permissions
     /// <summary>View usage statistics of all resources and export the counted bookings. Guards <c>/statistics</c>; checked by the statistics service.</summary>
     public const string ViewStatistics = "ViewStatistics";
 
+    /// <summary>Create budgets; the creator cannot change them afterwards. Guards <c>/budgets/new</c> (with <see cref="ManageBudgets"/>); checked by the budget service.</summary>
+    public const string CreateBudgets = "CreateBudgets";
+
+    /// <summary>See, change and delete all budgets. Guards <c>/budgets/{id}/edit</c>; checked by the budget service.</summary>
+    public const string ManageBudgets = "ManageBudgets";
+
+    /// <summary>Set "may be overdrawn" on a budget. Guards no page; checked by the budget service.</summary>
+    public const string AllowBudgetOverdrafts = "AllowBudgetOverdrafts";
+
+    /// <summary>Policy (not a permission) for <c>/budgets/new</c>: <see cref="CreateBudgets"/> or <see cref="ManageBudgets"/>.</summary>
+    public const string CreateOrManageBudgets = "CreateOrManageBudgets";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -90,6 +102,7 @@ public static class Permissions
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
+        ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
@@ -104,6 +117,8 @@ public static class Permissions
 
         builder.AddPolicy(ManageOrRestoreBackups,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
+        builder.AddPolicy(CreateOrManageBudgets,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(CreateBudgets, ManageBudgets)));
         builder.AddPolicy(ManageRolesOrMembers,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageRoles, ManageRoleMembers)));
         return builder;

@@ -38,9 +38,16 @@ public sealed class EventFormModel
 
     public List<FieldModel> Questions { get; set; } = [];
 
-    public static EventFormModel From(EventSummary ev) =>
-        From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
+    /// <summary>Budget of the event; templates have none.</summary>
+    public int? BudgetId { get; set; }
+
+    public static EventFormModel From(EventSummary ev)
+    {
+        var model = From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
+        model.BudgetId = ev.BudgetId;
+        return model;
+    }
 
     /// <summary>
     /// The values of a new event, e.g. from <see cref="EventTemplateSummary.NewEvent"/>; <paramref name="responsible"/> is the person of

@@ -48,6 +48,9 @@ public class Event : ITranslatable
     /// <summary>Fee per participant in <c>App:Currency</c>; null = free. Charged by registration, not by this feature.</summary>
     public decimal? Fee { get; set; }
 
+    /// <summary>Budget the event's bookings are charged to and its paid fees flow into (spec budgets, "Events on a budget").</summary>
+    public int? BudgetId { get; set; }
+
     /// <summary>Null after that account was deleted.</summary>
     public string? ResponsibleUserId { get; set; }
 
@@ -195,6 +198,15 @@ public class EventRegistration
 
     /// <summary>Answers with the question labels at registration time, in question order; stored as JSON.</summary>
     public List<EventAnswer> Answers { get; set; } = [];
+
+    /// <summary>
+    /// The budget the fee is charged to (registered) or reserved on (waiting); null if the user pays themselves.
+    /// See <see cref="Budgets.BudgetRules"/>.
+    /// </summary>
+    public int? BudgetId { get; set; }
+
+    /// <summary>Purpose of the charge; set with <see cref="BudgetId"/>.</summary>
+    public string? BudgetPurpose { get; set; }
 }
 
 /// <summary>An answer: <see cref="Value"/> is the text, <c>true</c>/<c>false</c> or the choice.</summary>

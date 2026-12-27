@@ -24,6 +24,7 @@ public static class BookingProblemText
                 ? bufferFrom.ToString(problem.From is { } first && first.Date == bufferFrom.Date ? "t" : "g", culture)
                 : "",
             ["Reason"] = problem.Reason ?? "",
+            ["Amount"] = problem.Amount?.ToString("N2", culture) ?? "",
             ["Issue"] = problem.Issue is { } issue ? localizer[$"Booking_Violation_{issue.Violation}", issue.Subject ?? ""] : "",
         };
         var name = problem is { Code: BookingProblemCode.BufferConflict, BufferFrom: not null } ? "BufferConflictBefore" : problem.Code.ToString();

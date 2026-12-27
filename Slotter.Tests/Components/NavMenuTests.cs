@@ -56,4 +56,12 @@ public sealed class NavMenuTests : IAsyncLifetime
         Assert.Equal(["resources", "resource-groups", "resource-options", "booking-fields", "opening-hours", "statistics"],
             Assert.Single(categories, c => c.Key == "Resources").Value);
     }
+
+    [Fact]
+    public async Task Budgets_entry_for_permission_holders() =>
+        Assert.Equal(["budgets"], (await MenuAsync(Permissions.CreateBudgets)).Categories["Budgets"]);
+
+    [Fact]
+    public async Task No_budgets_entry_without_permission_or_budget() =>
+        Assert.DoesNotContain("Budgets", (await MenuAsync()).Categories.Keys);
 }

@@ -6,6 +6,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Email;
 using Slotter.Events;
+using Slotter.Budgets;
 using Slotter.History;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -796,6 +797,61 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         await IntroductionAsync();
         await SaveAsync("admin", _event, await CurrentInputAsync(_event!.Value));
         ExpectSaved();
+    }
+
+    // --- Budgets ---
+
+    private int? _budget;
+
+    [Given(@"^""(\w+)"" is a member of ""([^""]+)""$")]
+    public async Task BudgetMember(string userName, string budget)
+    {
+        var admin = await driver.AdministratorAsync();
+        var input = new BudgetInput(budget, null, await driver.AdminIdAsync(), [await UserAsync(userName)], 500m, DateOnly.FromDateTime(driver.Day(0, 0)),
+            DateOnly.FromDateTime(driver.Day(365, 0)), false);
+        var result = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(admin, input));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _budget = result.Id;
+    }
+
+    [When(@"^an event with responsible ""(\w+)"" is saved on ""([^""]+)""$")]
+    public async Task SavedOnBudget(string responsible, string budget)
+    {
+        var input = await InputAsync(service.At("13:00", 1), service.At("14:00", 1), responsible);
+        await SaveAsync("admin", null, input with { BudgetId = _budget });
+        ExpectSaved();
+    }
+
+    [Then(@"^the event is on ""([^""]+)""$")]
+    public async Task EventOnBudget(string budget)
+    {
+        var ev = (await GetAsync(_event!.Value))!;
+        Assert.Equal((_budget, budget), (ev.BudgetId, ev.BudgetName));
+    }
+
+    [Given(@"^the event is on ""([^""]+)""$")]
+    public async Task EventIsOnBudget(string budget)
+    {
+        await BudgetMember("assistant", budget);
+        await SavedOnBudget("assistant", budget);
+    }
+
+    [When(@"^""(\w+)"" removes the budget$")]
+    public async Task RemovesBudget(string actor)
+    {
+        await SaveAsync(actor, _event, await CurrentInputAsync(_event!.Value));
+        ExpectSaved();
+    }
+
+    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field budget, old value ""([^""]+)"" and no new value$")]
+    public async Task BudgetHistory(string actor, string budget)
+    {
+        var entry = (await HistoryAsync()).First();
+        Assert.Equal((EventChangeKind.Changed, actor), (entry.Kind, entry.Actor!.UserName));
+        var field = Assert.Single(entry.Fields);
+        Assert.Equal(EventHistory.Budget, field.Field);
+        Assert.Equal([budget], field.Before);
+        Assert.Empty(field.After);
     }
 
     [Then(@"^no history entry is added$")]

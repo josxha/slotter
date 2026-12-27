@@ -20,7 +20,7 @@ The system SHALL define the permissions "Manage backups" (list, create, download
 - **THEN** the restore is rejected and no data is changed
 
 ### Requirement: Backup sections
-A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), bookings (with history, field answers and payments), blocks, events (with registrations, questions, history and event templates), announcements, email templates (customized templates only), event log. Every kind of stored data SHALL belong to a section.
+A backup SHALL hold one or more of these sections: resources (with groups, options, opening hours and booking fields), roles (with permissions), users (with attributes, role memberships and external sign-in links), budgets, bookings (with history, field answers and payments), blocks, events (with registrations, questions, history and event templates), announcements, email templates (customized templates only), event log. Every kind of stored data SHALL belong to a section.
 
 #### Scenario: Selected sections only
 - **WHEN** a backup of the sections resources and roles is created
@@ -36,12 +36,17 @@ A backup SHALL hold one or more of these sections: resources (with groups, optio
 - **WHEN** a backup of the section events is restored on another system
 - **THEN** the template "Laser cutter introduction" exists there with the same values
 
+#### Scenario: Budgets section
+- **GIVEN** the budget "Drone prototype" with members and history
+- **WHEN** a backup of the section budgets is restored on another system
+- **THEN** "Drone prototype" exists there with the same members and history
+
 ### Requirement: Section dependencies
-Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; bookings need users and resources; blocks need resources; events need users and resources; announcements need roles. This SHALL apply when creating and when restoring.
+Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; budgets need users; bookings need users, resources and budgets; blocks need resources; events need users, resources and budgets; announcements need roles. This SHALL apply when creating and when restoring.
 
 #### Scenario: Bookings pull in users and resources
 - **WHEN** a backup of the section bookings is created
-- **THEN** the backup contains the sections bookings, users, resources and roles
+- **THEN** the backup contains the sections bookings, users, resources, budgets and roles
 
 ### Requirement: Event log optional
 The event log section SHALL NOT be selected by default. When restored, event log entries SHALL only be added if missing; existing entries SHALL NOT be changed or deleted, and entries older than `EventLog:RetentionDays` SHALL be skipped.

@@ -91,12 +91,17 @@ A registration SHALL store the event, the user, the time, the answers with the q
 - **THEN** the registration of "jdoe" still shows 20.00
 
 ### Requirement: Registering again
-Registering again after a cancellation SHALL replace answers, fee, language, reminder flag and the paid and completed marks of the earlier registration. The event log SHALL keep the earlier registration and cancellation.
+Registering again after a cancellation SHALL replace answers, fee, language, reminder flag, budget and purpose and the paid and completed marks of the earlier registration. The event log SHALL keep the earlier registration and cancellation.
 
 #### Scenario: Paid, cancelled and registered again
 - **GIVEN** "jdoe" was marked as paid and then cancelled the registration
 - **WHEN** "jdoe" registers again
 - **THEN** the registration of "jdoe" is not marked as paid
+
+#### Scenario: Registered again without a budget
+- **GIVEN** "jdoe" registered with fee 20.00 charged to "Drone prototype" and then cancelled
+- **WHEN** "jdoe" registers again without choosing a budget
+- **THEN** the registration of "jdoe" is not paid and "Drone prototype" no longer counts the 20.00
 
 ### Requirement: Cancel own registration
 A participant SHALL cancel their registration before the start of the event. The place SHALL become free. The participant SHALL be able to register again while the conditions of "Who may register" hold.
@@ -152,12 +157,17 @@ After the start of an event a user with "Manage events" SHALL mark registered pa
 - **THEN** the change is rejected with "event has not started"
 
 ### Requirement: Payment mark
-For registrations with a fee above 0, a user with "Manage events" SHALL mark the fee as paid or not paid, with time and acting user. The system SHALL NOT collect payments.
+For registrations with a fee above 0, a user with "Manage events" SHALL mark the fee as paid or not paid, with time and acting user, unless it is charged to a budget; a charged registration SHALL be "paid via <budget>" (see budgets). The system SHALL NOT collect payments.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" registered for a workshop with fee 20.00
 - **WHEN** "assistant" marks the fee as paid
 - **THEN** the participant list shows "jdoe" as paid
+
+#### Scenario: Charged registration
+- **GIVEN** "jdoe" registered for a workshop with fee 20.00 charged to "Drone prototype"
+- **WHEN** "assistant" tries to mark the fee as paid
+- **THEN** the change is rejected and the participant list shows "paid via Drone prototype"
 
 ### Requirement: Viewing an event
 A signed-in user SHALL view an event if they hold "Manage events", are responsible for it, are or were registered or on its waiting list, or may register for it apart from places and start. Everyone who may view the event SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".

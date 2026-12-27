@@ -29,6 +29,12 @@ public enum RegistrationProblemCode
     PlacesLeft,
     AlreadyWaiting,
     NotWaiting,
+
+    /// <summary>The chosen budget cannot take the fee; <see cref="RegistrationProblem.Detail"/> says why.</summary>
+    Budget,
+
+    /// <summary>The payment status of a charged registration follows its budget.</summary>
+    ChargedToBudget,
 }
 
 /// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>

@@ -18,11 +18,12 @@
     <MudTextField T="string" Value="search" ValueChanged="SearchChanged" Label="@L["AllBookings_Search"]" Immediate="true" DebounceInterval="300"
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="min-width: 220px"/>
     <div style="width: 200px">
-        <MudSelect T="PaymentStatus?" Value="payment" ValueChanged="PaymentChanged" Label="@L["Booking_Payment"]"
-                   data-testid="payment-filter" ToStringFunc="@(s => s is { } status ? L[$"Booking_Payment_{status}"] : L["AllBookings_PaymentAll"])">
-            <MudSelectItem T="PaymentStatus?" Value="null">@L["AllBookings_PaymentAll"]</MudSelectItem>
-            <MudSelectItem T="PaymentStatus?" Value="PaymentStatus.Paid">@L["Booking_Payment_Paid"]</MudSelectItem>
-            <MudSelectItem T="PaymentStatus?" Value="PaymentStatus.NotPaid">@L["Booking_Payment_NotPaid"]</MudSelectItem>
+        <MudSelect T="string" Value="payment" ValueChanged="PaymentChanged" Label="@L["Booking_Payment"]"
+                   data-testid="payment-filter" ToStringFunc="PaymentFilterText">
+            <MudSelectItem T="string" Value="@All">@L["AllBookings_PaymentAll"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@nameof(PaymentStatus.Paid)">@L["Booking_Payment_Paid"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@nameof(PaymentStatus.NotPaid)">@L["Booking_Payment_NotPaid"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@ViaBudget">@L["AllBookings_PaymentViaBudget"]</MudSelectItem>
         </MudSelect>
     </div>
     <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
@@ -60,7 +61,7 @@
         </MudTd>
         <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
-        <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? L[$"Booking_Payment_{status}"] : "")</MudTd>
+        <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? PaymentText.Status(status, context.PaidVia, L) : "")</MudTd>
         <MudTd>
             @if (context.Cancelled)
             {
@@ -88,7 +89,18 @@
     private int? resourceId;
     private string? search;
     private bool showCancelled;
-    private PaymentStatus? payment;
+    private const string All = "";
+    private const string ViaBudget = "budget";
+    private string payment = All;
+
+    private string PaymentFilterText(string? value) => value switch
+    {
+        ViaBudget => L["AllBookings_PaymentViaBudget"],
+        nameof(PaymentStatus.Paid) or nameof(PaymentStatus.NotPaid) => L[$"Booking_Payment_{value}"],
+        _ => L["AllBookings_PaymentAll"],
+    };
+
+    private PaymentStatus? PaymentStatusFilter => Enum.TryParse<PaymentStatus>(payment, out var status) ? status : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -98,7 +110,7 @@
 
     private async Task<TableData<BookingSummary>> LoadAsync(TableState state, CancellationToken ct)
     {
-        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, payment),
+        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, PaymentStatusFilter, payment == ViaBudget),
             state.Page * PageSize, PageSize, ct);
         return new TableData<BookingSummary> { Items = page?.Items ?? [], TotalItems = page?.Total ?? 0 };
     }
@@ -113,7 +125,7 @@
 
     private Task CancelledChanged(bool value) => ReloadAsync(() => showCancelled = value);
 
-    private Task PaymentChanged(PaymentStatus? value) => ReloadAsync(() => payment = value);
+    private Task PaymentChanged(string? value) => ReloadAsync(() => payment = value ?? All);
 
     private async Task ReloadAsync(Action set)
     {

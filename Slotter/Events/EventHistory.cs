@@ -8,7 +8,7 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Field values of an event as culture-independent lines for the history (see <see cref="FieldHistory"/>). Interval: two lines;
-/// places and fee: one line or none if not set; responsible: the user id (so account deletion leaves no name); resources: <see cref="ResourceLine"/> per resource,
+/// places, fee and budget: one line or none if not set; responsible: the user id (so account deletion leaves no name); resources: <see cref="ResourceLine"/> per resource,
 /// sorted by name; description and reason: one entry per line.
 /// </summary>
 public static class EventHistory
@@ -18,6 +18,7 @@ public static class EventHistory
     public const string Places = EventFields.Places;
     public const string Fee = EventFields.Fee;
     public const string Responsible = EventFields.Responsible;
+    public const string Budget = EventFields.Budget;
     public const string Resources = EventFields.Resources;
     public const string Description = EventFields.Description;
     public const string Reason = EventFields.Reason;
@@ -27,17 +28,20 @@ public static class EventHistory
 
     /// <summary>Fields compared on change, in display order. <see cref="Reason"/> only appears in cancelled entries.</summary>
     public static readonly IReadOnlyList<string> Fields =
-        [Name, Interval, Places, Fee, Responsible, Resources, Description, Registration, CompletionRole, Questions];
+        [Name, Interval, Places, Fee, Budget, Responsible, Resources, Description, Registration, CompletionRole, Questions];
 
     /// <param name="ev">With resources and their resource, registration roles, completion roles and questions loaded.</param>
     /// <param name="responsibleId">User id of the responsible user; null if none.</param>
     /// <param name="roleNames">Role id → name; unknown ids are shown as id.</param>
-    public static Dictionary<string, List<string>> Snapshot(Event ev, string? responsibleId, IReadOnlyDictionary<string, string>? roleNames = null) => new()
+    /// <param name="budgetName">Name of the event's budget; null if none.</param>
+    public static Dictionary<string, List<string>> Snapshot(Event ev, string? responsibleId, IReadOnlyDictionary<string, string>? roleNames = null,
+        string? budgetName = null) => new()
     {
         [Name] = [ev.Name],
         [Interval] = FieldHistory.Interval(ev.Start, ev.End),
         [Places] = ev.Places is { } places ? [places.ToString(CultureInfo.InvariantCulture)] : [],
         [Fee] = ev.Fee is { } fee ? [fee.ToString("0.00", CultureInfo.InvariantCulture)] : [],
+        [Budget] = budgetName is { } budget ? [budget] : [],
         [Responsible] = responsibleId is { Length: > 0 } ? [responsibleId] : [],
         [Resources] = ResourceLines(ev.Resources),
         [Description] = FieldHistory.Lines(ev.Description),

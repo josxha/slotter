@@ -1,0 +1,250 @@
+@page "/budgets/{Id:int}"
+@attribute [Authorize]
+@inject BudgetService Service
+@inject IOptions<AppOptions> App
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<AppPageTitle Title="@(details?.Budget.Name ?? L["Budget_List_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="budgets" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@(details?.Budget.Name ?? L["Budget_List_Title"])</MudText>
+    </MudStack>
+    @if (details is { Access: BudgetAccess.Manage })
+    {
+        <MudButton Href="@($"budgets/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
+            @L["Budget_Edit"]
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync" data-testid="delete">
+            @L["Res_Delete"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+@if (details is null)
+{
+    @if (loaded)
+    {
+        <MudAlert Severity="Severity.Error">@L["Budget_Problem_NotFound"]</MudAlert>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true"/>
+    }
+}
+else
+{
+    var p = details.Budget;
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            @if (!string.IsNullOrWhiteSpace(p.Description))
+            {
+                <MudText Class="mb-3" Style="white-space: pre-wrap" data-testid="budget-description">@p.Description</MudText>
+            }
+            <MudSimpleTable Dense="true" Elevation="0" data-testid="budget-data">
+                <tbody>
+                <tr><th>@L["Budget_Field_Owner"]</th><td>@(details.Owner?.Display ?? L["Booking_DeletedUser"])</td></tr>
+                <tr><th>@L["Budget_Field_Members"]</th><td>@(details.Members.Count == 0 ? "–" : string.Join(", ", details.Members.Select(m => m.Display)))</td></tr>
+                <tr><th>@L["Budget_Field_Period"]</th><td>@BudgetText.Period(p.FirstDay, p.LastDay)</td></tr>
+                <tr><th>@L["Budget_Field_Amount"]</th><td data-testid="budget">@Money(details.Balance.Amount)</td></tr>
+                <tr><th>@L["Budget_Used"]</th><td data-testid="used">@Money(details.Balance.Used)</td></tr>
+                <tr><th>@L["Budget_Reserved"]</th><td data-testid="reserved">@Money(details.Balance.Reserved)</td></tr>
+                @if (details.Balance.Income != 0)
+                {
+                    <tr><th>@L["Budget_Income"]</th><td data-testid="income">@Money(details.Balance.Income)</td></tr>
+                }
+                <tr><th>@L["Budget_Remaining"]</th><td data-testid="remaining">@Money(details.Balance.Remaining)</td></tr>
+                <tr><th>@L["Budget_Field_PurposeMode"]</th><td data-testid="purpose-mode">@BudgetText.PurposeMode(p.PurposeMode, L)</td></tr>
+                <tr><th>@L["Budget_Field_MayOverdraw"]</th><td data-testid="may-overdraw">@(p.MayOverdraw ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
+                @if (details.Access != BudgetAccess.Member)
+                {
+                    <tr><th>@L["Budget_CreatedBy"]</th><td>@(details.Creator?.Display ?? L["Booking_DeletedUser"]) · @Clock.ToLocal(p.CreatedAt).ToString("g")</td></tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="budget-charges">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Budget_Charges"]</MudText>
+            @if (details.Access == BudgetAccess.Member)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">@L["Budget_Charges_OwnOnly"]</MudText>
+            }
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+                @if (chargeUsers is not null)
+                {
+                    <MudSelect T="string" Value="userFilter" ValueChanged="UserChanged" Label="@L["Budget_Filter_User"]" Clearable="true"
+                               Style="min-width: 220px; max-width: 320px" data-testid="charge-user-filter"
+                               ToStringFunc="@(id => chargeUsers.FirstOrDefault(u => u.Id == id)?.Display ?? "")">
+                        @foreach (var u in chargeUsers)
+                        {
+                            <MudSelectItem T="string" Value="u.Id">@u.Display</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["Budget_Filter_From"]" Editable="true" Clearable="true"
+                               Style="max-width: 180px" data-testid="charge-from"/>
+                <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["Budget_Filter_To"]" Editable="true" Clearable="true"
+                               Style="max-width: 180px" data-testid="charge-to"/>
+            </MudStack>
+            @if (charges is null || charges.Count == 0)
+            {
+                <MudText data-testid="charges-empty">@L["Budget_Charges_None"]</MudText>
+            }
+            else
+            {
+                <MudTable Items="charges" Dense="true" Hover="true" Elevation="0" data-testid="charges">
+                    <HeaderContent>
+                        <MudTh>@L["Budget_Charge_Start"]</MudTh>
+                        <MudTh>@L["Budget_Charge_User"]</MudTh>
+                        <MudTh>@L["Budget_Charge_Item"]</MudTh>
+                        <MudTh>@L["Payment_Purpose"]</MudTh>
+                        <MudTh Style="text-align: right">@L["Budget_Charge_Amount"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["Budget_Charge_Start"]">@context.Start.ToString("g")</MudTd>
+                        <MudTd DataLabel="@L["Budget_Charge_User"]">@(context.EventName is { } eventName ? L["Budget_Charge_Event", eventName] : context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+                        <MudTd DataLabel="@L["Budget_Charge_Item"]">
+                            @if (context.CanOpen)
+                            {
+                                <MudLink Href="@(context.BookingId is { } b && context.EventId is null ? $"bookings/{b}" : $"events/{context.EventId}")">@context.Name</MudLink>
+                            }
+                            else
+                            {
+                                @context.Name
+                            }
+                            @if (context.State != BudgetChargeState.Charged)
+                            {
+                                <MudChip T="string" Size="Size.Small" Class="ml-2" data-testid="charge-state">@L[$"Budget_Charge_{context.State}"]</MudChip>
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="@L["Payment_Purpose"]">@context.Purpose</MudTd>
+                        <MudTd DataLabel="@L["Budget_Charge_Amount"]" Style="text-align: right">@Money(context.Amount)</MudTd>
+                    </RowTemplate>
+                    <FooterContent>
+                        <MudTd colspan="4"><strong>@L["Budget_Charges_Sum"]</strong></MudTd>
+                        <MudTd Style="text-align: right" data-testid="charges-sum">
+                            <strong>@Money(charges.Where(c => c.State == BudgetChargeState.Charged).Sum(c => c.Amount))</strong>
+                        </MudTd>
+                    </FooterContent>
+                </MudTable>
+            }
+        </MudPaper>
+
+        @if (details.Access != BudgetAccess.Member)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="budget-history">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Budget_History"]</MudText>
+                <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
+                    @foreach (var entry in details.History)
+                    {
+                        var expandable = entry.Fields.Count > 0;
+                        <MudExpansionPanel Disabled="!expandable" HideIcon="!expandable" Dense="true">
+                            <TitleContent>
+                                <MudText Typo="Typo.body2">
+                                    <strong>@Clock.ToLocal(entry.At).ToString("g")</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) ·
+                                    @(entry.Kind == BudgetChangeKind.Created ? L["Budget_History_Created"] : L["Budget_History_Changed", string.Join(", ", entry.Fields.Select(f => BudgetText.FieldLabel(f.Field, L)))])
+                                </MudText>
+                            </TitleContent>
+                            <ChildContent>
+                                @foreach (var field in entry.Fields)
+                                {
+                                    <MudText Typo="Typo.subtitle2" Class="mt-2">@BudgetText.FieldLabel(field.Field, L)</MudText>
+                                    <LineDiffView Before="Display(field.Field, field.Before)" After="Display(field.Field, field.After)"/>
+                                }
+                            </ChildContent>
+                        </MudExpansionPanel>
+                    }
+                </MudExpansionPanels>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private BudgetDetails? details;
+    private List<BudgetChargeItem>? charges;
+    private List<BookingPerson>? chargeUsers;
+    private string? userFilter;
+    private DateTime? from;
+    private DateTime? to;
+    private bool loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        details = await Service.GetAsync(user, Id);
+        chargeUsers = details is null ? null : await Service.GetChargeUsersAsync(user, Id);
+        await LoadChargesAsync();
+        loaded = true;
+    }
+
+    private async Task LoadChargesAsync()
+    {
+        if (details is null)
+        {
+            charges = null;
+            return;
+        }
+
+        charges = await Service.GetChargesAsync((await AuthState).User, Id, new BudgetChargeFilter(userFilter,
+            from is { } f ? DateOnly.FromDateTime(f) : null, to is { } t ? DateOnly.FromDateTime(t) : null));
+    }
+
+    private async Task UserChanged(string? value)
+    {
+        userFilter = value;
+        await LoadChargesAsync();
+    }
+
+    private async Task FromChanged(DateTime? value)
+    {
+        from = value;
+        await LoadChargesAsync();
+    }
+
+    private async Task ToChanged(DateTime? value)
+    {
+        to = value;
+        await LoadChargesAsync();
+    }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    /// <summary>Stored history lines as shown: users by name, the period as one line, the purpose setting by its label, the flag as yes/no.</summary>
+    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
+    {
+        BudgetHistory.Owner or BudgetHistory.Members => lines.Select(id => details!.People.GetValueOrDefault(id)?.Display ?? (string)L["Booking_DeletedUser"]).ToList(),
+        BudgetHistory.PurposeMode => lines.Select(l => Enum.TryParse<BudgetPurposeMode>(l, out var mode) ? BudgetText.PurposeMode(mode, L) : l).ToList(),
+        BudgetHistory.MayOverdraw => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
+        _ => lines,
+    };
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Budget_Delete_Title"], L["Budget_Delete_Confirm", details!.Budget.Name],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, Id);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("budgets");
+            return;
+        }
+
+        Status.Show(StatusMessages.PageArea, result.Problems.Select(p => StatusMessage.Error(BudgetText.Problem(p, L))));
+    }
+}

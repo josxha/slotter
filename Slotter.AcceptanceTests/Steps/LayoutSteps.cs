@@ -173,8 +173,15 @@ public sealed class LayoutSteps(SlotterDriver driver)
     public async Task LogsOut(string userName)
     {
         var page = await driver.PageAsync();
-        await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
-        await page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") }).ClickAsync();
+        var logout = page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") });
+        // The page reloads after the language change; a click before its circuit is connected does not open the menu, so open it again.
+        for (var attempt = 0; attempt < 5 && !await logout.IsVisibleAsync(); attempt++)
+        {
+            await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
+            await logout.WaitForAsync(new() { Timeout = 3000 }).ContinueWith(_ => { });
+        }
+
+        await logout.ClickAsync();
         await Expect(page.Locator(".mud-appbar").GetByText(SlotterDriver.TextIn("de", "Nav_Login"), new() { Exact = true }).First).ToBeVisibleAsync();
     }
 

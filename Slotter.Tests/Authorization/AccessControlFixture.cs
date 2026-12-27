@@ -126,12 +126,14 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();
+        services.AddScoped<Slotter.Budgets.BudgetService>();
         services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
         services.AddScoped<Slotter.Home.HomeService>();
         services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, EventLogDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
+        services.AddScoped<IUserDeletionParticipant, Slotter.Budgets.BudgetDeletionParticipant>();
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();
         services.AddScoped<Slotter.Localization.PreferredCultures>();
