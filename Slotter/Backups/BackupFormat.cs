@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -277,4 +277,27 @@ public sealed class AddPreferredCultureUpgrade : IBackupUpgrade
     public int FromVersion => 7;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 9 adds translations to translatable content; rows of version 8 get none.</summary>
+public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
+{
+    public static readonly IReadOnlySet<string> Tables = new HashSet<string>
+    {
+        "Resources", "ResourceGroups", "ResourceOptions", "ResourceOptionValues", "Announcements", "Events", "EventTemplates",
+    };
+
+    public int FromVersion => 8;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (!Tables.Contains(record.Table))
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row["Translations"] = new JsonObject();
+        return [record with { Row = row }];
+    }
 }

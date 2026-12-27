@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Slotter.BlockedTimes;
 using Slotter.Bookables;
@@ -140,6 +141,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
         ConfigureBackups(builder);
+        ConfigureTranslations(builder);
     }
 
     private static void ConfigureBackups(ModelBuilder builder)
@@ -657,6 +659,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     }
 
     /// <summary>Stores a list as JSON text.</summary>
+    /// <summary>Stores translations of translatable content as one jsonb column (see <see cref="Localization.ITranslatable"/>).</summary>
+    private static void ConfigureTranslations(ModelBuilder builder)
+    {
+        builder.Entity<Resource>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceGroup>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceOption>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<ResourceOptionValue>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Slotter.Announcements.Announcement>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Event>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<EventTemplate>().Property(e => e.Translations).HasTranslations();
+    }
+
     private static ValueConverter<List<T>, string> JsonListConverter<T>() => new(
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
         v => JsonSerializer.Deserialize<List<T>>(v, (JsonSerializerOptions?)null) ?? new List<T>());
@@ -672,3 +686,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 public sealed class UnspecifiedDateTimeConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime>(
     v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
     v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified));
+
+internal static class TranslationPropertyExtensions
+{
+    private static readonly ValueConverter<Dictionary<string, Localization.ContentTranslation>, string> Converter = new(
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Deserialize<Dictionary<string, Localization.ContentTranslation>>(v, (JsonSerializerOptions?)null) ?? new());
+
+    private static readonly ValueComparer<Dictionary<string, Localization.ContentTranslation>> Comparer = new(
+        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+        v => v.ToDictionary(p => p.Key, p => p.Value));
+
+    public static PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> HasTranslations(
+        this PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> property) =>
+        property.HasConversion(Converter, Comparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
+}

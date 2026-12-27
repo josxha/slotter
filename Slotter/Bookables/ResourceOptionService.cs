@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,8 @@ public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<Re
 /// Manages options and their values. Pages guard access with <see cref="Permissions.ManageResources"/>;
 /// changes are recorded in the event log.
 /// </summary>
-public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events)
+public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>All options sorted by name, with values (in their order) and the number of resources using them.</summary>
     public async Task<List<ResourceOptionSummary>> GetAllAsync(CancellationToken ct = default)
@@ -63,6 +65,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, ResourceOption input, CancellationToken ct = default)
     {
         var issues = ResourceOptionRules.NormalizeAndValidate(input);
+        issues.AddRange(ResourceOptionRules.NormalizeTranslations(input, app.Value.ContentLanguage));
         if (issues.Count > 0)
         {
             return new ResourceResult(issues);
@@ -75,6 +78,13 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         if (await IsDuplicateAsync(db, input, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+        }
+
+        var others = await db.ResourceOptions.AsNoTracking().Where(o => o.Id != input.Id)
+            .Select(o => new ResourceOption { Name = o.Name, Translations = o.Translations }).ToListAsync(ct);
+        if (ResourceFields.DuplicateTranslation(input, others, app.Value.ContentLanguage) is { } duplicate)
+        {
+            return new ResourceResult([duplicate]);
         }
 
         var roleIds = input.Values.SelectMany(v => v.Roles).Select(r => r.RoleId).Distinct().ToList();
@@ -230,6 +240,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
         to.Name = from.Name;
         to.NormalizedName = from.NormalizedName;
         to.Description = from.Description;
+        to.Translations = from.Translations;
 
         // Values keep their id when edited, so later bookings can reference them.
         var keep = from.Values.Where(v => v.Id != 0).Select(v => v.Id).ToHashSet();
@@ -244,6 +255,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             }
 
             target.Name = v.Name;
+            target.Translations = v.Translations;
             target.NormalizedName = v.NormalizedName;
             target.Position = position;
             target.Price = v.Price;

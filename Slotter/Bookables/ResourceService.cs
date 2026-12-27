@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,8 @@ public sealed class ResourceService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissionStore,
     OpeningHoursService openingHours,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>All resources sorted by group name (no group last), then by name.</summary>
     public async Task<List<ResourceSummary>> GetAllAsync(CancellationToken ct = default)
@@ -137,6 +139,8 @@ public sealed class ResourceService(
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
         var issues = ResourceRules.NormalizeAndValidate(input);
+        issues.AddRange(ResourceFields.NormalizeTranslations(input.Translations, t => input.Translations = t, app.Value.ContentLanguage,
+            Resource.NameMaxLength, Resource.DescriptionMaxLength));
         if (issues.Count > 0)
         {
             return new ResourceResult(issues);
@@ -149,6 +153,13 @@ public sealed class ResourceService(
         if (await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+        }
+
+        var others = await db.Resources.AsNoTracking().Where(r => r.Id != input.Id)
+            .Select(r => new Resource { Name = r.Name, Translations = r.Translations }).ToListAsync(ct);
+        if (ResourceFields.DuplicateTranslation(input, others, app.Value.ContentLanguage) is { } duplicate)
+        {
+            return new ResourceResult([duplicate]);
         }
 
         if (await MissingReferenceAsync(db, input, ct) is { } missing)
@@ -419,6 +430,7 @@ public sealed class ResourceService(
         to.Name = from.Name;
         to.NormalizedName = from.NormalizedName;
         to.Description = from.Description;
+        to.Translations = from.Translations;
         to.Price = from.Price;
         to.PriceUnit = from.PriceUnit;
         to.Instances = from.Instances;

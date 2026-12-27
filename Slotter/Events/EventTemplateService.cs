@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,11 @@ public sealed record EventTemplateInput(
     decimal? Fee,
     string? ResponsibleUserId,
     IReadOnlyList<EventResourceInput> Resources,
-    EventRegistrationInput? Registration = null);
+    EventRegistrationInput? Registration = null)
+{
+    /// <summary>Translations of name and description by culture (see <see cref="Localization.ITranslatable"/>).</summary>
+    public IReadOnlyDictionary<string, Localization.ContentTranslation> Translations { get; init; } = new Dictionary<string, Localization.ContentTranslation>();
+}
 
 /// <summary>An event template with names for list and forms. <see cref="Questions"/> are unsaved event questions for the event form.</summary>
 public sealed record EventTemplateSummary(
@@ -29,8 +34,10 @@ public sealed record EventTemplateSummary(
     int? Places,
     decimal? Fee,
     BookingPerson? Responsible,
-    IReadOnlyList<EventResourceSummary> Resources)
+    IReadOnlyList<EventResourceSummary> Resources) : Localization.ITranslatable
 {
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; init; } = [];
+
     public bool RegistrationEnabled { get; init; }
 
     public EventRegistrationAccess RegistrationAccess { get; init; }
@@ -49,7 +56,10 @@ public sealed record EventTemplateSummary(
         new(Name, Description, start, start.AddMinutes(DurationMinutes), Places, Fee, Responsible?.Id ?? creatorId,
             Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
             new EventRegistrationInput(RegistrationEnabled, RegistrationAccess, RegistrationRoleIds, CompletionRoleIds,
-                Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()));
+                Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()))
+        {
+            Translations = Localization.Localized.Copy(Translations),
+        };
 }
 
 /// <summary>
@@ -61,7 +71,8 @@ public sealed class EventTemplateService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissions,
     LocalClock clock,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>All templates by name; null without permission.</summary>
     public async Task<List<EventTemplateSummary>?> GetAllAsync(ClaimsPrincipal actor, CancellationToken ct = default)
@@ -97,6 +108,8 @@ public sealed class EventTemplateService(
         }
 
         var problems = Validate(input);
+        var (translations, translationProblems) = EventService.NormalizeTranslations(input.Translations, app.Value.ContentLanguage);
+        problems.AddRange(translationProblems);
         if (problems.Count > 0)
         {
             return new EventResult(problems, []);
@@ -159,6 +172,7 @@ public sealed class EventTemplateService(
 
             entity.Name = input.Name!.Trim();
             entity.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
+            entity.Translations = translations;
             entity.DurationMinutes = input.DurationMinutes;
             entity.Places = input.Places;
             entity.Fee = input.Fee;
@@ -333,6 +347,7 @@ public sealed class EventTemplateService(
                 t.Resources.OrderBy(r => r.Resource!.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.Name, r.Mode, r.Instances, r.Resource.Instances)).ToList())
             {
+                Translations = t.Translations,
                 RegistrationEnabled = t.RegistrationEnabled,
                 RegistrationAccess = t.RegistrationAccess,
                 RegistrationRoleIds = t.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),

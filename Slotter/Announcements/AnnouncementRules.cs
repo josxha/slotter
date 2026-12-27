@@ -32,6 +32,17 @@ public static class AnnouncementRules
     /// <summary>Days after its first day (or creation) an announcement is marked "New".</summary>
     public const int NewDays = 7;
 
+    /// <summary>Trims the translations of title and text (line endings as in the text) and returns length problems at <c>Title:de</c>/<c>Text:de</c>.</summary>
+    public static List<AnnouncementIssue> NormalizeTranslations(Announcement a, string contentLanguage)
+    {
+        var input = a.Translations.ToDictionary(p => p.Key, p => p.Value with { Description = p.Value.Description?.ReplaceLineEndings("\n") });
+        var (clean, problems) = Localization.TranslationRules.Normalize(input, contentLanguage, Announcement.TitleMaxLength, Announcement.TextMaxLength);
+        a.Translations = clean;
+        return problems.Select(p => p.Field == Localization.TranslationRules.NameField
+            ? new AnnouncementIssue(AnnouncementIssueCode.TitleTooLong, Localization.TranslationRules.Key(AnnouncementFields.Title, p.Culture))
+            : new AnnouncementIssue(AnnouncementIssueCode.TextTooLong, Localization.TranslationRules.Key(AnnouncementFields.Text, p.Culture))).ToList();
+    }
+
     /// <summary>Trims title and text, drops roles unless the audience is roles, and returns the problems.</summary>
     public static List<AnnouncementIssue> NormalizeAndValidate(Announcement a)
     {

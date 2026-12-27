@@ -1,13 +1,13 @@
 ## 1. Setting and data
 
-- [ ] 1.1 Add `App:ContentLanguage` to `AppOptions` and `AppOptionsValidator`. Verify: `AppOptionsValidatorTests`.
-- [ ] 1.2 Add `ContentTranslation`, `ITranslatable` and the nullable jsonb `Translations` column to resources, groups, options, option values, announcements, events and event templates, with an EF Core migration; backup format version 9. Verify: full `dotnet test Slotter.Tests` (model change), `BackupFormatTests`.
-- [ ] 1.3 Add the `Localized` resolver (current UI culture, fallback to the stored value). Verify: `LocalizedTests`.
+- [x] 1.1 Add `App:ContentLanguage` to `AppOptions` and `AppOptionsValidator`. Verify: `AppOptionsValidatorTests`.
+- [x] 1.2 Add `ContentTranslation`, `ITranslatable` and the nullable jsonb `Translations` column to resources, groups, options, option values, announcements, events and event templates, with an EF Core migration; backup format version 9. Verify: full `dotnet test Slotter.Tests` (model change), `BackupFormatTests`.
+- [x] 1.3 Add the `Localized` resolver (current UI culture, fallback to the stored value). Verify: `LocalizedTests`.
 
 ## 2. Services
 
-- [ ] 2.1 Trim, drop empty and length-check translations in the resource, group, option, announcement, event and event template services; problems keyed by field and culture. Verify: `ResourceServiceTests`, `ResourceGroupServiceTests`, `ResourceOptionServiceTests`, `AnnouncementServiceTests`, `EventServiceTests`, `EventTemplateServiceTests`.
-- [ ] 2.2 Check unique names per culture for resources, groups, options and values of an option. Verify: `ResourceServiceTests`, `ResourceGroupServiceTests`, `ResourceOptionServiceTests`.
+- [x] 2.1 Trim, drop empty and length-check translations in the resource, group, option, announcement, event and event template services; problems keyed by field and culture. Verify: `ResourceServiceTests`, `ResourceGroupServiceTests`, `ResourceOptionServiceTests`, `AnnouncementServiceTests`, `EventServiceTests`, `EventTemplateServiceTests`.
+- [x] 2.2 Check unique names per culture for resources, groups, options and values of an option. Verify: `ResourceServiceTests`, `ResourceGroupServiceTests`, `ResourceOptionServiceTests`.
 - [ ] 2.3 Copy translations in `CopyAsNew` (copy mark per culture) and from template to event. Verify: `EventTemplateServiceTests`, entity copy tests.
 
 ## 3. Display

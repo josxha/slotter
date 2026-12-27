@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 namespace Slotter.Bookables;
 
 /// <summary>Validation of resource groups. No database access; name uniqueness is checked by the service.</summary>
@@ -89,6 +90,31 @@ public static class ResourceOptionRules
             if (!v.UsableByAll && v.Roles.Count == 0)
             {
                 issues.Add(new(ResourceIssueCodes.ValueRoleRequired, ResourceFields.Value(i)));
+            }
+        }
+
+        return issues;
+    }
+
+    /// <summary>
+    /// Normalizes the translations of the option and its values in place; returns length issues and value names that are not unique
+    /// within the option in a language.
+    /// </summary>
+    public static List<ResourceIssue> NormalizeTranslations(ResourceOption o, string contentLanguage)
+    {
+        var issues = ResourceFields.NormalizeTranslations(o.Translations, t => o.Translations = t, contentLanguage,
+            ResourceOption.NameMaxLength, ResourceOption.DescriptionMaxLength);
+        for (var i = 0; i < o.Values.Count; i++)
+        {
+            var v = o.Values[i];
+            var (clean, problems) = Localization.TranslationRules.Normalize(v.Translations, contentLanguage, ResourceOptionValue.NameMaxLength, null);
+            v.Translations = clean;
+            issues.AddRange(problems.Select(p =>
+                new ResourceIssue(ResourceIssueCodes.ValueNameTooLong, ResourceFields.Translated(ResourceFields.Value(i), p.Culture), ResourceOptionValue.NameMaxLength)));
+            if (v.Name.Length > 0
+                && ResourceFields.DuplicateTranslation(v, o.Values.Take(i).Where(x => x.Name.Length > 0), contentLanguage, ResourceFields.Value(i)) is { } duplicate)
+            {
+                issues.Add(duplicate with { Code = ResourceIssueCodes.ValueNameDuplicate });
             }
         }
 

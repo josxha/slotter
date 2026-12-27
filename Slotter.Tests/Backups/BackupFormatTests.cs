@@ -261,4 +261,19 @@ public sealed class BackupFormatTests
         Assert.Equal(7, upgrade.FromVersion);
         Assert.Same(record, Assert.Single(upgrade.Upgrade(record)));
     }
+
+    /// <summary>Version 8 rows of translatable content get an empty translation set; other rows pass unchanged.</summary>
+    [Fact]
+    public void Version_8_rows_get_empty_translations()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is AddContentTranslationsUpgrade);
+        var resource = new BackupRecord("Resources", new JsonObject { ["Name"] = "Laser cutter" });
+        var user = new BackupRecord("AspNetUsers", new JsonObject { ["UserName"] = "ben" });
+
+        Assert.Equal(8, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(resource));
+        Assert.Equal("{}", upgraded.Row["Translations"]!.ToJsonString());
+        Assert.Equal("Laser cutter", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.Same(user, Assert.Single(upgrade.Upgrade(user)));
+    }
 }

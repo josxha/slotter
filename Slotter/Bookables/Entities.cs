@@ -38,7 +38,7 @@ public enum ResourceRoleKind
 }
 
 /// <summary>A bookable resource (machine, room, introduction).</summary>
-public class Resource
+public class Resource : Localization.ITranslatable
 {
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
@@ -57,6 +57,9 @@ public class Resource
     public string NormalizedName { get; set; } = "";
 
     public string? Description { get; set; }
+
+    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
 
     /// <summary>Price per <see cref="PriceUnit"/>.</summary>
     public decimal Price { get; set; }
@@ -114,10 +117,11 @@ public class Resource
     public IEnumerable<string> RoleIds(ResourceRoleKind kind) => Roles.Where(r => r.Kind == kind).Select(r => r.RoleId);
 
     /// <summary>Unsaved resource with all settings, options, roles and role schedules of this one, named <paramref name="name"/>.</summary>
-    public Resource CopyAsNew(string name) => new()
+    public Resource CopyAsNew(string name, Func<string, string>? renameTranslation = null) => new()
     {
         Name = name,
         Description = Description,
+        Translations = Localization.Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
         Price = Price,
         PriceUnit = PriceUnit,
         Instances = Instances,
@@ -157,7 +161,7 @@ public class ResourceRoleSchedule
 }
 
 /// <summary>Group of resources for ordering and filtering. Carries no permissions or settings.</summary>
-public class ResourceGroup
+public class ResourceGroup : Localization.ITranslatable
 {
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
@@ -169,13 +173,16 @@ public class ResourceGroup
     public string NormalizedName { get; set; } = "";
 
     public string? Description { get; set; }
+
+    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
 
     /// <summary>Fields of every resource of the group, asked before the resource's own fields.</summary>
     public List<BookingField> BookingFields { get; set; } = [];
 }
 
 /// <summary>A choice offered when booking (e.g. "Material"), reusable across resources.</summary>
-public class ResourceOption
+public class ResourceOption : Localization.ITranslatable
 {
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
@@ -187,6 +194,9 @@ public class ResourceOption
     public string NormalizedName { get; set; } = "";
 
     public string? Description { get; set; }
+
+    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
 
     public List<ResourceOptionValue> Values { get; set; } = [];
 
@@ -196,13 +206,15 @@ public class ResourceOption
     public bool HasBookingRules => Values.Any(v => v.HasBookingRules);
 
     /// <summary>Unsaved option with copies of all values and their roles, named <paramref name="name"/>.</summary>
-    public ResourceOption CopyAsNew(string name) => new()
+    public ResourceOption CopyAsNew(string name, Func<string, string>? renameTranslation = null) => new()
     {
         Name = name,
         Description = Description,
+        Translations = Localization.Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
         Values = Values.Select((v, i) => new ResourceOptionValue
         {
             Name = v.Name,
+            Translations = Localization.Localized.Copy(v.Translations),
             Position = i,
             Price = v.Price,
             PriceUnit = v.PriceUnit,
@@ -233,7 +245,7 @@ public sealed class NewResourceOption
 }
 
 /// <summary>One value of an option (e.g. "PLA") with price and access.</summary>
-public class ResourceOptionValue
+public class ResourceOptionValue : Localization.ITranslatable
 {
     public const int NameMaxLength = 100;
 
@@ -244,6 +256,11 @@ public class ResourceOptionValue
     public string Name { get; set; } = "";
 
     public string NormalizedName { get; set; } = "";
+
+    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
+
+    string? Localization.ITranslatable.Description => null;
 
     /// <summary>Order within the option; values with the same position keep their creation order (see <see cref="Compare"/>).</summary>
     public int Position { get; set; }

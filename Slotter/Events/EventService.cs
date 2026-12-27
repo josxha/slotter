@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
@@ -42,7 +43,11 @@ public sealed record EventInput(
     decimal? Fee,
     string? ResponsibleUserId,
     IReadOnlyList<EventResourceInput> Resources,
-    EventRegistrationInput? Registration = null);
+    EventRegistrationInput? Registration = null)
+{
+    /// <summary>Translations of name and description by culture (see <see cref="Localization.ITranslatable"/>).</summary>
+    public IReadOnlyDictionary<string, Localization.ContentTranslation> Translations { get; init; } = new Dictionary<string, Localization.ContentTranslation>();
+}
 
 /// <summary>Reason an event operation is rejected. UI text from resx <c>Event_Problem_{name}</c>.</summary>
 public enum EventProblemCode
@@ -172,8 +177,10 @@ public sealed record EventSummary(
     BookingPerson? CreatedBy,
     DateTime ChangedAt,
     bool IsRunning,
-    bool HasEnded)
+    bool HasEnded) : Localization.ITranslatable
 {
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; init; } = [];
+
     public bool RegistrationEnabled { get; init; }
 
     public EventRegistrationAccess RegistrationAccess { get; init; }
@@ -215,7 +222,8 @@ public sealed class EventService(
     EventRegistrationService registrations,
     RegistrationEmailSender registrationEmails,
     LocalClock clock,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>Violations of the booking rules that apply to used resources; slots, minimum duration and options do not.</summary>
     private static readonly HashSet<BookingViolation> UseViolations =
@@ -275,6 +283,8 @@ public sealed class EventService(
         }
 
         var problems = Validate(input);
+        var (translations, translationProblems) = NormalizeTranslations(input.Translations, app.Value.ContentLanguage);
+        problems.AddRange(translationProblems);
         if (problems.Count > 0)
         {
             return new EventResult(problems, []);
@@ -400,6 +410,7 @@ public sealed class EventService(
 
             entity.Name = input.Name!.Trim();
             entity.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
+            entity.Translations = translations;
             entity.Start = input.Start;
             entity.End = input.End;
             entity.Places = input.Places;
@@ -720,6 +731,16 @@ public sealed class EventService(
     }
 
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
+    /// <summary>Trimmed translations of name and description and their length problems at <c>Name:de</c>/<c>Description:de</c>.</summary>
+    public static (Dictionary<string, Localization.ContentTranslation>, List<EventProblem>) NormalizeTranslations(
+        IReadOnlyDictionary<string, Localization.ContentTranslation> translations, string contentLanguage)
+    {
+        var (clean, problems) = Localization.TranslationRules.Normalize(translations, contentLanguage, Event.NameMaxLength, Event.DescriptionMaxLength);
+        return (clean, problems.Select(p => p.Field == Localization.TranslationRules.NameField
+            ? new EventProblem(EventProblemCode.NameTooLong, Localization.TranslationRules.Key(EventFields.Name, p.Culture))
+            : new EventProblem(EventProblemCode.DescriptionTooLong, Localization.TranslationRules.Key(EventFields.Description, p.Culture))).ToList());
+    }
+
     public static List<EventProblem> Validate(EventInput input)
     {
         var problems = ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);
@@ -1122,6 +1143,7 @@ public sealed class EventService(
                 e.Status, e.CancellationReason, people.GetValueOrDefault(e.CreatedById ?? ""), e.ChangedAt,
                 e.Status == EventStatus.Scheduled && e.Start <= now && now < e.End, e.End <= now)
             {
+                Translations = e.Translations,
                 RegistrationEnabled = e.RegistrationEnabled,
                 RegistrationAccess = e.RegistrationAccess,
                 RegistrationRoleIds = e.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
