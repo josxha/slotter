@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227165411_ResourceGroupDefaults")]
-partial class _20261227165411_ResourceGroupDefaults
+[Migration("20261227172249_RemoveEventTemplateResponsible")]
+partial class RemoveEventTemplateResponsible
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -425,14 +425,37 @@ partial class _20261227165411_ResourceGroupDefaults
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<bool>("BookableByAll")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("BufferAfterMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BufferBeforeMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("CancellationDeadlineMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("DefaultScheduleId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<string>("EndRule")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
 
                 b.Property<int?>("GroupId")
                     .HasColumnType("integer");
 
                 b.Property<int>("Instances")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("MinDurationMinutes")
                     .HasColumnType("integer");
 
                 b.Property<string>("Name")
@@ -445,12 +468,17 @@ partial class _20261227165411_ResourceGroupDefaults
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
-                b.Property<int>("Overrides")
-                    .HasColumnType("integer");
+                b.Property<decimal>("Price")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
 
-                b.Property<int?>("OwnDefaultScheduleId")
-                    .HasColumnType("integer")
-                    .HasColumnName("DefaultScheduleId");
+                b.Property<string>("PriceUnit")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int>("SlotMinutes")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Translations")
                     .IsRequired()
@@ -460,12 +488,12 @@ partial class _20261227165411_ResourceGroupDefaults
 
                 b.HasKey("Id");
 
+                b.HasIndex("DefaultScheduleId");
+
                 b.HasIndex("GroupId");
 
                 b.HasIndex("NormalizedName")
                     .IsUnique();
-
-                b.HasIndex("OwnDefaultScheduleId");
 
                 b.ToTable("Resources");
             });
@@ -478,9 +506,6 @@ partial class _20261227165411_ResourceGroupDefaults
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<int?>("DefaultScheduleId")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
@@ -503,47 +528,10 @@ partial class _20261227165411_ResourceGroupDefaults
 
                 b.HasKey("Id");
 
-                b.HasIndex("DefaultScheduleId");
-
                 b.HasIndex("NormalizedName")
                     .IsUnique();
 
                 b.ToTable("ResourceGroups");
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRole", b =>
-            {
-                b.Property<int>("GroupId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("RoleId")
-                    .HasColumnType("text");
-
-                b.HasKey("GroupId", "RoleId");
-
-                b.HasIndex("RoleId");
-
-                b.ToTable("ResourceGroupRoles");
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRoleSchedule", b =>
-            {
-                b.Property<int>("GroupId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("RoleId")
-                    .HasColumnType("text");
-
-                b.Property<int>("ScheduleId")
-                    .HasColumnType("integer");
-
-                b.HasKey("GroupId", "RoleId");
-
-                b.HasIndex("RoleId");
-
-                b.HasIndex("ScheduleId");
-
-                b.ToTable("ResourceGroupRoleSchedules");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
@@ -688,7 +676,11 @@ partial class _20261227165411_ResourceGroupDefaults
                 b.Property<string>("RoleId")
                     .HasColumnType("text");
 
-                b.HasKey("ResourceId", "RoleId");
+                b.Property<string>("Kind")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("ResourceId", "RoleId", "Kind");
 
                 b.HasIndex("RoleId");
 
@@ -1641,9 +1633,6 @@ partial class _20261227165411_ResourceGroupDefaults
                 b.Property<bool>("RegistrationEnabled")
                     .HasColumnType("boolean");
 
-                b.Property<string>("ResponsibleUserId")
-                    .HasColumnType("text");
-
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -1651,8 +1640,6 @@ partial class _20261227165411_ResourceGroupDefaults
                     .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
-
-                b.HasIndex("ResponsibleUserId");
 
                 b.ToTable("EventTemplates");
             });
@@ -2038,177 +2025,20 @@ partial class _20261227165411_ResourceGroupDefaults
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
+                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
+                    .WithMany()
+                    .HasForeignKey("DefaultScheduleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("Slotter.Bookables.ResourceGroup", "Group")
                     .WithMany()
                     .HasForeignKey("GroupId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
-                    .WithMany()
-                    .HasForeignKey("OwnDefaultScheduleId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                b.OwnsOne("Slotter.Bookables.BookingSettings", "Own", b1 =>
-                    {
-                        b1.Property<int>("ResourceId")
-                            .HasColumnType("integer");
-
-                        b1.Property<bool>("BookableByAll")
-                            .HasColumnType("boolean")
-                            .HasColumnName("BookableByAll");
-
-                        b1.Property<int>("BufferAfterMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("BufferAfterMinutes");
-
-                        b1.Property<int>("BufferBeforeMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("BufferBeforeMinutes");
-
-                        b1.Property<int?>("CancellationDeadlineMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("CancellationDeadlineMinutes");
-
-                        b1.Property<string>("EndRule")
-                            .IsRequired()
-                            .HasMaxLength(32)
-                            .HasColumnType("character varying(32)")
-                            .HasColumnName("EndRule");
-
-                        b1.Property<int?>("MinDurationMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("MinDurationMinutes");
-
-                        b1.Property<decimal>("Price")
-                            .HasPrecision(9, 2)
-                            .HasColumnType("numeric(9,2)")
-                            .HasColumnName("Price");
-
-                        b1.Property<string>("PriceUnit")
-                            .IsRequired()
-                            .HasMaxLength(16)
-                            .HasColumnType("character varying(16)")
-                            .HasColumnName("PriceUnit");
-
-                        b1.Property<int>("SlotMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("SlotMinutes");
-
-                        b1.HasKey("ResourceId");
-
-                        b1.ToTable("Resources");
-
-                        b1.WithOwner()
-                            .HasForeignKey("ResourceId");
-                    });
-
-                b.Navigation("Group");
-
-                b.Navigation("Own")
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
-            {
-                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", "DefaultSchedule")
-                    .WithMany()
-                    .HasForeignKey("DefaultScheduleId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                b.OwnsOne("Slotter.Bookables.BookingSettings", "Defaults", b1 =>
-                    {
-                        b1.Property<int>("ResourceGroupId")
-                            .HasColumnType("integer");
-
-                        b1.Property<bool>("BookableByAll")
-                            .HasColumnType("boolean")
-                            .HasColumnName("BookableByAll");
-
-                        b1.Property<int>("BufferAfterMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("BufferAfterMinutes");
-
-                        b1.Property<int>("BufferBeforeMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("BufferBeforeMinutes");
-
-                        b1.Property<int?>("CancellationDeadlineMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("CancellationDeadlineMinutes");
-
-                        b1.Property<string>("EndRule")
-                            .IsRequired()
-                            .HasMaxLength(32)
-                            .HasColumnType("character varying(32)")
-                            .HasColumnName("EndRule");
-
-                        b1.Property<int?>("MinDurationMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("MinDurationMinutes");
-
-                        b1.Property<decimal>("Price")
-                            .HasPrecision(9, 2)
-                            .HasColumnType("numeric(9,2)")
-                            .HasColumnName("Price");
-
-                        b1.Property<string>("PriceUnit")
-                            .IsRequired()
-                            .HasMaxLength(16)
-                            .HasColumnType("character varying(16)")
-                            .HasColumnName("PriceUnit");
-
-                        b1.Property<int>("SlotMinutes")
-                            .HasColumnType("integer")
-                            .HasColumnName("SlotMinutes");
-
-                        b1.HasKey("ResourceGroupId");
-
-                        b1.ToTable("ResourceGroups");
-
-                        b1.WithOwner()
-                            .HasForeignKey("ResourceGroupId");
-                    });
-
                 b.Navigation("DefaultSchedule");
 
-                b.Navigation("Defaults")
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRole", b =>
-            {
-                b.HasOne("Slotter.Bookables.ResourceGroup", null)
-                    .WithMany("AccessRoles")
-                    .HasForeignKey("GroupId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Bookables.ResourceGroupRoleSchedule", b =>
-            {
-                b.HasOne("Slotter.Bookables.ResourceGroup", null)
-                    .WithMany("RoleSchedules")
-                    .HasForeignKey("GroupId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Slotter.OpeningHours.OpeningHoursSchedule", null)
-                    .WithMany()
-                    .HasForeignKey("ScheduleId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                b.Navigation("Group");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOptionAssignment", b =>
@@ -2255,7 +2085,7 @@ partial class _20261227165411_ResourceGroupDefaults
         modelBuilder.Entity("Slotter.Bookables.ResourceRole", b =>
             {
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("OwnAccessRoles")
+                    .WithMany("Roles")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -2270,7 +2100,7 @@ partial class _20261227165411_ResourceGroupDefaults
         modelBuilder.Entity("Slotter.Bookables.ResourceRoleSchedule", b =>
             {
                 b.HasOne("Slotter.Bookables.Resource", null)
-                    .WithMany("OwnRoleSchedules")
+                    .WithMany("RoleSchedules")
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -2518,14 +2348,6 @@ partial class _20261227165411_ResourceGroupDefaults
                 b.Navigation("Resource");
             });
 
-        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
-            {
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("ResponsibleUserId")
-                    .OnDelete(DeleteBehavior.SetNull);
-            });
-
         modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2662,18 +2484,14 @@ partial class _20261227165411_ResourceGroupDefaults
 
                 b.Navigation("Options");
 
-                b.Navigation("OwnAccessRoles");
+                b.Navigation("RoleSchedules");
 
-                b.Navigation("OwnRoleSchedules");
+                b.Navigation("Roles");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
             {
-                b.Navigation("AccessRoles");
-
                 b.Navigation("FieldAssignments");
-
-                b.Navigation("RoleSchedules");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>

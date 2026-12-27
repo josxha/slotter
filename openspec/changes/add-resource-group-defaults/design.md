@@ -42,7 +42,7 @@ The resource form uses the switch pattern of the option form ("Overrides …"). 
 2. For each group and each setting, the group default is the value most resources of the group use (ties: first resource by name). Opening hours compare default schedule and role schedules as a whole; access compares "all" or the role set as a whole.
 3. Resources with another value get the override flag; their values stay.
 4. Groups without resources get the standard defaults and the first schedule by name; if no schedule exists, a schedule "Default" without windows is created.
-The EF migration changes the schema and marks existing resources with `Overrides = -1`. `ResourceSettingsUpgrade` (C#) applies the steps above after the migrations and after every restore. The backup upgrade to format 11 marks resources the same way and leaves group rows without settings (a matching group keeps its own, a new one is upgraded), so restoring an older backup runs the same code. The database keeps `Resources.GroupId` and `ResourceGroups.DefaultScheduleId` nullable for these rows; validation requires both.
+The EF migration changes the schema and marks existing resources with `Overrides = -1`. `ResourceSettingsUpgrade` (C#) applies the steps above after the migrations and after every restore. The backup upgrade to format 12 marks resources the same way and leaves group rows without settings (a matching group keeps its own, a new one is upgraded), so restoring an older backup runs the same code. The database keeps `Resources.GroupId` and `ResourceGroups.DefaultScheduleId` nullable for these rows; validation requires both.
 
 ## Risks / Trade-offs
 

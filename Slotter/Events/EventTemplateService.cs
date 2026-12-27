@@ -11,14 +11,13 @@ using Slotter.EventLog;
 
 namespace Slotter.Events;
 
-/// <summary>Values of an event template to save. <see cref="ResponsibleUserId"/> null = the user who creates the event.</summary>
+/// <summary>Values of an event template to save. Templates have no responsible user; the user who creates an event is responsible.</summary>
 public sealed record EventTemplateInput(
     string? Name,
     string? Description,
     int DurationMinutes,
     int? Places,
     decimal? Fee,
-    string? ResponsibleUserId,
     IReadOnlyList<EventResourceInput> Resources,
     EventRegistrationInput? Registration = null)
 {
@@ -34,7 +33,6 @@ public sealed record EventTemplateSummary(
     int DurationMinutes,
     int? Places,
     decimal? Fee,
-    BookingPerson? Responsible,
     IReadOnlyList<EventResourceSummary> Resources) : Localization.ITranslatable
 {
     public Dictionary<string, Localization.ContentTranslation> Translations { get; init; } = [];
@@ -50,11 +48,11 @@ public sealed record EventTemplateSummary(
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
 
     /// <summary>
-    /// Values of a new event from this template starting at <paramref name="start"/>: end after the duration, responsible user of the
-    /// template or else <paramref name="creatorId"/>. The caller may change any value; <see cref="EventService"/> checks them like any new event.
+    /// Values of a new event from this template starting at <paramref name="start"/>: end after the duration, <paramref name="creatorId"/>
+    /// responsible. The caller may change any value; <see cref="EventService"/> checks them like any new event.
     /// </summary>
     public EventInput NewEvent(DateTime start, string creatorId) =>
-        new(Name, Description, start, start.AddMinutes(DurationMinutes), Places, Fee, Responsible?.Id ?? creatorId,
+        new(Name, Description, start, start.AddMinutes(DurationMinutes), Places, Fee, creatorId,
             Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
             new EventRegistrationInput(RegistrationEnabled, RegistrationAccess, RegistrationRoleIds, CompletionRoleIds,
                 Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()))
@@ -117,7 +115,6 @@ public sealed class EventTemplateService(
         }
 
         var actorId = UserId(actor);
-        var responsibleId = string.IsNullOrEmpty(input.ResponsibleUserId) ? null : input.ResponsibleUserId;
         var registration = input.Registration ?? EventRegistrationInput.Off;
         var resourceIds = input.Resources.Select(r => r.ResourceId).Distinct().ToList();
         EventTemplate entity;
@@ -139,11 +136,6 @@ public sealed class EventTemplateService(
                 problems.Add(new EventProblem(EventProblemCode.RoleNotFound, EventFields.RegistrationAccess));
             }
 
-            if (responsibleId is not null && !await db.Users.AnyAsync(u => u.Id == responsibleId && !u.IsDeactivated, ct))
-            {
-                problems.Add(new EventProblem(EventProblemCode.ResponsibleNotFound, EventFields.Responsible));
-            }
-
             if (id is { } existingId)
             {
                 var loaded = await db.EventTemplates.Include(t => t.Resources).ThenInclude(r => r.Resource)
@@ -162,10 +154,9 @@ public sealed class EventTemplateService(
                 entity = new EventTemplate();
             }
 
-            // Like an event: only added completion roles must be held by the saver; all of them by a new responsible user.
-            problems.AddRange(await EventService.CompletionRoleProblemsAsync(db, actorId, responsibleId,
-                id is null ? [] : entity.CompletionRoles.Select(r => r.RoleId).ToHashSet(), id is not null && entity.ResponsibleUserId != responsibleId,
-                registration, ct));
+            // Like an event, but without responsible user: only added completion roles must be held by the saver.
+            problems.AddRange(await EventService.CompletionRoleProblemsAsync(db, actorId, responsibleId: null,
+                storedRoles: id is null ? [] : entity.CompletionRoles.Select(r => r.RoleId).ToHashSet(), responsibleChanged: false, registration, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -177,7 +168,6 @@ public sealed class EventTemplateService(
             entity.DurationMinutes = input.DurationMinutes;
             entity.Places = input.Places;
             entity.Fee = input.Fee;
-            entity.ResponsibleUserId = responsibleId;
             entity.ChangedAt = clock.UtcNow;
             ApplyRegistration(entity, registration, accessRoleIds);
             entity.Resources.RemoveAll(e => !input.Resources.Any(r => r.ResourceId == e.ResourceId && r.Mode == e.Mode));
@@ -243,7 +233,7 @@ public sealed class EventTemplateService(
         return new EventResult([], [], id);
     }
 
-    /// <summary>Field problems that need no database: those of an event without period and responsible user, and the duration.</summary>
+    /// <summary>Field problems that need no database: those of an event without period, and the duration.</summary>
     public static List<EventProblem> Validate(EventTemplateInput input)
     {
         var problems = EventService.ValidateFields(input.Name, input.Description, input.Places, input.Fee, input.Resources, input.Registration);
@@ -318,7 +308,7 @@ public sealed class EventTemplateService(
     };
 
     private static Dictionary<string, List<string>> Snapshot(EventTemplate t, IReadOnlyDictionary<string, string> roleNames) =>
-        EventHistory.Snapshot(AsEvent(t), t.ResponsibleUserId, roleNames);
+        EventHistory.Snapshot(AsEvent(t), null, roleNames);
 
     /// <summary>Names of the changed fields; the interval of a template is its duration.</summary>
     private static List<string> ChangedFields(Dictionary<string, List<string>> before, Dictionary<string, List<string>> after) =>
@@ -339,12 +329,7 @@ public sealed class EventTemplateService(
     {
         var list = await query.Include(t => t.Resources).ThenInclude(r => r.Resource)
             .Include(t => t.RegistrationRoles).Include(t => t.CompletionRoles).Include(t => t.Questions).AsSplitQuery().ToListAsync(ct);
-        var ids = list.Select(t => t.ResponsibleUserId).OfType<string>().Distinct().ToList();
-        // A deactivated responsible user counts as none, so forms fill in the creating user instead.
-        var people = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && !u.IsDeactivated)
-            .ToDictionaryAsync(u => u.Id, u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), ct);
         return list.Select(t => new EventTemplateSummary(t.Id, t.Name, t.Description, t.DurationMinutes, t.Places, t.Fee,
-                t.ResponsibleUserId is { } r ? people.GetValueOrDefault(r) : null,
                 t.Resources.OrderBy(r => r.Resource!.LocalName(), StringComparer.CurrentCultureIgnoreCase)
                     .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.LocalName(), r.Mode, r.Instances, r.Resource.Instances)).ToList())
             {

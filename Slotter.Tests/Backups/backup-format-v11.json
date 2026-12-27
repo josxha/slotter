@@ -287,7 +287,6 @@
     "Places",
     "RegistrationAccess",
     "RegistrationEnabled",
-    "ResponsibleUserId",
     "Translations"
   ],
   "Events": [
@@ -349,30 +348,11 @@
     "Provider",
     "Status"
   ],
-  "ResourceGroupRoleSchedules": [
-    "GroupId",
-    "RoleId",
-    "ScheduleId"
-  ],
-  "ResourceGroupRoles": [
-    "GroupId",
-    "RoleId"
-  ],
   "ResourceGroups": [
-    "BookableByAll",
-    "BufferAfterMinutes",
-    "BufferBeforeMinutes",
-    "CancellationDeadlineMinutes",
-    "DefaultScheduleId",
     "Description",
-    "EndRule",
     "Id",
-    "MinDurationMinutes",
     "Name",
     "NormalizedName",
-    "Price",
-    "PriceUnit",
-    "SlotMinutes",
     "Translations"
   ],
   "ResourceOptionAssignments": [
@@ -412,6 +392,7 @@
     "ScheduleId"
   ],
   "ResourceRoles": [
+    "Kind",
     "ResourceId",
     "RoleId"
   ],
@@ -429,7 +410,6 @@
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
-    "Overrides",
     "Price",
     "PriceUnit",
     "SlotMinutes",

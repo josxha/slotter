@@ -20,11 +20,14 @@
                              Error="@HasError(EventFields.Fee)" ErrorText="@ErrorText(EventFields.Fee)"/>
         </MudStack>
 
-        <MudAutocomplete T="BookingPerson" @bind-Value="Model.Responsible" Label="@L["Event_Field_Responsible"]" HelperText="@ResponsibleHelp"
-                         SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
-                         DebounceInterval="300" Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
-                         Disabled="Locked" Required="ResponsibleRequired" Clearable="!ResponsibleRequired" data-testid="responsible"
-                         Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
+        @if (ShowResponsible)
+        {
+            <MudAutocomplete T="BookingPerson" @bind-Value="Model.Responsible" Label="@L["Event_Field_Responsible"]" HelperText="@ResponsibleHelp"
+                             SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
+                             DebounceInterval="300" Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
+                             Disabled="Locked" Required="true" data-testid="responsible"
+                             Error="@HasError(EventFields.Responsible)" ErrorText="@ErrorText(EventFields.Responsible)"/>
+        }
     </MudStack>
 </MudPaper>
 
@@ -142,10 +145,11 @@
 
     [Parameter] public IReadOnlyList<EventRoleChoice> Roles { get; set; } = [];
 
-    /// <summary>Active users for the responsible user field.</summary>
-    [Parameter, EditorRequired] public Func<string?, CancellationToken, Task<List<BookingPerson>>> SearchUsers { get; set; } = null!;
+    /// <summary>Active users for the responsible user field; no results if not set (templates show no such field).</summary>
+    [Parameter] public Func<string?, CancellationToken, Task<List<BookingPerson>>> SearchUsers { get; set; } = (_, _) => Task.FromResult(new List<BookingPerson>());
 
-    [Parameter] public bool ResponsibleRequired { get; set; } = true;
+    /// <summary>False for templates, which have no responsible user.</summary>
+    [Parameter] public bool ShowResponsible { get; set; } = true;
 
     [Parameter] public string? ResponsibleHelp { get; set; }
 

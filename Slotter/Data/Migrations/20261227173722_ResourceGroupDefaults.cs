@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227165411_ResourceGroupDefaults : Migration
+public partial class _20261227173722_ResourceGroupDefaults : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
