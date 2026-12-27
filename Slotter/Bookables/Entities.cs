@@ -422,9 +422,19 @@ public class ResourceOption : ITranslatable
 
     public int Id { get; set; }
 
+    /// <summary>Internal name: unique, shown only in administration, not translated.</summary>
     public string Name { get; set; } = "";
 
     public string NormalizedName { get; set; } = "";
+
+    /// <summary>Name shown to users; not unique. Null: <see cref="Name"/> is shown.</summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>Name users see in the content language: <see cref="DisplayName"/>, else <see cref="Name"/>.</summary>
+    public string ShownName => string.IsNullOrEmpty(DisplayName) ? Name : DisplayName;
+
+    /// <summary>Translatable name is the shown name; translations hold the translated shown name.</summary>
+    string ITranslatable.Name => ShownName;
 
     public string? Description { get; set; }
 
@@ -438,12 +448,13 @@ public class ResourceOption : ITranslatable
     /// <summary>A value sets booking rules (see <see cref="ResourceOptionValue.HasBookingRules"/>).</summary>
     public bool HasBookingRules => Values.Any(v => v.HasBookingRules);
 
-    /// <summary>Unsaved option with copies of all values and their roles, named <paramref name="name"/>.</summary>
-    public ResourceOption CopyAsNew(string name, Func<string, string>? renameTranslation = null) => new()
+    /// <summary>Unsaved option with copies of all values and their roles, named <paramref name="name"/>; shown name and translations stay.</summary>
+    public ResourceOption CopyAsNew(string name) => new()
     {
         Name = name,
+        DisplayName = DisplayName ?? Name,
         Description = Description,
-        Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
+        Translations = Localized.Copy(Translations),
         Values = Values.Select((v, i) => new ResourceOptionValue
         {
             Name = v.Name,

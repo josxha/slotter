@@ -145,7 +145,7 @@ Holders of "View statistics" SHALL download the counted bookings of the scope an
 - **THEN** the file has one booking row with a "Department" column and no column with the name, user name or email of "anna"
 
 ### Requirement: Shared booking fields as one dimension
-A booking field SHALL be one dimension, however many groups and resources in the scope use it. Fields with the same label SHALL be told apart by the names of the groups and resources using them.
+A booking field SHALL be one dimension, however many groups and resources in the scope use it. Its dimension SHALL be named by the field's name.
 
 #### Scenario: Field shared by groups
 - **GIVEN** the field "Paid by" is assigned to groups "3D printers" and "Wood shop", and a booking of each group has "Paid by" = "Invoice" in the period
@@ -153,6 +153,15 @@ A booking field SHALL be one dimension, however many groups and resources in the
 - **THEN** "Paid by" is one dimension with "Invoice" with 2 bookings
 
 #### Scenario: Two fields with the same label
-- **GIVEN** group "3D printers" has the field "Purpose" and group "Wood shop" has another field "Purpose"
+- **GIVEN** group "3D printers" has the field "Purpose (3D printers)" and group "Wood shop" has the field "Purpose (wood shop)", both with the label "Purpose"
 - **WHEN** statistics are requested for the period
-- **THEN** the dimensions are "Purpose (3D printers)" and "Purpose (Wood shop)"
+- **THEN** the dimensions are "Purpose (3D printers)" and "Purpose (wood shop)"
+
+### Requirement: Options with the same shown name as one dimension
+Options shown with the same name in the content language (see resource-options, "Shown option name"), compared case-insensitively after trimming, SHALL be one dimension, named by that shown name in the UI language. Their values SHALL be matched by the value name stored with the booking.
+
+#### Scenario: Options with the same display name
+- **GIVEN** "Prusa MK4" uses the option "Material" and "Prusa Mini" uses the option "Material (no TPU)" with the display name "Material"
+- **AND** a booking of each has "PLA" in the period
+- **WHEN** statistics are requested for the period
+- **THEN** "Material" is one dimension with "PLA" with 2 bookings

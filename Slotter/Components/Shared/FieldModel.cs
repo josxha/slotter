@@ -6,6 +6,9 @@ namespace Slotter.Components.Shared;
 /// <summary>An editable registration question or booking field in <see cref="FieldListEditor"/>; choices and checklist items one per line.</summary>
 public sealed class FieldModel
 {
+    /// <summary>Internal name of a booking field; unused for registration questions.</summary>
+    public string? Name { get; set; }
+
     public string? Label { get; set; }
 
     public BookingAttributeType Type { get; set; } = BookingAttributeType.Checkbox;
@@ -43,14 +46,14 @@ public sealed class FieldModel
 
     public static FieldModel From(BookingField f) => new()
     {
-        Id = f.Id, Label = f.Label, Type = f.Type, Required = f.Required, MaxLength = f.MaxLength, Choices = string.Join("\n", f.Choices),
+        Id = f.Id, Name = f.Name, Label = f.Label, Type = f.Type, Required = f.Required, MaxLength = f.MaxLength, Choices = string.Join("\n", f.Choices),
         Url = f.Url, Phase = f.Phase, FilledBy = f.FilledBy,
     };
 
     /// <summary>The field to save; normalized and checked by <see cref="BookingFieldRules"/>.</summary>
     public BookingField ToField() => new()
     {
-        Id = Id, Label = Label ?? "", Type = Type, Required = Required, MaxLength = MaxLength, Choices = ChoiceList(),
+        Id = Id, Name = Name ?? "", Label = Label ?? "", Type = Type, Required = Required, MaxLength = MaxLength, Choices = ChoiceList(),
         Url = Url, Phase = Phase, FilledBy = FilledBy,
     };
 }

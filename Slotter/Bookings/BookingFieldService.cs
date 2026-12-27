@@ -10,7 +10,7 @@ using Slotter.Localization;
 namespace Slotter.Bookings;
 
 /// <summary>A field of the central list with the groups and resources that use it, each sorted by name.</summary>
-public sealed record BookingFieldSummary(int Id, string Label, BookingAttributeType Type, BookingFieldPhase Phase, BookingFieldFilledBy FilledBy,
+public sealed record BookingFieldSummary(int Id, string Name, string Label, BookingAttributeType Type, BookingFieldPhase Phase, BookingFieldFilledBy FilledBy,
     IReadOnlyList<string> Groups, IReadOnlyList<string> Resources);
 
 /// <summary>
@@ -19,14 +19,14 @@ public sealed record BookingFieldSummary(int Id, string Label, BookingAttributeT
 /// </summary>
 public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events)
 {
-    /// <summary>All fields sorted by label, with the groups and resources using them.</summary>
+    /// <summary>All fields sorted by name, with the groups and resources using them.</summary>
     public async Task<List<BookingFieldSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var fields = await db.BookingFields.AsNoTracking().ToListAsync(ct);
         var usage = await UsageAsync(db, null, ct);
         return fields
-            .OrderBy(f => f.Label, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Id)
+            .OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(f => Summary(f, usage.GetValueOrDefault(f.Id)))
             .ToList();
     }
@@ -54,6 +54,11 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (await IsDuplicateAsync(db, input.NormalizedName, input.Id, ct))
+        {
+            return new ResourceResult(ResourceFields.Issues([new BookingFieldIssue(0, ResourceIssueCodes.FieldNameDuplicate, input.Name)]).ToList());
+        }
+
         BookingField entity;
         if (input.Id == 0)
         {
@@ -69,8 +74,8 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
             return ResourceResult.Fail(ResourceIssueCodes.FieldNotFound);
         }
 
-        (entity.Label, entity.Type, entity.MaxLength, entity.Choices, entity.Url, entity.Phase, entity.FilledBy) =
-            (input.Label, input.Type, input.MaxLength, [.. input.Choices], input.Url, input.Phase, input.FilledBy);
+        (entity.Name, entity.NormalizedName, entity.Label, entity.Type, entity.MaxLength, entity.Choices, entity.Url, entity.Phase, entity.FilledBy) =
+            (input.Name, input.NormalizedName, input.Label, input.Type, input.MaxLength, [.. input.Choices], input.Url, input.Phase, input.FilledBy);
         if (entity.Type == BookingAttributeType.Checklist)
         {
             // A checklist cannot be required (see BookingField.Required).
@@ -99,7 +104,7 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
 
         if ((await UsageAsync(db, id, ct)).TryGetValue(id, out var used))
         {
-            return ResourceResult.Fail(ResourceIssueCodes.FieldInUse, ResourceFields.General, field.Label,
+            return ResourceResult.Fail(ResourceIssueCodes.FieldInUse, ResourceFields.General, field.Name,
                 string.Join(", ", used.Groups.Concat(used.Resources)));
         }
 
@@ -111,12 +116,20 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
     }
 
     /// <summary>
-    /// Error at the first row of <paramref name="assignments"/> whose field does not exist, otherwise null. Clears "required" of assigned
-    /// checklists.
+    /// Error at the first row of <paramref name="assignments"/> whose field does not exist or whose new field has a name already used,
+    /// otherwise null. Clears "required" of assigned checklists.
     /// </summary>
     internal static async Task<ResourceResult?> CheckAssignmentsAsync(ApplicationDbContext db, IReadOnlyList<BookingFieldAssignment> assignments,
         CancellationToken ct)
     {
+        for (var i = 0; i < assignments.Count; i++)
+        {
+            if (assignments[i].Field is { Id: 0 } created && await IsDuplicateAsync(db, created.NormalizedName, 0, ct))
+            {
+                return new ResourceResult(ResourceFields.Issues([new BookingFieldIssue(i, ResourceIssueCodes.FieldNameDuplicate, created.Name)]).ToList());
+            }
+        }
+
         var ids = assignments.Where(a => a.FieldId != 0).Select(a => a.FieldId).Distinct().ToList();
         var types = await db.BookingFields.Where(f => ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.Type, ct);
         for (var i = 0; i < assignments.Count; i++)
@@ -155,7 +168,7 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
     }
 
     private static BookingFieldSummary Summary(BookingField f, (List<string> Groups, List<string> Resources)? usage) =>
-        new(f.Id, f.Label, f.Type, f.Phase, f.FilledBy, usage?.Groups ?? [], usage?.Resources ?? []);
+        new(f.Id, f.Name, f.Label, f.Type, f.Phase, f.FilledBy, usage?.Groups ?? [], usage?.Resources ?? []);
 
     /// <summary>Localized names of the groups and resources per field, for one field or all.</summary>
     private static async Task<Dictionary<int, (List<string> Groups, List<string> Resources)>> UsageAsync(ApplicationDbContext db, int? fieldId,
@@ -180,9 +193,12 @@ public sealed class BookingFieldService(IDbContextFactory<ApplicationDbContext> 
             resources.Where(r => r.FieldId == f).Select(r => Localized.Name(r.Name, r.Translations, language)).Order(comparer).ToList()));
     }
 
+    private static Task<bool> IsDuplicateAsync(ApplicationDbContext db, string normalizedName, int id, CancellationToken ct) =>
+        db.BookingFields.AnyAsync(f => f.NormalizedName == normalizedName && f.Id != id, ct);
+
     private Task RecordAsync(ClaimsPrincipal actor, string type, BookingField field) => events.RecordAsync(FieldEvent(actor, type, field));
 
     private static EventRecord FieldEvent(ClaimsPrincipal actor, string type, BookingField field) =>
         new(EventLevel.Information, EventCategory.Resources, type, EventActor.From(actor),
-            new EventSubject(SubjectTypes.BookingField, field.Id.ToString(CultureInfo.InvariantCulture), field.Label));
+            new EventSubject(SubjectTypes.BookingField, field.Id.ToString(CultureInfo.InvariantCulture), field.Name));
 }

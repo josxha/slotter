@@ -26,16 +26,18 @@ else
 {
     <MudTable Items="fields" Hover="true" Dense="true">
         <HeaderContent>
-            <MudTh>@L["Field_Label"]</MudTh>
+            <MudTh>@L["Field_Name"]</MudTh>
+            <MudTh>@L["Field_Col_Label"]</MudTh>
             <MudTh>@L["Event_Question_Type"]</MudTh>
             <MudTh>@L["Field_Phase"]</MudTh>
             <MudTh>@L["Field_Col_UsedBy"]</MudTh>
             <MudTh></MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="@L["Field_Label"]">
-                <MudLink Href="@($"booking-fields/{context.Id}")">@context.Label</MudLink>
+            <MudTd DataLabel="@L["Field_Name"]">
+                <MudLink Href="@($"booking-fields/{context.Id}")">@context.Name</MudLink>
             </MudTd>
+            <MudTd DataLabel="@L["Field_Col_Label"]" data-testid="label">@context.Label</MudTd>
             <MudTd DataLabel="@L["Event_Question_Type"]">@L[$"Event_QuestionType_{context.Type}"]</MudTd>
             <MudTd DataLabel="@L["Field_Phase"]">@BookingFieldText.Phase(context.Phase, context.FilledBy, L)</MudTd>
             <MudTd DataLabel="@L["Field_Col_UsedBy"]" data-testid="used-by">@BookingFieldText.UsedBy(context, L)</MudTd>
@@ -59,7 +61,7 @@ else
     private async Task DeleteAsync(BookingFieldSummary field)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["Field_Delete_Title"], L["Res_Delete_Confirm", field.Label], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+            L["Field_Delete_Title"], L["Res_Delete_Confirm", field.Name], yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
         if (confirmed != true)
         {
             return;
@@ -68,7 +70,7 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, field.Id);
         if (result.Succeeded)
         {
-            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", field.Label]));
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", field.Name]));
         }
         else
         {

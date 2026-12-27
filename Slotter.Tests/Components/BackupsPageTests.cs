@@ -311,7 +311,7 @@ public sealed class BackupsPageTests : PageTestContext
     }
 
     [Theory]
-    [InlineData(BackupProblem.NewerFormat, "Backup format version 13 is newer than the supported version 12.", "format version 13; this version supports format version 12")]
+    [InlineData(BackupProblem.NewerFormat, "Backup format version 14 is newer than the supported version 13.", "format version 14; this version supports format version 13")]
     [InlineData(BackupProblem.PasswordTooShort, null, "at least 12 characters")]
     [InlineData(BackupProblem.TooLarge, null, "larger than 1 MB")]
     [InlineData(BackupProblem.RecordFailed, "Booking 5", "could not be restored: Booking 5")]

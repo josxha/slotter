@@ -19,21 +19,24 @@ public sealed class SharedBookingFieldsSteps(SlotterDriver driver, BookingFieldD
     private BookingResult? _booking;
     private ResourceResult? _result;
 
-    /// <summary>Field <paramref name="label"/>, created on first use.</summary>
-    private async Task<int> FieldAsync(string label, params string[] choices)
+    /// <summary>Field <paramref name="name"/> with the label <paramref name="name"/>, created on first use.</summary>
+    private Task<int> FieldAsync(string name, params string[] choices) => LabeledFieldAsync(name, name, choices);
+
+    /// <summary>Field <paramref name="name"/> with <paramref name="label"/>, created on first use.</summary>
+    private async Task<int> LabeledFieldAsync(string name, string label, params string[] choices)
     {
-        if (data.Fields.TryGetValue(label, out var id))
+        if (data.Fields.TryGetValue(name, out var id))
         {
             return id;
         }
 
         var field = choices.Length == 0
-            ? new BookingField { Label = label, Type = BookingAttributeType.Text }
-            : new BookingField { Label = label, Type = BookingAttributeType.Select, Choices = [.. choices] };
+            ? new BookingField { Name = name, Label = label, Type = BookingAttributeType.Text }
+            : new BookingField { Name = name, Label = label, Type = BookingAttributeType.Select, Choices = [.. choices] };
         var actor = await catalog.ActorAsync();
         var result = await driver.WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(actor, field));
         catalog.ExpectSaved(result);
-        return data.Fields[label] = result.Id!.Value;
+        return data.Fields[name] = result.Id!.Value;
     }
 
     /// <summary>Group <paramref name="group"/> with its resource, the field assigned.</summary>
@@ -176,7 +179,7 @@ public sealed class SharedBookingFieldsSteps(SlotterDriver driver, BookingFieldD
     [Given(@"^""([^""]+)"" is not assigned and a booking has ""([^""]+)"" = ""([^""]+)""$")]
     public async Task UnassignedWithAnswer(string label, string sameLabel, string value)
     {
-        await data.AddFieldsAsync("Laser cutter", new BookingField { Label = label, Type = BookingAttributeType.Text });
+        await data.AddFieldsAsync("Laser cutter", new BookingField { Name = label, Label = label, Type = BookingAttributeType.Text });
         var booked = await data.BookAsync("jdoe", "Laser cutter", driver.Day(0, 13), driver.Day(0, 14), data.Values((sameLabel, value)));
         Assert.True(booked.Succeeded, string.Join(", ", booked.Problems));
         var actor = await catalog.ActorAsync();
@@ -199,7 +202,7 @@ public sealed class SharedBookingFieldsSteps(SlotterDriver driver, BookingFieldD
     public async Task NoLongerExists(string label)
     {
         catalog.ExpectSaved(_result);
-        Assert.DoesNotContain(await ListAsync(), f => f.Label == label);
+        Assert.DoesNotContain(await ListAsync(), f => f.Name == label);
     }
 
     // --- Pages ---
@@ -212,30 +215,59 @@ public sealed class SharedBookingFieldsSteps(SlotterDriver driver, BookingFieldD
         await Expect(row).ToContainTextAsync(second);
     }
 
-    /// <summary>The step copies on the list page, so it uses the browser; "Paid by" is a select field with two choices.</summary>
+    /// <summary>"Paid by" is a select field with two choices.</summary>
+    [Given(@"^the field ""([^""]+)"" with the label ""([^""]+)""$")]
+    public Task FieldWithLabel(string name, string label) => LabeledFieldAsync(name, label, "Internal team", "Invoice");
+
+    /// <summary>The step copies on the list page, so it uses the browser.</summary>
     [When(@"^the user copies ""([^""]+)"" and saves$")]
-    public async Task Copies(string label)
+    public async Task Copies(string name)
     {
-        var id = await FieldAsync(label, "Internal team", "Invoice");
+        var id = await FieldAsync(name, "Internal team", "Invoice");
         await catalog.ActorAsync();
         await driver.SignInAsync(CatalogSteps.Assistant);
         var page = await driver.GotoAsync("/booking-fields");
-        await ListSteps.Row(page, label).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy"), Exact = true }).ClickAsync();
+        await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = driver.Text("Common_Copy"), Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($@"/booking-fields/new\?copy={id}$"));
-        await Expect(page.GetByLabel(driver.Text("Field_Label"), new() { Exact = true })).ToHaveValueAsync(driver.Text("Common_CopyName", label));
+        await Expect(page.GetByLabel(driver.Text("Field_Name"), new() { Exact = true })).ToHaveValueAsync(driver.Text("Common_CopyName", name));
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/booking-fields$"));
     }
 
-    [Then(@"^the field ""([^""]+)"" exists with the same type and choices$")]
-    public async Task CopyExists(string label)
+    [Then(@"^the field ""([^""]+)"" exists with the label ""([^""]+)"" and the same type and choices$")]
+    public async Task CopyExists(string name, string label)
     {
-        var all = await ListAsync();
-        var copy = all.Single(f => f.Label == label);
+        var copy = (await ListAsync()).Single(f => f.Name == name);
         var (field, _) = (await driver.WithAsync<BookingFieldService, (BookingField, BookingFieldSummary)?>(s => s.GetAsync(copy.Id)))!.Value;
-        Assert.Equal(BookingAttributeType.Select, field.Type);
+        Assert.Equal((label, BookingAttributeType.Select), (field.Label, field.Type));
         Assert.Equal(["Internal team", "Invoice"], field.Choices);
     }
+
+    // --- Names ---
+
+    [Given(@"^the field ""([^""]+)""$")]
+    public Task Field(string name) => FieldAsync(name);
+
+    [When(@"^an authorized user saves the field ""([^""]+)"" with the label ""([^""]+)""$")]
+    public async Task SavesWithLabel(string name, string label)
+    {
+        var actor = await catalog.ActorAsync();
+        _result = catalog.Result = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
+            s.SaveAsync(actor, new BookingField { Name = name, Label = label, Type = BookingAttributeType.Text }));
+    }
+
+    [When(@"^an authorized user saves another field with the name ""([^""]+)""$")]
+    public Task SavesAnother(string name) => SavesWithLabel(name, "Payment");
+
+    [Then(@"^the field ""([^""]+)"" exists with the label ""([^""]+)""$")]
+    public async Task ExistsWithLabel(string name, string label)
+    {
+        catalog.ExpectSaved(_result);
+        Assert.Contains(await ListAsync(), f => f.Name == name && f.Label == label);
+    }
+
+    [Then(@"^the save is rejected with the message that the name is already used$")]
+    public void NameUsed() => catalog.ExpectRejected(ResourceIssueCodes.FieldNameDuplicate);
 
     // --- Event log ---
 

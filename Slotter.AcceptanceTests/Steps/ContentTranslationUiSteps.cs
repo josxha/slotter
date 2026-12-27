@@ -30,6 +30,12 @@ public sealed class ContentTranslationUiSteps(SlotterDriver driver, NavigationSt
         await page.GetByTestId("form-language").ClickAsync();
         await page.Locator(".mud-popover-open").GetByText(driver.Text($"LanguageName_{SlotterDriver.CultureOf(language)}"), new() { Exact = true })
             .ClickAsync();
+        // The fields of the other language replace the current ones after the switch; input before that would go to the old fields.
+        if (SlotterDriver.CultureOf(language) != "en")
+        {
+            var culture = SlotterDriver.CultureOf(language);
+            await Expect(page.Locator($"input[lang='{culture}'], textarea[lang='{culture}']").First).ToBeVisibleAsync();
+        }
     }
 
     private async Task SaveAsync(IPage page)
@@ -98,6 +104,7 @@ public sealed class ContentTranslationUiSteps(SlotterDriver driver, NavigationSt
     {
         var page = await driver.PageAsync();
         await Name(page).FillAsync(name);
+        await Expect(Name(page)).ToHaveValueAsync(name);
         await SwitchToAsync(page, "German");
         await Expect(Name(page)).ToHaveAttributeAsync("placeholder", name);
         await Name(page).FillAsync(german);

@@ -10,6 +10,7 @@
         var index = i;
         var row = Rows[index];
         var error = Error?.Invoke(index);
+        var nameError = NameError?.Invoke(index);
         <MudPaper Class="pa-3" Outlined="true" data-testid="booking-field">
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                 @if (row.New is null)
@@ -50,7 +51,7 @@
                 <MudStack Spacing="2" Class="mt-2">
                     <FieldListEditor Fields="[created]" WithPhase="true" ShowRowActions="false" MaxCount="1" MaxLabelLength="BookingField.LabelMaxLength"
                                      MaxTextLength="BookingField.MaxTextLength" MaxUrlLength="BookingField.UrlMaxLength" TestId="new-booking-field"
-                                     Error="_ => error" LabelText="@L["Field_Label"]" AddText="" UrlHelp="@L["Field_UrlHelp"]"/>
+                                     WithName="true" Error="_ => error" NameError="_ => nameError" LabelText="@L["Field_Label"]" AddText="" UrlHelp="@L["Field_UrlHelp"]"/>
                 </MudStack>
             }
         </MudPaper>
@@ -80,12 +81,15 @@
     /// <summary>Error text of the row at an index, or null.</summary>
     [Parameter] public Func<int, string?>? Error { get; set; }
 
+    /// <summary>Error text of the name of a new field at an index, or null.</summary>
+    [Parameter] public Func<int, string?>? NameError { get; set; }
+
     /// <summary>Called after a row was added, removed or moved; row errors are keyed by index.</summary>
     [Parameter] public EventCallback OnRowsChanged { get; set; }
 
-    /// <summary>"Label (type, phase)" so fields with the same label can be told apart; empty for 0.</summary>
+    /// <summary>"Name – label (type, phase)", the label only if it differs from the name; empty for 0.</summary>
     private string FieldName(int id) => Fields.FirstOrDefault(f => f.Id == id) is { } f
-        ? $"{f.Label} ({L[$"Event_QuestionType_{f.Type}"]}, {L[$"Field_Phase_{f.Phase}"]})"
+        ? $"{(f.Label == f.Name ? f.Name : $"{f.Name} – {f.Label}")} ({L[$"Event_QuestionType_{f.Type}"]}, {L[$"Field_Phase_{f.Phase}"]})"
         : "";
 
     private async Task MoveAsync(int index, int delta)

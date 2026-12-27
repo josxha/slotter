@@ -347,4 +347,34 @@ public sealed class BackupFormatTests
     {
         Assert.Equal(Enumerable.Range(1, BackupFormat.CurrentVersion - 1), BackupFormat.Upgrades.Select(u => u.FromVersion).Order());
     }
+
+    /// <summary>Version 12 options get no display name; fields are named by their label, numbered like the migration within one read.</summary>
+    [Fact]
+    public void Version_12_fields_are_named_like_the_migration_and_options_get_no_display_name()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is InternalNamesUpgrade);
+        var option = new BackupRecord("ResourceOptions", new JsonObject { ["Id"] = 3, ["Name"] = "Material" });
+        var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+        BackupRecord Field(int id, string label) => new("BookingFields", new JsonObject { ["Id"] = id, ["Label"] = label });
+
+        Assert.Equal(12, upgrade.FromVersion);
+        Assert.Equal("""{"Id":3,"Name":"Material","DisplayName":null}""", Assert.Single(upgrade.Upgrade(option)).Row.ToJsonString());
+        var names = new[] { Field(7, " Paid by "), Field(8, "paid by"), Field(9, "Paid by (2)") }
+            .Select(f => Assert.Single(upgrade.Upgrade(f)).Row)
+            .Select(r => (r["Name"]!.GetValue<string>(), r["NormalizedName"]!.GetValue<string>(), r["Label"]!.GetValue<string>()));
+        Assert.Equal([("Paid by", "PAID BY", " Paid by "), ("paid by (2)", "PAID BY (2)", "paid by"), ("Paid by (2) (2)", "PAID BY (2) (2)", "Paid by (2)")], names);
+        Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
+
+        var fresh = Assert.Single(BackupFormat.Upgrades, u => u is InternalNamesUpgrade);
+        Assert.Equal("paid by", Assert.Single(fresh.Upgrade(Field(8, "paid by"))).Row["Name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Field_names_are_cut_to_the_maximum_length_with_their_number()
+    {
+        var label = new string('x', 98) + " y";
+        Assert.Equal(new string('x', 98) + " y", Slotter.Bookings.BookingFieldNames.Unique(label + "zz", new HashSet<string>())[..100]);
+        var taken = new HashSet<string> { new string('X', 98) + " Y" };
+        Assert.Equal(new string('x', 96) + " (2)", Slotter.Bookings.BookingFieldNames.Unique(label, taken));
+    }
 }

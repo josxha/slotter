@@ -1099,7 +1099,7 @@ public sealed partial class BookingService(
         .Select(x => new BookingValue
         {
             ValueId = x.Value.Id,
-            OptionName = x.Option.Name,
+            OptionName = x.Option.ShownName,
             OptionNameTranslations = Localized.NameSnapshot(x.Option),
             ValueName = x.Value.Name,
             ValueNameTranslations = Localized.NameSnapshot(x.Value),

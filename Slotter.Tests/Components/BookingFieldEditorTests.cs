@@ -36,6 +36,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
         page.WaitForElement("[data-testid='booking-fields']");
 
         await ClickAsync(page, "New booking field");
+        await FillAsync(page, "Internal name", "Parts", 0);
         await FillAsync(page, "Label", "Parts", 0);
         await SelectAsync(page, "Asked", "As feedback", 0);
         await SelectAsync(page, "Type", "Checklist", 0);
@@ -43,9 +44,11 @@ public sealed class BookingFieldEditorTests : PageTestContext
         await SelectAsync(page, "Given by", "Staff", 0);
 
         await ClickAsync(page, "New booking field");
+        await FillAsync(page, "Internal name", "Purpose", 1);
         await FillAsync(page, "Label", "Purpose", 1);
         await CheckAsync(page, "new-booking-field-required");
         await ClickAsync(page, "New booking field");
+        await FillAsync(page, "Internal name", "Removed", 2);
         await FillAsync(page, "Label", "Removed", 2);
         await ClickNthAsync(page, "Move up", 1);
         await ClickNthAsync(page, "Delete", 2);
@@ -63,7 +66,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
     [Fact]
     public async Task Field_of_the_list_is_assigned_as_required_to_a_group()
     {
-        var saved = await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Label = "Cost centre", Type = BookingAttributeType.Text }));
+        var saved = await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Name = "Cost centre", Label = "Cost centre", Type = BookingAttributeType.Text }));
         Assert.True(saved.Succeeded);
         await LabAsync();
         var page = RenderPage<ResourceGroupEdit>();
@@ -83,7 +86,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
     [Fact]
     public async Task Unchosen_field_is_rejected()
     {
-        await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Label = "Cost centre", Type = BookingAttributeType.Text }));
+        await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Name = "Cost centre", Label = "Cost centre", Type = BookingAttributeType.Text }));
         var page = RenderPage<ResourceGroupEdit>();
         page.WaitForElement("[data-testid='booking-fields']");
         await FillAsync(page, "Name", "Cameras");
@@ -110,12 +113,14 @@ public sealed class BookingFieldEditorTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.Contains("Enter a label.", page.Markup));
+        Assert.Contains("Enter a name.", page.Markup);
+        // The name of a new field follows its label.
         await FillAsync(page, "Label", "Purpose");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.DoesNotContain("/resource-groups/new", Navigation.Uri));
         var field = await DbAsync(db => db.BookingFields.SingleAsync());
-        Assert.Equal(("Purpose", BookingAttributeType.Text, BookingFieldPhase.Booking), (field.Label, field.Type, field.Phase));
+        Assert.Equal(("Purpose", "Purpose", BookingAttributeType.Text, BookingFieldPhase.Booking), (field.Name, field.Label, field.Type, field.Phase));
     }
 
     [Fact]
@@ -124,8 +129,8 @@ public sealed class BookingFieldEditorTests : PageTestContext
         var ben = await App.CreateUserAsync("ben", Permissions.BookResources);
         var camera = await ResourceAsync("Camera", r => r.FieldAssignments = TestFields.Assign(
         [
-            new BookingField { Label = "Defects", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
-            new BookingField { Label = "Condition", Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.User },
+            new BookingField { Name = "Defects", Label = "Defects", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
+            new BookingField { Name = "Condition", Label = "Condition", Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.User },
         ]));
         var id = await BookAsync(ben, camera, Monday.AddHours(13), Monday.AddHours(14));
         Clock.SetLocal(Monday.AddHours(15));

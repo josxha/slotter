@@ -483,4 +483,39 @@ public sealed class DatabaseMigrationTests : IDisposable
             Assert.Equal(["EventCancelled:en"], await db.EmailTemplates.AsNoTracking().Select(t => t.Type + ":" + t.Culture).ToListAsync());
         }
     }
+
+    /// <summary>Spec scenarios "Same labels numbered on update" (booking-fields) and "Former name translations" (content-translations).</summary>
+    [Fact]
+    public async Task Internal_names_name_fields_by_their_label_and_keep_option_translations()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_InternalNames")) - 1]);
+            await db.Database.ExecuteSqlRawAsync($$"""
+                INSERT INTO "BookingFields" ("Id", "Label", "Type", "MaxLength", "Choices", "Phase", "FilledBy")
+                VALUES (1, 'Purpose', 'Text', 200, '[]', 'Booking', 'User'),
+                       (2, ' purpose ', 'Text', 100, '[]', 'Booking', 'User'),
+                       (3, 'Purpose (2)', 'Text', 200, '[]', 'Booking', 'User'),
+                       (4, '{{new string('x', 150)}}', 'Text', 200, '[]', 'Booking', 'User');
+                """);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "ResourceOptions" ("Id", "Name", "NormalizedName", "Translations") VALUES (1, 'Material', 'MATERIAL', CAST({0} AS jsonb));
+                """, """{"de": {"Name": "Werkstoff"}}""");
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var fields = await db.BookingFields.AsNoTracking().OrderBy(f => f.Id).ToListAsync();
+            Assert.Equal([("Purpose", "PURPOSE"), ("purpose (2)", "PURPOSE (2)"), ("Purpose (2) (2)", "PURPOSE (2) (2)"), (new string('x', 100), new string('X', 100))],
+                fields.Select(f => (f.Name, f.NormalizedName)));
+            Assert.Equal(" purpose ", fields[1].Label);
+            var option = await db.ResourceOptions.AsNoTracking().SingleAsync();
+            Assert.Equal(("Material", null, "Werkstoff"), (option.Name, option.DisplayName, option.Translations["de"].Name));
+        }
+    }
 }
