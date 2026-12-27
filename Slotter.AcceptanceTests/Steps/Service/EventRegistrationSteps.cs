@@ -649,21 +649,16 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         await RegisteredAsync(userName);
     }
 
-    [When(@"^the event is moved to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task Moved(string start, string end)
+    [When(@"^an authorized user tries to move the event to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task TriesToMove(string start, string end)
     {
         driver.Server.Emails.Sent.Clear();
         var result = await SaveAsync(null, _event, (await CurrentAsync()) with { Start = service.At(start, 1), End = service.At(end, 1) });
-        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        Assert.Contains(result.Problems, p => p.Code == EventProblemCode.PeriodFixed);
     }
 
-    [Then(@"^""(\w+)"" receives an email with both periods$")]
-    public void BothPeriods(string userName)
-    {
-        var mail = Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.EventMoved);
-        Assert.Contains(ServiceSteps.InEnglish(() => BookingFormat.Interval(service.At("09:45"), service.At("11:15"))), mail.TextBody);
-        Assert.Contains(ServiceSteps.InEnglish(() => BookingFormat.Interval(service.At("09:45", 1), service.At("11:15", 1))), mail.TextBody);
-    }
+    [Then(@"^""(\w+)"" receives no email$")]
+    public void NoEmail(string userName) => Assert.Empty(MailsTo(userName));
 
     // --- Reminder ---
 

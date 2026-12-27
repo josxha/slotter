@@ -3139,6 +3139,9 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Field_Instances" xml:space="preserve">
     <value>Instances</value>
   </data>
+  <data name="Event_Problem_PeriodFixed" xml:space="preserve">
+    <value>The date of an event cannot be changed once it is created.</value>
+  </data>
   <data name="Event_Problem_StartInPast" xml:space="preserve">
     <value>The start must not be in the past.</value>
   </data>
@@ -3229,9 +3232,6 @@ your event was cancelled. Its bookings are cancelled and its resources are free 
   <data name="Event_Problem_RegistrationsExist" xml:space="preserve">
     <value>Registration cannot be turned off while participants are registered.</value>
   </data>
-  <data name="Registration_Field_OldPeriod" xml:space="preserve">
-    <value>Previous period</value>
-  </data>
   <data name="Registration_Field_Participant" xml:space="preserve">
     <value>Participant</value>
   </data>
@@ -3301,19 +3301,6 @@ an event you registered for was cancelled. Your registration is cancelled.
 {Details}</value>
   </data>
   <data name="Email_EventRegistrationEventCancelled_Action" xml:space="preserve">
-    <value>Show event</value>
-  </data>
-  <data name="Email_EventMoved_Subject" xml:space="preserve">
-    <value>Event moved: {EventName}</value>
-  </data>
-  <data name="Email_EventMoved_Body" xml:space="preserve">
-    <value>Hello {RecipientName},
-
-an event you registered for has a new period. Your registration stays valid.
-
-{Details}</value>
-  </data>
-  <data name="Email_EventMoved_Action" xml:space="preserve">
     <value>Show event</value>
   </data>
   <data name="Email_EventReminder_Subject" xml:space="preserve">
@@ -4850,12 +4837,6 @@ Visible: {Visible}</value>
   </data>
   <data name="EmailType_EventCancelled_Description" xml:space="preserve">
     <value>Sent to the responsible user when an event is cancelled.</value>
-  </data>
-  <data name="EmailType_EventMoved" xml:space="preserve">
-    <value>Event moved</value>
-  </data>
-  <data name="EmailType_EventMoved_Description" xml:space="preserve">
-    <value>Sent to registered participants when the time of an event changes.</value>
   </data>
   <data name="EmailType_EventReminder" xml:space="preserve">
     <value>Event reminder</value>

@@ -83,17 +83,6 @@ public sealed class RegistrationEmailSender(
         SendToParticipantAsync(EmailTypes.WaitingListRemoved, ev, registration,
             () => registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
-    /// <summary>To each participant of a moved event, with the old period.</summary>
-    public async Task SendMovedAsync(Event ev, IEnumerable<EventRegistration> registrations, DateTime oldStart, DateTime oldEnd,
-        CancellationToken ct = default)
-    {
-        foreach (var registration in registrations)
-        {
-            await SendToParticipantAsync(EmailTypes.EventMoved, ev, registration,
-                () => [$"{localizer["Registration_Field_OldPeriod"]}: {BlockedTimeFormat.Period(oldStart, oldEnd, localizer)}"], ct);
-        }
-    }
-
     /// <summary>Reminder to the participant.</summary>
     public Task<bool> SendReminderAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.EventReminder, ev, registration, null, ct);

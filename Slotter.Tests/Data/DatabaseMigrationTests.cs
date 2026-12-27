@@ -433,4 +433,28 @@ public sealed class DatabaseMigrationTests : IDisposable
                 .Select(v => (v.FieldId ?? 0, v.Value)));
         }
     }
+
+    [Fact]
+    public async Task Remove_event_moved_templates_keeps_the_other_templates()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_RemoveEventMovedTemplates")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "EmailTemplates" ("Type", "Culture", "Subject", "BodyHtml", "ActionLabel", "UpdatedAt")
+                VALUES ('EventMoved', 'en', 's', 'b', 'a', now()), ('EventMoved', 'de', 's', 'b', 'a', now()),
+                       ('EventCancelled', 'en', 's', 'b', 'a', now());
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(["EventCancelled:en"], await db.EmailTemplates.AsNoTracking().Select(t => t.Type + ":" + t.Culture).ToListAsync());
+        }
+    }
 }
