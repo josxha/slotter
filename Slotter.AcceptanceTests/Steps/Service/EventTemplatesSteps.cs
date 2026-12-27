@@ -67,7 +67,7 @@ public sealed class EventTemplatesSteps(SlotterDriver driver, ServiceSteps servi
 
     private static EventTemplateInput Input(string name = "Laser cutter introduction", int duration = 90, int? places = null,
         IReadOnlyList<EventResourceInput>? resources = null, EventRegistrationInput? registration = null) =>
-        new(name, null, duration, places, null, null, resources ?? [], registration);
+        new(name, null, duration, places, null, resources ?? [], registration);
 
     private async Task<EventResult> SaveTemplateAsync(string? actor, int? id, EventTemplateInput input)
     {
@@ -158,7 +158,6 @@ public sealed class EventTemplatesSteps(SlotterDriver driver, ServiceSteps servi
         Assert.Equal((true, EventRegistrationAccess.AllUsers), (template.RegistrationEnabled, template.RegistrationAccess));
         var question = Assert.Single(template.Questions);
         Assert.Equal(("I passed the online quiz", BookingAttributeType.Checkbox, true), (question.Label, question.Type, question.Required));
-        Assert.Null(template.Responsible);
     }
 
     [When(@"^a template is saved with duration (\d+) minutes$")]
@@ -194,7 +193,7 @@ public sealed class EventTemplatesSteps(SlotterDriver driver, ServiceSteps servi
 
     // --- Create an event from a template ---
 
-    [Given(@"^the template ""([^""]+)"" with duration (\d+) minutes using ""([^""]+)"" and no responsible user$")]
+    [Given(@"^the template ""([^""]+)"" with duration (\d+) minutes using ""([^""]+)""$")]
     public async Task TemplateUsing(string name, int duration, string resource) =>
         await ArrangeAsync(Input(name, duration, resources: [new EventResourceInput(await ResourceAsync(resource), EventResourceMode.Use, null)]));
 
