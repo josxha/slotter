@@ -30,4 +30,4 @@ You can only view as roles or users whose permissions you hold, and only with ro
 
 ## Rules
 
-[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md), [view as spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-view-as/specs/view-as/spec.md), [view as UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-view-as/specs/view-as-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md), [view as spec](https://github.com/josxha/slotter/blob/main/openspec/specs/view-as/spec.md), [view as UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/view-as-ui/spec.md).
