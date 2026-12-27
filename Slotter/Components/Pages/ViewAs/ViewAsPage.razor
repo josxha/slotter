@@ -1,0 +1,108 @@
+@page "/view-as"
+@attribute [Authorize(Policy = Permissions.ViewAsRolesOrUsers)]
+@inject ViewService Views
+
+@* Starts a view as roles or as a user (view-as). Both forms post to the view endpoints, which re-issue the sign-in cookie. *@
+
+<AppPageTitle Title="@L["ViewAs_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-2 break-words">@L["ViewAs_Title"]</MudText>
+<MudText Class="mb-4">@L["ViewAs_Intro"]</MudText>
+<StatusArea/>
+
+@if (Error is { Length: > 0 })
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" data-testid="view-as-error">@L[$"ViewAs_Issue_{Error}"]</MudAlert>
+}
+
+@if (loaded)
+{
+    <MudStack Spacing="4">
+        @if (mayViewAsRoles)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <form action="account/view-as/start" method="post" data-testid="view-as-roles">
+                    <AntiforgeryToken/>
+                    <input type="hidden" name="kind" value="@ViewEndpoints.KindRoles"/>
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.h6">@L["ViewAs_Roles"]</MudText>
+                        <MudText Typo="Typo.body2">@L["ViewAs_RolesHelp"]</MudText>
+                        @if (roles.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2">@L["ViewAs_NoRoles"]</MudText>
+                        }
+                        @foreach (var role in roles)
+                        {
+                            var id = role.Id;
+                            <MudCheckBox T="bool" Value="selected.Contains(id)" ValueChanged="v => Toggle(id, v)" Label="@role.Name" Dense="true"/>
+                        }
+                        @foreach (var id in selected)
+                        {
+                            <input type="hidden" name="roleIds" value="@id"/>
+                        }
+                        <div>
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="selected.Count == 0"
+                                       StartIcon="@Icons.Material.Filled.Visibility">@L["ViewAs_StartRoles"]</MudButton>
+                        </div>
+                    </MudStack>
+                </form>
+            </MudPaper>
+        }
+        @if (mayViewAsUsers)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <form action="account/view-as/start" method="post" data-testid="view-as-user">
+                    <AntiforgeryToken/>
+                    <input type="hidden" name="kind" value="@ViewEndpoints.KindUser"/>
+                    <input type="hidden" name="userId" value="@user?.Id"/>
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.h6">@L["ViewAs_User"]</MudText>
+                        <MudText Typo="Typo.body2">@L["ViewAs_UserHelp"]</MudText>
+                        <MudAutocomplete T="BookingPerson" @bind-Value="user" Label="@L["ViewAs_UserField"]" SearchFunc="SearchUsersAsync"
+                                         ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength" DebounceInterval="300"
+                                         Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="view-as-user-field"/>
+                        <div>
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="user is null"
+                                       StartIcon="@Icons.Material.Filled.Visibility">@L["ViewAs_StartUser"]</MudButton>
+                        </div>
+                    </MudStack>
+                </form>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
+    private System.Security.Claims.ClaimsPrincipal actor = new();
+    private bool loaded;
+    private bool mayViewAsRoles;
+    private bool mayViewAsUsers;
+    private List<ViewRoleChoice> roles = [];
+    private readonly List<string> selected = [];
+    private BookingPerson? user;
+
+    protected override async Task OnInitializedAsync()
+    {
+        actor = (await AuthState).User;
+        mayViewAsRoles = await Views.MayViewAsRolesAsync(actor);
+        mayViewAsUsers = await Views.MayViewAsUsersAsync(actor);
+        roles = await Views.RoleChoicesAsync(actor);
+        loaded = true;
+    }
+
+    private void Toggle(string id, bool on)
+    {
+        selected.Remove(id);
+        if (on)
+        {
+            selected.Add(id);
+        }
+    }
+
+    private Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(user, term, BookingPerson.Describe, (t, c) => Views.SearchUsersAsync(actor, t, c), ct);
+}

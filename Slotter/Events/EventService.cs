@@ -641,7 +641,7 @@ public sealed class EventService(
         var actorId = UserId(actor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = (await db.Roles.AsNoTracking().ToListAsync(ct)).Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).ToList();
-        var held = (await db.UserRoles.Where(ur => ur.UserId == actorId).Select(ur => ur.RoleId).ToListAsync(ct)).ToHashSet();
+        var held = await permissions.RoleIdsOfAsync(actorId, ct);
         return roles
             .Select(r => new EventRoleChoice(r.Id, r.Name ?? r.Id, !BuiltInRoles.HasImplicitMembers(r.Id) && held.Contains(r.Id)))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)

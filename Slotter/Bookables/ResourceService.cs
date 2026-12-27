@@ -378,7 +378,7 @@ public sealed class ResourceService(
     /// <summary>Roles and flags of a user. Booking permissions are only queried for the booking user.</summary>
     private async Task<BookingParty> PartyAsync(ApplicationDbContext db, string userId, bool includePermissions, CancellationToken ct)
     {
-        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        var roleIds = await permissionStore.RoleIdsOfAsync(userId, ct);
         var isAdministrator = await permissionStore.IsAdministratorAsync(userId, ct);
         if (!includePermissions || isAdministrator)
         {

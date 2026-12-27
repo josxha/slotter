@@ -6,6 +6,7 @@
 @inject StatusMessages Status
 @inject NavigationManager Navigation
 @inject UserAttributeCatalog Attributes
+@inject Slotter.ViewAs.ViewService Views
 @using System.Globalization
 
 <AppPageTitle Title="@Title"/>
@@ -18,6 +19,15 @@
     @if (details?.IsDeactivated == true)
     {
         <MudChip T="string" Color="Color.Warning">@L["User_Status_Deactivated"]</MudChip>
+    }
+    @if (mayViewAs)
+    {
+        <form action="account/view-as/start" method="post">
+            <AntiforgeryToken/>
+            <input type="hidden" name="kind" value="@Slotter.ViewAs.ViewEndpoints.KindUser"/>
+            <input type="hidden" name="userId" value="@Id"/>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Visibility">@L["ViewAs_ThisUser"]</MudButton>
+        </form>
     }
 </MudStack>
 <StatusArea/>
@@ -156,6 +166,7 @@ else if (loaded)
     private bool notFound;
     private bool busy;
     private bool setPassword;
+    private bool mayViewAs;
     private string password = "";
     private UserInput input = new();
     private UserDetails? details;
@@ -190,6 +201,7 @@ else if (loaded)
         var user = (await AuthState).User;
         roles = await Service.CanAssignRolesAsync(user) ? await RoleService.GetAllAsync(user) : null;
         changeableRoles = roles is null ? new HashSet<string>() : await RoleService.ChangeableRoleIdsAsync(user);
+        mayViewAs = false;
         if (Id is null)
         {
             details = null;
@@ -217,6 +229,7 @@ else if (loaded)
 
         input = details.Input.Clone();
         selectedRoles = details.RoleIds.ToHashSet();
+        mayViewAs = await Views.UserViewIssueAsync((await AuthState).User, Id!) is null;
     }
 
     private void ToggleRole(string roleId, bool on)

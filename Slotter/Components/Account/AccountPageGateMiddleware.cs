@@ -14,7 +14,8 @@ namespace Slotter.Components.Account;
 /// <item>registration pages redirect to the sign-in page while registration is not allowed;</item>
 /// <item>password reset pages redirect to the sign-in page while local sign-in is off;</item>
 /// <item>the calendar subscription page answers 404 while calendar subscriptions are off;</item>
-/// <item>a GET of the sign-in page starts the OIDC challenge while OIDC is the only method, unless it shows a sign-in error.</item>
+/// <item>a GET of the sign-in page starts the OIDC challenge while OIDC is the only method, unless it shows a sign-in error;</item>
+/// <item>account pages and endpoints under <c>/account/manage</c> redirect to a notice while a view is active (view-as).</item>
 /// </list>
 /// Decides by the page routing selected, so every URL variant of the pages is covered, and runs before the page, so a posted
 /// form is never handled.
@@ -28,6 +29,14 @@ public sealed class AccountPageGateMiddleware(RequestDelegate next, SignInModes 
 
     public async Task InvokeAsync(HttpContext context, SignInManager<ApplicationUser> signInManager)
     {
+        // Account pages and endpoints of a viewed user would allow taking over the account or show its secrets (view-as).
+        if (context.Request.Path.StartsWithSegments("/account/manage", StringComparison.OrdinalIgnoreCase)
+            && Slotter.ViewAs.ViewClaims.Read(context.User) is not null)
+        {
+            context.Response.Redirect($"{context.Request.PathBase}/view-as/not-available");
+            return;
+        }
+
         if (context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type is not { } page)
         {
             await next(context);

@@ -1,0 +1,111 @@
+@using Slotter.Authorization
+@using Slotter.ViewAs
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthProvider
+@inject IServiceScopeFactory ScopeFactory
+
+@* Banner of an active view (view-as) on every page, and the notice after a view ended because it was no longer allowed. A filled
+   warning bar that stays at the top, unlike the status messages. In an open circuit it reloads the page when the view is no longer
+   valid, so the cookie check ends it (ViewEndpoints.ValidatePrincipalAsync). *@
+@if (view is not null)
+{
+    <div class="view-banner" data-testid="view-banner">
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Square="true" Dense="true" Icon="@Icons.Material.Filled.Visibility"
+                  role="status" ContentAlignment="HorizontalAlignment.Start">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+                <MudText Typo="Typo.body1"><b data-testid="view-banner-name">@L["ViewAs_Banner", viewedName]</b></MudText>
+                <MudText Typo="Typo.body2">@L["ViewAs_BannerHint"]</MudText>
+                <form action="account/view-as/end" method="post">
+                    <AntiforgeryToken/>
+                    <input type="hidden" name="returnUrl" value="@currentUrl"/>
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Inherit" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.VisibilityOff">@L["ViewAs_End"]</MudButton>
+                </form>
+            </MudStack>
+        </MudAlert>
+    </div>
+}
+else if (Ended)
+{
+    <MudAlert Severity="Severity.Info" Square="true" Dense="true" ShowCloseIcon="true" CloseIconClicked="() => Ended = false"
+              role="status" data-testid="view-ended">@L["ViewAs_EndedNoLongerAllowed"]</MudAlert>
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    /// <summary>Set while rendering the request that follows the end of a view that was no longer allowed; kept for the interactive render.</summary>
+    [PersistentState] public bool Ended { get; set; }
+
+    private ActiveView? view;
+    private string viewedName = "";
+    private string currentUrl = "";
+    private System.Security.Claims.ClaimsPrincipal principal = new();
+
+    /// <summary>Set once a reload was started, so the reload's own location change does not start another one.</summary>
+    private bool reloading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUrl = Navigation.ToBaseRelativePath(Navigation.Uri);
+        principal = (await AuthProvider.GetAuthenticationStateAsync()).User;
+        view = ViewClaims.Read(principal);
+        viewedName = view is null ? "" : view.IsUserView ? principal.DisplayName() ?? "" : string.Join(", ", view.RoleNames);
+        if (HttpContext is { } context
+            && (context.Request.Cookies.ContainsKey(ViewEndpoints.EndedCookie) || context.Items.ContainsKey(ViewEndpoints.EndedCookie)))
+        {
+            Ended = view is null;
+            if (!context.Response.HasStarted)
+            {
+                context.Response.Cookies.Delete(ViewEndpoints.EndedCookie);
+            }
+        }
+
+        Navigation.LocationChanged += OnLocationChanged;
+        AuthProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = Navigation.ToBaseRelativePath(e.Location);
+        try
+        {
+            if (view is not null && !reloading && await IsInvalidAsync())
+            {
+                reloading = true;
+                Navigation.NavigateTo(e.Location, forceLoad: true);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The next request checks the view again.
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Checks the view in its own scope: the circuit's user manager may be in use by the page.</summary>
+    private async Task<bool> IsInvalidAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ViewService>().ValidateAsync(principal) is not null;
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
+    {
+        // Revalidation found the view invalid: reload so the cookie check ends it and the viewer continues with their own permissions.
+        if (view is not null && !reloading)
+        {
+            reloading = true;
+            _ = InvokeAsync(() => Navigation.Refresh(forceReload: true));
+        }
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        AuthProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+}

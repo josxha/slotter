@@ -36,8 +36,14 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
             ClaimsPrincipal user,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromServices] SignInModes modes,
+            [FromServices] Slotter.ViewAs.ViewService views,
             [FromForm] string returnUrl) =>
         {
+            if (Slotter.ViewAs.ViewClaims.Read(user) is not null)
+            {
+                await views.EndAsync(user, Slotter.ViewAs.ViewEndReasons.SignedOut);
+            }
+
             await signInManager.SignOutAsync();
             // Returning to a page that needs an account would sign the user in again at the provider right away.
             return TypedResults.LocalRedirect(modes.OidcOnly ? "~/account/signed-out" : $"~/{returnUrl}");

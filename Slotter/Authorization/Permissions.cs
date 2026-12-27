@@ -73,10 +73,19 @@ public static class Permissions
     /// <summary>View usage statistics of all resources and export the counted bookings. Guards <c>/statistics</c>; checked by the statistics service.</summary>
     public const string ViewStatistics = "ViewStatistics";
 
+    /// <summary>View Slotter as one or more roles (view-as). Guards <c>/view-as</c> (with <see cref="ViewAsUsers"/>); checked by the view service.</summary>
+    public const string ViewAsRoles = "ViewAsRoles";
+
+    /// <summary>View Slotter as another user (view-as). Guards <c>/view-as</c> (with <see cref="ViewAsRoles"/>); checked by the view service.</summary>
+    public const string ViewAsUsers = "ViewAsUsers";
+
+    /// <summary>Policy (not a permission) for <c>/view-as</c>: <see cref="ViewAsRoles"/> or <see cref="ViewAsUsers"/>.</summary>
+    public const string ViewAsRolesOrUsers = "ViewAsRolesOrUsers";
+
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, ViewAsRoles, ViewAsUsers];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -90,7 +99,7 @@ public static class Permissions
     [
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
-        ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers]),
+        ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
 
@@ -106,6 +115,8 @@ public static class Permissions
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageBackups, RestoreBackups)));
         builder.AddPolicy(ManageRolesOrMembers,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageRoles, ManageRoleMembers)));
+        builder.AddPolicy(ViewAsRolesOrUsers,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ViewAsRoles, ViewAsUsers)));
         return builder;
     }
 }

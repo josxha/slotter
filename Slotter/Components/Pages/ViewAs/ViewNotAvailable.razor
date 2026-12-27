@@ -1,0 +1,8 @@
+@page "/view-as/not-available"
+@attribute [Authorize]
+
+<AppPageTitle Title="@L["ViewAs_NotAvailable_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4 break-words">@L["ViewAs_NotAvailable_Title"]</MudText>
+<StatusArea/>
+<MudAlert Severity="Severity.Info" data-testid="view-as-not-available">@L["ViewAs_NotAvailable"]</MudAlert>

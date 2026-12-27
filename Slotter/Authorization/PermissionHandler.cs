@@ -8,11 +8,38 @@ namespace Slotter.Authorization;
 /// <summary>Met if the user holds <paramref name="Permission"/> or, if given, <paramref name="Alternative"/>.</summary>
 public sealed record PermissionRequirement(string Permission, string? Alternative = null) : IAuthorizationRequirement;
 
-/// <summary>Answers whether a user holds a permission, read from the database. Every user holds <see cref="BuiltInRoles.SignedInUsers"/>.</summary>
-public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory)
+/// <summary>
+/// Answers which roles and permissions a user holds, read from the database. Every user holds <see cref="BuiltInRoles.SignedInUsers"/>.
+/// In a view as roles (view-as) the viewer holds the selected roles instead of their own; <c>Own</c> methods ignore the view.
+/// </summary>
+public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFactory, ViewAs.CurrentView? currentView = null)
 {
+    /// <summary>Ids of all roles the user holds (<see cref="UserRoleQueries.RoleIdsOfAsync"/>), or the roles of the current view.</summary>
+    public async Task<HashSet<string>> RoleIdsOfAsync(string userId, CancellationToken ct = default)
+    {
+        if (await ViewRolesAsync(userId) is { } viewRoles)
+        {
+            return viewRoles.ToHashSet();
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.RoleIdsOfAsync(userId, ct);
+    }
+
     /// <summary>Whether the user holds <paramref name="permission"/> or a permission that grants it (see <see cref="Permissions.GrantedBy"/>).</summary>
     public async Task<bool> HasPermissionAsync(string userId, string permission, CancellationToken ct = default)
+    {
+        if (await ViewRolesAsync(userId) is { } viewRoles)
+        {
+            var held = await PermissionsOfRolesAsync(viewRoles, ct);
+            return Permissions.GrantedBy(permission).Any(held.Contains);
+        }
+
+        return await HasOwnPermissionAsync(userId, permission, ct);
+    }
+
+    /// <summary><see cref="HasPermissionAsync"/> by the roles the user is a member of, ignoring a view.</summary>
+    public async Task<bool> HasOwnPermissionAsync(string userId, string permission, CancellationToken ct = default)
     {
         var granting = Permissions.GrantedBy(permission);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -25,15 +52,25 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
     }
 
     /// <summary>All permissions the user holds through roles; every catalog permission for administrators.</summary>
-    public async Task<IReadOnlySet<string>> GetPermissionsAsync(string userId, CancellationToken ct = default)
+    public async Task<IReadOnlySet<string>> GetPermissionsAsync(string userId, CancellationToken ct = default) =>
+        await ViewRolesAsync(userId) is { } viewRoles ? await PermissionsOfRolesAsync(viewRoles, ct) : await GetOwnPermissionsAsync(userId, ct);
+
+    /// <summary><see cref="GetPermissionsAsync"/> by the roles the user is a member of, ignoring a view.</summary>
+    public async Task<IReadOnlySet<string>> GetOwnPermissionsAsync(string userId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        return await PermissionsOfRolesAsync(await db.RoleIdsOfAsync(userId, ct), ct);
+    }
+
+    /// <summary>The union of the permissions of <paramref name="roleIds"/>; every catalog permission if one of them holds all.</summary>
+    public async Task<IReadOnlySet<string>> PermissionsOfRolesAsync(IReadOnlyCollection<string> roleIds, CancellationToken ct = default)
+    {
         if (roleIds.Any(BuiltInRoles.HoldsAllPermissions))
         {
             return Permissions.All.ToHashSet();
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
         var values = await db.RoleClaims
             .Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
             .Select(c => c.ClaimValue)
@@ -41,11 +78,21 @@ public sealed class PermissionStore(IDbContextFactory<ApplicationDbContext> dbFa
         return RoleRules.FilterPermissions(values).ToHashSet();
     }
 
-    public async Task<bool> IsAdministratorAsync(string userId, CancellationToken ct = default)
+    /// <summary>Whether the user holds <see cref="BuiltInRoles.Administrator"/>; in a view as roles, whether it is selected.</summary>
+    public async Task<bool> IsAdministratorAsync(string userId, CancellationToken ct = default) =>
+        await ViewRolesAsync(userId) is { } viewRoles
+            ? viewRoles.Contains(BuiltInRoles.AdministratorId)
+            : await IsOwnAdministratorAsync(userId, ct);
+
+    /// <summary><see cref="IsAdministratorAsync"/> by membership, ignoring a view.</summary>
+    public async Task<bool> IsOwnAdministratorAsync(string userId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == BuiltInRoles.AdministratorId, ct);
     }
+
+    private async Task<IReadOnlySet<string>?> ViewRolesAsync(string userId) =>
+        currentView is null || string.IsNullOrEmpty(userId) ? null : await currentView.RoleIdsForAsync(userId);
 }
 
 /// <summary>

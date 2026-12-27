@@ -47,7 +47,7 @@ public sealed class AnnouncementService(
         IReadOnlySet<string>? roleIds = null;
         if (viewer.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
         {
-            roleIds = await db.RoleIdsOfAsync(userId, ct);
+            roleIds = await permissions.RoleIdsOfAsync(userId, ct);
         }
 
         // Few rows: visibility and audience are decided by AnnouncementRules only; visitors load just audience "Everyone".

@@ -42,7 +42,8 @@ public sealed class AccountActivityMiddleware(RequestDelegate next, ILogger<Acco
 {
     public async Task InvokeAsync(HttpContext context, AccountActivity activity)
     {
-        if (context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value is { } userId)
+        // In a view as user (view-as) the activity is the viewer's, not the viewed user's.
+        if ((Slotter.ViewAs.ViewClaims.Read(context.User)?.ViewerId ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) is { } userId)
         {
             try
             {
