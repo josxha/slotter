@@ -133,6 +133,27 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Member_is_blocked_alone_and_all_resources_leave_members_out()
+    {
+        var printer = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var page = Render();
+        await page.InvokeAsync(() => page.Find("[data-testid='select-all']").ClickAsync(new()));
+        await FillAsync(page, "Reason", "Maintenance");
+        await ClickAsync(page, "Save");
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        var all = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).AsNoTracking().SingleAsync());
+        Assert.Equal([_laser, printer], all.Resources.Select(r => r.ResourceId).Order());
+
+        var page2 = Render();
+        await SelectAsync(page2, "Resources", "Prusa MK4 2");
+        await FillAsync(page2, "Reason", "Broken nozzle");
+        await ClickAsync(page2, "Save");
+        page2.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        var member = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).ThenInclude(r => r.Resource).AsNoTracking().SingleAsync(b => b.Reason == "Broken nozzle"));
+        Assert.Equal(["Prusa MK4 2"], member.Resources.Select(r => r.Resource!.Name));
+    }
+
+    [Fact]
     public async Task Instances_follow_the_resources_and_stop_at_their_most_instances()
     {
         await ResourceAsync("Printer", r => r.Instances = 4);

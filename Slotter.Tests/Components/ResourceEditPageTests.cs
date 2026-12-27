@@ -281,4 +281,54 @@ public sealed class ResourceEditPageTests : PageTestContext
     [Fact]
     public void Unknown_resource_is_not_found() =>
         Assert.Contains("Resource not found.", RenderPage<ResourceEdit>(p => p.Add(x => x.Id, 999)).WaitForElement(".mud-alert").TextContent);
+
+    [Fact]
+    public async Task Member_form_shows_only_name_description_and_set()
+    {
+        var setId = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var member = (await WithAsync<ResourceService, List<NamedItem<int>>>(s => s.GetMembersAsync(setId)))[0];
+
+        var page = Render(member.Id);
+
+        page.WaitForAssertion(() => Assert.Contains("Prusa MK4", page.Find("[data-testid='set']").OuterHtml));
+        Assert.Empty(page.FindAll("[data-testid='group']"));
+        Assert.Empty(page.FindAll("[data-testid='booking-fields']"));
+        Assert.DoesNotContain("Options", page.Markup);
+    }
+
+    [Fact]
+    public async Task Set_form_lists_its_members_and_adds_one()
+    {
+        var setId = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+
+        var page = Render(setId);
+        var members = page.Find("[data-testid='members']");
+        Assert.Contains("Prusa MK4 1", members.TextContent);
+        Assert.Contains("Prusa MK4 2", members.TextContent);
+        Assert.Contains($"resources/new?set={setId}", page.Markup);
+
+        Navigation.NavigateTo($"resources/new?set={setId}");
+        var form = RenderPage<ResourceEdit>();
+        form.WaitForElement("input");
+        await FillAsync(form, "Name", "Prusa MK4 Back");
+        await ClickAsync(form, "Save");
+
+        form.WaitForAssertion(() => Assert.EndsWith($"/resources/{setId}", Navigation.Uri));
+        var set = await LoadAsync("Prusa MK4");
+        Assert.Equal(3, set.Instances);
+        Assert.Equal((ResourceKind.Member, (int?)setId), ((await LoadAsync("Prusa MK4 Back")).Kind, (await LoadAsync("Prusa MK4 Back")).SetId));
+    }
+
+    [Fact]
+    public async Task Kind_set_saves_a_set_without_members()
+    {
+        var page = await NewPrinterAsync();
+        await SelectAsync(page, "Kind", "Set");
+        page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await LoadAsync("3D printer");
+        Assert.Equal((ResourceKind.Set, 0), (saved.Kind, saved.Instances));
+    }
 }

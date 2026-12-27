@@ -33,6 +33,19 @@ public sealed class ResourceListPageTests : PageTestContext
             page.FindAll("tbody tr").Select(r => r.QuerySelector("td")!.TextContent.Trim())));
     }
 
+    [Fact]
+    public async Task Members_are_listed_below_their_set()
+    {
+        await ResourceAsync("Bambu X1", r => r.Instances = 2);
+        var page = RenderPage<ResourceList>();
+        page.WaitForAssertion(() => Assert.Equal(6, page.FindAll("tbody tr").Count));
+        var names = page.FindAll("tbody tr").Select(r => r.QuerySelector("td")!.TextContent.Trim()).ToList();
+        var set = names.FindIndex(n => n.StartsWith("Bambu X1", StringComparison.Ordinal));
+        Assert.Contains("Set", names[set]);
+        Assert.Equal(["Bambu X1 1", "Bambu X1 2"], names[(set + 1)..(set + 3)]);
+        Assert.Contains("Member of Bambu X1", Row(page, "Bambu X1 2"));
+    }
+
     private static string Row(IRenderedComponent<ResourceList> page, string name) =>
         page.FindAll("tbody tr").Single(r => r.TextContent.Contains(name)).TextContent;
 }
