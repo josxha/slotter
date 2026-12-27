@@ -24,15 +24,9 @@ public sealed class LayoutSteps(SlotterDriver driver)
     private int? _bookingId;
     private DateTime _start;
 
-    /// <summary>The header shows the instance name from the title too.</summary>
+    /// <summary>Only the title: whether the header shows the instance name has its own steps (<see cref="BrandingSteps"/>).</summary>
     [Then(@"^the tab title is ""([^""]+)""$")]
-    public async Task TabTitle(string title)
-    {
-        var page = await driver.PageAsync();
-        await Expect(page).ToHaveTitleAsync(title);
-        var instance = title[(title.LastIndexOf(" | ", StringComparison.Ordinal) + 3)..];
-        await Expect(page.Locator(".mud-appbar").GetByText(instance, new() { Exact = true })).ToBeVisibleAsync();
-    }
+    public async Task TabTitle(string title) => await Expect(await driver.PageAsync()).ToHaveTitleAsync(title);
 
     [Given(@"^signed-in user ""(\w+)"" is named (\w+) (\w+)$")]
     public async Task SignedInUserNamed(string userName, string firstName, string lastName)

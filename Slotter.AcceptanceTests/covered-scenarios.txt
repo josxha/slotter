@@ -114,9 +114,11 @@ app-layout: German unit
 app-layout: Home page heading
 app-layout: Invalid colour format
 app-layout: Language after signing out
+app-layout: Logo without name
 app-layout: Logo without tab icon
 app-layout: Message stays
 app-layout: Missing logo file
+app-layout: Name next to the logo
 app-layout: No documents configured
 app-layout: No product name on management pages
 app-layout: Opening hours until midnight
@@ -130,6 +132,7 @@ app-layout: Save a resource group
 app-layout: Sign-in page
 app-layout: Signed-in user
 app-layout: Signed-in user sees the legal documents
+app-layout: Slotter logo without name
 app-layout: Success announced without interrupting
 app-layout: Success replaces an error
 app-layout: Switch on the registration page
