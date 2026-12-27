@@ -16,7 +16,7 @@ The participant list SHALL show per registration the participant's name and emai
 ## ADDED Requirements
 
 ### Requirement: Payment choice when registering
-If the event's fee is above 0 and the user may charge at least one project for the event's period (see projects, "Who may charge a project"), the event page SHALL ask for "Payment" and "Purpose" when registering or joining the waiting list, like the booking page (see booking-ui, "Payment choice on the booking page", "Projects without enough budget"). It SHALL show the project of the user's own registration, "reserved" while waiting.
+If the event's fee is above 0 and the user may charge at least one project for the event's period (see projects, "Who may charge a project"), the event page SHALL ask for "Payment" and "Purpose" (see projects, "Purpose of a charge") when registering or joining the waiting list, like the booking page (see booking-ui, "Payment choice on the booking page", "Projects without enough budget"). It SHALL show the project of the user's own registration, "reserved" while waiting.
 
 #### Scenario: Register on a project
 - **GIVEN** "jdoe" is a member of "Drone prototype" and "Laser cutter introduction" has fee 20.00 and free places

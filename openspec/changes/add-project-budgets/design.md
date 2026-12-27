@@ -17,7 +17,7 @@ Bookings store their total; event registrations store their fee at registration 
 ## Decisions
 
 ### Charge: chosen project on the booking, payment row for "paid"
-`Booking` and `EventRegistration` get `ProjectId` (nullable FK, restrict on delete) and `ProjectPurpose` (max 200): the chosen payment source. A charge also writes a `Payment` row with status `Paid` and the new nullable `ProjectId`; the payment status logic (newest row) then shows "paid via <project>" without special cases. Removing a charge writes a `NotPaid` row. The amount is the booking total or the registration fee, already stored.
+`Booking` and `EventRegistration` get `ProjectId` (nullable FK, restrict on delete) and `ProjectPurpose` (max 200): the chosen payment source. `Project.PurposeMode` (`Required`, `Optional`, `None`) decides whether the purpose is checked, may be empty or is dropped; `PaymentProject` carries it to the payment choice. A charge also writes a `Payment` row with status `Paid` and the new nullable `ProjectId`; the payment status logic (newest row) then shows "paid via <project>" without special cases. Removing a charge writes a `NotPaid` row. The amount is the booking total or the registration fee, already stored.
 - Alternative: a `ProjectCharges` table with its own amount. Rejected: the amount would duplicate the total and need updating on every booking change.
 - Alternative: project only on the payment row. Rejected: waiting-list reservations have no payment yet and still need the project.
 - Restrict on delete enforces "delete only without charges" in the database too.

@@ -14,7 +14,7 @@ The permission catalog SHALL contain "Create projects", "Manage projects" and "A
 - **THEN** the category "Projects" offers "Create projects", "Manage projects" and "Allow project overdrafts"
 
 ### Requirement: Project data
-A project SHALL have a name (1–200 characters), an optional description (at most 2000 characters), an owner (one active user), zero or more members (active users), a budget (at least 0, 2 decimals, in the configured currency), a period with a first and a last day (last day not before the first), the flag "may be overdrawn" (default off), the creating user and the creation time.
+A project SHALL have a name (1–200 characters), an optional description (at most 2000 characters), an owner (one active user), zero or more members (active users), a budget (at least 0, 2 decimals, in the configured currency), a period with a first and a last day (last day not before the first), the flag "may be overdrawn" (default off), the purpose setting "required", "optional" or "none" (default "required"), the creating user and the creation time.
 
 #### Scenario: Period ends before it starts
 - **WHEN** a project is saved with first day 2027-03-01 and last day 2027-02-28
@@ -88,17 +88,30 @@ A booking or registration SHALL be charged to a project only if the user it is f
 - **THEN** the booking is rejected with "Drone prototype: not available"
 
 ### Requirement: Charge content
-A charge SHALL store the project, a purpose (1–200 characters, required; not for bookings of an event, see "Events on a project") and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged. A charge SHALL be a payment: the booking or registration SHALL be "paid via <project>" from the time of the charge, with the charging user.
+A charge SHALL store the project, a purpose (see "Purpose of a charge") and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged. A charge SHALL be a payment: the booking or registration SHALL be "paid via <project>" from the time of the charge, with the charging user.
+
+#### Scenario: Charged booking is paid
+- **GIVEN** "jdoe" is a member of "Drone prototype"
+- **WHEN** "jdoe" books "Laser cutter" with total 12.00 and charges it to "Drone prototype" with purpose "Print prototype"
+- **THEN** the booking is "paid via Drone prototype"
+
+### Requirement: Purpose of a charge
+A charge SHALL ask for a purpose (at most 200 characters) as the project's purpose setting says: required with "required", may stay empty with "optional", not asked and not stored with "none". Bookings of an event SHALL have no purpose (see "Events on a project").
 
 #### Scenario: Purpose missing
 - **GIVEN** "jdoe" is a member of "Drone prototype"
 - **WHEN** "jdoe" books "Laser cutter" with total 12.00, charges it to "Drone prototype" and leaves the purpose empty
 - **THEN** the booking is rejected with a message at the purpose
 
-#### Scenario: Charged booking is paid
-- **GIVEN** "jdoe" is a member of "Drone prototype"
+#### Scenario: Optional purpose left empty
+- **GIVEN** "jdoe" is a member of "Drone prototype" with purpose setting "optional"
+- **WHEN** "jdoe" books "Laser cutter" with total 12.00, charges it to "Drone prototype" and leaves the purpose empty
+- **THEN** the booking is saved and charged to "Drone prototype"
+
+#### Scenario: Project without purpose
+- **GIVEN** "jdoe" is a member of "Drone prototype" with purpose setting "none"
 - **WHEN** "jdoe" books "Laser cutter" with total 12.00 and charges it to "Drone prototype" with purpose "Print prototype"
-- **THEN** the booking is "paid via Drone prototype"
+- **THEN** the booking is charged to "Drone prototype" without purpose
 
 ### Requirement: Remaining budget
 The used budget of a project SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The reserved budget SHALL be the sum of the fees of waiting-list entries reserved on the project (see "Waiting-list reservations"). The income SHALL be the sum of the paid fees of registered participants of events on the project (see "Events on a project"). The remaining budget SHALL be the budget plus the income minus the used and the reserved budget.

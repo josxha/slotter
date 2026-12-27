@@ -18,6 +18,7 @@
 
 - [x] 3.3 Events on a project: `Event.ProjectId` (migration), availability for the responsible user, priced and charged event bookings, release on removal or cancellation, income in the balance; verify in `ProjectServiceTests`
 - [x] 3.4 Charges need the whole booking or event within the period, start to end (`ProjectSpan`), on create, change and in the payment choices; verify in `ProjectBudgetTests` and the scenario "Booking runs past the last day"
+- [ ] 3.5 Purpose setting per project (`ProjectPurposeMode`: required, optional, none) in the model, form, history, backup and payment choices; verify in `ProjectServiceTests`, `ProjectPagesTests` and the scenarios "Optional purpose left empty" and "Project without purpose"
 
 ## 4. UI
 

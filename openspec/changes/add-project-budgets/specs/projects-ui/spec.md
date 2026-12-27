@@ -28,7 +28,7 @@ The navigation SHALL show "Projects" under the heading "Projects" to holders of 
 - **THEN** "Drone prototype" is not listed until "jdoe" selects "show ended"
 
 ### Requirement: Project form
-`/projects/new` and `/projects/{id}/edit` SHALL offer name, description, owner and members (searching active users), budget, first and last day and "may be overdrawn". "May be overdrawn" SHALL be offered only to holders of "Allow project overdrafts". `/projects/{id}/edit` SHALL need "Manage projects". After saving, the project page SHALL open.
+`/projects/new` and `/projects/{id}/edit` SHALL offer name, description, owner and members (searching active users), budget, first and last day, the purpose setting ("required", "optional", "none") and "may be overdrawn". "May be overdrawn" SHALL be offered only to holders of "Allow project overdrafts". `/projects/{id}/edit` SHALL need "Manage projects". After saving, the project page SHALL open.
 
 #### Scenario: Creator without overdraft permission
 - **GIVEN** "assistant" holds "Create projects" but not "Allow project overdrafts"

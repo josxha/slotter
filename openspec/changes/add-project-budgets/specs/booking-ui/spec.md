@@ -21,7 +21,7 @@ The details page and the views "My bookings" and "All bookings" SHALL show the p
 ## ADDED Requirements
 
 ### Requirement: Payment choice on the booking page
-If the total is above 0 and the user the booking is for may charge at least one project for its time (see projects, "Who may charge a project"), the details step SHALL ask for the required "Payment", without a preselected choice: "Pay yourself" or one of these projects with its remaining budget. With a project chosen, it SHALL ask for the required "Purpose". Without such a project, the field SHALL NOT be shown and the user pays themselves.
+If the total is above 0 and the user the booking is for may charge at least one project for its time (see projects, "Who may charge a project"), the details step SHALL ask for the required "Payment", without a preselected choice: "Pay yourself" or one of these projects with its remaining budget. With a project chosen, it SHALL ask for "Purpose" (see projects, "Purpose of a charge"). Without such a project, the field SHALL NOT be shown and the user pays themselves.
 
 #### Scenario: Charge a booking
 - **GIVEN** "jdoe" is a member of "Drone prototype" with 400.00 remaining and "Laser cutter" costs 12.00 for the chosen time
