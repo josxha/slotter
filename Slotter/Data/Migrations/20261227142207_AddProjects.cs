@@ -130,6 +130,11 @@ public partial class AddProjects : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
+        // Bookings and events depend on projects: schedules with one of them get the new section after resources.
+        migrationBuilder.Sql(
+            "UPDATE \"BackupSchedules\" SET \"Sections\" = regexp_replace(\"Sections\", '(^|,)Resources(,|$)', '\\1Resources,Projects\\2') " +
+            "WHERE \"Sections\" ~ '(^|,)(Bookings|Events)(,|$)' AND \"Sections\" !~ '(^|,)Projects(,|$)';");
+
         migrationBuilder.CreateIndex(
             name: "IX_Payments_ProjectId",
             table: "Payments",
@@ -250,5 +255,8 @@ public partial class AddProjects : Migration
         migrationBuilder.DropColumn(
             name: "ProjectPurpose",
             table: "Bookings");
+
+        migrationBuilder.Sql(
+            "UPDATE \"BackupSchedules\" SET \"Sections\" = trim(both ',' from regexp_replace(\"Sections\", '(^|,)Projects(?=,|$)', '', 'g'));");
     }
 }

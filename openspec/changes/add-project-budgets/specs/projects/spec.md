@@ -83,7 +83,7 @@ A booking or registration SHALL be charged to a project only if the user it is f
 - **THEN** the booking is rejected with "Drone prototype: not available"
 
 ### Requirement: Charge content
-A charge SHALL store the project, a purpose (1–200 characters, required) and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged. A charge SHALL be a payment: the booking or registration SHALL be "paid via <project>" from the time of the charge, with the charging user.
+A charge SHALL store the project, a purpose (1–200 characters, required; not for bookings of an event, see "Events on a project") and its amount: the booking's total or the registration's fee. Only bookings with a total above 0 and registrations with a fee above 0 SHALL be charged. A charge SHALL be a payment: the booking or registration SHALL be "paid via <project>" from the time of the charge, with the charging user.
 
 #### Scenario: Purpose missing
 - **GIVEN** "jdoe" is a member of "Drone prototype"
@@ -96,7 +96,7 @@ A charge SHALL store the project, a purpose (1–200 characters, required) and i
 - **THEN** the booking is "paid via Drone prototype"
 
 ### Requirement: Remaining budget
-The used budget of a project SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The reserved budget SHALL be the sum of the fees of waiting-list entries reserved on the project (see "Waiting-list reservations"). The remaining budget SHALL be the budget minus the used and the reserved budget.
+The used budget of a project SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The reserved budget SHALL be the sum of the fees of waiting-list entries reserved on the project (see "Waiting-list reservations"). The income SHALL be the sum of the paid fees of registered participants of events on the project (see "Events on a project"). The remaining budget SHALL be the budget plus the income minus the used and the reserved budget.
 
 #### Scenario: Cancelled booking releases its charge
 - **GIVEN** "Drone prototype" with budget 500.00 has charges of 100.00 and 50.00
@@ -107,6 +107,11 @@ The used budget of a project SHALL be the sum of the charges of bookings that ar
 - **GIVEN** "Drone prototype" with budget 500.00 has charges of 100.00
 - **WHEN** "jdoe" joins the waiting list of a workshop with fee 20.00 on "Drone prototype"
 - **THEN** "Drone prototype" shows used 100.00, reserved 20.00 and remaining 380.00
+
+#### Scenario: Income of an event
+- **GIVEN** "Drone prototype" with budget 500.00 has charges of 100.00 and the event "Drone workshop" on it
+- **WHEN** a participant's fee of 30.00 for "Drone workshop" is marked paid
+- **THEN** "Drone prototype" shows income 30.00 and remaining 430.00
 
 ### Requirement: Budget limit
 A charge or reservation SHALL be rejected with "<project>: budget exceeded (remaining <amount>)" if the remaining budget after it would be below 0, unless the project may be overdrawn; then there SHALL be no lower limit. The check SHALL also hold for concurrent charges.
@@ -149,6 +154,27 @@ Changing a project's period, budget, owner or members SHALL NOT change or remove
 - **GIVEN** "jdoe" has a booking charged to "Drone prototype"
 - **WHEN** "office" removes "jdoe" from the members
 - **THEN** the booking is still charged to "Drone prototype"
+
+### Requirement: Events on a project
+An event MAY be assigned to a project that its responsible user may charge for the event's start (see "Who may charge a project"); otherwise the save SHALL be rejected with "<project>: not available". The paid fees of its registered participants SHALL count as income of the project, also when a fee was charged to another project.
+
+#### Scenario: Responsible user without access to the project
+- **GIVEN** "anna" is neither owner nor member of "Drone prototype"
+- **WHEN** an event with responsible "anna" is saved on "Drone prototype"
+- **THEN** the save is rejected with "Drone prototype: not available"
+
+### Requirement: Charged bookings of events
+The bookings of an event on a project SHALL cost the regular price of their resource for the event period (without options) and SHALL be charged to the project without purpose. The budget limit SHALL apply when the event is saved. Removing the project, cancelling the event or removing a resource SHALL release the charges.
+
+#### Scenario: Event bookings charged
+- **GIVEN** "assistant" is a member of "Drone prototype" and "Laser cutter" costs 10.00 per hour
+- **WHEN** "assistant" saves the event "Drone workshop" Monday 09:00–11:00 using "Laser cutter" on "Drone prototype"
+- **THEN** the event's booking has total 20.00 and is "paid via Drone prototype"
+
+#### Scenario: Event without project
+- **GIVEN** "Laser cutter" costs 10.00 per hour
+- **WHEN** an event Monday 09:00–11:00 using "Laser cutter" is saved without project
+- **THEN** the event's booking has total 0.00
 
 ### Requirement: Viewing a project
 Holders of "Manage projects", the owner and the creator SHALL view a project with all its charges and its history. Members SHALL view the project's data, budget and only their own charges. Only holders of "Manage projects" SHALL change anything on the project page. Others SHALL get "not found".

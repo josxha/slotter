@@ -5894,4 +5894,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Project_Problem_HasCharges" xml:space="preserve">
     <value>Das Projekt hat Belastungen.</value>
   </data>
+  <data name="Backups_Section_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
 </root>

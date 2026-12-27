@@ -6,6 +6,7 @@ public enum BackupSection
     Roles,
     Users,
     Resources,
+    Projects,
     BlockedTimes,
     Events,
     Bookings,
@@ -48,6 +49,7 @@ public static class BackupCatalog
             new("ResourceGroups"), new("ResourceOptions"), new("ResourceOptionValues"), new("ResourceOptionValueRoles"),
             new("Resources"), new("ResourceRoles"), new("ResourceRoleSchedules"), new("ResourceOptionAssignments"), new("BookingFields"),
         ],
+        [BackupSection.Projects] = [new("Projects"), new("ProjectMembers"), new("ProjectChanges")],
         [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],
         [BackupSection.Events] =
         [
@@ -71,9 +73,10 @@ public static class BackupCatalog
         [BackupSection.Roles] = [],
         [BackupSection.Users] = [BackupSection.Roles],
         [BackupSection.Resources] = [BackupSection.Roles],
+        [BackupSection.Projects] = [BackupSection.Users],
         [BackupSection.BlockedTimes] = [BackupSection.Resources],
-        [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources],
-        [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources],
+        [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources, BackupSection.Projects],
+        [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources, BackupSection.Projects],
         [BackupSection.Announcements] = [BackupSection.Roles],
         [BackupSection.EmailTemplates] = [],
         [BackupSection.EventLog] = [],

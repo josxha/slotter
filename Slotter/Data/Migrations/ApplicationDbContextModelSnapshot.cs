@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227140832_AddProjects";
+    public override string LastMigrationId => "20261227142207_AddProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -333,7 +333,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,Projects,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false

@@ -50,6 +50,9 @@ Waiting entries keep their fee and project from joining; they count as reserved.
 ### Backups
 New section `projects` (tables projects, members, history) depending on `users`; `bookings` and `events` depend on `projects`. Backup format version increases; older backups restore with an empty projects section.
 
+### Events on a project
+`Event.ProjectId` (nullable, restrict). Event bookings get `ProjectId` of the event, no purpose, and the resource's hourly and daily price instead of 0, set in `SyncEventBookingsAsync`; each charged event booking gets a `Paid` payment row with the project, as user bookings do. Removing the project resets the price to 0 and adds a `NotPaid` row. The budget check runs in the event's saving transaction with the existing event bookings excluded. Income is computed on read: fees of registered registrations of events on the project whose latest payment is `Paid`. Remaining = budget + income − used − reserved. A booking's or registration's own charge to the same project and the income cancel out.
+
 ## Risks / Trade-offs
 
 - [Sum query on every charge] → One indexed query on `ProjectId`; projects have few charges.

@@ -15,6 +15,7 @@ Some bookings and event fees are paid from a project budget, e.g. a funded proje
 - Projects without enough budget are listed but cannot be chosen ("no budget left", "only <amount> left").
 - A charge is a payment: the booking or registration is "paid via <project>". Cancelling releases the charge.
 - Waiting-list entries reserve the fee on the project; getting a place turns the reservation into a charge, waiting in vain releases it.
+- Events can be assigned to a project (no purpose): their resource bookings then cost the regular price and are charged to the project; paid participant fees flow into the project budget as income.
 - Every creation, change and deletion of a project is kept in the project history and recorded in the event log.
 - Project page lists all charged bookings and registrations, filtered by user and time, with the sum.
 - Backups get a section "projects".
@@ -30,10 +31,12 @@ Out of scope: personal credit balances of users (issue #61 also mentions them), 
 
 ### Modified Capabilities
 
-- `bookings`: a charge to a project sets the payment status "paid via <project>".
+- `bookings`: bookings of events on a project cost the regular price; a charge to a project sets the payment status "paid via <project>".
 - `booking-ui`: payment choice and purpose on the booking page and edit form, projects without enough budget, payment filter "paid via a project".
 - `event-registration`: charged registrations are paid via the project; registering again replaces the charge.
 - `event-registration-ui`: payment choice when registering or joining the waiting list; participant list shows the project.
+- `events`: an event may be on a project.
+- `event-management-ui`: project field in the event form.
 - `backups`: new section "projects" and its dependencies.
 
 ## Impact

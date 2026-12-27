@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddProjectsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -275,6 +275,14 @@ public sealed class AddCalendarFeedTokenUpgrade : IBackupUpgrade
 public sealed class AddPreferredCultureUpgrade : IBackupUpgrade
 {
     public int FromVersion => 7;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 8 → 9: projects; bookings, registrations and payments got nullable project columns that restore as null.</summary>
+public sealed class AddProjectsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 8;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

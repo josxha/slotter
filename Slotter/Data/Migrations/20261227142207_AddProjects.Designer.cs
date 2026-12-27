@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227140832_AddProjects")]
+[Migration("20261227142207_AddProjects")]
 partial class AddProjects
 {
     /// <inheritdoc />
@@ -331,7 +331,7 @@ partial class AddProjects
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,Projects,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false

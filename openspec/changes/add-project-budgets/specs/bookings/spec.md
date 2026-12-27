@@ -22,3 +22,31 @@ A booking with a total above 0 SHALL be "not paid" until a holder of "Book for o
 - **GIVEN** "jdoe" has a booking with total 12.00 charged to "Drone prototype"
 - **WHEN** "assistant" opens its details page
 - **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"
+
+### Requirement: Bookings of events
+A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless the event is on a project (see projects). It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
+
+#### Scenario: Cancel an event booking directly
+- **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"
+- **WHEN** "assistant" tries to cancel the booking from the booking pages
+- **THEN** the cancellation is rejected with "this booking belongs to an event"
+
+#### Scenario: Event moved
+- **GIVEN** the same event Monday 09:45–11:15
+- **WHEN** the event is moved to Tuesday 09:45–11:15
+- **THEN** its booking has the interval Tuesday 09:45–11:15 and a history entry "changed"
+
+#### Scenario: Responsible user without access
+- **GIVEN** "Laser cutter" is restricted to role "Laser" and "assistant" does not hold it
+- **WHEN** an event using "Laser cutter" with responsible "assistant" is saved
+- **THEN** the save is rejected with "Laser cutter: no permission for this resource"
+
+#### Scenario: Outside the responsible user's opening hours
+- **GIVEN** "Laser cutter" is open Monday 12:00–20:00 for "assistant"
+- **WHEN** an event using "Laser cutter" Monday 09:45–11:15 with responsible "assistant" is saved
+- **THEN** the save is rejected with "Laser cutter: outside opening hours"
+
+#### Scenario: Odd times inside opening hours
+- **GIVEN** "Laser cutter" has 30-minute slots and "assistant" holds a role schedule open Monday 07:00–22:00
+- **WHEN** an event using "Laser cutter" Monday 09:45–11:15 with responsible "assistant" is saved
+- **THEN** the event's booking Monday 09:45–11:15 is saved

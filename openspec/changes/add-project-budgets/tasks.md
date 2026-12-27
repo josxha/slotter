@@ -16,11 +16,15 @@
 - [ ] 3.1 Charge bookings on create and change (budget check in the saving transaction, history field for project and purpose, `Paid` payment row via the project, `NotPaid` when the charge is removed); verify with `BookingServiceTests` incl. a concurrent-charge test
 - [ ] 3.2 Charge registrations, reserve on waiting-list entries, charge on promotion, release when waiting ends, replace the charge on registering again, block the payment mark for charged registrations; verify with `EventRegistrationServiceTests` and `WaitingListServiceTests`
 
+- [ ] 3.3 Events on a project: `Event.ProjectId` (migration), availability for the responsible user, priced and charged event bookings, release on removal or cancellation, income in the balance; verify with `EventServiceTests` and `ProjectChargesTests`
+
 ## 4. UI
 
 - [ ] 4.1 Project pages `/projects`, `/projects/new`, `/projects/{id}`, `/projects/{id}/edit` and the nav entry; verify with bUnit `ProjectPagesTests`
 - [ ] 4.2 "Payment" and "Purpose" on the booking page (projects without enough budget disabled) and edit form, "paid via" on details and lists, filter "paid via a project"; verify with bUnit booking page tests
 - [ ] 4.3 "Payment" on the event page, "reserved" while waiting, "paid via" in the participant list; verify with bUnit event page tests
+
+- [ ] 4.4 Project field in the event form, project on the event page, event bookings and income on the project page; verify with bUnit event form tests
 
 ## 5. Backups
 

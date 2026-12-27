@@ -5894,4 +5894,7 @@ the organizers removed you from the waiting list for this event.
   <data name="Project_Problem_HasCharges" xml:space="preserve">
     <value>The project has charges.</value>
   </data>
+  <data name="Backups_Section_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
 </root>

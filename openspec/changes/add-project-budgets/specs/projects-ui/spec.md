@@ -41,7 +41,7 @@ The navigation SHALL show "Projects" under the heading "Projects" to holders of 
 - **THEN** the access denied page is shown
 
 ### Requirement: Project page
-`/projects/{id}` SHALL show the project's data, the used, reserved and remaining budget and whether it may be overdrawn; for owners, members and creators without "Manage projects" read-only. Holders of "Manage projects" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
+`/projects/{id}` SHALL show the project's data, the used and reserved budget, the income and the remaining budget and whether it may be overdrawn; for owners, members and creators without "Manage projects" read-only. Holders of "Manage projects" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
 
 #### Scenario: Overdrawn project
 - **GIVEN** "Drone prototype" with budget 500.00 has charges of 520.00 and may be overdrawn
@@ -65,6 +65,14 @@ The project page SHALL list the charges the user may see, newest start first: st
 - **GIVEN** "jdoe" waits for "Laser cutter introduction" with fee 20.00 reserved on "Drone prototype"
 - **WHEN** "prof" opens the project page
 - **THEN** the entry lists "Laser cutter introduction", "jdoe", 20.00 and "reserved"
+
+### Requirement: Events on the project page
+The charges of bookings of events on the project SHALL show the event instead of a user. Owners, creators and holders of "Manage projects" SHALL also see the paid fees of these events as entries marked "income", not counted in the sum of charges.
+
+#### Scenario: Income listed
+- **GIVEN** "Drone workshop" is on "Drone prototype" and the fee 30.00 of "jdoe" is paid
+- **WHEN** "prof" opens the project page
+- **THEN** the list shows "Drone workshop", "jdoe", 30.00 and "income"
 
 ### Requirement: Localized project pages
 All texts of the project pages SHALL be available in English and German.
