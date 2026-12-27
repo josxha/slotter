@@ -1173,9 +1173,33 @@ user-management: Set password
 user-management: Set password from invitation
 user-management: Sign-in of deactivated user
 user-management: Sign-in sets activity
+user-management: View as user
 user-management: Weak password
 user-management: Without manage roles
 user-management: Wrong password of deactivated user
+view-as-ui: Action in the user form
+view-as-ui: Banner in a view as user
+view-as-ui: End the view
+view-as-ui: Entry hidden without permission
+view-as-ui: German banner
+view-as-ui: Only allowed roles offered
+view-as-ui: Start a view as two roles
+view-as-ui: Viewed account deactivated
+view-as: Action beyond the view rejected
+view-as: Book in a view as user
+view-as: Deactivated account
+view-as: No view inside a view
+view-as: Own bookings of the viewed user
+view-as: Permission of the role for signed-in users
+view-as: Permission removed during a view
+view-as: Permissions of several roles
+view-as: Profile in a view
+view-as: Restricted resource
+view-as: Role with more permissions
+view-as: Sign out during a view
+view-as: View as an administrator
+view-as: View as user recorded
+view-as: Without permission
 event-management-ui: Default period shown
 event-management-ui: Events of a period
 event-management-ui: Past events
