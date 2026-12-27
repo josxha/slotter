@@ -874,6 +874,37 @@ opening-hours: Two open exceptions on one date
 opening-hours: Weekday without windows is closed
 opening-hours: Window split by parent
 opening-hours: Window until midnight
+projects: Budget changed
+projects: Budget exceeded
+projects: Cancelled booking releases its charge
+projects: Charged booking is paid
+projects: Create a project
+projects: Creator cannot change
+projects: Delete a project with charges
+projects: Event bookings charged
+projects: Event without project
+projects: Income of an event
+projects: Longer booking within the budget
+projects: Manager raises the budget
+projects: Member books within the period
+projects: Member removed
+projects: Member sees own charges only
+projects: Negative budget
+projects: Not a member
+projects: Outside the period
+projects: Overdraft without permission
+projects: Overdrawn project
+projects: Owner deleted
+projects: Period ends before it starts
+projects: Permissions offered
+projects: Promoted from the waiting list
+projects: Purpose missing
+projects: Reserved by a waiting-list entry
+projects: Responsible user without access to the project
+projects: Stranger
+projects: Waiting in vain
+projects-ui: Edit without manage permission
+projects-ui: German project page
 resource-groups: Assign a group
 resource-groups: Create a group
 resource-groups: Delete unused group
