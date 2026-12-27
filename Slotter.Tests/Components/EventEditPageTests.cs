@@ -197,6 +197,23 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task One_place_allows_no_minimum()
+    {
+        var page = Render();
+        await FillAsync(page, "Name", "3D printing workshop");
+        await InOpeningHoursAsync(page);
+        await ChooseAsync(page, "All signed-in users can register");
+        await FillAsync(page, "Places", "2");
+        await FillAsync(page, "Minimum participants", "1");
+        await FillAsync(page, "Deadline before the start", "1");
+        await FillAsync(page, "Places", "1");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("A minimum needs at least 2 places.", page.Markup));
+        Assert.Null(await FindAsync("3D printing workshop"));
+    }
+
+    [Fact]
     public async Task Missing_name_is_marked()
     {
         var page = Render();

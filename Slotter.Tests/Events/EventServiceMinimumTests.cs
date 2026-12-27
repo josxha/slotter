@@ -151,7 +151,47 @@ public sealed class EventServiceMinimumTests : BookingTestBase
             (page.CancellationReason, page.Own!.CancellationReason));
         Assert.Equal("Minimum number of participants not reached", Assert.Single(await _registrations.GetMineAsync(P(Jdoe), true)).CancellationReason);
         await BookAsync(Jdoe, At(Friday, "14:00"), At(Friday, "15:00"), printer);
+
+        // Anna cancelled before: her registration keeps no reason.
+        Assert.Null((await _registrations.GetPageAsync(P(Anna), id))!.Own!.CancellationReason);
+        Assert.Null(Assert.Single(await _registrations.GetMineAsync(P(Anna), true)).CancellationReason);
+        var participants = (await _registrations.GetPageAsync(Admin, id))!.Participants;
+        Assert.Null(participants.Single(p => p.User?.Id == Anna.Id).CancellationReason);
+        Assert.Equal("Minimum number of participants not reached", participants.Single(p => p.User?.Id == Jdoe.Id).CancellationReason);
+
+        // The event's booking names the automatic cancellation instead of a deleted user.
+        await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            var bookingId = await db.Bookings.Where(b => b.EventId == id).Select(b => b.Id).SingleAsync();
+            var details = (await Scope.ServiceProvider.GetRequiredService<BookingService>().GetAsync(Admin, bookingId))!;
+            Assert.True(details.CancelledAutomatically);
+            Assert.True(details.History[0] is { Kind: BookingChangeKind.Cancelled, Automatic: true });
+            Assert.False(details.History[^1].Automatic);
+        }
+
+        // A second run sends nothing more.
+        F.Emails.Sent.Clear();
+        F.Time.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal(0, await _events.CancelBelowMinimumAsync());
+        Assert.Empty(F.Emails.Sent);
+    }
+
+    [Fact]
+    public async Task A_failing_event_does_not_stop_the_others()
+    {
+        await InitAsync();
+        F.Time.SetLocal(At(Monday, "09:00"));
+        var failing = await CreateAsync(Input());
+        await RegisterAsync(failing, Jdoe);
+        var other = await CreateAsync(Input() with { Name = "Laser cutter workshop" });
+        await RegisterAsync(other, Anna);
+        F.Emails.OnSend = m => m.To.Address == "jdoe@example.org" ? throw new InvalidOperationException("SMTP down") : Task.CompletedTask;
+
+        F.Time.SetLocal(At(Wednesday, "14:00"));
+        Assert.Equal(1, await _events.CancelBelowMinimumAsync());
+
+        Assert.Equal(EventStatus.Cancelled, (await EventAsync(other)).Status);
+        Assert.Contains(F.Emails.Sent, m => m.To.Address == "anna@example.org");
     }
 
     [Fact]
@@ -223,7 +263,8 @@ public sealed class EventServiceMinimumTests : BookingTestBase
         Assert.Equal((4, At(Wednesday, "14:00")), (page.MinimumParticipants, page.MinimumDeadline));
 
         F.Time.SetLocal(At(Wednesday, "14:00"));
-        Assert.Null((await _registrations.GetPageAsync(P(Jdoe), id))!.MinimumParticipants);
+        var after = (await _registrations.GetPageAsync(P(Jdoe), id))!;
+        Assert.Equal((null, null), (after.MinimumParticipants, after.MinimumDeadline));
     }
 
     [Fact]

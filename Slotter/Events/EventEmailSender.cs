@@ -60,7 +60,6 @@ public sealed class EventEmailSender(
             var name = EmailRecipient.For(actor, actor.Email ?? "").DisplayName ?? actor.UserName ?? actor.Id;
             lines.Add($"{localizer[$"Email_{type}_ActedBy"]}: {name}");
         }
-
         else if (type == EmailTypes.EventCancelled && ev.CancelledAutomatically)
         {
             lines.Add(localizer["Email_EventCancelled_Automatically"]);

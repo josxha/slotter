@@ -28,7 +28,9 @@ public static class EventProblemText
             EventProblemCode.QuestionMaxLengthOutOfRange => EventQuestion.MaxTextLength,
             _ => problem.Count ?? 0,
         };
-        var text = localizer[$"Event_Problem_{problem.Code}", limit].Value;
+        // With one place no minimum fits below the places.
+        var key = problem is { Code: EventProblemCode.MinimumOutOfRange, Count: < 1 } ? "Event_Problem_MinimumNeedsPlaces" : $"Event_Problem_{problem.Code}";
+        var text = localizer[key, limit].Value;
         return problem.Resource is null ? text : $"{problem.Resource}: {text}";
     }
 }

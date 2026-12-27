@@ -2531,6 +2531,9 @@ your booking was cancelled.
   <data name="Booking_Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
+  <data name="Booking_CancelledAutomaticallyInfo" xml:space="preserve">
+    <value>Cancelled automatically on {0}: the event did not reach its minimum number of participants.</value>
+  </data>
   <data name="Booking_CancelledInfo" xml:space="preserve">
     <value>Cancelled on {0} by {1}.</value>
   </data>
@@ -6104,6 +6107,9 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Label</value>
+  </data>
+  <data name="Event_Problem_MinimumNeedsPlaces" xml:space="preserve">
+    <value>A minimum needs at least 2 places.</value>
   </data>
   <data name="Event_Problem_MinimumOutOfRange" xml:space="preserve">
     <value>Enter a number from 1 to {0}, below the places.</value>

@@ -2531,6 +2531,9 @@ deine Buchung wurde storniert.
   <data name="Booking_Cancelled" xml:space="preserve">
     <value>Buchung storniert.</value>
   </data>
+  <data name="Booking_CancelledAutomaticallyInfo" xml:space="preserve">
+    <value>Am {0} automatisch storniert: Die Veranstaltung hat die Mindestanzahl an Teilnehmenden nicht erreicht.</value>
+  </data>
   <data name="Booking_CancelledInfo" xml:space="preserve">
     <value>Storniert am {0} von {1}.</value>
   </data>
@@ -6104,6 +6107,9 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Bezeichnung</value>
+  </data>
+  <data name="Event_Problem_MinimumNeedsPlaces" xml:space="preserve">
+    <value>Eine Mindestanzahl braucht mindestens 2 Plätze.</value>
   </data>
   <data name="Event_Problem_MinimumOutOfRange" xml:space="preserve">
     <value>Gib eine Zahl von 1 bis {0} ein, kleiner als die Plätze.</value>

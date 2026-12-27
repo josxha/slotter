@@ -261,7 +261,8 @@ public sealed class EventService(
     LocalClock clock,
     IEventRecorder events,
     IOptions<Configuration.AppOptions> app,
-    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer)
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer,
+    ILogger<EventService> logger)
 {
     /// <summary>Violations of the booking rules that apply to used resources; slots, minimum duration and options do not.</summary>
     private static readonly HashSet<BookingViolation> UseViolations =
@@ -433,7 +434,7 @@ public sealed class EventService(
             }
 
             if (EventMinimum.DeadlinePassed(input.Start, registration.MinimumParticipants, registration.MinimumLead,
-                    id is null ? null : entity.MinimumParticipants, id is null ? null : entity.MinimumLead, clock.Now))
+                    id is null ? null : entity.MinimumParticipants, id is null ? null : entity.MinimumLead, clock.UtcNow, clock.Zone))
             {
                 problems.Add(new EventProblem(EventProblemCode.DeadlinePassed, EventFields.MinimumLead));
             }
@@ -607,44 +608,60 @@ public sealed class EventService(
             .Where(e => e.Status == EventStatus.Scheduled && e.MinimumParticipants != null && e.MinimumCheckedAt == null && e.Start > now)
             .Select(e => new { e.Id, e.Start, e.MinimumParticipants, e.MinimumLeadAmount, e.MinimumLeadUnit }).ToListAsync(ct);
         var due = candidates.Where(e => e.MinimumLeadAmount is { } amount && e.MinimumLeadUnit is { } unit
-            && EventMinimum.IsDue(e.Start, e.MinimumParticipants, new EventLead(amount, unit), now)).Select(e => e.Id).ToList();
+            && EventMinimum.IsDue(e.Start, e.MinimumParticipants, new EventLead(amount, unit), clock.UtcNow, clock.Zone)).Select(e => e.Id).ToList();
         var count = 0;
         foreach (var id in due)
         {
-            Cancellation? cancellation = null;
-            await using (var tx = await db.Database.BeginTransactionAsync(ct))
+            try
             {
-                // Checked again under the write lock: a registration or a change may have come in meanwhile.
-                var ev = await db.Events.Include(e => e.Resources).ThenInclude(r => r.Resource).FirstOrDefaultAsync(e => e.Id == id, ct);
-                if (ev is not { Status: EventStatus.Scheduled, MinimumParticipants: { } minimum, MinimumCheckedAt: null }
-                    || !EventMinimum.IsDue(ev.Start, minimum, ev.MinimumLead, clock.Now))
+                if (await CheckMinimumAsync(db, id, ct) is { } cancellation)
                 {
-                    continue;
+                    await NotifyCancelledAsync(null, cancellation, ct);
+                    count++;
                 }
-
-                var registered = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Registered, ct);
-                if (registered >= minimum)
-                {
-                    ev.MinimumCheckedAt = clock.UtcNow;
-                    await db.SaveChangesAsync(ct);
-                }
-                else
-                {
-                    cancellation = await CancelInTransactionAsync(db, ev, null, null, ct);
-                }
-
-                await tx.CommitAsync(ct);
             }
-
-            db.ChangeTracker.Clear();
-            if (cancellation is not null)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                await NotifyCancelledAsync(null, cancellation, ct);
-                count++;
+                // The next minute tries this event again; the other due events must not wait for it.
+                logger.LogError(ex, "Checking the minimum of participants of event {EventId} failed.", id);
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
             }
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// Checks the minimum of event <paramref name="id"/> again under the write lock, as a registration or a change may have come in
+    /// meanwhile: marks a reached minimum as checked, cancels the event otherwise. Returns the committed cancellation, or null.
+    /// </summary>
+    private async Task<Cancellation?> CheckMinimumAsync(ApplicationDbContext db, int id, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var ev = await db.Events.Include(e => e.Resources).ThenInclude(r => r.Resource).FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (ev is not { Status: EventStatus.Scheduled, MinimumParticipants: { } minimum, MinimumCheckedAt: null }
+            || !EventMinimum.IsDue(ev.Start, minimum, ev.MinimumLead, clock.UtcNow, clock.Zone))
+        {
+            return null;
+        }
+
+        Cancellation? cancellation = null;
+        var registered = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Registered, ct);
+        if (registered >= minimum)
+        {
+            ev.MinimumCheckedAt = clock.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+        else
+        {
+            cancellation = await CancelInTransactionAsync(db, ev, null, null, ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return cancellation;
     }
 
     /// <summary>What a cancellation needs for its log entry and emails after the transaction.</summary>
@@ -670,6 +687,8 @@ public sealed class EventService(
             ? HistoryEntry(ev.Id, null, EventChangeKind.AutoCancelled, [])
             : HistoryEntry(ev.Id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(reason!)));
         var participants = await registrations.CancelAllAsync(db, ev.Id, actorId, reason, ct);
+        // One time for the event and the registrations it ends, so pages can tell these from earlier cancellations.
+        participants.ForEach(r => r.CancelledAt = ev.CancelledAt);
         await db.SaveChangesAsync(ct);
         return new Cancellation(ev, snapshot, participants, actorId, reason);
     }
@@ -688,7 +707,8 @@ public sealed class EventService(
         }
 
         await registrationEmails.SendCancelledAsync(ev, c.Participants, c.Reason, ct);
-        await registrations.RecordWaitingListLeftAsync(actor, ev, c.Participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded), c.Reason, ct);
+        await registrations.RecordWaitingListLeftAsync(actor, ev, c.Participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded),
+            c.Reason ?? EventFormat.CancellationReason(null, true, localizer), ct);
         if (ev.ResponsibleUserId is { } responsibleId && responsibleId != c.ActorId)
         {
             await emails.SendAsync(Email.EmailTypes.EventCancelled, ev, responsibleId, c.ActorId, ct);

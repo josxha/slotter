@@ -58,7 +58,9 @@ else
         @if (b.IsCancelled)
         {
             <MudAlert Severity="Severity.Warning">
-                @L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]]
+                @(details.CancelledAutomatically
+                    ? L["Booking_CancelledAutomaticallyInfo", Local(b.CancelledAt!.Value)]
+                    : L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]])
             </MudAlert>
         }
         @if (details.Event is { } ev)

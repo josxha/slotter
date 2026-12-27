@@ -294,15 +294,18 @@ public sealed class EventRegistrationService(
         }
 
         var now = clock.Now;
-        var participants = user.CanManageEvents ? await ParticipantsAsync(db, id, ct) : [];
+        var automaticReason = ev.CancelledAutomatically ? EventFormat.CancellationReason(null, true, localizer) : null;
+        var participants = user.CanManageEvents ? await ParticipantsAsync(db, ev, automaticReason, ct) : [];
         var waiting = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Waiting, ct);
+        // Shown until the deadline; afterwards the event is either cancelled or takes place.
+        var minimumShown = ev is { Status: EventStatus.Scheduled, MinimumParticipants: not null, MinimumLead: { } lead }
+            && EventMinimum.DeadlineUtc(ev.Start, lead, clock.Zone) > clock.UtcNow;
         return new EventPageInfo(ev.Id, ev.LocalName(), ev.LocalDescription(), ev.Start, ev.End, ev.Fee, ev.Places,
             EventRegistrationRules.FreePlaces(ev.Places, active), ev.Status,
             EventFormat.CancellationReason(ev.CancellationReason, ev.CancelledAutomatically, localizer), ev.Start <= now, ev.End <= now,
             ev.RegistrationEnabled, EventQuestions.Definitions(ev.Questions),
             own is null ? null : new OwnRegistration(own.Status, own.RegisteredAt, own.Fee, own.SendReminder, own.Answers,
-                own.CancellationReason ?? (ev.CancelledAutomatically && own.Status is EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded
-                    ? EventFormat.CancellationReason(null, true, localizer) : null))
+                own.CancellationReason ?? (EndedByAutomaticCancellation(ev, own) ? automaticReason : null))
             {
                 Budget = own.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
                 Purpose = own.BudgetPurpose,
@@ -315,9 +318,8 @@ public sealed class EventRegistrationService(
             Position = (await PositionsAsync(db, userId, [id], ct)).TryGetValue(id, out var position) ? position : null,
             JoinProblem = EventRegistrationRules.JoinWaitingListProblem(state, user, now),
             CanLeaveWaitingList = EventRegistrationRules.LeaveWaitingListProblem(state, own?.Status, now) is null,
-            MinimumParticipants = ev.Status == EventStatus.Scheduled && ev.MinimumLead is { } lead && EventMinimum.Deadline(ev.Start, lead) > now
-                ? ev.MinimumParticipants : null,
-            MinimumDeadline = ev.MinimumLead is { } deadlineLead ? EventMinimum.Deadline(ev.Start, deadlineLead) : null,
+            MinimumParticipants = minimumShown ? ev.MinimumParticipants : null,
+            MinimumDeadline = minimumShown ? EventMinimum.Deadline(ev.Start, ev.MinimumLead!, clock.Zone) : null,
         };
     }
 
@@ -863,7 +865,8 @@ public sealed class EventRegistrationService(
             {
                 Item = new MyRegistration(r.EventId, r.Event!.LocalName(), r.Event.Start, r.Event.End, r.Status,
                     r.CancellationReason ?? (r.Event.Status == EventStatus.Cancelled ? r.Event.CancellationReason : null)),
-                Automatic = r.Event.CancelledAutomatically && r.CancellationReason == null,
+                Automatic = r.Event.CancelledAutomatically && r.CancellationReason == null && r.CancelledById == null
+                            && r.CancelledAt == r.Event.CancelledAt,
                 Closed = r.Status == EventRegistrationStatus.WaitingEnded && r.CancelledById == null && r.CancellationReason == null
                          && r.Event.Status != EventStatus.Cancelled,
             })
@@ -912,7 +915,7 @@ public sealed class EventRegistrationService(
         registration.CancellationReason = reason;
     }
 
-    private void Cancel(EventRegistration registration, string actorId, string? reason)
+    private void Cancel(EventRegistration registration, string? actorId, string? reason)
     {
         registration.Status = EventRegistrationStatus.Cancelled;
         registration.CancelledAt = clock.UtcNow;
@@ -1010,9 +1013,18 @@ public sealed class EventRegistrationService(
         return problems.Select(p => new RegistrationProblem(RegistrationProblemCode.Budget, p.Field, p)).ToList();
     }
 
-    private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, int eventId, CancellationToken ct)
+    /// <summary>
+    /// True if <paramref name="registration"/> ended with the automatic cancellation of <paramref name="ev"/> (the cancellation sets the
+    /// same time on the event and on the registrations it ends), not earlier by its user, a manager or the start.
+    /// </summary>
+    internal static bool EndedByAutomaticCancellation(Event ev, EventRegistration registration) =>
+        ev.CancelledAutomatically && registration.CancellationReason is null && registration.CancelledById is null
+        && registration.CancelledAt is not null && registration.CancelledAt == ev.CancelledAt;
+
+    /// <param name="automaticReason">Shown for registrations ended by an automatic cancellation of the event; null if it was not cancelled so.</param>
+    private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, Event ev, string? automaticReason, CancellationToken ct)
     {
-        var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == eventId).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
+        var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == ev.Id).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
         var paid = await PaymentQueries.PaidRegistrationsAsync(db, list.Select(r => r.Id).ToList(), ct);
         var budgets = await BudgetCharges.NamesAsync(db, list.Select(r => r.BudgetId), ct);
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
@@ -1023,7 +1035,7 @@ public sealed class EventRegistrationService(
                 var u = r.UserId is { } userId && users.TryGetValue(userId, out var found) ? found : default;
                 return new Participant(r.Id, u.Person, u.Email, r.RegisteredAt,
                     r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
-                    r.CancellationReason, r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers)
+                    r.CancellationReason ?? (EndedByAutomaticCancellation(ev, r) ? automaticReason : null), r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers)
                 {
                     Budget = r.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null,
                     Purpose = r.BudgetPurpose,

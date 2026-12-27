@@ -120,8 +120,9 @@
             </MudSelect>
 
             <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="minimum">
-                <MudNumericField T="int?" @bind-Value="Model.MinimumParticipants" Label="@L["Event_Field_Minimum"]" Min="1" Max="EventMinimum.Max(Model.Places)"
-                                 Clearable="true" HelperText="@L["Event_MinimumHelp"]" Disabled="Locked" Style="max-width: 14rem"
+                <MudNumericField T="int?" @bind-Value="Model.MinimumParticipants" Label="@L["Event_Field_Minimum"]" Min="1" Max="Math.Max(1, EventMinimum.Max(Model.Places))"
+                                 Clearable="true" HelperText="@(EventMinimum.Max(Model.Places) < 1 ? L["Event_Problem_MinimumNeedsPlaces"] : L["Event_MinimumHelp"])"
+                                 Disabled="@(Locked || EventMinimum.Max(Model.Places) < 1 && Model.MinimumParticipants is null)" Style="max-width: 14rem"
                                  Error="@HasError(EventFields.Minimum)" ErrorText="@ErrorText(EventFields.Minimum)"/>
                 @if (Model.MinimumParticipants is not null)
                 {
