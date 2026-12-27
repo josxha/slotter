@@ -388,28 +388,6 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
         Assert.StartsWith(german.Split('{')[0], mail.Subject);
     }
 
-    [Given(@"^""(\w+)"" is on the waiting list of an event Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task WaitingMonday(string userName, string start, string end)
-    {
-        await FullAsync(service.At(start), service.At(end));
-        await JoinedAsync(userName);
-    }
-
-    [When(@"^the event is moved to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task Moved(string start, string end)
-    {
-        driver.Server.Emails.Sent.Clear();
-        await SaveAsync(input => input with { Start = service.At(start, 1), End = service.At(end, 1) });
-    }
-
-    [Then(@"^""(\w+)"" receives an email with both periods$")]
-    public void BothPeriods(string userName)
-    {
-        var mail = Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.EventMoved);
-        Assert.Contains(ServiceSteps.InEnglish(() => BookingFormat.Interval(service.At("09:45"), service.At("11:15"))), mail.TextBody);
-        Assert.Contains(ServiceSteps.InEnglish(() => BookingFormat.Interval(service.At("09:45", 1), service.At("11:15", 1))), mail.TextBody);
-    }
-
     // --- Event log and deleted accounts ---
 
     [Given(@"^""(\w+)"" is first on the waiting list of ""[^""]+""$")]

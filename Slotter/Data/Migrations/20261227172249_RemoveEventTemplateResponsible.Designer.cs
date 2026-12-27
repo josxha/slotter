@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227170821_RemoveEventTemplateResponsible")]
+[Migration("20261227172249_RemoveEventTemplateResponsible")]
 partial class RemoveEventTemplateResponsible
 {
     /// <inheritdoc />

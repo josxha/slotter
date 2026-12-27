@@ -22,7 +22,7 @@ An event SHALL have a name (required, at most 200 characters after trimming), an
 - **THEN** the save is rejected with a message at the name
 
 ### Requirement: No start in the past
-The start of an event SHALL NOT lie in the past when the event is created or its start is changed. An unchanged past start of a running event SHALL stay valid.
+The start of an event SHALL NOT lie in the past when the event is created.
 
 #### Scenario: Start in the past
 - **GIVEN** it is Monday 10:00
@@ -31,7 +31,7 @@ The start of an event SHALL NOT lie in the past when the event is created or its
 
 #### Scenario: Running event changed
 - **GIVEN** it is Monday 10:00 and an event runs Monday 09:00–12:00
-- **WHEN** its end is changed to 12:30
+- **WHEN** its places are changed to 12
 - **THEN** the change is saved
 
 ### Requirement: Times are free to the minute
@@ -115,12 +115,17 @@ When an event is created or changed, the system SHALL list the other bookings th
 - **THEN** the event is saved, the booking is cancelled and "jdoe" gets the cancellation email naming "Laser cutter introduction"
 
 ### Requirement: Change an event
-An authorized user SHALL change every field of a scheduled event until its end. A change SHALL be checked like a new event, excluding the event itself, and SHALL list only the bookings that conflict because of it. A change SHALL be saved only if the event was not changed or cancelled since the user opened it.
+An authorized user SHALL change every field of a scheduled event except start and end until its end. A change of start or end SHALL be rejected. A change SHALL be checked like a new event, excluding the event itself, and SHALL list only the bookings that conflict because of it. A change SHALL be saved only if the event was not changed or cancelled since the user opened it.
 
 #### Scenario: Move an event
 - **GIVEN** an event Monday 09:45–11:15 for "Laser cutter"
-- **WHEN** an authorized user moves it to Tuesday 09:45–11:15
-- **THEN** "Laser cutter" is free on Monday 09:45–11:15 and occupied on Tuesday
+- **WHEN** an authorized user tries to move it to Tuesday 09:45–11:15
+- **THEN** the change is rejected and the event keeps its date
+
+#### Scenario: Change the end
+- **GIVEN** an event Monday 09:45–11:15
+- **WHEN** an authorized user tries to change its end to 12:00
+- **THEN** the change is rejected and the event keeps its date
 
 #### Scenario: Ended event
 - **GIVEN** an event that ended yesterday
@@ -202,12 +207,17 @@ Deleting a resource SHALL remove it from all events, recorded as "event changed"
 - **THEN** the history entry shows the change from "deleted user" to "jdoe"
 
 ### Requirement: Event history
-Each event SHALL keep a history entry when it is created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, interval, places, fee, responsible user, resources, description, registration settings, questions). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
+Each event SHALL keep a history entry when it is created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, places, fee, responsible user, resources, description, registration settings, questions). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
+
+#### Scenario: Event renamed
+- **GIVEN** the event "Laser cutter introduction" created by "assistant"
+- **WHEN** "admin" renames it to "Laser cutter basics"
+- **THEN** the event has a history entry "changed" by "admin" with field name, old value "Laser cutter introduction" and new value "Laser cutter basics", after the entry "created" by "assistant"
 
 #### Scenario: Event moved
-- **GIVEN** the event "Laser cutter introduction" Monday 09:45–11:15 created by "assistant"
-- **WHEN** "admin" moves it to Tuesday 09:45–11:15
-- **THEN** the event has a history entry "changed" by "admin" with field interval, old value Monday 09:45–11:15 and new value Tuesday 09:45–11:15, after the entry "created" by "assistant"
+- **GIVEN** the event "Laser cutter introduction" Monday 09:45–11:15
+- **WHEN** "admin" tries to move it to Tuesday 09:45–11:15
+- **THEN** no history entry is added
 
 #### Scenario: Event cancelled
 - **WHEN** "assistant" cancels the event with reason "Trainer ill"

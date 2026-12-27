@@ -203,18 +203,18 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         driver.Server.SetLocal(service.At(now));
     }
 
-    [When(@"^its end is changed to (\d\d:\d\d)$")]
-    public async Task EndChanged(string end)
+    [When(@"^its places are changed to (\d+)$")]
+    public async Task PlacesChanged(int places)
     {
         var input = await CurrentInputAsync(_event!.Value);
-        await SaveAsync("admin", _event, input with { End = service.At(end) });
+        await SaveAsync("admin", _event, input with { Places = places });
     }
 
     [Then(@"^the change is saved$")]
     public async Task ChangeSaved()
     {
         ExpectSaved();
-        Assert.Equal(service.At("12:30"), (await GetAsync(_event!.Value))!.End);
+        Assert.Equal(12, (await GetAsync(_event!.Value))!.Places);
     }
 
     [Given(@"^""([^""]+)"" has 30-minute slots and is open Monday 08:00–20:00 for the responsible user$")]
@@ -429,24 +429,23 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
     public async Task EventFor(string start, string end, string resource) =>
         await ArrangeAsync(await InputAsync(service.At(start), service.At(end), resources: [Use(await ResourceAsync(resource))]));
 
-    private async Task MoveAsync(string actor, string start, string end)
+    private async Task TryMoveAsync(string actor, string start, string end)
     {
         var input = await CurrentInputAsync(_event!.Value);
         await SaveAsync(actor, _event, input with { Start = service.At(start, 1), End = service.At(end, 1) });
-        ExpectSaved();
     }
 
-    [When(@"^an authorized user moves it to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public Task Moves(string start, string end) => MoveAsync("admin", start, end);
+    [When(@"^an authorized user tries to move it to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task TriesToMove(string start, string end) => TryMoveAsync("admin", start, end);
 
-    [Then(@"^""([^""]+)"" is free on Monday (\d\d:\d\d)–(\d\d:\d\d) and occupied on Tuesday$")]
-    public async Task FreeAndOccupied(string resource, string start, string end)
+    [Given(@"^an event Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task EventMonday(string start, string end) => await ArrangeAsync(await InputAsync(service.At(start), service.At(end)));
+
+    [When(@"^an authorized user tries to change its end to (\d\d:\d\d)$")]
+    public async Task TriesToChangeEnd(string end)
     {
-        // Bookings follow the 30-minute slots of the resource; 10:00–11:00 lies inside the event period.
-        var monday = await BookAsync("jdoe", resource, service.At("10:00"), service.At("11:00"));
-        Assert.True(monday.Succeeded, $"Monday {start}–{end} is not free: {string.Join(", ", monday.Problems)}");
-        var tuesday = await BookAsync("max", resource, service.At("10:00", 1), service.At("11:00", 1));
-        Assert.Contains(tuesday.Problems, p => p.Code == BookingProblemCode.UsedByEvent);
+        var input = await CurrentInputAsync(_event!.Value);
+        await SaveAsync("admin", _event, input with { End = service.At(end) });
     }
 
     [Given(@"^an event that ended yesterday$")]
@@ -464,6 +463,14 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
     {
         Assert.False(_result!.Succeeded, "The change was saved.");
         service.AssertReported(_result.Problems, message);
+    }
+
+    [Then(@"^the change is rejected and the event keeps its date$")]
+    public async Task RejectedKeepsDate()
+    {
+        Assert.Equal(EventProblemCode.PeriodFixed, Assert.Single(_result!.Problems).Code);
+        var current = (await GetAsync(_event!.Value))!;
+        Assert.Equal((service.At("09:45"), service.At("11:15")), (current.Start, current.End));
     }
 
     [Given(@"^two authorized users open the same event$")]
@@ -697,19 +704,34 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         ExpectSaved();
     }
 
-    [When(@"^""(\w+)"" moves it to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public Task ActorMoves(string actor, string start, string end) => MoveAsync(actor, start, end);
+    [Given(@"^the event ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task NamedEvent(string name, string start, string end) =>
+        await ArrangeAsync(await InputAsync(service.At(start), service.At(end), name: name));
 
-    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field interval, old value Monday (\d\d:\d\d)–(\d\d:\d\d) and new value Tuesday (\d\d:\d\d)–(\d\d:\d\d), after the entry ""created"" by ""(\w+)""$")]
-    public async Task IntervalHistory(string actor, string oldStart, string oldEnd, string newStart, string newEnd, string creator)
+    [Given(@"^the event ""([^""]+)"" created by ""(\w+)""$")]
+    public Task CreatedByAt(string name, string actor) => CreatedBy(name, "09:45", "11:15", actor);
+
+    [When(@"^""(\w+)"" tries to move it to Tuesday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public Task ActorTriesToMove(string actor, string start, string end) => TryMoveAsync(actor, start, end);
+
+    [When(@"^""(\w+)"" renames it to ""([^""]+)""$")]
+    public async Task Renames(string actor, string name)
+    {
+        var input = await CurrentInputAsync(_event!.Value);
+        await SaveAsync(actor, _event, input with { Name = name });
+        ExpectSaved();
+    }
+
+    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field name, old value ""([^""]+)"" and new value ""([^""]+)"", after the entry ""created"" by ""(\w+)""$")]
+    public async Task NameHistory(string actor, string before, string after, string creator)
     {
         var history = await HistoryAsync();
         Assert.Equal([EventChangeKind.Changed, EventChangeKind.Created], history.Select(h => h.Kind));
         Assert.Equal((actor, creator), (history[0].Actor!.UserName, history[1].Actor!.UserName));
         var field = Assert.Single(history[0].Fields);
-        Assert.Equal(EventHistory.Interval, field.Field);
-        Assert.Equal(FieldHistory.Interval(service.At(oldStart), service.At(oldEnd)), field.Before);
-        Assert.Equal(FieldHistory.Interval(service.At(newStart, 1), service.At(newEnd, 1)), field.After);
+        Assert.Equal(EventHistory.Name, field.Field);
+        Assert.Equal([before], field.Before);
+        Assert.Equal([after], field.After);
     }
 
     [When(@"^""(\w+)"" cancels the event with reason ""([^""]+)""$")]

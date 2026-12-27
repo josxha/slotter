@@ -800,26 +800,6 @@ public sealed class EventRegistrationService(
     }
 
     /// <summary>
-    /// Called by the event change inside its transaction when the period changes: a new start schedules the reminders again. Returns the
-    /// registered participants and waiting users for the "event moved" emails.
-    /// </summary>
-    public async Task<List<EventRegistration>> RescheduleAsync(ApplicationDbContext db, int eventId, bool startChanged, CancellationToken ct)
-    {
-        var list = await db.EventRegistrations
-            .Where(r => r.EventId == eventId && (r.Status == EventRegistrationStatus.Registered || r.Status == EventRegistrationStatus.Waiting))
-            .ToListAsync(ct);
-        if (startChanged)
-        {
-            foreach (var r in list.Where(r => r.Status == EventRegistrationStatus.Registered))
-            {
-                (r.ScheduledAt, r.ReminderSentAt) = (clock.Now, null);
-            }
-        }
-
-        return list;
-    }
-
-    /// <summary>
     /// Called by the event cancellation inside its transaction: cancels all registrations, ends the waiting-list entries and returns both
     /// for the emails.
     /// </summary>

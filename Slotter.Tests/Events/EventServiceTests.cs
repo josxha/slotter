@@ -237,7 +237,7 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Start_in_the_past_only_if_unchanged()
+    public async Task Start_in_the_past_only_for_new_events()
     {
         await InitAsync();
         var id = await CreateAsync(Input("Intro", At(Monday, "09:00"), At(Monday, "12:00")));
@@ -246,9 +246,29 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(new EventProblem(EventProblemCode.StartInPast, EventFields.Start), Assert.Single(past.Problems));
 
         F.Time.SetLocal(At(Monday, "10:00"));
-        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "09:00"), At(Monday, "12:30")))).Succeeded);
-        Assert.Equal(EventProblemCode.StartInPast,
-            Assert.Single((await ChangeAsync(id, Input("Intro", At(Monday, "09:30"), At(Monday, "12:30")))).Problems).Code);
+        Assert.True((await ChangeAsync(id, Input("Intro", At(Monday, "09:00"), At(Monday, "12:00")) with { Places = 12 })).Succeeded);
+    }
+
+    [Fact]
+    public async Task Start_and_end_of_a_stored_event_are_fixed()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var id = await CreateAsync(Input("Intro", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser)));
+        F.Time.Advance(TimeSpan.FromMinutes(1));
+
+        var moved = await ChangeAsync(id, Input("Intro", At(Tuesday, "12:45"), At(Tuesday, "14:15"), Use(laser)));
+        var longer = await ChangeAsync(id, Input("Intro", At(Monday, "12:45"), At(Monday, "15:00"), Use(laser)));
+        F.Time.SetLocal(At(Monday, "13:00"));
+        var running = await ChangeAsync(id, Input("Intro", At(Monday, "12:45"), At(Monday, "14:30"), Use(laser)));
+
+        foreach (var result in new[] { moved, longer, running })
+        {
+            Assert.Equal(new EventProblem(EventProblemCode.PeriodFixed, EventFields.Start), Assert.Single(result.Problems));
+        }
+
+        Assert.Equal(At(Monday, "12:45"), Assert.Single(await EventBookingsAsync(id)).Start);
+        Assert.Single(await _service.GetHistoryAsync(Admin, id) ?? []);
     }
 
     [Fact]
@@ -454,7 +474,7 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Change_moves_bookings_and_blocked_times_and_keeps_them_without_user()
+    public async Task Change_keeps_bookings_and_blocked_times_without_user()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
@@ -463,16 +483,15 @@ public sealed class EventServiceTests : BookingTestBase
         var bookingId = Assert.Single(await EventBookingsAsync(id)).Id;
         F.Emails.Sent.Clear();
 
-        var result = await ChangeAsync(id, Input("Intro", At(Tuesday, "12:45"), At(Tuesday, "14:15"), Use(laser), Block(printer)) with
+        var result = await ChangeAsync(id, Input("Intro", At(Monday, "12:45"), At(Monday, "14:15"), Use(laser), Block(printer)) with
         {
             ResponsibleUserId = Jdoe.Id,
         });
 
         Assert.True(result.Succeeded);
         var booking = Assert.Single(await EventBookingsAsync(id));
-        Assert.Equal((bookingId, (string?)null, At(Tuesday, "12:45"), At(Tuesday, "14:15")), (booking.Id, booking.UserId, booking.Start, booking.End));
-        Assert.Equal(BookingChangeKind.Changed, (await Bookings.GetAsync(Admin, bookingId))!.History[0].Kind);
-        Assert.Equal(At(Tuesday, "12:45"), Assert.Single(await EventBlockedTimesAsync(id)).Start);
+        Assert.Equal((bookingId, (string?)null, At(Monday, "12:45"), At(Monday, "14:15")), (booking.Id, booking.UserId, booking.Start, booking.End));
+        Assert.Equal(At(Monday, "12:45"), Assert.Single(await EventBlockedTimesAsync(id)).Start);
         Assert.Equal((EmailTypes.EventAssigned, "jdoe@example.org"), (Assert.Single(F.Emails.Sent).Type, F.Emails.Sent[0].To.Address));
         var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.EventChanged);
         // The log names the field only; the history resolves the user ids.
@@ -705,7 +724,7 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.True((await ChangeAsync(id, unchanged)).Succeeded);
         F.Time.Advance(TimeSpan.FromMinutes(1));
         Assert.True((await _service.SaveAsync(P(Assistant), id, (await _service.GetAsync(Admin, id))!.ChangedAt,
-            unchanged with { Start = At(Tuesday, "12:00"), End = At(Tuesday, "13:00"), Places = 5, Description = "Bring\nglasses",
+            unchanged with { Places = 5, Description = "Bring\nglasses",
                 ResponsibleUserId = Ben.Id, Resources = [Use(laser), Block(printer)] }, null)).Succeeded);
         F.Time.Advance(TimeSpan.FromMinutes(1));
         Assert.True((await CancelAsync(id, "Trainer ill")).Succeeded);
@@ -716,12 +735,8 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.Equal(new EventFieldChange(EventHistory.Reason, [], ["Trainer ill"]), Assert.Single(history[0].Fields), new FieldComparer());
         Assert.Empty(history[2].Fields);
         var fields = history[1].Fields.ToDictionary(f => f.Field);
-        Assert.Equal([EventHistory.Interval, EventHistory.Places, EventHistory.Responsible, EventHistory.Resources, EventHistory.Description],
+        Assert.Equal([EventHistory.Places, EventHistory.Responsible, EventHistory.Resources, EventHistory.Description],
             history[1].Fields.Select(f => f.Field));
-        Assert.Equal([At(Monday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Monday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
-            fields[EventHistory.Interval].Before);
-        Assert.Equal([At(Tuesday, "12:00").ToString("yyyy-MM-dd'T'HH:mm"), At(Tuesday, "13:00").ToString("yyyy-MM-dd'T'HH:mm")],
-            fields[EventHistory.Interval].After);
         Assert.Equal((string[])[], fields[EventHistory.Places].Before);
         Assert.Equal(["5"], fields[EventHistory.Places].After);
         Assert.Equal(["assistant"], fields[EventHistory.Responsible].Before);
