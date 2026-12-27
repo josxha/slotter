@@ -42,11 +42,16 @@ public sealed class WikiHtmlTests
     }
 
     [Fact]
-    public void Link_attributes_besides_href_are_removed()
+    public void Link_attributes_besides_href_and_new_window_are_removed()
     {
-        var html = WikiHtml.Sanitize("<a href=\"https://example.org\" target=\"_blank\" onclick=\"x()\">Site</a>");
-        Assert.Equal("<a href=\"https://example.org\">Site</a>", html);
+        var html = WikiHtml.Sanitize("<a href=\"https://example.org\" target=\"_top\" rel=\"opener\" onclick=\"x()\">Site</a><p target=\"_blank\">Text</p>");
+        Assert.Equal("<a href=\"https://example.org\">Site</a><p>Text</p>", html);
     }
+
+    [Fact]
+    public void Link_in_a_new_window_gets_no_opener() =>
+        Assert.Equal("<a href=\"https://example.org\" target=\"_blank\" rel=\"noopener noreferrer\">Site</a>",
+            WikiHtml.Sanitize("<a href=\"https://example.org\" target=\"_blank\">Site</a>"));
 
     [Fact]
     public void Plain_text_has_no_markup_and_separates_blocks()
@@ -54,4 +59,9 @@ public sealed class WikiHtmlTests
         var text = WikiHtml.ToPlainText("<h2>Rules</h2><p>Be <strong>care</strong>ful</p><ul><li>One</li><li>Two</li></ul>");
         Assert.Equal("Rules Be careful One Two", text);
     }
+
+    [Fact]
+    public void Display_makes_instance_paths_relative_to_the_base() =>
+        Assert.Equal("<p><a href=\"wiki/laser-cutter#rules\">Laser</a> <a href=\"./\">Home</a> <a href=\"https://example.org/\">Site</a></p>",
+            WikiHtml.ForDisplay("<p><a href=\"/wiki/laser-cutter#rules\">Laser</a> <a href=\"/\">Home</a> <a href=\"https://example.org/\">Site</a></p>"));
 }

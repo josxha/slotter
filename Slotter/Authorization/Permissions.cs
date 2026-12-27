@@ -55,7 +55,7 @@ public static class Permissions
     /// <summary>Create, change and delete announcements. Guards <c>/announcements</c>; checked by the announcement service.</summary>
     public const string ManageAnnouncements = "ManageAnnouncements";
 
-    /// <summary>Create, change, restore and delete wiki pages; read all pages. Guards the wiki edit and history pages; checked by the wiki service.</summary>
+    /// <summary>Create, change, restore and delete wiki pages; read all pages. Guards the wiki edit and history pages; the wiki service checks it for changes and for reading pages of other audiences.</summary>
     public const string ManageWiki = "ManageWiki";
 
     /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>

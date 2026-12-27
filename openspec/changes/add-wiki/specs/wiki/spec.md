@@ -13,7 +13,7 @@ A wiki page SHALL have a title (required, at most 200 characters after trimming,
 - **THEN** the save is rejected with the message that the title is already in use
 
 ### Requirement: Page address
-The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new`. A new page SHALL get its address from the title unless the user enters one. The address SHALL NOT change after the page is created, so links to it keep working.
+The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new` or `index` (the file name of the index in the wiki export). A new page SHALL get its address from the title unless the user enters one. The address SHALL NOT change after the page is created, so links to it keep working.
 
 #### Scenario: Address from the title
 - **WHEN** a user creates the page "Laser cutter: Safety rules" without address

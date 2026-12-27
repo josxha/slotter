@@ -116,6 +116,7 @@ h1:focus {
     .mud-appbar, .mud-drawer, .no-print, .mud-snackbar-provider { display: none !important; }
     .mud-main-content { padding: 0 !important; margin: 0 !important; }
     .wiki-content { border: none !important; padding: 0 !important; }
+    .wiki-content table { display: table; overflow: visible; }
 }
 
 /* Header of a value in the option form: a text button showing the name in its own case; MudButton upper-cases its text and does

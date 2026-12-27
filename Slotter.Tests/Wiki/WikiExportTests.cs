@@ -62,7 +62,16 @@ public sealed class WikiExportTests : BookingTestBase
 
     [Fact]
     public void Heading_characters_in_the_title_are_escaped() =>
-        Assert.StartsWith("# C\\# basics\n", Exporter("").ToMarkdown("C# basics", "", _ => null));
+        Assert.StartsWith("# C\\# basics \\<b\\> \\*new\\* \\_draft\\_\n", Exporter("").ToMarkdown("C# basics <b> *new* _draft_", "", _ => null));
+
+    [Fact]
+    public void Escaped_markup_in_the_text_stays_text()
+    {
+        var markdown = Exporter("").ToMarkdown("T", "<p>Use &lt;b&gt; for bold, 2 * 3 and snake_case</p>", _ => null);
+
+        Assert.DoesNotContain("<b>", markdown);
+        Assert.Contains("b", markdown);
+    }
 
     [Fact]
     public async Task Page_export_needs_read_access()
@@ -101,5 +110,16 @@ public sealed class WikiExportTests : BookingTestBase
         Assert.Contains("[Laser cutter](laser-cutter.md)", Read("machines.md"));
         Assert.Contains("](https://slotter.example.org/wiki/staff-area)", Read("machines.md"));
         Assert.Contains("- [Machines](machines.md)", Read("index.md"));
+    }
+
+    [Fact]
+    public async Task Page_titled_index_does_not_replace_the_index_file()
+    {
+        await InitAsync();
+        await CreateAsync("Index", "<p>Overview</p>");
+
+        var file = await _export.AllAsync(P(Jdoe));
+        using var zip = new ZipArchive(new MemoryStream(file.Content));
+        Assert.Equal(["index-page.md", "index.md"], zip.Entries.Select(e => e.FullName).Order());
     }
 }

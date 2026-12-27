@@ -9,7 +9,8 @@ public sealed class WikiRulesTests
     [InlineData("  Übung für Drehbank  ", "uebung-fuer-drehbank")]
     [InlineData("Café crème", "cafe-creme")]
     [InlineData("!!!", "page")]
-    [InlineData("New", "page")]
+    [InlineData("New", "new-page")]
+    [InlineData("Index", "index-page")]
     [InlineData("3D printing -- FAQ", "3d-printing-faq")]
     public void Address_from_title(string title, string expected) => Assert.Equal(expected, WikiRules.AddressFrom(title));
 
@@ -30,6 +31,7 @@ public sealed class WikiRulesTests
     [InlineData("laser-", false)]
     [InlineData("laser--cutter", false)]
     [InlineData("new", false)]
+    [InlineData("index", false)]
     [InlineData("", false)]
     [InlineData("export.zip", false)]
     public void Valid_addresses(string address, bool valid) => Assert.Equal(valid, WikiRules.IsValidAddress(address));

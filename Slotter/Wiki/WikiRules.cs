@@ -41,7 +41,7 @@ public sealed record WikiPageAccess(int Id, int? ParentId, WikiAudience Audience
 public static class WikiRules
 {
     /// <summary>Addresses that are paths of the wiki's own pages.</summary>
-    public static readonly IReadOnlySet<string> ReservedAddresses = new HashSet<string>(StringComparer.Ordinal) { "new" };
+    public static readonly IReadOnlySet<string> ReservedAddresses = new HashSet<string>(StringComparer.Ordinal) { "new", "index" };
 
     /// <summary>Lowercase letters, digits and single hyphens, starting and ending with a letter or digit, not reserved.</summary>
     public static bool IsValidAddress(string address)
@@ -95,7 +95,7 @@ public static class WikiRules
         }
 
         address = address.Trim('-');
-        return address.Length == 0 || ReservedAddresses.Contains(address) ? "page" : address;
+        return address.Length == 0 ? "page" : ReservedAddresses.Contains(address) ? $"{address}-page" : address;
     }
 
     /// <summary>

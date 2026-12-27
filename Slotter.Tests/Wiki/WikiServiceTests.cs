@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Slotter.ViewAs;
 using Slotter.EventLog;
 using Slotter.Tests.Bookings;
 using Slotter.Users;
@@ -292,4 +294,51 @@ public sealed class WikiServiceTests : BookingTestBase
     [Fact]
     public void Author_name_prefers_the_full_name() =>
         Assert.Equal(("Sam Assistant", "ben"), (WikiService.AuthorName("assistant", "Sam", "Assistant"), WikiService.AuthorName("ben", null, " ")));
+
+    /// <summary><paramref name="user"/> in a view as <paramref name="roles"/>, set as the current request so the view applies.</summary>
+    private ClaimsPrincipal InViewAs(Slotter.Data.ApplicationUser user, params (string Id, string Name)[] roles)
+    {
+        var identity = new ClaimsIdentity(P(user).Claims, "test");
+        ViewClaims.Add(identity, user.Id, null, false, roles);
+        var principal = new ClaimsPrincipal(identity);
+        Scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = principal };
+        return principal;
+    }
+
+    [Fact]
+    public async Task View_as_roles_decides_which_pages_are_readable()
+    {
+        await InitAsync();
+        await CreateAsync("Staff area", WikiAudience.Roles, roles: [StaffRole]);
+
+        Assert.Equal(WikiPageState.Found, (await _service.GetViewAsync(InViewAs(Jdoe, (StaffRole, "Staff")), "staff-area")).State);
+        Assert.Equal(WikiPageState.NotFound, (await _service.GetViewAsync(InViewAs(Assistant, (MemberRole, "Member")), "staff-area")).State);
+        Assert.Empty(await _service.SearchAsync(InViewAs(Assistant, (MemberRole, "Member")), "Staff"));
+    }
+
+    [Fact]
+    public async Task Rejected_save_leaves_the_form_input_unchanged()
+    {
+        await InitAsync();
+        var input = new WikiPage
+        {
+            Title = " ", Content = "<p>Text</p><script>x()</script>", Audience = WikiAudience.SignedIn,
+            Roles = [new WikiPageRole { RoleId = StaffRole }],
+        };
+
+        Assert.False((await _service.SaveAsync(Admin, input)).Succeeded);
+
+        Assert.Equal(("<p>Text</p><script>x()</script>", StaffRole), (input.Content, Assert.Single(input.Roles).RoleId));
+    }
+
+    [Fact]
+    public async Task Role_choices_leave_out_signed_in_users_and_administrators() =>
+        Assert.DoesNotContain(await (await InitThenAsync()).GetRoleChoicesAsync(),
+            r => r.Id is Slotter.Authorization.BuiltInRoles.SignedInUsersId || Slotter.Authorization.BuiltInRoles.HoldsAllPermissions(r.Id));
+
+    private async Task<WikiService> InitThenAsync()
+    {
+        await InitAsync();
+        return _service;
+    }
 }

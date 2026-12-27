@@ -157,7 +157,8 @@ public sealed class WikiService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var roles = await db.Roles.AsNoTracking().Select(r => new WikiChoice(r.Id, r.Name ?? r.Id)).ToListAsync(ct);
-        return roles.Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        // "All signed-in users" is an audience of its own.
+        return roles.Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id) && r.Id != BuiltInRoles.SignedInUsersId).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>Resources to link, by name in the UI language.</summary>
@@ -197,6 +198,8 @@ public sealed class WikiService(
             return WikiResult.Fail(WikiIssueCode.NotAllowed);
         }
 
+        // A copy: the form keeps what the user entered if the save is rejected.
+        input = Copy(input);
         input.Content = WikiHtml.Sanitize(input.Content);
         var issues = WikiRules.NormalizeAndValidate(input);
         var isNew = input.Id == 0;
@@ -301,6 +304,13 @@ public sealed class WikiService(
         return new WikiResult([], entity.Address);
     }
 
+    private static WikiPage Copy(WikiPage page) => new()
+    {
+        Id = page.Id, Title = page.Title, Address = page.Address, Content = page.Content, ParentId = page.ParentId, Audience = page.Audience,
+        Revision = page.Revision, Roles = page.Roles.Select(r => new WikiPageRole { RoleId = r.RoleId }).ToList(),
+        Resources = page.Resources.Select(r => new WikiPageResource { ResourceId = r.ResourceId }).ToList(),
+    };
+
     /// <summary>Versions of a page, newest first; null if the address is unknown.</summary>
     public async Task<IReadOnlyList<WikiVersionInfo>?> GetVersionsAsync(string address, CancellationToken ct = default)
     {
@@ -391,7 +401,8 @@ public sealed class WikiService(
         var manager = false;
         if (viewer.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
         {
-            roleIds = await db.RoleIdsOfAsync(userId, ct);
+            // The view's roles in a view as roles, like the permission check below.
+            roleIds = await permissions.RoleIdsOfAsync(userId, ct);
             manager = await permissions.HasPermissionAsync(userId, Permissions.ManageWiki, ct);
         }
 

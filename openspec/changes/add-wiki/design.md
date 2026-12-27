@@ -31,19 +31,19 @@ Alternatives:
 A `WikiHtml` sanitizer shares the configuration pattern of `EmailHtml`: allowlist of the formatting tags plus `table`, `thead`, `tbody`, `tr`, `th`, `td`; attribute `href` only (plus `colspan`, `rowspan` on cells). Links keep absolute `http`, `https`, `mailto` targets and paths starting with exactly one `/`; others keep their text only. Content is sanitized when saved and again when rendered, so a later stricter allowlist applies to stored pages too. Plain text for search is derived with AngleSharp and stored in a column next to the HTML.
 
 ### Data model
-- `WikiPage`: Id, Title, Address (unique), ParentId (nullable, restrict delete), Audience, Content, PlainText, Version (concurrency token, incremented per save), UpdatedAt.
+- `WikiPage`: Id, Title, Address (unique), ParentId (nullable, restrict delete), Audience, Content, PlainText, Revision (incremented per save), UpdatedAt.
 - `WikiPageRole` (page, role; cascade on role delete), `WikiPageResource` (page, resource; cascade both ways).
 - `WikiPageVersion`: Id, PageId (cascade), Number, Title, Content, AuthorId (nullable, foreign key to the account with `ON DELETE SET NULL`), CreatedAt. The history shows the author's current name; after the account is deleted it shows "deleted user". No `IUserDeletionParticipant` is needed.
-- Title uniqueness ignoring case through a unique index on `lower(title)`.
+- Title uniqueness ignoring case through a unique index on `NormalizedTitle` (upper-case title, set by the service).
 
 ### Readability
-`WikiAccess` loads id, parent and audience of all pages once per request and computes readable ids top-down (a page is readable when its audience matches and its parent is readable). The navigation entry, tree, search, booking page links and page view use it. Holders of the permission skip the check.
+`WikiRules.Readable` gets id, parent and audience of all pages once per request and computes readable ids top-down (a page is readable when its audience matches and its parent is readable). The roles come from `PermissionStore`, so a view as roles applies. The navigation entry, tree, search, booking page links and page view use it. Holders of the permission skip the check.
 
 ### Search
 Case-insensitive `ILIKE` over title and `PlainText`, filtered by readable ids, title hits first. Enough for the expected volume; a PostgreSQL full-text index can be added later without spec change.
 
 ### Concurrent edits
-The form keeps the page's `Version`; saving with a different stored value fails with the "changed in the meantime" message. Save and version insert run in one transaction under `WriteLock`.
+The form keeps the page's `Revision`; saving with a different stored value fails with the "changed in the meantime" message. Save and version insert run in one transaction under `WriteLock`.
 
 ### Links between pages
 Editors paste or type paths such as `/wiki/laser-cutter` in the link dialog. The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.

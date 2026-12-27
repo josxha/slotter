@@ -26,7 +26,7 @@ public static partial class WikiHtml
         var options = new HtmlSanitizerOptions
         {
             AllowedTags = new HashSet<string>(AllowedTags, StringComparer.OrdinalIgnoreCase),
-            AllowedAttributes = new HashSet<string>(["href", "colspan", "rowspan"], StringComparer.OrdinalIgnoreCase),
+            AllowedAttributes = new HashSet<string>(["href", "target", "colspan", "rowspan"], StringComparer.OrdinalIgnoreCase),
             AllowedSchemes = AllowedSchemes,
             UriAttributes = new HashSet<string>(["href"], StringComparer.OrdinalIgnoreCase),
         };
@@ -49,8 +49,20 @@ public static partial class WikiHtml
             if (element.TagName == "A" && !IsAllowedTarget(element.GetAttribute("href")))
             {
                 element.Replace([.. element.ChildNodes]);
+                return;
             }
-            else if (element.TagName is not ("TD" or "TH"))
+
+            if (element.TagName == "A" && element.GetAttribute("target") == "_blank")
+            {
+                // "Open in new window" of the link tool; the new page gets no access to this one.
+                element.SetAttribute("rel", "noopener noreferrer");
+            }
+            else
+            {
+                element.RemoveAttribute("target");
+            }
+
+            if (element.TagName is not ("TD" or "TH"))
             {
                 element.RemoveAttribute("colspan");
                 element.RemoveAttribute("rowspan");
@@ -85,6 +97,30 @@ public static partial class WikiHtml
 
     /// <summary>Removes every tag, attribute and link target a page does not support; keeps their text.</summary>
     public static string Sanitize(string? html) => Sanitizer.Sanitize(html ?? "").Trim();
+
+    /// <summary>
+    /// Sanitized content for the page view: paths on this instance (<c>/wiki/x</c>) become relative to the document base
+    /// (<c>wiki/x</c>), so they stay in the app when it runs under a path base.
+    /// </summary>
+    public static string ForDisplay(string? html)
+    {
+        var sanitized = Sanitize(html);
+        if (!sanitized.Contains("href=\"/", StringComparison.Ordinal))
+        {
+            return sanitized;
+        }
+
+        var document = new HtmlParser().ParseDocument($"<body>{sanitized}</body>");
+        foreach (var link in document.Body!.QuerySelectorAll("a[href]"))
+        {
+            if (link.GetAttribute("href") is { } href && IsLocalPath(href))
+            {
+                link.SetAttribute("href", href.Length == 1 ? "./" : href[1..]);
+            }
+        }
+
+        return document.Body.InnerHtml;
+    }
 
     private static readonly HashSet<string> InlineTags = new(["STRONG", "B", "EM", "I", "U", "S", "STRIKE", "A"], StringComparer.Ordinal);
 

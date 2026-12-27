@@ -346,6 +346,7 @@
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
         groupFilter = [];
         selection = new BookingSelection(bookable);
+        wikiPages = [];
         (durationInput, day, start, check, submitted) = (null, null, null, null, false);
         (free, blocked) = ([], []);
         attributes.Clear();
@@ -371,6 +372,7 @@
             // Nothing is shown until a user is chosen again.
             bookable = [];
             selection = new BookingSelection(bookable);
+            wikiPages = [];
             return;
         }
 

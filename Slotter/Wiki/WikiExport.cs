@@ -122,7 +122,11 @@ public sealed partial class WikiExport(IDbContextFactory<ApplicationDbContext> d
         await stream.WriteAsync(Encoding.UTF8.GetBytes(text), ct);
     }
 
-    private static string EscapeHeading(string title) => title.Replace("\n", " ", StringComparison.Ordinal).Replace("#", "\\#", StringComparison.Ordinal);
+    /// <summary>The title as literal Markdown text: characters that start formatting, links or HTML are escaped.</summary>
+    private static string EscapeHeading(string title) => MarkdownSpecial().Replace(title.Replace("\n", " ", StringComparison.Ordinal), @"\$0");
+
+    [GeneratedRegex(@"[\\`*_\[\]<>#|~&]")]
+    private static partial Regex MarkdownSpecial();
 
     private static string EscapeLinkText(string title) =>
         title.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("[", "\\[", StringComparison.Ordinal).Replace("]", "\\]", StringComparison.Ordinal);

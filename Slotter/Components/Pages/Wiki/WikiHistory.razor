@@ -29,7 +29,7 @@ else if (Number is { } number)
         </MudText>
         <MudText Typo="Typo.h5" Class="mb-2 break-words">@version.Title</MudText>
         <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-version-content">
-            @((MarkupString)WikiHtml.Sanitize(version.Content))
+            @((MarkupString)WikiHtml.ForDisplay(version.Content))
         </MudPaper>
         @if (version.Number != versions[0].Number)
         {

@@ -6466,7 +6466,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Der Titel wird bereits verwendet.</value>
   </data>
   <data name="Wiki_Issue_AddressInvalid" xml:space="preserve">
-    <value>Verwenden Sie 1–100 Kleinbuchstaben, Ziffern und einzelne Bindestriche, am Anfang und Ende ein Buchstabe oder eine Ziffer; „new“ ist nicht erlaubt.</value>
+    <value>Verwenden Sie 1–100 Kleinbuchstaben, Ziffern und einzelne Bindestriche, am Anfang und Ende ein Buchstabe oder eine Ziffer; „new“ und „index“ sind nicht erlaubt.</value>
   </data>
   <data name="Wiki_Issue_AddressTaken" xml:space="preserve">
     <value>Die Adresse wird bereits verwendet.</value>

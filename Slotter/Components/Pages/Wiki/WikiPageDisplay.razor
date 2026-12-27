@@ -39,7 +39,7 @@ else if (view is not null)
     <StatusArea/>
     <MudText Typo="Typo.caption" Class="d-block mb-4" data-testid="wiki-updated">@L["Wiki_LastChanged", WikiText.Time(Clock.ToLocal(view.UpdatedAt))]</MudText>
     <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-content">
-        @((MarkupString)WikiHtml.Sanitize(view.Page.Content))
+        @((MarkupString)WikiHtml.ForDisplay(view.Page.Content))
     </MudPaper>
     @if (view.Children.Count > 0)
     {

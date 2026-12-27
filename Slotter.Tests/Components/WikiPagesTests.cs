@@ -185,7 +185,7 @@ public sealed class WikiPagesTests : PageTestContext
         page.WaitForAssertion(() => Assert.Contains("Please correct the marked fields.", StatusMessages()));
         Assert.Contains("The title is already in use.", page.Markup);
         Assert.Contains("Choose at least one role.", page.Markup);
-        Assert.Contains("is not allowed", page.Markup);
+        Assert.Contains("are not allowed", page.Markup);
         Assert.Single(await StoredAsync());
     }
 

@@ -38,10 +38,12 @@ builder.Services.AddSerilog((services, configuration) => configuration
 builder.Services.AddAppSettings(builder.Configuration);
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    // The HTML editors send the whole text with each change; wiki pages may hold 200,000 characters (default limit 32 KB).
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = Slotter.Wiki.WikiPage.ContentMaxLength * 4 + 64 * 1024);
 
 builder.Services.AddMudServices();
-// Radzen is used only for the email template body editor; its link tool opens Radzen dialogs.
+// Radzen is used for the email template and wiki editors; its link tool opens Radzen dialogs.
 Radzen.ServiceCollectionExtensions.AddRadzenComponents(builder.Services);
 builder.Services.AddMudTranslations();
 builder.Services.AddScoped<StatusMessages>();
