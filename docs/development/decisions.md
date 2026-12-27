@@ -434,3 +434,10 @@ Format:
 - Context: Staff enter names and descriptions of resources, groups, options, values, events, templates and announcements in one language; users with another UI language should see them translated (issue #129).
 - Decision: The existing columns hold the value in the content language `App:ContentLanguage`. Each of these tables gets a jsonb column `Translations` (culture → name and description) that loads, copies, deletes and backs up with its row. Bookings store the translations of their resource and option snapshots. Uniqueness per language is checked by the services inside the write transaction. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-content-translations/design.md).
 - Consequences: Uniqueness of translated names has no database index. Changing the content language later does not move texts. Translated texts cannot be searched in SQL; lists search in memory.
+
+## 061 – Project charges as columns, balance computed on read
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Bookings, event registrations and the resource bookings of events can be charged to a project with a budget (issue #61). The remaining budget must stay correct when charges are cancelled, changed, reserved on a waiting list or promoted, and when paid fees of an event on the project add income.
+- Decision: Bookings and registrations get `ProjectId` and `ProjectPurpose`, events get `ProjectId`; a charge writes a paid payment that points to the project. No balance is stored: `ProjectCharges` computes used, reserved and income from the bookings and registrations inside the `WriteLock` transaction that checks and saves a charge. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-project-budgets/design.md).
+- Consequences: Each charge check sums the project's charges; the budget cannot drift from the charges. Statistics and personal balances need their own change.

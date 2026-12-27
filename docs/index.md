@@ -128,6 +128,14 @@ hide:
 
     [Accounts and sign-in](features/sign-in.md)
 
+-   **Projects**
+
+    ---
+
+    Charge bookings, event registrations and events to project budgets with owner, members, period and purpose.
+
+    [Projects](features/projects.md)
+
 -   **Statistics**
 
     ---
