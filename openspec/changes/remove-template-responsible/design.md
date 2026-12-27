@@ -12,7 +12,7 @@
 
 - **Drop the column instead of ignoring it.** Keeping an unused column would leave data that no rule reads and that backups keep carrying. Alternative: keep the field and only stop copying it; rejected because the template form would offer a field without effect.
 - **Migration drops `EventTemplates.ResponsibleUserId`** with its index and foreign key through EF Core operations. Stored values are lost; they have no meaning any more.
-- **Backup format 10.** `RemoveTemplateResponsibleUpgrade` (from 9) removes `ResponsibleUserId` from `EventTemplates` rows, so older backups restore. Keeps the restore strict about unknown columns.
+- **Next backup format version** (10 unless PR 210 or 202 merges first, then the one after). `RemoveTemplateResponsibleUpgrade` (from the then current version) removes `ResponsibleUserId` from `EventTemplates` rows, so older backups restore. Keeps the restore strict about unknown columns.
 - **Event form fields.** The template form hides the responsible field: `EventFormFields` gets `ShowResponsible` (default true) instead of `ResponsibleRequired`/`ResponsibleHelp`, which only the template form used. `EventFormModel` keeps `Responsible` for events.
 - **New event.** `EventTemplateSummary.NewEvent(start, creatorId)` always sets the creator as responsible; the people lookup for templates goes away.
 - **Template checks.** `CompletionRoleProblemsAsync` is called with no responsible user, so only roles added by the save are checked against the saver.

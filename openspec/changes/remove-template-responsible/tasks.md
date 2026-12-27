@@ -1,7 +1,7 @@
 ## 1. Data and backup
 
 - [ ] 1.1 Remove `ResponsibleUserId` from `EventTemplate` and its FK in `ApplicationDbContext`; add migration `RemoveEventTemplateResponsible`; verified by `dotnet test Slotter.Tests` (full run, model change).
-- [ ] 1.2 Backup format 10 with an upgrade from 9 that drops `ResponsibleUserId` from `EventTemplates` rows; add a `backup-format-v10.json` fixture as the existing versions do; verified by the backup format tests.
+- [ ] 1.2 Next backup format version with an upgrade from the previous one that drops `ResponsibleUserId` from `EventTemplates` rows; add a fixture for that version as the existing versions do; verified by the backup format tests.
 
 ## 2. Service
 
