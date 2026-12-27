@@ -5209,9 +5209,6 @@ Gesamt: 12,00</value>
   <data name="EventTemplate_DurationHelp" xml:space="preserve">
     <value>Das Ende einer neuen Veranstaltung ist ihr Start plus diese Dauer.</value>
   </data>
-  <data name="EventTemplate_ResponsibleHelp" xml:space="preserve">
-    <value>Leer: die Person, die die Veranstaltung anlegt.</value>
-  </data>
   <data name="EventTemplate_Registration_None" xml:space="preserve">
     <value>Keine Anmeldung</value>
   </data>

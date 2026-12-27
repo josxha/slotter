@@ -289,4 +289,20 @@ public sealed class BackupFormatTests
         Assert.Null(booking.Row["Translations"]);
         Assert.Equal(("{}", "{}"), (value.Row["OptionNameTranslations"]!.ToJsonString(), value.Row["ValueNameTranslations"]!.ToJsonString()));
     }
+
+    /// <summary>Version 9 templates lose their responsible user; other rows pass unchanged.</summary>
+    [Fact]
+    public void Version_9_templates_lose_responsible_user()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is RemoveEventTemplateResponsibleUpgrade);
+        var template = new BackupRecord("EventTemplates", new JsonObject { ["Name"] = "Laser cutter introduction", ["ResponsibleUserId"] = "u1" });
+        var ev = new BackupRecord("Events", new JsonObject { ["ResponsibleUserId"] = "u1" });
+
+        Assert.Equal(9, upgrade.FromVersion);
+        var upgraded = Assert.Single(upgrade.Upgrade(template));
+        Assert.False(upgraded.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Equal("Laser cutter introduction", upgraded.Row["Name"]!.GetValue<string>());
+        Assert.True(template.Row.ContainsKey("ResponsibleUserId"));
+        Assert.Same(ev, Assert.Single(upgrade.Upgrade(ev)));
+    }
 }

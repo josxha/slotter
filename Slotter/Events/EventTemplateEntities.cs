@@ -27,9 +27,6 @@ public class EventTemplate : Localization.ITranslatable
 
     public decimal? Fee { get; set; }
 
-    /// <summary>Null = the user who creates the event; also after that account was deleted.</summary>
-    public string? ResponsibleUserId { get; set; }
-
     /// <summary>UTC of the last save.</summary>
     public DateTime ChangedAt { get; set; }
 

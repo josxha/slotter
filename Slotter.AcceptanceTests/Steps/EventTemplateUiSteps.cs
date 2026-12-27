@@ -23,7 +23,7 @@ public sealed class EventTemplateUiSteps(SlotterDriver driver)
     private async Task<int> TemplateAsync(string name, int duration = 60)
     {
         var laser = await driver.CreateResourceAsync(Laser);
-        var input = new EventTemplateInput(name, null, duration, null, null, null, [new EventResourceInput(laser, EventResourceMode.Use, null)], null);
+        var input = new EventTemplateInput(name, null, duration, null, null, [new EventResourceInput(laser, EventResourceMode.Use, null)], null);
         var admin = await driver.AdministratorAsync();
         var result = await driver.WithAsync<EventTemplateService, EventResult>(s => s.SaveAsync(admin, null, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));

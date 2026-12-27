@@ -191,7 +191,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(v => v.Description).HasMaxLength(Event.DescriptionMaxLength);
             e.Property(v => v.Fee).HasPrecision(9, 2);
             e.Property(v => v.RegistrationAccess).HasConversion<string>().HasMaxLength(16);
-            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.ResponsibleUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(v => v.Resources).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);

@@ -120,7 +120,7 @@ public sealed class ContentTranslationServiceTests : BookingTestBase
         await InitAsync();
         var templates = Scope.ServiceProvider.GetRequiredService<EventTemplateService>();
         var events = Scope.ServiceProvider.GetRequiredService<EventService>();
-        var result = await templates.SaveAsync(Admin, null, new EventTemplateInput("Laser cutter introduction", null, 90, null, null, null, [])
+        var result = await templates.SaveAsync(Admin, null, new EventTemplateInput("Laser cutter introduction", null, 90, null, null, [])
         {
             Translations = German("Einführung Lasercutter"),
         });
