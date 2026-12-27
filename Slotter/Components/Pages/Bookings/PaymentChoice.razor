@@ -1,0 +1,81 @@
+@inject IOptions<AppOptions> App
+
+@* "Payment" and "Purpose" (spec booking-ui, "Payment choice on the booking page"): pay yourself or one of the projects the user may
+   charge. Projects without enough budget are listed but disabled. Shown only when at least one project is available. *@
+@if (Projects.Count > 0)
+{
+    <MudStack Spacing="2">
+        <MudSelect T="string" Value="Choice" ValueChanged="ChoiceChangedAsync" Label="@L["Payment_Source"]" Required="true" Disabled="Disabled"
+                   ToStringFunc="Text" Error="@(ChoiceError is not null)" ErrorText="@ChoiceError" data-testid="payment-source">
+            <MudSelectItem T="string" Value="@Self">@L["Payment_Self"]</MudSelectItem>
+            @foreach (var project in Projects)
+            {
+                <MudSelectItem T="string" Value="@ValueOf(project.Id)" Disabled="!project.Selectable">@Text(project)</MudSelectItem>
+            }
+        </MudSelect>
+        @if (ProjectIdOf(Choice) is not null)
+        {
+            <MudTextField T="string" Value="Purpose" ValueChanged="PurposeChangedAsync" Label="@L["Payment_Purpose"]" Required="true"
+                          HelperText="@L["Payment_PurposeHelp"]" MaxLength="Slotter.Projects.Project.PurposeMaxLength" Disabled="Disabled"
+                          Error="@(PurposeError is not null)" ErrorText="@PurposeError" data-testid="payment-purpose"/>
+        }
+    </MudStack>
+}
+
+@code {
+    /// <summary>Value of "Pay yourself".</summary>
+    public const string Self = "self";
+
+    private const string ProjectPrefix = "project:";
+
+    [Parameter] public IReadOnlyList<PaymentProject> Projects { get; set; } = [];
+
+    /// <summary><see cref="Self"/>, a project (see <see cref="ValueOf"/>) or null if nothing is chosen yet.</summary>
+    [Parameter] public string? Choice { get; set; }
+
+    [Parameter] public EventCallback<string?> ChoiceChanged { get; set; }
+
+    [Parameter] public string? Purpose { get; set; }
+
+    [Parameter] public EventCallback<string?> PurposeChanged { get; set; }
+
+    [Parameter] public string? ChoiceError { get; set; }
+
+    [Parameter] public string? PurposeError { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called after the choice or the purpose changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    public static string ValueOf(int projectId) => ProjectPrefix + projectId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The chosen project; null for "Pay yourself" or no choice.</summary>
+    public static int? ProjectIdOf(string? choice) =>
+        choice is not null && choice.StartsWith(ProjectPrefix, StringComparison.Ordinal)
+        && int.TryParse(choice.AsSpan(ProjectPrefix.Length), System.Globalization.CultureInfo.InvariantCulture, out var id)
+            ? id
+            : null;
+
+    private string Text(string? choice) =>
+        choice == Self ? L["Payment_Self"] : Projects.FirstOrDefault(p => ValueOf(p.Id) == choice) is { } project ? Text(project) : "";
+
+    private string Text(PaymentProject project) =>
+        project.Selectable ? L["Payment_ProjectRemaining", project.Name, Money(project.Remaining)]
+        : project.Remaining <= 0 ? L["Payment_ProjectNoBudget", project.Name]
+        : L["Payment_ProjectOnly", project.Name, Money(project.Remaining)];
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    private async Task ChoiceChangedAsync(string? value)
+    {
+        await ChoiceChanged.InvokeAsync(value);
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task PurposeChangedAsync(string? value)
+    {
+        await PurposeChanged.InvokeAsync(value);
+        await OnChanged.InvokeAsync();
+    }
+}

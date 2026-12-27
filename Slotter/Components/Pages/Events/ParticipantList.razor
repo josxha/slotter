@@ -51,7 +51,15 @@
                 </TemplateColumn>
                 <TemplateColumn Sortable="true" Title="@L["Event_Field_Fee"]" SortBy="p => p.PaidAt is not null">
                     <CellTemplate>
-                        @if (context.Item.Fee is { } fee && fee > 0)
+                        @if (context.Item is { Fee: { } chargedFee, Project: { } project } && chargedFee > 0)
+                        {
+                            <span data-testid="paid-via">@($"{CurrencyFormat.Format(chargedFee, App.Value.Currency)} · {L["Payment_PaidVia", project]}")</span>
+                            @if (context.Item.Purpose is { } itemPurpose)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block" data-testid="purpose">@itemPurpose</MudText>
+                            }
+                        }
+                        else if (context.Item.Fee is { } fee && fee > 0)
                         {
                             <MudCheckBox T="bool" Value="context.Item.PaidAt is not null" ValueChanged="v => SetPaidAsync(context.Item, v)" Color="Color.Primary"
                                          Label="@($"{CurrencyFormat.Format(fee, App.Value.Currency)} · {L["Registration_Paid"]}")" Dense="true"

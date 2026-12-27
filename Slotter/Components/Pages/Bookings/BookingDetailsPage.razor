@@ -103,12 +103,16 @@ else
                     <tr data-testid="booking-payment">
                         <th>@L["Booking_Payment"]</th>
                         <td>
-                            @PaymentText(payment.Status)@if (payment.At is { } at)
+                            @Slotter.Components.Pages.Bookings.PaymentText.Status(payment.Status, payment.Project, L)@if (payment.At is { } at)
                             {
                                 @($" · {payment.By?.Display ?? L["Booking_DeletedUser"]} · {Local(at)}")
                             }
                         </td>
                     </tr>
+                    @if (b.ProjectPurpose is { } projectPurpose)
+                    {
+                        <tr data-testid="booking-purpose"><th>@L["Payment_Purpose"]</th><td>@projectPurpose</td></tr>
+                    }
                 }
                 <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
                 @if (details.Event is null)
@@ -316,7 +320,6 @@ else
         await LoadAsync();
     }
 
-    private string PaymentText(Slotter.Payments.PaymentStatus status) => L[$"Booking_Payment_{status}"];
 
     private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
 

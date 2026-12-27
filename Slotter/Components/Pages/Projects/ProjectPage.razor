@@ -1,0 +1,237 @@
+@page "/projects/{Id:int}"
+@attribute [Authorize]
+@inject ProjectService Service
+@inject IOptions<AppOptions> App
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<AppPageTitle Title="@(details?.Project.Name ?? L["Project_List_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="projects" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@(details?.Project.Name ?? L["Project_List_Title"])</MudText>
+    </MudStack>
+    @if (details is { Access: ProjectAccess.Manage })
+    {
+        <MudButton Href="@($"projects/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" data-testid="edit">
+            @L["Project_Edit"]
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync" data-testid="delete">
+            @L["Res_Delete"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+@if (details is null)
+{
+    @if (loaded)
+    {
+        <MudAlert Severity="Severity.Error">@L["Project_Problem_NotFound"]</MudAlert>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true"/>
+    }
+}
+else
+{
+    var p = details.Project;
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            @if (!string.IsNullOrWhiteSpace(p.Description))
+            {
+                <MudText Class="mb-3" Style="white-space: pre-wrap" data-testid="project-description">@p.Description</MudText>
+            }
+            <MudSimpleTable Dense="true" Elevation="0" data-testid="project-data">
+                <tbody>
+                <tr><th>@L["Project_Field_Owner"]</th><td>@(details.Owner?.Display ?? L["Booking_DeletedUser"])</td></tr>
+                <tr><th>@L["Project_Field_Members"]</th><td>@(details.Members.Count == 0 ? "–" : string.Join(", ", details.Members.Select(m => m.Display)))</td></tr>
+                <tr><th>@L["Project_Field_Period"]</th><td>@ProjectText.Period(p.FirstDay, p.LastDay)</td></tr>
+                <tr><th>@L["Project_Field_Budget"]</th><td data-testid="budget">@Money(details.Balance.Budget)</td></tr>
+                <tr><th>@L["Project_Used"]</th><td data-testid="used">@Money(details.Balance.Used)</td></tr>
+                <tr><th>@L["Project_Reserved"]</th><td data-testid="reserved">@Money(details.Balance.Reserved)</td></tr>
+                <tr><th>@L["Project_Remaining"]</th><td data-testid="remaining">@Money(details.Balance.Remaining)</td></tr>
+                <tr><th>@L["Project_Field_MayOverdraw"]</th><td data-testid="may-overdraw">@(p.MayOverdraw ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>
+                @if (details.Access != ProjectAccess.Member)
+                {
+                    <tr><th>@L["Project_CreatedBy"]</th><td>@(details.Creator?.Display ?? L["Booking_DeletedUser"]) · @Clock.ToLocal(p.CreatedAt).ToString("g")</td></tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="project-charges">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Charges"]</MudText>
+            @if (details.Access == ProjectAccess.Member)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">@L["Project_Charges_OwnOnly"]</MudText>
+            }
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+                @if (chargeUsers is not null)
+                {
+                    <MudSelect T="string" Value="userFilter" ValueChanged="UserChanged" Label="@L["Project_Filter_User"]" Clearable="true"
+                               Style="min-width: 220px; max-width: 320px" data-testid="charge-user-filter"
+                               ToStringFunc="@(id => chargeUsers.FirstOrDefault(u => u.Id == id)?.Display ?? "")">
+                        @foreach (var u in chargeUsers)
+                        {
+                            <MudSelectItem T="string" Value="u.Id">@u.Display</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudDatePicker Date="from" DateChanged="FromChanged" Label="@L["Project_Filter_From"]" Editable="true" Clearable="true"
+                               Style="max-width: 180px" data-testid="charge-from"/>
+                <MudDatePicker Date="to" DateChanged="ToChanged" Label="@L["Project_Filter_To"]" Editable="true" Clearable="true"
+                               Style="max-width: 180px" data-testid="charge-to"/>
+            </MudStack>
+            @if (charges is null || charges.Count == 0)
+            {
+                <MudText data-testid="charges-empty">@L["Project_Charges_None"]</MudText>
+            }
+            else
+            {
+                <MudTable Items="charges" Dense="true" Hover="true" Elevation="0" data-testid="charges">
+                    <HeaderContent>
+                        <MudTh>@L["Project_Charge_Start"]</MudTh>
+                        <MudTh>@L["Project_Charge_User"]</MudTh>
+                        <MudTh>@L["Project_Charge_Item"]</MudTh>
+                        <MudTh>@L["Payment_Purpose"]</MudTh>
+                        <MudTh Style="text-align: right">@L["Project_Charge_Amount"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["Project_Charge_Start"]">@context.Start.ToString("g")</MudTd>
+                        <MudTd DataLabel="@L["Project_Charge_User"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+                        <MudTd DataLabel="@L["Project_Charge_Item"]">
+                            <MudLink Href="@(context.BookingId is { } b ? $"bookings/{b}" : $"events/{context.EventId}")">@context.Name</MudLink>
+                            @if (context.State != ProjectChargeState.Charged)
+                            {
+                                <MudChip T="string" Size="Size.Small" Class="ml-2" data-testid="charge-state">@L[$"Project_Charge_{context.State}"]</MudChip>
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="@L["Payment_Purpose"]">@context.Purpose</MudTd>
+                        <MudTd DataLabel="@L["Project_Charge_Amount"]" Style="text-align: right">@Money(context.Amount)</MudTd>
+                    </RowTemplate>
+                    <FooterContent>
+                        <MudTd colspan="4"><strong>@L["Project_Charges_Sum"]</strong></MudTd>
+                        <MudTd Style="text-align: right" data-testid="charges-sum">
+                            <strong>@Money(charges.Where(c => c.State == ProjectChargeState.Charged).Sum(c => c.Amount))</strong>
+                        </MudTd>
+                    </FooterContent>
+                </MudTable>
+            }
+        </MudPaper>
+
+        @if (details.Access != ProjectAccess.Member)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="project-history">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Project_History"]</MudText>
+                <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
+                    @foreach (var entry in details.History)
+                    {
+                        var expandable = entry.Fields.Count > 0;
+                        <MudExpansionPanel Disabled="!expandable" HideIcon="!expandable" Dense="true">
+                            <TitleContent>
+                                <MudText Typo="Typo.body2">
+                                    <strong>@Clock.ToLocal(entry.At).ToString("g")</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) ·
+                                    @(entry.Kind == ProjectChangeKind.Created ? L["Project_History_Created"] : L["Project_History_Changed", string.Join(", ", entry.Fields.Select(f => ProjectText.FieldLabel(f.Field, L)))])
+                                </MudText>
+                            </TitleContent>
+                            <ChildContent>
+                                @foreach (var field in entry.Fields)
+                                {
+                                    <MudText Typo="Typo.subtitle2" Class="mt-2">@ProjectText.FieldLabel(field.Field, L)</MudText>
+                                    <LineDiffView Before="Display(field.Field, field.Before)" After="Display(field.Field, field.After)"/>
+                                }
+                            </ChildContent>
+                        </MudExpansionPanel>
+                    }
+                </MudExpansionPanels>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private ProjectDetails? details;
+    private List<ProjectChargeItem>? charges;
+    private List<BookingPerson>? chargeUsers;
+    private string? userFilter;
+    private DateTime? from;
+    private DateTime? to;
+    private bool loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        details = await Service.GetAsync(user, Id);
+        chargeUsers = details is null ? null : await Service.GetChargeUsersAsync(user, Id);
+        await LoadChargesAsync();
+        loaded = true;
+    }
+
+    private async Task LoadChargesAsync()
+    {
+        if (details is null)
+        {
+            charges = null;
+            return;
+        }
+
+        charges = await Service.GetChargesAsync((await AuthState).User, Id, new ProjectChargeFilter(userFilter,
+            from is { } f ? DateOnly.FromDateTime(f) : null, to is { } t ? DateOnly.FromDateTime(t) : null));
+    }
+
+    private async Task UserChanged(string? value)
+    {
+        userFilter = value;
+        await LoadChargesAsync();
+    }
+
+    private async Task FromChanged(DateTime? value)
+    {
+        from = value;
+        await LoadChargesAsync();
+    }
+
+    private async Task ToChanged(DateTime? value)
+    {
+        to = value;
+        await LoadChargesAsync();
+    }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+
+    /// <summary>Stored history lines as shown: users by name, the period as one line, the flag as yes/no.</summary>
+    private IReadOnlyList<string> Display(string field, IReadOnlyList<string> lines) => field switch
+    {
+        ProjectHistory.Owner or ProjectHistory.Members => lines.Select(id => details!.People.GetValueOrDefault(id)?.Display ?? (string)L["Booking_DeletedUser"]).ToList(),
+        ProjectHistory.MayOverdraw => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
+        _ => lines,
+    };
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Project_Delete_Title"], L["Project_Delete_Confirm", details!.Project.Name],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, Id);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("projects");
+            return;
+        }
+
+        Status.Show(StatusMessages.PageArea, result.Problems.Select(p => StatusMessage.Error(ProjectText.Problem(p, L))));
+    }
+}

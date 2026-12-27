@@ -78,6 +78,11 @@
             <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
             <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                 FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
+            <div class="mt-2">
+                <PaymentChoice Projects="paymentProjects" @bind-Choice="paymentChoice" @bind-Purpose="purpose" OnChanged="RefreshAsync"
+                               ChoiceError="@PaymentText.FieldError(check, BookingFields.Project, true, L)"
+                               PurposeError="@PaymentText.FieldError(check, BookingFields.ProjectPurpose, submitted, L)"/>
+            </div>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
@@ -136,6 +141,9 @@
     private Dictionary<string, string?> fields = [];
     private BookingCheck? check;
     private bool submitted;
+    private List<PaymentProject> paymentProjects = [];
+    private string? paymentChoice;
+    private string? purpose;
     private bool saving;
 
     private string CancelHref => BackHref ?? $"bookings/{Booking.Id}";
@@ -146,7 +154,7 @@
     /// <summary>One hour, rounded up to the grid.</summary>
     private int DefaultDuration => (int)Math.Ceiling(60.0 / Grid) * Grid;
 
-    private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
+    private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p) && p.Code != BookingProblemCode.PurposeRequired);
 
     protected override async Task OnInitializedAsync()
     {
@@ -182,6 +190,8 @@
             : (booking.End.Date, (int)booking.End.TimeOfDay.TotalMinutes);
         note = booking.Note;
         sendReminder = booking.SendReminder;
+        paymentChoice = booking.ProjectId is { } projectId ? PaymentChoice.ValueOf(projectId) : PaymentChoice.Self;
+        purpose = booking.ProjectPurpose;
         foreach (var attribute in booking.Attributes)
         {
             attributes[attribute.Key] = attribute.Value;
@@ -300,7 +310,9 @@
             note,
             attributes,
             Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder,
-            fields);
+            fields,
+            PaymentChoice.ProjectIdOf(paymentChoice),
+            purpose);
     }
 
     private List<BookingAttributeDefinition> FieldDefinitions() =>
@@ -317,6 +329,9 @@
         }
 
         check = await Service.CheckChangeAsync(user, Booking.Id, request);
+        paymentProjects = Booking.UserId is { } bookingUser
+            ? await Service.GetPaymentProjectsAsync(bookingUser, request.Start, check.Total, Booking.Id)
+            : [];
     }
 
     private async Task SaveAsync()
@@ -350,7 +365,8 @@
     private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
 
     private IEnumerable<string> GeneralMessages() =>
-        (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
+        (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field is not (BookingFields.Note or BookingFields.Project or BookingFields.ProjectPurpose))
+            .Select(p => BookingProblemText.Format(L, p));
 
     private TimeSpan Duration() => BuildRequest("") is { } r && r.End > r.Start ? r.End - r.Start : TimeSpan.Zero;
 }

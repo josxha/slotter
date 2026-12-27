@@ -1,0 +1,88 @@
+@page "/projects"
+@attribute [Authorize]
+@inject ProjectService Service
+@inject IOptions<AppOptions> App
+
+<AppPageTitle Title="@L["Project_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Project_List_Title"]</MudText>
+    @if (canCreate)
+    {
+        <MudButton Href="projects/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-project">
+            @L["Project_List_New"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+    <ListSearchField Value="@search" ValueChanged="SearchChanged"/>
+    <MudSwitch T="bool" Value="showEnded" ValueChanged="ShowEndedChanged" Color="Color.Primary" Label="@L["Project_List_ShowEnded"]"
+               data-testid="show-ended"/>
+</MudStack>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText data-testid="projects-empty">@L["Project_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="items" Hover="true" Dense="true" data-testid="projects">
+        <HeaderContent>
+            <MudTh>@L["Project_Field_Name"]</MudTh>
+            <MudTh>@L["Project_Field_Owner"]</MudTh>
+            <MudTh>@L["Project_Field_Period"]</MudTh>
+            <MudTh Style="text-align: right">@L["Project_Field_Budget"]</MudTh>
+            <MudTh Style="text-align: right">@L["Project_Remaining"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Project_Field_Name"]">
+                <MudLink Href="@($"projects/{context.Id}")">@context.Name</MudLink>
+                @if (context.Ended)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="ml-2">@L["Project_Ended"]</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Project_Field_Owner"]">@(context.Owner?.Display ?? L["Booking_DeletedUser"])</MudTd>
+            <MudTd DataLabel="@L["Project_Field_Period"]">@ProjectText.Period(context.FirstDay, context.LastDay)</MudTd>
+            <MudTd DataLabel="@L["Project_Field_Budget"]" Style="text-align: right">@Money(context.Budget)</MudTd>
+            <MudTd DataLabel="@L["Project_Remaining"]" Style="text-align: right">@Money(context.Remaining)</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<ProjectListItem>? items;
+    private bool canCreate;
+    private bool showEnded;
+    private string? search;
+
+    protected override async Task OnInitializedAsync()
+    {
+        canCreate = await Service.CanCreateAsync((await AuthState).User);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => items = await Service.ListAsync((await AuthState).User, showEnded, search);
+
+    private async Task SearchChanged(string? value)
+    {
+        search = value;
+        await LoadAsync();
+    }
+
+    private async Task ShowEndedChanged(bool value)
+    {
+        showEnded = value;
+        await LoadAsync();
+    }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+}

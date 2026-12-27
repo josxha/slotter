@@ -1,0 +1,189 @@
+@page "/projects/new"
+@page "/projects/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.CreateOrManageProjects)]
+@inject ProjectService Service
+@inject NavigationManager Navigation
+@inject StatusMessages Status
+@inject IOptions<AppOptions> App
+@inject IAuthorizationService Authorization
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@(Id is null ? "projects" : $"projects/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Project_Problem_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudPaper Class="pa-4" Outlined="true">
+        <MudStack Spacing="3">
+            @if (Id is null && !canManage)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Project_Form_CreatorHint"]</MudAlert>
+            }
+            <MudTextField @bind-Value="name" Label="@L["Project_Field_Name"]" Required="true" MaxLength="Project.NameMaxLength" data-testid="project-name"
+                          Error="@HasError(ProjectFields.Name)" ErrorText="@ErrorText(ProjectFields.Name)"/>
+            <MudTextField @bind-Value="description" Label="@L["Project_Field_Description"]" Lines="3" AutoGrow="true" MaxLength="Project.DescriptionMaxLength"
+                          data-testid="project-description" Error="@HasError(ProjectFields.Description)" ErrorText="@ErrorText(ProjectFields.Description)"/>
+            <MudAutocomplete T="BookingPerson" @bind-Value="owner" Label="@L["Project_Field_Owner"]" HelperText="@L["Project_Field_OwnerHelp"]"
+                             SearchFunc="SearchOwnerAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength" DebounceInterval="300"
+                             Required="true" data-testid="project-owner" Error="@HasError(ProjectFields.Owner)" ErrorText="@ErrorText(ProjectFields.Owner)"/>
+            <div>
+                <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Project_Field_Members"]" HelperText="@L["Project_Field_MembersHelp"]"
+                                 SearchFunc="SearchMembersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddMember" Clearable="true"
+                                 MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                                 AdornmentIcon="@Icons.Material.Filled.PersonAdd" data-testid="project-members"
+                                 Error="@HasError(ProjectFields.Members)" ErrorText="@ErrorText(ProjectFields.Members)"/>
+                <MudChipSet T="string" AllClosable="true" OnClose="RemoveMember" data-testid="project-member-chips">
+                    @foreach (var member in members)
+                    {
+                        <MudChip T="string" Value="member.Id" Text="@member.Display"/>
+                    }
+                </MudChipSet>
+            </div>
+            <MudNumericField T="decimal" @bind-Value="budget" Label="@L["Project_Field_Budget"]" Min="0" Converter="DecimalConverter.Money"
+                             Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" Style="max-width: 14rem"
+                             data-testid="project-budget" Error="@HasError(ProjectFields.Budget)" ErrorText="@ErrorText(ProjectFields.Budget)"/>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudDatePicker @bind-Date="firstDay" Label="@L["Project_Field_FirstDay"]" Editable="true" Required="true" Style="max-width: 14rem"
+                               data-testid="project-first-day" Error="@HasError(ProjectFields.Period)"/>
+                <MudDatePicker @bind-Date="lastDay" Label="@L["Project_Field_LastDay"]" Editable="true" Required="true" Style="max-width: 14rem"
+                               data-testid="project-last-day" Error="@HasError(ProjectFields.Period)" ErrorText="@ErrorText(ProjectFields.Period)"/>
+            </MudStack>
+            @if (canSetOverdraft)
+            {
+                <div>
+                    <MudCheckBox T="bool" @bind-Value="mayOverdraw" Color="Color.Primary" Label="@L["Project_Field_MayOverdraw"]" data-testid="project-may-overdraw"/>
+                    <MudText Typo="Typo.caption" Class="d-block mt-n2 ml-11">@L["Project_Field_MayOverdrawHelp"]</MudText>
+                </div>
+            }
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy" data-testid="save">@L["Res_Form_Save"]</MudButton>
+                <MudButton Href="@(Id is null ? "projects" : $"projects/{Id}")">@L["Res_Cancel"]</MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private bool loaded;
+    private bool notFound;
+    private bool busy;
+    private bool canManage;
+    private bool canSetOverdraft;
+    private string name = "";
+    private string savedName = "";
+    private string? description;
+    private BookingPerson? owner;
+    private List<BookingPerson> members = [];
+    private decimal budget;
+    private DateTime? firstDay;
+    private DateTime? lastDay;
+    private bool mayOverdraw;
+    private IReadOnlyList<ProjectProblem> problems = [];
+    private MudAutocomplete<BookingPerson>? memberSearch;
+
+    private string Title => Id is null ? L["Project_Form_TitleNew"] : L["Project_Form_TitleEdit", savedName];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageProjects)).Succeeded;
+        canSetOverdraft = await Service.CanSetOverdraftAsync(user);
+        if (Id is null)
+        {
+            loaded = true;
+            return;
+        }
+
+        if (!canManage)
+        {
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+            return;
+        }
+
+        var details = await Service.GetAsync(user, Id.Value);
+        if (details is null)
+        {
+            notFound = true;
+            return;
+        }
+
+        var p = details.Project;
+        (name, savedName, description, budget, mayOverdraw) = (p.Name, p.Name, p.Description, p.Budget, p.MayOverdraw);
+        owner = details.Owner;
+        members = details.Members.ToList();
+        firstDay = p.FirstDay.ToDateTime(TimeOnly.MinValue);
+        lastDay = p.LastDay.ToDateTime(TimeOnly.MinValue);
+        canSetOverdraft = details.CanChangeOverdraft;
+        loaded = true;
+    }
+
+    private bool HasError(string field) => problems.Any(p => p.Field == field);
+
+    private string? ErrorText(string field) =>
+        problems.Where(p => p.Field == field).Select(p => ProjectText.Problem(p, L)).FirstOrDefault();
+
+    private Task<IEnumerable<BookingPerson>> SearchOwnerAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(owner, term, BookingPerson.Describe, (t, c) => Service.SearchUsersAsync(t, c), ct);
+
+    private async Task<IEnumerable<BookingPerson>> SearchMembersAsync(string? term, CancellationToken ct) =>
+        (await Service.SearchUsersAsync(term, ct)).Where(p => members.All(m => m.Id != p.Id));
+
+    private async Task AddMember(BookingPerson? person)
+    {
+        if (person is not null && members.All(m => m.Id != person.Id))
+        {
+            members.Add(person);
+        }
+
+        if (memberSearch is not null)
+        {
+            await memberSearch.ClearAsync();
+        }
+    }
+
+    private void RemoveMember(MudChip<string> chip) => members.RemoveAll(m => m.Id == chip.Value);
+
+    private async Task SaveAsync()
+    {
+        if (firstDay is null || lastDay is null)
+        {
+            problems = [new ProjectProblem(ProjectProblemCode.PeriodInvalid, ProjectFields.Period)];
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var input = new ProjectInput(name, description, owner?.Id, members.Select(m => m.Id).ToList(), budget,
+                DateOnly.FromDateTime(firstDay.Value), DateOnly.FromDateTime(lastDay.Value), mayOverdraw);
+            var user = (await AuthState).User;
+            var result = Id is null ? await Service.CreateAsync(user, input) : await Service.ChangeAsync(user, Id.Value, input);
+            problems = result.Problems;
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo($"projects/{result.Id ?? Id}");
+                return;
+            }
+
+            var general = problems.Where(p => p.Field == ProjectFields.General).Select(p => StatusMessage.Error(ProjectText.Problem(p, L))).ToList();
+            general.Add(StatusMessage.Error(L["Res_Form_HasErrors"]));
+            Status.Show(StatusMessages.FormArea, general);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

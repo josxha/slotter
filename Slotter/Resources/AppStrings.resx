@@ -5660,4 +5660,238 @@ the organizers removed you from the waiting list for this event.
   <data name="Permission_AllowProjectOverdrafts_Description" xml:space="preserve">
     <value>Set on a project that its budget may be overdrawn.</value>
   </data>
+  <data name="Nav_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="EventCategory_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Event_Projects_Created" xml:space="preserve">
+    <value>{Actor} created project {Subject}.</value>
+  </data>
+  <data name="Event_Projects_Changed" xml:space="preserve">
+    <value>{Actor} changed project {Subject}.</value>
+  </data>
+  <data name="Event_Projects_Deleted" xml:space="preserve">
+    <value>{Actor} deleted project {Subject}.</value>
+  </data>
+  <data name="Booking_Problem_PurposeRequired" xml:space="preserve">
+    <value>Enter a purpose for the project.</value>
+  </data>
+  <data name="Booking_Problem_PurposeTooLong" xml:space="preserve">
+    <value>The purpose may have at most 200 characters.</value>
+  </data>
+  <data name="Booking_Problem_NotChargeable" xml:space="preserve">
+    <value>Only items with a price above 0 can be charged to a project.</value>
+  </data>
+  <data name="Booking_Problem_ProjectNotAvailable" xml:space="preserve">
+    <value>{Reason}: not available</value>
+  </data>
+  <data name="Booking_Problem_ProjectBudgetExceeded" xml:space="preserve">
+    <value>{Reason}: budget exceeded (remaining {Amount})</value>
+  </data>
+  <data name="Booking_Problem_ChargedToProject" xml:space="preserve">
+    <value>This booking is paid via a project; its payment status cannot be changed.</value>
+  </data>
+  <data name="Registration_Problem_Project" xml:space="preserve">
+    <value>The chosen project cannot take the fee.</value>
+  </data>
+  <data name="Registration_Problem_ChargedToProject" xml:space="preserve">
+    <value>This registration is paid via a project; its payment status cannot be changed.</value>
+  </data>
+  <data name="Payment_Source" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Payment_Self" xml:space="preserve">
+    <value>Pay yourself</value>
+  </data>
+  <data name="Payment_Purpose" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="Payment_PurposeHelp" xml:space="preserve">
+    <value>What the project budget is used for, e.g. print a prototype.</value>
+  </data>
+  <data name="Payment_Required" xml:space="preserve">
+    <value>Choose how to pay.</value>
+  </data>
+  <data name="Payment_ProjectRemaining" xml:space="preserve">
+    <value>{0} ({1} left)</value>
+  </data>
+  <data name="Payment_ProjectNoBudget" xml:space="preserve">
+    <value>{0} (no budget left)</value>
+  </data>
+  <data name="Payment_ProjectOnly" xml:space="preserve">
+    <value>{0} (only {1} left)</value>
+  </data>
+  <data name="Payment_PaidVia" xml:space="preserve">
+    <value>paid via {0}</value>
+  </data>
+  <data name="Payment_ReservedOn" xml:space="preserve">
+    <value>Fee reserved on {0}</value>
+  </data>
+  <data name="AllBookings_PaymentViaProject" xml:space="preserve">
+    <value>paid via a project</value>
+  </data>
+  <data name="Project_List_Title" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Project_List_New" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Project_List_ShowEnded" xml:space="preserve">
+    <value>Show ended</value>
+  </data>
+  <data name="Project_List_Empty" xml:space="preserve">
+    <value>No projects.</value>
+  </data>
+  <data name="Project_Ended" xml:space="preserve">
+    <value>ended</value>
+  </data>
+  <data name="Project_Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Project_Field_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Project_Field_Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Project_Field_OwnerHelp" xml:space="preserve">
+    <value>Controls the cost centre and may use the budget.</value>
+  </data>
+  <data name="Project_Field_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Project_Field_MembersHelp" xml:space="preserve">
+    <value>Users who may charge bookings and registrations to the project.</value>
+  </data>
+  <data name="Project_Field_Budget" xml:space="preserve">
+    <value>Budget</value>
+  </data>
+  <data name="Project_Field_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Project_Field_FirstDay" xml:space="preserve">
+    <value>First day</value>
+  </data>
+  <data name="Project_Field_LastDay" xml:space="preserve">
+    <value>Last day</value>
+  </data>
+  <data name="Project_Field_MayOverdraw" xml:space="preserve">
+    <value>May be overdrawn</value>
+  </data>
+  <data name="Project_Field_MayOverdrawHelp" xml:space="preserve">
+    <value>Charges are accepted even if the budget is used up.</value>
+  </data>
+  <data name="Project_Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Project_Used" xml:space="preserve">
+    <value>Used</value>
+  </data>
+  <data name="Project_Reserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="Project_CreatedBy" xml:space="preserve">
+    <value>Created by</value>
+  </data>
+  <data name="Project_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Project_Form_TitleNew" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Project_Form_TitleEdit" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Project_Form_CreatorHint" xml:space="preserve">
+    <value>After saving, only users who manage projects can change the project.</value>
+  </data>
+  <data name="Project_Delete_Title" xml:space="preserve">
+    <value>Delete project</value>
+  </data>
+  <data name="Project_Delete_Confirm" xml:space="preserve">
+    <value>Delete project "{0}"?</value>
+  </data>
+  <data name="Project_Charges" xml:space="preserve">
+    <value>Charges</value>
+  </data>
+  <data name="Project_Charges_OwnOnly" xml:space="preserve">
+    <value>You see only your own charges.</value>
+  </data>
+  <data name="Project_Charges_None" xml:space="preserve">
+    <value>No charges.</value>
+  </data>
+  <data name="Project_Charges_Sum" xml:space="preserve">
+    <value>Sum</value>
+  </data>
+  <data name="Project_Charge_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Project_Charge_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Project_Charge_Item" xml:space="preserve">
+    <value>Booking or event</value>
+  </data>
+  <data name="Project_Charge_Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Project_Charge_Reserved" xml:space="preserve">
+    <value>reserved</value>
+  </data>
+  <data name="Project_Charge_Released" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Project_Filter_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Project_Filter_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Project_Filter_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Project_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Project_History_Created" xml:space="preserve">
+    <value>created the project</value>
+  </data>
+  <data name="Project_History_Changed" xml:space="preserve">
+    <value>changed {0}</value>
+  </data>
+  <data name="Project_Problem_NotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="Project_Problem_NotAllowed" xml:space="preserve">
+    <value>You may not do this.</value>
+  </data>
+  <data name="Project_Problem_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Project_Problem_NameTooLong" xml:space="preserve">
+    <value>The name may have at most 200 characters.</value>
+  </data>
+  <data name="Project_Problem_DescriptionTooLong" xml:space="preserve">
+    <value>The description may have at most 2000 characters.</value>
+  </data>
+  <data name="Project_Problem_OwnerRequired" xml:space="preserve">
+    <value>Choose an owner.</value>
+  </data>
+  <data name="Project_Problem_UserInactive" xml:space="preserve">
+    <value>The user is not active.</value>
+  </data>
+  <data name="Project_Problem_BudgetNegative" xml:space="preserve">
+    <value>The budget must be 0 or more with at most 2 decimals.</value>
+  </data>
+  <data name="Project_Problem_PeriodInvalid" xml:space="preserve">
+    <value>Enter a first and a last day; the last day must not be before the first.</value>
+  </data>
+  <data name="Project_Problem_OverdraftNotAllowed" xml:space="preserve">
+    <value>You may not allow overdrafts.</value>
+  </data>
+  <data name="Project_Problem_HasCharges" xml:space="preserve">
+    <value>The project has charges.</value>
+  </data>
 </root>

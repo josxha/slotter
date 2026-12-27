@@ -1,8 +1,10 @@
 @using Microsoft.AspNetCore.Authorization
 @using Slotter.Authorization
+@using System.Security.Claims
 @implements IDisposable
 @inject IAuthorizationService AuthorizationService
 @inject NavigationManager NavigationManager
+@inject Slotter.Projects.ProjectService Projects
 
 @* All entries on the top level: daily entries first, then management entries under the heading of their permission category.
    Permissions are evaluated on render and on every navigation, so a changed permission shows on the next page. *@
@@ -32,7 +34,8 @@
 
 @code {
     /// <param name="Permission">Required permission or policy; null means any signed-in user.</param>
-    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey);
+    /// <param name="OrOwnProjects">Also shown to users who own, are a member of or created a project.</param>
+    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey, bool OrOwnProjects = false);
 
     private sealed record Category(string Key, IReadOnlyList<Entry> Entries);
 
@@ -55,6 +58,10 @@
             new(Permissions.ManageResources, "resource-options", Icons.Material.Filled.Tune, "Nav_ResourceOptions"),
             new(Permissions.ManageOpeningHours, "opening-hours", Icons.Material.Filled.Schedule, "Nav_OpeningHours"),
             new(Permissions.ViewStatistics, "statistics", Icons.Material.Filled.BarChart, "Nav_Statistics"),
+        ]),
+        new("Projects",
+        [
+            new(Permissions.CreateOrManageProjects, "projects", Icons.Material.Filled.AccountBalanceWallet, "Nav_Projects", OrOwnProjects: true),
         ]),
         new("UsersAndRoles",
         [
@@ -129,6 +136,11 @@
             var allowed = entry.Permission is null
                 ? user.Identity?.IsAuthenticated == true
                 : (await AuthorizationService.AuthorizeAsync(user, entry.Permission)).Succeeded;
+            if (!allowed && entry.OrOwnProjects && user.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
+            {
+                allowed = await Projects.HasOwnProjectsAsync(userId);
+            }
+
             if (allowed)
             {
                 visible.Add(entry);
