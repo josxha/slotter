@@ -68,7 +68,7 @@ hide:
 
     ---
 
-    Grant permissions and restrict access to resources by role.
+    Grant permissions and restrict access to resources by role. View Slotter as roles or users to check them.
 
     [Roles](features/roles.md)
 

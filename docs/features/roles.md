@@ -19,6 +19,15 @@ You can only create, change or delete a role, or change its members, if you hold
 
 A role cannot be deleted while resources, option values or upcoming events depend on it; the message names them. Members keep the permissions of their other roles.
 
+## View as roles or as a user
+
+To check what a role or a user can see and do, choose **View as** in the user menu.
+
+- "View as roles" shows Slotter with the permissions and access of one or more selected roles, plus **Signed-in users**. Your name, bookings and registrations stay yours.
+- "View as users" shows Slotter as another user sees it, including their bookings. **View as this user** in the user form starts it directly.
+
+You can only view as roles or users whose permissions you hold; only administrators view as administrators. In a view you act with its permissions; in a view as a user, bookings and registrations are made in that user's name. A banner at the top shows the view until you select **End view**. Profile and account pages are not available in a view. The view ends when you sign out or as soon as it is no longer allowed, for example when the viewed account is deactivated. Start and end are recorded in the event log.
+
 ## Rules
 
-[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md).
+[Access control spec](https://github.com/josxha/slotter/blob/main/openspec/specs/access-control/spec.md), [role management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/role-management-ui/spec.md), [view as spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-view-as/specs/view-as/spec.md), [view as UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-view-as/specs/view-as-ui/spec.md).

@@ -33,13 +33,13 @@ Alternative: a separate cookie next to the Identity cookie. Rejected: two cookie
 
 ### Validation on every request and circuit revalidation
 
-A `ViewValidator` runs in the cookie's `OnValidatePrincipal` (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), and that the roles still exist. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets the status message. In a circuit, failed revalidation forces a reload to the end endpoint.
+`ViewService.ValidateAsync` runs in the cookie's `OnValidatePrincipal` (`ViewEndpoints.ValidatePrincipalAsync`) (every request, not only at the security stamp interval) and in `IdentityRevalidatingAuthenticationStateProvider`. It checks the viewer's stamp, active state and view permission, the viewed user's active state and the rule "viewer holds every permission of the view" (`RoleRules.CanPassOn`), and that the roles still exist. On failure it re-issues the viewer's principal, or signs out if the viewer is no longer valid, records "view ended" with the reason and sets a short-lived cookie for the message on the next page. In a circuit, failed revalidation and the banner's check on navigation force a full reload, so the cookie check ends the view.
 
 The check costs a few indexed queries per request; requests in a view are rare.
 
 ### Role resolution honours the view
 
-A scoped `CurrentView` (from `HttpContext` or the circuit's `AuthenticationStateProvider`, set per inbound circuit activity with a `CircuitHandler`) exposes the active view. `PermissionStore`, `RoleIdsOfAsync` (becomes a method of a scoped `UserRoles` service) and the administrator checks return the view's roles when the queried user id is the current principal's id and a view as roles is active. Queries about other users stay unchanged. `PermissionCache` entries are keyed by the view as well.
+A scoped `CurrentView` (from the circuit's `AuthenticationStateProvider`, else `HttpContext`) exposes the active view. `PermissionStore` (now also `RoleIdsOfAsync`) and its administrator checks return the view's roles when the queried user id is the viewer's and a view as roles is active; `HasOwnPermissionAsync` and `IsOwnAdministratorAsync` read the stored roles for the view rules. Queries about other users stay unchanged. `PermissionCache` needs no view key: it lives per request or circuit, and starting or ending a view loads the page anew.
 
 Alternative: give the view principal a synthetic user id. Rejected: bookings, registrations and the user menu would have no owner.
 

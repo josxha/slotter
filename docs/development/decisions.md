@@ -462,3 +462,10 @@ Format:
 - Context: Bookings, event registrations and the resource bookings of events can be charged to a budget (issue #61). The remaining amount must stay correct when charges are cancelled, changed, reserved on a waiting list or promoted, and when paid fees of an event on the budget add income.
 - Decision: Bookings and registrations get `BudgetId` and `BudgetPurpose`, events get `BudgetId`; a charge writes a paid payment that points to the budget. No balance is stored: `BudgetCharges` computes used, reserved and income from the bookings and registrations inside the `WriteLock` transaction that checks and saves a charge. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-project-budgets/design.md).
 - Consequences: Each charge check sums the budget's charges; the remaining amount cannot drift from the charges. Statistics and personal balances need their own change.
+
+## 065 – Views as roles or users in the sign-in cookie
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Users with the right permission should see Slotter as roles or as another user to check access, without a second account and without gaining permissions (issue #88).
+- Decision: A view re-issues the Identity cookie, non-persistent. A view as user carries the viewed user's principal, a view as roles the viewer's own; both add claims with the viewer's id and security stamp and the selected roles, like the actor claim `act` of RFC 8693. The cookie's `OnValidatePrincipal` checks a view on every request and ends it when it is no longer allowed; `PermissionStore` and the role lookups of resources, events and announcements read the view's roles. Account pages are blocked in a view. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-view-as/design.md).
+- Consequences: Every request in a view costs a few database queries. Actions in a view as user are recorded as the viewed user's; only start and end of a view name the viewer.
