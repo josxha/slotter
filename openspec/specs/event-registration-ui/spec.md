@@ -7,7 +7,7 @@ Pages for event registration: events overview, event page, participant list, reg
 ## Requirements
 
 ### Requirement: Events overview for participants
-`/events` SHALL list for every signed-in user the scheduled events that have not ended and that the user may view (see event-registration, "Viewing an event") apart from those only visible through "Manage events", sorted by start, with name, period, fee, free places, "registered" for own registrations and "waiting list" with position for own waiting-list entries. Filters: period from and to (default from today, open end) and a search text on name and description.
+`/events` SHALL list for every signed-in user the scheduled events that have not ended and that the user may view (see event-registration, "Viewing an event") apart from those only visible through "Manage events", sorted by start, with name, period, fee, free places, "registered" for own registrations and "waiting list" with position for own waiting-list entries. Filter: a search text on name and description.
 
 #### Scenario: Search an introduction
 - **GIVEN** "Laser cutter introduction" and "3D printing workshop" are open for all signed-in users

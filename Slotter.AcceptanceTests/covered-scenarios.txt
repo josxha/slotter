@@ -1126,3 +1126,7 @@ user-management: Sign-in sets activity
 user-management: Weak password
 user-management: Without manage roles
 user-management: Wrong password of deactivated user
+event-management-ui: Default period shown
+event-management-ui: Events of a period
+event-management-ui: Past events
+event-management-ui: Running event stays listed
