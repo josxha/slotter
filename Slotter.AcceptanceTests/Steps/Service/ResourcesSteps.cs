@@ -28,10 +28,14 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     private async Task<ResourceResult> SaveAsync(Resource resource) =>
         _save = await driver.WithAsync<ResourceService, ResourceResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(), resource));
 
-    /// <summary>A valid new resource as the form starts it: price 0, 1 instance, 30-minute slots, default schedule "Lab", bookable by all.</summary>
+    /// <summary>
+    /// A valid new resource in group <see cref="SlotterDriver.DefaultGroup"/> that sets 1 instance, 30-minute slots, default schedule
+    /// "Lab" and access for all itself.
+    /// </summary>
     private async Task<Resource> NewAsync(string name = "Laser cutter") => new()
     {
         Name = name,
+        GroupId = await driver.GroupAsync(),
         Instances = 1,
         SlotMinutes = 30,
         DefaultScheduleId = await driver.ScheduleAsync(),
@@ -55,7 +59,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     private async Task<Resource> LoadAsync(string name)
     {
         await using var db = await driver.DbAsync();
-        return await db.Resources.AsNoTracking().Include(r => r.Options).Include(r => r.RoleSchedules).SingleAsync(r => r.Name == name);
+        return await db.Resources.AsNoTracking().Include(r => r.Options).SingleAsync(r => r.Name == name);
     }
 
     private async Task<string> UserAsync(string userName, params string[] permissions)
@@ -216,7 +220,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [When(@"^a resource with slot length (\d+) is saved with buffer after (\d+)$")]
     public Task SavedWithBuffer(int slot, int buffer) => SaveNewAsync(r => (r.SlotMinutes, r.BufferAfterMinutes) = (slot, buffer));
 
-    [When(@"^a resource is saved without a default schedule$")]
+    [When(@"^a resource that overrides the opening hours is saved without a default schedule$")]
     public Task SavedWithoutSchedule() => SaveNewAsync(r => r.DefaultScheduleId = 0);
 
     // --- Role schedules ---
@@ -226,7 +230,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     {
         var roleId = await RoleAsync(role, Permissions.BookResources);
         var scheduleId = await ScheduleAsync(schedule, "07:00", "22:00", DayOfWeek.Monday);
-        await ResourceAsync(resource, r => r.RoleSchedules = [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = scheduleId }]);
+        await ResourceAsync(resource, r => r.OwnRoleSchedules = [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = scheduleId }]);
     }
 
     [When(@"^the applicable schedules for a holder of ""(\w+)"" are determined$")]
@@ -264,7 +268,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         var roleId = await RoleAsync(role);
         var lab = await driver.ScheduleAsync();
         var building = await ScheduleAsync("Building", "07:00", "22:00", DayOfWeek.Monday);
-        await SaveNewAsync(r => r.RoleSchedules =
+        await SaveNewAsync(r => r.OwnRoleSchedules =
         [
             new ResourceRoleSchedule { RoleId = roleId, ScheduleId = lab },
             new ResourceRoleSchedule { RoleId = roleId, ScheduleId = building },
@@ -352,7 +356,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     public void MayBookWithoutSignIn(string userName) => Assert.Empty(_issues!);
 
     [When(@"^a resource restricted to roles is saved without a role$")]
-    public Task RestrictedWithoutRole() => SaveNewAsync(r => (r.BookableByAll, r.Roles) = (false, []));
+    public Task RestrictedWithoutRole() => SaveNewAsync(r => (r.BookableByAll, r.OwnAccessRoles) = (false, []));
 
     // --- Booking for others ---
 
@@ -468,7 +472,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         var lab = await driver.CreateScheduleAsync(Hours("Lab", [DayOfWeek.Monday], labStart, labEnd));
         var other = await driver.CreateScheduleAsync(Hours(schedule, [DayOfWeek.Monday], start, end));
         var roleId = await RoleAsync(role, Permissions.BookResources);
-        await ResourceAsync(resource, r => (r.DefaultScheduleId, r.RoleSchedules) = (lab, [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = other }]));
+        await ResourceAsync(resource, r => (r.DefaultScheduleId, r.OwnRoleSchedules) = (lab, [new ResourceRoleSchedule { RoleId = roleId, ScheduleId = other }]));
     }
 
     [When(@"^a holder of ""(\w+)"" checks Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
@@ -807,11 +811,89 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     // --- Cancellation deadline ---
 
-    [When(@"^an authorized user creates a resource without changing the deadline$")]
-    public async Task CreatesWithDefault()
+    [When(@"^an authorized user creates a resource in ""([^""]+)"" without changing the deadline$")]
+    public async Task CreatesWithDefault(string group)
     {
-        await SaveAsync(await NewAsync());
+        await SaveAsync(new Resource { Name = "Laser cutter", GroupId = await driver.GroupAsync(group) });
         _resource = "Laser cutter";
+    }
+
+    // --- Settings from the group ---
+
+    /// <summary>Saves group <paramref name="name"/> (opening hours "Lab", bookable by all) after <paramref name="change"/>.</summary>
+    private async Task<int> GroupAsync(string name, Action<ResourceGroup> change)
+    {
+        var id = await driver.GroupAsync(name);
+        var group = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!;
+        change(group);
+        var result = await driver.WithAsync<ResourceGroupService, ResourceResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(), group));
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return id;
+    }
+
+    /// <summary>Resource <paramref name="name"/> in group <paramref name="groupId"/> that takes every setting from the group except those <paramref name="configure"/> sets.</summary>
+    private async Task InGroupAsync(string name, int groupId, Action<Resource>? configure = null)
+    {
+        await driver.CreateResourceInGroupAsync(name, groupId, configure);
+        _resource = name;
+    }
+
+    [Given(@"^group ""([^""]+)"" with cancellation deadline (\d+) minutes$")]
+    public Task GroupWithDeadline(string group, int minutes) => GroupAsync(group, g => g.Defaults.CancellationDeadlineMinutes = minutes);
+
+    [Given(@"^group ""([^""]+)"" with price (\d+\.\d\d) per hour$")]
+    public Task GroupWithPrice(string group, decimal price) => GroupAsync(group, g => (g.Defaults.Price, g.Defaults.PriceUnit) = (price, PriceUnit.Hour));
+
+    [When(@"^an authorized user saves ""([^""]+)"" in ""([^""]+)"" without overriding the price$")]
+    public async Task SavesInGroup(string resource, string group) =>
+        await SaveAsync(new Resource { Name = resource, GroupId = await driver.GroupAsync(group) });
+
+    [Given(@"^""([^""]+)"" and ""([^""]+)"" in group ""([^""]+)"" with default schedule ""Lab""; ""\2"" overrides the opening hours with ""(\w+)""$")]
+    public async Task TwoInGroup(string first, string second, string group, string schedule)
+    {
+        var id = await driver.GroupAsync(group);
+        var own = await ScheduleAsync(schedule, "07:00", "22:00", DayOfWeek.Monday);
+        await InGroupAsync(first, id);
+        await InGroupAsync(second, id, r => r.DefaultScheduleId = own);
+    }
+
+    [When(@"^the default schedule of ""([^""]+)"" is changed to ""(\w+)""$")]
+    public async Task ScheduleChanged(string group, string schedule)
+    {
+        var id = await ScheduleAsync(schedule, "07:00", "22:00", DayOfWeek.Monday);
+        await GroupAsync(group, g => g.DefaultScheduleId = id);
+    }
+
+    [Then(@"^the default schedule of ""([^""]+)"" is ""(\w+)"" and that of ""([^""]+)"" is ""(\w+)""$")]
+    public async Task DefaultSchedules(string first, string firstSchedule, string second, string secondSchedule)
+    {
+        Assert.Equal(driver.Schedule(firstSchedule), (await LoadAsync(first)).DefaultScheduleId);
+        Assert.Equal(driver.Schedule(secondSchedule), (await LoadAsync(second)).DefaultScheduleId);
+    }
+
+    [Given(@"^group ""([^""]+)"" is restricted to role ""(\w+)"" and ""([^""]+)"" in that group (does not override the access|overrides the access with all signed-in users)$")]
+    public async Task RestrictedGroup(string group, string role, string resource, string access)
+    {
+        var roleId = await RoleAsync(role);
+        var id = await GroupAsync(group, g => (g.Defaults.BookableByAll, g.AccessRoles) = (false, [new ResourceGroupRole { RoleId = roleId }]));
+        await InGroupAsync(resource, id, access.StartsWith("overrides", StringComparison.Ordinal) ? r => r.BookableByAll = true : null);
+    }
+
+    [Given(@"^group ""([^""]+)"" with default schedule ""Lab"" and role schedule ""(\w+)"" → ""(\w+)""; ""([^""]+)"" overrides the opening hours with default schedule ""(\w+)"" and no role schedule$")]
+    public async Task GroupRoleSchedule(string group, string role, string roleSchedule, string resource, string own)
+    {
+        var roleId = await RoleAsync(role, Permissions.BookResources);
+        var building = await ScheduleAsync(roleSchedule, "07:00", "22:00", DayOfWeek.Monday);
+        var workshop = await ScheduleAsync(own, "07:00", "22:00", DayOfWeek.Monday);
+        var id = await GroupAsync(group, g => g.RoleSchedules = [new ResourceGroupRoleSchedule { RoleId = roleId, ScheduleId = building }]);
+        await InGroupAsync(resource, id, r => r.DefaultScheduleId = workshop);
+    }
+
+    [When(@"^the applicable schedules of ""([^""]+)"" for a holder of ""(\w+)"" are determined$")]
+    public async Task ApplicableOfResource(string resource, string role)
+    {
+        _resource = resource;
+        await ApplicableForHolder(role);
     }
 
     [Then(@"^the resource has the cancellation deadline (\d+) minutes$")]

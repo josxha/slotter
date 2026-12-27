@@ -11,7 +11,7 @@ namespace Slotter.AcceptanceTests.Steps;
 
 /// <summary>
 /// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
-/// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (no group),
+/// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (group "Kitchen"),
 /// all open by the opening hours "Lab". Steps that assign the option "Material" create it.
 /// </summary>
 [Binding]
@@ -19,7 +19,7 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed partial class ResourceSteps(SlotterDriver driver)
 {
     private const string Catalog = """
-        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (no group)
+        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (group "Kitchen")
         """;
 
     /// <summary>List columns by resx key of their title, in the order of a value list.</summary>
@@ -112,7 +112,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task ChangePrice(string name, string price)
     {
         var page = await OpenEditAsync(name);
-        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Price")), price);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true }), price);
         await SaveAsync(page);
     }
 
@@ -153,7 +153,8 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         await Expect(booking.GetByRole(AriaRole.Button, new() { Name = driver.Text("Booking_Cancel") })).ToBeVisibleAsync();
         driver.Actor = null;
         var page = await OpenEditAsync(name);
-        var deadline = page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"));
+        await OverrideAsync(page, "Res_Form_OverridesCancellation");
+        var deadline = page.GetByLabel(driver.Text("Res_Form_CancellationDeadline"), new() { Exact = true });
         await Expect(deadline).Not.ToHaveValueAsync("");
         await deadline.ClearAsync();
         await deadline.BlurAsync();
@@ -243,7 +244,17 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task PriceShows(string price, string unit)
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true })).ToHaveValueAsync(price);
+        var groupValue = page.GetByTestId("group-value").Filter(new() { HasText = driver.Text("Res_Form_Price") });
+        var field = page.GetByLabel(driver.Text("Res_Form_Price"), new() { Exact = true });
+        await Expect(field.Or(groupValue)).ToBeVisibleAsync();
+        if (await groupValue.CountAsync() > 0)
+        {
+            // A new resource shows the price of its group as text, e.g. "Price: €1.00 / hour (from the group)".
+            await Expect(groupValue).ToContainTextAsync(decimal.Parse(price, CultureInfo.InvariantCulture).ToString("N2", driver.Culture));
+            return;
+        }
+
+        await Expect(field).ToHaveValueAsync(price);
         await Expect(page.GetByTestId("price-unit")).ToHaveValueAsync(driver.Text($"PriceUnit_{Patterns.PriceUnit(unit)}"));
     }
 
@@ -333,16 +344,16 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     }
 
     /// <summary>
-    /// Values: group "X" or no group, price (5.00), instances (4), opening hours ("Lab", the only ones), role "X" or all. Values left
+    /// Values: group "X" (default <see cref="SlotterDriver.DefaultGroup"/>), price (5.00), instances (4), opening hours ("Lab", the only ones), role "X" or all. Values left
     /// out get the defaults of <see cref="SlotterDriver.CreateResourceAsync"/>: 5.00, 1 instance, "Lab", all users.
     /// </summary>
     private async Task CreateAsync(string name, IReadOnlyList<string> values)
     {
-        int? groupId = null;
+        var groupId = await driver.GroupAsync();
         var price = name == "Coffee machine" && _coffeePrice is { } coffee ? coffee : 5m;
         var instances = 1;
         string? role = null;
-        var group = "";
+        var group = SlotterDriver.DefaultGroup;
         foreach (var value in values)
         {
             if (Regex.Match(value, @"^group ""([^""]+)""$") is { Success: true } groupMatch)
@@ -363,7 +374,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             {
                 instances = count;
             }
-            else if (value is not ("all" or "no group" or "\"Lab\""))
+            else if (value is not ("all" or "\"Lab\""))
             {
                 throw new ArgumentException($"Unknown resource value {value}.");
             }
@@ -397,7 +408,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         }
     }
 
-    private ILocator SlotField(IPage page) => page.GetByLabel(driver.Text("Res_Form_SlotMinutes"));
+    private ILocator SlotField(IPage page) => page.GetByLabel(driver.Text("Res_Form_SlotMinutes"), new() { Exact = true });
 
     private async Task<IPage> OpenListAsync()
     {
