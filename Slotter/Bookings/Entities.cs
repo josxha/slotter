@@ -81,6 +81,12 @@ public class Booking
     /// <summary>Set if the booking is a used instance of an event; it is then changed and cancelled only through the event.</summary>
     public int? EventId { get; set; }
 
+    /// <summary>The project the booking is charged to; null if the user pays themselves. See <see cref="Projects.ProjectBudget"/>.</summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>Purpose of the charge; set with <see cref="ProjectId"/>.</summary>
+    public string? ProjectPurpose { get; set; }
+
     public bool IsCancelled => CancelledAt is not null;
 
     public decimal Total => BookingPrice.For(PricePerHour, PricePerDay, Start, End);

@@ -94,6 +94,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
 
+    public DbSet<Slotter.Projects.Project> Projects => Set<Slotter.Projects.Project>();
+
+    public DbSet<Slotter.Projects.ProjectMember> ProjectMembers => Set<Slotter.Projects.ProjectMember>();
+
+    public DbSet<Slotter.Projects.ProjectChange> ProjectChanges => Set<Slotter.Projects.ProjectChange>();
+
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
     /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
@@ -139,6 +145,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureEvents(builder);
         ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
+        ConfigureProjects(builder);
         ConfigureBackups(builder);
     }
 
@@ -361,6 +368,60 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(p => p.Provider).HasMaxLength(Slotter.Payments.Payment.ProviderMaxLength);
             e.HasIndex(p => new { p.BookingId, p.Id });
             e.HasIndex(p => new { p.EventRegistrationId, p.Id });
+        });
+    }
+
+    private static void ConfigureProjects(ModelBuilder builder)
+    {
+        builder.Entity<Slotter.Projects.Project>(e =>
+        {
+            e.ToTable("Projects");
+            e.Property(p => p.Name).HasMaxLength(Slotter.Projects.Project.NameMaxLength).IsRequired();
+            e.Property(p => p.Description).HasMaxLength(Slotter.Projects.Project.DescriptionMaxLength);
+            e.Property(p => p.Budget).HasPrecision(11, 2);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(p => p.Members).WithOne().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => p.OwnerId);
+            e.HasIndex(p => p.CreatedById);
+        });
+
+        builder.Entity<Slotter.Projects.ProjectMember>(e =>
+        {
+            e.ToTable("ProjectMembers");
+            e.HasKey(m => new { m.ProjectId, m.UserId });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => m.UserId);
+        });
+
+        builder.Entity<Slotter.Projects.ProjectChange>(e =>
+        {
+            e.ToTable("ProjectChanges");
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<Slotter.Projects.ProjectFieldChange>(),
+                JsonListComparer<Slotter.Projects.ProjectFieldChange>()).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(c => c.ProjectId);
+        });
+
+        // A charged booking or registration keeps its project from being deleted (spec projects, "Change and delete projects").
+        builder.Entity<Booking>(e =>
+        {
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(b => b.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(b => b.ProjectPurpose).HasMaxLength(Slotter.Projects.Project.PurposeMaxLength);
+            e.HasIndex(b => b.ProjectId);
+        });
+        builder.Entity<EventRegistration>(e =>
+        {
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(r => r.ProjectPurpose).HasMaxLength(Slotter.Projects.Project.PurposeMaxLength);
+            e.HasIndex(r => r.ProjectId);
+        });
+        builder.Entity<Slotter.Payments.Payment>(e =>
+        {
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(p => p.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(p => p.ProjectId);
         });
     }
 

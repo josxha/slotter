@@ -5639,4 +5639,25 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
     <value>{Actor} hat das Kalenderabo abgeschaltet.</value>
   </data>
+  <data name="PermissionCategory_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="Permission_CreateProjects" xml:space="preserve">
+    <value>Projekte anlegen</value>
+  </data>
+  <data name="Permission_CreateProjects_Description" xml:space="preserve">
+    <value>Projekte mit Budget anlegen. Wer ein Projekt angelegt hat, kann es danach nicht mehr ändern.</value>
+  </data>
+  <data name="Permission_ManageProjects" xml:space="preserve">
+    <value>Projekte verwalten</value>
+  </data>
+  <data name="Permission_ManageProjects_Description" xml:space="preserve">
+    <value>Alle Projekte sehen, ändern und löschen.</value>
+  </data>
+  <data name="Permission_AllowProjectOverdrafts" xml:space="preserve">
+    <value>Projektüberziehung erlauben</value>
+  </data>
+  <data name="Permission_AllowProjectOverdrafts_Description" xml:space="preserve">
+    <value>Bei einem Projekt festlegen, dass sein Budget überzogen werden darf.</value>
+  </data>
 </root>

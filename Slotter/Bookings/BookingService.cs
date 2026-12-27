@@ -11,6 +11,7 @@ using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Localization;
 using Slotter.OpeningHours;
+using Slotter.Projects;
 using Slotter.Resources;
 using Microsoft.Extensions.Localization;
 
@@ -30,7 +31,9 @@ public sealed record BookingRequest(
     string? Note = null,
     IReadOnlyDictionary<string, string?>? Attributes = null,
     bool SendReminder = true,
-    IReadOnlyDictionary<string, string?>? Fields = null);
+    IReadOnlyDictionary<string, string?>? Fields = null,
+    int? ProjectId = null,
+    string? ProjectPurpose = null);
 
 /// <param name="Rates">Prices per hour and per day of the booking.</param>
 /// <param name="Price">Total of the interval.</param>
@@ -84,11 +87,16 @@ public sealed record BookingDetails(
 }
 
 /// <param name="Payment">Null for bookings with total 0, which have no payment status.</param>
+/// <param name="PaidVia">Name of the project the booking is charged to; null if not charged.</param>
 public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string Resource, BookingPerson? User,
-    BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null, PaymentStatus? Payment = null);
+    BookingPerson? BookedBy, bool Cancelled, decimal Total, EventLink? Event = null, PaymentStatus? Payment = null, string? PaidVia = null);
 
 /// <summary>Current payment status of a booking; <see cref="At"/> and <see cref="By"/> are null while it was never set.</summary>
-public sealed record BookingPayment(PaymentStatus Status, DateTime? At, BookingPerson? By);
+/// <param name="Project">Name of the project of a charged booking ("paid via"); null otherwise.</param>
+public sealed record BookingPayment(PaymentStatus Status, DateTime? At, BookingPerson? By, string? Project = null);
+
+/// <summary>A project offered as payment source with its remaining budget; <see cref="Selectable"/> is false if it cannot take the total.</summary>
+public sealed record PaymentProject(int Id, string Name, decimal Remaining, bool Selectable);
 
 /// <summary>The event a booking belongs to.</summary>
 public sealed record EventLink(int Id, string Name);
@@ -98,8 +106,9 @@ public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Act
 
 /// <summary>Filter of the list of all bookings. Dates are local days; null = no limit.</summary>
 /// <param name="Payment">Only bookings with a total above 0 and this payment status; null = all.</param>
+/// <param name="PaidViaProject">Only bookings charged to a project.</param>
 public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, int? ResourceId = null, string? Search = null,
-    bool IncludeCancelled = false, PaymentStatus? Payment = null);
+    bool IncludeCancelled = false, PaymentStatus? Payment = null, bool PaidViaProject = false);
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
@@ -158,7 +167,9 @@ public sealed partial class BookingService(
         var plan = await PlanAsync(UserId(actor), request, unchangedStart: null, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: false, ct));
-        return new BookingCheck(plan.Problems, plan.Line(request.Start, request.End), plan.Warnings);
+        var line = plan.Line(request.Start, request.End);
+        plan.Problems.AddRange(await ProjectProblemsAsync(db, request, line?.Price ?? 0m, null, ct));
+        return new BookingCheck(plan.Problems, line, plan.Warnings);
     }
 
     /// <summary>Checks a change of booking <paramref name="id"/> without saving it.</summary>
@@ -174,7 +185,9 @@ public sealed partial class BookingService(
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
-        return new BookingCheck(plan.Problems, plan.Line(request.Start, request.End), plan.Warnings);
+        var line = plan.Line(request.Start, request.End);
+        plan.Problems.AddRange(await ProjectProblemsAsync(db, request, line?.Price ?? 0m, booking, ct));
+        return new BookingCheck(plan.Problems, line, plan.Warnings);
     }
 
     /// <summary>Saves a new booking by <paramref name="actor"/> after all checks, records it and sends the confirmation.</summary>
@@ -208,14 +221,17 @@ public sealed partial class BookingService(
             Attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
                 CultureInfo.CurrentUICulture),
             FieldValues = BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
+            ProjectId = request.ProjectId,
+            ProjectPurpose = request.ProjectId is null ? null : ProjectBudget.CleanPurpose(request.ProjectPurpose),
         };
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
-            // The transaction takes the write lock (WriteLock) before the conflict query,
+            // The transaction takes the write lock (WriteLock) before the conflict and budget queries,
             // so a concurrent request waits and then sees this booking.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, excludeId: null, unblocked: false, ct);
+            conflicts.AddRange(await ProjectProblemsAsync(db, request, booking.Total, null, ct));
             if (conflicts.Count > 0)
             {
                 return new BookingResult(conflicts);
@@ -224,6 +240,11 @@ public sealed partial class BookingService(
             db.Bookings.Add(booking);
             await db.SaveChangesAsync(ct);
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Created));
+            if (booking.ProjectId is { } projectId)
+            {
+                db.Payments.Add(new Payment { BookingId = booking.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, ById = actorId, ProjectId = projectId });
+            }
+
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -275,14 +296,17 @@ public sealed partial class BookingService(
 
             booking = loaded;
             var conflicts = await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(loaded, request), ct);
+            conflicts.AddRange(await ProjectProblemsAsync(db, request, plan.Line(request.Start, request.End)?.Price ?? 0m, loaded, ct));
             if (conflicts.Count > 0)
             {
                 return new BookingResult(conflicts);
             }
 
             var before = BookingHistory.Snapshot(booking, localizer);
+            var (oldProject, oldPurpose) = (booking.ProjectId, booking.ProjectPurpose);
             Apply(booking, request, plan, actorId);
             fields = BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer));
+            fields.AddRange(await ChargeChangesAsync(db, booking, oldProject, oldPurpose, actorId, ct));
             if (fields.Count == 0)
             {
                 // Nothing changed: no save, no event, no email.
@@ -365,6 +389,11 @@ public sealed partial class BookingService(
             if (loaded.Total <= 0)
             {
                 return BookingResult.Fail(BookingProblemCode.NoPayment);
+            }
+
+            if (loaded.ProjectId is not null)
+            {
+                return BookingResult.Fail(BookingProblemCode.ChargedToProject);
             }
 
             booking = loaded;
@@ -616,9 +645,10 @@ public sealed partial class BookingService(
             link,
             await CompletionAsync(db, who, booking, userOf, ct),
             booking.Total > 0
-                ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""))
+                ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""),
+                    booking.ProjectId is { } projectId ? (await ProjectCharges.NamesAsync(db, [projectId], ct)).GetValueOrDefault(projectId) : null)
                 : null,
-            booking.Total > 0 && who.IsStaff);
+            booking.Total > 0 && who.IsStaff && booking.ProjectId is null);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -712,6 +742,11 @@ public sealed partial class BookingService(
             query = query.Where(BookingPrice.HasTotal).Where(b => paid.Contains(b.Id) == (payment == PaymentStatus.Paid));
         }
 
+        if (filter.PaidViaProject)
+        {
+            query = query.Where(BookingPrice.HasTotal).Where(b => b.ProjectId != null);
+        }
+
         var total = await query.CountAsync(ct);
         var items = await SummariesAsync(db, query.OrderBy(b => b.Start).ThenBy(b => b.Id).Skip(skip).Take(take), ct);
         return new BookingPage(items, total);
@@ -723,11 +758,13 @@ public sealed partial class BookingService(
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
         var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
         var payments = await PaymentQueries.LatestOfBookingsAsync(db, bookings.Where(b => b.Total > 0).Select(b => b.Id).ToList(), ct);
+        var projects = await ProjectCharges.NamesAsync(db, bookings.Select(b => b.ProjectId), ct);
         return bookings
             .Select(b => new BookingSummary(b.Id, b.Start, b.End, b.ResourceName,
                 people.GetValueOrDefault(b.UserId ?? ""), people.GetValueOrDefault(b.BookedById ?? ""), b.IsCancelled, b.Total,
                 links.GetValueOrDefault(b.EventId ?? 0),
-                b.Total > 0 ? payments.GetValueOrDefault(b.Id)?.Status ?? PaymentStatus.NotPaid : null))
+                b.Total > 0 ? payments.GetValueOrDefault(b.Id)?.Status ?? PaymentStatus.NotPaid : null,
+                b.Total > 0 && b.ProjectId is { } projectId ? projects.GetValueOrDefault(projectId) : null))
             .ToList();
     }
 
@@ -1129,6 +1166,8 @@ public sealed partial class BookingService(
         BookingFieldRules.Apply(booking.FieldValues, plan.Fields, BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
             BookingFieldPhase.Booking, BookingFieldGiver.User);
         booking.SendReminder = request.SendReminder;
+        booking.ProjectId = request.ProjectId;
+        booking.ProjectPurpose = request.ProjectId is null ? null : ProjectBudget.CleanPurpose(request.ProjectPurpose);
 
         booking.ChangedAt = clock.UtcNow;
         booking.ChangedById = actorId;
@@ -1182,6 +1221,115 @@ public sealed partial class BookingService(
             ? []
             : await db.Events.AsNoTracking().Where(e => list.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.Name), ct);
     }
+
+    /// <summary>
+    /// Projects the booking's user may choose as payment for a booking starting on <paramref name="start"/> with
+    /// <paramref name="total"/>; for a change of booking <paramref name="bookingId"/> without its own amount and with its current project.
+    /// Empty for a total of 0.
+    /// </summary>
+    public async Task<List<PaymentProject>> GetPaymentProjectsAsync(string userId, DateTime start, decimal total, int? bookingId = null,
+        CancellationToken ct = default)
+    {
+        if (total <= 0)
+        {
+            return [];
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var today = DateOnly.FromDateTime(clock.Now);
+        var available = await ProjectCharges.AvailableAsync(db, userId, DateOnly.FromDateTime(start), today, ct, bookingId);
+        var result = available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
+            ProjectBudget.Fits(a.Project, a.Balance, total))).ToList();
+        if (bookingId is { } id && await db.Bookings.AsNoTracking().Where(b => b.Id == id).Select(b => b.ProjectId).FirstOrDefaultAsync(ct) is { } current
+            && result.All(p => p.Id != current))
+        {
+            // The current project stays visible in the edit form even if it is no longer available; it cannot be chosen again.
+            var name = (await ProjectCharges.NamesAsync(db, [current], ct)).GetValueOrDefault(current) ?? "";
+            var balance = (await ProjectCharges.BalancesAsync(db, [current], ct, excludeBookingId: id)).GetValueOrDefault(current);
+            result.Add(new PaymentProject(current, name, balance?.Remaining ?? 0m, false));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Problems of the requested project charge: purpose, a total above 0, availability and budget (checked against the balance without
+    /// <paramref name="current"/>). A charge left unchanged on a changed booking is checked only for the budget when its amount grew.
+    /// </summary>
+    private async Task<List<BookingProblem>> ProjectProblemsAsync(ApplicationDbContext db, BookingRequest request, decimal total, Booking? current,
+        CancellationToken ct)
+    {
+        if (request.ProjectId is not { } projectId)
+        {
+            return [];
+        }
+
+        var problems = new List<BookingProblem>();
+        var purpose = ProjectBudget.CleanPurpose(request.ProjectPurpose);
+        if (purpose is null)
+        {
+            problems.Add(new BookingProblem(BookingProblemCode.PurposeRequired, Field: BookingFields.ProjectPurpose));
+        }
+        else if (purpose.Length > Project.PurposeMaxLength)
+        {
+            problems.Add(new BookingProblem(BookingProblemCode.PurposeTooLong, Field: BookingFields.ProjectPurpose));
+        }
+
+        if (total <= 0)
+        {
+            problems.Add(new BookingProblem(BookingProblemCode.NotChargeable, Field: BookingFields.Project));
+            return problems;
+        }
+
+        var (project, balance, problem) = await ProjectCharges.CheckAsync(db, projectId, request.UserId, DateOnly.FromDateTime(request.Start),
+            DateOnly.FromDateTime(clock.Now), total, ct, excludeBookingId: current?.Id);
+        if (problem == ProjectChargeProblem.NotAvailable && current?.ProjectId == projectId && project is not null)
+        {
+            // Keeping the project of a changed booking: the period or membership may have changed since; only the budget counts.
+            problem = ProjectBudget.Fits(project, balance!, total) || total <= current.Total ? null : ProjectChargeProblem.BudgetExceeded;
+        }
+
+        switch (problem)
+        {
+            case ProjectChargeProblem.NotAvailable:
+                problems.Add(new BookingProblem(BookingProblemCode.ProjectNotAvailable, Field: BookingFields.Project, Reason: project?.Name ?? ""));
+                break;
+            case ProjectChargeProblem.BudgetExceeded:
+                problems.Add(new BookingProblem(BookingProblemCode.ProjectBudgetExceeded, Field: BookingFields.Project, Reason: project!.Name,
+                    Amount: balance!.Remaining));
+                break;
+        }
+
+        return problems;
+    }
+
+    /// <summary>
+    /// History changes and payment entries for a changed charge: a new or other project writes a paid entry via that project, removing
+    /// the project writes a not-paid entry.
+    /// </summary>
+    private async Task<List<BookingFieldChange>> ChargeChangesAsync(ApplicationDbContext db, Booking booking, int? oldProject, string? oldPurpose,
+        string actorId, CancellationToken ct)
+    {
+        var changes = new List<BookingFieldChange>();
+        if (oldProject != booking.ProjectId)
+        {
+            var names = await ProjectCharges.NamesAsync(db, [oldProject, booking.ProjectId], ct);
+            changes.Add(new BookingFieldChange(BookingFields.Project,
+                oldProject is { } o ? [names.GetValueOrDefault(o) ?? ""] : [], booking.ProjectId is { } n ? [names.GetValueOrDefault(n) ?? ""] : []));
+            db.Payments.Add(booking.ProjectId is { } projectId
+                ? new Payment { BookingId = booking.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, ById = actorId, ProjectId = projectId }
+                : new Payment { BookingId = booking.Id, Status = PaymentStatus.NotPaid, At = clock.UtcNow, ById = actorId });
+        }
+
+        if (oldPurpose != booking.ProjectPurpose)
+        {
+            changes.Add(new BookingFieldChange(BookingFields.ProjectPurpose, FieldHistoryLines(oldPurpose), FieldHistoryLines(booking.ProjectPurpose)));
+        }
+
+        return changes;
+    }
+
+    private static List<string> FieldHistoryLines(string? text) => text is null ? [] : [text];
 
     private static async Task<Dictionary<string, BookingPerson>> PeopleAsync(ApplicationDbContext db, IEnumerable<string?> ids,
         CancellationToken ct)

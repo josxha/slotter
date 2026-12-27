@@ -65,6 +65,25 @@ public enum BookingProblemCode
     /// <summary>Completion or feedback before the end of the booking.</summary>
     NotEnded,
     AlreadyCompleted,
+
+    /// <summary>A project was chosen without a purpose.</summary>
+    PurposeRequired,
+    PurposeTooLong,
+
+    /// <summary>Only bookings with a total above 0 can be charged to a project.</summary>
+    NotChargeable,
+
+    /// <summary>The user may not charge the project for this start; <see cref="BookingProblem.Reason"/> is the project name.</summary>
+    ProjectNotAvailable,
+
+    /// <summary>
+    /// The project's remaining budget does not cover the total; <see cref="BookingProblem.Reason"/> is the project name,
+    /// <see cref="BookingProblem.Amount"/> the remaining budget.
+    /// </summary>
+    ProjectBudgetExceeded,
+
+    /// <summary>The payment status of a charged booking follows its project.</summary>
+    ChargedToProject,
 }
 
 /// <summary>
@@ -81,7 +100,8 @@ public sealed record BookingProblem(
     int? Count = null,
     string? Reason = null,
     DateTime? Until = null,
-    DateTime? BufferFrom = null);
+    DateTime? BufferFrom = null,
+    decimal? Amount = null);
 
 public static class BookingFields
 {
@@ -95,6 +115,10 @@ public static class BookingFields
     public const string Attributes = "Attributes";
     public const string Reminder = "Reminder";
     public const string Payment = "Payment";
+
+    /// <summary>The project a booking is charged to (history: project name), and the purpose of the charge.</summary>
+    public const string Project = "Project";
+    public const string ProjectPurpose = "ProjectPurpose";
     public const string AttributePrefix = "Attribute:";
 
     /// <summary>History field of feedback answers.</summary>

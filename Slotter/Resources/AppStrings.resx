@@ -5639,4 +5639,25 @@ the organizers removed you from the waiting list for this event.
   <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
     <value>{Actor} turned off the calendar subscription.</value>
   </data>
+  <data name="PermissionCategory_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Permission_CreateProjects" xml:space="preserve">
+    <value>Create projects</value>
+  </data>
+  <data name="Permission_CreateProjects_Description" xml:space="preserve">
+    <value>Create projects with a budget. The creator cannot change a project afterwards.</value>
+  </data>
+  <data name="Permission_ManageProjects" xml:space="preserve">
+    <value>Manage projects</value>
+  </data>
+  <data name="Permission_ManageProjects_Description" xml:space="preserve">
+    <value>See, change and delete all projects.</value>
+  </data>
+  <data name="Permission_AllowProjectOverdrafts" xml:space="preserve">
+    <value>Allow project overdrafts</value>
+  </data>
+  <data name="Permission_AllowProjectOverdrafts_Description" xml:space="preserve">
+    <value>Set on a project that its budget may be overdrawn.</value>
+  </data>
 </root>

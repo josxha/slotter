@@ -29,6 +29,12 @@ public enum RegistrationProblemCode
     PlacesLeft,
     AlreadyWaiting,
     NotWaiting,
+
+    /// <summary>The chosen project cannot take the fee; <see cref="RegistrationProblem.Detail"/> says why.</summary>
+    Project,
+
+    /// <summary>The payment status of a charged registration follows its project.</summary>
+    ChargedToProject,
 }
 
 /// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>

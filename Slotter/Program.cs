@@ -130,6 +130,7 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<EventTemplateService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
+builder.Services.AddScoped<Slotter.Projects.ProjectService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
 builder.Services.AddScoped<RegistrationEmailSender>();
@@ -139,6 +140,7 @@ builder.Services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.RegistrationDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Projects.ProjectDeletionParticipant>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
 builder.Services.AddSingleton<Slotter.Email.AnonymousEmailLimiter>();

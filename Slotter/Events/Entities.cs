@@ -191,6 +191,15 @@ public class EventRegistration
 
     /// <summary>Answers with the question labels at registration time, in question order; stored as JSON.</summary>
     public List<EventAnswer> Answers { get; set; } = [];
+
+    /// <summary>
+    /// The project the fee is charged to (registered) or reserved on (waiting); null if the user pays themselves.
+    /// See <see cref="Projects.ProjectBudget"/>.
+    /// </summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>Purpose of the charge; set with <see cref="ProjectId"/>.</summary>
+    public string? ProjectPurpose { get; set; }
 }
 
 /// <summary>An answer: <see cref="Value"/> is the text, <c>true</c>/<c>false</c> or the choice.</summary>
