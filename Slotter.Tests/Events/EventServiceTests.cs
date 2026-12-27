@@ -640,6 +640,17 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task List_includes_event_started_before_the_range()
+    {
+        await InitAsync();
+        var multiDay = await CreateAsync(Input("Multi-day", At(Monday, "12:00"), At(Wednesday, "10:00")));
+        var tuesday = DateOnly.FromDateTime(Tuesday);
+
+        Assert.Equal([multiDay], (await _service.GetAllAsync(Admin, new EventListFilter(tuesday, tuesday)))!.Select(e => e.Id));
+        Assert.Empty((await _service.GetAllAsync(Admin, new EventListFilter(tuesday.AddDays(2), null)))!);
+    }
+
+    [Fact]
     public async Task Deleting_a_resource_removes_it_from_events()
     {
         await InitAsync();

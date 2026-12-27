@@ -144,7 +144,10 @@ public sealed record EventResult(IReadOnlyList<EventProblem> Problems, IReadOnly
     public static EventResult Fail(EventProblemCode code, string field = EventFields.General) => new([new EventProblem(code, field)], []);
 }
 
-/// <summary>Filter of the management list: events overlapping <paramref name="From"/>–<paramref name="To"/> (whole days); null means no limit.</summary>
+/// <summary>
+/// Filter of the management list: events overlapping <paramref name="From"/>–<paramref name="To"/> (whole days). Null means no limit,
+/// unlike <see cref="EventOverviewFilter"/>, where a null From means today.
+/// </summary>
 public sealed record EventListFilter(DateOnly? From = null, DateOnly? To = null, bool ShowCancelled = false);
 
 /// <param name="ResourceInstances">Instances of the resource.</param>
